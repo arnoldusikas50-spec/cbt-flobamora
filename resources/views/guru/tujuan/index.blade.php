@@ -289,7 +289,6 @@
 #bulk-actions {
     animation: tpSlideDown 0.2s ease-out;
 }
-</style>
 
 /* Status switch tunggal: satu kontrol jelas */
 .tp-switch {

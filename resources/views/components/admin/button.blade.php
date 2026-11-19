@@ -28,10 +28,15 @@
         if ($confirmTitle) $attrs .= ' data-confirm-title="' . e($confirmTitle) . '"';
         if ($confirmOk)    $attrs .= ' data-confirm-ok="' . e($confirmOk) . '"';
     }
+    // Atribut di luar props wajib diteruskan: @click, title, x-bind:disabled,
+    // dan type="submit" adalah milik pemanggil. Tanpa ini modal/massal tak jalan.
+    $tipe  = $attributes->get('type', $tag === 'button' ? 'button' : null);
+    $sisa  = $attributes->except('type');
 @endphp
 
 <{{ $tag }}
-    {{ $href ? 'href="' . e($href) . '"' : 'type="button" ' . $attrs }}
+    {{ $href ? 'href="' . e($href) . '"' : 'type="' . e($tipe ?? 'button') . '" ' . $attrs }}
+    {{ $sisa }}
     class="{{ $cls }} {{ $class }}"
     @if($loading) aria-busy="true" @endif>
     @if($loading)

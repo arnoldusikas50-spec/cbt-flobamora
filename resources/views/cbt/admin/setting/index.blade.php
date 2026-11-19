@@ -7,9 +7,8 @@
 @section('content')
 <div x-data="{ activeTab:'identitas' }">
 
-
-{{-- ── Tab nav ───────────────────────────────────────────────────────────────── --}}
-<div class="cbt-card mb-0" style="border-radius:var(--card-radius) var(--card-radius) 0 0;border-bottom:none;">
+{{-- ── Tab nav ── --}}
+<x-admin::card class="mb-0" style="border-radius:var(--card-radius) var(--card-radius) 0 0;border-bottom:none;">
     <div class="cbt-card-header" style="flex-wrap:wrap;gap:.25rem;border-bottom:none;padding-bottom:0;">
         <span class="cbt-badge cbt-badge-success">
             <i class="bi bi-shield-check"></i> NPSN: {{ $setting->npsn ?? '69772544' }}
@@ -25,46 +24,42 @@
                 ['key'=>'aset','label'=>'Logo, Kop & Stempel','icon'=>'bi-image'],
             ] as $tab)
             <button type="button" @click="activeTab='{{ $tab['key'] }}'"
-                    class="btn btn-sm inline-flex items-center gap-1.5 pb-2 px-3 rounded-none"
-                    :class="activeTab==='{{ $tab['key'] }}' ? 'font-bold' : 'text-slate-500'"
-                    :style="activeTab==='{{ $tab['key'] }}' ? 'border-bottom:2px solid var(--cbt-blue-light);color:var(--cbt-blue);' : 'border-bottom:2px solid transparent;'">
+                    class="inline-flex items-center gap-1.5 pb-2 px-3 rounded-none border-b-2 border-transparent"
+                    :class="activeTab==='{{ $tab['key'] }}' ? 'font-bold text-primary-600 border-primary-500' : 'text-slate-500 border-transparent'"
+                    style="font-size:.78rem;">
                 <i class="bi {{ $tab['icon'] }}"></i>
-                <span style="font-size:.78rem;">{{ $tab['label'] }}</span>
+                <span>{{ $tab['label'] }}</span>
             </button>
             @endforeach
         </div>
     </div>
-</div>
+</x-admin::card>
 
 <form method="POST" action="{{ route('cbt.admin.setting.update') }}" enctype="multipart/form-data">
 @csrf
 
-{{-- ── TAB 1: IDENTITAS ─────────────────────────────────────────────────────── --}}
+{{-- ── TAB 1: IDENTITAS ── --}}
 <div x-show="activeTab==='identitas'" class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
     <div class="cbt-card-header">
         <h4 class="card-title"><i class="bi bi-building"></i> Identitas Sekolah &amp; Aplikasi</h4>
     </div>
     <div class="cbt-card-body">
-        <div class="grid grid-cols-12 gap-4">
+        <div class="grid grid-cols-12 gap-3">
             <div class="col-span-12 md:col-span-6">
-                <label for="app_name" class="form-label">Nama Aplikasi Ujian <span class="text-danger">*</span></label>
-                <input id="app_name" type="text" name="app_name" value="{{ old('app_name', $setting->app_name) }}" required class="form-control">
+                <x-admin::form-input name="app_name" label="Nama Aplikasi Ujian" required value="{{ old('app_name', $setting->app_name) }}" placeholder="Nama aplikasi ujian" />
             </div>
             <div class="col-span-12 md:col-span-6">
-                <label for="school_name" class="form-label">Nama Resmi Sekolah <span class="text-danger">*</span></label>
-                <input id="school_name" type="text" name="school_name" value="{{ old('school_name', $setting->school_name) }}" required class="form-control">
+                <x-admin::form-input name="school_name" label="Nama Resmi Sekolah" required value="{{ old('school_name', $setting->school_name) }}" placeholder="Nama sekolah" />
             </div>
             <div class="col-span-12 md:col-span-3">
-                <label for="npsn" class="form-label">NPSN</label>
-                <input id="npsn" type="text" name="npsn" value="{{ old('npsn', $setting->npsn) }}" class="form-control font-mono">
+                <x-admin::form-input name="npsn" label="NPSN" value="{{ old('npsn', $setting->npsn) }}" placeholder="NPSN" icon="bi bi-hash" />
             </div>
             <div class="col-span-12 md:col-span-3">
-                <label for="nss" class="form-label">NSS / Kode Sekolah</label>
-                <input id="nss" type="text" name="nss" value="{{ old('nss', $setting->nss) }}" class="form-control font-mono">
+                <x-admin::form-input name="nss" label="NSS / Kode Sekolah" value="{{ old('nss', $setting->nss) }}" placeholder="NSS" icon="bi bi-hash" />
             </div>
             <div class="col-span-12 md:col-span-3">
-                <label for="jenjang" class="form-label">Jenjang Pendidikan</label>
-                <select id="jenjang" name="jenjang" class="form-select">
+                <label class="form-label text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">Jenjang Pendidikan</label>
+                <select id="jenjang" name="jenjang" class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                     <option value="SMA" {{ $setting->jenjang == 'SMA' ? 'selected':'' }}>SMA</option>
                     <option value="SMK" {{ $setting->jenjang == 'SMK' ? 'selected':'' }}>SMK</option>
                     <option value="MA"  {{ $setting->jenjang == 'MA'  ? 'selected':'' }}>MA</option>
@@ -72,131 +67,105 @@
                 </select>
             </div>
             <div class="col-span-12 md:col-span-3">
-                <label for="email" class="form-label">Email Sekolah</label>
-                <input id="email" type="email" name="email" value="{{ old('email', $setting->email) }}" class="form-control">
+                <x-admin::form-input name="email" type="email" label="Email Sekolah" value="{{ old('email', $setting->email) }}" placeholder="email@sekolah.sch.id" icon="bi bi-envelope" />
             </div>
             <div class="col-span-12 md:col-span-6">
-                <label for="website" class="form-label">Website Resmi</label>
-                <input id="website" type="text" name="website" value="{{ old('website', $setting->website) }}" class="form-control">
+                <x-admin::form-input name="website" label="Website Resmi" value="{{ old('website', $setting->website) }}" placeholder="https://sekolah.sch.id" icon="bi bi-globe" />
             </div>
             <div class="col-span-12 md:col-span-6">
-                <label for="phone" class="form-label">Nomor Telepon</label>
-                <input id="phone" type="text" name="phone" value="{{ old('phone', $setting->phone) }}" class="form-control">
+                <x-admin::form-input name="phone" label="Nomor Telepon" value="{{ old('phone', $setting->phone) }}" placeholder="08xx-xxxx-xxxx" icon="bi bi-telephone" />
             </div>
             <div class="col-span-12">
-                <label for="address" class="form-label">Alamat Jalan</label>
-                <textarea id="address" name="address" rows="2" class="form-control">{{ old('address', $setting->address) }}</textarea>
+                <x-admin::form-input name="address" type="textarea" label="Alamat Jalan" rows="2" value="{{ old('address', $setting->address) }}" placeholder="Jl. ..." />
             </div>
             <div class="col-span-12 md:col-span-3">
-                <label for="village" class="form-label">Desa / Kelurahan</label>
-                <input id="village" type="text" name="village" value="{{ old('village', $setting->village) }}" class="form-control">
+                <x-admin::form-input name="village" label="Desa / Kelurahan" value="{{ old('village', $setting->village) }}" placeholder="Desa/Kelurahan" />
             </div>
             <div class="col-span-12 md:col-span-3">
-                <label for="district" class="form-label">Kecamatan</label>
-                <input id="district" type="text" name="district" value="{{ old('district', $setting->district) }}" class="form-control">
+                <x-admin::form-input name="district" label="Kecamatan" value="{{ old('district', $setting->district) }}" placeholder="Kecamatan" />
             </div>
             <div class="col-span-12 md:col-span-3">
-                <label for="city" class="form-label">Kota / Kabupaten</label>
-                <input id="city" type="text" name="city" value="{{ old('city', $setting->city) }}" class="form-control">
+                <x-admin::form-input name="city" label="Kota / Kabupaten" value="{{ old('city', $setting->city) }}" placeholder="Kota/Kabupaten" />
             </div>
             <div class="col-span-12 md:col-span-3">
-                <label for="province" class="form-label">Provinsi</label>
-                <input id="province" type="text" name="province" value="{{ old('province', $setting->province) }}" class="form-control">
+                <x-admin::form-input name="province" label="Provinsi" value="{{ old('province', $setting->province) }}" placeholder="Provinsi" />
             </div>
         </div>
     </div>
 </div>
 
-{{-- ── TAB 2: PEJABAT ────────────────────────────────────────────────────────── --}}
+{{-- ── TAB 2: PEJABAT ── --}}
 <div x-show="activeTab==='pejabat'" x-cloak class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
     <div class="cbt-card-header">
         <h4 class="card-title"><i class="bi bi-person-badge"></i> Kepala Sekolah &amp; Proktor Utama</h4>
     </div>
     <div class="cbt-card-body">
-        <div class="grid grid-cols-12 gap-6">
-            {{-- Kepala Sekolah --}}
+        <div class="grid grid-cols-12 gap-3">
+            {{-- Kepala Sekolah ── --}}
             <div class="col-span-12 md:col-span-6">
-                <div class="rounded p-3" style="background:#f8fafc;border:1px solid #e2e8f0;">
-                    <div class="flex items-center gap-2 mb-3">
-                        <div class="rounded flex items-center justify-center"
-                             style="width:32px;height:32px;background:#dbeafe;color:#1d4ed8;font-size:.9rem;">
-                            <i class="bi bi-person-fill"></i>
+                <div class="rounded-lg p-3 mb-3 border border-slate-200 bg-slate-50">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="rounded flex items-center justify-center w-8 h-8 bg-blue-50 text-blue-600">
+                            <i class="bi bi-person-fill text-xs"></i>
                         </div>
-                        <span class="font-bold text-slate-700 inline-flex items-center gap-1" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;">
-                            Kepala Sekolah
-                        </span>
+                        <span class="font-bold text-slate-700 text-xs uppercase tracking-wider inline-flex items-center gap-1">Kepala Sekolah</span>
                     </div>
-                    <div class="mb-3">
-                        <label for="headmaster_name" class="form-label">Nama Lengkap &amp; Gelar</label>
-                        <input id="headmaster_name" type="text" name="headmaster_name" value="{{ old('headmaster_name', $setting->headmaster_name) }}" class="form-control bg-white">
-                    </div>
-                    <div>
-                        <label for="headmaster_nip" class="form-label">NIP Kepala Sekolah</label>
-                        <input id="headmaster_nip" type="text" name="headmaster_nip" value="{{ old('headmaster_nip', $setting->headmaster_nip) }}" class="form-control font-mono bg-white">
-                    </div>
+                    <x-admin::form-input name="headmaster_name" label="Nama Lengkap &amp; Gelar" value="{{ old('headmaster_name', $setting->headmaster_name) }}" placeholder="Nama lengkap" />
+                    <x-admin::form-input name="headmaster_nip" label="NIP Kepala Sekolah" value="{{ old('headmaster_nip', $setting->headmaster_nip) }}" placeholder="NIP" icon="bi bi-hash" />
                 </div>
             </div>
 
-            {{-- Proktor Utama --}}
+            {{-- Proktor Utama ── --}}
             <div class="col-span-12 md:col-span-6">
-                <div class="rounded p-3" style="background:#f8fafc;border:1px solid #e2e8f0;">
-                    <div class="flex items-center gap-2 mb-3">
-                        <div class="rounded flex items-center justify-center"
-                             style="width:32px;height:32px;background:#ede9fe;color:#7c3aed;font-size:.9rem;">
-                            <i class="bi bi-person-gear"></i>
+                <div class="rounded-lg p-3 mb-3 border border-slate-200 bg-slate-50">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="rounded flex items-center justify-center w-8 h-8 bg-violet-50 text-violet-600">
+                            <i class="bi bi-person-gear text-xs"></i>
                         </div>
-                        <span class="font-bold text-slate-700 inline-flex items-center gap-1" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;">
-                            Proktor Utama CBT
-                        </span>
+                        <span class="font-bold text-slate-700 text-xs uppercase tracking-wider inline-flex items-center gap-1">Proktor Utama CBT</span>
                     </div>
-                    <div class="mb-3">
-                        <label for="proctor_name" class="form-label">Nama Lengkap Proktor</label>
-                        <input id="proctor_name" type="text" name="proctor_name" value="{{ old('proctor_name', $setting->proctor_name) }}" class="form-control bg-white">
-                    </div>
-                    <div>
-                        <label for="proctor_nip" class="form-label">NIP Proktor</label>
-                        <input id="proctor_nip" type="text" name="proctor_nip" value="{{ old('proctor_nip', $setting->proctor_nip) }}" class="form-control font-mono bg-white">
-                    </div>
+                    <x-admin::form-input name="proctor_name" label="Nama Lengkap Proktor" value="{{ old('proctor_name', $setting->proctor_name) }}" placeholder="Nama lengkap" />
+                    <x-admin::form-input name="proctor_nip" label="NIP Proktor" value="{{ old('proctor_nip', $setting->proctor_nip) }}" placeholder="NIP" icon="bi bi-hash" />
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-{{-- ── TAB 3: PERIODE ─────────────────────────────────────────────────────────── --}}
+{{-- ── TAB 3: PERIODE ── --}}
 <div x-show="activeTab==='periode'" x-cloak class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
     <div class="cbt-card-header">
         <h4 class="card-title"><i class="bi bi-calendar-check"></i> Tahun &amp; Semester Aktif</h4>
     </div>
     <div class="cbt-card-body">
-        <div class="grid grid-cols-12 gap-4">
+        <div class="grid grid-cols-12 gap-3">
             <div class="col-span-12 md:col-span-6">
-                <label for="academic_year_id" class="form-label">Tahun Pelajaran Aktif</label>
-                <select id="academic_year_id" name="academic_year_id" class="form-select">
+                <label class="form-label text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">Tahun Pelajaran Aktif</label>
+                <select id="academic_year_id" name="academic_year_id" class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                     @foreach ($academicYears as $year)
                         <option value="{{ $year->id }}" {{ ($setting->academic_year_id == $year->id || $year->is_active) ? 'selected':'' }}>
                             {{ $year->year }} — {{ $year->name }} {{ $year->is_active ? '(Aktif)' : '' }}
                         </option>
                     @endforeach
                 </select>
-                <div class="form-text">Mengatur filter dan alokasi ujian pada periode tahun terpilih.</div>
+                <p class="form-text-help">Mengatur filter dan alokasi ujian pada periode tahun terpilih.</p>
             </div>
             <div class="col-span-12 md:col-span-6">
-                <label for="academic_semester_id" class="form-label">Semester Aktif</label>
-                <select id="academic_semester_id" name="academic_semester_id" class="form-select">
+                <label class="form-label text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">Semester Aktif</label>
+                <select id="academic_semester_id" name="academic_semester_id" class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                     @foreach ($academicSemesters as $semester)
                         <option value="{{ $semester->id }}" {{ ($setting->academic_semester_id == $semester->id || $semester->is_active) ? 'selected':'' }}>
                             {{ ucfirst($semester->semester) }} ({{ $semester->academicYear?->year }}) {{ $semester->is_active ? '(Aktif)' : '' }}
                         </option>
                     @endforeach
                 </select>
-                <div class="form-text">Semester ganjil atau genap untuk penyelenggaraan ujian saat ini.</div>
+                <p class="form-text-help">Semester ganjil atau genap untuk penyelenggaraan ujian saat ini.</p>
             </div>
         </div>
     </div>
 </div>
 
-{{-- ── TAB 4: DEADLINE BANK SOAL ────────────────────────────────────────────── --}}
+{{-- ── TAB 4: DEADLINE BANK SOAL ── --}}
 @php
     $deadlineSetting = $setting->deadlineBankSoal();
     $infoDeadline = $setting->infoDeadlineBankSoal();
@@ -206,51 +175,37 @@
         <h4 class="card-title"><i class="bi bi-alarm"></i> Deadline Pengisian Bank Soal</h4>
     </div>
     <div class="cbt-card-body">
-        <div class="grid grid-cols-12 gap-4">
+        <div class="grid grid-cols-12 gap-3">
             <div class="col-span-12 md:col-span-5">
-                <label for="ba_waktu" class="form-label">Waktu Aktif Bank Soal</label>
-                <input id="ba_waktu" type="datetime-local" name="ba_waktu" class="form-control"
-                       value="{{ old('ba_waktu', $deadlineSetting?->format('Y-m-d\TH:i')) }}">
-                <div class="form-text">
-                    Batas akhir guru mengisi dan mengubah butir soal. Setelah waktu ini lewat,
-                    kartu hitung mundur muncul di layar Bank Soal dan simpan guru ditolak server.
-                    Dibiarkan kosong = tanpa batas.
-                </div>
+                <x-admin::form-input name="ba_waktu" type="datetime-local" label="Waktu Aktif Bank Soal" value="{{ old('ba_waktu', $deadlineSetting?->format('Y-m-d\TH:i')) }}" placeholder="Pilih waktu" />
+                <p class="form-text-help">Batas akhir guru mengisi dan mengubah butir soal. Setelah waktu ini lewat, kartu hitung mundur muncul di layar Bank Soal dan simpan guru ditolak server. Dibiarkan kosong = tanpa batas.</p>
             </div>
             <div class="col-span-12 md:col-span-3">
-                <label for="ba_aktif" class="form-label">Status Bank Soal</label>
-                <select id="ba_aktif" name="ba_aktif" class="form-select">
-                    <option value="">— Belum diatur —</option>
-                    <option value="1" {{ (int) old('ba_aktif', $setting->ba_aktif ?: 0) === 1 ? 'selected' : '' }}>Aktif</option>
-                    <option value="2" {{ (int) old('ba_aktif', $setting->ba_aktif ?: 0) === 2 ? 'selected' : '' }}>Non-Aktif</option>
-                </select>
-                <div class="form-text">
-                    Penanda periode yang sama dengan tabel <code>setting</code> CI4. Yang menahan
-                    penulisan guru hanya <strong>Waktu Aktif Bank Soal</strong>.
-                </div>
+                <x-admin::form-input name="ba_aktif" type="select" label="Status Bank Soal" :options="['' => '— Belum diatur —', '1' => 'Aktif', '2' => 'Non-Aktif']" value="{{ old('ba_aktif', $setting->ba_aktif ?: 0) }}" />
+                <p class="form-text-help">Penanda periode yang sama dengan tabel <code>setting</code> CI4. Yang menahan penulisan guru hanya <strong>Waktu Aktif Bank Soal</strong>.</p>
             </div>
             <div class="col-span-12 md:col-span-4">
-                <label class="form-label d-block">Status Saat Ini</label>
+                <label class="form-label text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">Status Saat Ini</label>
                 @if (! $infoDeadline['has_deadline'])
-                    <span class="cbt-badge cbt-badge-secondary"><i class="bi bi-dash-circle"></i> Tidak ada deadline</span>
+                    <x-admin::badge variant="secondary" size="sm" icon="bi bi-dash-circle">Tidak ada deadline</x-admin::badge>
                 @elseif ($infoDeadline['is_expired'])
-                    <span class="cbt-badge cbt-badge-danger"><i class="bi bi-lock-fill"></i> Sudah lewat — pengisian guru tertutup</span>
+                    <x-admin::badge variant="danger" size="sm" icon="bi bi-lock-fill">Sudah lewat — pengisian guru tertutup</x-admin::badge>
                 @else
-                    <span class="cbt-badge cbt-badge-success"><i class="bi bi-clock-history"></i> {{ $deadlineSetting->isoFormat('D MMMM Y HH:mm') }} (tinggal {{ intdiv($infoDeadline['sisa_detik'], 86400) }} hari)</span>
+                    <x-admin::badge variant="success" size="sm" icon="bi bi-clock-history">{{ $deadlineSetting->isoFormat('D MMMM Y HH:mm') }} (tinggal {{ intdiv($infoDeadline['sisa_detik'], 86400) }} hari)</x-admin::badge>
                 @endif
-                <div class="form-text">Berlaku untuk semua guru; admin dan panitia tidak dibatasi.</div>
+                <p class="form-text-help">Berlaku untuk semua guru; admin dan panitia tidak dibatasi.</p>
             </div>
         </div>
     </div>
 </div>
 
-{{-- ── TAB 5: ASET ────────────────────────────────────────────────────────────── --}}
+{{-- ── TAB 5: ASET ── --}}
 <div x-show="activeTab==='aset'" x-cloak class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
     <div class="cbt-card-header">
         <h4 class="card-title"><i class="bi bi-image"></i> Logo, Kop &amp; Stempel</h4>
     </div>
     <div class="cbt-card-body">
-        <div class="grid grid-cols-12 gap-6">
+        <div class="grid grid-cols-12 gap-3">
             @php
                 $assets = [
                     ['field'=>'logo_left',      'label'=>'Logo Kiri (Dinas/Provinsi)', 'icon'=>'bi-image'],
@@ -262,17 +217,16 @@
 
             @foreach ($assets as $a)
             <div class="col-span-12 md:col-span-3">
-                <div class="rounded p-3 text-center" style="border:1px solid #e2e8f0;">
-                    <span class="form-label block mb-2 font-bold text-slate-700" style="font-size:.78rem;">{{ $a['label'] }}</span>
-                    <div class="flex items-center justify-center rounded mb-2"
-                         style="height:96px;background:#f8fafc;border:2px dashed #cbd5e1;overflow:hidden;">
+                <div class="rounded-lg p-3 text-center border border-slate-200 bg-slate-50">
+                    <span class="form-label text-xs font-bold text-slate-600 mb-2 block uppercase tracking-wider">{{ $a['label'] }}</span>
+                    <div class="flex items-center justify-center rounded-lg mb-2" style="height:96px;background:#ffffff;border:2px dashed #cbd5e1;overflow:hidden;">
                         @if ($setting->{$a['field']})
                             <img src="{{ asset($setting->{$a['field']}) }}" style="max-height:80px;object-fit:contain;">
                         @else
                             <i class="bi {{ $a['icon'] }} text-slate-300" style="font-size:2rem;"></i>
                         @endif
                     </div>
-                    <label class="btn btn-sm btn-outline-secondary w-full inline-flex items-center justify-center gap-1 cursor-pointer mb-0">
+                    <label class="inline-flex w-full items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50 hover:text-slate-900 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer mb-0">
                         <i class="bi bi-upload"></i> Unggah
                         <input type="file" @change="uploadAsset($event, '{{ $a['field'] }}')" class="hidden" accept="image/*">
                     </label>
@@ -280,19 +234,18 @@
             </div>
             @endforeach
 
-            {{-- Kop surat banner --}}
+            {{-- Kop surat banner ── --}}
             <div class="col-span-12 md:col-span-6">
-                <div class="rounded p-3 text-center" style="border:1px solid #e2e8f0;">
-                    <span class="form-label block mb-2 font-bold text-slate-700" style="font-size:.78rem;">Kop Surat Banner Resmi</span>
-                    <div class="flex items-center justify-center rounded mb-2"
-                         style="height:96px;background:#f8fafc;border:2px dashed #cbd5e1;overflow:hidden;">
+                <div class="rounded-lg p-3 text-center border border-slate-200 bg-slate-50">
+                    <span class="form-label text-xs font-bold text-slate-600 mb-2 block uppercase tracking-wider">Kop Surat Banner Resmi</span>
+                    <div class="flex items-center justify-center rounded-lg mb-2" style="height:96px;background:#ffffff;border:2px dashed #cbd5e1;overflow:hidden;">
                         @if ($setting->school_header)
                             <img src="{{ asset($setting->school_header) }}" style="max-height:80px;max-width:100%;object-fit:contain;">
                         @else
                             <span class="text-slate-400" style="font-size:.75rem;">Header Kop Dokumen</span>
                         @endif
                     </div>
-                    <label class="btn btn-sm btn-outline-secondary w-full inline-flex items-center justify-center gap-1 cursor-pointer mb-0">
+                    <label class="inline-flex w-full items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50 hover:text-slate-900 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer mb-0">
                         <i class="bi bi-upload"></i> Unggah Banner Kop
                         <input type="file" @change="uploadAsset($event, 'school_header')" class="hidden" accept="image/*">
                     </label>
@@ -302,14 +255,12 @@
     </div>
 </div>
 
-{{-- ── Submit ─────────────────────────────────────────────────────────────────── --}}
-<div class="cbt-card mb-4" style="border-top:none;">
-    <div class="cbt-card-footer flex justify-end">
-        <button type="submit" class="btn btn-primary inline-flex items-center gap-1">
-            <i class="bi bi-check2-circle"></i> Simpan Seluruh Pengaturan
-        </button>
-    </div>
-</div>
+{{-- ── Submit ── --}}
+<x-admin::card class="mb-4 border-t-0">
+    <x-slot:footer>
+        <x-admin::button variant="primary" size="sm" icon="bi bi-check2-circle" type="submit">Simpan Seluruh Pengaturan</x-admin::button>
+    </x-slot:footer>
+</x-admin::card>
 
 </form>
 
@@ -317,21 +268,17 @@
 
 @push('scripts')
 <script>
-async function uploadAsset(event, field) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const formData = new FormData();
-    formData.append('field', field);
-    formData.append('file', file);
-    formData.append('_token', CSRF_HASH);
-
-    try {
-        const r = await fetch('{{ route("cbt.admin.setting.upload") }}', { method:'POST', body: formData });
-        const d = await r.json();
-        if (d.success) { cbtToast('success', 'Berkas '+field+' berhasil diunggah!'); setTimeout(() => location.reload(), 700); }
-        else cbtToast('error', 'Gagal: '+(d.message || 'Format tidak didukung'));
-    } catch(e) { cbtToast('error', 'Terjadi kesalahan saat mengunggah.'); }
-}
+    // Asset upload handler — digabungkan di sini untuk konsistensi
+    function uploadAsset(event, fieldName) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const preview = document.querySelector(`[data-preview="${fieldName}"]`);
+        if (preview && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = (e) => preview.src = e.target.result;
+            reader.readAsDataURL(file);
+        }
+    }
 </script>
 @endpush
 @endsection

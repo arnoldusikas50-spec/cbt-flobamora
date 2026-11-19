@@ -175,22 +175,11 @@
                 </button>
             </div>
 
-            <button type="button" onclick="location.reload()" class="{{ $btnKuning }}">
-                <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Reload
-            </button>
-            <a href="{{ route('cbt.question_banks.create') }}" class="{{ $btnUtama }}">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Bank
-            </a>
-            <button type="button" @click="copyModalOpen = true" class="{{ $btnHijau }}">
-                <i class="bi bi-copy" aria-hidden="true"></i> Copy
-            </button>
-            <button type="button" @click="restoreModalOpen = true" class="{{ $btnCyan }}">
-                <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Restore
-            </button>
-            <a href="{{ route('cbt.question_banks.cleanup') }}" class="{{ $btnNetral }}"
-               title="Bersihkan gambar yatim yang tidak terpakai">
-                <i class="bi bi-trash3" aria-hidden="true"></i> Cleanup Gambar
-            </a>
+            <x-admin::button variant="ghost" size="sm" icon="bi bi-arrow-repeat" onclick="location.reload()">Reload</x-admin::button>
+            <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.question_banks.create') }}">Tambah Bank</x-admin::button>
+            <x-admin::button variant="success" size="sm" icon="bi bi-copy" @click="copyModalOpen = true">Copy</x-admin::button>
+            <x-admin::button variant="info" size="sm" icon="bi bi-file-earmark-zip" @click="restoreModalOpen = true">Restore</x-admin::button>
+            <x-admin::button variant="secondary" size="sm" icon="bi bi-trash3" href="{{ route('cbt.question_banks.cleanup') }}" title="Bersihkan gambar yatim yang tidak terpakai">Cleanup Gambar</x-admin::button>
         </div>
     </div>
 </div>
@@ -270,24 +259,14 @@
                            class="w-52 rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                 </div>
 
-                <button type="submit" class="{{ $btnUtama }}">
-                    <i class="bi bi-funnel" aria-hidden="true"></i> Terapkan
-                </button>
+                <x-admin::button variant="primary" size="sm" icon="bi bi-funnel" type="submit">Terapkan</x-admin::button>
                 @if (request()->anyFilled(['search', 'level', 'guru', 'mapel', 'subtes']))
-                    <a href="{{ route('cbt.admin.bank_soal') }}" class="{{ $btnNetral }}" title="Reset filter">
-                        <i class="bi bi-x-circle" aria-hidden="true"></i> Reset
-                    </a>
+                    <x-admin::button variant="secondary" size="sm" icon="bi bi-x-circle" href="{{ route('cbt.admin.bank_soal') }}" title="Reset filter">Reset</x-admin::button>
                 @endif
             </div>
 
             <div class="flex items-center gap-2">
-                <button type="button" class="{{ $btnMerah }}"
-                        :disabled="selectedBanks.length === 0"
-                        :class="selectedBanks.length === 0 ? 'cursor-not-allowed opacity-50' : ''"
-                        @click="bulkDeleteAction()">
-                    <i class="bi bi-trash-fill" aria-hidden="true"></i>
-                    Hapus Terpilih (<span x-text="selectedBanks.length"></span>)
-                </button>
+                <x-admin::button variant="danger" size="sm" icon="bi bi-trash-fill" x-bind:disabled="selectedBanks.length === 0" x-bind:class="selectedBanks.length === 0 ? 'cursor-not-allowed opacity-50' : ''" @click="bulkDeleteAction()">Hapus Terpilih (<span x-text="selectedBanks.length"></span>)</x-admin::button>
             </div>
         </form>
     </div>
@@ -604,10 +583,8 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
-                    <button type="button" class="{{ $btnNetral }}" @click="copyModalOpen = false">Batal</button>
-                    <button type="submit" id="btnSubmitCopy" class="{{ $btnHijau }}">
-                        <i class="bi bi-copy" aria-hidden="true"></i> Duplikasi Sekarang
-                    </button>
+                    <x-admin::button variant="secondary" size="sm" @click="copyModalOpen = false">Batal</x-admin::button>
+                    <x-admin::button variant="success" size="sm" icon="bi bi-copy" type="submit" id="btnSubmitCopy">Duplikasi Sekarang</x-admin::button>
                 </div>
             </form>
         </div>
@@ -655,10 +632,8 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
-                    <button type="button" class="{{ $btnNetral }}" @click="restoreModalOpen = false">Batal</button>
-                    <button type="submit" id="btnSubmitRestore" class="{{ $btnCyan }}">
-                        <i class="bi bi-upload" aria-hidden="true"></i> Restore Paket
-                    </button>
+                    <x-admin::button variant="secondary" size="sm" @click="restoreModalOpen = false">Batal</x-admin::button>
+                    <x-admin::button variant="info" size="sm" icon="bi bi-upload" type="submit" id="btnSubmitRestore">Restore Paket</x-admin::button>
                 </div>
             </form>
         </div>

@@ -119,12 +119,8 @@
 @endsection
 
 @section('page-actions')
-    <a href="{{ route('cbt.admin.setting.index') }}" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-gear me-1"></i>Pengaturan Aplikasi
-    </a>
-    <button type="button" onclick="window.history.back();" class="btn btn-sm btn-outline-primary">
-        <i class="bi bi-arrow-left me-1"></i>Kembali
-    </button>
+    <x-admin::button variant="outline" size="sm" icon="bi bi-gear" href="{{ route('cbt.admin.setting.index') }}">Pengaturan Aplikasi</x-admin::button>
+    <x-admin::button variant="outline" size="sm" icon="bi bi-arrow-left" onclick="window.history.back();">Kembali</x-admin::button>
 @endsection
 
 @php

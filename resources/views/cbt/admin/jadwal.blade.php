@@ -137,34 +137,30 @@
     @endunless
 
     {{-- ── Legenda kode warna & bar aksi ─────────────────────────────────── --}}
-    <div class="cbt-card mb-4">
-        <div class="cbt-card-header flex-wrap gap-3">
-            <h2 class="card-title">
-                <i class="bi bi-calendar-event" aria-hidden="true"></i>Jadwal Penilaian
-            </h2>
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" @click="location.reload()" class="{{ $btnKuning }}">
-                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Reload
+    <x-admin::card title="Jadwal Penilaian" border="primary" shadow>
+        <x-slot:actions>
+            <button type="button" @click="location.reload()" class="{{ $btnKuning }}">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Reload
+            </button>
+            @if($canManage)
+                <button type="button" id="btnBuatJadwal" @click="buat()" class="{{ $btnUtama }}">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Jadwal
                 </button>
-                @if($canManage)
-                    <button type="button" id="btnBuatJadwal" @click="buat()" class="{{ $btnUtama }}">
-                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Jadwal
-                    </button>
-                @endif
-                <div class="inline-flex overflow-hidden rounded-lg border border-slate-300 shadow-sm" role="group" aria-label="Pilihan mode tampilan">
-                    <a href="{{ request()->fullUrlWithQuery(['mode' => '1']) }}"
-                       class="inline-flex items-center px-2.5 py-1.5 text-xs no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 {{ $mode == '1' ? 'bg-primary-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50' }}"
-                       title="Tampilan tabel (daftar)" aria-current="{{ $mode == '1' ? 'true' : 'false' }}">
-                        <i class="bi bi-list" aria-hidden="true"></i>
-                    </a>
-                    <a href="{{ request()->fullUrlWithQuery(['mode' => '2']) }}"
-                       class="inline-flex items-center border-l border-slate-300 px-2.5 py-1.5 text-xs no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 {{ $mode == '2' ? 'bg-primary-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50' }}"
-                       title="Tampilan kartu (grid)" aria-current="{{ $mode == '2' ? 'true' : 'false' }}">
-                        <i class="bi bi-grid-fill" aria-hidden="true"></i>
-                    </a>
-                </div>
+            @endif
+            <div class="inline-flex overflow-hidden rounded-lg border border-slate-300 shadow-sm" role="group" aria-label="Pilihan mode tampilan">
+                <a href="{{ request()->fullUrlWithQuery(['mode' => '1']) }}"
+                   class="inline-flex items-center px-2.5 py-1.5 text-xs no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 {{ $mode == '1' ? 'bg-primary-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50' }}"
+                   title="Tampilan tabel (daftar)" aria-current="{{ $mode == '1' ? 'true' : 'false' }}">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </a>
+                <a href="{{ request()->fullUrlWithQuery(['mode' => '2']) }}"
+                   class="inline-flex items-center border-l border-slate-300 px-2.5 py-1.5 text-xs no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 {{ $mode == '2' ? 'bg-primary-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50' }}"
+                   title="Tampilan kartu (grid)" aria-current="{{ $mode == '2' ? 'true' : 'false' }}">
+                    <i class="bi bi-grid-fill" aria-hidden="true"></i>
+                </a>
             </div>
-        </div>
+        </x-slot:actions>
+
         <div class="cbt-card-body bg-slate-50/70">
             <p class="mb-2">
                 <span class="cbt-badge cbt-badge-danger">Kode Warna Jadwal:</span>
@@ -178,7 +174,7 @@
                 @endforeach
             </ul>
         </div>
-    </div>
+    </x-admin::card>
 
     {{-- ── Bilah filter & aksi massal ────────────────────────────────────── --}}
     <div class="cbt-card mb-4 border-primary">
@@ -265,12 +261,7 @@
 
     @if($mode == '1')
         {{-- ── Mode 1: tabel ─────────────────────────────────────────────── --}}
-        <div class="cbt-card mb-4">
-            <div class="cbt-card-header">
-                <h3 class="card-title">
-                    <i class="bi bi-calendar3" aria-hidden="true"></i>Daftar Jadwal Penyelenggaraan Ujian
-                </h3>
-            </div>
+        <x-admin::card title="Daftar Jadwal Penyelenggaraan Ujian" icon="bi bi-calendar3" class="mb-4">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-xs">
                     <thead>
@@ -410,16 +401,11 @@
                     {{ $schedules->withQueryString()->links() }}
                 </div>
             @endif
-        </div>
+        </x-admin::card>
     @else
         {{-- ── Mode 2: grid kartu ────────────────────────────────────────── --}}
         @if ($schedules->isEmpty())
-            <div class="cbt-card mb-4 border-warning">
-                <div class="cbt-card-body flex items-center justify-center gap-2 text-sm text-amber-700">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    Belum ada jadwal penilaian yang sesuai dengan filter.
-                </div>
-            </div>
+            <x-admin::empty-state icon="bi bi-calendar-x" title="Belum Ada Jadwal Ujian" text="Klik tombol &ldquo;Tambah Jadwal&rdquo; di atas untuk membuat jadwal ujian baru." size="sm" />
         @else
             <div class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($schedules as $s)

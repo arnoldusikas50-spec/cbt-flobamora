@@ -212,6 +212,10 @@ class AdminCbtViewsTest extends TestCase
         $response->assertSee('Manajemen Bank Soal');
         $response->assertSee('BNK-MAT-XI');
         $response->assertSee('Bank Soal Matematika Kelas XI');
+        // `:disabled` pada komponen Blade dikompilasi sebagai ekspresi PHP,
+        // sehingga state Alpine harus lewat x-bind dan handler harus diteruskan.
+        $response->assertSee('x-bind:disabled="selectedBanks.length === 0"', false);
+        $response->assertSee('@click="bulkDeleteAction()"', false);
     }
 
     public function test_renders_admin_jadwal_page(): void
@@ -243,6 +247,9 @@ class AdminCbtViewsTest extends TestCase
         $response->assertSee('BUDI SANTOSO');
         $response->assertSee('85');
         $response->assertSee('LULUS');
+        // Tombol hitung ulang: state Alpine harus lewat x-bind, bukan prop PHP.
+        $response->assertSee('x-bind:disabled="calculating"', false);
+        $response->assertSee('x-text="calculating ? \'Menghitung…\' : \'Hitung Ulang Nilai\'"', false);
     }
 
     public function test_rekap_nilai_memakai_kkm_jadwal_bukan_angka_75_tetap(): void

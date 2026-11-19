@@ -20,7 +20,8 @@
         @if($options && $type === 'select')
             <select id="{{ $name }}" name="{{ $name }}" class="{{ $baseInput }} pl-8" @if($required) required @endif>
                 @foreach($options as $val => $txt)
-                    <option value="{{ $val }}" {{ old($name) == $val ? 'selected' : '' }}>{{ $txt }}</option>
+                    {{-- Perbandingan longgar membuat null == 0 memilih placeholder "0"; bandingkan sebagai string. --}}
+                    <option value="{{ $val }}" {{ old($name) !== null && (string) old($name) === (string) $val ? 'selected' : '' }}>{{ $txt }}</option>
                 @endforeach
             </select>
         @elseif($type === 'textarea')

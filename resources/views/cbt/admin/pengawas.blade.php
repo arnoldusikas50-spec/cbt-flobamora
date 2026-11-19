@@ -27,14 +27,14 @@
             </select>
         </form>
 
-        <select x-model="roomId" @change="fetchMonitorData()" class="form-select form-select-sm" style="min-width:150px;" aria-label="Filter ruang">
+        <select x-model="roomId" @change="fetchMonitorData()" class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" aria-label="Filter ruang">
             <option value="">Semua Ruang</option>
             @foreach ($rooms as $r)
                 <option value="{{ $r->id }}">{{ $r->code }} — {{ $r->name }}</option>
             @endforeach
         </select>
 
-        <select x-model="sessionId" @change="fetchMonitorData()" class="form-select form-select-sm" style="min-width:150px;" aria-label="Filter sesi">
+        <select x-model="sessionId" @change="fetchMonitorData()" class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" aria-label="Filter sesi">
             <option value="">Semua Sesi</option>
             @foreach ($sessions as $ss)
                 <option value="{{ $ss->id }}">{{ $ss->code }} — {{ $ss->name }}</option>
@@ -43,13 +43,8 @@
     </div>
 
     <div class="flex items-center gap-2">
-        <button @click="fetchMonitorData()" :disabled="loading"
-                class="btn btn-sm btn-outline-secondary inline-flex items-center gap-1">
-            <i class="bi bi-arrow-repeat" :class="loading ? 'spin-icon' : ''"></i> Segarkan
-        </button>
-        <span class="cbt-badge"
-              :class="autoRefresh ? 'cbt-badge-success' : 'cbt-badge-secondary'"
-              style="cursor:pointer;" @click="autoRefresh=!autoRefresh">
+        <x-admin::button variant="outline" size="sm" icon="bi bi-arrow-repeat" x-bind:disabled="loading" @click="fetchMonitorData()">Segarkan</x-admin::button>
+        <span class="cbt-badge" :class="autoRefresh ? 'cbt-badge-success' : 'cbt-badge-secondary'" style="font-size: 0.65rem; cursor: pointer;" @click="autoRefresh=!autoRefresh">
             <span x-text="autoRefresh ? '⬤ Live (5s)' : '⏸ Pause'"></span>
         </span>
     </div>
@@ -75,45 +70,42 @@
         </p>
     @endif
     {{-- ── Stat cards ──────────────────────────────────────────────────────────── --}}
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-3">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-3">
         @foreach ([
-            ['label'=>'Total Terdaftar', 'expr'=>"summary.total_registered",                                      'color'=>'#1d4ed8','bg'=>'#dbeafe','icon'=>'bi-people-fill'],
-            ['label'=>'Belum Mulai',     'expr'=>"summary.not_started",                                           'color'=>'#475569','bg'=>'#e2e8f0','icon'=>'bi-hourglass-split'],
-            ['label'=>'Sedang Ujian',    'expr'=>"summary.in_progress",                                           'color'=>'#0369a1','bg'=>'#e0f2fe','icon'=>'bi-pc-display'],
-            ['label'=>'Selesai',         'expr'=>"summary.completed",                                             'color'=>'#15803d','bg'=>'#dcfce7','icon'=>'bi-check-circle-fill'],
-            ['label'=>'Masalah/Kunci',   'expr'=>"issuesCount",                                                    'color'=>'#b91c1c','bg'=>'#fee2e2','icon'=>'bi-exclamation-triangle-fill'],
+            ['label'=>'Total Terdaftar', 'expr'=>"summary.total_registered",                                      'tone'=>'#1d4ed8','soft'=>'#dbeafe','icon'=>'bi-people-fill'],
+            ['label'=>'Belum Mulai',     'expr'=>"summary.not_started",                                           'tone'=>'#475569','soft'=>'#e2e8f0','icon'=>'bi-hourglass-split'],
+            ['label'=>'Sedang Ujian',    'expr'=>"summary.in_progress",                                           'tone'=>'#0369a1','soft'=>'#e0f2fe','icon'=>'bi-pc-display'],
+            ['label'=>'Selesai',         'expr'=>"summary.completed",                                             'tone'=>'#15803d','soft'=>'#dcfce7','icon'=>'bi-check-circle-fill'],
+            ['label'=>'Masalah/Kunci',   'expr'=>"issuesCount",                                                    'tone'=>'#b91c1c','soft'=>'#fee2e2','icon'=>'bi-exclamation-triangle-fill'],
         ] as $sc)
-        <div>
-            <div class="cbt-card flex items-center gap-3 p-3">
-                <div class="rounded-lg flex items-center justify-center shrink-0"
-                     style="width:40px;height:40px;background:{{ $sc['bg'] }};color:{{ $sc['color'] }};font-size:1.15rem;">
+        <div class="cbt-stat-card flex items-center gap-3 p-3" style="--tone: {{ $sc['tone'] }}; --soft: {{ $sc['soft'] }};">
+            <span class="cbt-dash-stat__aksen" aria-hidden="true"></span>
+            <div class="cbt-dash-stat__badan">
+                <span class="cbt-stat-icon cbt-dash-stat__ikon" aria-hidden="true">
                     <i class="bi {{ $sc['icon'] }}"></i>
-                </div>
-                <div>
-                    <p class="text-slate-500 mb-0" style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">{{ $sc['label'] }}</p>
-                    <p class="font-black mb-0" style="font-size:1.35rem;color:{{ $sc['color'] }};" x-text="{{ $sc['expr'] }}">—</p>
-                </div>
+                </span>
+                <span class="cbt-dash-stat__info">
+                    <span class="cbt-stat-value cbt-dash-stat__nilai d-block" x-text="{{ $sc['expr'] }}">—</span>
+                    <span class="cbt-stat-label d-block">{{ $sc['label'] }}</span>
+                </span>
             </div>
         </div>
         @endforeach
     </div>
 
     {{-- ── Participant table ───────────────────────────────────────────────────── --}}
-    <div class="cbt-card border-primary">
-        <div class="cbt-card-header">
-            <h4 class="card-title">
-                <i class="bi bi-briefcase-fill"></i>
-                Daftar Status Peserta — {{ $selectedSchedule->title }}
-                <span class="cbt-badge cbt-badge-indigo font-mono ms-2">Token: {{ $selectedSchedule->token ?? 'NONE' }}</span>
-            </h4>
-            <div class="input-group input-group-sm" style="width:220px;">
-                <span class="input-group-text bg-white border-e-0"><i class="bi bi-search text-slate-400"></i></span>
-                <input type="text" x-model="searchQuery" placeholder="Cari nama / NIS…" class="form-control border-s-0 ps-0">
+    <x-admin::card title="Daftar Status Peserta — {{ $selectedSchedule?->title }}" icon="bi bi-briefcase-fill" class="border-primary" shadow>
+        <x-slot:actions>
+            <span class="cbt-badge cbt-badge-primary font-mono">Token: {{ $selectedSchedule->token ?? 'NONE' }}</span>
+        </x-slot:actions>
+        <div class="flex items-center gap-2 mb-3">
+            <div class="relative w-[220px]">
+                <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                <input type="text" x-model="searchQuery" placeholder="Cari nama / NIS…" class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-slate-300 bg-white shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
             </div>
         </div>
-        <div class="cbt-card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse mb-0">
                     <thead>
                         <tr>
                             <th class="ps-4" style="width:18%">Peserta</th>
@@ -220,23 +212,17 @@
                     </tbody>
                 </table>
             </div>
-        </div>
-    </div>
+        </x-admin::card>
 
     {{-- ── Belum mulai ujian (port CI4 getSiswaBelumUjian) ────────────────────── --}}
-    <div class="cbt-card mt-3">
-        <div class="cbt-card-header">
-            <h4 class="card-title">
-                <i class="bi bi-hourglass-split"></i>
-                Belum Mulai Ujian
-                <span class="cbt-badge cbt-badge-secondary ms-2" x-text="notStarted.length+' siswa'"></span>
-            </h4>
-            <button @click="showBelumUjian=!showBelumUjian" class="btn btn-sm btn-outline-secondary"
-                    x-text="showBelumUjian ? 'Sembunyikan' : 'Tampilkan'"></button>
-        </div>
-        <div class="cbt-card-body p-0" x-show="showBelumUjian">
-            <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+    <x-admin::card title="Belum Mulai Ujian" icon="bi bi-hourglass-split" class="mt-3" shadow>
+        <x-slot:actions>
+            <x-admin::badge variant="secondary" size="xs" x-text="notStarted.length+' siswa'" />
+        </x-slot:actions>
+        <button @click="showBelumUjian=!showBelumUjian" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                x-text="showBelumUjian ? 'Sembunyikan' : 'Tampilkan'"></button>
+        <div class="overflow-x-auto" x-show="showBelumUjian">
+            <table class="w-full border-collapse mb-0">
                     <thead>
                         <tr>
                             <th class="ps-4">No. Peserta</th>
@@ -271,28 +257,22 @@
                     </tbody>
                 </table>
             </div>
-        </div>
-    </div>
+        </x-admin::card>
 @endif
 
 {{-- ── Ringkasan live lintas jadwal (port CI4 getLiveStats) ────────────────── --}}
-<div class="cbt-card mt-3">
-    <div class="cbt-card-header">
-        <h4 class="card-title">
-            <i class="bi bi-graph-up-arrow"></i>
-            Ringkasan Pelaksanaan — <span x-text="liveTanggal"></span>
-            <span class="cbt-badge cbt-badge-secondary ms-2" x-show="liveEtag">cache 304</span>
-        </h4>
-        <div class="d-flex items-center gap-2">
-            <input type="date" x-model="liveTanggal" @change="liveEtag=null; fetchLiveStats()"
-                   class="form-control form-control-sm" style="width:auto;" aria-label="Tanggal ringkasan">
-            <button @click="fetchLiveStats()" class="btn btn-sm btn-outline-secondary"
-                    x-text="livePolling ? 'Pantau: ON' : 'Pantau: OFF'"></button>
-        </div>
+<x-admin::card title="Ringkasan Pelaksanaan" icon="bi bi-graph-up-arrow" class="mt-3" shadow>
+    <x-slot:actions>
+        <span class="cbt-badge cbt-badge-secondary" x-show="liveEtag">cache 304</span>
+    </x-slot:actions>
+    <div class="flex items-center gap-2 mb-3">
+        <span class="text-xs text-slate-600">Tanggal:</span>
+        <input type="date" x-model="liveTanggal" @change="liveEtag=null; fetchLiveStats()"
+               class="w-auto text-xs rounded-lg border border-slate-300 bg-white py-1 pl-2 pr-2 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" aria-label="Tanggal ringkasan">
+        <x-admin::button variant="outline" size="sm" @click="fetchLiveStats()" x-text="livePolling ? 'Pantau: ON' : 'Pantau: OFF'" />
     </div>
-    <div class="cbt-card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+    <div class="overflow-x-auto">
+        <table class="w-full border-collapse mb-0">
                 <thead>
                     <tr>
                         <th class="ps-4">Jadwal</th>
@@ -339,34 +319,28 @@
                 </tbody>
             </table>
         </div>
-    </div>
-</div>
+    </x-admin::card>
 
 {{-- ── Modal reset waktu (satu-satunya cara admin/panitia mengatur ulang timer) ── --}}
 <div x-show="timerTarget" x-cloak style="{{ $overlayStyle }}" @keydown.escape.window="timerTarget=null">
-    <div class="cbt-card" style="max-width:420px;width:100%;" x-show="timerTarget">
-        <div class="cbt-card-header">
-            <h4 class="card-title"><i class="bi bi-stopwatch"></i> Reset Waktu Pengerjaan</h4>
-        </div>
-        <div class="cbt-card-body">
+    <x-admin::modal id="modalResetTimer" title="Reset Waktu Pengerjaan" header-icon="bi bi-stopwatch">
+        <x-slot:body>
             <p class="font-bold text-slate-800" x-text="timerNama"></p>
             <p class="text-slate-500" style="font-size:.75rem;">
                 Jawaban yang sudah tersimpan tidak dihapus. Timer memakai durasi penuh jadwal dari sekarang.
             </p>
-            <label class="form-label" style="font-size:.75rem;font-weight:700;">Alasan (wajib)</label>
-            <textarea x-model="timerAlasan" rows="2" class="form-control form-control-sm mb-2"
-                      placeholder="Contoh: server mati 40 menit."></textarea>
-            <label class="form-check mb-3" style="font-size:.8rem;">
-                <input type="checkbox" class="form-check-input" x-model="timerResetPelanggaran">
-                <span class="form-check-label">Sekaligus nolkan hitungan pelanggaran</span>
-            </label>
-            <div class="d-flex gap-2 justify-content-end">
-                <button @click="timerTarget=null" class="btn btn-sm btn-outline-secondary">Batal</button>
-                <button @click="submitResetTimer()" :disabled="timerLoading"
-                        class="btn btn-sm btn-primary" x-text="timerLoading ? 'Memproses…' : 'Reset waktu'"></button>
+            <label class="form-label text-xs font-bold text-slate-600 mb-1 block">Alasan (wajib)</label>
+            <textarea x-model="timerAlasan" rows="2" class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" placeholder="Contoh: server mati 40 menit."></textarea>
+            <div class="flex items-center gap-2 mt-2">
+                <input type="checkbox" id="timerResetPelanggaran" x-model="timerResetPelanggaran" class="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                <label for="timerResetPelanggaran" class="text-sm text-slate-600">Sekaligus nolkan hitungan pelanggaran</label>
             </div>
-        </div>
-    </div>
+        </x-slot:body>
+        <x-slot:footer>
+            <x-admin::button variant="secondary" size="sm" @click="timerTarget=null">Batal</x-admin::button>
+            <x-admin::button variant="primary" size="sm" @click="submitResetTimer()" x-bind:disabled="timerLoading" x-text="timerLoading ? 'Memproses…' : 'Reset waktu'" />
+        </x-slot:footer>
+    </x-admin::modal>
 </div>
 
 </div>{{-- /x-data --}}

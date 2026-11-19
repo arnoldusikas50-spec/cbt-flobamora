@@ -24,15 +24,8 @@
 
     @if ($selectedSchedule)
     <div class="flex gap-2">
-        <button @click="recalculate()" :disabled="calculating"
-                class="btn btn-sm btn-outline-primary inline-flex items-center gap-1">
-            <i class="bi bi-arrow-repeat"></i>
-            <span x-text="calculating ? 'Menghitung…' : 'Hitung Ulang Nilai'"></span>
-        </button>
-        <a href="{{ route('cbt.grades.export_csv', $selectedSchedule->id) }}"
-           class="btn btn-sm btn-success inline-flex items-center gap-1">
-            <i class="bi bi-download"></i> Ekspor CSV
-        </a>
+        <x-admin::button variant="outline" size="sm" icon="bi bi-arrow-repeat" @click="recalculate()" x-bind:disabled="calculating"><span x-text="calculating ? 'Menghitung…' : 'Hitung Ulang Nilai'"></span></x-admin::button>
+        <x-admin::button variant="success" size="sm" icon="bi bi-download" href="{{ route('cbt.grades.export_csv', $selectedSchedule->id) }}">Ekspor CSV</x-admin::button>
     </div>
     @endif
 </div>

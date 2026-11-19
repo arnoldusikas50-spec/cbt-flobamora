@@ -404,9 +404,9 @@
                 <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:1rem;padding:1rem 1.25rem;" class="mb-4">
                     <p style="color:#dc2626;font-weight:600;font-size:1rem;margin:0;">${message}</p>
                 </div>
-                <p style="color:#94a3b8;font-size:.8rem;" class="mb-4"><i class="bi bi-info-circle me-1"></i>Silakan hubungi pengawas untuk membuka blokir.</p>
+                <p style="color:#94a3b8;font-size:.8rem;" class="mb-4"><i class="bi bi-info-circle mr-1"></i>Silakan hubungi pengawas untuk membuka blokir.</p>
                 <button onclick="location.reload()" style="background:linear-gradient(135deg,#dc2626,#991b1b);border:none;border-radius:50rem;padding:.85rem 2.5rem;font-weight:700;color:#fff;font-size:1rem;box-shadow:0 8px 20px rgba(220,38,38,.3);cursor:pointer;">
-                    <i class="bi bi-arrow-clockwise me-2"></i> Refresh Halaman
+                    <i class="bi bi-arrow-clockwise mr-2"></i> Refresh Halaman
                 </button>
             </div>`;
     }

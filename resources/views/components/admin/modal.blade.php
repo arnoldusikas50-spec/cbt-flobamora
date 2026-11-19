@@ -1,4 +1,4 @@
-@props(['id', 'title' => null, 'size' => 'modal-lg', 'closeLabel' => 'Tutup', 'closeOnClickOutside' => true, 'class' => null])
+@props(['id', 'title' => null, 'subtitle' => null, 'headerIcon' => null, 'size' => 'modal-lg', 'closeLabel' => 'Tutup', 'closeOnClickOutside' => true, 'class' => null, 'footer' => null])
 
 <div class="modal bg-slate-900/45 {{ $class }}" id="{{ $id }}" role="dialog" aria-modal="true" tabindex="-1"
      x-show="$store.modals.open === '{{ $id }}'" x-cloak x-transition.opacity
@@ -10,12 +10,16 @@
                 <div class="modal-header border-b border-slate-200 bg-slate-50/90 rounded-t-2xl">
                     <div class="flex items-center gap-2">
                         <div class="w-9 h-9 bg-primary-600/10 rounded-lg flex items-center justify-center text-primary-600">
-                            {{ $slot['headerIcon'] ?? '<i class="bi bi-info-circle"></i>' }}
+                            @if($headerIcon)
+                                <i class="bi {{ $headerIcon }}" aria-hidden="true"></i>
+                            @else
+                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            @endif
                         </div>
                         <div>
                             <h6 class="modal-title font-bold mb-0 text-slate-800">{{ $title }}</h6>
-                            @if($slot['subtitle'])
-                                <div class="text-xs text-slate-500">{{ $slot['subtitle'] }}</div>
+                            @if($subtitle)
+                                <div class="text-xs text-slate-500">{{ $subtitle }}</div>
                             @endif
                         </div>
                     </div>
@@ -24,12 +28,12 @@
             @endif
 
             <div class="modal-body p-4">
-                {{ $slot['body'] ?? $slot }}
+                {{ $slot }}
             </div>
 
-            @if($slot['footer'] ?? null)
+            @if($footer)
                 <div class="modal-footer border-t border-slate-200 bg-slate-50/70 py-2">
-                    {{ $slot['footer'] }}
+                    {{ $footer }}
                 </div>
             @endif
         </div>

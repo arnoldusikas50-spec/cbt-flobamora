@@ -507,7 +507,6 @@ function voc_diizinkan(): array
         'card-default' => 'cbt/admin/status/index + cbt/kartusoal/index + guru/tujuan/index: kartu sudah distili .card + .cbt-card-flat/.my-shadow',
         'hold-transition' => 'auth/login.blade.php: transisi halaman AdminLTE, tidak ada padanannya di kerangka ini',
         'login-form' => 'auth/login.blade.php: forma distili lewat id #login + utilitas',
-        'modal-xs' => 'cbt/admin/status/index: SENGAJA tidak diberi max-width — isinya tabel lebar, memotongnya menyembunyikan kolom',
 
         // Butuh satu perbaikan di Blade / konversi kelas, bukan aturan CSS baru.
         'bi-Journals' => 'cbt/admin/laporan/harian.blade.php: bootstrap-icons memakai .bi-journals huruf kecil; salah kapitalisasi satu karakter',
@@ -522,7 +521,6 @@ function voc_diizinkan(): array
         'deadline-header' => 'cbt/admin/bank_soal: kelas nada dinamis ($levelKepala, $kelasNada) + utilitas flex yang bekerja',
 
         // Label pada sel/baris tabel; yang mengatur adalah kelas saudara atau id barisnya.
-        'col-mapel' => 'cbt/admin/status/index: lebarnya dari .th-group-jadwal + utilitas align/text',
         'jam-ke' => 'cbt/admin/exam/alokasi_waktu: gaya sel datang dari $selGrid (kelas dinamis) pada elemen yang sama',
         'ekstra-card' => 'cbt/admin/master/guru_editmapel: disembunyikan .d-none, diakses lewat id card-ekstra-*',
         'mapel-card' => 'cbt/admin/master/guru_editmapel: disembunyikan .d-none, diakses lewat id card-mapel-*',
@@ -530,7 +528,6 @@ function voc_diizinkan(): array
         // Ronde 7: label murni — rupa/tingkah lakunya sudah dibawa selektor lain on
         // the same element, jadi menambah aturan justru menciptakan gaya kedua.
         'accordion-collapse' => 'cbt/praktik/templates/detail_modal.blade.php:43 terbuka-tutupnya dari x-show $store.collapse + x-cloak, bukan dari kelas Bootstrap',
-        'page-header-main' => 'layouts/cbt_admin.blade.php:303 pembungkus judul; yang menggambar adalah selektor turunan .cbt-page-header h3/.page-subtitle/.page-meta (backend.css:680-712)',
         'is-group' => 'partials/sidebar.blade.php:89 penanda grup; marker <summary> sudah dimatikan selektor elemen summary.sidebar-nav-link + ::-webkit-details-marker (backend.css:459-460), tanpa jejak skrip',
         'bp-opsi' => 'cbt/kartusoal/detail.blade.php:553 input sudah lengkap oleh .form-control .form-control-sm pada elemen yang sama',
         'kisi-kisi-section' => 'cbt/kartusoal/print_pdf.blade.php:257 pembungkus bagian cetak; seluruh tata letak datang dari selector anak di blok <style> berkas yang sama (.header-table, .bordered-table, .page-break)',
@@ -567,7 +564,6 @@ function voc_bagian21_berwarna(): array
         '.border-warning-subtle',
         '.text-warning-emphasis',
         '.text-bg-light',
-        '.alert-primary',
         '.alert-light',
         '.dropdown-header',
     ];
@@ -864,9 +860,7 @@ test('kosakata yang dipulihkan ronde ini terparse dengan nilai yang dijanjikan',
         '.img-fluid' => 'max-width: 100%',
         '.col-xl-2' => 'flex: 0 0 16.6667%',
         '.ms-sm-2' => 'margin-left: .5rem',
-        '.ms-md-0' => 'margin-left: 0',
         '.accordion-header' => 'margin-bottom: 0',
-        '.alert-primary' => 'background: #eff6ff',
         '.alert-light' => 'background: #f8fafc',
         '.dropdown-header' => 'font-size: .65rem',
 

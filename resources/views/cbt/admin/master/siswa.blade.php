@@ -6,15 +6,8 @@
 
 @section('page-actions')
 <div class="inline-flex items-center gap-2">
-    <a href="{{ route('cbt.admin.dapodik.index') }}"
-       class="btn btn-sm btn-outline-secondary text-xs font-semibold inline-flex items-center gap-1.5 rounded-lg">
-        <i class="bi bi-cloud-arrow-down-fill"></i>
-        <span>Sinkron Dapodik</span>
-    </a>
-    <button type="button" class="btn btn-sm btn-primary text-xs font-bold inline-flex items-center gap-1.5 shadow-sm rounded-lg" @click="$store.modals.show('#createSiswaModal')">
-        <i class="bi bi-person-plus-fill"></i>
-        <span>Tambah Siswa</span>
-    </button>
+    <x-admin::button variant="secondary" size="sm" icon="bi bi-cloud-arrow-down-fill" href="{{ route('cbt.admin.dapodik.index') }}">Sinkron Dapodik</x-admin::button>
+    <x-admin::button variant="primary" size="sm" icon="bi bi-person-plus-fill" @click="$store.modals.show('#createSiswaModal')">Tambah Siswa</x-admin::button>
 </div>
 @endsection
 
@@ -173,17 +166,8 @@
 
             {{-- Right: Import + Search + Refresh --}}
             <div class="flex items-center gap-2 flex-wrap">
-                <a href="{{ route('cbt.admin.master.siswa.create') }}"
-                   class="h-[34px] inline-flex items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-sky-200 text-sky-600 bg-white hover:bg-sky-50 transition">
-                    <i class="bi bi-cloud-arrow-up"></i>
-                    <span>Import</span>
-                </a>
-                <a href="{{ route('cbt.admin.master.siswa.template') }}"
-                   class="h-[34px] inline-flex items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-slate-200 text-slate-600 bg-white hover:bg-slate-50 transition"
-                   title="Unduh Format Template CSV">
-                    <i class="bi bi-file-earmark-arrow-down"></i>
-                    <span>Template</span>
-                </a>
+                <x-admin::button variant="info" size="sm" icon="bi bi-cloud-arrow-up" href="{{ route('cbt.admin.master.siswa.create') }}">Import</x-admin::button>
+                <x-admin::button variant="secondary" size="sm" icon="bi bi-file-earmark-arrow-down" href="{{ route('cbt.admin.master.siswa.template') }}" title="Unduh Format Template CSV">Template</x-admin::button>
                 <div class="relative w-60">
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                     <input id="input-search" type="text"
@@ -219,8 +203,8 @@
         <div class="relative">
             <form id="formBulkSiswa">
                 @csrf
-                <div class="table-responsive">
-                    <table class="table mb-0" id="table-siswa">
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse mb-0" id="table-siswa">
                         <thead>
                             <tr>
                                 <th style="width:44px; padding-left:16px;">
@@ -306,18 +290,18 @@
                                     <td class="text-center">
                                         <div class="inline-flex items-center gap-1">
                                             <button type="button"
-                                                    class="btn-icon-subtle text-blue-600"
+                                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                                                     data-aksi="detail" data-siswa-id="{{ $s->id }}"
                                                     title="Detail Profil" aria-label="Detail profil {{ $s->name }}">
                                                 <i class="bi bi-eye-fill"></i>
                                             </button>
-                                            <a class="btn-icon-subtle text-amber-500"
+                                            <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                                                href="{{ route('cbt.admin.master.siswa.edit', $s->id) }}"
                                                title="Edit Profil Siswa" aria-label="Edit profil {{ $s->name }}">
                                                 <i class="bi bi-pencil-fill"></i>
                                             </a>
                                             <button type="button"
-                                                    class="btn-icon-subtle text-red-500"
+                                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                                                     data-aksi="hapus" data-siswa-id="{{ $s->id }}"
                                                     data-siswa-nama="{{ $s->name }}"
                                                     title="Hapus" aria-label="Hapus {{ $s->name }}">
@@ -378,123 +362,41 @@
 {{-- ════════════════════════════════════════════════════════════════════════════
      Modal: Tambah Peserta Didik Baru
      ════════════════════════════════════════════════════════════════════════════ --}}
-<div class="modal bg-slate-900/45" id="createSiswaModal" role="dialog" aria-modal="true" tabindex="-1"
-     x-show="$store.modals.open === '#createSiswaModal'" x-cloak x-transition.opacity
-     :class="$store.modals.open === '#createSiswaModal' ? 'show' : ''"
-     @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-2xl">
-            <div class="modal-header border-b border-slate-200 bg-slate-50/90 rounded-t-2xl">
-                <div class="flex items-center gap-2">
-                    <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center">
-                        <i class="bi bi-person-plus-fill text-blue-600"></i>
+<x-admin::modal id="createSiswaModal" title="Tambah Peserta Didik Baru" subtitle="Isi data dasar siswa untuk mendaftarkan ke sistem" header-icon="bi bi-person-plus-fill">
+    <x-slot:footer>
+        <x-admin::button variant="secondary" size="sm" @click="$store.modals.hide()">Batal</x-admin::button>
+        <x-admin::button variant="primary" size="sm" form="createSiswaForm">Simpan Siswa</x-admin::button>
+    </x-slot:footer>
+    <form id="createSiswaForm" action="{{ route('cbt.admin.master.siswa.store') }}" method="POST">
+        @csrf
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <x-admin::form-input name="nama_siswa" label="Nama Lengkap" required placeholder="Contoh: Achmad Rifai" icon="bi bi-person" />
+                        <x-admin::form-input name="nis" label="NIS" required placeholder="NIS Siswa" icon="bi bi-hash" />
+                        <x-admin::form-input name="nisn" label="NISN" placeholder="NISN Siswa" icon="bi bi-hash" />
+                        <x-admin::form-input name="username" label="Username Login" placeholder="Kosongkan = sama dengan NIS" icon="bi bi-person" />
+                        <x-admin::form-input name="password" label="Password Login" type="password" placeholder="Default: password123" icon="bi bi-key" />
+                        <x-admin::form-input name="classroom_id" type="select" label="Kelas / Rombel" :options="[0 => '-- Pilih Kelas --'] + $classrooms->pluck('name', 'id')->toArray()" />
+                        <x-admin::form-input name="jenis_kelamin" type="select" label="Jenis Kelamin" :options="['L' => 'Laki-laki (L)', 'P' => 'Perempuan (P)']" />
+                        <x-admin::form-input name="agama" type="select" label="Agama" :options="['Islam' => 'Islam', 'Kristen' => 'Kristen', 'Katolik' => 'Katolik', 'Hindu' => 'Hindu', 'Buddha' => 'Buddha', 'Khonghucu' => 'Khonghucu', 'Lainnya' => 'Lainnya']" />
                     </div>
-                    <div>
-                        <h6 class="modal-title font-bold mb-0 text-slate-800">Tambah Peserta Didik Baru</h6>
-                        <div class="text-xs text-slate-400">Isi data dasar siswa untuk mendaftarkan ke sistem</div>
-                    </div>
-                </div>
-                <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
-            </div>
-            <form id="createSiswaForm" action="{{ route('cbt.admin.master.siswa.store') }}" method="POST">
-                @csrf
-                <div class="modal-body p-4">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label text-xs font-bold text-slate-600 mb-1">Nama Lengkap <span class="text-danger">*</span></label>
-                            <input type="text" name="nama_siswa" class="form-control" required placeholder="Contoh: Achmad Rifai">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label text-xs font-bold text-slate-600 mb-1">NIS <span class="text-danger">*</span></label>
-                            <input type="text" name="nis" class="form-control font-mono" required placeholder="NIS Siswa">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label text-xs font-bold text-slate-600 mb-1">NISN</label>
-                            <input type="text" name="nisn" class="form-control font-mono" placeholder="NISN Siswa">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-xs font-bold text-slate-600 mb-1">Username Login</label>
-                            <input type="text" name="username" class="form-control font-mono" placeholder="Kosongkan = sama dengan NIS">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-xs font-bold text-slate-600 mb-1">Password Login</label>
-                            <input type="password" name="password" class="form-control font-mono" placeholder="Default: password123">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label text-xs font-bold text-slate-600 mb-1">Kelas / Rombel</label>
-                            <select name="classroom_id" class="form-select">
-                                <option value="">-- Pilih Kelas --</option>
-                                @foreach ($classrooms as $c)
-                                    <option value="{{ $c->id }}">{{ $c->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label text-xs font-bold text-slate-600 mb-1">Jenis Kelamin</label>
-                            <select name="jenis_kelamin" class="form-select">
-                                <option value="L">Laki-laki (L)</option>
-                                <option value="P">Perempuan (P)</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label text-xs font-bold text-slate-600 mb-1">Agama</label>
-                            <select name="agama" class="form-select">
-                                <option value="Islam">Islam</option>
-                                <option value="Kristen">Kristen</option>
-                                <option value="Katolik">Katolik</option>
-                                <option value="Hindu">Hindu</option>
-                                <option value="Buddha">Buddha</option>
-                                <option value="Khonghucu">Khonghucu</option>
-                                <option value="Lainnya">Lainnya</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer border-t border-slate-200 bg-slate-50/70">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" @click="$store.modals.hide()">Batal</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-4 fw-bold">
-                        <i class="bi bi-save me-1"></i> Simpan Siswa
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+                </form>
+            </x-admin::modal>
 
 {{-- ════════════════════════════════════════════════════════════════════════════
      Modal: Detail Profil & Dapodik Siswa
      ════════════════════════════════════════════════════════════════════════════ --}}
-<div class="modal bg-slate-900/45" id="modalDetailSiswa" role="dialog" aria-modal="true" tabindex="-1"
-     x-show="$store.modals.open === '#modalDetailSiswa'" x-cloak x-transition.opacity
-     :class="$store.modals.open === '#modalDetailSiswa' ? 'show' : ''"
-     @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-2xl">
-            <div class="modal-header border-b border-slate-200 bg-slate-50/90 rounded-t-2xl">
-                <div class="flex items-center gap-2">
-                    <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center">
-                        <i class="bi bi-person-badge-fill text-blue-600"></i>
-                    </div>
-                    <div>
-                        <h6 class="modal-title font-bold mb-0 text-slate-800">Detail Profil &amp; Data Dapodik</h6>
-                        <div class="text-xs text-slate-400">Informasi lengkap peserta didik</div>
-                    </div>
-                </div>
-                <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4" id="detailSiswaBody">
-                <div class="text-center py-4">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="sr-only">Memuat...</span>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer border-t border-slate-200 bg-slate-50/70 py-2">
-                <button type="button" class="btn btn-secondary btn-sm px-3" @click="$store.modals.hide()">Tutup</button>
+<x-admin::modal id="modalDetailSiswa" title="Detail Profil & Data Dapodik" subtitle="Informasi lengkap peserta didik" header-icon="bi bi-person-badge-fill">
+    <x-slot:body>
+        <div id="detailSiswaBody" class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="sr-only">Memuat...</span>
             </div>
         </div>
-    </div>
-</div>
+    </x-slot:body>
+    <x-slot:footer>
+        <x-admin::button variant="secondary" size="sm" @click="$store.modals.hide()">Tutup</x-admin::button>
+    </x-slot:footer>
+</x-admin::modal>
 
 @endsection
 
@@ -524,10 +426,10 @@ function urlTautan(templat, id) {
 
 function barisPesan(ikon, judul, isi) {
     return `<tr><td colspan="5">
-                <div class="empty-state">
-                    <i class="bi ${ikon} empty-state-icon"></i>
-                    <div class="empty-state-title">${esc(judul)}</div>
-                    <p class="empty-state-text">${esc(isi)}</p>
+                <div class="empty-state" style="padding: 3rem 1rem;">
+                    <i class="bi ${ikon} empty-state-icon" style="font-size: 2.5rem; opacity: 0.4; margin-bottom: 0.5rem;"></i>
+                    <div class="empty-state-title" style="font-weight: 700; color: var(--ink-strong, #111c43); font-size: 0.95rem; margin-bottom: 0.25rem;">${esc(judul)}</div>
+                    <p class="empty-state-text" style="font-size: 0.82rem; color: var(--ink-muted, #8c9097); margin: 0; max-width: 320px;">${esc(isi)}</p>
                 </div>
             </td></tr>`;
 }
@@ -758,17 +660,19 @@ function siswaManager() {
                     </td>
                     <td class="text-center">
                         <div class="inline-flex items-center gap-1">
-                            <button type="button" class="btn-icon-subtle text-blue-600"
+                            <button type="button"
+                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                                     data-aksi="detail" data-siswa-id="${esc(s.id_siswa)}"
                                     title="Detail Profil" aria-label="Detail profil ${nama}">
                                 <i class="bi bi-eye-fill"></i>
                             </button>
-                            <a class="btn-icon-subtle text-amber-500"
+                            <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                                href="${urlTautan(URL_EDIT, s.id_siswa)}"
                                title="Edit Profil Siswa" aria-label="Edit profil ${nama}">
                                 <i class="bi bi-pencil-fill"></i>
                             </a>
-                            <button type="button" class="btn-icon-subtle text-red-500"
+                            <button type="button"
+                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                                     data-aksi="hapus" data-siswa-id="${esc(s.id_siswa)}"
                                     data-siswa-nama="${nama}"
                                     title="Hapus" aria-label="Hapus ${nama}">

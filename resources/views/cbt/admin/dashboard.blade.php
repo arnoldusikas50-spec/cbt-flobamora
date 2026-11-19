@@ -15,19 +15,9 @@
 
 @section('page-actions')
     @if ($bolehLihatLog)
-        <a href="{{ route('cbt.quality.summary') }}"
-           class="btn btn-sm btn-outline-primary inline-flex items-center gap-1.5"
-           title="Buka Dashboard KPI & Kualitas Bank Soal">
-            <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-            <span>Analisis KPI Mutu</span>
-        </a>
+        <x-admin::button variant="outline" size="sm" icon="bi bi-graph-up-arrow" href="{{ route('cbt.quality.summary') }}" title="Buka Dashboard KPI & Kualitas Bank Soal">Analisis KPI Mutu</x-admin::button>
     @endif
-    <a href="{{ route('cbt.status.index') }}"
-       class="btn btn-sm btn-primary inline-flex items-center gap-1.5"
-       title="Monitoring realtime ujian">
-        <i class="bi bi-display" aria-hidden="true"></i>
-        <span>Live Monitor</span>
-    </a>
+    <x-admin::button variant="primary" size="sm" icon="bi bi-display" href="{{ route('cbt.status.index') }}" title="Monitoring realtime ujian">Live Monitor</x-admin::button>
 @endsection
 
 @section('styles')
@@ -641,10 +631,7 @@
                     <p class="cbt-dash-hero__sisi-meta">
                         Buat jadwal baru agar peserta dapat mulai ujian.
                     </p>
-                    <a href="{{ route('cbt.admin.jadwal') }}"
-                       class="btn btn-sm btn-primary inline-flex items-center gap-1 mt-2">
-                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Kelola Jadwal
-                    </a>
+                    <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.admin.jadwal') }}" class="mt-2">Kelola Jadwal</x-admin::button>
                 @endif
             </div>
         </section>
@@ -668,94 +655,70 @@
 
     {{-- ══ Grafik ════════════════════════════════════════════════════════ --}}
     <div class="col-span-12 xl:col-span-8 fade-in-up">
-        <div class="cbt-card h-full">
-            <div class="cbt-card-header">
-                <h4 class="card-title">
-                    <i class="ri-line-chart-line" aria-hidden="true"></i>
-                    Aktivitas Ujian 7 Hari Terakhir
-                </h4>
-                <div class="flex items-center gap-2 flex-wrap justify-end">
-                    <span class="cbt-badge {{ $trenNaik ? 'cbt-badge-success' : 'cbt-badge-danger' }}">
-                        <i class="bi {{ $ikonTren }}" aria-hidden="true"></i>
-                        {{ $trenNaik ? '+' : '' }}{{ number_format($selisihTren) }} vs periode lalu
-                    </span>
-                    <span class="cbt-dash-meta">Total {{ number_format($totalTren) }} sesi</span>
+        <x-admin::card title="Aktivitas Ujian 7 Hari Terakhir" icon="ri-line-chart-line" class="h-full" shadow>
+            <x-slot:actions>
+                <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
+            </x-slot:actions>
+            <div class="flex items-center gap-2 flex-wrap justify-end mb-3">
+                <x-admin::badge variant="{{ $trenNaik ? 'success' : 'danger' }}" size="xs" icon="bi {{ $ikonTren }}">
+                    {{ $trenNaik ? '+' : '' }}{{ number_format($selisihTren) }} vs periode lalu
+                </x-admin::badge>
+                <span class="text-xs text-slate-500">Total {{ number_format($totalTren) }} sesi</span>
+            </div>
+            <div id="chart-tren-ujian" role="img"
+                 aria-label="Grafik jumlah sesi ujian tujuh hari terakhir"></div>
+            <p class="cbt-dash-sr">
+                Rata-rata {{ $rataTren }} sesi per hari. Puncak pada {{ $hariPuncak }} dengan
+                {{ $puncakTren }} sesi. Total tujuh hari terakhir {{ $totalTren }} sesi.
+            </p>
+            <div class="cbt-dash-legenda mt-3">
+                <div class="cbt-dash-legenda__item">
+                    <span class="cbt-dash-legenda__titik" style="background: var(--ynex-primary);"></span>
+                    Rata-rata harian
+                    <span class="cbt-dash-legenda__nilai">{{ $rataTren }}/hari</span>
+                </div>
+                <div class="cbt-dash-legenda__item">
+                    <span class="cbt-dash-legenda__titik" style="background: var(--ynex-secondary);"></span>
+                    Hari tersibuk ({{ $hariPuncak }})
+                    <span class="cbt-dash-legenda__nilai">{{ $puncakTren }} sesi</span>
                 </div>
             </div>
-            <div class="cbt-card-body">
-                <div id="chart-tren-ujian" role="img"
-                     aria-label="Grafik jumlah sesi ujian tujuh hari terakhir"></div>
-                <p class="cbt-dash-sr">
-                    Rata-rata {{ $rataTren }} sesi per hari. Puncak pada {{ $hariPuncak }} dengan
-                    {{ $puncakTren }} sesi. Total tujuh hari terakhir {{ $totalTren }} sesi.
-                </p>
-                <div class="cbt-dash-legenda">
-                    <div class="cbt-dash-legenda__item">
-                        <span class="cbt-dash-legenda__titik" style="background: var(--ynex-primary);"></span>
-                        Rata-rata harian
-                        <span class="cbt-dash-legenda__nilai">{{ $rataTren }}/hari</span>
-                    </div>
-                    <div class="cbt-dash-legenda__item">
-                        <span class="cbt-dash-legenda__titik" style="background: var(--ynex-secondary);"></span>
-                        Hari tersibuk ({{ $hariPuncak }})
-                        <span class="cbt-dash-legenda__nilai">{{ $puncakTren }} sesi</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+        </x-admin::card>
     </div>
 
     <div class="col-span-12 xl:col-span-4 fade-in-up">
-        <div class="cbt-card h-full">
-            <div class="cbt-card-header">
-                <h4 class="card-title">
-                    <i class="ri-donut-chart-line" aria-hidden="true"></i>
-                    Status Jadwal Ujian
-                </h4>
-                <a href="{{ route('cbt.admin.jadwal') }}"
-                   class="btn btn-sm btn-outline-primary inline-flex items-center gap-1">
-                    <i class="bi bi-list-ul" aria-hidden="true"></i> Lihat Semua
-                </a>
-            </div>
-            <div class="cbt-card-body">
-                <div id="chart-status-jadwal" role="img"
-                     aria-label="Grafik komposisi status jadwal ujian"></div>
+        <x-admin::card title="Status Jadwal Ujian" icon="ri-donut-chart-line" class="h-full" shadow>
+            <x-slot:actions>
+                <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
+            </x-slot:actions>
+            <div id="chart-status-jadwal" role="img"
+                 aria-label="Grafik komposisi status jadwal ujian"></div>
 
-                {{-- Legenda HTML: titik warnanya sama persis dengan irisan grafik,
-                     dan angkanya tetap terbaca tanpa perlu menghitung lewat mata. --}}
-                <div class="cbt-dash-legenda">
-                    @foreach ($warnaStatus as $kunci => $meta)
-                        @php $jumlahStatus = (int) ($statusJadwal[$kunci] ?? 0); @endphp
-                        @if ($jumlahStatus > 0)
-                            <div class="cbt-dash-legenda__item">
-                                <span class="cbt-dash-legenda__titik" style="background: {{ $meta['warna'] }};"></span>
-                                {{ $meta['label'] }}
-                                <span class="cbt-dash-legenda__nilai">{{ number_format($jumlahStatus) }}</span>
-                            </div>
-                        @endif
-                    @endforeach
-                </div>
+            {{-- Legenda HTML: titik warnanya sama persis dengan irisan grafik,
+                 dan angkanya tetap terbaca tanpa perlu menghitung lewat mata. --}}
+            <div class="cbt-dash-legenda mt-3">
+                @foreach ($warnaStatus as $kunci => $meta)
+                    @php $jumlahStatus = (int) ($statusJadwal[$kunci] ?? 0); @endphp
+                    @if ($jumlahStatus > 0)
+                        <div class="cbt-dash-legenda__item">
+                            <span class="cbt-dash-legenda__titik" style="background: {{ $meta['warna'] }};"></span>
+                            {{ $meta['label'] }}
+                            <span class="cbt-dash-legenda__nilai">{{ number_format($jumlahStatus) }}</span>
+                        </div>
+                    @endif
+                @endforeach
             </div>
-        </div>
+        </x-admin::card>
     </div>
 
     {{-- ══ Jadwal ujian terkini ═══════════════════════════════════════════ --}}
     <div class="col-span-12 fade-in-up">
-        <div class="cbt-card border-primary">
-            <div class="cbt-card-header">
-                <h4 class="card-title">
-                    <i class="bi bi-calendar3-range" aria-hidden="true"></i>
-                    Jadwal Ujian Terkini
-                </h4>
-                <a href="{{ route('cbt.admin.jadwal') }}"
-                   class="btn btn-sm btn-outline-primary inline-flex items-center gap-1">
-                    <i class="bi bi-list-ul" aria-hidden="true"></i> Lihat Semua
-                </a>
-            </div>
-
-            <div class="cbt-card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0 cbt-dash-table">
+        <x-admin::card title="Jadwal Ujian Terkini" icon="bi bi-calendar3-range" class="border-primary" shadow>
+            <x-slot:actions>
+                <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
+            </x-slot:actions>
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-xs cbt-dash-table">
                         <caption class="cbt-dash-sr">Lima jadwal ujian terakhir beserta waktu, token, jumlah peserta, dan statusnya.</caption>
                         <thead>
                             <tr>
@@ -861,14 +824,11 @@
                             @empty
                                 <tr>
                                     <td colspan="6">
-                                        <div class="cbt-dash-kosong">
-                                            <i class="bi bi-calendar-x" aria-hidden="true"></i>
-                                            <p>Belum ada jadwal ujian. Buat jadwal pertama untuk memulai ujian.</p>
-                                            <a href="{{ route('cbt.admin.jadwal') }}"
-                                               class="btn btn-sm btn-primary inline-flex items-center gap-1 mt-1">
-                                                <i class="bi bi-plus-lg" aria-hidden="true"></i> Kelola Jadwal Ujian
-                                            </a>
-                                        </div>
+                                        <x-admin::empty-state icon="bi bi-calendar-x" title="Belum Ada Jadwal Ujian" text="Buat jadwal pertama untuk memulai ujian." size="sm">
+                                            <x-slot:action>
+                                                <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal Ujian</x-admin::button>
+                                            </x-slot:action>
+                                        </x-admin::empty-state>
                                     </td>
                                 </tr>
                             @endforelse
@@ -876,25 +836,19 @@
                     </table>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 
     {{-- ══ Log aktivitas & pengumuman ═════════════════════════════════════ --}}
     @if ($bolehLihatLog)
         <div class="col-span-12 lg:col-span-7 fade-in-up">
-            <div class="cbt-card h-full border-primary">
-                <div class="cbt-card-header">
-                    <h4 class="card-title">
-                        <i class="bi bi-clock-history" aria-hidden="true"></i>
-                        Log Aktivitas Terkini
-                    </h4>
-                    <a href="{{ route('cbt.admin.logs.index') }}"
-                       class="btn btn-sm btn-outline-primary inline-flex items-center gap-1">
-                        <i class="bi bi-list-ul" aria-hidden="true"></i> Lihat Semua
-                    </a>
-                </div>
-
-            <div class="cbt-card-body p-0">
+            <x-admin::card title="Log Aktivitas Terkini" icon="bi bi-clock-history" class="h-full border-primary" shadow>
+                <x-slot:actions>
+                    <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.logs.index') }}">Lihat Semua</x-admin::button>
+                </x-slot:actions>
+                <div class="overflow-x-auto">
+                    <div class="cbt-scroll-panel" data-simplebar>
+                        <div class="cbt-dash-log">
                 @if ($recentLogs->isEmpty())
                     <div class="cbt-dash-kosong">
                         <i class="bi bi-clock-history" aria-hidden="true"></i>
@@ -953,36 +907,25 @@
                         </div>
                     </div>
                 @endif
-            </div>
-
-            @if ($recentLogs->isNotEmpty())
-                <div class="cbt-card-footer">
-                    <a href="{{ route('cbt.admin.logs.index') }}"
-                       class="btn btn-link btn-sm text-primary font-bold p-0 no-underline"
-                       style="font-size:.78rem;">
-                        Buka Log Aktivitas Lengkap <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                    </a>
                 </div>
-            @endif
-            </div>
+
+                @if ($recentLogs->isNotEmpty())
+                    <div class="cbt-card-footer">
+                        <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.admin.logs.index') }}">Buka Log Aktivitas Lengkap <i class="bi bi-chevron-right" aria-hidden="true"></i></x-admin::button>
+                    </div>
+                @endif
+            </x-admin::card>
         </div>
     @endif
 
     {{-- Panel pengumuman memakai lebar penuh kalau panel log tidak ditampilkan. --}}
     <div class="col-span-12 {{ $bolehLihatLog ? 'lg:col-span-5' : '' }} fade-in-up">
-        <div class="cbt-card h-full border-success">
-            <div class="cbt-card-header">
-                <h4 class="card-title">
-                    <i class="bi bi-megaphone-fill" aria-hidden="true"></i>
-                    Pengumuman
-                </h4>
-                <a href="{{ route('cbt.pengumuman.index') }}"
-                   class="btn btn-sm btn-outline-primary inline-flex items-center gap-1">
-                    <i class="bi bi-list-ul" aria-hidden="true"></i> Lihat Semua
-                </a>
-            </div>
-
-            <div class="cbt-card-body p-0">
+        <x-admin::card title="Pengumuman" icon="bi bi-megaphone-fill" class="h-full border-success" shadow>
+            <x-slot:actions>
+                <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.pengumuman.index') }}">Lihat Semua</x-admin::button>
+            </x-slot:actions>
+            <div class="overflow-x-auto">
+                <div class="cbt-scroll-panel" data-simplebar>
                 @if ($recentAnnouncements->isEmpty())
                     <div class="cbt-dash-kosong">
                         <i class="bi bi-megaphone" aria-hidden="true"></i>
@@ -1027,14 +970,10 @@
 
             @if ($recentAnnouncements->isNotEmpty())
                 <div class="cbt-card-footer">
-                    <a href="{{ route('cbt.pengumuman.index') }}"
-                       class="btn btn-link btn-sm text-primary font-bold p-0 no-underline"
-                       style="font-size:.78rem;">
-                        Lihat Seluruh Pengumuman <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                    </a>
+                    <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.pengumuman.index') }}">Lihat Seluruh Pengumuman <i class="bi bi-chevron-right" aria-hidden="true"></i></x-admin::button>
                 </div>
             @endif
-        </div>
+        </x-admin::card>
     </div>
 
 </div>

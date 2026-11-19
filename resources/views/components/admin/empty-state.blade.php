@@ -15,7 +15,11 @@
 
     @if($action)
         <div class="mt-3">
-            <x-admin::button variant="primary" size="sm">{{ $action['label'] }}</x-admin::button>
+            @if($action instanceof \Illuminate\View\ComponentSlot)
+                {{ $action }}
+            @else
+                <x-admin::button variant="primary" size="sm" href="{{ $action['url'] ?? null }}">{{ $action['label'] ?? 'Aksi' }}</x-admin::button>
+            @endif
         </div>
     @endif
 </div>

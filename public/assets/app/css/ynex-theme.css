@@ -200,12 +200,6 @@ pre,
     background-color: var(--surface-muted) !important;
 }
 
-.alert-primary {
-    color: var(--ynex-primary-700);
-    background: var(--ynex-primary-light);
-    border-color: color-mix(in srgb, var(--ynex-primary) 28%, transparent);
-}
-
 .alert-light {
     color: var(--ink);
     background: var(--surface-muted);
@@ -249,4 +243,171 @@ html.dark .form-select {
 
 html.dark .text-dark {
     color: var(--ink) !important;
+}
+
+/* ── Kartu statistik (komponen x-admin::stat-card di luar dashboard) ─────── */
+.cbt-dash-stat {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+}
+
+.cbt-dash-stat:focus-visible {
+    outline: 2px solid var(--ynex-primary);
+    outline-offset: 2px;
+}
+
+.cbt-dash-stat__aksen {
+    height: 4px;
+    background: var(--tone, var(--ynex-primary));
+}
+
+.cbt-dash-stat__badan {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1rem 1.1rem 0.55rem;
+    flex: 1;
+}
+
+.cbt-dash-stat__ikon {
+    width: 2.9rem;
+    height: 2.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--soft, var(--surface-muted));
+    color: var(--tone, var(--ynex-primary));
+    font-size: 1.3rem;
+}
+
+.cbt-dash-stat__info {
+    min-width: 0;
+}
+
+.cbt-dash-stat__nilai {
+    font-size: 1.6rem;
+}
+
+.cbt-dash-stat__meta {
+    margin: 0;
+    padding: 0 1.1rem 0.85rem;
+    font-size: 0.72rem;
+    color: var(--ink-faint, var(--ink-muted));
+}
+
+.cbt-dash-stat__kaki {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 1.1rem;
+    background: var(--surface-muted);
+    border-top: 1px solid var(--card-border);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--tone, var(--ynex-primary));
+}
+
+/* ── Tabel admin ─────────────────────────────────────────────────────────── */
+.cbt-admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.cbt-admin-table > thead th {
+    padding: 0.55rem 0.65rem;
+    text-align: left;
+}
+
+.cbt-admin-table > tbody td {
+    padding: 0.6rem 0.65rem;
+    vertical-align: middle;
+}
+
+.cbt-admin-table > tbody tr {
+    border-bottom: 1px solid var(--line);
+}
+
+.cbt-admin-table > tbody tr:last-child {
+    border-bottom: 0;
+}
+
+/* ── Penyesuaian mode gelap untuk komponen yang baru ditata ─────────────── */
+html.dark .cbt-badge-secondary {
+    color: var(--ink-muted);
+    background: color-mix(in srgb, var(--ink-muted) 18%, transparent);
+}
+
+html.dark .cbt-stat-card {
+    background: var(--surface);
+    border-color: var(--line);
+}
+
+html.dark .cbt-stat-value {
+    color: var(--ink-strong);
+}
+
+html.dark .cbt-stat-label {
+    color: var(--ink-muted);
+}
+
+html.dark .cbt-alert {
+    border-color: var(--line-strong);
+    background: var(--surface-muted);
+    color: var(--ink);
+}
+
+html.dark .cbt-admin-table > tbody tr {
+    border-color: var(--line-strong);
+}
+
+/* ── Tombol aksi tabel & kartu di mode gelap ─────────────────────────────── */
+html.dark .btn-action-edit:not(:hover) {
+    background: rgba(109, 40, 217, 0.2);
+    color: #c4b5fd;
+}
+
+html.dark .btn-action-delete:not(:hover) {
+    background: rgba(220, 38, 38, 0.18);
+    color: #fca5a5;
+}
+
+html.dark .btn-action-warning:not(:hover) {
+    background: rgba(217, 119, 6, 0.18);
+    color: #fcd34d;
+}
+
+html.dark .btn-action-info:not(:hover) {
+    background: rgba(2, 132, 199, 0.18);
+    color: #7dd3fc;
+}
+
+html.dark .btn-action-success:not(:hover) {
+    background: rgba(22, 163, 74, 0.18);
+    color: #86efac;
+}
+
+html.dark .btn-action-primary:not(:hover) {
+    background: rgba(132, 90, 223, 0.2);
+    color: #c4b5fd;
+}
+
+html.dark .btn-action-status:not(:hover) {
+    background: var(--surface-muted);
+    color: var(--ink-muted);
+}
+
+html.dark .btn-action-magic:not(:hover) {
+    background: rgba(8, 145, 178, 0.18);
+    color: #67e8f9;
+}
+
+html.dark .my-shadow {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }

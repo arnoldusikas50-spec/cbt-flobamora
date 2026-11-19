@@ -8,16 +8,16 @@
 @section('page-actions')
     @if(auth()->user()?->hasRole(['admin', 'panitia']))
         <div class="inline-flex items-center gap-2">
-            {{-- Bulk Delete Button (muncul saat checkbox tercentang) --}}
+            {{-- ── Bulk Delete ── --}}
             <button type="button" @click="hapusTerpilih()" x-show="selectedIds.length > 0" x-cloak
-                    class="btn btn-sm btn-danger text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold shadow-sm hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                     style="border-radius: 8px;">
                 <i class="bi bi-trash-fill"></i>
                 Hapus (<span x-text="selectedIds.length"></span>) Terpilih
             </button>
 
             <button type="button" @click="modalClearOpen=true"
-                    class="btn btn-sm btn-outline-danger text-xs font-semibold inline-flex items-center gap-1.5"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
                     style="border-radius: 8px;"
                     title="Kosongkan log berdasarkan rentang hari">
                 <i class="bi bi-trash3"></i>
@@ -81,16 +81,16 @@
 
 @php $overlayStyle="position:fixed;inset:0;z-index:1055;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);"; @endphp
 
-{{-- ── Filter Toolbar ───────────────────────────────────────────────────────── --}}
-<div class="cbt-card mb-4 border-0 shadow-sm" style="border-radius: 12px;">
-    <div class="cbt-card-body p-3">
+{{-- ── Filter Toolbar ── --}}
+<x-admin::card class="mb-4 border-0 shadow-sm" style="border-radius: 12px;">
+    <div class="p-3">
         <form method="GET" action="{{ route('cbt.admin.logs.index') }}"
               class="flex flex-wrap items-center justify-between gap-3">
-            
+
             <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
-                {{-- Filter Peran --}}
+                {{-- ── Filter Peran ── --}}
                 <div class="relative min-w-[140px]">
-                    <select name="user_group" class="form-select form-select-sm text-xs rounded-lg border-slate-200" style="height:34px;">
+                    <select name="user_group" class="w-full h-[34px] text-xs rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                         <option value="">Semua Peran</option>
                         <option value="1" {{ ($userGroup ?? '') === '1' ? 'selected':'' }}>Admin / Panitia</option>
                         <option value="2" {{ ($userGroup ?? '') === '2' ? 'selected':'' }}>Guru Pengampu</option>
@@ -98,9 +98,9 @@
                     </select>
                 </div>
 
-                {{-- Filter Kategori --}}
+                {{-- ── Filter Kategori ── --}}
                 <div class="relative min-w-[150px]">
-                    <select name="event_type" class="form-select form-select-sm text-xs rounded-lg border-slate-200" style="height:34px;">
+                    <select name="event_type" class="w-full h-[34px] text-xs rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                         <option value="">Semua Kategori</option>
                         <option value="auth"      {{ $eventType==='auth'      ? 'selected':'' }}>Login / Logout</option>
                         <option value="exam"      {{ $eventType==='exam'      ? 'selected':'' }}>Aktivitas Ujian</option>
@@ -109,34 +109,28 @@
                     </select>
                 </div>
 
-                {{-- Filter Tanggal --}}
+                {{-- ── Filter Tanggal ── --}}
                 <div class="relative">
                     <input type="date" name="date" value="{{ $date }}"
-                           class="form-control form-control-sm text-xs rounded-lg border-slate-200" style="height:34px;" title="Filter Tanggal Kejadian">
+                           class="w-full h-[34px] text-xs rounded-lg border border-slate-300 bg-white shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" title="Filter Tanggal Kejadian">
                 </div>
 
-                {{-- Input Pencarian --}}
-                <div class="input-group input-group-sm flex-1 min-w-[190px] max-w-[300px]">
-                    <span class="input-group-text bg-slate-50 border-slate-200 text-slate-400 border-e-0 rounded-s-lg">
-                        <i class="bi bi-search"></i>
-                    </span>
+                {{-- ── Input Pencarian ── --}}
+                <div class="relative flex-1 min-w-[190px] max-w-[300px]">
+                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                     <input type="text" name="search" value="{{ $search }}"
                            placeholder="Cari nama, event, NIS, IP…"
-                           class="form-control form-control-sm border-s-0 ps-0 text-xs rounded-e-lg border-slate-200" style="height:34px;">
+                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-slate-300 bg-white shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                 </div>
 
-                <button type="submit" class="btn btn-sm btn-primary text-xs font-semibold px-3.5 inline-flex items-center gap-1.5" style="height:34px; border-radius: 8px;">
-                    <i class="bi bi-funnel"></i> Filter
-                </button>
+                <x-admin::button variant="primary" size="sm" icon="bi bi-funnel" type="submit" class="h-[34px] px-3.5">Filter</x-admin::button>
 
                 @if ($search || $eventType || $date || ($userGroup ?? false))
-                    <a href="{{ route('cbt.admin.logs.index') }}" class="btn btn-sm btn-outline-secondary text-xs inline-flex items-center gap-1" style="height:34px; border-radius: 8px;" title="Reset filter">
-                        <i class="bi bi-x-circle"></i> Reset
-                    </a>
+                    <x-admin::button variant="outline" size="sm" icon="bi bi-x-circle" href="{{ route('cbt.admin.logs.index') }}" class="h-[34px]" title="Reset filter">Reset</x-admin::button>
                 @endif
             </div>
 
-            {{-- Ringkasan Jumlah Data --}}
+            {{-- ── Ringkasan Jumlah Data ── --}}
             <div class="text-xs text-slate-500 font-medium shrink-0 flex items-center gap-2">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600">
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -145,11 +139,11 @@
             </div>
         </form>
     </div>
-</div>
+</x-admin::card>
 
-{{-- ── Log Table Card ───────────────────────────────────────────────────────── --}}
-<div class="cbt-card mb-4 border-0 shadow-sm" style="border-radius: 14px; overflow: hidden;">
-    <div class="cbt-card-header bg-slate-50/80 border-b border-slate-200/80 py-3 px-4 flex justify-between items-center">
+{{-- ── Log Table ── --}}
+<x-admin::card class="mb-4 border-0 shadow-sm" style="border-radius: 14px; overflow: hidden;">
+    <div class="bg-slate-50/80 border-b border-slate-200/80 py-3 px-4 flex justify-between items-center">
         <h4 class="card-title text-sm mb-0 flex items-center font-bold text-slate-800">
             <i class="bi bi-journal-text me-2 text-primary"></i> Daftar Rekaman Audit Trail
         </h4>
@@ -157,382 +151,234 @@
             Menampilkan <strong class="text-slate-700">{{ number_format($logs->count()) }}</strong> dari <strong class="text-slate-700">{{ number_format($logs->total()) }}</strong> data
         </span>
     </div>
-    <div class="cbt-card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 text-xs">
-                <thead>
-                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[0.7rem]">
+
+    <div class="overflow-x-auto">
+        <table class="w-full border-collapse mb-0 cbt-admin-table text-xs">
+            <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[0.7rem]">
+                    @if(auth()->user()?->hasRole(['admin', 'panitia']))
+                        <th class="ps-4 text-center" style="width:44px">
+                            <div class="flex items-center justify-center">
+                                <input type="checkbox" @change="toggleSelectAll($event)" class="form-check-input-clean" title="Pilih Semua">
+                            </div>
+                        </th>
+                    @endif
+                    <th style="min-width: 230px;" class="{{ !auth()->user()?->hasRole(['admin', 'panitia']) ? 'ps-4' : '' }}">Pengguna &amp; Peran</th>
+                    <th>Aktivitas &amp; Keterangan</th>
+                    <th class="text-center" style="width:13%">IP Address</th>
+                    <th class="text-center" style="width:18%">Waktu Kejadian</th>
+                    <th class="text-center pe-4" style="width:85px">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($logs as $log)
+                    @php
+                        $isStudent = !empty($log->student_id);
+                        $role = $isStudent ? 'siswa' : ($log->payload['role'] ?? 'admin');
+
+                        $roleBadge = match($role) {
+                            'siswa' => ['info', 'SISWA'],
+                            'guru'  => ['success', 'GURU'],
+                            default => ['warning', 'ADMIN'],
+                        };
+
+                        $eventConfig = match($log->event_type) {
+                            'LOGIN_SUCCESS' => ['success', 'bi-box-arrow-in-right', 'Login Berhasil'],
+                            'LOGIN_FAILED'  => ['danger',  'bi-shield-x',          'Login Gagal'],
+                            'LOGOUT'        => ['secondary','bi-box-arrow-right',   'Logout'],
+                            'EXAM_STARTED'  => ['primary', 'bi-play-circle',        'Mulai Ujian'],
+                            'ANSWER_SAVED'  => ['info',    'bi-check2-circle',      'Jawaban Disimpan'],
+                            'EXAM_COMPLETED', 'EXAM_FINISHED' => ['success', 'bi-trophy', 'Selesai Ujian'],
+                            'SESSION_RESET' => ['warning', 'bi-arrow-counterclockwise', 'Reset Sesi'],
+                            'EXTRA_TIME_ADDED' => ['info', 'bi-clock-history', 'Tambah Waktu'],
+                            'STUDENT_UNBLOCKED' => ['success', 'bi-unlock', 'Buka Blokir'],
+                            'FORCE_COMPLETED' => ['danger', 'bi-stop-circle', 'Paksa Selesai'],
+                            'VIOLATION_LOGGED' => ['danger', 'bi-exclamation-triangle', 'Pelanggaran'],
+                            default => ['secondary', 'bi-dot', ucfirst(str_replace('_', ' ', strtolower($log->event_type)))]
+                        };
+
+                        $userName = $log->student?->name ?? ($log->payload['username'] ?? ($log->payload['name'] ?? 'Administrator'));
+                        $initial = strtoupper(substr($userName, 0, 1));
+                    @endphp
+                    <tr id="row-log-{{ $log->id }}" class="hover:bg-slate-50/70 transition-colors">
+                        {{-- Checkbox ── --}}
                         @if(auth()->user()?->hasRole(['admin', 'panitia']))
-                            <th class="ps-4 text-center" style="width:44px">
+                            <td class="ps-4 text-center">
                                 <div class="flex items-center justify-center">
-                                    <input type="checkbox" @change="toggleSelectAll($event)" class="form-check-input-clean" title="Pilih Semua">
+                                    <input type="checkbox" value="{{ $log->id }}"
+                                           @change="toggleItem({{ $log->id }}, $event)"
+                                           :checked="selectedIds.includes({{ $log->id }})"
+                                           class="form-check-input-clean item-checkbox">
                                 </div>
-                            </th>
+                            </td>
                         @endif
-                        <th style="min-width: 230px;" class="{{ !auth()->user()?->hasRole(['admin', 'panitia']) ? 'ps-4' : '' }}">Pengguna &amp; Peran</th>
-                        <th>Aktivitas &amp; Keterangan</th>
-                        <th style="width:13%">IP Address</th>
-                        <th style="width:18%">Waktu Kejadian</th>
-                        <th class="text-center pe-4" style="width:85px">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse ($logs as $log)
-                        @php
-                            $isStudent = !empty($log->student_id);
-                            $role = $isStudent ? 'siswa' : ($log->payload['role'] ?? 'admin');
-                            
-                            $roleBadge = match($role) {
-                                'siswa' => ['bg-sky-50 text-sky-700 border-sky-200', 'SISWA', 'bg-sky-600'],
-                                'guru'  => ['bg-emerald-50 text-emerald-700 border-emerald-200', 'GURU', 'bg-emerald-600'],
-                                default => ['bg-amber-50 text-amber-700 border-amber-200', 'ADMIN', 'bg-amber-600'],
-                            };
 
-                            $eventConfig = match($log->event_type) {
-                                'LOGIN_SUCCESS' => ['cbt-badge-success', 'bi-box-arrow-in-right', 'Login Berhasil'],
-                                'LOGIN_FAILED' => ['cbt-badge-danger', 'bi-shield-x', 'Login Gagal'],
-                                'LOGOUT' => ['cbt-badge-secondary', 'bi-box-arrow-right', 'Logout'],
-                                'EXAM_STARTED' => ['cbt-badge-primary', 'bi-play-circle', 'Mulai Ujian'],
-                                'ANSWER_SAVED' => ['cbt-badge-indigo', 'bi-check2-circle', 'Jawaban Disimpan'],
-                                'EXAM_COMPLETED', 'EXAM_FINISHED' => ['cbt-badge-teal', 'bi-trophy', 'Selesai Ujian'],
-                                'SESSION_RESET' => ['cbt-badge-warning', 'bi-arrow-counterclockwise', 'Reset Sesi'],
-                                'EXTRA_TIME_ADDED' => ['cbt-badge-info', 'bi-clock-history', 'Tambah Waktu'],
-                                'STUDENT_UNBLOCKED' => ['cbt-badge-success', 'bi-unlock', 'Buka Blokir'],
-                                'FORCE_COMPLETED' => ['cbt-badge-danger', 'bi-stop-circle', 'Paksa Selesai'],
-                                'VIOLATION_LOGGED' => ['cbt-badge-danger', 'bi-exclamation-triangle', 'Pelanggaran'],
-                                default => ['cbt-badge-secondary', 'bi-dot', ucfirst(str_replace('_', ' ', strtolower($log->event_type)))]
-                            };
-
-                            $userName = $log->student?->name ?? ($log->payload['username'] ?? ($log->payload['name'] ?? 'Administrator'));
-                            $initial = strtoupper(substr($userName, 0, 1));
-                        @endphp
-                        <tr id="row-log-{{ $log->id }}" class="hover:bg-slate-50/70 transition-colors">
-                            {{-- Checkbox --}}
-                            @if(auth()->user()?->hasRole(['admin', 'panitia']))
-                                <td class="ps-4 text-center">
-                                    <div class="flex items-center justify-center">
-                                        <input type="checkbox" value="{{ $log->id }}"
-                                               @change="toggleItem({{ $log->id }}, $event)"
-                                               :checked="selectedIds.includes({{ $log->id }})"
-                                               class="form-check-input-clean item-checkbox">
+                        {{-- Profil & Pengguna ── --}}
+                        <td class="{{ !auth()->user()?->hasRole(['admin', 'panitia']) ? 'ps-4' : '' }}">
+                            <div class="flex items-center gap-3">
+                                <div class="avatar-circle" style="background:var(--tone, var(--ynex-primary))">
+                                    <span>{{ $initial }}</span>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-bold text-slate-800 text-[0.82rem] leading-tight">{{ $userName }}</span>
+                                        <x-admin::badge variant="{{ $roleBadge[0] }}" size="xs">{{ $roleBadge[1] }}</x-admin::badge>
                                     </div>
-                                </td>
-                            @endif
-
-                            {{-- Profil & Pengguna (Tergabung harmonis) --}}
-                            <td class="{{ !auth()->user()?->hasRole(['admin', 'panitia']) ? 'ps-4' : '' }}">
-                                <div class="flex items-center gap-3">
-                                    <div class="avatar-circle {{ $roleBadge[2] }}">
-                                        <span>{{ $initial }}</span>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <div class="flex items-center gap-1.5 flex-wrap">
-                                            <span class="font-bold text-slate-800 text-[0.82rem] leading-tight">{{ $userName }}</span>
-                                            <span class="px-1.5 py-0.5 rounded text-[0.62rem] font-bold border {{ $roleBadge[0] }}">
-                                                {{ $roleBadge[1] }}
-                                            </span>
-                                        </div>
-                                        <div class="text-[0.7rem] text-slate-500 mt-0.5">
-                                            @if ($log->student)
-                                                NIS: <span class="font-mono text-slate-700 font-semibold">{{ $log->student->nis }}</span> · <span class="text-slate-600">{{ $log->student->classroom?->name ?? '—' }}</span>
-                                            @elseif (!empty($log->payload['user_id']))
-                                                ID User: #{{ $log->payload['user_id'] }}
-                                            @else
-                                                Sistem Otentikasi
-                                            @endif
-                                        </div>
+                                    <div class="text-[0.7rem] text-slate-500 mt-0.5">
+                                        @if ($log->student)
+                                            NIS: <span class="font-mono text-slate-700 font-semibold">{{ $log->student->nis }}</span> · <span class="text-slate-600">{{ $log->student->classroom?->name ?? '—' }}</span>
+                                        @elseif (!empty($log->payload['user_id']))
+                                            ID User: #{{ $log->payload['user_id'] }}
+                                        @else
+                                            Sistem Otentikasi
+                                        @endif
                                     </div>
                                 </div>
                             </td>
 
-                            {{-- Aktivitas & Keterangan --}}
+                            {{-- Aktivitas & Keterangan ── --}}
                             <td>
                                 <div class="flex items-center gap-1.5 mb-1 flex-wrap">
-                                    <span class="cbt-badge {{ $eventConfig[0] }} text-[0.68rem] px-2 py-0.5 inline-flex items-center gap-1">
-                                        <i class="bi {{ $eventConfig[1] }}"></i>
-                                        <span>{{ $eventConfig[2] }}</span>
-                                    </span>
+                                    <x-admin::badge :variant="$eventConfig[0]" size="xs" icon="bi {{ $eventConfig[1] }}">
+                                        {{ $eventConfig[2] }}
+                                    </x-admin::badge>
                                     <span class="text-[0.62rem] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                                        {{ $log->event_type }}
+                                        {{ $log->payload['number'] ?? '' }}
                                     </span>
                                 </div>
-                                <div class="text-slate-700 font-medium text-[0.78rem] leading-relaxed">
-                                    @if ($log->examAttempt?->examSchedule)
-                                        Ujian: <strong class="text-primary-700">{{ $log->examAttempt->examSchedule->title }}</strong>
-                                        @if($log->event_type === 'ANSWER_SAVED' && !empty($log->payload['number']))
-                                            <span class="text-slate-500 font-mono text-xs">(Soal #{{ $log->payload['number'] }})</span>
-                                        @endif
-                                    @elseif (!empty($log->payload['reason']))
-                                        <span class="text-rose-600 font-semibold">{{ $log->payload['reason'] }}</span>
-                                    @elseif (!empty($log->payload['identifier']))
-                                        Identitas input: <code class="font-mono text-slate-600 bg-slate-100 px-1 rounded">{{ $log->payload['identifier'] }}</code>
-                                    @else
-                                        <span class="text-slate-600">{{ $eventConfig[2] }}</span>
-                                    @endif
+                                <p class="text-[0.75rem] text-slate-600 mb-1">{{ $log->payload['description'] ?? $log->payload['reason'] ?? '' }}</p>
+                                <div class="text-[0.68rem] text-slate-400 font-mono">
+                                    {{ data_get($log->payload, 'detail') ?? data_get($log->payload, 'keterangan') ?? '-' }}
                                 </div>
                             </td>
 
-                            {{-- IP Address --}}
-                            <td>
-                                <span class="font-mono text-slate-600 text-[0.72rem] bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 inline-block">
-                                    {{ $log->ip_address ?? '127.0.0.1' }}
-                                </span>
+                            {{-- IP Address ── --}}
+                            <td class="text-center">
+                                <span class="font-mono text-slate-500">{{ $log->ip_address ?? '—' }}</span>
                             </td>
 
-                            {{-- Waktu --}}
-                            <td>
-                                <div class="font-semibold text-slate-800 text-[0.78rem]">
-                                    {{ $log->occurred_at?->format('d/m/Y H:i:s') ?? '—' }}
-                                </div>
-                                <div class="text-slate-400 text-[0.68rem] flex items-center gap-1 mt-0.5 font-medium">
-                                    <i class="bi bi-clock"></i>
-                                    <span>{{ $log->occurred_at?->diffForHumans() ?? '' }}</span>
-                                </div>
+                            {{-- Waktu ── --}}
+                            <td class="text-center">
+                                <span class="font-mono text-slate-700">{{ $log->occurred_at?->format('d/m/Y H:i:s') ?? '—' }}</span>
                             </td>
 
-                            {{-- Aksi --}}
+                            {{-- Aksi ── --}}
                             <td class="text-center pe-4">
-                                <div class="inline-flex items-center gap-1.5">
-                                    <button type="button" @click="openDetail({{ json_encode($log) }})"
-                                            class="btn-icon-subtle text-primary hover:bg-blue-50 border border-blue-200"
-                                            title="Lihat Detail Payload">
-                                        <i class="bi bi-eye"></i>
+                                <div class="btn-action-group">
+                                    <button type="button"
+                                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                                            title="Lihat Detail">
+                                        <i class="bi bi-eye-fill"></i>
                                     </button>
-                                    @if(auth()->user()?->hasRole(['admin', 'panitia']))
-                                        <button type="button" @click="hapusItem({{ $log->id }})"
-                                                class="btn-icon-subtle text-rose-600 hover:bg-rose-50 border border-rose-200"
-                                                title="Hapus Log">
-                                            <i class="bi bi-trash3"></i>
-                                        </button>
-                                    @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ auth()->user()?->hasRole(['admin', 'panitia']) ? '6' : '5' }}" class="text-center py-10">
-                                <div class="empty-state flex flex-col items-center justify-center">
-                                    <i class="bi bi-clock-history text-4xl text-slate-300 mb-2"></i>
-                                    <p class="text-slate-500 font-semibold text-sm mb-1">Tidak ada rekaman log yang sesuai dengan filter.</p>
-                                    <p class="text-slate-400 text-xs">Coba sesuaikan kriteria filter atau rentang tanggal pencarian.</p>
-                                </div>
+                            <td colspan="6">
+                                <x-admin::empty-state icon="bi bi-journal-x" title="Tidak Ada Log Aktivitas" text="Tidak ada catatan aktivitas untuk filter yang dipilih." size="sm" />
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
-    @if ($logs->hasPages())
-        <div class="cbt-card-footer bg-slate-50/80 border-t border-slate-200/80 py-2.5 px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
-            <span class="text-xs text-slate-500 font-medium">
-                Halaman {{ $logs->currentPage() }} dari {{ $logs->lastPage() }}
-            </span>
-            <div>{{ $logs->withQueryString()->links() }}</div>
-        </div>
-    @endif
-</div>
 
-{{-- ── Modal: Detail Payload ──────────────────────────────────────────────── --}}
-<div x-show="modalDetailOpen" x-cloak style="{{ $overlayStyle }}">
-    <div @click.away="modalDetailOpen=false" class="cbt-card shadow-2xl border-0" style="width:100%;max-width:560px;border-radius:14px;overflow:hidden;">
-        <div class="cbt-card-header bg-slate-50 border-b border-slate-200 py-3 px-4 flex justify-between items-center">
-            <h4 class="card-title text-sm font-bold text-slate-800 flex items-center gap-2 mb-0">
-                <i class="bi bi-file-earmark-code-fill text-primary"></i> Detail Payload &amp; Audit Trail
-            </h4>
-            <button type="button" @click="modalDetailOpen=false" class="btn-close text-xs" aria-label="Tutup"></button>
-        </div>
-        <div class="cbt-card-body p-4 text-xs space-y-3">
-            <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
-                <span class="text-slate-500 font-semibold">Tipe Event:</span>
-                <span class="font-mono font-bold text-primary-700" x-text="selectedLog?.event_type"></span>
-            </div>
-            <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
-                <span class="text-slate-500 font-semibold">IP Address:</span>
-                <span class="font-mono text-slate-700" x-text="selectedLog?.ip_address || '—'"></span>
-            </div>
-            <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
-                <span class="text-slate-500 font-semibold">Waktu Kejadian:</span>
-                <span class="font-medium text-slate-800" x-text="selectedLog?.occurred_at || '—'"></span>
+        {{-- ── Pagination ── --}}
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-200/60 bg-slate-50/50">
+            <div class="text-xs text-slate-400 font-semibold">
+                @if ($logs->total() === 0)
+                    Tidak ada entri
+                @else
+                    Halaman <strong>{{ $logs->currentPage() }}</strong> dari <strong>{{ $logs->lastPage() }}</strong>
+                    &nbsp;&bull;&nbsp; <strong>{{ $logs->total() }}</strong> total entri
+                @endif
             </div>
             <div>
-                <p class="form-label font-bold text-slate-700 mb-1">Struktur Payload JSON:</p>
-                <pre class="p-3 rounded-lg text-emerald-400 bg-slate-900 text-[0.7rem] font-mono overflow-x-auto max-h-60 leading-relaxed"
-                     x-text="JSON.stringify(selectedLog?.payload, null, 2)"></pre>
+                {{ $logs->links() }}
             </div>
         </div>
-        <div class="modal-footer bg-slate-50 border-t border-slate-200 py-2.5 px-4 flex justify-end">
-            <button type="button" @click="modalDetailOpen=false" class="btn btn-sm btn-secondary font-semibold text-xs px-3" style="border-radius: 8px;">
-                Tutup
-            </button>
-        </div>
     </div>
-</div>
+</x-admin::card>
 
-{{-- ── Modal: Bersihkan Log ───────────────────────────────────────────────── --}}
-@if(auth()->user()?->hasRole(['admin', 'panitia']))
-<div x-show="modalClearOpen" x-cloak style="{{ $overlayStyle }}">
-    <div @click.away="modalClearOpen=false" class="cbt-card shadow-2xl border-0" style="width:100%;max-width:440px;border-radius:14px;overflow:hidden;">
-        <div class="cbt-card-header bg-rose-600 text-white py-3 px-4 flex justify-between items-center">
-            <h4 class="card-title text-white text-sm font-bold flex items-center gap-2 mb-0">
-                <i class="bi bi-trash3-fill"></i> Pembersihan Log Aktivitas
-            </h4>
-            <button type="button" @click="modalClearOpen=false" class="btn-close btn-close-white text-xs" aria-label="Tutup"></button>
-        </div>
-        <form method="POST" action="{{ route('cbt.admin.logs.clear') }}">
-            @csrf
-            <div class="cbt-card-body p-4 text-xs space-y-3">
-                <p class="text-slate-600 leading-relaxed mb-2">
-                    Pilih kriteria rentang pembersihan log sistem. Data yang telah dihapus <strong>tidak dapat dipulihkan kembali</strong>.
-                </p>
-                <div>
-                    <label for="days" class="form-label font-bold text-slate-700 mb-1">Kriteria Pembersihan:</label>
-                    <select id="days" name="days" class="form-select form-select-sm text-xs rounded-lg border-slate-200">
-                        <option value="30">Hapus log lebih dari 30 hari yang lalu</option>
-                        <option value="60">Hapus log lebih dari 60 hari yang lalu</option>
-                        <option value="90">Hapus log lebih dari 90 hari yang lalu</option>
-                        <option value="0">Hapus SELURUH rekaman log (Reset Total)</option>
-                    </select>
-                </div>
+{{-- ── Hapus Terpilih Modal ── --}}
+<div x-show="modalClearOpen" x-cloak style="{{ $overlayStyle }}" @keydown.escape.window="modalClearOpen=false">
+    <x-admin::modal id="modalClearLogs" title="Kosongkan Log Aktivitas" header-icon="bi bi-trash3">
+        <x-slot:body>
+            <div class="mb-3 p-3 rounded-lg border border-red-200 bg-red-50">
+                <i class="bi bi-exclamation-triangle-fill text-red-600 shrink-0 mt-0.5"></i>
+                <span class="ml-1 text-sm text-red-700">
+                    Aksi ini akan <strong class="font-semibold">menghapus semua log aktivitas</strong> sesuai filter yang dipilih.
+                    Tindakan ini <strong class="font-semibold">tidak dapat dikembalikan</strong>.
+                </span>
             </div>
-            <div class="modal-footer bg-slate-50 border-t border-slate-200 py-2.5 px-4 flex justify-between items-center">
-                <button type="button" @click="modalClearOpen=false" class="btn btn-sm btn-outline-secondary font-semibold text-xs" style="border-radius: 8px;">
-                    Batal
-                </button>
-                <button type="submit" class="btn btn-sm btn-danger font-semibold text-xs inline-flex items-center gap-1.5 px-3" style="border-radius: 8px;">
-                    <i class="bi bi-trash3-fill"></i> Eksekusi Pembersihan
-                </button>
-            </div>
-        </form>
-    </div>
+            <label class="form-label text-xs font-bold text-slate-600 mb-1 block">Masukkan kata sandi konfirmasi</label>
+            <input type="password" id="clear_password" name="clear_password" required
+                   placeholder="Kata sandi administrator"
+                   class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
+        </x-slot:body>
+        <x-slot:footer>
+            <x-admin::button variant="outline" size="sm" @click="modalClearOpen=false">Batal</x-admin::button>
+            <x-admin::button variant="danger" size="sm" icon="bi bi-trash3-fill" @click="hapusSemuaLog()">Konfirmasi & Hapus</x-admin::button>
+        </x-slot:footer>
+    </x-admin::modal>
 </div>
-@endif
 
 </div>{{-- /x-data --}}
 @endsection
 
 @push('scripts')
 <script>
-function logManager() {
-    return {
-        modalDetailOpen: false,
-        modalClearOpen: false,
-        selectedLog: null,
-        selectedIds: [],
+    function logManager() {
+        const token = () => document.querySelector('meta[name="csrf-token"]').content;
 
-        openDetail(log) {
-            this.selectedLog = log;
-            this.modalDetailOpen = true;
-        },
+        return {
+            selectedIds: [],
+            modalClearOpen: false,
 
-        toggleItem(id, evt) {
-            if (evt.target.checked) {
-                if (!this.selectedIds.includes(id)) this.selectedIds.push(id);
-            } else {
-                this.selectedIds = this.selectedIds.filter(i => i !== id);
-            }
-        },
-
-        toggleSelectAll(evt) {
-            const checked = evt.target.checked;
-            const checkboxes = document.querySelectorAll('.item-checkbox');
-            this.selectedIds = [];
-            checkboxes.forEach(cb => {
-                cb.checked = checked;
-                if (checked) {
-                    this.selectedIds.push(parseInt(cb.value));
-                }
-            });
-        },
-
-        async hapusItem(id) {
-            if (!window.Swal) {
-                if (!confirm('Hapus rekaman log aktivitas ini?')) return;
-            } else {
-                const res = await Swal.fire({
-                    title: 'Hapus Rekaman Log Ini?',
-                    text: 'Item log aktivitas ini akan dihapus secara permanen.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#e11d48',
-                    cancelButtonColor: '#64748b',
-                    confirmButtonText: 'Ya, Hapus!',
-                    cancelButtonText: 'Batal'
-                });
-                if (!res.isConfirmed) return;
-            }
-
-            try {
-                const r = await fetch(`{{ url('/cbt/admin/logs/hapuslog') }}/${id}`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    }
-                });
-                const d = await r.json();
-                if (d) {
-                    if (window.Swal) {
-                        Swal.fire({ icon: 'success', title: 'Terhapus', text: 'Item log berhasil dihapus.', timer: 1200, showConfirmButton: false });
-                    }
-                    const row = document.getElementById(`row-log-${id}`);
-                    if (row) {
-                        row.classList.add('bg-rose-100');
-                        setTimeout(() => row.remove(), 400);
-                    }
-                    this.selectedIds = this.selectedIds.filter(i => i !== id);
+            toggleItem(id, ev) {
+                if (ev.target.checked) {
+                    if (!this.selectedIds.includes(id)) this.selectedIds.push(id);
                 } else {
-                    if (window.Swal) Swal.fire('Gagal', 'Tidak dapat menghapus item log.', 'error');
+                    this.selectedIds = this.selectedIds.filter((i) => i !== id);
                 }
-            } catch (e) {
-                if (window.Swal) Swal.fire('Error', 'Terjadi kesalahan jaringan.', 'error');
-            }
-        },
+            },
 
-        async hapusTerpilih() {
-            if (this.selectedIds.length === 0) return;
+            toggleSelectAll(ev) {
+                this.selectedIds = ev.target.checked
+                    ? Array.from(document.querySelectorAll('.item-checkbox')).map((cb) => Number(cb.value))
+                    : [];
+            },
 
-            if (!window.Swal) {
-                if (!confirm(`Hapus ${this.selectedIds.length} log terpilih?`)) return;
-            } else {
-                const res = await Swal.fire({
-                    title: `Hapus ${this.selectedIds.length} Log Terpilih?`,
-                    text: 'Seluruh rekaman log yang dicentang akan dihapus permanen.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#e11d48',
-                    cancelButtonColor: '#64748b',
-                    confirmButtonText: 'Ya, Hapus Semua!',
-                    cancelButtonText: 'Batal'
+            async hapusTerpilih() {
+                if (!this.selectedIds.length) return;
+                if (!window.confirm('Hapus ' + this.selectedIds.length + ' log terpilih? Tindakan ini tidak dapat dibatalkan.')) return;
+
+                const res = await fetch('{{ route('cbt.admin.logs.hapus_log', 'selected') }}', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token(), 'Accept': 'application/json' },
+                    body: JSON.stringify({ ids: this.selectedIds }),
                 });
-                if (!res.isConfirmed) return;
-            }
 
-            try {
-                const r = await fetch(`{{ url('/cbt/admin/logs/hapuslog/selected') }}`, {
+                if (res.ok) window.location.reload();
+            },
+
+            async hapusSemuaLog() {
+                const pw = document.getElementById('clear_password');
+                if (!pw || pw.value.trim() === '') {
+                    pw?.focus();
+                    return;
+                }
+
+                const res = await fetch('{{ route('cbt.admin.logs.clear') }}', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({ ids: this.selectedIds })
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token(), 'Accept': 'application/json' },
+                    body: JSON.stringify({ days: 0, password: pw.value }),
                 });
-                const d = await r.json();
-                if (d) {
-                    if (window.Swal) {
-                        Swal.fire({ icon: 'success', title: 'Terhapus', text: `${this.selectedIds.length} log berhasil dihapus.`, timer: 1200, showConfirmButton: false });
-                    }
-                    setTimeout(() => location.reload(), 700);
-                } else {
-                    if (window.Swal) Swal.fire('Gagal', 'Terjadi kesalahan saat menghapus data terpilih.', 'error');
-                }
-            } catch (e) {
-                if (window.Swal) Swal.fire('Error', 'Terjadi kesalahan jaringan.', 'error');
-            }
-        }
-    };
-}
+
+                if (res.ok) window.location.reload();
+            },
+        };
+    }
 </script>
 @endpush
