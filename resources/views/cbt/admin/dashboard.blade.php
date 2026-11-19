@@ -653,31 +653,16 @@
     {{-- ══ Kartu statistik ═══════════════════════════════════════════════ --}}
     @foreach ($kartuStat as $kartu)
         <div class="col-span-12 md:col-span-6 xl:col-span-3 fade-in-up">
-            <a href="{{ $kartu['url'] }}"
-               class="cbt-stat-card cbt-dash-stat"
-               style="--tone: {{ $kartu['tone'] }}; --soft: {{ $kartu['soft'] }};"
-               title="{{ $kartu['judul'] }}">
-                <span class="cbt-dash-stat__aksen" aria-hidden="true"></span>
-
-                <div class="cbt-dash-stat__badan">
-                    <span class="cbt-stat-icon cbt-dash-stat__ikon" aria-hidden="true">
-                        <i class="bi {{ $kartu['ikon'] }}"></i>
-                    </span>
-                    <span class="cbt-dash-stat__info">
-                        <span class="cbt-stat-value cbt-dash-stat__nilai d-block">
-                            {{ number_format($kartu['nilai']) }}
-                        </span>
-                        <span class="cbt-stat-label d-block">{{ $kartu['label'] }}</span>
-                    </span>
-                </div>
-
-                <p class="cbt-dash-stat__meta">{{ $kartu['meta'] }}</p>
-
-                <span class="cbt-dash-stat__kaki">
-                    <span>{{ $kartu['aksi'] }}</span>
-                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                </span>
-            </a>
+            <x-admin::stat-card
+                :label="$kartu['label']"
+                :value="number_format($kartu['nilai'])"
+                :subtitle="$kartu['meta']"
+                :icon="$kartu['ikon']"
+                :tone="$kartu['tone']"
+                :soft="$kartu['soft']"
+                :url="$kartu['url']"
+                :action-label="$kartu['aksi']"
+            />
         </div>
     @endforeach
 

@@ -126,10 +126,12 @@ class ExamGradeController extends Controller
 
         $inputScore = (float) $request->input('score');
         $normalizedScore = min(1.0, max(0.0, $inputScore / 100)); // normalized 0.0 - 1.0
+        $kkm = $answer->examAttempt?->examSchedule?->kkmEfektif()
+            ?? (float) config('cbt.nilai.kkm', 75);
 
-        DB::transaction(function () use ($answer, $normalizedScore, $inputScore) {
+        DB::transaction(function () use ($answer, $normalizedScore, $inputScore, $kkm) {
             $answer->score = $normalizedScore;
-            $answer->is_correct = $inputScore >= 75.0; // passing grade threshold
+            $answer->is_correct = $inputScore >= $kkm;
             $answer->save();
 
             // Recalculate student result
@@ -152,7 +154,7 @@ class ExamGradeController extends Controller
                         'total_correct' => $dinilai->where('is_correct', true)->count(),
                         'raw_score' => $finalScore,
                         'final_score' => $finalScore,
-                        'is_passed' => $finalScore >= 75.0,
+                        'is_passed' => $finalScore >= $kkm,
                         'graded_at' => Carbon::now(),
                     ]
                 );
@@ -186,8 +188,9 @@ class ExamGradeController extends Controller
         }
 
         $updatedCount = 0;
+        $kkm = $schedule->kkmEfektif();
 
-        DB::transaction(function () use ($schedule, &$updatedCount) {
+        DB::transaction(function () use ($schedule, $kkm, &$updatedCount) {
             foreach ($schedule->attempts as $attempt) {
                 // Re-evaluate every answer against current answer key
                 foreach ($attempt->answers as $answer) {
@@ -223,7 +226,7 @@ class ExamGradeController extends Controller
                         'total_correct' => $dinilai->where('is_correct', true)->count(),
                         'raw_score' => $finalScore,
                         'final_score' => $finalScore,
-                        'is_passed' => $finalScore >= 75.0,
+                        'is_passed' => $finalScore >= $kkm,
                         'graded_at' => Carbon::now(),
                     ]
                 );
@@ -321,7 +324,7 @@ class ExamGradeController extends Controller
                 }
 
                 $normalized = min(1.0, max(0.0, (float) $item['score'] / 100));
-                $isPassed = (float) $item['score'] >= $schedule->kkm;
+                $isPassed = (float) $item['score'] >= $schedule->kkmEfektif();
 
                 // Update jawaban terakhir (atau buat jika belum ada) untuk mencatat nilai manual
                 $attempt->answers()->orderBy('id', 'desc')->first()?->update([

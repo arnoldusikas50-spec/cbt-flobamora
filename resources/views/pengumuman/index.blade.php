@@ -329,7 +329,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/tributejs@5.1.3/dist/tribute.min.js"></script>
+<script src="{{ asset('assets/plugins/tributejs/tribute.min.js') }}"></script>
 <script>
 /* Store 'modals' dan 'collapse' sudah didaftarkan layout (cbt_admin) — lengkap dengan
    show() dan penutup ESC. Halaman ini dulu memanggil Alpine.store() ulang, dan store
@@ -631,8 +631,9 @@ window.openBalasan = function (idComment) {
 };
 
 /* ── Tribute.js @mention ──
-   tribute.min.js datang dari CDN. Tanpa penjaga ini, satu kegagalan CDN
-   melempar ReferenceError di tengah blok <script> dan MEMATIKAN seluruh sisanya
+   tribute.min.js adalah salinan lokal (plugins/tributejs). Tanpa penjaga ini,
+   satu berkas yang gagal dimuat melempar ReferenceError di tengah blok <script>
+   dan MEMATIKAN seluruh sisanya
    — termasuk window.toggleComments di bawah, jadi tombol "N Komentar" ikut mati
    dan komentar tidak bisa dibuka sama sekali. Mention adalah kemewahan; laci
    komentar bukan. */

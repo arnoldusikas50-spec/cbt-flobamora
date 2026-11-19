@@ -170,6 +170,24 @@ class StudentFrontendParityTest extends TestCase
             ->assertSee('Mulai Mengerjakan Tes');
     }
 
+    public function test_jumlah_soal_menghitung_butir_yang_dikirim_bukan_penghitung_bank(): void
+    {
+        // total_questions adalah penghitung kumulatif bank yang tidak dikurangi
+        // saat butir disembunyikan; yang benar-benar dikirim ujian adalah 1 butir.
+        $this->bank->update(['total_questions' => 7]);
+
+        $konfirmasi = $this->actingAs($this->studentUser)
+            ->get(route('cbt.view_konfirmasi', ['scheduleId' => $this->schedule->id]));
+        $konfirmasi->assertOk()
+            ->assertSee('1 Butir Soal')
+            ->assertDontSee('7 Butir Soal');
+
+        $jadwal = $this->actingAs($this->studentUser)->get(route('cbt.siswa.jadwal'));
+        $jadwal->assertOk()
+            ->assertSee('1 Butir Soal')
+            ->assertDontSee('7 Butir Soal');
+    }
+
     public function test_student_layout_renders_ci4_header_and_mobile_bottom_nav(): void
     {
         $response = $this->actingAs($this->studentUser)

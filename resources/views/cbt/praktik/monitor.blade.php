@@ -179,7 +179,7 @@
                             'sedang_mengerjakan' => 'bg-warning-subtle text-warning border border-warning border-opacity-25',
                             default => 'bg-light text-muted border'
                         };
-                        $kkmMnt = (float)($praktik->kkm ?? 70);
+                        $kkmMnt = (float)($praktik->kkm ?: 70);
                     @endphp
                     <tr class="siswa-row" data-siswa-id="{{ $s->id }}" data-nama="{{ strtolower($s->name) }}" data-nis="{{ $s->nis ?? '' }}">
                         <td class="text-center text-muted text-[0.875em]">{{ $idx + 1 }}</td>
@@ -242,7 +242,7 @@
                 $res = $progress[$s->id] ?? null;
                 $status = $res->status_pengerjaan ?? 'belum_mulai';
                 $color = match($status) { 'selesai' => 'success', 'sedang_mengerjakan' => 'warning', default => 'secondary' };
-                $kkmMnt = (float)($praktik->kkm ?? 70);
+                $kkmMnt = (float)($praktik->kkm ?: 70);
             @endphp
             <div class="xl:col-span-2 lg:col-span-3 md:col-span-4 sm:col-span-6 siswa-card" data-siswa-id="{{ $s->id }}" data-nama="{{ strtolower($s->name) }}" data-nis="{{ $s->nis ?? '' }}">
                 <div class="grid-card-siswa">
@@ -285,7 +285,7 @@
 
 @push('scripts')
 <script>
-    const MONITOR_KKM = {{ (float)($praktik->kkm ?? 70) }};
+    const MONITOR_KKM = {{ (float)($praktik->kkm ?: 70) }};
 
     function refreshData() {
         const $btn = $('.btn-refresh-minimal');

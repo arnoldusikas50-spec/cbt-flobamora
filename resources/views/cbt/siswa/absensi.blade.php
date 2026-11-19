@@ -68,12 +68,22 @@
         @forelse($attempts as $attempt)
             @php
                 $schedule = $attempt->examSchedule;
+                $statusText = [
+                    'completed' => 'Hadir (Selesai)',
+                    'in_progress' => 'Hadir (Mengerjakan)',
+                    'blocked' => 'Sesi Diblokir',
+                ][$attempt->status] ?? ucfirst((string) $attempt->status);
+                $statusBadge = [
+                    'completed' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    'in_progress' => 'bg-blue-50 text-blue-700 border-blue-200',
+                    'blocked' => 'bg-rose-50 text-rose-700 border-rose-200',
+                ][$attempt->status] ?? 'bg-slate-100 text-slate-600 border-slate-200';
             @endphp
             <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col md:flex-row md:items-center justify-between gap-5">
                 <div class="flex items-start gap-4">
                     <div class="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-white shadow-sm
-                        {{ in_array($attempt->status, ['in_progress', 'completed']) ? 'bg-gradient-to-br from-emerald-500 to-emerald-600' : 'bg-slate-300' }}">
-                        <i class="bi {{ in_array($attempt->status, ['in_progress', 'completed']) ? 'bi-check2-circle' : 'bi-x-circle' }} text-xl"></i>
+                        {{ $attempt->status === 'blocked' ? 'bg-gradient-to-br from-rose-500 to-rose-600' : (in_array($attempt->status, ['in_progress', 'completed']) ? 'bg-gradient-to-br from-emerald-500 to-emerald-600' : 'bg-slate-300') }}">
+                        <i class="bi {{ $attempt->status === 'blocked' ? 'bi-lock-fill' : (in_array($attempt->status, ['in_progress', 'completed']) ? 'bi-check2-circle' : 'bi-x-circle') }} text-xl"></i>
                     </div>
                     <div>
                         <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">{{ $schedule?->title ?? 'Jadwal #' . $attempt->exam_schedule_id }}</h4>
@@ -83,10 +93,8 @@
                             <span><i class="bi bi-clock mr-1"></i>{{ $schedule?->start_time?->format('d/m/Y H:i') ?? '-' }}</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 mt-3 text-xs font-bold">
-                            <span class="px-3 py-1 rounded-full border
-                                {{ $attempt->status === 'completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : '' }}
-                                {{ $attempt->status === 'in_progress' ? 'bg-blue-50 text-blue-700 border-blue-200' : '' }}">
-                                {{ $attempt->status === 'completed' ? 'Hadir (Selesai)' : ($attempt->status === 'in_progress' ? 'Hadir (Mengerjakan)' : ucfirst($attempt->status)) }}
+                            <span class="px-3 py-1 rounded-full border {{ $statusBadge }}">
+                                {{ $statusText }}
                             </span>
                         </div>
                     </div>

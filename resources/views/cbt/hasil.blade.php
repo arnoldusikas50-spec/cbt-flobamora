@@ -20,6 +20,16 @@
 
     .hover-scale { transition: transform 0.2s ease; }
     .hover-scale:hover { transform: translateY(-2px); }
+
+    /* Tombol "Cetak Hasil" memakai window.print(): navigasi layout siswa
+       dan kontrol aksi tidak perlu ikut tercetak di kertas. */
+    @media print {
+        header, footer, nav, .no-print { display: none !important; }
+        body { background: #fff !important; }
+        main { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+        .print-card { box-shadow: none !important; border-color: #cbd5e1 !important; }
+        .fade-up, .fade-up-2, .fade-up-3, .score-animate { animation: none !important; }
+    }
 </style>
 @endpush
 
@@ -90,7 +100,7 @@
 @php
     $result = $attempt->result ?? null;
     $nilai       = $result ? (float) $result->final_score : 0;
-    $kkm         = (int) ($attempt->examSchedule?->kkm ?? $attempt->examSchedule?->questionBank?->kkm ?? 70);
+    $kkm         = $attempt->examSchedule?->kkmEfektif() ?? (float) config('cbt.nilai.kkm', 75);
     $isLulus     = $result ? (bool) $result->is_passed : false;
     $totalSoal   = $result ? (int) $result->total_questions : 0;
     $jumlahBenar = $result ? (int) $result->total_correct : 0;
@@ -103,7 +113,7 @@
 <div class="max-w-xl mx-auto space-y-5">
 
     {{-- ══ BACK BUTTON ══ --}}
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center justify-between gap-2 no-print">
         <a href="{{ route('cbt.siswa.jadwal') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold shadow-xs transition hover-scale">
             <i class="bi bi-arrow-left text-blue-600"></i> Kembali ke Daftar Ujian
         </a>
@@ -113,7 +123,7 @@
     </div>
 
     {{-- ══ MAIN RESULT CARD (CI4 Parity) ══ --}}
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden fade-up-2">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden fade-up-2 print-card">
 
         {{-- Header --}}
         <div class="bg-gradient-to-r from-[#00238f] to-[#0047cc] p-6 text-white text-center relative overflow-hidden">
@@ -207,13 +217,13 @@
                 @endif
                 <div class="flex justify-between items-center px-4 py-3">
                     <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-clock text-blue-500"></i>Waktu Selesai</span>
-                    <span class="text-slate-700 font-semibold">{{ $attempt->completed_at?->format('d/m/Y H:i') }} WIB</span>
+                    <span class="text-slate-700 font-semibold">{{ $attempt->completed_at ? $attempt->completed_at->format('d/m/Y H:i').' WIB' : '-' }}</span>
                 </div>
             </div>
 
             {{-- ══ PANEL REMEDIAL (G18 / FR-EX-05) ══ --}}
             @if($result && !$result->is_passed)
-            <div x-data="remedialPanel({{ $attempt->id }})" x-init="check()" class="fade-up-3">
+            <div x-data="remedialPanel({{ $attempt->id }})" x-init="check()" class="fade-up-3 no-print">
                 <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 space-y-4">
                     <div class="flex items-center gap-2 text-amber-800">
                         <div class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center">
@@ -274,7 +284,7 @@
             @endif
 
             {{-- ══ ACTION BUTTONS ══ --}}
-            <div class="flex flex-col sm:flex-row gap-3 pt-2 fade-up-3">
+            <div class="flex flex-col sm:flex-row gap-3 pt-2 fade-up-3 no-print">
                 <a href="{{ route('cbt.siswa.dashboard') }}" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-[#00238f] to-blue-700 hover:from-blue-800 hover:to-blue-900 text-white font-extrabold rounded-2xl text-sm shadow-md transition hover-scale">
                     <i class="bi bi-house-door-fill"></i>
                     <span>Kembali ke Beranda</span>

@@ -54,7 +54,7 @@
                 <div class="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-xs text-center min-w-[220px]">
                     <div class="flex items-center justify-center gap-1.5 text-slate-700 uppercase font-bold text-[11px] tracking-wider mb-1">
                         <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span id="current-hero-date">{{ strtoupper(date('D, d M Y')) }}</span>
+                        <span id="current-hero-date">{{ strtoupper(now()->locale('id')->translatedFormat('D, d M Y')) }}</span>
                     </div>
                     <div id="digital-clock-hero" class="text-3xl sm:text-4xl font-extrabold text-blue-600 font-mono tracking-tight my-1">
                         {{ date('H:i:s') }}
@@ -271,16 +271,19 @@
             document.getElementById('badgeExamBrowserActive')?.classList.remove('hidden');
         }
 
-        // Live Hero Clock
+        // Live Hero Clock — disemai dari jam server supaya label "Waktu Server"
+        // tidak menampilkan jam perangkat yang bisa meleset dari jadwal ujian.
+        const jamServerAwal = {{ now()->getTimestampMs() }};
+        const jamKlienAwal = Date.now();
         function tickHero() {
-            const now = new Date();
+            const now = new Date(jamServerAwal + (Date.now() - jamKlienAwal));
             const elClock = document.getElementById('digital-clock-hero');
             const elDate = document.getElementById('current-hero-date');
             if (elClock) {
-                elClock.textContent = now.toLocaleTimeString('id-ID', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+                elClock.textContent = now.toLocaleTimeString('id-ID', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }).replace(/\./g, ':');
             }
             if (elDate) {
-                elDate.textContent = now.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+                elDate.textContent = now.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }).toUpperCase();
             }
         }
         setInterval(tickHero, 1000);

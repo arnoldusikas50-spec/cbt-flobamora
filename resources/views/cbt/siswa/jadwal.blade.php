@@ -68,7 +68,7 @@
                     $isCompleted = $attempt && $attempt->status === 'completed';
                     $isInProgress = $attempt && $attempt->status === 'in_progress';
                 @endphp
-                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div class="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
                     <div class="space-y-3">
                         <div class="flex items-start justify-between gap-2">
                             <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase {{ $schedule->examType ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-slate-100 text-slate-700' }}">
@@ -101,7 +101,7 @@
                             </div>
                             <div class="flex items-center gap-1.5">
                                 <i class="bi bi-journal-text text-slate-400"></i>
-                                <span>{{ $schedule->questionBank?->total_questions ?? 0 }} Butir Soal</span>
+                                <span>{{ $schedule->questionBank?->jumlah_tampil ?? 0 }} Butir Soal</span>
                             </div>
                         </div>
                     </div>
@@ -161,18 +161,30 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($attempts as $hist)
+                        @php
+                            $statusLabel = [
+                                'completed' => 'Selesai',
+                                'in_progress' => 'Mengerjakan',
+                                'blocked' => 'Diblokir',
+                            ][$hist->status] ?? ucfirst((string) $hist->status);
+                            $statusClass = [
+                                'completed' => 'bg-emerald-50 text-emerald-700',
+                                'in_progress' => 'bg-amber-50 text-amber-700',
+                                'blocked' => 'bg-rose-50 text-rose-700',
+                            ][$hist->status] ?? 'bg-slate-100 text-slate-600';
+                        @endphp
                         <tr class="hover:bg-slate-50/70 transition">
                             <td class="py-3 px-4 font-semibold text-slate-800">{{ $hist->examSchedule?->title ?? '-' }}</td>
                             <td class="py-3 px-4 text-slate-600">{{ $hist->examSchedule?->questionBank?->name ?? '-' }}</td>
                             <td class="py-3 px-4 text-slate-500 whitespace-nowrap">{{ $hist->started_at?->format('d/m/Y H:i') ?? '-' }}</td>
                             <td class="py-3 px-4 text-center">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $hist->status === 'completed' ? 'bg-emerald-50 text-emerald-700' : ($hist->status === 'in_progress' ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700') }}">
-                                    {{ $hist->status }}
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $statusClass }}">
+                                    {{ $statusLabel }}
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-center font-bold font-mono">
                                 @if($hist->result)
-                                    <span class="text-sm {{ $hist->result->passed ? 'text-emerald-600' : 'text-slate-800' }}">
+                                    <span class="text-sm {{ $hist->result->is_passed ? 'text-emerald-600' : 'text-slate-800' }}">
                                         {{ number_format($hist->result->final_score, 1) }}
                                     </span>
                                 @else
@@ -185,6 +197,11 @@
                                         <i class="bi bi-eye"></i>
                                         <span>Hasil</span>
                                     </a>
+                                @elseif($hist->status === 'blocked')
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg font-semibold text-xs">
+                                        <i class="bi bi-lock-fill"></i>
+                                        <span>Terkunci</span>
+                                    </span>
                                 @else
                                     <a href="{{ route('cbt.view_ujian', ['attemptId' => $hist->id]) }}" class="inline-flex items-center gap-1 px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs">
                                         <i class="bi bi-arrow-right"></i>

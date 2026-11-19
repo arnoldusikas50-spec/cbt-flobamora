@@ -164,3 +164,41 @@ test('renders Student Nilai View (grades and report summary parity)', function (
         ->assertSee('Laporan Capaian Belajar Siswa')
         ->assertSee('Daftar Nilai Asesmen & Ujian', false);
 });
+
+test('halaman nilai membaca is_passed sehingga status Tuntas tidak jatuh ke Remedial', function () {
+    $this->attempt->update([
+        'status' => 'completed',
+        'completed_at' => Carbon::now(),
+    ]);
+
+    ExamResult::create([
+        'exam_attempt_id' => $this->attempt->id,
+        'student_id' => $this->student->id,
+        'exam_schedule_id' => $this->schedule->id,
+        'total_questions' => 1,
+        'total_answered' => 1,
+        'total_correct' => 1,
+        'raw_score' => 100.0,
+        'final_score' => 100.0,
+        'is_passed' => true,
+    ]);
+
+    $html = $this->actingAs($this->studentUser)
+        ->get(route('cbt.siswa.nilai'))
+        ->assertOk()
+        ->getContent();
+
+    // Badge baris "Tuntas" memakai emerald-700; badge statistik memakai -600.
+    $this->assertStringContainsString('bg-emerald-50 text-emerald-700', $html);
+    $this->assertStringNotContainsString('bg-rose-50 text-rose-700', $html);
+
+    ExamResult::where('exam_attempt_id', $this->attempt->id)->update(['is_passed' => false]);
+
+    $html = $this->actingAs($this->studentUser)
+        ->get(route('cbt.siswa.nilai'))
+        ->assertOk()
+        ->getContent();
+
+    $this->assertStringContainsString('bg-rose-50 text-rose-700', $html);
+    $this->assertStringNotContainsString('bg-emerald-50 text-emerald-700', $html);
+});

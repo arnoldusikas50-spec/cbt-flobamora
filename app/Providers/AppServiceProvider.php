@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\ExamAnswer;
 use App\Models\User;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
         // ("« Previous" / "Next »"), palet gray/blue, dan teks "Showing ... results"
         // di layar yang seluruh lainnya memakai kosakata rumah.
         Paginator::defaultView('pagination::cbt');
+
+        // Seluruh layar admin memakai komponen anonim <x-admin::...> dari
+        // resources/views/components/admin; tanpa registrasi namespace ini
+        // Blade melempar "Unable to locate ... component [admin::stat-card]".
+        Blade::anonymousComponentNamespace('components/admin', 'admin');
 
         Gate::define('grade-essay', function (?User $user, ExamAnswer $answer): bool {
             if (! $user) {

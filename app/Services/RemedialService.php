@@ -42,7 +42,7 @@ class RemedialService
      */
     public function check(ExamSchedule $schedule, ExamAttempt $attempt): array
     {
-        $kkm = (float) ($schedule->kkm ?? 75.00);
+        $kkm = $schedule->kkmEfektif();
         $max = (int) $schedule->remedial_max_attempts;
         $attemptCount = (int) ($attempt->remedial_attempts ?? 0);
 

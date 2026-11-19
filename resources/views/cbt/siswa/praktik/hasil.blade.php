@@ -32,7 +32,7 @@
         @if($nilai !== null)
             <p class="text-4xl font-black text-slate-900">{{ number_format($nilai, 2) }}</p>
             <p class="mt-1 text-sm font-bold text-slate-600">
-                Predikat {{ $predikat }} · KKM {{ (int) $praktik->kkm }} ·
+                Predikat {{ $predikat }} · KKM {{ (int) ($praktik->kkm ?: 70) }} ·
                 {{ $tuntas ? 'TUNTAS' : 'BELUM TUNTAS' }}
             </p>
         @elseif($sudahDinilai)

@@ -72,13 +72,12 @@
 
     {{-- ── Ynex icon fonts (local copies from the Ynex build) ──────────────────
          Melengkapi bootstrap-icons supaya markup ikon demo Ynex bisa dipakai
-         apa adanya: RemixIcon (ri-), Tabler (ti-), Boxicons (bx-), Feather (fe-),
-         Line Awesome (la-). Semua berkas font-nya ikut di-vendor lokal — tidak
-         ada rujukan CDN, jadi ikon tetap tampil di lab tanpa jalur internet. --}}
+         apa adanya: RemixIcon (ri-), Tabler (ti-), Boxicons (bx-), Line Awesome
+         (la-). Semua berkas font-nya ikut di-vendor lokal — tidak ada rujukan
+         CDN, jadi ikon tetap tampil di lab tanpa jalur internet. --}}
     <link rel="stylesheet" href="{{ asset('assets/plugins/remixicon/remixicon.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/plugins/tabler-icons/tabler-icons.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/plugins/tabler-icons/css/tabler-icons.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/boxicons/css/boxicons.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/plugins/feather/feather.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/line-awesome/css/line-awesome.css') }}">
 
     {{-- ── Plugins CSS ────────────────────────────────────────────────────────── --}}

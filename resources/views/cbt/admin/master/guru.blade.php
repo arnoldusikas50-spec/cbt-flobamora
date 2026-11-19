@@ -40,42 +40,34 @@
 
     {{-- ── Stat Mini Cards ──────────────────────────────────────────────────── --}}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center gap-3 shadow-sm">
-            <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-blue-50">
-                <i class="bi bi-person-badge text-blue-600 text-lg"></i>
-            </div>
-            <div>
-                <div class="text-xs font-bold uppercase tracking-wide text-muted mb-0.5">Total Guru</div>
-                <div class="text-2xl font-extrabold leading-none text-dark">{{ $totalGuru }}</div>
-            </div>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center gap-3 shadow-sm">
-            <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-green-50">
-                <i class="bi bi-check-circle-fill text-green-600 text-lg"></i>
-            </div>
-            <div>
-                <div class="text-xs font-bold uppercase tracking-wide text-muted mb-0.5">Guru Aktif</div>
-                <div class="text-2xl font-extrabold leading-none text-green-600">{{ $guruAktif }}</div>
-            </div>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center gap-3 shadow-sm">
-            <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-sky-50">
-                <i class="bi bi-cloud-check-fill text-sky-600 text-lg"></i>
-            </div>
-            <div>
-                <div class="text-xs font-bold uppercase tracking-wide text-muted mb-0.5">Sinkron Dapodik</div>
-                <div class="text-2xl font-extrabold leading-none text-sky-600">{{ $guruDapodik }}</div>
-            </div>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center gap-3 shadow-sm">
-            <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-amber-50">
-                <i class="bi bi-book-fill text-amber-600 text-lg"></i>
-            </div>
-            <div>
-                <div class="text-xs font-bold uppercase tracking-wide text-muted mb-0.5">Mata Pelajaran</div>
-                <div class="text-2xl font-extrabold leading-none text-dark">{{ $totalMapel }}</div>
-            </div>
-        </div>
+        <x-admin::stat-card
+            label="Total Guru"
+            :value="$totalGuru"
+            icon="bi-person-badge"
+            tone="var(--ynex-primary, #845adf)"
+            soft="color-mix(in srgb, var(--ynex-primary, #845adf) 12%, transparent)"
+        />
+        <x-admin::stat-card
+            label="Guru Aktif"
+            :value="$guruAktif"
+            icon="bi-check-circle-fill"
+            tone="var(--ynex-success, #26bf94)"
+            soft="color-mix(in srgb, var(--ynex-success, #26bf94) 12%, transparent)"
+        />
+        <x-admin::stat-card
+            label="Sinkron Dapodik"
+            :value="$guruDapodik"
+            icon="bi-cloud-check-fill"
+            tone="var(--ynex-info, #49b6f5)"
+            soft="color-mix(in srgb, var(--ynex-info, #49b6f5) 12%, transparent)"
+        />
+        <x-admin::stat-card
+            label="Mata Pelajaran"
+            :value="$totalMapel"
+            icon="bi-book-fill"
+            tone="var(--ynex-warning, #f5b849)"
+            soft="color-mix(in srgb, var(--ynex-warning, #f5b849) 12%, transparent)"
+        />
     </div>
 
     {{-- ── Daftar Guru ──────────────────────────────────────────────────────── --}}

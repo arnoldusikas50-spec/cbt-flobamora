@@ -163,7 +163,7 @@
                 </div>
                 <div class="flex justify-between items-center py-1.5">
                     <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-journal-text text-blue-500"></i>Jumlah Soal</span>
-                    <span class="font-bold text-slate-800">{{ $schedule->questionBank?->total_questions ?? 0 }} Butir Soal</span>
+                    <span class="font-bold text-slate-800">{{ $totalSoal }} Butir Soal</span>
                 </div>
             </div>
 

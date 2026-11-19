@@ -39,7 +39,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                  onerror="this.src='{{ asset('assets/img/logo.png') }}'">
             <div style="min-width:0">
                 <span class="brand-title block truncate">CBT PORTAL</span>
-                <span class="brand-ver block">v4.2.0</span>
+                <span class="brand-ver block">v{{ config('cbt.version') }}</span>
             </div>
         </a>
     </div>

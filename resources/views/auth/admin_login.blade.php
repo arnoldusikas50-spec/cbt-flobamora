@@ -428,7 +428,7 @@
     </main>
 
     <footer class="page-footer">
-        <div>&copy; {{ date('Y') }} {{ $appSetting->school_name ?? 'CBT by Ikasmedia' }} &bull; Versi 4.0</div>
+        <div>&copy; {{ date('Y') }} {{ $appSetting->school_name ?? 'CBT by Ikasmedia' }} &bull; Versi {{ config('cbt.version') }}</div>
         <div>Seluruh hak cipta dilindungi.</div>
     </footer>
 

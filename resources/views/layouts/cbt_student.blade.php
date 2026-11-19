@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('layouts.session_guard', ['authRedirect' => route('login')])
     <title>@yield('title', 'CBT Siswa') - {{ \App\Models\AppSetting::instance()->school_name ?? 'CBT Platform' }}</title>
@@ -10,8 +10,8 @@
     <!-- Alpine.js (bundel Vite lokal — Penyelarasan S6; sebelumnya CDN) -->
     @vite(['resources/js/app.js'])
     
-    <!-- SweetAlert2 for CI4 Parity Modals & Alerts -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- SweetAlert2 (salinan lokal, sama seperti layout admin) -->
+    <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
 
     <!-- Tailwind CSS (local build via Vite) -->
     @vite(['resources/css/app.css'])
@@ -21,8 +21,8 @@
 
     <!-- KaTeX for Math Expressions (salinan lokal 0.16.10 — font-nya ikut di plugins/katex/fonts) -->
     <link rel="stylesheet" href="{{ asset('assets/plugins/katex/katex.css') }}">
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+    <script defer src="{{ asset('assets/plugins/katex/katex.min.js') }}"></script>
+    <script defer src="{{ asset('assets/plugins/katex/contrib/auto-render.min.js') }}"
             onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
 
     <style>
@@ -153,7 +153,7 @@
 
     <!-- Desktop Footer -->
     <footer class="bg-transparent py-4 text-center text-xs text-slate-500 hidden lg:block">
-        &copy; {{ date('Y') }} <strong>CBT</strong> by {{ \App\Models\AppSetting::instance()->school_name ?? 'IKASMEDIA' }} &bull; All Rights Reserved. Waktu Server: <span id="server-clock" class="font-mono font-bold text-slate-700">{{ date('H:i:s') }}</span> WIB
+        &copy; {{ date('Y') }} <strong>CBT</strong> by {{ \App\Models\AppSetting::instance()->school_name ?? 'IKASMEDIA' }} &bull; All Rights Reserved. Waktu Server: <span id="server-clock" class="font-mono font-bold text-slate-700">{{ now()->format('H:i:s') }}</span> WIB
     </footer>
 
     <!-- Mobile Bottom Navigation Bar (CI4 Parity) -->
@@ -163,12 +163,12 @@
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Beranda</span>
         </a>
 
-        <a href="{{ route('cbt.siswa.jadwal') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.jadwal') ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500 hover:text-indigo-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
+        <a href="{{ route('cbt.siswa.jadwal') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.jadwal', 'cbt.view_konfirmasi', 'cbt.view_ujian', 'cbt.view_hasil', 'cbt.praktik_siswa.*') ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500 hover:text-indigo-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
             <i class="bi bi-pencil-square text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Ujian</span>
         </a>
 
-        <a href="{{ route('cbt.akun_siswa.index') }}" class="flex flex-col items-center text-slate-500 hover:text-indigo-600 py-1 px-3 rounded-xl transition text-center min-w-[56px]">
+        <a href="{{ route('cbt.akun_siswa.index') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.akun_siswa.*') ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500 hover:text-indigo-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
             <i class="bi bi-person-gear text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Akun</span>
         </a>
@@ -230,11 +230,17 @@
             }
         }
 
+        // Footer berlabel "Waktu Server": disemai dari jam server lalu dihitung naik,
+        // supaya jam perangkat siswa yang meleset tidak tampil sebagai waktu ujian.
+        const jamServerAwal = {{ now()->getTimestampMs() }};
+        const jamKlienAwal = Date.now();
         setInterval(() => {
-            const now = new Date();
+            const now = new Date(jamServerAwal + (Date.now() - jamKlienAwal));
             const el = document.getElementById('server-clock');
             if (el) {
-                el.innerText = now.toTimeString().split(' ')[0];
+                el.innerText = now.toLocaleTimeString('id-ID', {
+                    hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta'
+                }).replace(/\./g, ':');
             }
         }, 1000);
     </script>

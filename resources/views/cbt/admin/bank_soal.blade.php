@@ -70,7 +70,7 @@
     ];
 @endphp
 @if($hasDeadline)
-<div class="cbt-card mb-3" id="card-countdown" data-deadline="{{ $setting->deadlineBankSoal()?->toIso8601String() }}">
+<div class="cbt-card mb-3" id="card-countdown" data-deadline="{{ $setting->deadlineBankSoal()?->utc()->toIso8601String() }}">
     <div class="deadline-header {{ $levelKepala }} {{ $kelasNada[$nadaKepala] }} relative flex items-center gap-2.5 px-4 py-2.5"
          id="deadline-header-bar">
         <i class="bi bi-alarm pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-4xl opacity-15" aria-hidden="true"></i>

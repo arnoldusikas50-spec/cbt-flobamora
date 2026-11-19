@@ -5,7 +5,7 @@
 @section('header-right')
     <a href="{{ route('cbt.siswa.dashboard') }}"
        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold shadow-xs transition">
-        <i class="bi bi-arrow-left"></i> Kembali ke Daftar Ujian
+        <i class="bi bi-arrow-left"></i> Kembali ke Beranda
     </a>
 @endsection
 

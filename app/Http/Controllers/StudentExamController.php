@@ -93,7 +93,14 @@ class StudentExamController extends Controller
 
         $perJadwal = $attempts->groupBy('exam_schedule_id');
 
-        $jadwalSaya = ExamSchedule::with(['questionBank.subject', 'examType'])
+        $jadwalSaya = ExamSchedule::with([
+                'examType',
+                // Hitungan butir yang benar-benar dikirim ujian, bukan kembali ke
+                // total_questions bank yang dihitung sebelum butir disembunyikan.
+                'questionBank' => fn ($q) => $q->with('subject')->withCount([
+                    'questions as jumlah_tampil' => fn ($qq) => $qq->ditampilkan(),
+                ]),
+            ])
             ->where('status', 'active')
             ->orderBy('start_time')
             ->get()
@@ -207,7 +214,9 @@ class StudentExamController extends Controller
             $sessionStatus['message'] = 'Anda belum terdaftar dalam alokasi ruang dan sesi ujian. Hubungi panitia.';
         }
 
-        return view('cbt.konfirmasi', compact('schedule', 'student', 'allocation', 'sessionStatus'));
+        $totalSoal = $schedule->questionBank?->questions()->ditampilkan()->count() ?? 0;
+
+        return view('cbt.konfirmasi', compact('schedule', 'student', 'allocation', 'sessionStatus', 'totalSoal'));
     }
 
     /**

@@ -74,14 +74,14 @@
             <div class="cbt-card-body p-4 text-center">
                 @php
                     $nilai = (float)($hasil->nilai_akhir ?? 0);
-                    $kkmTuntas = (float)($hasil->praktik->kkm ?? 70);
+                    $kkmTuntas = (float)($hasil->praktik->kkm ?: 70);
                     $lulus = $nilai >= $kkmTuntas;
                     $kktp = $nilai >= 86 ? 'M (Mahir)' : ($nilai >= 66 ? 'C (Cakap)' : ($nilai >= 41 ? 'L (Layak)' : ($nilai > 0 ? 'BB (Baru Berkembang)' : '-')));
                 @endphp
                 <div class="text-[3rem] font-bold {{ $lulus ? 'text-success' : 'text-danger' }}">
                     {{ number_format($nilai, 1) }}
                 </div>
-                <div class="text-muted text-[0.875em] mb-2">Nilai Akhir (KKM: {{ $hasil->praktik->kkm ?? 70 }})</div>
+                <div class="text-muted text-[0.875em] mb-2">Nilai Akhir (KKM: {{ (int) ($hasil->praktik->kkm ?: 70) }})</div>
                 <span class="badge {{ $lulus ? 'bg-success' : 'bg-danger' }} px-3 py-2 rounded-full">{{ $kktp }}</span>
                 <div class="grid gap-2 mt-3">
                     <a href="{{ route('cbt.praktik.hasil.index', ['id' => $hasil->praktik_id, 'view' => 'html']) }}" class="btn btn-primary rounded-full btn-sm">

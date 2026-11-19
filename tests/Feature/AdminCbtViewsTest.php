@@ -245,6 +245,21 @@ class AdminCbtViewsTest extends TestCase
         $response->assertSee('LULUS');
     }
 
+    public function test_rekap_nilai_memakai_kkm_jadwal_bukan_angka_75_tetap(): void
+    {
+        // Nilai 85 lulus pada KKM 75 bawaan bank, tetapi remedial saat jadwal
+        // memakai KKM 90. Header, warna, dan badge harus ikut ambang jadwal.
+        $this->schedule->update(['kkm' => 90]);
+
+        $response = $this->get(route('cbt.admin.nilai', ['schedule_id' => $this->schedule->id]));
+
+        $response->assertOk();
+        $response->assertSee('KKM:');
+        $response->assertSee('90');
+        $response->assertSee('REMIDI');
+        $response->assertDontSee('LULUS');
+    }
+
     public function test_dropdown_jadwal_di_rekap_nilai_memakai_judul_bukan_kolom_yang_tidak_ada(): void
     {
         // ExamSchedule menyimpan `title`; `name` tidak ada, jadi opsi dropdown dulu

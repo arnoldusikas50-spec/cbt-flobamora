@@ -102,6 +102,14 @@
 </div>
 
 <script>
+    function beritahu(pesan, ikon = 'warning') {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({ text: pesan, icon: ikon, confirmButtonColor: '#4f5bd5', confirmButtonText: 'Mengerti' });
+        } else {
+            alert(pesan);
+        }
+    }
+
     document.getElementById('btnMulai')?.addEventListener('click', async function () {
         const tombol = this;
         tombol.disabled = true;
@@ -120,7 +128,7 @@
             const data = await respons.json();
 
             if (! respons.ok || ! data.success) {
-                alert(data.message || 'Ujian tidak dapat dimulai.');
+                beritahu(data.message || 'Ujian tidak dapat dimulai.');
                 tombol.disabled = false;
 
                 return;
@@ -128,7 +136,7 @@
 
             window.location.assign(data.redirect);
         } catch (error) {
-            alert('Koneksi terputus. Periksa jaringan lalu coba lagi.');
+            beritahu('Koneksi terputus. Periksa jaringan lalu coba lagi.');
             tombol.disabled = false;
         }
     });

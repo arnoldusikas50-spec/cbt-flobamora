@@ -18,7 +18,7 @@
 	<link rel="stylesheet" href="{{ asset('assets/plugins/bootstrap-icon/bootstrap-icons.css') }}">
 	<link rel="stylesheet" href="{{ asset('assets/plugins/bootstrap/css/bootstrap.min.css') }}">
 
-	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+	<script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>
 
 	<style>
 		:root {

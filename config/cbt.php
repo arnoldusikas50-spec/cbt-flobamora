@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Satu sumber versi untuk sidebar, footer, dan halaman login.
+    'version' => env('CBT_VERSION', '4.2.0'),
+
     /*
     |--------------------------------------------------------------------------
     | CBT Security Settings

@@ -545,33 +545,11 @@ function voc_diizinkan(): array
  */
 function voc_parkir_ditahan(): array
 {
-    return [
-        // Nama pemakainya hanya ada di berkas JS yang tidak pernah ditautkan view
-        // mana pun (keranjang #118, 99 berkas; yang tertaut tinggal 8). Aturannya
-        // ikut ditahan sampai putusan #118: menghapusnya sekarang berarti menghapus
-        // rupa yang akan kembali kalau salah satu berkas itu dihidupkan lagi.
-        'backend.css|@media (min-width: 576px)|.col-sm-3' => '5 berkas: cbt/soal/crud.js, master/kelas/data.js, master/siswa/data.js, soal/data.js …',
-        'backend.css|@media (min-width: 576px)|.col-sm-5' => '12 berkas crud/data JS (cbt/jenis, cbt/ruang, cbt/sesi, cbt/soal …)',
-        'backend.css|@media (min-width: 576px)|.col-sm-7' => '12 berkas crud/data JS yang sama',
-        'backend.css|@media (min-width: 768px)|.d-md-block' => 'cbt/kartusoal/detail-manager.js',
-        'backend.css|-|.bg-primary-subtle' => 'cbt/kartusoal/detail-manager.js, detail-preview.js',
-        'backend.css|-|.bg-secondary-subtle' => 'cbt/banksoal/soal.js, cbt/kartusoal/detail-manager.js',
-        'backend.css|-|.bg-danger-subtle' => 'cbt/kartusoal/detail-manager.js, detail-preview.js',
-        'backend.css|-|.bg-info-subtle' => 'cbt/kartusoal/detail-manager.js',
-        'ynex-theme.css|-|.bg-primary-subtle' => 'pendamping gelap dari .bg-primary-subtle backend.css di atas',
-        'ynex-theme.css|-|.bg-danger-subtle' => 'pendamping gelap dari .bg-danger-subtle backend.css di atas',
-        'ynex-theme.css|-|.bg-info-subtle' => 'pendamping gelap dari .bg-info-subtle backend.css di atas',
-
-        // Ronde 7: delapan aturan lain yang pemakainya juga murni JS parkir.
-        'backend.css|-|.col-5' => 'linker-list.js',
-        'backend.css|-|.col-7' => 'linker-list.js',
-        'backend.css|@media (min-width: 576px)|.col-sm-8' => 'cbt-ujian.js',
-        'backend.css|@media (min-width: 576px)|.col-sm-12' => '13 berkas: cbt/jenis/crud.js, cbt/ruang/crud.js, cbt/sesi/crud.js …',
-        'backend.css|-|.float-right' => 'cbt/banksoal/soal.js, linker-list.js, master/jurusan/crud.js',
-        'backend.css|-|.border-secondary:not(.cbt-card):not(.card)' => 'cbt-ujian.js',
-        'backend.css|-|.border-opacity-10' => 'dashboard.js',
-        'backend.css|-|.btn-lg' => 'cbt-ujian.js',
-    ];
+    // Keranjang #118 (99 berkas JS lama) tidak ikut di-vendor pada checkout ini:
+    // public/assets/app/js hanya berisi delapan berkas yang benar-benar ditautkan
+    // view. Karena pemakainya tidak ada, aturan parkirnya ikut dibuang daripada
+    // mempertahankan dead code yang tidak bisa ditelusuri lagi.
+    return [];
 }
 
 /**

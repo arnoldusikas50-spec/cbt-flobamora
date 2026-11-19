@@ -50,36 +50,47 @@
         $avgScore = $count > 0 ? round($results->avg('final_score'), 1) : 0;
         $maxScore = $count > 0 ? round($results->max('final_score'), 1) : 0;
         $minScore = $count > 0 ? round($results->min('final_score'), 1) : 0;
+        // Ambang lulus mengikuti KKM jadwal (fallback bank soal), bukan 75 tetap.
+        $kkm      = $selectedSchedule->kkmEfektif();
     @endphp
 
     {{-- ── Stat cards ──────────────────────────────────────────────────────── --}}
     <div class="grid grid-cols-12 gap-4 mb-3">
-        @foreach ([
-            ['label'=>'Peserta Terdata',  'val'=>$count,    'color'=>'#1d4ed8','bg'=>'#dbeafe','icon'=>'bi-people-fill'],
-            ['label'=>'Rata-Rata Nilai',  'val'=>$avgScore, 'color'=>'#7c3aed','bg'=>'#ede9fe','icon'=>'bi-graph-up'],
-            ['label'=>'Nilai Tertinggi', 'val'=>$maxScore, 'color'=>'#15803d','bg'=>'#dcfce7','icon'=>'bi-trophy-fill'],
-            ['label'=>'Nilai Terendah',  'val'=>$minScore, 'color'=>'#a16207','bg'=>'#fef9c3','icon'=>'bi-graph-down'],
-        ] as $sc)
-        <div class="col-span-6 md:col-span-3">
-            <div class="cbt-card flex items-center gap-3 p-3">
-                <div class="rounded-lg flex items-center justify-center shrink-0"
-                     style="width:40px;height:40px;background:{{ $sc['bg'] }};color:{{ $sc['color'] }};font-size:1.15rem;">
-                    <i class="bi {{ $sc['icon'] }}"></i>
-                </div>
-                <div>
-                    <p class="text-slate-500 mb-0" style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">{{ $sc['label'] }}</p>
-                    <p class="font-black mb-0" style="font-size:1.35rem;color:{{ $sc['color'] }};">{{ $sc['val'] }}</p>
-                </div>
-            </div>
-        </div>
-        @endforeach
+        <x-admin::stat-card
+            label="Peserta Terdata"
+            :value="$count"
+            icon="bi-people-fill"
+            tone="#1d4ed8"
+            soft="#dbeafe"
+        />
+        <x-admin::stat-card
+            label="Rata-Rata Nilai"
+            :value="$avgScore"
+            icon="bi-graph-up"
+            tone="#7c3aed"
+            soft="#ede9fe"
+        />
+        <x-admin::stat-card
+            label="Nilai Tertinggi"
+            :value="$maxScore"
+            icon="bi-trophy-fill"
+            tone="#15803d"
+            soft="#dcfce7"
+        />
+        <x-admin::stat-card
+            label="Nilai Terendah"
+            :value="$minScore"
+            icon="bi-graph-down"
+            tone="#a16207"
+            soft="#fef9c3"
+        />
     </div>
 
     {{-- ── Grade table ──────────────────────────────────────────────────────── --}}
     <div class="cbt-card border-primary">
         <div class="cbt-card-header">
             <h4 class="card-title"><i class="bi bi-file-earmark-text"></i> Daftar Hasil Nilai Siswa</h4>
-            <span class="text-slate-500" style="font-size:.8rem;">KKM: <strong class="text-slate-700">75</strong></span>
+            <span class="text-slate-500" style="font-size:.8rem;">KKM: <strong class="text-slate-700">{{ $kkm }}</strong></span>
         </div>
         <div class="cbt-card-body p-0">
             <div class="table-responsive">
@@ -108,11 +119,11 @@
                                 <td class="text-center font-mono font-semibold text-slate-700">
                                     {{ round($res->breakdown['essay_score'] ?? 0, 1) }}
                                 </td>
-                                <td class="text-center font-mono font-black" style="font-size:.95rem;color:{{ $res->final_score >= 75 ? '#15803d' : '#b91c1c' }};">
+                                <td class="text-center font-mono font-black" style="font-size:.95rem;color:{{ $res->final_score >= $kkm ? '#15803d' : '#b91c1c' }};">
                                     {{ round($res->final_score, 1) }}
                                 </td>
                                 <td class="text-center">
-                                    @if ($res->final_score >= 75)
+                                    @if ($res->final_score >= $kkm)
                                         <span class="cbt-badge cbt-badge-success"><i class="bi bi-check-circle-fill"></i> LULUS</span>
                                     @else
                                         <span class="cbt-badge cbt-badge-danger"><i class="bi bi-x-circle-fill"></i> REMIDI</span>

@@ -53,6 +53,19 @@ class ExamSchedule extends Model
         'kkm' => 'decimal:2',
     ];
 
+    /**
+     * Ambang ketuntasan yang berlaku untuk jadwal ini.
+     *
+     * KKM jadwal kosong (0) berarti "belum diisi", jadi rantainya jatuh ke KKM
+     * bank soal lalu ke konfigurasi sekolah. Semua jalur yang menentukan lulus
+     * (submit, koreksi esai, hitung ulang, remedial) wajib lewat sini supaya
+     * satu jadwal tidak punya dua ambang berbeda.
+     */
+    public function kkmEfektif(): float
+    {
+        return (float) ($this->kkm ?: $this->questionBank?->kkm ?: config('cbt.nilai.kkm', 75));
+    }
+
     public function questionBank(): BelongsTo
     {
         return $this->belongsTo(QuestionBank::class);

@@ -56,7 +56,7 @@ class ScoringRecalculator
         ExamAttempt::query()
             ->where('exam_schedule_id', $schedule->id)
             ->where('status', 'completed')
-            ->with(['answers', 'answers.question'])
+            ->with(['answers', 'answers.question', 'examSchedule.questionBank'])
             ->orderBy('id')
             ->chunkById(200, function ($attempts) use (&$processed) {
                 DB::transaction(function () use ($attempts, &$processed) {
@@ -105,6 +105,8 @@ class ScoringRecalculator
 
         $sumScore = (float) $dinilai->sum('score');
         $finalScore = round(($sumScore / max(1, $jumlahButir)) * 100, 2);
+        $kkm = $attempt->examSchedule?->kkmEfektif()
+            ?? (float) config('cbt.nilai.kkm', 75);
 
         return ExamResult::updateOrCreate(
             [
@@ -118,7 +120,7 @@ class ScoringRecalculator
                 'total_correct' => $dinilai->where('is_correct', true)->count(),
                 'raw_score' => $finalScore,
                 'final_score' => $finalScore,
-                'is_passed' => $finalScore >= 75.00,
+                'is_passed' => $finalScore >= $kkm,
                 'graded_at' => Carbon::now(),
             ]
         );

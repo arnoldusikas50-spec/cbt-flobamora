@@ -11,7 +11,7 @@
         </div>
         <a href="{{ route('cbt.siswa.dashboard') }}"
            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition">
-            <i class="bi bi-arrow-left"></i> Daftar Ujian Tulis
+            <i class="bi bi-arrow-left"></i> Kembali ke Beranda
         </a>
     </div>
 

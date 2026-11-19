@@ -193,7 +193,9 @@ test('waktu yang lebih tua dari awal attempt dipotong ke mulai pengerjaan', func
     ], $this->tokenHeader)->assertStatus(200);
 
     $log = ExamActivityLog::sole();
-    expect(Carbon::parse($log->occurred_at)->equalTo($this->attempt->started_at))->toBeTrue();
+    // Kolom timestamp menyimpan detik; model attempt di memori masih membawa mikrodetik
+    // dari Carbon::now(), jadi bandingkan pada resolusi yang sama.
+    expect(Carbon::parse($log->occurred_at)->equalTo($this->attempt->started_at->copy()->startOfSecond()))->toBeTrue();
 });
 
 test('nama peristiwa harus muat di kolom dan epoch liar tidak menggagalkan request', function () {

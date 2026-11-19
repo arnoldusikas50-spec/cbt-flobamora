@@ -188,8 +188,12 @@ describe('Manajemen Dokumen - Import & Export', function () {
     });
 
     it('generate dokumen dari template berhasil', function () {
+        // TemplateProcessor menolak berkas yang bukan OOXML sungguhan; template uji
+        // harus dibuat utuh oleh PhpWord, bukan sekadar kepala ZIP palsu.
+        $phpWord = new \PhpOffice\PhpWord\PhpWord();
+        $phpWord->addSection()->addText('Nama sekolah: ${nama_sekolah}');
         $dummyTpl = sys_get_temp_dir().'/doc_tpl.docx';
-        file_put_contents($dummyTpl, 'PK'."\x03\x04".str_repeat("\0", 100));
+        \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007')->save($dummyTpl);
         \Storage::disk('local')->put('document-templates/berita-acara.docx', file_get_contents($dummyTpl));
 
         $response = $this->post(route('cbt.documents.templates.generate'), [

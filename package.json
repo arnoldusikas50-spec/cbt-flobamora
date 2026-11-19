@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:css": "node scripts/build-backend-css.mjs",
         "dev": "vite"
     },
     "devDependencies": {
@@ -19,5 +20,6 @@
         "apexcharts": "^8.8.1",
         "laravel-echo": "^2.6.3",
         "pusher-js": "^8.6.0"
-    }
+    },
+    "name": "cbt-flobamora"
 }

@@ -1,59 +1,95 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CBT Portal — SMA Negeri 2 Amfoang Timur
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi Computer Based Test (CBT) berbasis Laravel 13 untuk pelaksanaan ujian sekolah. Dirancang untuk jaringan lokal (LAN) sekolah: **tidak ada ketergantungan CDN** — seluruh CSS, JavaScript, font, dan plugin ikut di-host dari `public/assets/`.
 
-## About Laravel
+## Fitur Utama
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Manajemen bank soal (pilihan ganda, kompleks, menjodohkan, isian singkat, esai) + impor/ekspor Word.
+- Penjadwalan ujian, alokasi peserta/ruang/sesi, kartu peserta, berita acara, daftar hadir.
+- Pelaksanaan ujian siswa: autosave idempoten, mode offline (antrean lokal + sinkronisasi otomatis), kunci waktu server, penanda ragu-ragu, pelanggaran tab-switch.
+- Monitor pengawas realtime, reset login, tambah waktu, selesaikan paksa.
+- Penilaian otomatis + koreksi esai (termasuk saran AI opsional dengan persetujuan guru), remedial, analisis butir soal.
+- Ujian praktik dengan rubrik dan multi-penilai.
+- Absensi, pengumuman, tanda tangan pakta integritas, laporan harian Telegram (opsional).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Kebutuhan Sistem
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.4 dengan ekstensi `mbstring`, `intl`, `gd`, `zip`, `pdo_mysql`/`pdo_sqlite`, `curl`.
+- Composer 2, Node.js 20+ (hanya untuk membangun ulang aset front-end).
+- MySQL/MariaDB `utf8mb4_unicode_ci` untuk produksi; SQLite didukung untuk pengembangan.
+- Redis opsional (cache/queue produksi).
 
-## Learning Laravel
+## Instalasi
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Sesuaikan `.env` (database, `APP_URL`, `APP_TIMEZONE=Asia/Jakarta`), lalu:
 
-## Laravel Sponsors
+```bash
+php artisan migrate --seed
+php artisan storage:link   # foto siswa/guru, gambar soal, tanda tangan
+npm install
+npm run build        # bundel Vite (public/build)
+php artisan serve    # atau arahkan document root web server ke folder public/
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Seeder `CbtUserSeeder` membuat akun percobaan (password semuanya `password123`):
 
-### Premium Partners
+| Username | Role     |
+|----------|----------|
+| `admin`  | admin    |
+| `guru`   | guru     |
+| `pengawas` | pengawas |
+| `10001`  | siswa    |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+> **Ganti password akun seeder sebelum dipakai di produksi.**
 
-## Contributing
+## Aset Tema (tanpa CDN)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Seluruh aset runtime berada di `public/assets/`:
 
-## Code of Conduct
+- `app/css/backend.css` — bundel tema. **Dihasilkan**, jangan diedit langsung.
+- `app/css/backend-custom.css` — sumber kustomisasi; edit di sini.
+- `app/css/backend-base.css` — subset Bootstrap/reset sebagai lapisan dasar.
+- `app/css/ynex-theme.css` — salinan dari `ynex-theme.manual.css` (sumber tema gelap).
+- `plugins/`, `app/js/`, `fonts/` — salinan lokal jQuery, SweetAlert2, KaTeX, Tribute, html-docx, FileSaver, Bootstrap Icons, dan font.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Regenerasi bundel setelah mengubah CSS:
 
-## Security Vulnerabilities
+```bash
+npm run build:css
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Antrean & Scheduler (Produksi)
 
-## License
+```bash
+php artisan queue:work --queue=scoring,documents,default --tries=3
+* * * * * php /path/ke/cbt-flobamora/artisan schedule:run
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Daftar lengkap tugas terjadwal, endpoint, dan prosedur cutover ada di [`CUTOVER_RUNBOOK.md`](CUTOVER_RUNBOOK.md).
+
+## Pengujian
+
+```bash
+vendor/bin/pest
+```
+
+Menjalankan seluruh suite: alur ujian, API, penilaian, dokumen, keamanan, serta penjaga kosakata CSS (`tests/Feature/AdminCssVocabularyTest.php`) yang memastikan setiap kelas di Blade punya aturan CSS dan tidak ada aset dari host jarak jauh.
+
+## Struktur Ringkas
+
+```
+app/Actions        aksi domain (ujian, nilai, praktik, proctor)
+app/Http           controller web + API
+app/Models         model Eloquent
+app/Services       logika lintas domain (scoring, remedial, telegram)
+resources/views    Blade (cbt admin, siswa, cetak, pengumuman)
+public/assets      aset runtime lokal (tema, plugin, font)
+scripts/           skrip build aset (backend.css)
+tests/             Pest (Feature + Unit)
+```

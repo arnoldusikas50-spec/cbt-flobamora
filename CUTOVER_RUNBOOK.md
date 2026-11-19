@@ -1,5 +1,5 @@
 # RUNBOOK CUTOVER & OPERASIONAL MIGRASI CBT
-**Platform CBT: CodeIgniter 4 ke Laravel 12 (MariaDB)**
+**Platform CBT: CodeIgniter 4 ke Laravel 13 (MariaDB)**
 
 Dokumen ini adalah panduan resmi eksekusi *cutover* produksi dan prosedur operasional hari-H ujian berdasarkan rekomendasi **PRD.md** dan **SKILL.md**.
 
@@ -7,12 +7,12 @@ Dokumen ini adalah panduan resmi eksekusi *cutover* produksi dan prosedur operas
 
 ## 1. Arsitektur Transisi (Strangler Fig Pattern)
 
-Selama masa transisi bertahap, aplikasi CI4 dan Laravel 12 berjalan berdampingan di balik reverse proxy (Nginx). Seluruh rute CBT diarahkan ke Laravel, sedangkan modul non-CBT (PPDB, rapor, e-learning) tetap dilayani oleh CI4.
+Selama masa transisi bertahap, aplikasi CI4 dan Laravel 13 berjalan berdampingan di balik reverse proxy (Nginx). Seluruh rute CBT diarahkan ke Laravel, sedangkan modul non-CBT (PPDB, rapor, e-learning) tetap dilayani oleh CI4.
 
 ```mermaid
 flowchart TD
     Client["Klien Ujian (Siswa & Pengawas)"] --> Nginx["Reverse Proxy (Nginx)"]
-    Nginx -->|/cbt/*, /api/v1/cbt/*| Laravel["Laravel 12 (CBT Core Engine)"]
+    Nginx -->|/cbt/*, /api/v1/cbt/*| Laravel["Laravel 13 (CBT Core Engine)"]
     Nginx -->|/* (PPDB, Rapor, KBM)| CI4["CodeIgniter 4 (Legacy Modules)"]
     Laravel --> MariaDB[("MariaDB (sts_laravel)")]
     Laravel --> Redis[("Redis (Cache, Session, Queue, Rate Limit)")]
@@ -26,7 +26,7 @@ flowchart TD
 - [x] **Versi PHP & Ekstensi:** PHP 8.2+ dengan ekstensi `pdo_mysql`, `mysqli`, `pdo_sqlite`, `curl`, `mbstring`, `intl`, `gd`, `zip`.
 - [x] **Koneksi MariaDB:** Database target `sts_laravel` telah disiapkan dengan charset `utf8mb4_unicode_ci`.
 - [x] **Redis Aktif:** Port 6379 aktif untuk session, rate limiting, dan background worker queue.
-- [x] **Pengujian Otomatis:** 28 test suites (154 assertions) lulus 100% pada Pest test runner.
+- [x] **Pengujian Otomatis:** 108 berkas uji (1.126 tes, 7.108 assertion) lulus 100% pada Pest test runner.
 - [x] **Standar Kode:** Formatted dengan Laravel Pint (PSR-12 compliant).
 
 ---
@@ -36,7 +36,7 @@ flowchart TD
 ### Langkah 3.1: Dry-Run Verifikasi Format
 Jalankan simulasi tanpa mengubah database untuk memastikan seluruh format kunci jawaban lama (T6) dan kelas terserialisasi (T4) dapat dinormalisasi:
 ```bash
-cd cbt-laravel
+cd cbt-flobamora
 php artisan cbt:migrate-legacy --sql-file="C:\path\to\backup.sql" --dry-run
 ```
 *Periksa file rekonsiliasi yang dihasilkan di `storage/logs/cbt_migration_report.json`.*
@@ -45,6 +45,7 @@ php artisan cbt:migrate-legacy --sql-file="C:\path\to\backup.sql" --dry-run
 Jalankan migrasi skema tabel baru dan impor data produksi:
 ```bash
 php artisan migrate --force
+php artisan storage:link
 php artisan cbt:migrate-legacy --sql-file="C:\path\to\backup.sql"
 ```
 
@@ -61,7 +62,7 @@ php artisan queue:work --queue=scoring,documents,default --tries=3
 ### 4.1b Scheduler Otomatis (FR-EX-04)
 Daftarkan scheduler berikut di cron server setiap 1 menit — meliputi port CI4 `Cron::auto_close_expired`:
 ```bash
-* * * * * php /path/ke/cbt-laravel/artisan schedule:run
+* * * * * php /path/ke/cbt-flobamora/artisan schedule:run
 ```
 Yang terjadwal (`routes/console.php`) — event harian memakai timezone `Asia/Jakarta`:
 - `cbt:auto-close-expired` (tiap menit, `withoutOverlapping`) — menutup jadwal lewat jendela waktu + memfinalisasi attempt yang masih `in_progress` lewat batas waktunya, dijamin idempoten (tepat satu `exam_results` per siswa-jadwal) + jejak `EXAM_AUTO_CLOSED`.

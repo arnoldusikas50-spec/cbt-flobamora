@@ -533,7 +533,12 @@ class ApiCbtController extends Controller
 
         $minimum = $attempt?->started_at?->getTimestamp() ?? 0;
 
-        return Carbon::createFromTimestamp(max($minimum, min($detik, $now->getTimestamp())));
+        // createFromTimestamp menghasilkan zona UTC bawaan Carbon; tanpa zona aplikasi
+        // nilai tersimpan bergeser 7 jam terhadap started_at di Asia/Jakarta.
+        return Carbon::createFromTimestamp(
+            max($minimum, min($detik, $now->getTimestamp())),
+            $now->getTimezone()
+        );
     }
 
     /* ------------------------------------------------------------------

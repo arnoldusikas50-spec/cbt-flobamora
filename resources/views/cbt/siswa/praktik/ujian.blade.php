@@ -174,6 +174,33 @@
     let sedangProses = false;
     let perluDisimpan = false;
 
+    function beritahu(pesan, ikon = 'warning') {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({ text: pesan, icon: ikon, confirmButtonColor: '#4f5bd5', confirmButtonText: 'Mengerti' });
+
+            return;
+        }
+
+        alert(pesan);
+    }
+
+    async function tanya(pesan, teksYa = 'Ya, lanjutkan') {
+        if (typeof Swal === 'undefined') return confirm(pesan);
+
+        const hasil = await Swal.fire({
+            text: pesan,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#4f5bd5',
+            cancelButtonColor: '#94a3b8',
+            confirmButtonText: teksYa,
+            cancelButtonText: 'Batal',
+            reverseButtons: true,
+        });
+
+        return hasil.isConfirmed;
+    }
+
     function kirim(url, payload, adalahJson = true) {
         return fetch(url, {
             method: 'POST',
@@ -353,7 +380,7 @@
 
             if (! ok || ! data.success) {
                 tandai('berkas gagal diunggah');
-                alert(data.message || 'Berkas gagal diunggah.');
+                beritahu(data.message || 'Berkas gagal diunggah.');
                 input.value = '';
 
                 return;
@@ -377,7 +404,7 @@
     document.getElementById('daftarBerkas')?.addEventListener('click', async (peristiwa) => {
         const tombol = peristiwa.target.closest('.hapusBerkas');
 
-        if (! tombol || ! confirm('Hapus berkas ini?')) return;
+        if (! tombol || ! (await tanya('Hapus berkas ini?', 'Ya, hapus'))) return;
 
         const respons = await fetch(konfigurasi.url.hapusBerkas + '/' + tombol.dataset.id, {
             method: 'DELETE',
@@ -386,7 +413,7 @@
         const data = await respons.json();
 
         if (! respons.ok || ! data.success) {
-            alert(data.message || 'Berkas tidak dapat dihapus.');
+            beritahu(data.message || 'Berkas tidak dapat dihapus.');
 
             return;
         }
@@ -406,7 +433,7 @@
     document.getElementById('btnSubmit')?.addEventListener('click', async () => {
         if (sedangProses) return;
 
-        if (! confirm('Jawaban yang sudah dikumpulkan tidak bisa diubah lagi. Lanjutkan?')) return;
+        if (! (await tanya('Jawaban yang sudah dikumpulkan tidak bisa diubah lagi. Lanjutkan?', 'Ya, kumpulkan'))) return;
 
         const tombol = document.getElementById('btnSubmit');
         tombol.disabled = true;
@@ -420,7 +447,7 @@
         tombol.disabled = false;
 
         if (! ok || ! data.success) {
-            alert(data.message || 'Jawaban tidak dapat dikumpulkan.');
+            beritahu(data.message || 'Jawaban tidak dapat dikumpulkan.');
 
             return;
         }

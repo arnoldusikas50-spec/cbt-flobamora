@@ -49,7 +49,11 @@ class SelesaiUjianAction
 
             $finalScore = $rawScore; // Can apply weights if configured
 
-            // 5. Store/update into canonical ExamResult
+            // 5. Ambang lulus mengikuti KKM jadwal/bank, bukan angka 75 tetap.
+            $kkm = $attempt->examSchedule?->kkmEfektif()
+                ?? (float) config('cbt.nilai.kkm', 75);
+
+            // 6. Store/update into canonical ExamResult
             $result = ExamResult::updateOrCreate(
                 [
                     'student_id' => $attempt->student_id,
@@ -62,7 +66,7 @@ class SelesaiUjianAction
                     'total_correct' => $totalCorrect,
                     'raw_score' => $rawScore,
                     'final_score' => $finalScore,
-                    'is_passed' => $finalScore >= 75.00,
+                    'is_passed' => $finalScore >= $kkm,
                     'graded_at' => Carbon::now(),
                 ]
             );

@@ -46,7 +46,7 @@
         </div>
         <div class="flex items-center gap-1.5">
             <span class="inline-block w-2.5 h-2.5 rounded-full" :class="isOnline ? 'bg-emerald-500' : 'bg-amber-500 animate-ping'"></span>
-            <span x-text="isOnline ? 'Tersambung (Online)' : 'Menyimpan Lokal (Offline)'"></span>
+            <span x-text="!isOnline ? ('Menyimpan Lokal (Offline' + (antreanJumlah ? ' · ' + antreanJumlah + ' tertunda' : '') + ')') : (antreanJumlah ? 'Menyinkronkan ' + antreanJumlah + ' jawaban...' : 'Tersambung (Online)')"></span>
         </div>
     </div>
 
@@ -79,9 +79,9 @@
                         <!-- Font Size Resizer (Consistent with CI4 A- / A / A+) -->
                         <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs">
                             <span class="text-[10px] text-slate-400 font-bold uppercase px-1">Ukuran:</span>
-                            <button type="button" @click="fontSize = 'small'" :class="fontSize === 'small' ? 'bg-white font-bold shadow-xs text-blue-600' : 'text-slate-500'" class="px-2 py-0.5 rounded text-xs transition">A-</button>
-                            <button type="button" @click="fontSize = 'normal'" :class="fontSize === 'normal' ? 'bg-white font-bold shadow-xs text-blue-600' : 'text-slate-500'" class="px-2 py-0.5 rounded text-xs transition">A</button>
-                            <button type="button" @click="fontSize = 'large'" :class="fontSize === 'large' ? 'bg-white font-bold shadow-xs text-blue-600' : 'text-slate-500'" class="px-2 py-0.5 rounded text-xs transition">A+</button>
+                            <button type="button" @click="fontSize = 'small'" :aria-pressed="fontSize === 'small'" aria-label="Perkecil ukuran huruf soal" :class="fontSize === 'small' ? 'bg-white font-bold shadow-xs text-blue-600' : 'text-slate-500'" class="px-2 py-0.5 rounded text-xs transition">A-</button>
+                            <button type="button" @click="fontSize = 'normal'" :aria-pressed="fontSize === 'normal'" aria-label="Ukuran huruf soal normal" :class="fontSize === 'normal' ? 'bg-white font-bold shadow-xs text-blue-600' : 'text-slate-500'" class="px-2 py-0.5 rounded text-xs transition">A</button>
+                            <button type="button" @click="fontSize = 'large'" :aria-pressed="fontSize === 'large'" aria-label="Perbesar ukuran huruf soal" :class="fontSize === 'large' ? 'bg-white font-bold shadow-xs text-blue-600' : 'text-slate-500'" class="px-2 py-0.5 rounded text-xs transition">A+</button>
                         </div>
 
                         <div x-show="isDoubtful" x-cloak class="flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl">
@@ -108,10 +108,10 @@
                                    :value="optKey"
                                    :checked="isSelected(optKey)"
                                    @change="pilihJawaban(optKey)"
-                                   class="hidden">
+                                   class="sr-only peer">
                             
                             <!-- Circle Option Letter (A, B, C, D, E) matching CI4 -->
-                            <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-xs uppercase transition-all"
+                            <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-xs uppercase transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400 peer-focus-visible:ring-offset-2"
                                  :class="isSelected(optKey) ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-300' : 'bg-slate-100 text-slate-700 border border-slate-300'">
                                 <span x-text="optKey"></span>
                             </div>
@@ -401,13 +401,55 @@
             modalBlockedOpen: false,
             blockedMessage: '',
             timerInterval: null,
+            retryInterval: null,
             finishing: false,
             isOnline: navigator.onLine,
             // Jadwal dapat mematikan penilaian pelanggaran; jejak aktivitas tetap dikirim.
             monitorPelanggaran: {{ ($attempt->examSchedule?->monitor_pelanggaran ?? true) ? 'true' : 'false' }},
             userAnswers: {}, // Cache map: { questionId: { answer: ..., is_doubtful: ... } }
+            antreanSimpan: {}, // { questionId: payload } — dipertahankan sampai server menerima
+            antreanVersi: {}, // penghitung per soal; objek Alpine terbungkus Proxy sehingga identitas tidak bisa dipakai
+            sedangSinkron: false,
+
+            get antreanJumlah() {
+                return Object.keys(this.antreanSimpan).length;
+            },
+
+            get kunciAntrean() {
+                return 'cbt-antrean-' + this.attemptId;
+            },
+
+            simpanAntreanLokal() {
+                try {
+                    localStorage.setItem(this.kunciAntrean, JSON.stringify(this.antreanSimpan));
+                } catch (e) {}
+            },
+
+            pulihkanAntreanLokal() {
+                try {
+                    const mentah = localStorage.getItem(this.kunciAntrean);
+                    if (!mentah) return;
+                    const data = JSON.parse(mentah) || {};
+                    Object.keys(data).forEach(qId => {
+                        const p = data[qId];
+                        if (!p || Number(p.attempt_id) !== this.attemptId) return;
+                        this.antreanSimpan[qId] = p;
+                        this.antreanVersi[qId] = 1;
+                        this.userAnswers[qId] = { answer: p.answer, is_doubtful: p.is_doubtful };
+                    });
+                } catch (e) {}
+            },
+
+            hapusAntreanLokal() {
+                try {
+                    localStorage.removeItem(this.kunciAntrean);
+                } catch (e) {}
+            },
 
             async initExam() {
+                // Antrean dari sesi sebelumnya harus hidup lagi sebelum soal dimuat.
+                this.pulihkanAntreanLokal();
+
                 // 1. Setup timer + muat soal sesuai mode (normal / remedial G18)
                 if (this.isRemedial) {
                     await this.initRemedial();
@@ -418,9 +460,13 @@
                     }
                 }
 
-                // 2. Online/Offline events
-                window.addEventListener('online', () => this.isOnline = true);
+                // 2. Online/Offline events — antrean dikirim ulang saat koneksi pulih
+                window.addEventListener('online', () => {
+                    this.isOnline = true;
+                    this.flushAntrean();
+                });
                 window.addEventListener('offline', () => this.isOnline = false);
+                this.retryInterval = setInterval(() => this.flushAntrean(), 15000);
 
                 // 3. Anti-cheat activity loggers (FR-DL-06) — hanya ujian normal
                 if (!this.isRemedial) {
@@ -757,28 +803,97 @@
                     is_doubtful: this.isDoubtful
                 };
 
-                // Mode remedial menyimpan ke endpoint remedial (hanya soal salah/kosong)
+                const payload = {
+                    attempt_id: this.attemptId,
+                    question_id: qId,
+                    answer: this.selectedAnswer,
+                    is_doubtful: this.isDoubtful
+                };
+
+                // Isian terbaru menggantikan yang lama: server hanya butuh nilai akhir.
+                this.antreanSimpan[qId] = payload;
+                this.antreanVersi[qId] = (this.antreanVersi[qId] || 0) + 1;
+                this.simpanAntreanLokal();
+
+                if (!navigator.onLine) {
+                    return;
+                }
+
+                await this.flushAntrean();
+            },
+
+            async kirimJawaban(payload) {
                 const url = this.isRemedial
                     ? "{{ route('cbt.remedial.save_answer') }}"
                     : "{{ route('cbt.save_answer') }}";
 
+                let res;
                 try {
-                    await fetch(url, {
+                    res = await fetch(url, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({
-                            attempt_id: this.attemptId,
-                            question_id: qId,
-                            answer: this.selectedAnswer,
-                            is_doubtful: this.isDoubtful
-                        })
+                        body: JSON.stringify(payload)
                     });
                 } catch (err) {
-                    console.warn('Autosave offline fallback:', err);
+                    return { sementara: true, alasan: 'jaringan' };
+                }
+
+                // 5xx/429/408 memang layak dicoba lagi; 4xx lain adalah penolakan
+                // sesi/validasi yang tidak akan berubah walau dikirim ulang.
+                if (res.ok) {
+                    return { sementara: false, sukses: true };
+                }
+                if (res.status === 408 || res.status === 429 || res.status >= 500) {
+                    return { sementara: true, alasan: 'status ' + res.status };
+                }
+
+                let pesan = 'status ' + res.status;
+                try {
+                    const data = await res.json();
+                    pesan = data.message || pesan;
+                } catch (err) {}
+                return { sementara: false, sukses: false, alasan: pesan };
+            },
+
+            async flushAntrean() {
+                if (this.sedangSinkron || !navigator.onLine) {
+                    return;
+                }
+                this.sedangSinkron = true;
+                try {
+                    const ids = Object.keys(this.antreanSimpan);
+                    for (const qId of ids) {
+                        const payload = this.antreanSimpan[qId];
+                        if (!payload) {
+                            continue;
+                        }
+                        const versi = this.antreanVersi[qId];
+
+                        const hasil = await this.kirimJawaban(payload);
+                        if (hasil.sukses) {
+                            // Jangan hapus bila siswa sudah mengetik nilai yang lebih baru.
+                            if (this.antreanVersi[qId] === versi) {
+                                delete this.antreanSimpan[qId];
+                                delete this.antreanVersi[qId];
+                            }
+                            continue;
+                        }
+                        if (hasil.sementara) {
+                            break;
+                        }
+                        console.error('Jawaban soal ' + qId + ' ditolak server:', hasil.alasan);
+                        if (this.antreanVersi[qId] === versi) {
+                            delete this.antreanSimpan[qId];
+                            delete this.antreanVersi[qId];
+                        }
+                    }
+                } finally {
+                    this.sedangSinkron = false;
+                    this.simpanAntreanLokal();
                 }
             },
 
@@ -860,6 +975,14 @@
             async selesaiUjian() {
                 this.finishing = true;
                 try {
+                    // Jawaban yang tertunda harus dicoba dulu; bila masih offline,
+                    // server toh akan menolak finalisasi dan siswa diberi tahu.
+                    await this.flushAntrean();
+                    if (this.antreanJumlah > 0) {
+                        alert('Masih ada ' + this.antreanJumlah + ' jawaban yang belum terkirim. Sambungkan internet lalu coba selesaikan lagi.');
+                        return;
+                    }
+
                     // Mode remedial: finalisasi + hitung ulang nilai via endpoint remedial
                     if (this.isRemedial) {
                         const res = await fetch("{{ route('cbt.remedial.finish') }}", {
@@ -873,6 +996,7 @@
                         });
                         const data = await res.json();
                         if (data.success) {
+                            this.hapusAntreanLokal();
                             window.location.href = data.data.redirect || `/cbt/hasil/${this.attemptId}`;
                         } else {
                             alert(data.message || 'Gagal menyelesaikan remedial.');
@@ -890,6 +1014,7 @@
                     });
                     const data = await res.json();
                     if (data.success) {
+                        this.hapusAntreanLokal();
                         window.location.href = `/cbt/hasil/${this.attemptId}`;
                     } else {
                         alert(data.message || 'Gagal menyelesaikan ujian.');

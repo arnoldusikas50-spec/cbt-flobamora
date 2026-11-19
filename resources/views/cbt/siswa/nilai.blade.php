@@ -42,9 +42,10 @@
 
             @php
                 $totalExams = $attempts->count();
-                $avgScore = $totalExams > 0 ? $attempts->avg(fn($a) => $a->result?->final_score ?? 0) : 0;
-                $passedCount = $attempts->filter(fn($a) => $a->result?->passed ?? false)->count();
-                $remedialCount = $totalExams - $passedCount;
+                $graded = $attempts->filter(fn ($a) => $a->result !== null);
+                $avgScore = $graded->isNotEmpty() ? $graded->avg(fn ($a) => (float) $a->result->final_score) : 0;
+                $passedCount = $graded->filter(fn ($a) => (bool) $a->result->is_passed)->count();
+                $remedialCount = $graded->filter(fn ($a) => ! $a->result->is_passed)->count();
             @endphp
 
             <div class="flex items-center gap-3">
@@ -143,8 +144,8 @@
                         @php
                             $res = $attempt->result;
                             $score = $res ? (float) $res->final_score : 0.0;
-                            $passed = $res && $res->passed;
-                            $kkm = 75; // KKM default
+                            $passed = $res ? (bool) $res->is_passed : false;
+                            $kkm = $attempt->examSchedule?->kkmEfektif() ?? (float) config('cbt.nilai.kkm', 75);
                         @endphp
                         <tr class="hover:bg-slate-50/70 transition">
                             <td class="py-3.5 px-4">
@@ -172,7 +173,21 @@
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-center">
-                                @if($passed)
+                                @if(! $res)
+                                    @if($attempt->status === 'in_progress')
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                                            Mengerjakan
+                                        </span>
+                                    @elseif($attempt->status === 'blocked')
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200">
+                                            Diblokir
+                                        </span>
+                                    @else
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-100 text-slate-600 border border-slate-200">
+                                            Belum Dinilai
+                                        </span>
+                                    @endif
+                                @elseif($passed)
                                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         Tuntas
                                     </span>
@@ -183,10 +198,24 @@
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-right">
-                                <a href="{{ route('cbt.view_hasil', ['attemptId' => $attempt->id]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg font-semibold transition text-xs">
-                                    <i class="bi bi-eye"></i>
-                                    <span>Lihat Hasil</span>
-                                </a>
+                                @if($res)
+                                    <a href="{{ route('cbt.view_hasil', ['attemptId' => $attempt->id]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg font-semibold transition text-xs">
+                                        <i class="bi bi-eye"></i>
+                                        <span>Lihat Hasil</span>
+                                    </a>
+                                @elseif($attempt->status === 'in_progress')
+                                    <a href="{{ route('cbt.view_ujian', ['attemptId' => $attempt->id]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs">
+                                        <i class="bi bi-arrow-right"></i>
+                                        <span>Lanjut</span>
+                                    </a>
+                                @elseif($attempt->status === 'blocked')
+                                    <span class="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg font-semibold text-xs">
+                                        <i class="bi bi-lock-fill"></i>
+                                        <span>Terkunci</span>
+                                    </span>
+                                @else
+                                    <span class="text-slate-400">—</span>
+                                @endif
                             </td>
                         </tr>
                     @empty
