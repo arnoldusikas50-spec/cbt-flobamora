@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CapaianPembelajaran;
+use App\Models\Kartusoal;
+use App\Models\KartusoalItem;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Validasi mutu kisi-kisi kartu soal — port CI4 `Cbtkartusoal::apiValidasiMateri`:
+ * proporsionalitas materi pokok dan ketercakupan Tujuan Pembelajaran.
+ */
+class KartusoalValidasiService
+{
+    /** Satu materi tidak boleh menguasai lebih dari ambang ini (CI4: >40%). */
+    public const AMBANG_MATERI_DOMINAN = 40.0;
+
+    /** Standar minimal cakupan TP (CI4: <70% diberi peringatan). */
+    public const AMBANG_CAKUPAN_TP = 70.0;
+
+    /** Di bawah jumlah ini kisi-kisi dianggap belum representatif (CI4: total < 5). */
+    public const MINIMAL_ITEM = 5;
+
+    /**
+     * @return array{
+     *     total_soal: int,
+     *     per_materi: array<int, array{materi: string, jumlah: int, persen: float}>,
+     *     per_jenis: array<int, array{jenis_soal: string, jumlah: int}>,
+     *     tp_tercover: int,
+     *     tp_total: int,
+     *     pct_tp_cover: float,
+     *     warnings: array<int, array{level: string, pesan: string}>,
+     *     valid: bool
+     * }
+     */
+    public static function analisis(Kartusoal $kartu): array
+    {
+        /** @var Collection<int, KartusoalItem> $items */
+        $items = KartusoalItem::with(['soal', 'tujuanPembelajaran'])->where('kartu_soal_id', $kartu->id)->get();
+
+        $total = $items->count();
+        $tpTotal = self::tpAktif($kartu);
+        // Butir bertaut boleh tidak menyimpan TP sendiri; yang dihitung tetap tujuan
+        // efektifnya, sama seperti yang dipakai asQuestion() saat generate bank.
+        $tpTercover = $items
+            ->map(fn (KartusoalItem $item) => $item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id)
+            ->filter()
+            ->unique()
+            ->count();
+
+        $perMateri = $items
+            ->filter(fn (KartusoalItem $item) => trim((string) $item->materi) !== '')
+            ->groupBy(fn (KartusoalItem $item) => trim((string) $item->materi))
+            ->map(fn (Collection $grup) => $grup->count())
+            ->sortDesc()
+            ->map(fn (int $jumlah, string $materi) => [
+                'materi' => $materi,
+                'jumlah' => $jumlah,
+                'persen' => $total > 0 ? round($jumlah / $total * 100, 1) : 0.0,
+            ])
+            ->values()
+            ->all();
+
+        // CI4 mengelompokkan kolom jenis_soal mentah; di port ini butir bertaut bisa kosong
+        // kolomnya, jadi dipakai resolved_question_type agar tidak hilang dari distribusi.
+        $perJenis = $items
+            ->groupBy(fn (KartusoalItem $item) => $item->resolved_question_type)
+            ->map(fn (Collection $grup, string $jenis) => ['jenis_soal' => $jenis, 'jumlah' => $grup->count()])
+            ->sortBy('jenis_soal')
+            ->values()
+            ->all();
+
+        $pctTpCover = $tpTotal > 0 ? round($tpTercover / $tpTotal * 100, 1) : 0.0;
+
+        $warnings = [];
+
+        if ($total === 0) {
+            return [
+                'total_soal' => 0,
+                'per_materi' => [],
+                'per_jenis' => [],
+                'tp_tercover' => 0,
+                'tp_total' => $tpTotal,
+                'pct_tp_cover' => 0.0,
+                'warnings' => [[
+                    'level' => 'warning',
+                    'pesan' => 'Belum ada item kisi-kisi untuk divalidasi.',
+                ]],
+                'valid' => false,
+            ];
+        }
+
+        foreach ($perMateri as $baris) {
+            if ($baris['persen'] > self::AMBANG_MATERI_DOMINAN) {
+                $warnings[] = [
+                    'level' => 'warning',
+                    'pesan' => "Materi '{$baris['materi']}' mendominasi {$baris['persen']}% soal "
+                        .('>40%). Pertimbangkan meratakan ke materi lain.'),
+                ];
+            }
+        }
+
+        if ($pctTpCover < self::AMBANG_CAKUPAN_TP && $tpTotal > 0) {
+            $warnings[] = [
+                'level' => 'warning',
+                'pesan' => "Hanya {$pctTpCover}% Tujuan Pembelajaran tercakup "
+                    ."({$tpTercover} dari {$tpTotal} TP aktif). Standar minimal adalah 70%.",
+            ];
+        }
+
+        if ($total < self::MINIMAL_ITEM) {
+            $warnings[] = [
+                'level' => 'info',
+                'pesan' => "Jumlah item kisi-kisi ({$total}) masih sedikit. "
+                    .'Tambahkan lebih banyak butir untuk ujian yang representatif.',
+            ];
+        }
+
+        return [
+            'total_soal' => $total,
+            'per_materi' => $perMateri,
+            'per_jenis' => $perJenis,
+            'tp_tercover' => $tpTercover,
+            'tp_total' => $tpTotal,
+            'pct_tp_cover' => $pctTpCover,
+            'warnings' => $warnings,
+            'valid' => $warnings === [],
+        ];
+    }
+
+    /**
+     * Denominator cakupan: TP aktif pada mapel & periode kartu, sebatas yang boleh dipakai
+     * guru pemilik kartu. CI4 hanya menyaring mapel + is_active, sehingga TP guru lain atau
+     * periode lain ikut menghitung dan cakupan selalu terlihat jelek.
+     */
+    public static function tpAktif(Kartusoal $kartu): int
+    {
+        if (! $kartu->subject_id) {
+            return 0;
+        }
+
+        return CapaianPembelajaran::query()
+            ->cocokUntuk((int) $kartu->subject_id, $kartu->academic_year_id ?: null, $kartu->academic_semester_id ?: null)
+            ->dipakaiOleh($kartu->teacher_id ?: null)
+            ->count();
+    }
+}

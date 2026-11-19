@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Actions\Exam;
+
+use App\Models\ExamAttempt;
+use App\Models\ExamSchedule;
+use App\Models\ExamSession;
+use App\Models\Student;
+use App\Support\Agama;
+use Carbon\Carbon;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+
+class MulaiUjianAction
+{
+    /**
+     * Start or resume an exam attempt for a student.
+     */
+    public function execute(
+        ExamSchedule $schedule,
+        Student $student,
+        ?string $token = null,
+        ?string $deviceFingerprint = null,
+        ?string $ipAddress = null,
+        ?string $userAgent = null
+    ): ExamAttempt {
+        // 1. Validate schedule availability
+        if (! $schedule->isCurrentlyOpen()) {
+            throw new InvalidArgumentException('Ujian tidak sedang aktif atau berada di luar jendela waktu.');
+        }
+
+        // 2. Validate token
+        if (! $schedule->validateToken($token)) {
+            throw new InvalidArgumentException('Token ujian tidak valid atau sudah kedaluwarsa.');
+        }
+
+        // 3. Resolve student allocation & validate session window (FR-EX)
+        $allocation = $student->studentExamAllocations()
+            ->with(['examRoom', 'examSession'])
+            ->latest('id')
+            ->first();
+
+        $this->validateStudentSession($allocation?->examSession);
+
+        // 4. Find existing attempt or create new one
+        $attempt = ExamAttempt::firstOrNew([
+            'exam_schedule_id' => $schedule->id,
+            'student_id' => $student->id,
+        ]);
+
+        if ($attempt->exists) {
+            // Already completed or blocked?
+            if ($attempt->status === 'completed') {
+                throw new InvalidArgumentException('Ujian ini sudah diselesaikan.');
+            }
+            if ($attempt->status === 'blocked') {
+                throw new InvalidArgumentException('Sesi ujian terkunci. Hubungi pengawas ruang.');
+            }
+            if ($attempt->isExpired()) {
+                $attempt->update(['status' => 'completed', 'completed_at' => Carbon::now()]);
+                throw new InvalidArgumentException('Waktu pengerjaan ujian telah habis.');
+            }
+
+            // Resume session & ensure room/session backfilled if missing
+            $attempt->exam_room_id = $attempt->exam_room_id ?? $allocation?->exam_room_id;
+            $attempt->exam_session_id = $attempt->exam_session_id ?? $allocation?->exam_session_id;
+            $attempt->session_token = (string) Str::uuid();
+            $attempt->device_fingerprint = $deviceFingerprint ?? $attempt->device_fingerprint;
+            $attempt->ip_address = $ipAddress ?? $attempt->ip_address;
+            $attempt->user_agent = $userAgent ?? $attempt->user_agent;
+            $attempt->save();
+
+            return $attempt;
+        }
+
+        // 5. Generate deterministic question ordering seed (FR-DL-05)
+        // Bank yang ditandai untuk satu agama hanya boleh diberikan kepada siswa
+        // beragama sama; bank umum (kosong/'0') tetap berlaku untuk semua.
+        if (! Agama::cocok($schedule->questionBank?->soal_agama, $student->religion)) {
+            throw new InvalidArgumentException('Ujian ini ditujukan untuk agama lain. Hubungi panitia bila data agama Anda tidak sesuai.');
+        }
+
+        // Hanya butir bertanda `tampilkan` yang dikirim (port cbt_soal.tampilkan):
+        // butir yang masih dikerjakan di bank tapi tidak dipilih tidak boleh muncul
+        // di ujian.
+        $questionIds = $schedule->questionBank
+            ? $schedule->questionBank->questions()->ditampilkan()->pluck('id')->toArray()
+            : [];
+
+        if ($schedule->randomize_questions) {
+            // Seed deterministically with student ID and schedule ID
+            mt_srand($student->id * 1000 + $schedule->id);
+            shuffle($questionIds);
+            mt_srand(); // reset seed
+        }
+
+        // 6. Initialize new attempt with room & session allocation
+        $attempt->fill([
+            'exam_room_id' => $allocation?->exam_room_id,
+            'exam_session_id' => $allocation?->exam_session_id,
+            'session_token' => (string) Str::uuid(),
+            'device_fingerprint' => $deviceFingerprint,
+            'ip_address' => $ipAddress,
+            'user_agent' => $userAgent,
+            'started_at' => Carbon::now(),
+            'allocated_duration_minutes' => $schedule->duration_minutes,
+            'extra_time_minutes' => 0,
+            'question_order_seed' => $questionIds,
+            'violations_count' => 0,
+            'status' => 'in_progress',
+        ]);
+        $attempt->save();
+
+        return $attempt;
+    }
+
+    /**
+     * Validate student allocation and session time window (FR-EX).
+     */
+    protected function validateStudentSession(?ExamSession $session): void
+    {
+        if (! $session) {
+            if (config('cbt.allocation.require_allocation', false)) {
+                throw new InvalidArgumentException('Anda belum terdaftar dalam alokasi ruang dan sesi ujian. Silakan hubungi proktor/pengawas.');
+            }
+
+            return;
+        }
+
+        if (! config('cbt.allocation.enforce_session_window', false)) {
+            return;
+        }
+
+        $now = Carbon::now();
+        $todayDate = $now->toDateString();
+
+        $toleranceBefore = (int) config('cbt.allocation.tolerance_minutes_before', 15);
+        $toleranceAfter = (int) config('cbt.allocation.tolerance_minutes_after', 15);
+
+        // Normalize time strings (e.g. "07:30", "07:30:00")
+        $startStr = strlen($session->start_time) === 5 ? $session->start_time.':00' : $session->start_time;
+        $endStr = strlen($session->end_time) === 5 ? $session->end_time.':00' : $session->end_time;
+
+        $sessionStart = Carbon::parse("{$todayDate} {$startStr}")->subMinutes($toleranceBefore);
+        $sessionEnd = Carbon::parse("{$todayDate} {$endStr}")->addMinutes($toleranceAfter);
+
+        if ($now->lt($sessionStart)) {
+            throw new InvalidArgumentException(sprintf(
+                'Sesi ujian Anda (%s: %s - %s) belum dimulai. Akses dibuka mulai pukul %s.',
+                $session->name,
+                substr($startStr, 0, 5),
+                substr($endStr, 0, 5),
+                $sessionStart->format('H:i')
+            ));
+        }
+
+        if ($now->gt($sessionEnd)) {
+            throw new InvalidArgumentException(sprintf(
+                'Sesi ujian Anda (%s: %s - %s) telah berakhir pada pukul %s.',
+                $session->name,
+                substr($startStr, 0, 5),
+                substr($endStr, 0, 5),
+                substr($endStr, 0, 5)
+            ));
+        }
+    }
+}

@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Http\Controllers\Exam;
+
+use App\Http\Controllers\Controller;
+use App\Models\ExamSession;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class ExamSessionController extends Controller
+{
+    /**
+     * Daftar sesi ujian.
+     */
+    public function index(Request $request): View|JsonResponse
+    {
+        $sessions = ExamSession::withCount('studentAllocations')->latest()->get();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $sessions,
+            ]);
+        }
+
+        return view('cbt.admin.exam.sesi', compact('sessions'));
+    }
+
+    /**
+     * Simpan sesi ujian baru.
+     */
+    public function store(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'code' => 'required|string|max:50|unique:exam_sessions,code',
+            'name' => 'required|string|max:100',
+            'start_time' => 'required',
+            'end_time' => 'required',
+        ]);
+
+        $session = ExamSession::create($validated);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Sesi ujian berhasil ditambahkan.',
+                'data' => $session,
+            ], 201);
+        }
+
+        return redirect()->route('cbt.admin.exam.sesi.index')->with('success', 'Sesi ujian berhasil disimpan.');
+    }
+
+    /**
+     * Perbarui sesi ujian.
+     */
+    public function update(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $session = ExamSession::findOrFail($id);
+
+        $validated = $request->validate([
+            'code' => 'required|string|max:50|unique:exam_sessions,code,'.$session->id,
+            'name' => 'required|string|max:100',
+            'start_time' => 'required',
+            'end_time' => 'required',
+        ]);
+
+        $session->update($validated);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Sesi ujian berhasil diperbarui.',
+                'data' => $session,
+            ]);
+        }
+
+        return redirect()->route('cbt.admin.exam.sesi.index')->with('success', 'Sesi ujian berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus sesi ujian.
+     */
+    public function destroy(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $session = ExamSession::findOrFail($id);
+
+        if ($session->studentAllocations()->exists()) {
+            $msg = 'Sesi ujian tidak dapat dihapus karena masih memuat alokasi peserta.';
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return redirect()->back()->withErrors(['session' => $msg]);
+        }
+
+        $session->delete();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Sesi ujian berhasil dihapus.',
+            ]);
+        }
+
+        return redirect()->route('cbt.admin.exam.sesi.index')->with('success', 'Sesi ujian berhasil dihapus.');
+    }
+}

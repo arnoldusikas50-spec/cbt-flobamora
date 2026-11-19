@@ -1,0 +1,211 @@
+@extends('layouts.cbt_admin')
+@section('title', 'Alokasi Waktu')
+@section('page-title', 'Alokasi Waktu Ujian')
+@section('page-icon', 'bi-clock')
+@section('page-subtitle', 'Tentukan slot jam tiap jadwal ujian dan lihat perkiraan waktu pelaksanaannya di setiap sesi')
+
+@section('content')
+
+@php
+    $sessionsJson = $sessions->map(fn ($s) => [
+        'id'    => $s->id,
+        'code'  => $s->code,
+        'name'  => $s->name,
+        'start' => substr((string) $s->start_time, 0, 5),
+        'end'   => substr((string) $s->end_time, 0, 5),
+    ])->values();
+
+    // ── Kosakata tombol & kendali — utility Tailwind apa adanya ─────────────
+    // Bukan .btn/.form-control milik backend.css, supaya warna & bentuk tidak
+    // bergantung pada stylesheet kompatibilitas Bootstrap.
+    $btnUtama = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500';
+    $kendali  = 'rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $selGrid  = 'border border-slate-200 px-2 py-2 align-middle';
+@endphp
+
+{{-- ── Toolbar ──────────────────────────────────────────────────────────────── --}}
+<form method="GET" action="{{ route('cbt.admin.exam.alokasi.index') }}" x-data
+      class="mb-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+    <div class="flex items-center gap-2">
+        <label for="tanggal" class="mb-0 block text-[0.8rem] font-bold whitespace-nowrap text-slate-700">Tanggal:</label>
+        <select id="tanggal" name="tanggal" @change="$el.form.submit()" class="{{ $kendali }} w-[200px]">
+            <option value="">— Semua Tanggal —</option>
+            @foreach ($tanggalList as $tgl)
+                <option value="{{ $tgl }}" {{ $tanggal === $tgl ? 'selected' : '' }}>
+                    {{ \Carbon\Carbon::parse($tgl)->translatedFormat('D, d M Y') }}
+                </option>
+            @endforeach
+        </select>
+    </div>
+
+    <span class="cbt-badge cbt-badge-secondary text-[0.75rem]">
+        <i class="bi bi-clock mr-1"></i>{{ $sessions->count() }} sesi · {{ $groups->flatten(1)->count() }} jadwal
+    </span>
+</form>
+
+{{-- session('success') tidak digambar di sini: layouts/cbt_admin sudah meng-include
+     partials._flash untuk kunci yang sama, jadi blok ini hanya membuat pesan
+     yang sama muncul dua kali. --}}
+
+@if ($groups->isEmpty())
+    <div class="cbt-card mb-4 border-primary">
+        <div class="cbt-card-body">
+            <div class="empty-state">
+                <i class="bi bi-clock-history"></i>
+                <p>Belum ada jadwal ujian untuk dialokasikan waktunya.</p>
+            </div>
+        </div>
+    </div>
+@elseif ($sessions->isEmpty())
+    <div class="cbt-card mb-4 border-primary">
+        <div class="cbt-card-body">
+            <div class="empty-state">
+                <i class="bi bi-clock"></i>
+                <p>Belum ada sesi ujian. Buat sesi dulu agar perkiraan waktu bisa dihitung.</p>
+            </div>
+        </div>
+    </div>
+@else
+<form method="POST" action="{{ route('cbt.admin.exam.alokasi.save') }}" id="form-alokasi" data-sessions="{{ $sessionsJson->toJson() }}">
+    @csrf
+
+    <div class="cbt-card mb-4 border-primary">
+        <div class="cbt-card-header">
+            <h4 class="card-title"><i class="bi bi-clock"></i> Perkiraan Waktu Pelaksanaan</h4>
+            <span class="cbt-badge cbt-badge-info">Maks. slot: <span id="badge-max">{{ $maxJamKe }}</span></span>
+        </div>
+        <div class="cbt-card-body p-0">
+
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse align-middle text-xs" id="tbl-alokasi">
+                    <thead class="bg-slate-100 text-slate-700">
+                        <tr>
+                            <th class="{{ $selGrid }} w-[16%] text-center font-bold">Hari &amp; Tanggal</th>
+                            <th class="{{ $selGrid }} w-[20%] text-center font-bold">Mapel / Ujian</th>
+                            <th class="{{ $selGrid }} w-[14%] text-center font-bold">Kelas</th>
+                            <th class="{{ $selGrid }} w-[8%] text-center font-bold">Jam ke</th>
+                            @foreach ($sessions as $s)
+                                <th class="{{ $selGrid }} text-center font-bold">
+                                    {{ $s->code }}<br>
+                                    <span class="font-mono text-[0.72rem] font-normal">
+                                        {{ substr((string) $s->start_time, 0, 5) }}–{{ substr((string) $s->end_time, 0, 5) }}
+                                    </span>
+                                </th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($groups as $tgl => $rows)
+                            @php $rowSpan = count($rows); @endphp
+                            @foreach ($rows as $i => $row)
+                                <tr data-id="{{ $row['schedule']->id }}" class="transition hover:bg-slate-50">
+                                    @if ($i === 0)
+                                        <td class="{{ $selGrid }} text-center font-bold text-slate-700" rowspan="{{ $rowSpan }}">
+                                            {{ \Carbon\Carbon::parse($tgl)->translatedFormat('D, d M Y') }}
+                                        </td>
+                                    @endif
+                                    <td class="{{ $selGrid }}">
+                                        <span class="font-bold text-primary-600">{{ $row['mapel'] }}</span>
+                                        <div class="text-[0.74rem] text-slate-500">{{ $row['bank'] }} · {{ $row['jenis'] }}</div>
+                                    </td>
+                                    <td class="{{ $selGrid }} text-center text-[0.8rem]">{{ $row['kelas'] }}</td>
+                                    <td class="jam-ke {{ $selGrid }} text-center">
+                                        <input class="input-jam mx-auto block w-16 rounded-lg border border-slate-300 py-1 text-center text-xs font-semibold text-slate-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25"
+                                               type="number" min="1" max="24" step="1"
+                                               name="jam_ke[{{ $row['schedule']->id }}]"
+                                               value="{{ $row['jam_ke'] }}"
+                                               aria-label="Jam ke- untuk {{ $row['mapel'] }}">
+                                    </td>
+                                    @foreach ($sessions as $s)
+                                        <td class="sesi-cell {{ $selGrid }} text-center font-mono text-[0.78rem] text-slate-500"
+                                            data-session="{{ $s->id }}">—</td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+        <div class="cbt-card-footer">
+            <div class="flex justify-end">
+                <button type="submit" class="{{ $btnUtama }}">
+                    <i class="bi bi-save" aria-hidden="true"></i> Simpan Alokasi
+                </button>
+            </div>
+        </div>
+    </div>
+
+</form>
+@endif
+
+@endsection
+
+@push('scripts')
+<script>
+(function () {
+    const form = document.getElementById('form-alokasi');
+    if (!form) return;
+
+    const sessions = JSON.parse(form.dataset.sessions || '[]');
+    const toMinutes = (t) => {
+        if (!t || typeof t !== 'string') return null;
+        const p = t.split(':');
+        if (p.length < 2) return null;
+        const h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+        if (isNaN(h) || isNaN(m)) return null;
+        return h * 60 + m;
+    };
+    const toTime = (mins) => {
+        mins = Math.max(0, Math.round(mins));
+        return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+    };
+
+    // Pemecah jendela sesi menjadi N slot — padanan hitungAlokasi() di CI4.
+    function splitSession(s, maxJamKe) {
+        const start = toMinutes(s.start), end = toMinutes(s.end);
+        if (start === null || end === null || end <= start || maxJamKe <= 0) return [];
+        const perSlot = (end - start) / maxJamKe;
+        const out = [];
+        for (let i = 1; i <= maxJamKe; i++) {
+            out[i] = {
+                start: toTime(start + (i - 1) * perSlot),
+                end:   toTime(start + i * perSlot)
+            };
+        }
+        return out;
+    }
+
+    function hitung() {
+        const inputs = Array.from(document.querySelectorAll('.input-jam'));
+        if (!inputs.length) return;
+
+        const maxJamKe = Math.max(1, ...inputs.map(i => parseInt(i.value, 10) || 0));
+        const badge = document.getElementById('badge-max');
+        if (badge) badge.textContent = maxJamKe;
+
+        const slotsBySession = {};
+        sessions.forEach(s => { slotsBySession[s.id] = splitSession(s, maxJamKe); });
+
+        document.querySelectorAll('#tbl-alokasi tbody tr').forEach(tr => {
+            const jamKe = parseInt(tr.querySelector('.input-jam')?.value, 10) || 1;
+            tr.querySelectorAll('.sesi-cell').forEach(td => {
+                const slots = slotsBySession[td.dataset.session];
+                const slot = slots && slots[jamKe];
+                td.textContent = slot ? (slot.start + ' ~ ' + slot.end) : '—';
+            });
+        });
+    }
+
+    document.addEventListener('input', (e) => {
+        if (e.target && e.target.classList.contains('input-jam')) {
+            if (parseInt(e.target.value, 10) < 1) e.target.value = 1;
+            hitung();
+        }
+    });
+
+    hitung();
+})();
+</script>
+@endpush

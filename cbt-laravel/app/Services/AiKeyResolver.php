@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+
+/**
+ * Kunci Gemini yang dipakai untuk fitur AI interaktif.
+ *
+ * CI4 menyimpan satu api_key per guru di master_guru dan jatuh ke kunci sistem bila
+ * kosong. Port ini baru mengenal kunci sistem (config ai.gemini.api_key); kolom per guru
+ * dari portal mandiri dibaca lewat layanan ini supaya keduanya punya satu aturan baku.
+ */
+class AiKeyResolver
+{
+    /**
+     * Kunci milik guru ini, atau kunci sistem bila guru belum memasang sendiri.
+     */
+    public function forUser(?User $user): string
+    {
+        if ($user && $user->role === 'guru') {
+            $kunci = optional($user->teacher)->gemini_api_key;
+
+            if (is_string($kunci) && trim($kunci) !== '') {
+                return trim($kunci);
+            }
+        }
+
+        return trim((string) config('ai.gemini.api_key', ''));
+    }
+}

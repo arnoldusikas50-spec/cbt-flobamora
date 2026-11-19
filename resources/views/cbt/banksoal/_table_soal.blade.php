@@ -1,0 +1,296 @@
+@php
+    /*
+     * Bentuk data butir per tipe, seperti yang ditulis saveSoalAjax():
+     * - Menjodohkan : options & answer_key = ['left' => [...], 'right' => [...]]
+     * - PG / PGK    : options = ['A' => html, ...], answer_key = ['A', ...]
+     * - PGKK        : options = ['A' => html, ...], answer_key = ['A' => 'B'|'S', ...]
+     * - Isian / Esai: options = [], answer_key = ['teks']
+     * Sebelumnya kolom kunci memakai implode() atas array bersarang, sehingga butir
+     * menjodohkan tampil sebagai "Array, Array" dan opsi kirinya jadi blob JSON.
+     *
+     * Perhitungan bentuk butir ada di dalam baris (variabel $s baru tersedia di sana);
+     * blok ini hanya menyediakan pembantu yang sama untuk semua baris.
+     */
+    $isiTeks = function (mixed $nilai): string {
+        return trim(strip_tags((string) (is_array($nilai) ? json_encode($nilai) : $nilai)));
+    };
+
+    $hurufKanan = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+    // Kelompok kuota tampil jenis ini (kolom `tampilkan` per butir). `kuota` dikirim
+    // halaman detail; tanpa kuota target (=0) server menerima jumlah pilihan berapa pun.
+    $jenis = (int) ($typeTab ?? 1);
+    $target = (int) ($kuota['target'] ?? 0);
+    $tampilSaatIni = (int) ($kuota['tampil'] ?? 0);
+    $tersimpanJenis = (int) ($kuota['tersimpan'] ?? $soals->count());
+    $terkunci = (bool) ($terkunci ?? false);
+    $sudahSesuai = $target <= 0 || $tampilSaatIni === $target;
+@endphp
+<div class="overflow-x-auto">
+    <table class="w-full border-collapse align-middle text-xs">
+        <thead class="border-b border-slate-200 bg-slate-100 font-bold text-slate-700">
+            <tr>
+                <th class="w-[70px] p-2.5 text-center">
+                    <div class="mb-1 text-[0.65rem] uppercase tracking-wide text-slate-500">Ujian</div>
+                    {{-- Kotak "tandai semua" milik satu jenis; handler Alpine memanggil fungsi global di detail.blade.php. --}}
+                    <input type="checkbox"
+                           class="h-4 w-4 cursor-pointer rounded border-slate-300 accent-primary-600 focus:ring-2 focus:ring-primary-500/30"
+                           id="tampil-all-{{ $jenis }}"
+                           data-jenis="{{ $jenis }}"
+                           @change="tandaiSemuaTampil({{ $jenis }}, $event.target.checked)"
+                           {{ $terkunci ? 'disabled' : '' }}
+                           title="Tandai / kosongkan seluruh butir {{ $typeTitle }} pada tab ini">
+                </th>
+                <th class="w-[45px] p-2.5 text-center">No.</th>
+                <th>Konten Soal &amp; Opsi Jawaban</th>
+                <th class="w-[140px] text-center">Kunci Jawaban</th>
+                <th class="w-[100px] text-center">Bobot / Bloom</th>
+                <th class="w-[90px] pr-3 text-center">Aksi</th>
+            </tr>
+        </thead>
+        <tbody class="draggable-tbody divide-y divide-slate-100" data-bank-id="{{ $bankId }}">
+            @forelse($soals as $s)
+            @php
+                $opsi = is_array($s->options) ? $s->options : [];
+
+                // Pasangan menjodohkan dibaca lewat model: butir impor lama hanya punya
+                // matriks jawaban, tanpa opsi left/right.
+                $pasangan = $s->question_type === \App\Enums\QuestionType::MATCHING
+                    ? $s->pasanganMenjodohkan()
+                    : ['left' => [], 'right' => []];
+
+                $pasanganKiri = array_values(array_filter(
+                    $pasangan['left'],
+                    fn ($v) => $isiTeks($v) !== ''
+                ));
+                $pasanganKanan = array_values(array_filter(
+                    $pasangan['right'],
+                    fn ($v) => $isiTeks($v) !== ''
+                ));
+                $isJodoh = $pasanganKiri !== [] || $pasanganKanan !== [];
+
+                // pgkk: kunci per pernyataan (huruf → 'B'|'S'), bukan daftar huruf kunci.
+                // Nilai 'B' di sini berarti "Benar", jadi tidak boleh diaduk bersama huruf opsi.
+                $isBenarSalah = $s->adalahBenarSalah();
+                $pernyataanBs = $isBenarSalah ? $s->pernyataanBenarSalah() : [];
+
+                $kunciList = $isBenarSalah
+                    ? collect($pernyataanBs)->map(fn ($satu) => $satu['kunci'])->filter()->values()
+                    : collect(\Illuminate\Support\Arr::flatten((array) ($s->answer_key ?? [])))
+                        ->map(fn ($v) => trim(strip_tags((string) $v)))
+                        ->filter(fn ($v) => $v !== '')
+                        ->values();
+            @endphp
+            <tr class="draggable-row cursor-move transition-colors hover:bg-slate-50" draggable="true" data-id="{{ $s->id }}" data-number="{{ $s->number }}">
+                <td class="pt-3 text-center align-top">
+                    {{--
+                        Kelas `form-check-input mt-0 tampil-soal` dipertahankan apa adanya:
+                        QuestionBankUiUxTest menghitung kemunculan string ini tepat empat kali.
+                        Selektor JS juga bergantung pada `tampil-soal`.
+                    --}}
+                    <input type="checkbox"
+                           class="form-check-input mt-0 tampil-soal"
+                           data-jenis="{{ $jenis }}"
+                           value="{{ $s->id }}"
+                           @change="hitungTampilTerpilih({{ $jenis }})"
+                           {{ $s->tampilkan ? 'checked' : '' }}
+                           {{ $terkunci ? 'disabled' : '' }}
+                           draggable="false"
+                           title="Kirim butir No. {{ $s->number }} ke ujian">
+                </td>
+                <td class="pt-3 text-center align-top font-bold text-slate-500">
+                    <span data-nomor-badge class="inline-flex items-center justify-center gap-1 rounded border bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700" title="Tahan dan geser untuk ubah urutan nomor">
+                        <i class="bi bi-grip-vertical text-slate-400"></i>{{ $s->number }}
+                    </span>
+                </td>
+                <td class="pb-3 pt-3 align-top">
+                    {{-- Stimulus Audio if any --}}
+                    @if(!empty($s->audio_file))
+                        <div class="mb-2 inline-block rounded border border-slate-200 bg-slate-100 p-2">
+                            <span class="mb-1 block text-[0.7rem] font-bold text-slate-600"><i class="bi bi-volume-up-fill text-primary"></i> Audio Stimulus:</span>
+                            <audio controls class="h-7 w-64">
+                                <source src="{{ asset($s->audio_file) }}" type="audio/mpeg">
+                                Browser Anda tidak mendukung pemutar audio.
+                            </audio>
+                        </div>
+                    @endif
+
+                    {{-- Question Content --}}
+                    <div class="prose prose-sm mb-2 max-w-none leading-relaxed text-slate-800 [&_img]:my-1.5 [&_img]:inline-block [&_img]:max-h-[380px] [&_img]:max-w-full [&_img]:rounded-md [&_img]:object-contain">
+                        {!! $s->content !!}
+                    </div>
+
+                    {{-- Opsi: pasangan kiri-kanan untuk menjodohkan --}}
+                    @if($isJodoh)
+                        <div class="mt-2">
+                            <span class="mb-1 block text-[0.7rem] font-bold text-slate-500">
+                                <i class="bi bi-shuffle text-primary"></i> Pasangan Menjodohkan:
+                            </span>
+                            <div class="matching-pair-list grid grid-cols-1 gap-2 lg:grid-cols-2">
+                                @for($i = 0; $i < max(count($pasanganKiri), count($pasanganKanan)); $i++)
+                                    <div class="flex items-start gap-2 py-0.5">
+                                        <span class="inline-flex shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-200 px-1.5 text-[0.7rem] font-bold text-slate-700">{{ $i + 1 }}</span>
+                                        <div class="flex-1 text-slate-700">
+                                            <div>{!! $isiTeks($pasanganKiri[$i] ?? '') !== '' ? e($isiTeks($pasanganKiri[$i])) : '<span class="text-slate-400 italic">(kiri kosong)</span>' !!}</div>
+                                            @if($isiTeks($pasanganKanan[$i] ?? '') !== '')
+                                                <div class="mt-0.5 text-slate-500">
+                                                    <i class="bi bi-arrow-left-right text-primary"></i>
+                                                    <strong class="text-slate-700">{{ $hurufKanan[$i] ?? '?' }}.</strong>
+                                                    {{ $isiTeks($pasanganKanan[$i]) }}
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endfor
+                            </div>
+                        </div>
+                    @elseif($pernyataanBs !== [])
+                        <ul class="mt-2 list-none space-y-1.5 p-0">
+                            @foreach($pernyataanBs as $satu)
+                                <li class="flex items-start gap-1.5 text-[0.85rem]">
+                                    <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[0.72rem] font-bold text-slate-500">{{ $satu['kode'] }}</span>
+                                    <div class="flex-1 text-slate-700">
+                                        {!! $satu['teks'] !!}
+                                        <span class="cbt-badge ml-1 px-1 py-0 text-[0.65rem] font-bold {{ $satu['kunci'] === 'B' ? 'cbt-badge-success' : ($satu['kunci'] === 'S' ? 'cbt-badge-danger' : 'cbt-badge-warning') }}">
+                                            {{ $satu['kunci'] === 'B' ? 'Benar' : ($satu['kunci'] === 'S' ? 'Salah' : 'Belum ditandai') }}
+                                        </span>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @elseif(!empty($opsi))
+                        <ul class="mt-2 list-none space-y-1.5 p-0">
+                            @foreach($opsi as $key => $val)
+                            @php
+                                $kunciHuruf = collect($kunciList)->map(fn ($v) => strtoupper(trim((string) $v)));
+                                $isCorrect = $kunciHuruf->contains(strtoupper((string) $key));
+                                // Nilai bersarang tidak pernah boleh tampil sebagai JSON mentah.
+                                $isNesting = is_array($val);
+                                $teksOpsi = $isNesting
+                                    ? implode(', ', collect(\Illuminate\Support\Arr::flatten($val))
+                                        ->map(fn ($v) => trim(strip_tags((string) $v)))
+                                        ->filter(fn ($v) => $v !== '')
+                                        ->values()
+                                        ->all())
+                                    : (is_scalar($val) ? (string) $val : '');
+                            @endphp
+                            <li class="flex items-start gap-1.5 text-[0.85rem] {{ $isCorrect ? 'option-correct rounded-md border border-emerald-300 bg-emerald-100 px-2 py-1' : '' }}">
+                                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[0.72rem] font-bold {{ $isCorrect ? 'border-emerald-700 bg-emerald-500 text-white' : 'border-slate-300 bg-slate-50 text-slate-500' }}">{{ $key }}</span>
+                                <div class="flex-1 text-slate-700">
+                                    @if($isNesting)
+                                        {{ $teksOpsi !== '' ? $teksOpsi : '(opsi kosong)' }}
+                                    @else
+                                        {!! $teksOpsi !!}
+                                    @endif
+                                    @if($isCorrect)
+                                        <span class="cbt-badge cbt-badge-success ml-1 px-1 py-0 text-[0.65rem] font-bold">Kunci Benar</span>
+                                    @endif
+                                </div>
+                            </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </td>
+
+                {{-- Kunci Jawaban Column --}}
+                <td class="pt-3 text-center align-top">
+                    @if($isJodoh)
+                        <span class="cbt-badge cbt-badge-info text-xs font-bold" title="Kunci menjodohkan = pasangan kiri-kanan di atas">
+                            {{ count($pasanganKiri) }} pasangan
+                        </span>
+                    @elseif($isBenarSalah)
+                        @php
+                            $belum = collect($pernyataanBs)->whereNull('kunci');
+                            $belumDitandai = $belum->pluck('kode')->implode(', ');
+                        @endphp
+                        <span class="cbt-badge cbt-badge-info text-xs font-bold"
+                              title="{{ $belumDitandai !== '' ? 'Belum ditandai: '.$belumDitandai : 'Semua pernyataan ditandai' }}">
+                            {{ count($pernyataanBs) - $belum->count() }}/{{ count($pernyataanBs) }} ditandai
+                        </span>
+                        @if($belumDitandai !== '')
+                            <div class="mt-1 text-[0.68rem] text-rose-600">Belum: {{ $belumDitandai }}</div>
+                        @endif
+                    @elseif($kunciList->isEmpty())
+                        <span class="text-slate-400 text-xs italic">-</span>
+                    @else
+                        @foreach($kunciList as $kunciTeks)
+                            @if(strlen($kunciTeks) <= 3)
+                                <span class="cbt-badge cbt-badge-success mb-1 px-2.5 font-mono text-xs font-bold">{{ $kunciTeks }}</span>
+                            @else
+                                <div class="mb-1 text-[0.72rem] font-semibold leading-snug text-slate-700" title="{{ $kunciTeks }}">
+                                    {{ Str::limit($kunciTeks, 60, '…') }}
+                                </div>
+                            @endif
+                        @endforeach
+                    @endif
+                </td>
+
+                {{-- Bobot & Bloom --}}
+                <td class="pt-3 text-center align-top font-semibold text-slate-700">
+                    <div>{{ $s->weight ?? 1.0 }}</div>
+                    @if($s->bloom_level)
+                        <span class="cbt-badge cbt-badge-info mt-1 text-[0.65rem]">{{ strtoupper($s->bloom_level) }}</span>
+                    @endif
+                </td>
+
+                {{-- Action Buttons --}}
+                <td class="pt-3 pr-3 text-center align-top">
+                    <div class="inline-flex items-center justify-center gap-1.5">
+                        {{-- Tombol Edit ke Editor Soal nomor ini --}}
+                        <a href="{{ route('cbt.question_banks.editor', ['id' => $bankId, 'no' => $s->number, 'tab' => $typeTab ?? '1']) }}"
+                           class="inline-flex items-center justify-center rounded-lg bg-primary-600 px-2 py-1 text-xs font-semibold text-white no-underline shadow-sm transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                           title="Buka &amp; Edit Butir Soal Ini">
+                            <i class="bi bi-pencil-fill"></i>
+                        </a>
+
+                        {{-- Tombol Hapus --}}
+                        <button type="button"
+                                class="inline-flex items-center justify-center rounded-lg bg-rose-600 px-2 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                @click="hapusSoal({{ $s->id }})" title="Hapus Butir Soal">
+                            <i class="bi bi-trash-fill"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="6" class="py-8 text-center text-slate-400">
+                    <i class="bi bi-journal-x mb-1 block text-3xl text-slate-300"></i>
+                    Belum ada butir soal untuk kategori <strong>{{ $typeTitle }}</strong>.
+                    <div class="mt-2">
+                        <a href="{{ route('cbt.question_banks.editor', ['id' => $bankId, 'tab' => $typeTab ?? '1']) }}"
+                           class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white no-underline shadow-sm transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                            <i class="bi bi-plus-lg"></i> Tambah Soal {{ $typeTitle }}
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+
+{{-- ── Bilah pilihan butir yang dikirim ke ujian (port cbt_soal.tampilkan) ─── --}}
+<div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2"
+     id="tampil-bar-{{ $jenis }}">
+    <div class="text-xs text-slate-600">
+        <i class="bi bi-send-check mr-1 text-primary"></i>
+        <span id="tampil-count-{{ $jenis }}">{{ $tampilSaatIni }}</span>
+        dari {{ $tersimpanJenis }} butir
+        <span id="tampil-status-{{ $jenis }}" class="{{ $target <= 0 ? 'text-slate-500' : ($sudahSesuai ? 'font-bold text-emerald-700' : 'font-bold text-amber-700') }}">
+            @if($target > 0)
+                dikirim ke ujian — kuota {{ $target }}{{ $sudahSesuai ? ' terpenuhi' : ($tampilSaatIni < $target ? ', kurang '.($target - $tampilSaatIni) : ', lebih '.($tampilSaatIni - $target)) }}
+            @else
+                dikirim ke ujian
+            @endif
+        </span>
+        <span class="text-slate-400">| butir tanpa tanda tetap tersimpan di bank dan tercetak di kartu soal, tapi tidak muncul di ujian.</span>
+    </div>
+    <button type="button"
+            class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60"
+            @click="simpanTampil({{ $jenis }}, $event.currentTarget)"
+            {{ $terkunci ? 'disabled' : '' }}
+            title="{{ $terkunci ? 'Bank dipakai jadwal ujian aktif — pilihan butir dikunci server.' : 'Simpan butir yang dikirim ke ujian untuk jenis ini' }}">
+        <i class="bi bi-save"></i> Simpan Pilihan
+    </button>
+</div>

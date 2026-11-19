@@ -1,0 +1,907 @@
+@extends('layouts.cbt_student')
+
+@section('title')Ujian Berlangsung - {{ $attempt->examSchedule?->title }}@endsection
+
+@section('header-right')
+<!-- Timer & Palette Toggle in Header -->
+<div class="flex items-center gap-2 sm:gap-4">
+    <!-- Remedial Mode Badge (G18 / FR-EX-05) -->
+    @if($isRemedial ?? false)
+    <div class="flex items-center gap-1.5 bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm">
+        <i class="bi bi-arrow-repeat"></i>
+        <span class="hidden sm:inline">Mode Remedial</span>
+    </div>
+    @endif
+
+    <!-- Server Countdown Timer -->
+    <div class="flex items-center gap-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl font-mono text-sm sm:text-base font-bold shadow-inner"
+         :class="{'text-red-600 bg-red-50 border-red-200 animate-pulse': remainingSeconds < 300, 'text-slate-800': remainingSeconds >= 300}">
+        <i class="bi bi-clock-history"></i>
+        <span x-text="formatTime(remainingSeconds)">00:00:00</span>
+    </div>
+
+    <!-- Toggle Daftar Soal Button -->
+    <button type="button" 
+            @click="paletteOpen = !paletteOpen"
+            class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all">
+        <i class="bi bi-grid-3x3-gap-fill"></i>
+        <span class="hidden sm:inline">Daftar Soal</span>
+    </button>
+</div>
+@endsection
+
+{{-- Komponen Alpine dipasang di <body> agar timer dan tombol Daftar Soal di header
+     ikut terbaca; lihat section 'body-alpine-attrs' pada layouts.cbt_student. --}}
+@section('body-alpine-attrs')
+    x-data="ujianSiswa()" x-init="initExam()"
+@endsection
+
+@section('content')
+<div class="relative">
+    
+    <!-- Top Progress Indicator -->
+    <div class="mb-4 flex items-center justify-between text-xs text-slate-500 font-medium">
+        <div>
+            Mata Pelajaran: <span class="font-bold text-slate-800">{{ $attempt->examSchedule?->questionBank?->name }}</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-2.5 rounded-full" :class="isOnline ? 'bg-emerald-500' : 'bg-amber-500 animate-ping'"></span>
+            <span x-text="isOnline ? 'Tersambung (Online)' : 'Menyimpan Lokal (Offline)'"></span>
+        </div>
+    </div>
+
+    <!-- Banner Mode Remedial (G18) -->
+    <template x-if="isRemedial">
+        <div class="mb-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+            <span><i class="bi bi-info-circle-fill mr-1"></i>Mode Remedial: kerjakan kembali soal yang salah atau kosong. Soal yang sudah benar terkunci.</span>
+            <span class="font-bold" x-text="remedialSummary"></span>
+        </div>
+    </template>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+        
+        <!-- Left: Question Content & Options (3 Cols) -->
+        <div class="lg:col-span-3 bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-8 space-y-6 relative overflow-hidden">
+            <!-- CI4 Watermark Logo -->
+            <img src="{{ asset('assets/img/logo-card.png') }}" alt="" class="absolute top-0 right-0 w-80 h-auto opacity-5 pointer-events-none z-0" onerror="this.style.display='none'">
+            
+            <div class="relative z-10 space-y-6">
+                <!-- Question Number Header -->
+                <div class="flex flex-wrap items-center justify-between pb-4 border-b border-slate-100 gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-semibold text-slate-500">Soal Nomor</span>
+                        <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 font-extrabold flex items-center justify-center text-base border border-blue-200"
+                              x-text="currentIndex + 1">1</span>
+                        <span class="text-xs text-slate-400 font-normal">dari <span x-text="questions.length"></span> butir</span>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <!-- Font Size Resizer (Consistent with CI4 A- / A / A+) -->
+                        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs">
+                            <span class="text-[10px] text-slate-400 font-bold uppercase px-1">Ukuran:</span>
+                            <button type="button" @click="fontSize = 'small'" :class="fontSize === 'small' ? 'bg-white font-bold shadow-xs text-blue-600' : 'text-slate-500'" class="px-2 py-0.5 rounded text-xs transition">A-</button>
+                            <button type="button" @click="fontSize = 'normal'" :class="fontSize === 'normal' ? 'bg-white font-bold shadow-xs text-blue-600' : 'text-slate-500'" class="px-2 py-0.5 rounded text-xs transition">A</button>
+                            <button type="button" @click="fontSize = 'large'" :class="fontSize === 'large' ? 'bg-white font-bold shadow-xs text-blue-600' : 'text-slate-500'" class="px-2 py-0.5 rounded text-xs transition">A+</button>
+                        </div>
+
+                        <div x-show="isDoubtful" x-cloak class="flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl">
+                            <i class="bi bi-flag-fill"></i>
+                            <span>Ragu-Ragu</span>
+                        </div>
+                    </div>
+                </div>
+
+            <!-- Question Text / Stimulus -->
+            <div class="prose max-w-none text-slate-800 leading-relaxed"
+                 :class="{'text-sm': fontSize === 'small', 'text-base': fontSize === 'normal', 'text-lg': fontSize === 'large'}"
+                 x-html="currentQuestion.content || 'Memuat butir soal...'">
+            </div>
+
+            <!-- Answer Options List (Single Choice / Multiple Choice) -->
+            <template x-if="currentQuestion.options && !currentQuestion.menjodohkan">
+                <div class="space-y-3 pt-4">
+                    <template x-for="(optText, optKey) in currentQuestion.options" :key="optKey">
+                        <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 transition-all cursor-pointer select-none"
+                               :class="isSelected(optKey) ? 'border-blue-600 bg-blue-50/50 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white'">
+                            <input :type="currentQuestion.type === 'pgk' ? 'checkbox' : 'radio'" 
+                                   :name="'soal_' + currentQuestion.id"
+                                   :value="optKey"
+                                   :checked="isSelected(optKey)"
+                                   @change="pilihJawaban(optKey)"
+                                   class="hidden">
+                            
+                            <!-- Circle Option Letter (A, B, C, D, E) matching CI4 -->
+                            <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-xs uppercase transition-all"
+                                 :class="isSelected(optKey) ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-300' : 'bg-slate-100 text-slate-700 border border-slate-300'">
+                                <span x-text="optKey"></span>
+                            </div>
+                            
+                            <div class="flex-1 text-sm leading-normal pt-0.5"
+                                 :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}">
+                                <span class="text-slate-800" x-html="optText"></span>
+                            </div>
+                        </label>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Menjodohkan: baris pernyataan + kumpulan pilihan berkode huruf (paritas CI4) -->
+            <template x-if="currentQuestion.menjodohkan">
+                <div class="space-y-3 pt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                        <p class="text-xs font-semibold text-slate-600">
+                            <i class="bi bi-arrow-left-right mr-1"></i>
+                            <span x-text="currentQuestion.menjodohkan?.type === 'checkbox'
+                                ? 'Satu baris boleh memiliki lebih dari satu pasangan.'
+                                : 'Tandai satu huruf jawaban untuk setiap baris.'"></span>
+                        </p>
+                        <span class="text-[.68rem] font-bold text-slate-500" x-text="ringkasanJodoh()"></span>
+                    </div>
+
+                    <div class="space-y-3">
+                        <template x-for="baris in currentQuestion.menjodohkan?.rows || []" :key="baris.no">
+                            <div class="rounded-xl border-2 transition-colors"
+                                 :class="barisTerjawab(baris.no) ? 'border-blue-300 bg-blue-50/40' : 'border-slate-200 bg-white'">
+                                <div class="flex items-start gap-3 px-3.5 pt-3 pb-2">
+                                    <span class="w-7 h-7 flex-shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center"
+                                          x-text="baris.no">1</span>
+                                    <div class="flex-1 text-sm leading-relaxed text-slate-800"
+                                         :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
+                                         x-html="baris.text"></div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 px-3.5 pb-3.5">
+                                    <template x-for="opsi in currentQuestion.menjodohkan?.pool || []" :key="opsi.kode">
+                                        <label class="flex items-start gap-2 rounded-lg border bg-white px-2.5 py-1.5 cursor-pointer select-none transition-colors"
+                                               :class="isTerpilihJodoh(baris.no, opsi.kode)
+                                                   ? 'border-blue-600 ring-1 ring-blue-300 shadow-sm'
+                                                   : 'border-slate-200 hover:border-slate-300'">
+                                            <input :type="currentQuestion.menjodohkan?.type === 'checkbox' ? 'checkbox' : 'radio'"
+                                                   :name="'jodoh_' + currentQuestion.id + '_' + baris.no"
+                                                   :value="opsi.kode"
+                                                   :checked="isTerpilihJodoh(baris.no, opsi.kode)"
+                                                   @change="pilihJodoh(baris.no, opsi.kode)"
+                                                   class="accent-blue-600 mt-0.5">
+                                            <span class="text-xs font-bold text-blue-700 flex-shrink-0" x-text="opsi.kode"></span>
+                                            <span class="text-xs leading-relaxed text-slate-700" x-html="opsi.text"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            <!-- PG Kompleks Benar/Salah: tiap pernyataan dinilai terpisah (paritas CI4 pgkk) -->
+            <template x-if="currentQuestion.pgkk">
+                <div class="space-y-3 pt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                        <p class="text-xs font-semibold text-slate-600">
+                            <i class="bi bi-check2-square mr-1"></i>
+                            <span>Tandai Benar atau Salah pada setiap pernyataan. Setiap baris dinilai terpisah.</span>
+                        </p>
+                        <span class="text-[.68rem] font-bold text-slate-500" x-text="ringkasanPgkk()"></span>
+                    </div>
+
+                    <div class="space-y-3">
+                        <template x-for="nyata in currentQuestion.pgkk?.pernyataan || []" :key="nyata.kode">
+                            <div class="rounded-xl border-2 transition-colors px-3.5 py-3"
+                                 :class="pgkkTerjawab(nyata.kode) ? 'border-blue-300 bg-blue-50/40' : 'border-slate-200 bg-white'">
+                                <div class="flex items-start gap-3">
+                                    <span class="w-7 h-7 flex-shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center"
+                                          x-text="nyata.kode"></span>
+                                    <div class="flex-1 text-sm leading-relaxed text-slate-800"
+                                         :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
+                                         x-html="nyata.teks"></div>
+                                </div>
+
+                                <div class="flex flex-wrap gap-2 pl-10 pt-3">
+                                    <template x-for="nilai in ['B', 'S']" :key="nilai">
+                                        <label class="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer select-none transition-colors"
+                                               :class="isTerpilihPgkk(nyata.kode, nilai)
+                                                   ? (nilai === 'B' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-rose-600 bg-rose-50 text-rose-700')
+                                                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'">
+                                            <input type="radio"
+                                                   :name="'pgkk_' + currentQuestion.id + '_' + nyata.kode"
+                                                   :value="nilai"
+                                                   :checked="isTerpilihPgkk(nyata.kode, nilai)"
+                                                   @change="pilihPgkk(nyata.kode, nilai)"
+                                                   class="accent-blue-600">
+                                            <span x-text="nilai === 'B' ? 'Benar' : 'Salah'"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Short Answer (Isian) or Essay Textarea -->
+            <template x-if="currentQuestion.id && !currentQuestion.options && !currentQuestion.menjodohkan && !currentQuestion.pgkk">
+                <div class="pt-4 space-y-2">
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">Jawaban Anda:</label>
+                    <textarea x-model="textAnswer"
+                              @input.debounce.800ms="simpanTeks()"
+                              rows="4" 
+                              placeholder="Tuliskan jawaban Anda di sini..."
+                              class="w-full p-3.5 border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm leading-relaxed"></textarea>
+                </div>
+            </template>
+
+            <!-- Navigation Bar (Prev, Ragu, Next, Finish - CI4 Pill Parity) -->
+            <div class="pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <!-- Previous Button -->
+                <button type="button" 
+                        @click="prevQuestion()"
+                        :disabled="currentIndex === 0"
+                        class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-all">
+                    <i class="bi bi-chevron-left"></i>
+                    <span>Soal Sebelumnya</span>
+                </button>
+
+                <!-- Toggle Ragu-Ragu Button (tidak berlaku saat remedial) -->
+                <button type="button" 
+                        @click="toggleRagu()"
+                        x-show="!isRemedial"
+                        class="font-bold px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-sm"
+                        :class="isDoubtful ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-amber-400 hover:bg-amber-500 text-white'">
+                    <i class="bi bi-flag-fill"></i>
+                    <span x-text="isDoubtful ? 'Batal Ragu' : 'Ragu-Ragu'"></span>
+                </button>
+
+                <!-- Next or Finish Button -->
+                <template x-if="currentIndex < questions.length - 1">
+                    <button type="button" 
+                            @click="nextQuestion()"
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all">
+                        <span>Soal Berikutnya</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </template>
+
+                <template x-if="currentIndex === questions.length - 1">
+                    <button type="button" 
+                            @click="modalFinishOpen = true"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all animate-pulse">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span x-text="isRemedial ? 'Selesai Remedial' : 'Selesai Ujian'"></span>
+                    </button>
+                </template>
+            </div>
+            </div> <!-- End relative z-10 -->
+        </div>
+
+        <!-- Right / Drawer: Question Number Palette (1 Col on Desktop, Overlay on Mobile) -->
+        <div class="lg:col-span-1"
+             :class="paletteOpen ? 'fixed inset-0 z-50 bg-slate-900/60 lg:bg-transparent lg:static flex justify-end' : 'hidden lg:block'">
+            
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 w-80 lg:w-full max-h-[85vh] overflow-y-auto space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 class="font-bold text-slate-800 text-sm">Nomor Soal</h3>
+                    <button type="button" class="lg:hidden text-slate-400 hover:text-slate-600 text-lg" @click="paletteOpen = false">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Number Grid -->
+                <div class="grid grid-cols-5 gap-2">
+                    <template x-for="(qId, idx) in questions" :key="qId">
+                        <button type="button" 
+                                @click="jumpTo(idx); paletteOpen = false"
+                                class="h-10 rounded-xl font-bold text-xs flex items-center justify-center transition-all border"
+                                :class="getPaletteClass(idx, qId)">
+                            <span x-text="idx + 1"></span>
+                        </button>
+                    </template>
+                </div>
+
+                <!-- Legend -->
+                <div class="pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-md bg-blue-600 border border-blue-700 inline-block"></span>
+                        <span>Sudah dijawab</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-md bg-amber-400 border border-amber-500 inline-block"></span>
+                        <span>Ragu-ragu</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-md bg-slate-100 border border-slate-300 inline-block"></span>
+                        <span>Belum dijawab</span>
+                    </div>
+                </div>
+
+                <!-- Direct Finish Button in Palette -->
+                <button type="button" 
+                        @click="modalFinishOpen = true; paletteOpen = false"
+                        class="w-full mt-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition-all">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span>Selesaikan Ujian</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Selesai Ujian -->
+    <div x-show="modalFinishOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-slate-100" @click.away="modalFinishOpen = false">
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
+                    <i class="bi bi-question-circle-fill"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900" x-text="isRemedial ? 'Konfirmasi Selesai Remedial' : 'Konfirmasi Selesai'"></h3>
+                <p class="text-xs text-slate-500" x-text="isRemedial
+                    ? 'Nilai Anda akan dihitung ulang setelah remedial selesai. Pastikan seluruh soal remedial telah dijawab.'
+                    : 'Apakah Anda yakin ingin mengakhiri ujian ini? Pastikan seluruh soal telah dijawab.'"></p>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 flex justify-around text-center text-xs">
+                <div>
+                    <span class="block text-slate-400">Terjawab</span>
+                    <span class="text-base font-bold text-blue-600" x-text="countAnswered()">0</span>
+                </div>
+                <div>
+                    <span class="block text-slate-400">Ragu-ragu</span>
+                    <span class="text-base font-bold text-amber-500" x-text="countDoubtful()">0</span>
+                </div>
+                <div>
+                    <span class="block text-slate-400">Belum</span>
+                    <span class="text-base font-bold text-slate-400" x-text="questions.length - countAnswered()">0</span>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" @click="modalFinishOpen = false" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
+                    Periksa Kembali
+                </button>
+                <button type="button" @click="selesaiUjian()" :disabled="finishing" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 disabled:opacity-50">
+                    <span x-text="finishing ? 'Menyimpan...' : (isRemedial ? 'Ya, Selesai Remedial' : 'Ya, Selesai')"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Sesi dikunci pengawas/system: tidak ada jalan keluar selain menghubungi pengawas. --}}
+    <div x-show="modalBlockedOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-red-100">
+            <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+                <i class="bi bi-lock-fill"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 text-center">Sesi Ujian Terkunci</h3>
+            <p class="text-xs text-slate-500 text-center" x-text="blockedMessage"></p>
+            <p class="text-[.68rem] text-slate-400 text-center">
+                Jawaban yang sudah tersimpan tetap aman. Pengawas ruang dapat membuka sesi ini.
+            </p>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+    function ujianSiswa() {
+        return {
+            attemptId: {{ $attempt->id }},
+            isRemedial: {{ ($isRemedial ?? false) ? 'true' : 'false' }},
+            remedialItems: {}, // peta soal remedial: { questionId: {content, options, saved_answer, editable} }
+            remedialSummary: '',
+            remainingSeconds: {{ ($isRemedial ?? false) ? $attempt->getRemedialRemainingSeconds() : $attempt->getRemainingSeconds() }},
+            questions: @json($attempt->question_order_seed ?? []),
+            currentIndex: 0,
+            currentQuestion: {},
+            selectedAnswer: null,
+            textAnswer: '',
+            jodohJawaban: {}, // { nomorBaris: 'A' | ['A','B'] } — kode huruf, bukan teks
+            pgkkJawaban: {}, // { huruf: 'B' | 'S' } — penilaian per pernyataan
+            isDoubtful: false,
+            fontSize: 'normal',
+            paletteOpen: false,
+            modalFinishOpen: false,
+            modalBlockedOpen: false,
+            blockedMessage: '',
+            timerInterval: null,
+            finishing: false,
+            isOnline: navigator.onLine,
+            // Jadwal dapat mematikan penilaian pelanggaran; jejak aktivitas tetap dikirim.
+            monitorPelanggaran: {{ ($attempt->examSchedule?->monitor_pelanggaran ?? true) ? 'true' : 'false' }},
+            userAnswers: {}, // Cache map: { questionId: { answer: ..., is_doubtful: ... } }
+
+            async initExam() {
+                // 1. Setup timer + muat soal sesuai mode (normal / remedial G18)
+                if (this.isRemedial) {
+                    await this.initRemedial();
+                } else {
+                    this.startTimer();
+                    if (this.questions.length > 0) {
+                        await this.loadQuestion(this.questions[0]);
+                    }
+                }
+
+                // 2. Online/Offline events
+                window.addEventListener('online', () => this.isOnline = true);
+                window.addEventListener('offline', () => this.isOnline = false);
+
+                // 3. Anti-cheat activity loggers (FR-DL-06) — hanya ujian normal
+                if (!this.isRemedial) {
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.hidden) {
+                            this.logViolation('tab_switch');
+                        }
+                    });
+                    window.addEventListener('blur', () => {
+                        this.logViolation('window_blur');
+                    });
+                    // Keluar fullscreen dicatat terpisah: browser tidak selalu memantik blur.
+                    document.addEventListener('fullscreenchange', () => {
+                        if (!document.fullscreenElement) {
+                            this.logViolation('fullscreen_exit');
+                        }
+                    });
+                }
+            },
+
+            // Muat daftar soal remedial (hanya soal salah/kosong yang editable).
+            async initRemedial() {
+                try {
+                    const res = await fetch("{{ route('cbt.remedial.questions') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ attempt_id: this.attemptId })
+                    });
+                    const data = await res.json();
+
+                    if (!data.success) {
+                        alert(data.message || 'Sesi remedial tidak aktif.');
+                        window.location.href = `/cbt/hasil/${this.attemptId}`;
+                        return;
+                    }
+
+                    data.data.questions.forEach(q => this.remedialItems[q.id] = q);
+                    this.remedialSummary = `${data.data.total_benar} benar terkunci · ${data.data.total_salah} soal dikerjakan`;
+                    this.questions = data.data.questions.filter(q => q.editable).map(q => q.id);
+                    this.remainingSeconds = data.data.remaining_seconds;
+
+                    this.startTimer();
+
+                    if (this.questions.length > 0) {
+                        await this.loadQuestion(this.questions[0]);
+                    } else {
+                        alert('Tidak ada soal yang perlu dikerjakan pada remedial ini.');
+                        window.location.href = `/cbt/hasil/${this.attemptId}`;
+                    }
+                } catch (e) {
+                    console.error('Gagal memuat soal remedial:', e);
+                    alert('Gagal memuat soal remedial. Periksa koneksi internet Anda.');
+                    window.location.href = `/cbt/hasil/${this.attemptId}`;
+                }
+            },
+
+            startTimer() {
+                this.timerInterval = setInterval(() => {
+                    if (this.remainingSeconds > 0) {
+                        this.remainingSeconds--;
+                    } else {
+                        clearInterval(this.timerInterval);
+                        if (this.isRemedial) {
+                            alert('Waktu remedial telah habis! Sistem akan menutup sesi remedial Anda.');
+                            window.location.href = `/cbt/hasil/${this.attemptId}`;
+                        } else {
+                            alert('Waktu ujian telah habis! Sistem akan menyelesaikan pengerjaan Anda.');
+                            this.selesaiUjian();
+                        }
+                    }
+                }, 1000);
+            },
+
+            formatTime(seconds) {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return [h, m, s].map(v => v < 10 ? '0' + v : v).join(':');
+            },
+
+            async loadQuestion(questionId) {
+                // Mode remedial: data soal sudah lengkap dari /cbt/remedial/questions
+                // (attempt berstatus completed sehingga endpoint soal normal tidak berlaku).
+                if (this.isRemedial) {
+                    const q = this.remedialItems[questionId];
+                    if (!q) return;
+
+                    this.currentQuestion = {
+                        id: q.id,
+                        type: q.type,
+                        number: q.number,
+                        content: q.content,
+                        options: q.options && Object.keys(q.options).length > 0 ? q.options : null,
+                        menjodohkan: q.menjodohkan || null,
+                        pgkk: q.pgkk || null,
+                    };
+                    this.selectedAnswer = q.saved_answer ?? null;
+                    this.textAnswer = (typeof q.saved_answer === 'string') ? q.saved_answer : '';
+                    this.isiJodohDariJawaban();
+                    this.isiPgkkDariJawaban();
+                    this.isDoubtful = false;
+
+                    this.$nextTick(() => {
+                        if (window.renderMathInElement) {
+                            window.renderMathInElement(document.body, {
+                                delimiters: [
+                                    {left: '$$', right: '$$', display: true},
+                                    {left: '$', right: '$', display: false}
+                                ]
+                            });
+                        }
+                    });
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`/cbt/attempts/${this.attemptId}/questions/${questionId}`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.currentQuestion = data.data;
+                        this.selectedAnswer = data.data.saved_answer;
+                        this.textAnswer = (typeof data.data.saved_answer === 'string') ? data.data.saved_answer : '';
+                        this.isiJodohDariJawaban();
+                        this.isiPgkkDariJawaban();
+                        this.isDoubtful = data.data.is_doubtful;
+
+                        // Save to local cache
+                        this.userAnswers[questionId] = {
+                            answer: this.selectedAnswer,
+                            is_doubtful: this.isDoubtful
+                        };
+
+                        this.$nextTick(() => {
+                            if (window.renderMathInElement) {
+                                window.renderMathInElement(document.body, {
+                                    delimiters: [
+                                        {left: '$$', right: '$$', display: true},
+                                        {left: '$', right: '$', display: false}
+                                    ]
+                                });
+                            }
+                        });
+                    }
+                } catch (e) {
+                    console.error('Error fetching question:', e);
+                }
+            },
+
+            isSelected(optKey) {
+                if (!this.selectedAnswer) return false;
+                if (Array.isArray(this.selectedAnswer)) {
+                    return this.selectedAnswer.includes(optKey);
+                }
+                return this.selectedAnswer === optKey;
+            },
+
+            async pilihJawaban(optKey) {
+                if (this.currentQuestion.type === 'pgk') {
+                    let current = Array.isArray(this.selectedAnswer) ? [...this.selectedAnswer] : [];
+                    const idx = current.indexOf(optKey);
+                    if (idx > -1) {
+                        current.splice(idx, 1);
+                    } else {
+                        current.push(optKey);
+                    }
+                    this.selectedAnswer = current;
+                } else {
+                    this.selectedAnswer = optKey;
+                }
+
+                await this.autosave();
+            },
+
+            async simpanTeks() {
+                this.selectedAnswer = this.textAnswer;
+                await this.autosave();
+            },
+
+            /* ---------- Menjodohkan (paritas CI4: baris kiri + kumpulan kanan) ---------- */
+
+            // Jawaban tersimpan dipetakan server ke kode huruf tampilan; tanpa pemetaan
+            // ini reload halaman akan mengosongkan kembali pasangan yang sudah dipilih.
+            isiJodohDariJawaban() {
+                const m = this.currentQuestion.menjodohkan;
+                this.jodohJawaban = {};
+                if (!m) return;
+
+                Object.entries(m.terpilih || {}).forEach(([no, kode]) => {
+                    this.jodohJawaban[no] = Array.isArray(kode) ? [...kode] : kode;
+                });
+
+                if (Object.keys(this.jodohJawaban).length > 0) {
+                    this.selectedAnswer = this.bentukJawabanJodoh();
+                }
+            },
+
+            teksDariKode(kode) {
+                const opsi = (this.currentQuestion.menjodohkan?.pool || []).find(p => p.kode === kode);
+                return opsi ? opsi.text : '';
+            },
+
+            // Bentuk payload sama dengan CI4: { jawaban: { nomor: pasangan }, model, type }.
+            bentukJawabanJodoh() {
+                const m = this.currentQuestion.menjodohkan;
+                if (!m) return null;
+
+                const jawaban = {};
+                Object.entries(this.jodohJawaban).forEach(([no, isi]) => {
+                    const teks = (Array.isArray(isi) ? isi : [isi]).map(this.teksDariKode.bind(this)).filter(Boolean);
+                    if (teks.length === 0) return;
+                    jawaban[no] = m.type === 'checkbox' ? teks : teks[0];
+                });
+
+                return Object.keys(jawaban).length
+                    ? { jawaban, model: m.model, type: m.type }
+                    : null;
+            },
+
+            isTerpilihJodoh(nomor, kode) {
+                const isi = this.jodohJawaban[nomor];
+                return Array.isArray(isi) ? isi.includes(kode) : isi === kode;
+            },
+
+            barisTerjawab(nomor) {
+                const isi = this.jodohJawaban[nomor];
+                return Array.isArray(isi) ? isi.length > 0 : Boolean(isi);
+            },
+
+            ringkasanJodoh() {
+                const m = this.currentQuestion.menjodohkan;
+                if (!m) return '';
+                const sudah = (m.rows || []).filter(b => this.barisTerjawab(b.no)).length;
+                return `${sudah}/${(m.rows || []).length} baris terjawab`;
+            },
+
+            async pilihJodoh(nomor, kode) {
+                if (this.currentQuestion.menjodohkan?.type === 'checkbox') {
+                    const current = Array.isArray(this.jodohJawaban[nomor]) ? [...this.jodohJawaban[nomor]] : [];
+                    const idx = current.indexOf(kode);
+                    if (idx > -1) {
+                        current.splice(idx, 1);
+                    } else {
+                        current.push(kode);
+                    }
+                    this.jodohJawaban[nomor] = current;
+                } else {
+                    this.jodohJawaban[nomor] = kode;
+                }
+
+                this.selectedAnswer = this.bentukJawabanJodoh();
+                await this.autosave();
+            },
+
+            /* ---------- PG Kompleks Benar/Salah (paritas CI4: tiap pernyataan B|S) ---------- */
+
+            // Jawaban tersimpan dipetakan server ke huruf pernyataan; tanpa pemetaan ini
+            // reload halaman akan mengosongkan kembali tanda yang sudah dipilih.
+            isiPgkkDariJawaban() {
+                this.pgkkJawaban = {};
+                const m = this.currentQuestion.pgkk;
+                if (!m) return;
+
+                Object.entries(m.terpilih || {}).forEach(([huruf, nilai]) => {
+                    this.pgkkJawaban[huruf] = nilai;
+                });
+
+                if (Object.keys(this.pgkkJawaban).length > 0) {
+                    this.selectedAnswer = this.bentukJawabanPgkk();
+                }
+            },
+
+            // Bentuk payload sama dengan CI4: { huruf: 'B'|'S' }, hanya pernyataan yang ditandai.
+            bentukJawabanPgkk() {
+                const jawaban = {};
+                Object.entries(this.pgkkJawaban).forEach(([huruf, nilai]) => {
+                    if (nilai === 'B' || nilai === 'S') jawaban[huruf] = nilai;
+                });
+
+                return Object.keys(jawaban).length ? jawaban : null;
+            },
+
+            isTerpilihPgkk(huruf, nilai) {
+                return this.pgkkJawaban[huruf] === nilai;
+            },
+
+            pgkkTerjawab(huruf) {
+                return this.pgkkJawaban[huruf] === 'B' || this.pgkkJawaban[huruf] === 'S';
+            },
+
+            ringkasanPgkk() {
+                const m = this.currentQuestion.pgkk;
+                if (!m) return '';
+                const daftar = m.pernyataan || [];
+                return `${daftar.filter(n => this.pgkkTerjawab(n.kode)).length}/${m.total ?? daftar.length} pernyataan ditandai`;
+            },
+
+            async pilihPgkk(huruf, nilai) {
+                this.pgkkJawaban[huruf] = nilai;
+                this.selectedAnswer = this.bentukJawabanPgkk();
+                await this.autosave();
+            },
+
+            async toggleRagu() {
+                if (this.isRemedial) return; // penanda ragu-ragu tidak berlaku pada remedial
+                this.isDoubtful = !this.isDoubtful;
+                await fetch("{{ route('cbt.toggle_ragu') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({
+                        attempt_id: this.attemptId,
+                        question_id: this.currentQuestion.id,
+                        is_doubtful: this.isDoubtful
+                    })
+                });
+
+                if (this.userAnswers[this.currentQuestion.id]) {
+                    this.userAnswers[this.currentQuestion.id].is_doubtful = this.isDoubtful;
+                }
+            },
+
+            async autosave() {
+                const qId = this.currentQuestion.id;
+                this.userAnswers[qId] = {
+                    answer: this.selectedAnswer,
+                    is_doubtful: this.isDoubtful
+                };
+
+                // Mode remedial menyimpan ke endpoint remedial (hanya soal salah/kosong)
+                const url = this.isRemedial
+                    ? "{{ route('cbt.remedial.save_answer') }}"
+                    : "{{ route('cbt.save_answer') }}";
+
+                try {
+                    await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            attempt_id: this.attemptId,
+                            question_id: qId,
+                            answer: this.selectedAnswer,
+                            is_doubtful: this.isDoubtful
+                        })
+                    });
+                } catch (err) {
+                    console.warn('Autosave offline fallback:', err);
+                }
+            },
+
+            async jumpTo(index) {
+                if (index >= 0 && index < this.questions.length) {
+                    this.currentIndex = index;
+                    await this.loadQuestion(this.questions[index]);
+                }
+            },
+
+            async nextQuestion() {
+                if (this.currentIndex < this.questions.length - 1) {
+                    await this.jumpTo(this.currentIndex + 1);
+                }
+            },
+
+            async prevQuestion() {
+                if (this.currentIndex > 0) {
+                    await this.jumpTo(this.currentIndex - 1);
+                }
+            },
+
+            getPaletteClass(idx, qId) {
+                const isCurrent = idx === this.currentIndex;
+                const cached = this.userAnswers[qId];
+
+                if (isCurrent) {
+                    return 'border-2 border-blue-600 bg-blue-50 text-blue-700 ring-2 ring-blue-300';
+                }
+                if (cached && cached.is_doubtful) {
+                    return 'bg-amber-400 text-white border-amber-500';
+                }
+                if (cached && cached.answer && (Array.isArray(cached.answer) ? cached.answer.length > 0 : cached.answer !== '')) {
+                    return 'bg-blue-600 text-white border-blue-700';
+                }
+                return 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+            },
+
+            countAnswered() {
+                return Object.values(this.userAnswers).filter(item => {
+                    if (!item || !item.answer) return false;
+                    return Array.isArray(item.answer) ? item.answer.length > 0 : item.answer !== '';
+                }).length;
+            },
+
+            countDoubtful() {
+                return Object.values(this.userAnswers).filter(item => item && item.is_doubtful).length;
+            },
+
+            async logViolation(eventType) {
+                // Jadwal yang mematikan pemantauan tidak perlu di-bommi laporan.
+                if (!this.monitorPelanggaran) return;
+                try {
+                    const res = await fetch("{{ route('cbt.log_violation') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            attempt_id: this.attemptId,
+                            event_type: eventType,
+                            payload: { timestamp: new Date().toISOString() }
+                        })
+                    });
+                    const d = await res.json().catch(() => ({}));
+                    // Kunci otomatis dari server: hentikan timer supaya siswa tidak
+                    // melanjutkan soal yang toh akan ditolak saat autosave.
+                    if (d.diblokir) {
+                        this.blockedMessage = d.message || 'Sesi ujian terkunci. Hubungi pengawas ruang.';
+                        if (this.timerInterval) clearInterval(this.timerInterval);
+                        this.modalFinishOpen = false;
+                        this.modalBlockedOpen = true;
+                    }
+                } catch (e) {}
+            },
+
+            async selesaiUjian() {
+                this.finishing = true;
+                try {
+                    // Mode remedial: finalisasi + hitung ulang nilai via endpoint remedial
+                    if (this.isRemedial) {
+                        const res = await fetch("{{ route('cbt.remedial.finish') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ attempt_id: this.attemptId })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            window.location.href = data.data.redirect || `/cbt/hasil/${this.attemptId}`;
+                        } else {
+                            alert(data.message || 'Gagal menyelesaikan remedial.');
+                        }
+                        return;
+                    }
+
+                    const res = await fetch(`/cbt/attempts/${this.attemptId}/finish`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        window.location.href = `/cbt/hasil/${this.attemptId}`;
+                    } else {
+                        alert(data.message || 'Gagal menyelesaikan ujian.');
+                    }
+                } catch (err) {
+                    alert('Gagal menghubungi server. Periksa koneksi internet Anda.');
+                } finally {
+                    this.finishing = false;
+                }
+            }
+        }
+    }
+</script>
+@endpush
+@endsection

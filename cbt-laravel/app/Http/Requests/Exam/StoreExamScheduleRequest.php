@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Requests\Exam;
+
+use App\Models\ExamSchedule;
+use App\Rules\PeriodeSelaras;
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreExamScheduleRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Mengunci otomatis tidak punya arti bila pemantauan pelanggaran dimatikan.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('monitor_pelanggaran') && ! $this->boolean('monitor_pelanggaran')) {
+            $this->merge(['auto_block_violations' => false]);
+        }
+
+        // Update parsial: sebelah kolom periode bisa tidak dikirim, jadi pasangan harus
+        // diperiksa terhadap nilai yang benar-benar akan tersimpan.
+        $jadwal = $this->route('id') ? ExamSchedule::find($this->route('id')) : null;
+
+        if ($jadwal) {
+            foreach (['academic_year_id', 'academic_semester_id'] as $kolom) {
+                if (! $this->filled($kolom) && $jadwal->{$kolom}) {
+                    $this->merge([$kolom => $jadwal->{$kolom}]);
+                }
+            }
+        }
+    }
+
+    public function rules(): array
+    {
+        return [
+            'question_bank_id' => ['required', 'integer', 'exists:question_banks,id'],
+            'exam_type_id' => ['nullable', 'integer', 'exists:exam_types,id'],
+            'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
+            'academic_semester_id' => ['nullable', 'integer', 'exists:academic_semesters,id', new PeriodeSelaras],
+            'title' => ['required', 'string', 'max:255'],
+            'start_time' => ['required', 'date'],
+            'end_time' => ['required', 'date', 'after:start_time'],
+            'duration_minutes' => ['required', 'integer', 'min:5', 'max:360'],
+            'jam_ke' => ['nullable', 'integer', 'min:1', 'max:24'],
+            'kkm' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'status' => ['nullable', 'string', 'in:draft,active,closed'],
+            'randomize_questions' => ['nullable', 'boolean'],
+            'randomize_options' => ['nullable', 'boolean'],
+            'show_results' => ['nullable', 'boolean'],
+            'monitor_pelanggaran' => ['nullable', 'boolean'],
+            'auto_block_violations' => ['nullable', 'boolean'],
+            'require_token' => ['nullable', 'boolean'],
+            'token' => ['nullable', 'string', 'max:10'],
+            'remedial_max_attempts' => ['nullable', 'integer', 'min:0', 'max:5'],
+        ];
+    }
+}

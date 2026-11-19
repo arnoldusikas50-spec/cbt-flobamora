@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Actions\Exam;
+
+use App\Models\ExamAttempt;
+use App\Models\ExamResult;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
+class SelesaiUjianAction
+{
+    /**
+     * Complete exam attempt idempotently and aggregate final scores.
+     */
+    public function execute(ExamAttempt $attempt): ExamResult
+    {
+        return DB::transaction(function () use ($attempt) {
+            // If already completed and has result, return existing result (idempotency)
+            if ($attempt->status === 'completed') {
+                $existing = ExamResult::where('exam_attempt_id', $attempt->id)->first();
+                if ($existing) {
+                    return $existing;
+                }
+            }
+
+            // 1. Mark attempt as completed
+            $attempt->status = 'completed';
+            $attempt->completed_at = $attempt->completed_at ?? Carbon::now();
+            // Tutup sesi remedial yang terbuka (idempotensi lintas alur: FR-EX-05)
+            if ($attempt->remedial_started_at && $attempt->remedial_ended_at === null) {
+                $attempt->remedial_ended_at = Carbon::now();
+            }
+            $attempt->save();
+
+            // 2. Jumlah butir tugas attempt ini — bukan isi bank hari ini, karena butir
+            //    bisa berhenti dikirim ke ujian (tampilkan = 0) setelah ujian dimulai.
+            $totalQuestions = $attempt->jumlahButir();
+
+            // 3. Agregasi jawaban attempt — hanya butir tugas, paritas base of truth CI4
+            $answers = $attempt->jawabanDinilai();
+            $totalAnswered = $answers->count();
+            $totalCorrect = $answers->where('is_correct', true)->count();
+            $sumScore = (float) $answers->sum('score');
+
+            // 4. Calculate raw score (percentage 0 - 100)
+            $rawScore = $totalQuestions > 0
+                ? round(($sumScore / $totalQuestions) * 100, 2)
+                : 0.00;
+
+            $finalScore = $rawScore; // Can apply weights if configured
+
+            // 5. Store/update into canonical ExamResult
+            $result = ExamResult::updateOrCreate(
+                [
+                    'student_id' => $attempt->student_id,
+                    'exam_schedule_id' => $attempt->exam_schedule_id,
+                ],
+                [
+                    'exam_attempt_id' => $attempt->id,
+                    'total_questions' => $totalQuestions,
+                    'total_answered' => $totalAnswered,
+                    'total_correct' => $totalCorrect,
+                    'raw_score' => $rawScore,
+                    'final_score' => $finalScore,
+                    'is_passed' => $finalScore >= 75.00,
+                    'graded_at' => Carbon::now(),
+                ]
+            );
+
+            return $result;
+        });
+    }
+}

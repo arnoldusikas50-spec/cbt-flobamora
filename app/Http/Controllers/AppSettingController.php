@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AcademicSemester;
+use App\Models\AcademicYear;
+use App\Models\AppSetting;
+use App\Rules\PeriodeSelaras;
+use App\Services\TelegramService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+
+class AppSettingController extends Controller
+{
+    /**
+     * Display settings page.
+     */
+    public function index(): View
+    {
+        $setting = AppSetting::instance();
+        $academicYears = AcademicYear::orderBy('year', 'desc')->get();
+        $academicSemesters = AcademicSemester::with('academicYear')->get();
+
+        return view('cbt.admin.setting.index', compact('setting', 'academicYears', 'academicSemesters'));
+    }
+
+    /**
+     * Update settings.
+     */
+    public function update(Request $request): RedirectResponse
+    {
+        $setting = AppSetting::instance();
+
+        // Layar pengaturan bisa mengirim sebelah kolom periode saja, jadi pasangan
+        // diperiksa terhadap nilai yang benar-benar akan tersimpan.
+        foreach (['academic_year_id', 'academic_semester_id'] as $kolom) {
+            if (! $request->has($kolom) && $setting->{$kolom}) {
+                $request->merge([$kolom => $setting->{$kolom}]);
+            }
+        }
+
+        $validated = $request->validate([
+            'app_name' => ['required', 'string', 'max:150'],
+            'school_name' => ['required', 'string', 'max:150'],
+            'school_code' => ['nullable', 'string', 'max:30'],
+            'npsn' => ['nullable', 'string', 'max:20'],
+            'nss' => ['nullable', 'string', 'max:30'],
+            'jenjang' => ['nullable', 'string', 'max:20'],
+            'headmaster_name' => ['nullable', 'string', 'max:100'],
+            'headmaster_nip' => ['nullable', 'string', 'max:40'],
+            'proctor_name' => ['nullable', 'string', 'max:100'],
+            'proctor_nip' => ['nullable', 'string', 'max:40'],
+            'address' => ['nullable', 'string'],
+            'village' => ['nullable', 'string', 'max:100'],
+            'district' => ['nullable', 'string', 'max:100'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'province' => ['nullable', 'string', 'max:100'],
+            'postal_code' => ['nullable', 'string', 'max:15'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:100'],
+            'website' => ['nullable', 'string', 'max:150'],
+            'telegram_bot_token' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'telegram_chat_id' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'maintenance_aktif' => ['sometimes', 'boolean'],
+            'maintenance_pesan' => ['sometimes', 'nullable', 'string'],
+            'maintenance_sampai' => ['sometimes', 'nullable', 'date'],
+            'ba_aktif' => ['sometimes', 'nullable', 'integer', 'in:1,2'],
+            'ba_waktu' => ['sometimes', 'nullable', 'date'],
+            'academic_year_id' => ['nullable', 'exists:academic_years,id'],
+            'academic_semester_id' => ['nullable', 'exists:academic_semesters,id', new PeriodeSelaras],
+        ]);
+
+        // Bendera is_active dibaca lintas modul sebagai "periode aktif", jadi tahun aktif
+        // harus mengikuti tahun pemilik semester yang dipilih, bukan pilihan terpisah.
+        if (! empty($validated['academic_semester_id'])) {
+            $tahunSemester = AcademicSemester::tahunDariSemester($validated['academic_semester_id']);
+
+            if ($tahunSemester !== null) {
+                $validated['academic_year_id'] = $tahunSemester;
+            }
+        }
+
+        $setting->update($validated);
+
+        // Update active academic year & semester if specified
+        if (! empty($validated['academic_year_id'])) {
+            AcademicYear::query()->update(['is_active' => false]);
+            AcademicYear::where('id', $validated['academic_year_id'])->update(['is_active' => true]);
+        }
+
+        if (! empty($validated['academic_semester_id'])) {
+            AcademicSemester::query()->update(['is_active' => false]);
+            AcademicSemester::where('id', $validated['academic_semester_id'])->update(['is_active' => true]);
+        }
+
+        return redirect()->back()->with('success', 'Pengaturan aplikasi dan data sekolah berhasil diperbarui.');
+    }
+
+    /**
+     * Upload logo or asset file.
+     */
+    public function uploadAsset(Request $request): JsonResponse
+    {
+        $request->validate([
+            'field' => ['required', 'in:'.implode(',', AppSetting::BERKAS)],
+            'file' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+        ]);
+
+        $field = $request->input('field');
+        $file = $request->file('file');
+
+        $uploadDir = public_path('uploads/settings');
+        if (! File::exists($uploadDir)) {
+            File::makeDirectory($uploadDir, 0755, true);
+        }
+
+        // Ekstensi diambil dari isi berkas, bukan dari nama yang dikirim klien: aturan
+        // `mimes` memeriksa isinya, jadi menyalin nama klien akan menyimpan berkas
+        // ber-isi PNG/HTML poliglot sebagai .html di folder yang tersaji publik.
+        $ekstensi = strtolower((string) $file->guessExtension());
+        $filename = $field.'_'.time().'.'.($ekstensi !== '' ? $ekstensi : 'png');
+        copy($file->getRealPath(), $uploadDir.DIRECTORY_SEPARATOR.$filename);
+
+        $relativePath = 'uploads/settings/'.$filename;
+
+        $setting = AppSetting::instance();
+        $setting->update([$field => $relativePath]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Berkas berhasil diunggah.',
+            'path' => asset($relativePath),
+            'field' => $field,
+        ]);
+    }
+
+    /**
+     * Kirim pesan tes Telegram untuk memverifikasi konfigurasi bot.
+     */
+    public function telegramTest(Request $request, TelegramService $telegram): JsonResponse
+    {
+        $request->validate([
+            'message' => ['sometimes', 'string', 'max:1000'],
+        ]);
+
+        $result = $telegram->send(
+            $request->input('message', '<b>🔧 Tes Pesan Telegram</b>\n\nIntegrasi notifikasi Telegram CBT berhasil dihubungkan.')
+        );
+
+        return response()->json([
+            'success' => $result['ok'],
+            'message' => $result['message'],
+            'data' => $result['data'] ?? null,
+        ]);
+    }
+}

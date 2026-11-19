@@ -1,0 +1,669 @@
+@extends('layouts.cbt_admin')
+
+@section('title', 'Cetak Kartu Peserta Ujian')
+@section('page-title', 'Cetak Kartu Peserta')
+@section('page-icon', 'bi-person-vcard-fill')
+@section('page-subtitle', 'Generate dan cetak kartu tanda peserta ujian CBT dengan QR code dan kredensial login')
+
+@section('breadcrumbs')
+    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.cetak') }}">Cetak</a></li>
+    <li class="breadcrumb-item active">Kartu Peserta</li>
+@endsection
+
+@section('content')
+<div class="container-fluid px-0">
+    <!-- Filter & Action Card -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
+            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
+                <i class="bi bi-funnel text-primary me-2"></i>Filter &amp; Pengaturan Cetak
+            </h5>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-semibold" @click="$store.modals.show('#settingModal')">
+                    <i class="bi bi-gear-fill me-1 text-warning"></i> Setting Kartu
+                </button>
+                <a href="{{ route('cbt.admin.cetak') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> Kembali ke Pusat Cetak
+                </a>
+            </div>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-3 justify-content-center">
+                <div class="col-12 text-center mb-2">
+                    <div class="btn-group shadow-sm" role="group" id="selector">
+                        <button type="button" class="btn btn-primary active px-4" id="btn-by-kelas">
+                            <i class="bi bi-collection me-1"></i> By Kelas
+                        </button>
+                        <button type="button" class="btn btn-outline-primary px-4" id="btn-by-ruang">
+                            <i class="bi bi-door-open me-1"></i> By Ruang
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <div id="filter-kelas-group">
+                        <label class="form-label fw-bold small text-muted">Pilih Kelas</label>
+                        <select id="select-kelas" class="form-select form-select-lg shadow-sm border-primary">
+                            <option value="">— Pilih Kelas —</option>
+                            @foreach ($classes as $c)
+                                <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->students()->count() }} siswa)</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div id="filter-ruang-group" class="d-none">
+                        <label class="form-label fw-bold small text-muted">Pilih Ruang</label>
+                        <select id="select-ruang" class="form-select form-select-lg shadow-sm border-primary">
+                            <option value="">— Pilih Ruang —</option>
+                            @foreach ($rooms as $r)
+                                <option value="{{ $r->id }}">{{ $r->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-12 text-center mt-3">
+                    <button type="button" class="btn btn-success px-5 py-2 shadow fw-bold text-white" id="btn-print" disabled>
+                        <i class="bi bi-printer-fill me-2 fs-5 align-middle"></i> Cetak Kartu Peserta
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preview Card -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between border-bottom">
+            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
+                <i class="bi bi-eye-fill text-info me-2"></i>Live Print Preview (Standar A4)
+            </h5>
+            <span class="badge bg-light text-muted border px-2 py-1" id="preview-status">Menunggu pilihan filter</span>
+        </div>
+        <div class="card-body bg-light p-4 overflow-auto">
+            <div class="d-flex justify-content-center">
+                <div id="print-preview" class="bg-white shadow" style="min-width: 210mm; min-height: 297mm; padding: 2mm;">
+                    <div class="text-center text-muted py-5 my-5">
+                        <i class="bi bi-arrow-up-circle text-4xl text-primary d-block mb-3 animate-bounce"></i>
+                        <h6 class="fw-bold text-dark">Pilih Kelas atau Ruang Ujian</h6>
+                        <p class="small text-muted mb-0">Kartu peserta akan dirender di lembar A4 ini lengkap dengan foto, QR code, dan tanda tangan.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Setting Modal -->
+<div class="modal" id="settingModal" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="settingModalLabel"
+     x-show="$store.modals.open === '#settingModal'" x-cloak x-transition.opacity
+     :class="$store.modals.open === '#settingModal' ? 'show' : ''"
+     @click.self="$store.modals.hide()">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold" id="settingModalLabel">
+                    <i class="bi bi-gear-fill me-2"></i>Pengaturan Kop Kartu Peserta
+                </h5>
+                <button type="button" class="btn-close btn-close-white" @click="$store.modals.hide()" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="form-setting-kartu">
+                    @csrf
+                    <input type="hidden" name="type" value="kartu">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">Header Baris 1 (Judul)</label>
+                        <input type="text" class="form-control" id="header_1" name="header_1" value="{{ $kop['header_1'] ?? 'KARTU PESERTA ASESMEN' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">Header Baris 2 (Jenis Ujian)</label>
+                        <input type="text" class="form-control" id="header_2" name="header_2" value="{{ $kop['header_2'] ?? strtoupper($app->app_name ?? 'SUMATIF AKHIR SEMESTER') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">Header Baris 3 (Tahun Pelajaran)</label>
+                        <input type="text" class="form-control" id="header_3" name="header_3" value="{{ $kop['header_3'] ?? 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1) }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">Header Baris 4 (Identitas Sekolah)</label>
+                        <input type="text" class="form-control" id="header_4" name="header_4" value="{{ $kop['header_4'] ?? $app->namaSekolah() }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">Tanggal Cetak Dokumen</label>
+                        <input type="text" class="form-control" id="tanggal" name="tanggal" value="{{ $kop['tanggal'] ?? now()->translatedFormat('d F Y') }}" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary px-3" @click="$store.modals.hide()">Batal</button>
+                <button type="button" class="btn btn-primary px-4 fw-bold" id="btn-save-setting">
+                    <i class="bi bi-save me-1"></i> Simpan Pengaturan
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('styles')
+<style>
+    /* Styling Kartu Peserta CI4 Parity */
+    .kp-card {
+        width: 10.2cm;
+        height: 6.8cm;
+        min-height: 6.8cm;
+        border: 1px solid #334155;
+        background: #ffffff;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        position: relative;
+        overflow: hidden;
+        margin: 4px;
+        display: flex;
+        flex-direction: column;
+        color: #1e293b;
+        box-sizing: border-box;
+        border-radius: 8px;
+    }
+
+    .kp-header {
+        display: flex;
+        align-items: center;
+        padding: 5px 10px;
+        border-bottom: 1px solid #e2e8f0;
+        background: linear-gradient(to right, #ffffff, #f8fafc);
+        min-height: 58px;
+    }
+
+    .kp-logo {
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
+    }
+
+    .kp-header-text {
+        flex: 1;
+        text-align: center;
+        padding: 0 6px;
+    }
+
+    .kp-h1 {
+        font-size: 7pt;
+        font-weight: 600;
+        color: #0f172a;
+        margin: 0;
+        line-height: 1.1;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .kp-h2 {
+        font-size: 7.5pt;
+        font-weight: 700;
+        color: #1e40af;
+        margin: 0;
+        line-height: 1.15;
+    }
+
+    .kp-h3 {
+        font-size: 8.5pt;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0;
+        line-height: 1.2;
+        text-transform: uppercase;
+    }
+
+    .kp-h4 {
+        font-size: 6pt;
+        font-weight: 500;
+        color: #475569;
+        margin: 0;
+        line-height: 1.1;
+    }
+
+    .kp-body {
+        display: flex;
+        padding: 6px 10px;
+        height: 108px;
+        position: relative;
+    }
+
+    .kp-content {
+        flex: 1;
+        margin-right: 8px;
+    }
+
+    .kp-row {
+        display: flex;
+        align-items: flex-start;
+        margin-bottom: 2px;
+        font-size: 8pt;
+        line-height: 1.25;
+    }
+
+    .kp-label {
+        width: 80px;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    .kp-sep {
+        width: 10px;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    .kp-value {
+        flex: 1;
+        font-weight: 600;
+        color: #0f172a;
+        word-break: break-word;
+    }
+
+    .kp-sidebar {
+        width: 65px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+    .kp-photo {
+        width: 62px;
+        height: 78px;
+        object-fit: cover;
+        border-radius: 4px;
+        border: 1px solid #cbd5e1;
+        background: #f1f5f9;
+    }
+
+    .kp-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 10px;
+        border-top: 1px dashed #cbd5e1;
+        background: #f8fafc;
+        height: 72px;
+        box-sizing: border-box;
+    }
+
+    .kp-qr-box {
+        width: 58px;
+        height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        padding: 2px;
+    }
+
+    .kp-creds {
+        flex: 1;
+        padding: 0 8px;
+        font-size: 7.5pt;
+    }
+
+    .kp-cred-item {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 2px;
+    }
+
+    .kp-cred-label {
+        width: 55px;
+        color: #64748b;
+        font-weight: 600;
+    }
+
+    .kp-cred-val {
+        font-family: monospace;
+        font-weight: 700;
+        color: #0f172a;
+        background: #e2e8f0;
+        padding: 0 4px;
+        border-radius: 2px;
+    }
+
+    .kp-signature {
+        width: 120px;
+        text-align: center;
+        font-size: 6.5pt;
+        line-height: 1.1;
+    }
+
+    .kp-sig-city {
+        font-size: 6pt;
+        color: #475569;
+    }
+
+    .kp-sig-title {
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 2px;
+    }
+
+    .kp-sig-img {
+        max-height: 28px;
+        max-width: 90px;
+        object-fit: contain;
+        display: block;
+        margin: 1px auto;
+    }
+
+    .kp-sig-name {
+        font-weight: 700;
+        text-decoration: underline;
+        color: #0f172a;
+        margin-top: 1px;
+    }
+
+    .kp-sig-nip {
+        font-size: 5.5pt;
+        color: #64748b;
+    }
+
+    /* Print Styles */
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        #print-preview, #print-preview * {
+            visibility: visible;
+        }
+        #print-preview {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+        }
+        .app-wrapper, .app-sidebar, .app-header, .cbt-page-header, .card, .btn, .modal {
+            display: none !important;
+        }
+        .page-break {
+            page-break-after: always;
+            break-after: page;
+        }
+    }
+</style>
+@endsection
+
+@section('scripts')
+<script src="{{ asset('assets/app/js/qrcode.min.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        let printBy = 'kelas'; // 'kelas' or 'ruang'
+        let currentStudents = [];
+
+        const btnByKelas = document.getElementById('btn-by-kelas');
+        const btnByRuang = document.getElementById('btn-by-ruang');
+        const filterKelasGroup = document.getElementById('filter-kelas-group');
+        const filterRuangGroup = document.getElementById('filter-ruang-group');
+        const selectKelas = document.getElementById('select-kelas');
+        const selectRuang = document.getElementById('select-ruang');
+        const btnPrint = document.getElementById('btn-print');
+        const previewContainer = document.getElementById('print-preview');
+        const previewStatus = document.getElementById('preview-status');
+
+        let kop = {
+            header_1: @json($kop['header_1'] ?? 'KARTU PESERTA ASESMEN'),
+            header_2: @json($kop['header_2'] ?? 'SUMATIF AKHIR SEMESTER'),
+            header_3: @json($kop['header_3'] ?? 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1)),
+            header_4: @json($kop['header_4'] ?? $app->namaSekolah()),
+            tanggal: @json($kop['tanggal'] ?? now()->translatedFormat('d F Y')),
+        };
+
+        const logoKiri = @json($app->urlBerkas('logo_left') ?? asset('assets/img/logo.png'));
+        const logoKanan = @json($app->urlBerkas('logo_right') ?? asset('assets/img/logo.png'));
+        const tandaTangan = @json($app->urlBerkas('signature') ?? '');
+        const kepsek = @json($app->headmaster_name ?? 'Kepala Sekolah');
+        const nipKepsek = @json($app->headmaster_nip ?? '-');
+        const kota = @json($app->city ?? $app->district ?? 'Kota');
+
+        // Toggle selector
+        btnByKelas.addEventListener('click', function () {
+            printBy = 'kelas';
+            btnByKelas.classList.add('btn-primary', 'active');
+            btnByKelas.classList.remove('btn-outline-primary');
+            btnByRuang.classList.remove('btn-primary', 'active');
+            btnByRuang.classList.add('btn-outline-primary');
+
+            filterKelasGroup.classList.remove('d-none');
+            filterRuangGroup.classList.add('d-none');
+            selectRuang.value = '';
+            if (selectKelas.value) {
+                loadStudents({ kelas_id: selectKelas.value });
+            }
+        });
+
+        btnByRuang.addEventListener('click', function () {
+            printBy = 'ruang';
+            btnByRuang.classList.add('btn-primary', 'active');
+            btnByRuang.classList.remove('btn-outline-primary');
+            btnByKelas.classList.remove('btn-primary', 'active');
+            btnByKelas.classList.add('btn-outline-primary');
+
+            filterRuangGroup.classList.remove('d-none');
+            filterKelasGroup.classList.add('d-none');
+            selectKelas.value = '';
+            if (selectRuang.value) {
+                loadStudents({ room_id: selectRuang.value });
+            }
+        });
+
+        selectKelas.addEventListener('change', function () {
+            if (this.value) {
+                loadStudents({ kelas_id: this.value });
+            } else {
+                resetPreview();
+            }
+        });
+
+        selectRuang.addEventListener('change', function () {
+            if (this.value) {
+                loadStudents({ room_id: this.value });
+            } else {
+                resetPreview();
+            }
+        });
+
+        function resetPreview() {
+            previewContainer.innerHTML = `
+                <div class="text-center text-muted py-5 my-5">
+                    <i class="bi bi-arrow-up-circle text-4xl text-primary d-block mb-3"></i>
+                    <h6 class="fw-bold text-dark">Pilih Kelas atau Ruang Ujian</h6>
+                    <p class="small text-muted mb-0">Kartu peserta akan dirender di lembar A4 ini lengkap dengan foto, QR code, dan tanda tangan.</p>
+                </div>
+            `;
+            btnPrint.disabled = true;
+            previewStatus.textContent = 'Menunggu pilihan filter';
+            currentStudents = [];
+        }
+
+        function loadStudents(params) {
+            previewStatus.textContent = 'Memuat data peserta...';
+            previewContainer.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><div class="small text-muted mt-2">Memuat daftar peserta ujian...</div></div>';
+
+            const url = new URL('{{ route("cbt.admin.cetak.siswa_data") }}', window.location.origin);
+            Object.keys(params).forEach(key => url.searchParams.append(key, params[key]));
+
+            fetch(url)
+                .then(res => res.json())
+                .then(res => {
+                    if (res.success && res.data && res.data.siswa && res.data.siswa.length > 0) {
+                        currentStudents = res.data.siswa;
+                        renderCards(currentStudents);
+                        btnPrint.disabled = false;
+                        previewStatus.textContent = `${currentStudents.length} siswa siap dicetak`;
+                    } else {
+                        previewContainer.innerHTML = '<div class="alert alert-warning m-4 text-center">Tidak ada data siswa ditemukan untuk filter ini.</div>';
+                        btnPrint.disabled = true;
+                        previewStatus.textContent = '0 siswa ditemukan';
+                    }
+                })
+                .catch(err => {
+                    console.error('Error fetching students:', err);
+                    previewContainer.innerHTML = '<div class="alert alert-danger m-4 text-center">Gagal memuat data siswa. Silahkan coba lagi.</div>';
+                    btnPrint.disabled = true;
+                    previewStatus.textContent = 'Gagal memuat';
+                });
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+
+        function renderCards(students) {
+            let html = '';
+            const cardsPerPage = 8;
+            const totalPages = Math.ceil(students.length / cardsPerPage);
+
+            for (let page = 0; page < totalPages; page++) {
+                const start = page * cardsPerPage;
+                const end = Math.min(start + cardsPerPage, students.length);
+
+                html += `<div class="bg-white mb-4 p-2 shadow-sm" style="width: 210mm; min-height: 297mm; box-sizing: border-box; overflow: hidden; page-break-after: always;">`;
+                html += `<div style="display: flex; flex-wrap: wrap; justify-content: space-between;">`;
+
+                for (let i = start; i < end; i++) {
+                    const s = students[i];
+                    html += `
+                        <div class="kp-card">
+                            <div class="kp-header">
+                                <img src="${logoKiri}" class="kp-logo" onerror="this.style.visibility='hidden'">
+                                <div class="kp-header-text">
+                                    <div class="kp-h1">${escapeHtml(kop.header_1)}</div>
+                                    <div class="kp-h2">${escapeHtml(kop.header_2)}</div>
+                                    <div class="kp-h3">${escapeHtml(kop.header_3)}</div>
+                                    <div class="kp-h4">${escapeHtml(kop.header_4)}</div>
+                                </div>
+                                <img src="${logoKanan}" class="kp-logo" onerror="this.style.visibility='hidden'">
+                            </div>
+                            <div class="kp-body">
+                                <div class="kp-content">
+                                    <div class="kp-row">
+                                        <div class="kp-label">No. Peserta</div>
+                                        <div class="kp-sep">:</div>
+                                        <div class="kp-value">${escapeHtml(s.nomor_peserta)}</div>
+                                    </div>
+                                    <div class="kp-row">
+                                        <div class="kp-label">Nama Siswa</div>
+                                        <div class="kp-sep">:</div>
+                                        <div class="kp-value truncate" title="${escapeHtml(s.nama)}">${escapeHtml(s.nama)}</div>
+                                    </div>
+                                    <div class="kp-row">
+                                        <div class="kp-label">NIS / NISN</div>
+                                        <div class="kp-sep">:</div>
+                                        <div class="kp-value">${escapeHtml(s.nis || '-')} / ${escapeHtml(s.nisn || '-')}</div>
+                                    </div>
+                                    <div class="kp-row">
+                                        <div class="kp-label">Kelas</div>
+                                        <div class="kp-sep">:</div>
+                                        <div class="kp-value">${escapeHtml(s.nama_kelas)}</div>
+                                    </div>
+                                    <div class="kp-row">
+                                        <div class="kp-label">Ruang / Sesi</div>
+                                        <div class="kp-sep">:</div>
+                                        <div class="kp-value">${escapeHtml(s.ruang_kelas)} / ${escapeHtml(s.sesi_kelas)}</div>
+                                    </div>
+                                </div>
+                                <div class="kp-sidebar">
+                                    <img src="${s.foto}" class="kp-photo" onerror="this.src='{{ asset('assets/img/profile-default.png') }}'">
+                                </div>
+                            </div>
+                            <div class="kp-footer">
+                                <div class="kp-qr-box" id="qr-${i}"></div>
+                                <div class="kp-creds">
+                                    <div class="kp-cred-item">
+                                        <span class="kp-cred-label">Username:</span>
+                                        <span class="kp-cred-val">${escapeHtml(s.username)}</span>
+                                    </div>
+                                    <div class="kp-cred-item">
+                                        <span class="kp-cred-label">Password:</span>
+                                        <span class="kp-cred-val">${escapeHtml(s.password)}</span>
+                                    </div>
+                                </div>
+                                <div class="kp-signature">
+                                    <div class="kp-sig-city">${escapeHtml(kota)}, ${escapeHtml(kop.tanggal)}</div>
+                                    <div class="kp-sig-title">Kepala Sekolah,</div>
+                                    ${tandaTangan ? `<img src="${tandaTangan}" class="kp-sig-img" onerror="this.style.display='none'">` : '<div style="height:24px;"></div>'}
+                                    <div class="kp-sig-name">${escapeHtml(kepsek)}</div>
+                                    ${nipKepsek && nipKepsek !== '-' ? `<div class="kp-sig-nip">NIP. ${escapeHtml(nipKepsek)}</div>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                html += `</div></div>`;
+            }
+
+            previewContainer.innerHTML = html;
+
+            // Generate QR Codes
+            setTimeout(() => {
+                for (let i = 0; i < students.length; i++) {
+                    const el = document.getElementById('qr-' + i);
+                    if (el && typeof QRCode !== 'undefined') {
+                        el.innerHTML = '';
+                        new QRCode(el, {
+                            text: students[i].username || students[i].nomor_peserta || 'CBT',
+                            width: 52,
+                            height: 52,
+                            colorDark: '#000000',
+                            colorLight: '#ffffff',
+                            correctLevel: QRCode.CorrectLevel.M
+                        });
+                    }
+                }
+            }, 80);
+        }
+
+        // Print handler
+        btnPrint.addEventListener('click', function () {
+            window.print();
+        });
+
+        // Save setting handler
+        document.getElementById('btn-save-setting').addEventListener('click', function () {
+            const f1 = document.getElementById('header_1').value;
+            const f2 = document.getElementById('header_2').value;
+            const f3 = document.getElementById('header_3').value;
+            const f4 = document.getElementById('header_4').value;
+            const ft = document.getElementById('tanggal').value;
+
+            fetch('{{ route("cbt.admin.cetak.save_kop") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    type: 'kartu',
+                    header_1: f1,
+                    header_2: f2,
+                    header_3: f3,
+                    header_4: f4,
+                    tanggal: ft
+                })
+            })
+            .then(res => res.json())
+            .then(res => {
+                kop = { header_1: f1, header_2: f2, header_3: f3, header_4: f4, tanggal: ft };
+                if (window.Alpine && Alpine.store('modals')) {
+                    Alpine.store('modals').hide();
+                }
+
+                if (currentStudents.length > 0) {
+                    renderCards(currentStudents);
+                }
+            });
+        });
+    });
+</script>
+@endsection
