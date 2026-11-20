@@ -15,8 +15,18 @@
     openPassword(u) { this.currentUser = { id: u.id, name: u.name, username: u.username }; this.modalPasswordOpen = true; }
 }">
 
+@php
+    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600';
+    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $btnPrimary = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
+    $btnGhost = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
+    $iconBtn = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2';
+    $overlay = 'fixed inset-0 z-[1055] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm';
+    $panel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
+@endphp
+
 {{-- ── Stat mini cards ──────────────────────────────────────────────────────── --}}
-<div class="grid grid-cols-12 gap-4 mb-3">
+<div class="mb-3 grid grid-cols-12 gap-4">
     @foreach ([
         ['icon'=>'bi-shield-shaded', 'bg'=>'#dbeafe','color'=>'#1d4ed8','label'=>'Total Panitia',   'val'=>$totalPanitia],
         ['icon'=>'bi-person-video2', 'bg'=>'#ede9fe','color'=>'#7c3aed','label'=>'Total Pengawas',  'val'=>$totalPengawas],
@@ -24,13 +34,13 @@
     ] as $stat)
     <div class="col-span-12 sm:col-span-4">
         <div class="cbt-card flex items-center gap-3 p-3">
-            <div class="rounded-lg flex items-center justify-center shrink-0"
+            <div class="flex shrink-0 items-center justify-center rounded-lg"
                  style="width:40px;height:40px;background:{{ $stat['bg'] }};color:{{ $stat['color'] }};font-size:1.1rem;">
-                <i class="bi {{ $stat['icon'] }}"></i>
+                <i class="bi {{ $stat['icon'] }}" aria-hidden="true"></i>
             </div>
             <div>
-                <p class="text-slate-500 mb-0" style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">{{ $stat['label'] }}</p>
-                <p class="font-black text-slate-800 mb-0" style="font-size:1.25rem;color:{{ $stat['color'] }};">{{ $stat['val'] }}</p>
+                <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">{{ $stat['label'] }}</p>
+                <p class="text-xl font-black" style="color:{{ $stat['color'] }};">{{ $stat['val'] }}</p>
             </div>
         </div>
     </div>
@@ -38,97 +48,94 @@
 </div>
 
 {{-- ── Toolbar ──────────────────────────────────────────────────────────────── --}}
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
-    <button @click="modalCreateOpen = true"
-            class="btn btn-primary btn-sm inline-flex items-center gap-1 shrink-0">
-        <i class="bi bi-person-plus-fill"></i> Tambah Panitia / Pengawas
+<div class="mb-3 flex flex-col justify-between gap-2 md:flex-row md:items-center">
+    <button @click="modalCreateOpen = true" class="{{ $btnPrimary }} shrink-0">
+        <i class="bi bi-person-plus-fill" aria-hidden="true"></i> Tambah Panitia / Pengawas
     </button>
-    <form method="GET" action="{{ route('cbt.admin.users.panitia.index') }}"
-          class="flex flex-wrap items-center gap-2">
-        <select name="role" class="form-select form-select-sm" style="width:auto;">
+    <form method="GET" action="{{ route('cbt.admin.users.panitia.index') }}" class="flex flex-wrap items-center gap-2">
+        <select name="role" class="{{ $inp }} w-auto">
             <option value="">Semua Peran</option>
             <option value="panitia"  {{ $roleFilter === 'panitia'  ? 'selected' : '' }}>Panitia</option>
             <option value="pengawas" {{ $roleFilter === 'pengawas' ? 'selected' : '' }}>Pengawas</option>
         </select>
-        <div class="input-group input-group-sm" style="width:230px;">
-            <span class="input-group-text bg-white border-e-0"><i class="bi bi-search text-slate-400"></i></span>
-            <input type="text" name="search" value="{{ $search }}"
-                   placeholder="Cari nama / username…" class="form-control border-s-0 ps-0">
+        <div class="flex w-[230px] items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25">
+            <span class="flex items-center px-2.5 text-slate-400"><i class="bi bi-search" aria-hidden="true"></i></span>
+            <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama / username…"
+                   class="w-full border-0 bg-transparent px-1 py-2 text-sm text-slate-700 focus:outline-none">
         </div>
-        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        <button type="submit" class="{{ $btnPrimary }}">Filter</button>
         @if ($search || $roleFilter)
-            <a href="{{ route('cbt.admin.users.panitia.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            <a href="{{ route('cbt.admin.users.panitia.index') }}" class="{{ $btnGhost }}">Reset</a>
         @endif
     </form>
 </div>
 
 {{-- ── Table card ───────────────────────────────────────────────────────────── --}}
-<div class="cbt-card mb-4 border-primary">
-    <div class="cbt-card-header">
-        <h4 class="card-title"><i class="bi bi-shield-lock-fill"></i> Daftar Panitia & Pengawas</h4>
-        <span class="text-slate-500" style="font-size:.8rem;">{{ $users->total() }} akun</span>
+<div class="cbt-card mb-4 border border-primary-500">
+    <div class="cbt-card-header flex items-center justify-between gap-2">
+        <h4 class="text-sm font-bold text-slate-800"><i class="bi bi-shield-lock-fill mr-1" aria-hidden="true"></i> Daftar Panitia &amp; Pengawas</h4>
+        <span class="text-xs text-slate-500">{{ $users->total() }} akun</span>
     </div>
     <div class="cbt-card-body p-0">
-        
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th class="ps-4 text-center" style="width:46px">#</th>
-                        <th style="width:20%">Nama Lengkap</th>
-                        <th style="width:14%">Username</th>
-                        <th style="width:18%">Email</th>
-                        <th class="text-center" style="width:12%">Peran</th>
-                        <th class="text-center" style="width:11%">Status</th>
-                        <th class="text-center" style="width:10%">Sesi</th>
-                        <th class="text-center pe-4" style="width:15%">Aksi</th>
+                        <th class="w-[46px] px-4 py-2.5 text-center font-bold">#</th>
+                        <th class="w-[20%] px-4 py-2.5 text-left font-bold">Nama Lengkap</th>
+                        <th class="w-[14%] px-4 py-2.5 text-left font-bold">Username</th>
+                        <th class="w-[18%] px-4 py-2.5 text-left font-bold">Email</th>
+                        <th class="w-[12%] px-4 py-2.5 text-center font-bold">Peran</th>
+                        <th class="w-[11%] px-4 py-2.5 text-center font-bold">Status</th>
+                        <th class="w-[10%] px-4 py-2.5 text-center font-bold">Sesi</th>
+                        <th class="w-[15%] px-4 py-2.5 text-center font-bold">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-slate-100">
                     @forelse ($users as $i => $u)
-                        <tr>
-                            <td class="ps-4 text-center text-slate-500 font-mono">{{ $users->firstItem() + $i }}</td>
-                            <td class="font-bold text-slate-800">{{ $u->name }}</td>
-                            <td class="font-mono text-slate-600">{{ $u->username }}</td>
-                            <td class="text-slate-600">{{ $u->email ?? '—' }}</td>
-                            <td class="text-center">
+                        <tr class="align-middle transition hover:bg-slate-50/70">
+                            <td class="px-4 py-2.5 text-center font-mono text-slate-500">{{ $users->firstItem() + $i }}</td>
+                            <td class="px-4 py-2.5 font-bold text-slate-800">{{ $u->name }}</td>
+                            <td class="px-4 py-2.5 font-mono text-slate-600">{{ $u->username }}</td>
+                            <td class="px-4 py-2.5 text-slate-600">{{ $u->email ?? '—' }}</td>
+                            <td class="px-4 py-2.5 text-center">
                                 @if ($u->role === 'panitia')
-                                    <span class="cbt-badge cbt-badge-primary"><i class="bi bi-shield-shaded"></i> Panitia</span>
+                                    <span class="cbt-badge cbt-badge-primary"><i class="bi bi-shield-shaded" aria-hidden="true"></i> Panitia</span>
                                 @else
-                                    <span class="cbt-badge cbt-badge-indigo"><i class="bi bi-display"></i> Pengawas</span>
+                                    <span class="cbt-badge cbt-badge-indigo"><i class="bi bi-display" aria-hidden="true"></i> Pengawas</span>
                                 @endif
                             </td>
-                            <td class="text-center">
+                            <td class="px-4 py-2.5 text-center">
                                 @if ($u->is_active)
-                                    <span class="cbt-badge cbt-badge-success"><i class="bi bi-check-circle-fill"></i> Aktif</span>
+                                    <span class="cbt-badge cbt-badge-success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Aktif</span>
                                 @else
-                                    <span class="cbt-badge cbt-badge-danger"><i class="bi bi-x-circle-fill"></i> Nonaktif</span>
+                                    <span class="cbt-badge cbt-badge-danger"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Nonaktif</span>
                                 @endif
                             </td>
-                            <td class="text-center">
+                            <td class="px-4 py-2.5 text-center">
                                 @if ($u->current_session_id)
-                                    <span class="cbt-badge cbt-badge-warning"><i class="bi bi-circle-fill" style="font-size:.4rem;"></i> Online</span>
+                                    <span class="cbt-badge cbt-badge-warning"><i class="bi bi-circle-fill" style="font-size:.4rem;" aria-hidden="true"></i> Online</span>
                                 @else
-                                    <span class="text-slate-400" style="font-size:.75rem;">Idle</span>
+                                    <span class="text-xs text-slate-400">Idle</span>
                                 @endif
                             </td>
-                            <td class="text-center pe-4">
-                                <div class="btn-action-group">
+                            <td class="px-4 py-2.5 text-center">
+                                <div class="inline-flex flex-wrap items-center justify-center gap-1">
                                     <button type="button" @click="openEdit({{ $u->toJson() }})"
-                                            class="btn btn-sm btn-outline-primary" title="Edit">
-                                        <i class="bi bi-pencil"></i>
+                                            class="{{ $iconBtn }} border-primary-300 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" title="Edit">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
                                     </button>
                                     <button type="button" @click="openPassword({{ $u->toJson() }})"
-                                            class="btn btn-sm btn-outline-warning" title="Reset Password">
-                                        <i class="bi bi-key-fill"></i>
+                                            class="{{ $iconBtn }} border-amber-300 text-amber-600 hover:bg-amber-50 focus-visible:ring-amber-400" title="Reset Password">
+                                        <i class="bi bi-key-fill" aria-hidden="true"></i>
                                     </button>
                                     @if ($u->id !== auth()->id())
                                         <form method="POST" action="{{ route('cbt.admin.users.panitia.toggle_status', $u->id) }}" class="inline">
                                             @csrf
                                             <button type="submit"
-                                                    class="btn btn-sm {{ $u->is_active ? 'btn-outline-danger' : 'btn-outline-success' }}"
+                                                    class="{{ $iconBtn }} {{ $u->is_active ? 'border-red-300 text-red-600 hover:bg-red-50 focus-visible:ring-red-400' : 'border-emerald-300 text-emerald-600 hover:bg-emerald-50 focus-visible:ring-emerald-400' }}"
                                                     title="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}">
-                                                <i class="bi {{ $u->is_active ? 'bi-toggle-on' : 'bi-toggle-off' }}"></i>
+                                                <i class="bi {{ $u->is_active ? 'bi-toggle-on' : 'bi-toggle-off' }}" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                         @if ($u->current_session_id)
@@ -137,16 +144,16 @@
                                                   class="inline"
                                                   data-confirm="Reset sesi login {{ $u->name }}?">
                                                 @csrf
-                                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Reset Sesi">
-                                                    <i class="bi bi-arrow-clockwise"></i>
+                                                <button type="submit" class="{{ $iconBtn }} border-slate-300 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400" title="Reset Sesi">
+                                                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                                                 </button>
                                             </form>
                                         @endif
                                         <form method="POST" action="{{ route('cbt.admin.users.panitia.destroy', $u->id) }}"
                                               class="inline" data-confirm="Hapus akun {{ $u->name }}?">
                                             @csrf @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
-                                                <i class="bi bi-trash"></i>
+                                            <button type="submit" class="{{ $iconBtn }} border-red-300 text-red-600 hover:bg-red-50 focus-visible:ring-red-400" title="Hapus">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                     @endif
@@ -155,7 +162,10 @@
                         </tr>
                     @empty
                         <tr><td colspan="8">
-                            <div class="empty-state"><i class="bi bi-shield-lock"></i><p>Tidak ada data panitia ditemukan.</p></div>
+                            <div class="py-10 text-center text-slate-500">
+                                <i class="bi bi-shield-lock mb-2 block text-3xl text-slate-300" aria-hidden="true"></i>
+                                <p>Tidak ada data panitia ditemukan.</p>
+                            </div>
                         </td></tr>
                     @endforelse
                 </tbody>
@@ -168,124 +178,126 @@
 </div>
 
 {{-- ── Modals (Alpine) ─────────────────────────────────────────────────────── --}}
-@php $overlayStyle = "position:fixed;inset:0;z-index:1055;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);"; @endphp
 
 {{-- Tambah --}}
-<div x-show="modalCreateOpen" x-cloak style="{{ $overlayStyle }}">
-    <div @click.away="modalCreateOpen = false" class="cbt-card" style="width:100%;max-width:460px;">
-        <div class="cbt-card-header">
-            <h4 class="card-title"><i class="bi bi-person-plus-fill" style="color:var(--cbt-blue-light);"></i> Tambah Panitia / Pengawas</h4>
-            <button type="button" @click="modalCreateOpen = false" class="btn-close" aria-label="Tutup"></button>
+<div x-show="modalCreateOpen" x-cloak class="{{ $overlay }}">
+    <div @click.away="modalCreateOpen = false" class="{{ $panel }} max-w-md">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-3">
+            <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-person-plus-fill text-primary-600" aria-hidden="true"></i> Tambah Panitia / Pengawas</h4>
+            <button type="button" @click="modalCreateOpen = false" aria-label="Tutup"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
         </div>
         <form method="POST" action="{{ route('cbt.admin.users.panitia.store') }}">
             @csrf
-            <div class="cbt-card-body">
+            <div class="p-5">
                 <div class="grid grid-cols-12 gap-4">
                     <div class="col-span-12">
-                        <label for="name" class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
-                        <input id="name" type="text" name="name" required class="form-control" placeholder="Contoh: Pengawas Ruang 01">
+                        <label for="name" class="{{ $lbl }}">Nama Lengkap <span class="text-red-600">*</span></label>
+                        <input id="name" type="text" name="name" required class="{{ $inp }}" placeholder="Contoh: Pengawas Ruang 01">
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label for="role" class="form-label">Peran <span class="text-danger">*</span></label>
-                        <select id="role" name="role" required class="form-select">
+                        <label for="role" class="{{ $lbl }}">Peran <span class="text-red-600">*</span></label>
+                        <select id="role" name="role" required class="{{ $inp }}">
                             <option value="pengawas">Pengawas</option>
                             <option value="panitia">Panitia</option>
                         </select>
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
-                        <input id="username" type="text" name="username" required class="form-control font-mono">
+                        <label for="username" class="{{ $lbl }}">Username <span class="text-red-600">*</span></label>
+                        <input id="username" type="text" name="username" required class="{{ $inp }} font-mono">
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label for="email" class="form-label">Email</label>
-                        <input id="email" type="email" name="email" class="form-control">
+                        <label for="email" class="{{ $lbl }}">Email</label>
+                        <input id="email" type="email" name="email" class="{{ $inp }}">
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label for="password" class="form-label">Kata Sandi <span class="text-danger">*</span></label>
-                        <input id="password" type="password" name="password" required minlength="6" class="form-control">
+                        <label for="password" class="{{ $lbl }}">Kata Sandi <span class="text-red-600">*</span></label>
+                        <input id="password" type="password" name="password" required minlength="6" class="{{ $inp }}">
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" @click="modalCreateOpen = false" class="btn btn-sm btn-outline-secondary">Batal</button>
-                <button type="submit" class="btn btn-sm btn-primary inline-flex items-center gap-1">
-                    <i class="bi bi-save"></i> Simpan Akun
-                </button>
+            <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3">
+                <button type="button" @click="modalCreateOpen = false" class="{{ $btnGhost }}">Batal</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save" aria-hidden="true"></i> Simpan Akun</button>
             </div>
         </form>
     </div>
 </div>
 
 {{-- Edit --}}
-<div x-show="modalEditOpen" x-cloak style="{{ $overlayStyle }}">
-    <div @click.away="modalEditOpen = false" class="cbt-card" style="width:100%;max-width:460px;">
-        <div class="cbt-card-header">
-            <h4 class="card-title"><i class="bi bi-pencil-square" style="color:var(--cbt-blue-light);"></i> Edit Panitia / Pengawas</h4>
-            <button type="button" @click="modalEditOpen = false" class="btn-close" aria-label="Tutup"></button>
+<div x-show="modalEditOpen" x-cloak class="{{ $overlay }}">
+    <div @click.away="modalEditOpen = false" class="{{ $panel }} max-w-md">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-3">
+            <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-pencil-square text-primary-600" aria-hidden="true"></i> Edit Panitia / Pengawas</h4>
+            <button type="button" @click="modalEditOpen = false" aria-label="Tutup"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
         </div>
         <form :action="'{{ url('cbt/admin/users/panitia') }}/' + currentUser.id" method="POST">
             @csrf @method('PUT')
-            <div class="cbt-card-body">
+            <div class="p-5">
                 <div class="grid grid-cols-12 gap-4">
                     <div class="col-span-12">
-                        <label for="name-2" class="form-label">Nama Lengkap</label>
-                        <input id="name-2" type="text" name="name" x-model="currentUser.name" required class="form-control">
+                        <label for="name-2" class="{{ $lbl }}">Nama Lengkap</label>
+                        <input id="name-2" type="text" name="name" x-model="currentUser.name" required class="{{ $inp }}">
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label for="role-2" class="form-label">Peran</label>
-                        <select id="role-2" name="role" x-model="currentUser.role" class="form-select">
+                        <label for="role-2" class="{{ $lbl }}">Peran</label>
+                        <select id="role-2" name="role" x-model="currentUser.role" class="{{ $inp }}">
                             <option value="pengawas">Pengawas</option>
                             <option value="panitia">Panitia</option>
                         </select>
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label for="username-2" class="form-label">Username</label>
-                        <input id="username-2" type="text" name="username" x-model="currentUser.username" required class="form-control font-mono">
+                        <label for="username-2" class="{{ $lbl }}">Username</label>
+                        <input id="username-2" type="text" name="username" x-model="currentUser.username" required class="{{ $inp }} font-mono">
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label for="email-2" class="form-label">Email</label>
-                        <input id="email-2" type="email" name="email" x-model="currentUser.email" class="form-control">
+                        <label for="email-2" class="{{ $lbl }}">Email</label>
+                        <input id="email-2" type="email" name="email" x-model="currentUser.email" class="{{ $inp }}">
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label for="password-2" class="form-label">Kata Sandi Baru</label>
-                        <input id="password-2" type="password" name="password" placeholder="Kosongkan jika tidak diubah" class="form-control">
+                        <label for="password-2" class="{{ $lbl }}">Kata Sandi Baru</label>
+                        <input id="password-2" type="password" name="password" placeholder="Kosongkan jika tidak diubah" class="{{ $inp }}">
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" @click="modalEditOpen = false" class="btn btn-sm btn-outline-secondary">Batal</button>
-                <button type="submit" class="btn btn-sm btn-primary inline-flex items-center gap-1">
-                    <i class="bi bi-save"></i> Perbarui
-                </button>
+            <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3">
+                <button type="button" @click="modalEditOpen = false" class="{{ $btnGhost }}">Batal</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save" aria-hidden="true"></i> Perbarui</button>
             </div>
         </form>
     </div>
 </div>
 
 {{-- Reset Password --}}
-<div x-show="modalPasswordOpen" x-cloak style="{{ $overlayStyle }}">
-    <div @click.away="modalPasswordOpen = false" class="cbt-card" style="width:100%;max-width:400px;">
-        <div class="cbt-card-header">
-            <h4 class="card-title"><i class="bi bi-key-fill" style="color:#d97706;"></i> Reset Kata Sandi</h4>
-            <button type="button" @click="modalPasswordOpen = false" class="btn-close" aria-label="Tutup"></button>
+<div x-show="modalPasswordOpen" x-cloak class="{{ $overlay }}">
+    <div @click.away="modalPasswordOpen = false" class="{{ $panel }} max-w-[400px]">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-3">
+            <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-key-fill text-amber-500" aria-hidden="true"></i> Reset Kata Sandi</h4>
+            <button type="button" @click="modalPasswordOpen = false" aria-label="Tutup"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
         </div>
         <form :action="'{{ url('cbt/admin/users/panitia') }}/' + currentUser.id + '/change-password'" method="POST">
             @csrf
-            <div class="cbt-card-body">
-                <p class="text-slate-600 mb-3" style="font-size:.82rem;">
+            <div class="p-5">
+                <p class="mb-3 text-[0.82rem] text-slate-600">
                     Reset sandi untuk <strong x-text="currentUser.name"></strong>
                     (<span x-text="currentUser.username" class="font-mono"></span>):
                 </p>
                 <div>
-                    <label for="password-3" class="form-label">Kata Sandi Baru <span class="text-danger">*</span></label>
-                    <input id="password-3" type="password" name="password" required minlength="6" class="form-control">
+                    <label for="password-3" class="{{ $lbl }}">Kata Sandi Baru <span class="text-red-600">*</span></label>
+                    <input id="password-3" type="password" name="password" required minlength="6" class="{{ $inp }}">
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" @click="modalPasswordOpen = false" class="btn btn-sm btn-outline-secondary">Batal</button>
-                <button type="submit" class="btn btn-sm btn-warning inline-flex items-center gap-1">
-                    <i class="bi bi-save"></i> Simpan
-                </button>
+            <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3">
+                <button type="button" @click="modalPasswordOpen = false" class="{{ $btnGhost }}">Batal</button>
+                <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-amber-950 transition hover:bg-amber-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"><i class="bi bi-save" aria-hidden="true"></i> Simpan</button>
             </div>
         </form>
     </div>

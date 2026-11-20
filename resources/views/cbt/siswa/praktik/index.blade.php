@@ -90,7 +90,7 @@
                        class="px-4 py-2 rounded-xl text-xs font-bold text-center transition
                         @class([
                             'bg-emerald-600 hover:bg-emerald-700 text-white' => $sudahSelesai,
-                            'bg-amber-500 hover:bg-amber-600 text-white' => $status === 'sedang_mengerjakan',
+                            'bg-amber-500 hover:bg-amber-600 text-amber-950' => $status === 'sedang_mengerjakan',
                             'bg-indigo-600 hover:bg-indigo-700 text-white' => $status === 'belum_mulai',
                         ])">
                         {{ $sudahSelesai ? 'Lihat Hasil' : ($status === 'sedang_mengerjakan' ? 'Lanjutkan' : 'Buka Ujian') }}

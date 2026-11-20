@@ -111,11 +111,11 @@
 </div>
 
 {{-- Modal Detail Template --}}
-<div class="modal" id="modalDetailTemplate" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalDetailTemplate'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalDetailTemplate' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
+<div class="modal" id="modalDetailTemplate" role="dialog" aria-modal="true" aria-labelledby="modalDetailTemplateTitle" x-show="$store.modals.open === '#modalDetailTemplate'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalDetailTemplate' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 1rem;">
             <div class="modal-header border-b-0 pb-0">
-                <h5 class="modal-title font-bold"><i class="bi bi-info-circle text-info me-2"></i>Detail Template Rubrik</h5>
+                <h5 class="modal-title font-bold" id="modalDetailTemplateTitle"><i class="bi bi-info-circle text-info me-2" aria-hidden="true"></i>Detail Template Rubrik</h5>
                 <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
             </div>
             <div class="modal-body pt-3 pb-4" id="modalDetailContent">

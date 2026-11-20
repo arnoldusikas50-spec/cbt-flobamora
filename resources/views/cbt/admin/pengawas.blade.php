@@ -44,9 +44,15 @@
 
     <div class="flex items-center gap-2">
         <x-admin::button variant="outline" size="sm" icon="bi bi-arrow-repeat" x-bind:disabled="loading" @click="fetchMonitorData()">Segarkan</x-admin::button>
-        <span class="cbt-badge" :class="autoRefresh ? 'cbt-badge-success' : 'cbt-badge-secondary'" style="font-size: 0.65rem; cursor: pointer;" @click="autoRefresh=!autoRefresh">
+        <button type="button"
+                class="cbt-badge"
+                :class="autoRefresh ? 'cbt-badge-success' : 'cbt-badge-secondary'"
+                style="font-size: 0.65rem; cursor: pointer; border: 0;"
+                @click="autoRefresh=!autoRefresh"
+                :aria-pressed="autoRefresh ? 'true' : 'false'"
+                aria-label="Jeda atau lanjutkan pembaruan otomatis">
             <span x-text="autoRefresh ? '⬤ Live (5s)' : '⏸ Pause'"></span>
-        </span>
+        </button>
     </div>
 </div>
 
@@ -323,7 +329,7 @@
 
 {{-- ── Modal reset waktu (satu-satunya cara admin/panitia mengatur ulang timer) ── --}}
 <div x-show="timerTarget" x-cloak style="{{ $overlayStyle }}" @keydown.escape.window="timerTarget=null">
-    <x-admin::modal id="modalResetTimer" title="Reset Waktu Pengerjaan" header-icon="bi bi-stopwatch">
+    <x-admin::modal id="modalResetTimer" title="Reset Waktu Pengerjaan" header-icon="bi bi-stopwatch" open="timerTarget" dismiss="timerTarget = null">
         <x-slot:body>
             <p class="font-bold text-slate-800" x-text="timerNama"></p>
             <p class="text-slate-500" style="font-size:.75rem;">

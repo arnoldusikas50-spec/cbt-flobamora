@@ -64,7 +64,7 @@
 
 {{-- ── Password confirmation modal ────────────────────────────────────────── --}}
 <div x-show="modalOpen" x-cloak style="{{ $overlayStyle }}" @keydown.escape.window="modalOpen=false">
-    <x-admin::modal id="modalCleanup" title="Otorisasi Penghapusan Data" header-icon="bi bi-shield-lock-fill">
+    <x-admin::modal id="modalCleanup" title="Otorisasi Penghapusan Data" header-icon="bi bi-shield-lock-fill" open="modalOpen">
         <x-slot:body>
             <div class="mb-3 p-3 rounded-lg border border-red-200 bg-red-50">
                 <i class="bi bi-exclamation-triangle-fill text-red-600 shrink-0 mt-0.5"></i>

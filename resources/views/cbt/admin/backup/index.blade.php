@@ -94,7 +94,7 @@
 
 {{-- ── Restore Modal ──────────────────────────────────────────────────────── --}}
 <div x-show="restoreModalOpen" x-cloak style="{{ $overlayStyle }}" @keydown.escape.window="restoreModalOpen=false">
-    <x-admin::modal id="modalRestore" title="Peringatan: Pemulihan Database" header-icon="bi bi-exclamation-octagon-fill">
+    <x-admin::modal id="modalRestore" title="Peringatan: Pemulihan Database" header-icon="bi bi-exclamation-octagon-fill" open="restoreModalOpen">
         <x-slot:body>
             <div class="cbt-alert cbt-alert-warning mb-3">
                 <i class="bi bi-exclamation-triangle-fill"></i>

@@ -10,6 +10,12 @@
    layout siswa, dipakai di pratinjau soal & lembar cetak di sisi admin. */
 @import "./prose.css";
 
+/* Panel Alpine (dropdown, modal) ber-atribut x-cloak sempat tampil sekejap
+   sebelum app.js dieksekusi; Alpine menghapus atribut itu setelah init. */
+[x-cloak] {
+    display: none !important;
+}
+
 /* ── Scan Blade & JS files for utility class names ─────────────────────────── */
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';

@@ -617,7 +617,7 @@
                     <p class="cbt-dash-hero__sisi-judul-teks">{{ $nextSchedule->title }}</p>
                     <p class="cbt-dash-hero__sisi-meta">
                         <span class="cbt-badge cbt-badge-indigo font-mono">{{ $nextSchedule->token ?? 'Tanpa token' }}</span>
-                        <span class="ms-1">
+                        <span class="ml-1">
                             {{ $nextSchedule->start_time?->format('d M H:i') }}
                             &ndash; {{ $nextSchedule->end_time?->format('H:i') }}
                         </span>
@@ -749,10 +749,10 @@
                                         </span>
                                     </td>
                                     <td class="text-center">
-                                        <span class="d-block font-bold text-slate-700">
+                                        <span class="block font-bold text-slate-700">
                                             {{ $schedule->start_time?->format('d M Y') }}
                                         </span>
-                                        <span class="d-block font-mono text-slate-500" style="font-size:.72rem;">
+                                        <span class="block font-mono text-slate-500" style="font-size:.72rem;">
                                             {{ $schedule->start_time?->format('H:i') }}
                                             &ndash; {{ $schedule->end_time?->format('H:i') }}
                                         </span>
@@ -798,14 +798,14 @@
                                                     : route('cbt.status.index');
                                             @endphp
                                             <a href="{{ $pantauUrl }}"
-                                               class="btn btn-primary btn-sm inline-flex items-center gap-1"
+                                               class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                title="Pantau ujian {{ $schedule->title }}">
                                                 <i class="bi bi-display" aria-hidden="true"></i>
                                                 <span>Pantau</span>
                                             </a>
                                             @if ($schedule->token)
                                                 <button type="button"
-                                                        class="btn btn-outline-secondary btn-sm inline-flex items-center"
+                                                        class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
                                                         data-copy-token="{{ $schedule->token }}"
                                                         title="Salin token {{ $schedule->token }}"
                                                         aria-label="Salin token {{ $schedule->token }}">
@@ -813,7 +813,7 @@
                                                 </button>
                                             @endif
                                             <a href="{{ route('cbt.admin.jadwal', ['q' => $schedule->token]) }}"
-                                               class="btn btn-outline-secondary btn-sm inline-flex items-center"
+                                               class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
                                                title="Detail dan edit {{ $schedule->title }}"
                                                aria-label="Detail dan edit {{ $schedule->title }}">
                                                 <i class="bi bi-pencil-square" aria-hidden="true"></i>

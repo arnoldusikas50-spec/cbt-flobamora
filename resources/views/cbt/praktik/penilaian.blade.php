@@ -190,12 +190,12 @@
         </div>
 
 <!-- Modal Input Nilai Siswa -->
-<div class="modal" id="modalInputNilai" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalInputNilai'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalInputNilai' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
+<div class="modal" id="modalInputNilai" role="dialog" aria-modal="true" aria-labelledby="modalInputNilaiTitle" x-show="$store.modals.open === '#modalInputNilai'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalInputNilai' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title text-base font-bold">
-                    <i class="bi bi-award me-1"></i> Input Nilai Praktik Siswa
+                <h5 class="modal-title text-base font-bold" id="modalInputNilaiTitle">
+                    <i class="bi bi-award me-1" aria-hidden="true"></i> Input Nilai Praktik Siswa
                 </h5>
                 <button type="button" class="btn-close btn-close-white" @click="$store.modals.hide()"></button>
             </div>
@@ -229,12 +229,12 @@
     </div>
 </div>
 <!-- Modal Riwayat Perubahan Nilai -->
-<div class="modal" id="modalRiwayatNilai" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalRiwayatNilai'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalRiwayatNilai' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
+<div class="modal" id="modalRiwayatNilai" role="dialog" aria-modal="true" aria-labelledby="modalRiwayatNilaiTitle" x-show="$store.modals.open === '#modalRiwayatNilai'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalRiwayatNilai' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header bg-warning text-dark">
-                <h5 class="modal-title text-base font-bold">
-                    <i class="bi bi-clock-history me-1"></i> Riwayat Perubahan Nilai
+                <h5 class="modal-title text-base font-bold" id="modalRiwayatNilaiTitle">
+                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i> Riwayat Perubahan Nilai
                 </h5>
                 <button type="button" class="btn-close" @click="$store.modals.hide()"></button>
             </div>

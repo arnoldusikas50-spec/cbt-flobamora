@@ -113,7 +113,7 @@
                                 <span>Lihat Hasil Ujian</span>
                             </a>
                         @elseif($isInProgress)
-                            <a href="{{ route('cbt.view_ujian', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 transition">
+                            <a href="{{ route('cbt.view_ujian', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-amber-950 rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 transition">
                                 <i class="bi bi-play-circle-fill"></i>
                                 <span>Lanjutkan Pengerjaan</span>
                             </a>

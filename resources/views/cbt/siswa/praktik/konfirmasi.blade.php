@@ -93,8 +93,8 @@
 
         <button type="button" id="btnMulai"
                 @disabled(! $gerbang['can_start'] && ! $gerbang['can_continue'])
-                class="px-6 py-2.5 rounded-xl text-sm font-bold text-white shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed
-                    {{ $gerbang['can_continue'] ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20' : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20' }}">
+                class="px-6 py-2.5 rounded-xl text-sm font-bold shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed
+                    {{ $gerbang['can_continue'] ? 'bg-amber-500 hover:bg-amber-600 text-amber-950 shadow-amber-500/20' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20' }}">
             <i class="bi bi-play-fill mr-1"></i>
             {{ $gerbang['can_continue'] ? 'Lanjutkan Ujian' : 'Mulai Ujian' }}
         </button>

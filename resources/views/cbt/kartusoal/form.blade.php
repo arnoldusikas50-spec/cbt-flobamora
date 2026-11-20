@@ -5,11 +5,11 @@
     $itemCount = $kartu->items ? $kartu->items->count() : 0;
     $wf = strtolower($kartu->status ?? 'draft');
     $wfProps = [
-        'approved' => ['Disetujui', 'success', 'check-circle-fill'],
-        'submitted' => ['Menunggu Validasi', 'info', 'hourglass-split'],
-        'revisi' => ['Perlu Revisi', 'warning', 'exclamation-circle-fill'],
-        'draft' => ['Draft', 'secondary', 'pencil-fill']
-    ][$wf] ?? ['Draft', 'secondary', 'pencil-fill'];
+        'approved' => ['Disetujui', 'border-emerald-300 bg-emerald-50 text-emerald-700', 'check-circle-fill'],
+        'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700', 'hourglass-split'],
+        'revisi' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700', 'exclamation-circle-fill'],
+        'draft' => ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'pencil-fill']
+    ][$wf] ?? ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'pencil-fill'];
     // Level tersimpan ikut jadi pilihan walau tidak ada di daftar rombel (hasil impor lama).
     $opsiLevel = collect($levels ?? ['10', '11', '12'])
         ->map(fn ($l) => (string) $l)
@@ -17,6 +17,13 @@
         ->filter()
         ->unique()
         ->values();
+
+    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $lbl = 'mb-1 block text-[0.8rem] font-bold uppercase tracking-wide text-slate-500';
+    $btnBase = 'inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnGhost = $btnBase . ' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
+    $btnPrimary = $btnBase . ' bg-primary-600 px-4 py-2 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $badgePill = 'inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold';
 @endphp
 
 @section('title')
@@ -37,52 +44,52 @@
 
 @section('content')
         <!-- Status Badges & Top Toolbar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="badge bg-primary bg-opacity-10 text-primary border px-3 py-2 rounded-full font-bold" style="font-size: 0.8rem;">
-                    <i class="bi bi-inboxes me-1"></i><span>{{ $itemCount }}</span> Butir Terkait
+                <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
+                    <i class="bi bi-inboxes"></i><span>{{ $itemCount }}</span> Butir Terkait
                 </span>
-                <span class="badge bg-info bg-opacity-10 text-info border px-3 py-2 rounded-full font-bold" style="font-size: 0.8rem;">
-                    <i class="bi bi-info-circle me-1"></i>{{ $isEdit ? 'Mode Edit Kartu' : 'Mode Buat Kartu Baru' }}
+                <span class="{{ $badgePill }} border-sky-300 bg-sky-50 text-sky-700">
+                    <i class="bi bi-info-circle"></i>{{ $isEdit ? 'Mode Edit Kartu' : 'Mode Buat Kartu Baru' }}
                 </span>
-                <span class="badge bg-{{ $wfProps[1] }} bg-opacity-10 text-{{ $wfProps[1] }} border px-3 py-2 rounded-full font-bold" style="font-size: 0.8rem;">
-                    <i class="bi bi-{{ $wfProps[2] }} me-1"></i>Status: {{ $wfProps[0] }}
+                <span class="{{ $badgePill }} {{ $wfProps[1] }}">
+                    <i class="bi bi-{{ $wfProps[2] }}"></i>Status: {{ $wfProps[0] }}
                 </span>
             </div>
 
-            <div class="flex gap-2 items-center">
-                <a href="{{ route('cbt.kartu_soal.index') }}" class="btn btn-outline-secondary btn-sm shadow-sm">
-                    <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('cbt.kartu_soal.index') }}" class="{{ $btnGhost }}">
+                    <i class="bi bi-arrow-left"></i> Kembali ke Daftar
                 </a>
                 @if($isEdit)
-                    <a href="{{ route('cbt.kartu_soal.show', ['id' => $kartu->id, 'view' => 'html']) }}" class="btn btn-primary btn-sm shadow-sm font-bold">
-                        <i class="bi bi-list-check me-1"></i> Kelola Butir Soal &amp; Kisi-kisi &rarr;
+                    <a href="{{ route('cbt.kartu_soal.show', ['id' => $kartu->id, 'view' => 'html']) }}" class="{{ $btnPrimary }}">
+                        <i class="bi bi-list-check"></i> Kelola Butir Soal &amp; Kisi-kisi &rarr;
                     </a>
                 @endif
             </div>
         </div>
 
         <!-- Master Card Form -->
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-light border-b py-3">
-                <h6 class="card-title font-bold mb-0 text-dark">
-                    <i class="bi bi-info-square me-2 text-primary"></i>Form Data Master Kartu Soal
+        <div class="cbt-card mb-4 overflow-hidden">
+            <div class="border-b border-slate-200 bg-slate-50/70 px-4 py-3">
+                <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                    <i class="bi bi-info-square text-primary-600"></i>Form Data Master Kartu Soal
                 </h6>
             </div>
 
-            <div class="card-body p-4">
+            <div class="p-4">
                 <form id="kartuForm">
                     @csrf
                     @if($isEdit)
                         @method('PUT')
                     @endif
 
-                    <div class="grid grid-cols-12 gap-4 mb-3">
-                        <div class="md:col-span-6">
-                            <label class="form-label text-[0.875em] font-bold text-muted uppercase mb-1">Mata Pelajaran</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-book text-primary"></i></span>
-                                <select class="form-select" name="subject_id" id="subject_id">
+                    <div class="mb-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div>
+                            <label class="{{ $lbl }}">Mata Pelajaran</label>
+                            <div class="relative">
+                                <i class="bi bi-book pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
+                                <select class="{{ $inp }} pl-9" name="subject_id" id="subject_id">
                                     <option value="">Pilih Mapel (Opsional)...</option>
                                     @foreach($mapels ?? [] as $m)
                                         <option value="{{ $m->id }}" {{ ($kartu->subject_id ?? '') == $m->id ? 'selected' : '' }}>
@@ -93,11 +100,11 @@
                             </div>
                         </div>
 
-                        <div class="md:col-span-6">
-                            <label class="form-label text-[0.875em] font-bold text-muted uppercase mb-1">Tingkat / Kelas Target</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-mortarboard text-primary"></i></span>
-                                <select class="form-select" name="level" id="level">
+                        <div>
+                            <label class="{{ $lbl }}">Tingkat / Kelas Target</label>
+                            <div class="relative">
+                                <i class="bi bi-mortarboard pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
+                                <select class="{{ $inp }} pl-9" name="level" id="level">
                                     <option value="">Pilih Tingkat...</option>
                                     @foreach($opsiLevel as $l)
                                         <option value="{{ $l }}" {{ (string) ($kartu->level ?? '') === (string) $l ? 'selected' : '' }}>
@@ -110,25 +117,26 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label text-[0.875em] font-bold text-muted uppercase mb-1">Judul Kartu Soal <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="bi bi-pencil text-primary"></i></span>
-                            <input type="text" class="form-control" name="judul" id="judul" value="{{ $kartu->judul ?? '' }}" maxlength="150" placeholder="Contoh: Kisi-kisi PAS Matematika Kelas 11 Ganjil" required>
-                            <button type="button" class="btn btn-outline-primary" id="btnAutoJudul" title="Buat judul otomatis">
-                                <i class="bi bi-magic me-1"></i> Buat Otomatis
+                        <label class="{{ $lbl }}">Judul Kartu Soal <span class="text-red-600">*</span></label>
+                        <div class="flex flex-wrap items-stretch gap-2">
+                            <div class="relative min-w-[240px] flex-1">
+                                <i class="bi bi-pencil pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
+                                <input type="text" class="{{ $inp }} pl-9" name="judul" id="judul" value="{{ $kartu->judul ?? '' }}" maxlength="150" placeholder="Contoh: Kisi-kisi PAS Matematika Kelas 11 Ganjil" required>
+                            </div>
+                            <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-2 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" id="btnAutoJudul" title="Buat judul otomatis">
+                                <i class="bi bi-magic"></i> Buat Otomatis
                             </button>
                         </div>
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label text-[0.875em] font-bold text-muted uppercase mb-1">Deskripsi / Catatan Tambahan</label>
-                        <textarea class="form-control" name="deskripsi" id="deskripsi" rows="3" placeholder="Deskripsi singkat tentang kisi-kisi kartu soal ini...">{{ $kartu->deskripsi ?? '' }}</textarea>
+                        <label class="{{ $lbl }}">Deskripsi / Catatan Tambahan</label>
+                        <textarea class="{{ $inp }}" name="deskripsi" id="deskripsi" rows="3" placeholder="Deskripsi singkat tentang kisi-kisi kartu soal ini...">{{ $kartu->deskripsi ?? '' }}</textarea>
                     </div>
 
-                    <div class="border-t pt-3 text-end flex justify-end gap-2 flex-wrap">
-                        <button type="submit" class="btn btn-primary px-4 font-bold shadow-sm" id="btnSave">
-                            <span class="spinner-border spinner-border-sm hidden" id="saveSpinner"></span>
-                            <i class="bi bi-check-lg me-1" id="saveIcon"></i>
+                    <div class="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
+                        <button type="submit" class="{{ $btnPrimary }} px-4" id="btnSave">
+                            <span class="hidden h-3 w-3 animate-spin rounded-full border-2 border-white/40 border-t-white" id="saveSpinner"></span>                            <i class="bi bi-check-lg" id="saveIcon"></i>
                             <span id="saveText">{{ $isEdit ? 'Simpan Perubahan Master' : 'Simpan & Lanjutkan' }}</span>
                         </button>
                     </div>
@@ -154,7 +162,7 @@ $(function () {
 
     $('#kartuForm').on('submit', function (e) {
         e.preventDefault();
-        $('#saveSpinner').removeClass('hidden');
+        $('#saveSpinner').removeClass('hidden').addClass('inline-block');
         $('#saveIcon').addClass('hidden');
         $('#btnSave').prop('disabled', true);
 
@@ -199,7 +207,7 @@ $(function () {
                 Swal.fire({ icon: 'error', title: 'Validasi Gagal', text: msg });
             },
             complete: function () {
-                $('#saveSpinner').addClass('hidden');
+                $('#saveSpinner').addClass('hidden').removeClass('inline-block');
                 $('#saveIcon').removeClass('hidden');
                 $('#btnSave').prop('disabled', false);
             }

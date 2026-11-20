@@ -320,7 +320,7 @@
 
             {{-- Pakta Integritas --}}
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
-                <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                <div class="w-8 h-8 rounded-xl bg-amber-500 text-amber-950 flex items-center justify-center shrink-0 mt-0.5">
                     <i class="bi bi-exclamation-lg text-sm"></i>
                 </div>
                 <p class="text-sm text-amber-800 font-semibold leading-relaxed">

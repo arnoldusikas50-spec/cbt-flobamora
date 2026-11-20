@@ -12,7 +12,7 @@
     $btnDasar  = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
     $btnNetral = $btnDasar.' border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-slate-400';
     $btnUtama  = $btnDasar.' bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnKuning = $btnDasar.' bg-amber-500 text-white hover:bg-amber-600 focus-visible:ring-amber-400';
+    $btnKuning = $btnDasar.' bg-amber-500 text-amber-950 hover:bg-amber-600 focus-visible:ring-amber-400';
     $btnHijau  = $btnDasar.' bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500';
     $btnCyan   = $btnDasar.' bg-cyan-600 text-white hover:bg-cyan-700 focus-visible:ring-cyan-500';
     $btnMerah  = $btnDasar.' bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500';

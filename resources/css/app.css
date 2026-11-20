@@ -10,6 +10,12 @@
    melihat isi yang sama. */
 @import "./prose.css";
 
+/* Panel Alpine (dropdown, modal) ber-atribut x-cloak sempat tampil sekejap
+   sebelum app.js dieksekusi; Alpine menghapus atribut itu setelah init. */
+[x-cloak] {
+    display: none !important;
+}
+
 /* ── Scan Blade & JS files for utility class names ─────────────────────────── */
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

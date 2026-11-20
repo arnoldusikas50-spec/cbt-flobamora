@@ -239,11 +239,11 @@
 </div>
 
 <!-- Import Modal -->
-<div class="modal" id="importModal" role="dialog" aria-modal="true" tabindex="-1" x-show="$store.modals.open === '#importModal'" x-cloak x-transition.opacity @click.self="$store.modals.hide()">
+<div class="modal" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle" tabindex="-1" x-show="$store.modals.open === '#importModal'" x-cloak x-transition.opacity :class="$store.modals.open === '#importModal' ? 'show' : ''" @click.self="$store.modals.hide()">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header border-bottom-0 pb-0">
-                <h5 class="modal-title fw-bold"><i class="bi bi-cloud-arrow-up text-primary me-2"></i>Impor Data dari Excel</h5>
+                <h5 class="modal-title fw-bold" id="importModalTitle"><i class="bi bi-cloud-arrow-up text-primary me-2"></i>Impor Data dari Excel</h5>
                 <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
@@ -277,11 +277,11 @@
 </div>
 
 <!-- Export Modal -->
-<div class="modal" id="exportModal" role="dialog" aria-modal="true" tabindex="-1" x-show="$store.modals.open === '#exportModal'" x-cloak x-transition.opacity @click.self="$store.modals.hide()">
+<div class="modal" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle" tabindex="-1" x-show="$store.modals.open === '#exportModal'" x-cloak x-transition.opacity :class="$store.modals.open === '#exportModal' ? 'show' : ''" @click.self="$store.modals.hide()">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header border-bottom-0 pb-0">
-                <h5 class="modal-title fw-bold"><i class="bi bi-cloud-arrow-down text-primary me-2"></i>Ekspor Data</h5>
+                <h5 class="modal-title fw-bold" id="exportModalTitle"><i class="bi bi-cloud-arrow-down text-primary me-2"></i>Ekspor Data</h5>
                 <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">

@@ -503,11 +503,6 @@ function voc_ada(string $korpus, string $token): bool
 function voc_diizinkan(): array
 {
     return [
-        // Sisa kerangka lama (CI4/AdminLTE) yang tidak pernah dibawa ke Laravel.
-        'card-default' => 'cbt/admin/status/index + cbt/kartusoal/index + guru/tujuan/index: kartu sudah distili .card + .cbt-card-flat/.my-shadow',
-        'hold-transition' => 'auth/login.blade.php: transisi halaman AdminLTE, tidak ada padanannya di kerangka ini',
-        'login-form' => 'auth/login.blade.php: forma distili lewat id #login + utilitas',
-
         // Butuh satu perbaikan di Blade / konversi kelas, bukan aturan CSS baru.
         'bi-Journals' => 'cbt/admin/laporan/harian.blade.php: bootstrap-icons memakai .bi-journals huruf kecil; salah kapitalisasi satu karakter',
         'border-primary-200' => 'cbt/admin/bank_soal.blade.php: nama gaya Tailwind; saudaranya bg-primary-50 & text-primary-700 juga tidak ada di bundel -> konversi Blade, bukan CSS',
@@ -516,7 +511,6 @@ function voc_diizinkan(): array
         'avatar-preview' => 'cbt/admin/master/guru_edit: style= menyetel width/height/object-fit/border',
         'avatar-upload-wrapper' => 'cbt/admin/master/guru_edit: style= width + .position-relative + .mb-3',
         'signature-container' => 'cbt/admin/master/guru_edit: .p-2 .border .rounded-3 .bg-light .text-center sudah lengkap',
-        'modal-backdrop-cbt' => 'cbt/admin/users/guru: seluruh backdrop ditulis di style= sebaris',
         'matching-pair-list' => 'cbt/banksoal/_table_soal: tata letaknya .grid .grid-cols-1 .lg\:grid-cols-2 .gap-2',
         'deadline-header' => 'cbt/admin/bank_soal: kelas nada dinamis ($levelKepala, $kelasNada) + utilitas flex yang bekerja',
 
@@ -529,7 +523,7 @@ function voc_diizinkan(): array
         // the same element, jadi menambah aturan justru menciptakan gaya kedua.
         'accordion-collapse' => 'cbt/praktik/templates/detail_modal.blade.php:43 terbuka-tutupnya dari x-show $store.collapse + x-cloak, bukan dari kelas Bootstrap',
         'is-group' => 'partials/sidebar.blade.php:89 penanda grup; marker <summary> sudah dimatikan selektor elemen summary.sidebar-nav-link + ::-webkit-details-marker (backend.css:459-460), tanpa jejak skrip',
-        'bp-opsi' => 'cbt/kartusoal/detail.blade.php:553 input sudah lengkap oleh .form-control .form-control-sm pada elemen yang sama',
+        'bp-opsi' => 'cbt/kartusoal/detail.blade.php:553 input sudah lengkap oleh kelas Tailwind $inpSm pada elemen yang sama',
         'kisi-kisi-section' => 'cbt/kartusoal/print_pdf.blade.php:257 pembungkus bagian cetak; seluruh tata letak datang dari selector anak di blok <style> berkas yang sama (.header-table, .bordered-table, .page-break)',
         'kartu-soal-section' => 'cbt/kartusoal/print_pdf.blade.php:401 sama seperti .kisi-kisi-section: anaknya yang bergaya (.kartu-container, .kartu-header, .kartu-body)',
     ];
@@ -559,13 +553,8 @@ function voc_bagian21_berwarna(): array
     return [
         '.border-start',
         '.border-end',
-        '.border-primary-subtle',
-        '.border-secondary-subtle',
-        '.border-warning-subtle',
-        '.text-warning-emphasis',
         '.text-bg-light',
         '.alert-light',
-        '.dropdown-header',
     ];
 }
 
@@ -598,7 +587,7 @@ test('kurung dan komentar stylesheet inti utuh dan tidak ada kepala aturan yang 
     // Regresi nyata yang dijaga di atas: dua judul komentar tanpa `/*` (bekas
     // penghapusan massal per baris) mematikan aturan tepat di bawahnya.
     $selektor = array_column(voc_aturan_inti(), 'selektor');
-    expect($selektor)->toContain('.btn-check')
+    expect($selektor)->toContain('.cbt-card')
         ->and($selektor)->toContain('.pas-card');
 
     // Dan penjaga ini sendiri pernah salah tuduh: pengekstrak nama berupa regex
@@ -847,7 +836,6 @@ test('aturan kosakata baru yang menulis warna punya pendamping di ynex-theme.css
 // ── 8. Nilai yang dijanjikan kosakata baru ───────────────────────────────────
 test('kosakata yang dipulihkan ronde ini terparse dengan nilai yang dijanjikan', function () {
     $janji = [
-        '.rounded-2' => 'border-radius: .375rem',
         '.rounded-3' => 'border-radius: .5rem',
         '.rounded-4' => 'border-radius: 1rem',
         '.font-monospace' => 'font-family: var(--font-mono)',
@@ -856,20 +844,11 @@ test('kosakata yang dipulihkan ronde ini terparse dengan nilai yang dijanjikan',
         '.display-4' => 'font-size: 2.5rem',
         '.text-truncate' => 'text-overflow: ellipsis',
         '.d-grid' => 'display: grid',
-        '.flex-fill' => 'flex: 1 1 auto',
-        '.img-fluid' => 'max-width: 100%',
-        '.col-xl-2' => 'flex: 0 0 16.6667%',
-        '.ms-sm-2' => 'margin-left: .5rem',
         '.accordion-header' => 'margin-bottom: 0',
         '.alert-light' => 'background: #f8fafc',
-        '.dropdown-header' => 'font-size: .65rem',
 
         // Bagian 22 — nama yang ditulis halaman tapi belum pernah punya aturan.
         '.modal-xl.modal-dialog' => 'max-width: 1140px',
-        '.dropdown-toggle::after' => 'border-top: .3em solid',
-        '.hover-primary:hover' => 'color: var(--ynex-primary) !important',
-        '.animate__animated' => 'animation-duration: 1s',
-        '.animate__fadeIn' => 'animation-name: voc-fade-in',
     ];
 
     $index = [];

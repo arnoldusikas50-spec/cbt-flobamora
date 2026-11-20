@@ -1,7 +1,7 @@
 {{-- footer.blade.php
-     Menutup <div class="container-fluid"> dan <div class="app-content"> yang
-     dibuka di layouts/cbt_admin.blade.php, lalu menampilkan footer bar. --}}
-                </div>{{-- /.container-fluid --}}
+     Menutup pembungkus konten dan <div class="app-content"> yang dibuka di
+     layouts/cbt_admin.blade.php, lalu menampilkan footer bar. --}}
+                </div>{{-- /pembungkus konten --}}
             </div>{{-- /.app-content --}}
 
             <footer class="app-footer" role="contentinfo">
@@ -12,7 +12,7 @@
                         v{{ config('cbt.version') }}
                         <span class="text-slate-400 mx-1">·</span>
                         by <a href="https://ikasmedia.com" target="_blank" rel="noopener"
-                              class="font-semibold" style="color:var(--ynex-primary-light);text-decoration:none;">Ikasmedia</a>
+                              class="font-semibold" style="color:var(--ynex-link);text-decoration:none;">Ikasmedia</a>
                     </span>
                     <span class="hidden sm:inline text-slate-400" style="font-size:.72rem;">
                         PHP&nbsp;<strong class="text-slate-600">{{ PHP_VERSION }}</strong>

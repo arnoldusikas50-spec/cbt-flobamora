@@ -25,12 +25,12 @@
     $btnDasar  = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
     $btnNetral = $btnDasar.' border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-slate-400';
     $btnUtama  = $btnDasar.' bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnKuning = $btnDasar.' bg-amber-500 text-white hover:bg-amber-600 focus-visible:ring-amber-400';
+    $btnKuning = $btnDasar.' bg-amber-500 text-amber-950 hover:bg-amber-600 focus-visible:ring-amber-400';
     $btnMerah  = $btnDasar.' bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500';
     $kendali   = 'w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
 
     $ikonDasar = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border text-[0.72rem] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
-    $ikonKuning = $ikonDasar.' border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-500 hover:text-white focus-visible:ring-amber-400';
+    $ikonKuning = $ikonDasar.' border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-500 hover:text-slate-900 focus-visible:ring-amber-400';
     $ikonUngu   = $ikonDasar.' border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white focus-visible:ring-violet-400';
     $ikonBiru   = $ikonDasar.' border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white focus-visible:ring-sky-400';
     $ikonMerah  = $ikonDasar.' border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';

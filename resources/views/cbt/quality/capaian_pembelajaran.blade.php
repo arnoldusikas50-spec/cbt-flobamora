@@ -169,7 +169,7 @@
         </div>
 
 <!-- Modal Tambah/Edit CP -->
-<div class="modal" id="modalCp" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalCp'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalCp' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
+<div class="modal" id="modalCp" role="dialog" aria-modal="true" aria-labelledby="modal-cp-title" x-show="$store.modals.open === '#modalCp'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalCp' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header border-0 pb-0">

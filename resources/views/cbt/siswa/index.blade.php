@@ -153,7 +153,7 @@
             <i class="bi bi-shield-fill-check text-base text-emerald-600"></i>
             <span>Lingkungan Ujian Terproteksi: <strong>CBT Exam Browser Kiosk Aktif</strong></span>
         </div>
-        <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase">Terverifikasi</span>
+        <span class="px-2.5 py-0.5 rounded-full border border-emerald-200 bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">Terverifikasi</span>
     </div>
 
     <!-- ══ 4-MENU NAVIGATION GRID (Persis Screenshot dengan Ornamen Aksial & Arrow) ══ -->

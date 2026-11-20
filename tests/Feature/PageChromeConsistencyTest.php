@@ -281,21 +281,22 @@ test('slot header halaman ter-render sebelum badan halaman', function () {
         ->toBe(1, 'Judul halaman dipakai lagi oleh heading di badan halaman.');
 });
 
-test('kelas tombol dari string php tetap punya aturan css', function () {
+test('token tombol dari string php tetap punya aturan css', function () {
     $this->actingAs($this->admin);
 
     $html = $this->get(route('cbt.admin.cetak'))->assertOk()->getContent();
 
-    // Kelas tombol yang lahir dari string PHP (btn-purple/btn-indigo di daftar dokumen
-    // Pusat Cetak) tidak terbaca oleh pemindaian sumber — di sinilah ia diuji.
+    // Pusat Cetak kini memakai x-admin::button (Tailwind), jadi HTML tidak lagi membawa
+    // token btn-*. Penjaga ini tetap berlaku untuk halaman yang masih merakit kelas
+    // btn-* dari string PHP: setiap token yang muncul wajib punya aturan di CSS layout.
     $dipakai = array_unique(token_btn_dari($html));
     $yatim = array_values(array_filter(
         $dipakai,
         fn ($kelas) => preg_match('/\.'.preg_quote($kelas, '/').'(?![\w-])/', $this->css_layout) !== 1
     ));
 
-    expect($dipakai)->not->toBeEmpty()
-        ->and($yatim)->toBe([], 'Token tombol pada HTML ter-render tidak didefinisikan di CSS layout.');
+    expect($yatim)->toBe([], 'Token tombol pada HTML ter-render tidak didefinisikan di CSS layout.')
+        ->and($html)->toContain('Pengaturan Aplikasi');
 });
 
 test('pesan flash satu halaman hanya digambar sekali', function () {
@@ -513,14 +514,13 @@ test('judul dan subjudul dinamis ditulis lewat bentuk blok supaya ter-escape', f
     expect($pelanggar)->toBe([], "Section chrome berupa string yang menyisipkan variabel (di-echo tanpa escape):\n".implode("\n", $pelanggar));
 });
 
-test('radio bergaya tombol di modal tidak tampil telanjang', function () {
-    // Pola .btn-check milik Bootstrap: layout admin tidak memuat kerangka Bootstrap,
-    // jadi tanpa aturan ini input radionya terlihat di samping labelnya.
-    expect($this->css_layout)->toMatch('/\.btn-check(?![\w-])/')
-        ->and($this->css_layout)->toMatch('/\.btn-check:checked\s*\+\s*\.btn/');
-
+test('radio sumber butir di modal tampil sebagai tombol tersegmentasi, bukan radio telanjang', function () {
+    // Radio asli disembunyikan `sr-only` dan labelnya bereaksi lewat `peer-checked:`.
+    // Tanpa pola ini input radionya tampil telanjang di samping labelnya.
     $detail = file_get_contents(base_path('resources/views/cbt/kartusoal/detail.blade.php'));
-    expect($detail)->toContain('btn-check');
+    expect($detail)->toContain('peer-checked:')
+        ->and($detail)->toContain('sr-only')
+        ->and($detail)->not->toContain('btn-check');
 });
 
 test('judul halaman tidak diulang sebagai heading di dalam kontennya sendiri', function () {

@@ -323,11 +323,13 @@ test('bg-white ditambal per kelas karena var(--color-white) tidak bisa ditukar',
     // akar akan menggelapkan tulisan putih di atas tombol solid, jadi penukaran
     // harus per kelas.
     expect(ynex_var($gelap, '--color-white'))->toBeNull('jangan tukar --color-white: text-white ikut jatuh');
-    expect(str_contains($overlay, 'html.dark .bg-white'))
+    // :where() menurunkan spesifisitas di bawah varian hover/peer Tailwind, jadi
+    // latar putih tetap bisa berubah saat hover:bg-* atau peer-checked:bg-* aktif.
+    expect(str_contains($overlay, 'html.dark :where(.bg-white)'))
         ->toBeTrue('bg-white tidak ditambal per kelas → kartu tetap putih di atas latar #1a1c1e');
 
     // Tambalannya memang memberi nilai, bukan sekadar selektor kosong.
-    expect($overlay)->toMatch('/html\.dark \.bg-white\s*\{[^}]*background-color:\s*var\(--surface\)/', 'tambalan .bg-white harus menunjuk var(--surface) supaya ikut tema');
+    expect($overlay)->toMatch('/html\.dark :where\(\.bg-white\)\s*\{[^}]*background-color:\s*var\(--surface\)/', 'tambalan .bg-white harus menunjuk var(--surface) supaya ikut tema');
 });
 
 test('utilitas brand biru di gelap dipaksa ke violet terukur, bukan biru Tailwind', function () {

@@ -9,14 +9,14 @@
     @if(auth()->user()?->hasRole(['admin', 'panitia']))
         <div class="inline-flex items-center gap-2">
             {{-- ── Bulk Delete ── --}}
-            <button type="button" @click="hapusTerpilih()" x-show="selectedIds.length > 0" x-cloak
+            <button type="button" @click="$store.logManager.hapusTerpilih()" x-show="$store.logManager.selectedIds.length > 0" x-cloak
                     class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold shadow-sm hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                     style="border-radius: 8px;">
                 <i class="bi bi-trash-fill"></i>
-                Hapus (<span x-text="selectedIds.length"></span>) Terpilih
+                Hapus (<span x-text="$store.logManager.selectedIds.length"></span>) Terpilih
             </button>
 
-            <button type="button" @click="modalClearOpen=true"
+            <button type="button" @click="$store.logManager.modalClearOpen = true"
                     class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
                     style="border-radius: 8px;"
                     title="Kosongkan log berdasarkan rentang hari">
@@ -77,7 +77,7 @@
 @endsection
 
 @section('content')
-<div x-data="logManager()">
+<div>
 
 @php $overlayStyle="position:fixed;inset:0;z-index:1055;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);"; @endphp
 
@@ -159,7 +159,7 @@
                     @if(auth()->user()?->hasRole(['admin', 'panitia']))
                         <th class="ps-4 text-center" style="width:44px">
                             <div class="flex items-center justify-center">
-                                <input type="checkbox" @change="toggleSelectAll($event)" class="form-check-input-clean" title="Pilih Semua">
+                                <input type="checkbox" @change="$store.logManager.toggleSelectAll($event)" class="form-check-input-clean" title="Pilih Semua">
                             </div>
                         </th>
                     @endif
@@ -206,8 +206,8 @@
                             <td class="ps-4 text-center">
                                 <div class="flex items-center justify-center">
                                     <input type="checkbox" value="{{ $log->id }}"
-                                           @change="toggleItem({{ $log->id }}, $event)"
-                                           :checked="selectedIds.includes({{ $log->id }})"
+                                           @change="$store.logManager.toggleItem({{ $log->id }}, $event)"
+                                           :checked="$store.logManager.selectedIds.includes({{ $log->id }})"
                                            class="form-check-input-clean item-checkbox">
                                 </div>
                             </td>
@@ -302,8 +302,8 @@
 </x-admin::card>
 
 {{-- ── Hapus Terpilih Modal ── --}}
-<div x-show="modalClearOpen" x-cloak style="{{ $overlayStyle }}" @keydown.escape.window="modalClearOpen=false">
-    <x-admin::modal id="modalClearLogs" title="Kosongkan Log Aktivitas" header-icon="bi bi-trash3">
+<div x-show="$store.logManager.modalClearOpen" x-cloak style="{{ $overlayStyle }}" @keydown.escape.window="$store.logManager.modalClearOpen=false">
+    <x-admin::modal id="modalClearLogs" title="Kosongkan Log Aktivitas" header-icon="bi bi-trash3" open="$store.logManager.modalClearOpen">
         <x-slot:body>
             <div class="mb-3 p-3 rounded-lg border border-red-200 bg-red-50">
                 <i class="bi bi-exclamation-triangle-fill text-red-600 shrink-0 mt-0.5"></i>
@@ -318,8 +318,8 @@
                    class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
         </x-slot:body>
         <x-slot:footer>
-            <x-admin::button variant="outline" size="sm" @click="modalClearOpen=false">Batal</x-admin::button>
-            <x-admin::button variant="danger" size="sm" icon="bi bi-trash3-fill" @click="hapusSemuaLog()">Konfirmasi & Hapus</x-admin::button>
+            <x-admin::button variant="outline" size="sm" @click="$store.logManager.modalClearOpen = false">Batal</x-admin::button>
+            <x-admin::button variant="danger" size="sm" icon="bi bi-trash3-fill" @click="$store.logManager.hapusSemuaLog()">Konfirmasi & Hapus</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 </div>
@@ -329,10 +329,12 @@
 
 @push('scripts')
 <script>
-    function logManager() {
+    // Store, bukan komponen x-data: tombol massal dirender di header layout,
+    // di luar div konten, dan modal konfirmasi berada di luar pembungkus tabel.
+    function daftarkanLogManager() {
         const token = () => document.querySelector('meta[name="csrf-token"]').content;
 
-        return {
+        Alpine.store('logManager', {
             selectedIds: [],
             modalClearOpen: false,
 
@@ -378,7 +380,13 @@
 
                 if (res.ok) window.location.reload();
             },
-        };
+        });
+    }
+
+    if (window.Alpine) {
+        daftarkanLogManager();
+    } else {
+        document.addEventListener('alpine:init', daftarkanLogManager);
     }
 </script>
 @endpush

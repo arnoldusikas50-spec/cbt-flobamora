@@ -246,7 +246,7 @@
                         @click="toggleRagu()"
                         x-show="!isRemedial"
                         class="font-bold px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-sm"
-                        :class="isDoubtful ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-amber-400 hover:bg-amber-500 text-white'">
+                        :class="isDoubtful ? 'bg-amber-500 hover:bg-amber-600 text-amber-950' : 'bg-amber-400 hover:bg-amber-500 text-amber-950'">
                     <i class="bi bi-flag-fill"></i>
                     <span x-text="isDoubtful ? 'Batal Ragu' : 'Ragu-Ragu'"></span>
                 </button>

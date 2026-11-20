@@ -81,18 +81,14 @@
     <link rel="stylesheet" href="{{ asset('assets/plugins/line-awesome/css/line-awesome.css') }}">
 
     {{-- ── Plugins CSS ────────────────────────────────────────────────────────── --}}
-    <link rel="stylesheet" href="{{ asset('assets/plugins/select2/css/select2.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/plugins/select2-bootstrap5-theme/select2-bootstrap-5-theme.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/toastr/toastr.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/katex/katex.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/plugins/datatables-bs5/css/dataTables.bootstrap5.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/plugins/datatables-responsive/css/responsive.bootstrap5.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/simplebar/simplebar.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/pickr/themes/nano.min.css') }}">
 
     {{-- ── CBT design system ─────────────────────────────────────────────────── --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.0') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.9') }}">
 
     {{-- ── Ynex theme overlay (ports Ynex Tailwind admin visual language) ───────
          Loaded AFTER backend.css so Ynex color palette, sidebar treatment, card
@@ -101,9 +97,9 @@
          ?v dinaikkan tiap kali overlay disunting: lab ini memakai komputer yang
          sama berbulan-bulan, dan meta no-cache di atas tidak terbukti mengusir
          CSS yang sudah di-cache browser. --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.0') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.9') }}">
 
-    {{-- ── jQuery (needed by DataTables, Select2) ────────────────────────────── --}}
+    {{-- ── jQuery (dipakai view untuk AJAX & plugin kecil) ───────────────────── --}}
     <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>
 
     {{-- ── KaTeX auto-render ───────────────────────────────────────────────── --}}
@@ -115,34 +111,6 @@
         const base_url   = '{{ rtrim(url("/"), "/") }}/';
         const CSRF_NAME  = '{{ csrf_token() }}';
         const CSRF_HASH  = '{{ csrf_token() }}';
-
-        // ── DataTables Indonesian locale ──────────────────────────────────────
-        const dt_lang_id = {
-            emptyTable   : "Tidak ada data yang tersedia",
-            info         : "_START_ – _END_ dari _TOTAL_ entri",
-            infoEmpty    : "0 – 0 dari 0 entri",
-            infoFiltered : "(difilter dari _MAX_ total entri)",
-            lengthMenu   : "Tampilkan _MENU_ entri",
-            loadingRecords: "Memuat…",
-            processing   : "Memproses…",
-            search       : "Cari:",
-            zeroRecords  : "Data tidak ditemukan",
-            paginate: { first:"«", last:"»", next:"›", previous:"‹" }
-        };
-
-        $(document).ready(function () {
-            if ($.fn.dataTable) {
-                $.extend(true, $.fn.dataTable.defaults, {
-                    language: dt_lang_id,
-                    pagingType: "full_numbers",
-                    dom:
-                        "<'flex flex-wrap -mx-2 mb-3'<'w-full md:w-1/2 px-2 flex items-center'l>" +
-                        "<'w-full md:w-1/2 px-2 flex md:justify-end'f>>" +
-                        "<'table-responsive'tr>" +
-                        "<'flex flex-col md:flex-row justify-between items-center mt-3'ip>"
-                });
-            }
-        });
 
         // ── Live clock ────────────────────────────────────────────────────────
         function _pad(n) { return n < 10 ? '0' + n : n; }
@@ -334,9 +302,11 @@
             </div>
             @endif
 
-            {{-- Page body — div.app-content & div.container-fluid closed by footer partial --}}
+            {{-- Page body — div.app-content & div pembungkus konten ditutup oleh footer partial --}}
             <div class="app-content px-3 md:px-4 py-3">
-                <div class="container-fluid">
+                {{-- Dulu .container-fluid: 100% lebar + 12px kiri-kanan. Nilai acak
+                     dipakai karena backend.css masih memenangkan .px-3 (1rem). --}}
+                <div class="w-full px-[0.75rem]">
                     {{-- Shared session flash messages — rendered once for every page --}}
                     @include('partials._flash')
 
@@ -345,20 +315,11 @@
             @include('partials.footer')
 
     {{-- ── Footer JS ──────────────────────────────────────────────────────── --}}
-    {{-- DataTables (needs jQuery) --}}
-    <script src="{{ asset('assets/plugins/datatables/jquery.dataTables.min.js') }}"></script>
-    <script src="{{ asset('assets/plugins/datatables-bs5/js/dataTables.bootstrap5.min.js') }}"></script>
-    <script src="{{ asset('assets/plugins/datatables-responsive/js/dataTables.responsive.min.js') }}"></script>
-    <script src="{{ asset('assets/plugins/datatables-responsive/js/responsive.bootstrap5.min.js') }}"></script>
-
     {{-- SweetAlert2 --}}
     <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
 
     {{-- Toastr --}}
     <script src="{{ asset('assets/plugins/toastr/toastr.min.js') }}"></script>
-
-    {{-- Select2 (needs jQuery) --}}
-    <script src="{{ asset('assets/plugins/select2/js/select2.full.min.js') }}"></script>
 
     {{-- ── Ynex interactive libs (local copies from the Ynex build) ────────────
          Tersedia untuk halaman yang membutuhkannya, tanpa CDN. jsVectorMap wajib

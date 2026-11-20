@@ -95,12 +95,12 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
         <li class="hidden lg:block">
             <div class="navbar-active-pill">
                 <span class="pill-item">
-                    <i class="ri-calendar-fill" style="color:var(--ynex-primary-light);"></i>
+                    <i class="ri-calendar-fill" style="color:var(--ynex-primary);"></i>
                     {{ $tpLabel }}
                 </span>
                 <span class="pill-divider"></span>
                 <span class="pill-item">
-                    <i class="ri-bookmark-fill" style="color:#818cf8;"></i>
+                    <i class="ri-bookmark-fill" style="color:var(--ynex-primary);"></i>
                     Smt: {{ $smtLabel }}
                 </span>
                 <span class="pill-divider"></span>
@@ -169,6 +169,7 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
                  @click.away="apprOpen = false"
                  @keydown.escape.window="apprOpen = false"
                  x-transition
+                 :class="{ show: apprOpen }"
                  class="dropdown-menu dropdown-menu-end navbar-appearance-panel">
                 <div class="appearance-section">
                     <span class="appearance-title">Tema</span>
@@ -219,6 +220,7 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
                  @click.away="notifOpen = false"
                  @keydown.escape.window="notifOpen = false"
                  x-transition
+                 :class="{ show: notifOpen }"
                  class="dropdown-menu dropdown-menu-end navbar-notif-dropdown">
                 <div class="notif-header">
                     <span>Notifikasi</span>
@@ -268,7 +270,7 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
                     <span class="user-name block">{{ e($userName) }}</span>
                     <span class="user-role block">{{ e($userRole) }}</span>
                 </div>
-                <i class="ri-arrow-down-s-line ms-1" style="font-size:.7rem;color:#94a3b8;"></i>
+                <i class="ri-arrow-down-s-line ml-1" style="font-size:.7rem;color:#94a3b8;"></i>
             </button>
 
             {{-- Dropdown (Alpine) --}}
@@ -276,6 +278,7 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
                  @click.away="userMenuOpen = false"
                  @keydown.escape.window="userMenuOpen = false"
                  x-transition
+                 :class="{ show: userMenuOpen }"
                  class="dropdown-menu dropdown-menu-user dropdown-menu-end"
                  style="position:absolute;right:0;top:100%;">
                 <div class="dropdown-user-header">
@@ -287,14 +290,14 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
                 </div>
                 <div class="dropdown-user-footer">
                     <a href="{{ $profilLink }}"
-                       class="btn btn-sm btn-cbt-teal inline-flex items-center gap-1">
-                        <i class="ri-account-circle-fill"></i>
+                       class="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400">
+                        <i class="ri-account-circle-fill" aria-hidden="true"></i>
                         <span>Profil</span>
                     </a>
                     <button type="button"
-                            class="btn btn-sm btn-danger inline-flex items-center gap-1"
+                            class="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-red-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                             onclick="document.getElementById('navbar-logout-form').submit()">
-                        <i class="ri-logout-box-r-line"></i>
+                        <i class="ri-logout-box-r-line" aria-hidden="true"></i>
                         <span>Logout</span>
                     </button>
                 </div>

@@ -5,14 +5,15 @@
 @section('page-icon', 'bi-bullseye')
 
 @section('page-subtitle')
-    <i class="bi bi-calendar3 me-1"></i>{{ $activeYear?->year ?? ($periode['tahun'] ?? '-') }} &mdash; Semester {{ $activeSemester?->semester ?? ($periode['semester'] ?? '-') }}
+    <i class="bi bi-calendar3 mr-1"></i>{{ $activeYear?->year ?? ($periode['tahun'] ?? '-') }} &mdash; Semester {{ $activeSemester?->semester ?? ($periode['semester'] ?? '-') }}
 @endsection
 
 @if($isAdmin || $isPanitia)
 @section('page-actions')
-    <div class="input-group input-group-sm" style="max-width: 260px;">
-        <span class="input-group-text bg-light text-primary border-slate-300"><i class="bi bi-person-workspace"></i></span>
-        <select class="form-select shadow-none border-slate-300" id="id_guru_monitor" aria-label="Pantau guru" onchange="changeGuru(this.value)">
+    <div class="relative w-full sm:w-[260px]">
+        <i class="bi bi-person-workspace pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
+        <select id="id_guru_monitor" aria-label="Pantau guru" onchange="changeGuru(this.value)"
+                class="w-full appearance-none rounded-lg border border-slate-300 bg-white py-1.5 pl-9 pr-8 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
             <option value="">-- Pilih Guru --</option>
             @foreach ($gurus as $g)
                 <option value="{{ $g->id }}" {{ (isset($idGuruSelected) && (int)$idGuruSelected === (int)$g->id) ? 'selected' : '' }}>
@@ -20,6 +21,7 @@
                 </option>
             @endforeach
         </select>
+        <i class="bi bi-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
     </div>
 @endsection
 @endif
@@ -27,7 +29,7 @@
 @section('styles')
 <style>
 /* ============================================================
-   TUJUAN PEMBELAJARAN â€” UI/UX Enhancements
+   TUJUAN PEMBELAJARAN — UI/UX Enhancements
    ============================================================ */
 
 /* Sticky thead */
@@ -38,18 +40,14 @@
     background: #f8fafc;
     box-shadow: inset 0 -2px 0 #e2e8f0;
 }
-.card-body .table-responsive {
-    max-height: 62vh;
-    overflow-y: auto;
-}
-
-/* Mobile table scroll */
+/* Area gulir tabel (maks 62vh) dengan scroll horizontal di layar sempit */
 .tp-table-wrap {
-    overflow-x: auto;
+    max-height: 62vh;
+    overflow: auto;
     -webkit-overflow-scrolling: touch;
 }
 
-/* Filter chips â€” badges for active filters with remove */
+/* Filter chips — badges for active filters with remove */
 .tp-filter-chip {
     display: inline-flex;
     align-items: center;
@@ -146,19 +144,6 @@
 }
 @keyframes tpSlideOut {
     to { transform: translateX(120%); opacity: 0; }
-
-/* Empty state enhancements */
-.tp-empty-illustration {
-    width: 96px; height: 96px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 1rem;
-}
-.tp-empty-actions .btn {
-    font-size: 0.85rem;
-    padding: 0.5rem 1rem;
 }
 
 /* Keyboard shortcut hint */
@@ -182,23 +167,8 @@
     font-weight: 700;
 }
 
-/* Dirty form indicator */
-.dirty-indicator {
-    position: absolute;
-    top: -8px; right: -8px;
-    width: 16px; height: 16px;
-    background: #f59e0b;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.6rem;
-    color: #fff;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-}
-
-/* Enhanced modal close with dirty warning support */
-.modal-content .tp-dirty-badge {
+/* Penanda form berubah (dipakai JS untuk menandai judul modal) */
+.tp-dirty-badge {
     position: absolute;
     top: 1rem; right: 1rem;
     font-size: 0.7rem;
@@ -273,13 +243,7 @@
 .tp-btn-action-magic:hover { background: #dbeafe; color: #2563eb; border-color: #bfdbfe; }
 .tp-btn-action-edit:hover { background: #dcfce7; color: #16a34a; border-color: #bbf7d0; }
 .tp-btn-action-delete:hover { background: #fee2e2; color: #dc2626; border-color: #fecaca; }
-.tp-btn-action.opacity-50 { opacity: 0.5; cursor: not-allowed; }
-
-/* Filter bar enhancements */
-.tp-filter-bar .form-select {
-    background: #fff;
-}
-.tp-filter-bar input::placeholder { color: #94a3b8; }
+.tp-btn-action.is-disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Bulk actions slide-in */
 @keyframes tpSlideDown {
@@ -414,8 +378,8 @@
 .kko-pick { font-size: 0.72rem; padding: 0.15rem 0.7rem; }
 
 /* Pagination Custom Styles */
-#tp-pagination-nav .page-link {
-    border-radius: 8px !important;
+#tp-pagination-nav .tp-page-btn {
+    border-radius: 8px;
     padding: 0.3rem 0.65rem;
     font-size: 0.825rem;
     font-weight: 600;
@@ -430,18 +394,18 @@
     height: 32px;
     text-decoration: none;
 }
-#tp-pagination-nav .page-link:hover:not(.disabled) {
+#tp-pagination-nav .tp-page-btn:hover {
     background-color: #eef2ff;
     border-color: #c7d2fe;
     color: #3730a3;
 }
-#tp-pagination-nav .page-item.active .page-link {
-    background-color: #4f46e5 !important;
-    border-color: #4f46e5 !important;
-    color: #ffffff !important;
+#tp-pagination-nav .tp-page-btn.is-active {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
     box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
 }
-#tp-pagination-nav .page-item.disabled .page-link {
+#tp-pagination-nav .tp-page-btn.is-disabled {
     color: #94a3b8;
     background-color: #f8fafc;
     border-color: #e2e8f0;
@@ -473,102 +437,111 @@
     if (!empty($statusSelected)) $exportParams['status'] = $statusSelected;
     if (!empty($semesterSelected)) $exportParams['semester'] = $semesterSelected;
     $exportQs = $exportParams ? '?' . http_build_query($exportParams) : '';
+
+    // Kelas Tailwind yang dipakai berulang di view ini.
+    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $inpSm = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $inpSel = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $lbl = 'mb-1 block text-xs font-semibold text-slate-500';
+    $btnBase = 'inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnGhost = $btnBase . ' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
+    $btnPill = $btnBase . ' px-2.5 py-1';
+    $badgePill = 'inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold text-slate-700';
+    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
+    $modalHead = 'flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-3';
+    $modalBody = 'p-5';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3';
+    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
 @endphp
 
 <!-- Main Card Container -->
-<div class="card card-default my-shadow mb-4 border-0 rounded-3 overflow-hidden shadow-sm">
-    <div class="card-header bg-white border-bottom py-3">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <div class="d-flex align-items-center">
-                    <span class="rounded-circle bg-primary bg-opacity-10 text-primary p-2 me-2 d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
-                        <i class="bi bi-journal-plus fs-5"></i>
-                    </span>
-                    <div>
-                        <h5 class="mb-0 fw-bold text-dark">Data Tujuan Pembelajaran</h5>
-                        <small class="text-muted">Rumuskan TP yang terukur sesuai pembelajaran mendalam</small>
-                    </div>
-                </div>
-
-                <!-- Bulk Actions Toolbar (Muncul saat ada checkbox terpilih) -->
-                <div id="bulk-actions" class="d-none ms-sm-3 d-flex align-items-center gap-2 p-1 bg-light border rounded-pill px-3 animate__animated animate__fadeIn">
-                    <span class="small fw-semibold text-muted me-1">
-                        <span id="count-checked" class="text-primary fw-bold">0</span> dipilih:
-                    </span>
-                    <button type="button" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap" onclick="bulkToggleStatus('aktif')" title="Aktifkan TP Terpilih">
-                        <i class="bi bi-check-circle me-1"></i>Aktifkan
-                    </button>
-                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-2.5 py-1 text-nowrap" onclick="bulkToggleStatus('nonaktif')" title="Nonaktifkan TP Terpilih">
-                        <i class="bi bi-x-circle me-1"></i>Nonaktifkan
-                    </button>
-                    <button id="btn-bulk-delete" type="button" class="btn btn-sm btn-danger rounded-pill px-2.5 py-1 text-nowrap" onclick="bulkDelete()" title="Hapus TP Terpilih">
-                        <i class="bi bi-trash me-1"></i>Hapus
-                    </button>
-                    <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none px-1 text-nowrap" onclick="clearTpSelection()" title="Batalkan pilihan">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
+<div class="cbt-card mb-4 overflow-visible">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-3">
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 text-primary-600">
+                    <i class="bi bi-journal-plus text-xl"></i>
+                </span>
+                <div>
+                    <h5 class="text-base font-bold text-slate-800">Data Tujuan Pembelajaran</h5>
+                    <p class="text-xs text-slate-500">Rumuskan TP yang terukur sesuai pembelajaran mendalam</p>
                 </div>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="d-flex flex-wrap gap-2 align-items-center ms-auto">
-                <!-- Dropdown Ekspor & Impor -->
-                <div class="dropdown position-relative" x-data="{ open: false }">
-                    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 dropdown-toggle d-inline-flex align-items-center gap-1 shadow-xs" type="button" @click="open = !open" @click.outside="open = false" :aria-expanded="open.toString()">
-                        <i class="bi bi-arrow-down-up me-1"></i>Ekspor / Impor
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 py-2" :class="{ 'show': open }" x-show="open" style="display: none; font-size: 0.85rem;">
-                        <li><h6 class="dropdown-header text-uppercase text-muted fw-bold" style="font-size: 0.7rem;">Ekspor Data</h6></li>
-                        <li>
-                            <a class="dropdown-item py-1.5" href="{{ route('cbt.guru.tujuan.export_pdf') }}{{ $exportQs }}" target="_blank">
-                                <i class="bi bi-file-earmark-pdf text-danger me-2"></i>Ekspor Dokumen PDF
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item py-1.5" href="{{ route('cbt.guru.tujuan.export') }}{{ $exportQs }}" target="_blank">
-                                <i class="bi bi-file-earmark-excel text-success me-2"></i>Ekspor File CSV / Excel
-                            </a>
-                        </li>
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li><h6 class="dropdown-header text-uppercase text-muted fw-bold" style="font-size: 0.7rem;">Impor &amp; Template</h6></li>
-                        <li>
-                            <a class="dropdown-item py-1.5" href="javascript:void(0)" onclick="openImportModal()">
-                                <i class="bi bi-upload text-primary me-2"></i>Impor TP dari CSV / Excel
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item py-1.5" href="{{ route('cbt.guru.tujuan.template') }}">
-                                <i class="bi bi-download text-muted me-2"></i>Unduh Format Template CSV
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- Salin TP -->
-                <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 d-inline-flex align-items-center shadow-xs" onclick="openCopyModal()" title="Salin TP dari Semester Lain">
-                    <i class="bi bi-copy me-1.5"></i>Salin TP
+            <!-- Bulk Actions Toolbar (Muncul saat ada checkbox terpilih) -->
+            <div id="bulk-actions" class="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1">
+                <span class="text-xs font-semibold text-slate-500">
+                    <span id="count-checked" class="font-bold text-primary-600">0</span> dipilih:
+                </span>
+                <button type="button" class="{{ $btnPill }} bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500 whitespace-nowrap" onclick="bulkToggleStatus('aktif')" title="Aktifkan TP Terpilih">
+                    <i class="bi bi-check-circle"></i>Aktifkan
                 </button>
-
-                <!-- Tambah Massal -->
-                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center shadow-xs" onclick="openBatchModal()" title="Tambah TP Massal">
-                    <i class="bi bi-list-columns me-1.5"></i>Tambah Massal
+                <button type="button" class="{{ $btnPill }} bg-slate-600 text-white hover:bg-slate-700 focus-visible:ring-slate-400 whitespace-nowrap" onclick="bulkToggleStatus('nonaktif')" title="Nonaktifkan TP Terpilih">
+                    <i class="bi bi-x-circle"></i>Nonaktifkan
                 </button>
-
-                <!-- Tambah TP Utama -->
-                <button type="button" class="btn btn-sm btn-primary fw-bold rounded-pill px-3.5 shadow-sm d-inline-flex align-items-center" onclick="modalAdd()" id="btn-tambah-tp">
-                    <i class="bi bi-plus-lg me-1.5"></i>Tambah TP
+                <button id="btn-bulk-delete" type="button" class="{{ $btnPill }} bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-400 whitespace-nowrap" onclick="bulkDelete()" title="Hapus TP Terpilih">
+                    <i class="bi bi-trash"></i>Hapus
+                </button>
+                <button type="button" class="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-slate-700" onclick="clearTpSelection()" title="Batalkan pilihan">
+                    <i class="bi bi-x-lg"></i>
                 </button>
             </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+            <!-- Dropdown Ekspor & Impor -->
+            <div class="relative" x-data="{ open: false }">
+                <button class="{{ $btnGhost }}" type="button" @click="open = !open" @click.outside="open = false" :aria-expanded="open.toString()">
+                    <i class="bi bi-arrow-down-up"></i>Ekspor / Impor
+                    <i class="bi bi-chevron-down text-[0.6rem] opacity-70"></i>
+                </button>
+                <div x-show="open" x-cloak @click.outside="open = false"
+                     class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 text-[0.85rem] shadow-xl">
+                    <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Ekspor Data</p>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.export_pdf') }}{{ $exportQs }}" target="_blank">
+                        <i class="bi bi-file-earmark-pdf text-red-600"></i>Ekspor Dokumen PDF
+                    </a>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.export') }}{{ $exportQs }}" target="_blank">
+                        <i class="bi bi-file-earmark-excel text-emerald-600"></i>Ekspor File CSV / Excel
+                    </a>
+                    <hr class="my-1 border-slate-200">
+                    <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Impor &amp; Template</p>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="javascript:void(0)" onclick="openImportModal()">
+                        <i class="bi bi-upload text-primary-600"></i>Impor TP dari CSV / Excel
+                    </a>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.template') }}">
+                        <i class="bi bi-download text-slate-500"></i>Unduh Format Template CSV
+                    </a>
+                </div>
+            </div>
+
+            <!-- Salin TP -->
+            <button type="button" class="{{ $btnBase }} border border-sky-300 bg-white px-3 py-1.5 text-sky-700 hover:bg-sky-50 focus-visible:ring-sky-400" onclick="openCopyModal()" title="Salin TP dari Semester Lain">
+                <i class="bi bi-copy"></i>Salin TP
+            </button>
+
+            <!-- Tambah Massal -->
+            <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" onclick="openBatchModal()" title="Tambah TP Massal">
+                <i class="bi bi-list-columns"></i>Tambah Massal
+            </button>
+
+            <!-- Tambah TP Utama -->
+            <button type="button" class="{{ $btnBase }} bg-primary-600 px-3.5 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" onclick="modalAdd()" id="btn-tambah-tp">
+                <i class="bi bi-plus-lg"></i>Tambah TP
+            </button>
         </div>
     </div>
 
     <!-- Filter Toolbar & Live Search -->
-    <div class="border-bottom bg-light bg-opacity-75 px-3 py-2.5">
-        <form action="{{ route('cbt.guru.tujuan.index') }}" method="get" id="filter-form" class="row g-2 align-items-center">
+    <div class="border-b border-slate-200 bg-slate-50/75 px-4 py-2.5">
+        <form action="{{ route('cbt.guru.tujuan.index') }}" method="get" id="filter-form" class="flex flex-wrap items-center gap-2">
             @if ($isAdmin || $isPanitia)
-            <div class="col-auto">
-                <select name="id_guru" id="filter-guru" aria-label="Filter guru" class="form-select form-select-sm border-primary-subtle shadow-none rounded-3" onchange="this.form.submit()" style="min-width:180px;">
-                    <option value="">â€” Semua Guru â€”</option>
+            <div>
+                <select name="id_guru" id="filter-guru" aria-label="Filter guru" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:180px;">
+                    <option value="">— Semua Guru —</option>
                     @foreach ($gurus as $g)
                         <option value="{{ $g->id }}" {{ ((int)$idGuruSelected === (int)$g->id) ? 'selected' : '' }}>{{ $g->name }}</option>
                     @endforeach
@@ -576,27 +549,27 @@
             </div>
             @endif
 
-            <div class="col-auto">
-                <select name="mapel_id" id="filter-mapel" aria-label="Filter mata pelajaran" class="form-select form-select-sm shadow-none rounded-3" onchange="this.form.submit()" style="min-width:160px;">
-                    <option value="">â€” Semua Mapel â€”</option>
+            <div>
+                <select name="mapel_id" id="filter-mapel" aria-label="Filter mata pelajaran" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:160px;">
+                    <option value="">— Semua Mapel —</option>
                     @foreach ($subjects as $sub)
                         <option value="{{ $sub->id }}" {{ (string)$mapelSelected === (string)$sub->id ? 'selected' : '' }}>{{ $sub->name }}</option>
                     @endforeach
                 </select>
             </div>
 
-            <div class="col-auto">
-                <select name="tingkat" id="filter-tingkat" aria-label="Filter kelas" class="form-select form-select-sm shadow-none rounded-3" onchange="this.form.submit()" style="min-width:110px;">
-                    <option value="">â€” Semua Kelas â€”</option>
+            <div>
+                <select name="tingkat" id="filter-tingkat" aria-label="Filter kelas" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:110px;">
+                    <option value="">— Semua Kelas —</option>
                     @foreach ($tingkatList as $t)
                         <option value="{{ $t }}" {{ (string)$tingkatSelected === (string)$t ? 'selected' : '' }}>Kls {{ $t }}</option>
                     @endforeach
                 </select>
             </div>
 
-            <div class="col-auto">
-                <select name="semester" id="filter-semester" aria-label="Filter semester" class="form-select form-select-sm shadow-none rounded-3" onchange="this.form.submit()" style="min-width:125px;">
-                    <option value="">â€” Semua Semester â€”</option>
+            <div>
+                <select name="semester" id="filter-semester" aria-label="Filter semester" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:125px;">
+                    <option value="">— Semua Semester —</option>
                     @foreach ($semesters as $s)
                         <option value="{{ $s->id }}" {{ (string)$semesterSelected === (string)$s->id ? 'selected' : '' }}>
                             {{ $s->semester }} ({{ $s->academicYear?->year ?? '' }})
@@ -605,20 +578,22 @@
                 </select>
             </div>
 
-            <div class="col-auto">
-                <select name="status" id="filter-status" aria-label="Filter status" class="form-select form-select-sm shadow-none rounded-3" onchange="this.form.submit()" style="min-width:110px;">
-                    <option value="">â€” Status â€”</option>
+            <div>
+                <select name="status" id="filter-status" aria-label="Filter status" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:110px;">
+                    <option value="">— Status —</option>
                     <option value="aktif" {{ $statusSelected === 'aktif' ? 'selected' : '' }}>Aktif</option>
                     <option value="nonaktif" {{ $statusSelected === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
                 </select>
             </div>
 
             <!-- Live Search Input -->
-            <div class="col-auto">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white border-end-0 rounded-start-3"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" id="live-search-tp" aria-label="Cari tujuan pembelajaran" class="form-control form-control-sm border-start-0 border-end-0 shadow-none" placeholder="Cari TP, kode, mapel... ( / )" oninput="onLiveSearchInput()" style="min-width:180px;" autocomplete="off">
-                    <button class="btn btn-outline-secondary bg-white border-start-0 text-muted rounded-end-3 d-none" type="button" id="btn-clear-search" onclick="clearLiveSearch()" title="Hapus pencarian (Esc)">
+            <div>
+                <div class="relative">
+                    <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                    <input type="text" id="live-search-tp" aria-label="Cari tujuan pembelajaran"
+                           class="{{ $inpSm }} pl-7 pr-8" placeholder="Cari TP, kode, mapel... ( / )" oninput="onLiveSearchInput()" style="min-width:200px;" autocomplete="off">
+                    <button type="button" id="btn-clear-search" onclick="clearLiveSearch()" title="Hapus pencarian (Esc)"
+                            class="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
                         <i class="bi bi-x-circle-fill"></i>
                     </button>
                 </div>
@@ -628,16 +603,16 @@
                 $hasActiveFilter = (!empty($mapelSelected) || !empty($tingkatSelected) || ($semesterSelected !== '' && $semesterSelected !== null) || !empty($statusSelected) || (!empty($idGuruSelected) && ($isAdmin || $isPanitia)));
             @endphp
             @if ($hasActiveFilter)
-            <div class="col-auto">
-                <a href="{{ route('cbt.guru.tujuan.index', ($isAdmin || $isPanitia) && $idGuruSelected > 0 ? ['id_guru' => $idGuruSelected] : []) }}" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1 d-inline-flex align-items-center" title="Reset Semua Filter">
-                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Filter
+            <div>
+                <a href="{{ route('cbt.guru.tujuan.index', ($isAdmin || $isPanitia) && $idGuruSelected > 0 ? ['id_guru' => $idGuruSelected] : []) }}" class="{{ $btnPill }} border border-red-300 bg-white text-red-600 hover:bg-red-50 focus-visible:ring-red-400" title="Reset Semua Filter">
+                    <i class="bi bi-arrow-counterclockwise mr-1"></i>Reset Filter
                 </a>
             </div>
             @endif
             
-            <div class="col-auto ms-auto d-flex align-items-center gap-2">
-                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold" style="font-size: 0.8rem;" id="filterActiveBadge">
-                    <i class="bi bi-filter-circle-fill me-1"></i><span id="tp-count-badge">{{ $tujuanList->total() }}</span> TP Ditemukan
+            <div class="ml-auto flex items-center gap-2">
+                <span class="inline-flex items-center gap-1 rounded-full border border-primary-500/30 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700" id="filterActiveBadge">
+                    <i class="bi bi-filter-circle-fill mr-1"></i><span id="tp-count-badge">{{ $tujuanList->total() }}</span> TP Ditemukan
                 </span>
             </div>
         </form>
@@ -645,8 +620,8 @@
 
     @if (!empty($stats))
     <!-- Strip ringkasan: sebaran TP per mapel + filter cepat -->
-    <div class="px-3 py-2 border-bottom bg-white d-flex align-items-center gap-2 overflow-auto" id="tp-stats-strip">
-        <small class="text-muted fw-semibold text-nowrap"><i class="bi bi-pie-chart me-1"></i>Ringkasan:</small>
+    <div class="px-3 py-2 border-b bg-white flex items-center gap-2 overflow-auto" id="tp-stats-strip">
+        <small class="text-slate-500 font-semibold whitespace-nowrap"><i class="bi bi-pie-chart mr-1"></i>Ringkasan:</small>
         <button type="button" class="tp-chip {{ empty($mapelSelected) ? 'active' : '' }}" onclick="filterByMapel('')" title="Tampilkan semua mapel">
             Semua <span class="tp-chip-n">{{ $tujuanList->total() }}</span>
         </button>
@@ -658,39 +633,40 @@
     </div>
     @endif
 
-    <div class="card-body p-0">
-        <div class="table-responsive mb-0 p-0 border-0">
-        <table class="table table-hover align-middle mb-0" style="font-size: 0.875rem;" id="tpTable">
+    <div class="p-0">
+        <div class="tp-table-wrap">
+        <table class="w-full text-sm" id="tpTable">
             <thead>
-                <tr class="table-light text-nowrap" style="border-bottom: 2px solid #e2e8f0;">
-                    <th width="40" class="text-center py-3">
-                        <input type="checkbox" class="form-check-input" id="check-all" title="Pilih semua di halaman ini">
+                <tr class="whitespace-nowrap">
+                    <th width="40" class="py-3 text-center">
+                        <input type="checkbox" id="check-all" title="Pilih semua di halaman ini"
+                               class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
                     </th>
-                    <th width="5%" class="text-center fw-bold text-secondary">No</th>
-                    <th width="14%" class="fw-bold text-secondary th-sort" onclick="toggleTpSort('nama')" title="Klik untuk mengurutkan berdasar mapel">Mata Pelajaran<span class="sort-ind" id="sort-ind-nama"></span></th>
-                    <th width="9%" class="fw-bold text-secondary">Kelas</th>
-                    <th width="9%" class="fw-bold text-secondary th-sort" onclick="toggleTpSort('kode')" title="Klik untuk mengurutkan berdasar kode">Kode TP<span class="sort-ind" id="sort-ind-kode"></span></th>
-                    <th class="fw-bold text-secondary">Rumusan Tujuan Pembelajaran</th>
-                    <th width="10%" class="text-center fw-bold text-secondary">Status</th>
-                    <th width="12%" class="text-center fw-bold text-secondary">Aksi</th>
+                    <th width="5%" class="text-center font-bold text-slate-600">No</th>
+                    <th width="14%" class="font-bold text-slate-600 th-sort" onclick="toggleTpSort('nama')" title="Klik untuk mengurutkan berdasar mapel">Mata Pelajaran<span class="sort-ind" id="sort-ind-nama"></span></th>
+                    <th width="9%" class="font-bold text-slate-600">Kelas</th>
+                    <th width="9%" class="font-bold text-slate-600 th-sort" onclick="toggleTpSort('kode')" title="Klik untuk mengurutkan berdasar kode">Kode TP<span class="sort-ind" id="sort-ind-kode"></span></th>
+                    <th class="font-bold text-slate-600">Rumusan Tujuan Pembelajaran</th>
+                    <th width="10%" class="text-center font-bold text-slate-600">Status</th>
+                    <th width="12%" class="text-center font-bold text-slate-600">Aksi</th>
                 </tr>
             </thead>
             <tbody id="tpTableBody">
                 @if ($tujuanList->isEmpty())
                     <tr id="tp-empty-initial">
-                        <td colspan="8" class="text-center text-muted py-5">
-                            <div class="d-flex flex-column align-items-center">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center mb-3" style="width: 72px; height: 72px; background: linear-gradient(135deg, #e0e7ff, #c7d2fe);">
-                                    <i class="bi bi-clipboard-x text-primary" style="font-size: 2rem;"></i>
+                        <td colspan="8" class="py-5 text-center text-slate-500">
+                            <div class="flex flex-col items-center">
+                                <div class="mb-3 flex h-[72px] w-[72px] items-center justify-center rounded-full bg-primary-100">
+                                    <i class="bi bi-clipboard-x text-2xl text-primary-600"></i>
                                 </div>
-                                <h6 class="fw-bold text-dark mb-1">
+                                <h6 class="mb-1 font-bold text-slate-800">
                                     @if($idGuruSelected === 0 && ($isAdmin || $isPanitia))
                                         Belum ada guru yang dipilih
                                     @else
                                         Belum ada data Tujuan Pembelajaran
                                     @endif
                                 </h6>
-                                <p class="text-muted small mb-3 mx-auto" style="max-width: 380px;">
+                                <p class="mx-auto mb-3 max-w-[380px] text-xs text-slate-500">
                                     @if($idGuruSelected === 0 && ($isAdmin || $isPanitia))
                                         Pilih salah satu guru pada bilah pemantauan guru di kanan atas untuk mengelola data Tujuan Pembelajarannya.
                                     @else
@@ -698,9 +674,9 @@
                                     @endif
                                 </p>
                                 @if(!($idGuruSelected === 0 && ($isAdmin || $isPanitia)))
-                                <div class="d-flex gap-2">
-                                    <button onclick="modalAdd()" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                                        <i class="bi bi-plus-lg me-1"></i>Tambah Manual
+                                <div class="flex gap-2">
+                                    <button onclick="modalAdd()" class="{{ $btnGhost }}">
+                                        <i class="bi bi-plus-lg"></i>Tambah Manual
                                     </button>
                                 </div>
                                 @endif
@@ -715,7 +691,7 @@
                             $mapelNama = $tp->subject?->name ?? 'Umum';
                             $searchHaystack = mb_strtolower(($tp->kode ?? '') . ' ' . $tp->deskripsi . ' ' . ($tp->materi_pokok ?? '') . ' ' . $mapelNama);
                         @endphp
-                        <tr class="tp-row {{ $isUsed ? 'bg-light bg-opacity-25' : '' }}"
+                        <tr class="tp-row {{ $isUsed ? 'bg-slate-100/40' : '' }}"
                             data-id="{{ $tp->id }}"
                             data-mapel="{{ $tp->mapel_id }}"
                             data-tingkat="{{ $tp->tingkat }}"
@@ -724,42 +700,42 @@
                             data-kode="{{ e(mb_strtolower($tp->kode ?? '')) }}"
                             data-search="{{ e($searchHaystack) }}">
                             <td class="text-center">
-                                <input type="checkbox" class="form-check-input check-item" value="{{ $tp->id }}" {{ $isUsed ? 'data-used="1" title="Sudah digunakan di Kartu Soal / Bank Soal"' : '' }}>
+                                <input type="checkbox" class="check-item h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" value="{{ $tp->id }}" {{ $isUsed ? 'data-used="1" title="Sudah digunakan di Kartu Soal / Bank Soal"' : '' }}>
                             </td>
-                            <td class="text-center fw-semibold text-muted font-monospace tp-num">{{ $i + 1 }}</td>
+                            <td class="text-center font-semibold text-slate-500 font-mono tp-num">{{ $i + 1 }}</td>
                             <td>
-                                <div class="fw-semibold text-dark">{{ $mapelNama }}</div>
+                                <div class="font-semibold text-slate-800">{{ $mapelNama }}</div>
                                 @if (!empty($tp->materi_pokok))
-                                    <small class="text-muted d-block text-truncate" style="max-width: 170px;" title="{{ $tp->materi_pokok }}">
-                                        <i class="bi bi-tag me-1"></i>{{ $tp->materi_pokok }}
+                                    <small class="text-slate-500 block truncate" style="max-width: 170px;" title="{{ $tp->materi_pokok }}">
+                                        <i class="bi bi-tag mr-1"></i>{{ $tp->materi_pokok }}
                                     </small>
                                 @endif
                             </td>
                             <td>
                                 @if ($tp->tingkat)
-                                    <span class="badge bg-light text-dark border rounded-pill" style="font-size: 0.7rem;">Kls {{ $tp->tingkat }}</span>
+                                    <span class="{{ $badgePill }}">Kls {{ $tp->tingkat }}</span>
                                 @else
-                                    <span class="text-muted" style="font-size: 0.75rem;">â€”</span>
+                                    <span class="text-slate-500" style="font-size: 0.75rem;">—</span>
                                 @endif
                                 @if ($tp->fase)
-                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle rounded-pill" style="font-size: 0.65rem;">{{ $tp->fase }}</span>
+                                    <span class="inline-flex items-center rounded-full border border-primary-500/30 bg-primary-50 px-2 py-0.5 text-[0.65rem] font-semibold text-primary-700">{{ $tp->fase }}</span>
                                 @endif
                             </td>
                             <td>
-                                <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1 font-monospace" style="font-size: 0.75rem;">{{ $tp->kode ?: '-' }}</span>
+                                <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-[0.75rem] font-semibold text-slate-700">{{ $tp->kode ?: '-' }}</span>
                                 @if ($tp->level_kognitif)
-                                    <span class="badge bg-warning bg-opacity-10 text-warning-emphasis border border-warning-subtle rounded-pill" style="font-size: 0.65rem;">{{ $tp->level_kognitif }}</span>
+                                    <span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-700">{{ $tp->level_kognitif }}</span>
                                 @endif
                             </td>
-                            <td class="small">
-                                <div class="fw-medium text-dark tp-text" style="line-height: 1.45;" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this)" title="Klik untuk membentangkan/menciutkan">
+                            <td class="text-xs">
+                                <div class="font-medium text-slate-800 tp-text" style="line-height: 1.45;" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this)" title="Klik untuk membentangkan/menciutkan">
                                     @if ($isUsed)
-                                        <i class="bi bi-link-45deg text-info me-1" title="Terdapat di Kartu Soal / Bank Soal (masih bisa diedit)"></i>
+                                        <i class="bi bi-link-45deg text-sky-600 mr-1" title="Terdapat di Kartu Soal / Bank Soal (masih bisa diedit)"></i>
                                     @endif
                                     {{ $tp->deskripsi }}
                                 </div>
-                                <div class="d-flex align-items-center gap-2 mt-1">
-                                    <button type="button" class="tp-more d-none" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this.closest('tr').querySelector('.tp-text'))">Selengkapnya</button>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <button type="button" class="tp-more hidden" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this.closest('tr').querySelector('.tp-text'))">Selengkapnya</button>
                                     <button type="button" class="tp-copy" onclick="copyTpText(this)" title="Salin rumusan TP" aria-label="Salin rumusan TP"><i class="bi bi-clipboard"></i></button>
                                 </div>
                             </td>
@@ -775,21 +751,21 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <div class="tp-btn-action-group justify-content-center">
-                                    <button type="button" onclick="duplicateTp({{ $tp->id }})" class="btn tp-btn-action tp-btn-action-magic" title="Duplikat TP" aria-label="Duplikat TP {{ $tp->kode ?: $tp->id }}">
+                                <div class="tp-btn-action-group justify-center">
+                                    <button type="button" onclick="duplicateTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-magic" title="Duplikat TP" aria-label="Duplikat TP {{ $tp->kode ?: $tp->id }}">
                                         <i class="bi bi-files"></i>
                                     </button>
 
-                                    <button type="button" onclick='editTp(@json($tp))' class="btn tp-btn-action tp-btn-action-edit" title="Edit TP" aria-label="Edit TP {{ $tp->kode ?: $tp->id }}">
+                                    <button type="button" onclick='editTp(@json($tp))' class="tp-btn-action tp-btn-action-edit" title="Edit TP" aria-label="Edit TP {{ $tp->kode ?: $tp->id }}">
                                         <i class="bi bi-pencil-fill"></i>
                                     </button>
 
                                     @if ($isUsed)
-                                        <button type="button" class="btn tp-btn-action tp-btn-action-delete" style="cursor: not-allowed;" onclick="Swal.fire('Informasi', 'Tujuan Pembelajaran yang sudah digunakan di Kartu Soal / Bank Soal tidak dapat dihapus.', 'info')" title="Terkunci (Sudah Digunakan)" aria-label="Hapus dikunci">
+                                        <button type="button" class="tp-btn-action tp-btn-action-delete" style="cursor: not-allowed;" onclick="Swal.fire('Informasi', 'Tujuan Pembelajaran yang sudah digunakan di Kartu Soal / Bank Soal tidak dapat dihapus.', 'info')" title="Terkunci (Sudah Digunakan)" aria-label="Hapus dikunci">
                                             <i class="bi bi-trash-fill"></i>
                                         </button>
                                     @else
-                                        <button type="button" onclick="hapus({{ $tp->id }})" class="btn tp-btn-action tp-btn-action-delete" title="Hapus TP" aria-label="Hapus TP {{ $tp->kode ?: $tp->id }}">
+                                        <button type="button" onclick="hapus({{ $tp->id }})" class="tp-btn-action tp-btn-action-delete" title="Hapus TP" aria-label="Hapus TP {{ $tp->kode ?: $tp->id }}">
                                             <i class="bi bi-trash-fill"></i>
                                         </button>
                                     @endif
@@ -801,13 +777,13 @@
 
                 <!-- Empty state row untuk live search -->
                 <tr id="tp-empty-search" style="display: none;">
-                    <td colspan="8" class="text-center text-muted py-5">
-                        <div class="d-flex flex-column align-items-center">
-                            <i class="bi bi-search text-muted mb-2" style="font-size: 2.2rem; opacity: 0.5;"></i>
-                            <h6 class="fw-bold text-dark mb-1">Tidak ada Tujuan Pembelajaran yang cocok</h6>
-                            <p class="text-muted small mb-2">Coba kata kunci pencarian lain atau bersihkan pencarian.</p>
-                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="clearLiveSearch()">
-                                <i class="bi bi-x-circle me-1"></i>Bersihkan pencarian
+                    <td colspan="8" class="py-5 text-center text-slate-500">
+                        <div class="flex flex-col items-center">
+                            <i class="bi bi-search mb-2 text-3xl text-slate-400"></i>
+                            <h6 class="mb-1 font-bold text-slate-800">Tidak ada Tujuan Pembelajaran yang cocok</h6>
+                            <p class="mb-2 text-xs text-slate-500">Coba kata kunci pencarian lain atau bersihkan pencarian.</p>
+                            <button type="button" class="{{ $btnGhost }}" onclick="clearLiveSearch()">
+                                <i class="bi bi-x-circle"></i>Bersihkan pencarian
                             </button>
                         </div>
                     </td>
@@ -820,50 +796,50 @@
     <!-- Toast Notification Container -->
     <div id="tp-toast-container"></div>
 
-    <!-- Filter Chips â€” active filters shown as removable badges -->
-    <div class="px-3 py-2 d-flex align-items-center gap-2 overflow-auto bg-white border-bottom" id="tp-filter-chips" style="display:none;">
-        <small class="text-muted fw-semibold text-nowrap">Aktif:</small>
+    <!-- Filter Chips — active filters shown as removable badges -->
+    <div class="flex items-center gap-2 overflow-auto border-b border-slate-200 bg-white px-4 py-2" id="tp-filter-chips" style="display:none;">
+        <small class="text-slate-500 font-semibold whitespace-nowrap">Aktif:</small>
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('all')" title="Hapus semua filter">
-            Semua <span class="tp-filter-chip-remove" aria-label="Hapus filter semua">Ã—</span>
+            Semua <span class="tp-filter-chip-remove" aria-label="Hapus filter semua">×</span>
         </button>
         @if (!empty($mapelSelected))
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('mapel')" title="Hapus filter mata pelajaran">
-            Mapel: {{ $mapelNama ?? '' }} <span class="tp-filter-chip-remove" aria-label="Hapus filter mapel">Ã—</span>
+            Mapel: {{ $mapelNama ?? '' }} <span class="tp-filter-chip-remove" aria-label="Hapus filter mapel">×</span>
         </button>
         @endif
         @if (!empty($tingkatSelected))
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('tingkat')" title="Hapus filter kelas">
-            Kelas {{ $tingkatSelected }} <span class="tp-filter-chip-remove" aria-label="Hapus filter kelas">Ã—</span>
+            Kelas {{ $tingkatSelected }} <span class="tp-filter-chip-remove" aria-label="Hapus filter kelas">×</span>
         </button>
         @endif
         @if (!empty($semesterSelected))
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('semester')" title="Hapus filter semester">
-            Semester {{ $semesterSelected }} <span class="tp-filter-chip-remove" aria-label="Hapus filter semester">Ã—</span>
+            Semester {{ $semesterSelected }} <span class="tp-filter-chip-remove" aria-label="Hapus filter semester">×</span>
         </button>
         @endif
         @if (!empty($statusSelected))
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('status')" title="Hapus filter status">
-            {{ $statusSelected === 'aktif' ? 'Aktif' : 'Nonaktif' }} <span class="tp-filter-chip-remove" aria-label="Hapus filter status">Ã—</span>
+            {{ $statusSelected === 'aktif' ? 'Aktif' : 'Nonaktif' }} <span class="tp-filter-chip-remove" aria-label="Hapus filter status">×</span>
         </button>
         @endif
         @if ($idGuruSelected > 0 && ($isAdmin || $isPanitia))
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('guru')" title="Hapus filter guru">
-            Guru: {{ App\Models\Teacher::find($idGuruSelected)?->name ?? '' }} <span class="tp-filter-chip-remove" aria-label="Hapus filter guru">Ã—</span>
+            Guru: {{ App\Models\Teacher::find($idGuruSelected)?->name ?? '' }} <span class="tp-filter-chip-remove" aria-label="Hapus filter guru">×</span>
         </button>
         @endif
     </div>
 
     <!-- Card Footer: Pagination Controls & Information -->
-    <div class="card-footer bg-white border-top py-3 px-3">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3" id="tp-pagination-container">
+    <div class="border-t border-slate-200 bg-white px-4 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3" id="tp-pagination-container">
             <!-- Showing info + Rows per page -->
-            <div class="d-flex align-items-center flex-wrap gap-2 small text-muted">
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <div>
-                    Menampilkan <span id="pagination-from" class="fw-bold text-dark">0</span> â€“ <span id="pagination-to" class="fw-bold text-dark">0</span> dari <span id="pagination-total" class="fw-bold text-dark">{{ $tujuanList->total() }}</span> data TP
+                    Menampilkan <span id="pagination-from" class="font-bold text-slate-800">0</span> – <span id="pagination-to" class="font-bold text-slate-800">0</span> dari <span id="pagination-total" class="font-bold text-slate-800">{{ $tujuanList->total() }}</span> data TP
                 </div>
-                <div class="d-flex align-items-center ms-sm-2">
+                <div class="flex items-center sm:ml-2">
                     <span>Tampilkan</span>
-                    <select id="tp-per-page" aria-label="Jumlah baris per halaman" class="form-select form-select-sm d-inline-block w-auto mx-1 shadow-none rounded-2 border-secondary-subtle" onchange="changeTpPageSize(this.value)">
+                    <select id="tp-per-page" aria-label="Jumlah baris per halaman" class="{{ $inpSel }} mx-1 inline-block w-auto" onchange="changeTpPageSize(this.value)">
                         <option value="10">10</option>
                         <option value="15" selected>15</option>
                         <option value="25">25</option>
@@ -877,16 +853,16 @@
 
             <!-- Pagination Navigation Buttons -->
             <nav aria-label="Navigasi Halaman Tujuan Pembelajaran">
-                <ul class="pagination pagination-sm mb-0 gap-1" id="tp-pagination-nav">
+                <ul class="flex flex-wrap items-center gap-1" id="tp-pagination-nav">
                     <!-- Populated dynamically via JS -->
                 </ul>
             </nav>
         </div>
     </div>
 
-    <div class="bg-light bg-opacity-50 border-top p-3 rounded-bottom-3">
-        <small class="text-muted d-flex align-items-center gap-2">
-            <i class="bi bi-info-circle-fill text-primary"></i>
+    <div class="rounded-b-2xl border-t border-slate-200 bg-slate-50/60 p-3">
+        <small class="flex items-center gap-2 text-slate-500">
+            <i class="bi bi-info-circle-fill text-primary-600"></i>
             <span>
                 Rumuskan TP yang <strong>terukur</strong> (KKO + materi jelas) sesuai <strong>pembelajaran mendalam</strong>: berkesadaran, bermakna, menggembirakan.
             </span>
@@ -895,321 +871,310 @@
 </div>
 
 <!-- Modal Manual Form (Tambah / Edit TP) -->
-<div class="modal" id="modalTp" role="dialog" aria-modal="true" tabindex="-1"
+<div id="modalTp" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"
      x-show="$store.modals.open === '#modalTp'" x-cloak x-transition.opacity
-     :class="$store.modals.open === '#modalTp' ? 'show' : ''"
-     @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow">
-            <form id="formTp" action="{{ route('cbt.guru.tujuan.store') }}" method="post">
-                @csrf
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fw-bold" id="modalTitle">Tambah Tujuan Pembelajaran</h5>
-                    <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
+     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
+     class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} max-w-3xl">
+        <form id="formTp" action="{{ route('cbt.guru.tujuan.store') }}" method="post">
+            @csrf
+            <div class="{{ $modalHead }}">
+                <h5 class="{{ $modalTitle }} tp-modal-title" id="modalTitle">Tambah Tujuan Pembelajaran</h5>
+                <button type="button" data-tp-close class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="max-h-[75vh] overflow-y-auto {{ $modalBody }}">
+                <input type="hidden" name="id_tujuan" id="id_tujuan">
+                <input type="hidden" name="id_guru" value="{{ $idGuruSelected ?: '' }}">
+
+                <!-- Informasi Dasar -->
+                <div class="mb-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-800">
+                    <p class="text-xs"><i class="bi bi-lightbulb mr-1"></i><strong>TP terukur + pembelajaran mendalam:</strong> awali dengan kata kerja operasional (mis. <em>menganalisis, menjelaskan, menerapkan</em>), tulis konten/materi yang jelas, dan pastikan bermakna bagi peserta didik &mdash; <strong>berkesadaran, bermakna, menggembirakan</strong>.</p>
                 </div>
-                <div class="modal-body p-4">
-                    <input type="hidden" name="id_tujuan" id="id_tujuan">
-                    <input type="hidden" name="id_guru" value="{{ $idGuruSelected ?: '' }}">
 
-                    <!-- Informasi Dasar -->
-                    <div class="alert alert-success bg-success bg-opacity-10 border-success border-opacity-25 rounded-3 mb-3 py-2 px-3">
-                        <small><i class="bi bi-lightbulb me-1"></i><strong>TP terukur + pembelajaran mendalam:</strong> awali dengan kata kerja operasional (mis. <em>menganalisis, menjelaskan, menerapkan</em>), tulis konten/materi yang jelas, dan pastikan bermakna bagi peserta didik â€” <strong>berkesadaran, bermakna, menggembirakan</strong>.</small>
+                <div class="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label class="{{ $lbl }}">Mata Pelajaran <span class="text-red-600">*</span></label>
+                        <select name="mapel_id" id="id_mapel" class="{{ $inp }}" required>
+                            <option value="">&mdash; Pilih Mapel &mdash;</option>
+                            @foreach ($subjects as $sub)
+                                <option value="{{ $sub->id }}">{{ $sub->name }}</option>
+                            @endforeach
+                        </select>
                     </div>
+                    <div>
+                        <label class="{{ $lbl }}">Kelas</label>
+                        <select name="tingkat" id="tingkat" class="{{ $inp }}" onchange="autoGenerateNextKode()">
+                            <option value="">&mdash; Umum &mdash;</option>
+                            @foreach ($tingkatList as $t)
+                                <option value="{{ $t }}" {{ $t == '10' ? 'selected' : '' }}>Kelas {{ $t }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="{{ $lbl }}">Semester</label>
+                        <select name="academic_semester_id" id="id_smt" class="{{ $inp }}">
+                            <option value="">&mdash; Pilih &mdash;</option>
+                            @foreach ($semesters as $s)
+                                <option value="{{ $s->id }}" {{ $s->is_active ? 'selected' : '' }}>
+                                    {{ $s->semester }} ({{ $s->academicYear?->year ?? '' }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <div class="mb-1 flex items-center justify-between">
+                            <label class="{{ $lbl }} mb-0">Kode TP</label>
+                            <button type="button" class="text-[0.72rem] font-semibold text-primary-600 hover:underline" onclick="autoGenerateNextKode()"><i class="bi bi-magic mr-1"></i>Auto Kode</button>
+                        </div>
+                        <input type="text" name="kode" id="kode" class="{{ $inp }}" placeholder="Contoh: 10.1">
+                    </div>
+                </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold text-muted">Mata Pelajaran <span class="text-danger">*</span></label>
-                            <select name="mapel_id" id="id_mapel" class="form-select rounded-3" required>
-                                <option value="">â€” Pilih Mapel â€”</option>
-                                @foreach ($subjects as $sub)
-                                    <option value="{{ $sub->id }}">{{ $sub->name }}</option>
+                <!-- Inti: Rumusan TP -->
+                <div class="mb-1">
+                    <div class="mb-1 flex items-center justify-between">
+                        <label class="text-xs font-semibold text-slate-800" for="tujuan">Rumusan Tujuan Pembelajaran (TP) <span class="text-red-600">*</span></label>
+                        <button type="button" class="text-[0.72rem] font-semibold text-primary-600 hover:underline" onclick="fillContohTp()" title="Isi dengan contoh rumusan">Lihat contoh</button>
+                    </div>
+                    <textarea name="deskripsi" id="tujuan" class="{{ $inp }}" rows="3"
+                        placeholder="Contoh: Menganalisis struktur teks eksplanasi dan menentukan hubungan kausalitas antar paragraf melalui diskusi kelompok" required oninput="hintKkoTp()"></textarea>
+                    <div class="mt-1 flex items-center justify-between gap-2">
+                        <div class="text-xs text-slate-500" id="tujuan-hint">Tips: KKO + materi jelas + dapat diamati/diukur.</div>
+                        <small class="shrink-0 text-slate-500"><span id="tujuan-count">0</span> karakter</small>
+                    </div>
+                    <div class="mt-2 flex flex-wrap items-center gap-1">
+                        <small class="mr-1 text-slate-500">Awalan cepat:</small>
+                        @foreach (['Menganalisis', 'Menjelaskan', 'Menerapkan', 'Mengidentifikasi', 'Menilai', 'Merancang'] as $kko)
+                            <button type="button" class="kko-pick rounded-full border border-primary-500/40 bg-white font-semibold text-primary-600 transition hover:bg-primary-50" onclick="pickKko('{{ $kko }}')">{{ $kko }}</button>
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- Opsi lanjutan -->
+                <details class="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2">
+                    <summary class="cursor-pointer text-xs font-semibold text-slate-500">Opsi lanjutan (Fase, CP, materi, KKTP &mdash; opsional)</summary>
+                    <div class="grid grid-cols-1 gap-3 py-3 sm:grid-cols-2">
+                        <input type="hidden" name="fase" id="fase" value="E">
+                        <div>
+                            <label class="{{ $lbl }}">Kode CP Acuan</label>
+                            <input type="text" name="kode_cp" id="kode_cp" class="{{ $inp }}" placeholder="Opsional">
+                        </div>
+                        <div>
+                            <label class="{{ $lbl }}">Elemen CP</label>
+                            <input type="text" name="elemen_cp" id="elemen_cp" class="{{ $inp }}" placeholder="Opsional">
+                        </div>
+                        <div>
+                            <label class="{{ $lbl }}">Level Kognitif</label>
+                            <select name="level_kognitif" id="level_kognitif" class="{{ $inp }}">
+                                <option value="">Otomatis dari KKO</option>
+                                @foreach ($levels as $lv)
+                                    <option value="{{ $lv }}">{{ $lv }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label small fw-semibold text-muted">Kelas</label>
-                            <select name="tingkat" id="tingkat" class="form-select rounded-3" onchange="autoGenerateNextKode()">
-                                <option value="">â€” Umum â€”</option>
-                                @foreach ($tingkatList as $t)
-                                    <option value="{{ $t }}" {{ $t == '10' ? 'selected' : '' }}>Kelas {{ $t }}</option>
-                                @endforeach
-                            </select>
+                        <div>
+                            <label class="{{ $lbl }}">Materi Pokok</label>
+                            <input type="text" name="materi_pokok" id="materi_pokok" class="{{ $inp }}" placeholder="Opsional: topik/materi yang diajarkan">
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label small fw-semibold text-muted">Semester</label>
-                            <select name="academic_semester_id" id="id_smt" class="form-select rounded-3">
-                                <option value="">â€” Pilih â€”</option>
-                                @foreach ($semesters as $s)
-                                    <option value="{{ $s->id }}" {{ $s->is_active ? 'selected' : '' }}>
-                                        {{ $s->semester }} ({{ $s->academicYear?->year ?? '' }})
-                                    </option>
-                                @endforeach
-                            </select>
+                        <div class="sm:col-span-2">
+                            <label class="{{ $lbl }}">TP Sikap (opsional)</label>
+                            <textarea name="tp_sikap" id="tp_sikap" class="{{ $inp }}" rows="1" placeholder="Opsional"></textarea>
                         </div>
-                        <div class="col-md-12">
-                            <label class="form-label small fw-semibold text-muted d-flex justify-content-between align-items-center">
-                                Kode TP
-                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:0.72rem;" onclick="autoGenerateNextKode()"><i class="bi bi-magic me-1"></i>Auto Kode</button>
-                            </label>
-                            <input type="text" name="kode" id="kode" class="form-control rounded-3" placeholder="Contoh: 10.1">
+                        <div class="sm:col-span-2">
+                            <label class="{{ $lbl }}">TP Keterampilan (opsional)</label>
+                            <textarea name="tp_keterampilan" id="tp_keterampilan" class="{{ $inp }}" rows="1" placeholder="Opsional"></textarea>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <div class="mb-1 flex items-center justify-between">
+                                <label class="{{ $lbl }} mb-0">KKTP (opsional)</label>
+                                <button type="button" class="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-white px-2.5 py-0.5 text-[0.72rem] font-semibold text-sky-700 transition hover:bg-sky-50" onclick="generateKktpAi(this)">
+                                    <i class="bi bi-stars"></i>Susun dengan AI
+                                </button>
+                            </div>
+                            <textarea name="kriteria_ketercapaian" id="kriteria_ketercapaian" class="{{ $inp }}" rows="2" placeholder="Opsional"></textarea>
                         </div>
                     </div>
-
-                    <!-- Inti: Rumusan TP -->
-                    <div class="mb-1">
-                        <label class="form-label small fw-semibold text-dark d-flex justify-content-between align-items-center" for="tujuan">
-                            <span>Rumusan Tujuan Pembelajaran (TP) <span class="text-danger">*</span></span>
-                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:0.72rem;" onclick="fillContohTp()" title="Isi dengan contoh rumusan">Lihat contoh</button>
-                        </label>
-                        <textarea name="deskripsi" id="tujuan" class="form-control rounded-3" rows="3"
-                            placeholder="Contoh: Menganalisis struktur teks eksplanasi dan menentukan hubungan kausalitas antar paragraf melalui diskusi kelompok" required oninput="hintKkoTp()"></textarea>
-                        <div class="d-flex justify-content-between align-items-center mt-1">
-                            <div class="form-text mb-0" id="tujuan-hint">Tips: KKO + materi jelas + dapat diamati/diukur.</div>
-                            <small class="text-muted"><span id="tujuan-count">0</span> karakter</small>
-                        </div>
-                        <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
-                            <small class="text-muted me-1">Awalan cepat:</small>
-                            <button type="button" class="btn btn-outline-primary rounded-pill kko-pick" onclick="pickKko('Menganalisis')">Menganalisis</button>
-                            <button type="button" class="btn btn-outline-primary rounded-pill kko-pick" onclick="pickKko('Menjelaskan')">Menjelaskan</button>
-                            <button type="button" class="btn btn-outline-primary rounded-pill kko-pick" onclick="pickKko('Menerapkan')">Menerapkan</button>
-                            <button type="button" class="btn btn-outline-primary rounded-pill kko-pick" onclick="pickKko('Mengidentifikasi')">Mengidentifikasi</button>
-                            <button type="button" class="btn btn-outline-primary rounded-pill kko-pick" onclick="pickKko('Menilai')">Menilai</button>
-                            <button type="button" class="btn btn-outline-primary rounded-pill kko-pick" onclick="pickKko('Merancang')">Merancang</button>
-                        </div>
-                    </div>
-
-                    <!-- Opsi lanjutan -->
-                    <details class="mt-3 border rounded-3 px-3 py-2 bg-light bg-opacity-50">
-                        <summary class="small fw-semibold text-muted" style="cursor:pointer;">Opsi lanjutan (Fase, CP, materi, KKTP â€” opsional)</summary>
-                        <div class="row g-3 py-3">
-                            <input type="hidden" name="fase" id="fase" value="E">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-muted">Kode CP Acuan</label>
-                                <input type="text" name="kode_cp" id="kode_cp" class="form-control rounded-3" placeholder="Opsional">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-muted">Elemen CP</label>
-                                <input type="text" name="elemen_cp" id="elemen_cp" class="form-control rounded-3" placeholder="Opsional">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-muted">Level Kognitif</label>
-                                <select name="level_kognitif" id="level_kognitif" class="form-select rounded-3">
-                                    <option value="">Otomatis dari KKO</option>
-                                    @foreach ($levels as $lv)
-                                        <option value="{{ $lv }}">{{ $lv }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-muted">Materi Pokok</label>
-                                <input type="text" name="materi_pokok" id="materi_pokok" class="form-control rounded-3" placeholder="Opsional: topik/materi yang diajarkan">
-                            </div>
-                            <div class="col-md-12">
-                                <label class="form-label small fw-semibold text-muted">TP Sikap (opsional)</label>
-                                <textarea name="tp_sikap" id="tp_sikap" class="form-control rounded-3" rows="1" placeholder="Opsional"></textarea>
-                            </div>
-                            <div class="col-md-12">
-                                <label class="form-label small fw-semibold text-muted">TP Keterampilan (opsional)</label>
-                                <textarea name="tp_keterampilan" id="tp_keterampilan" class="form-control rounded-3" rows="1" placeholder="Opsional"></textarea>
-                            </div>
-                            <div class="col-md-12">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label class="form-label small fw-semibold text-muted mb-0">KKTP (opsional)</label>
-                                    <button type="button" class="btn btn-outline-info btn-sm py-0 rounded-pill" onclick="generateKktpAi(this)">
-                                        <i class="bi bi-stars me-1"></i> Susun dengan AI
-                                    </button>
-                                </div>
-                                <textarea name="kriteria_ketercapaian" id="kriteria_ketercapaian" class="form-control rounded-3" rows="2" placeholder="Opsional"></textarea>
-                            </div>
-                        </div>
-                    </details>
+                </details>
+            </div>
+            <div class="{{ $modalFoot }} justify-between">
+                <small class="hidden text-slate-500 sm:block"><kbd class="rounded border border-slate-300 bg-white px-1 font-mono text-[0.65rem]">Ctrl</kbd> + <kbd class="rounded border border-slate-300 bg-white px-1 font-mono text-[0.65rem]">Enter</kbd> untuk simpan</small>
+                <div class="ml-auto flex gap-2">
+                    <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                    <button type="submit" class="{{ $btnBase }} bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" id="btn-save-tp">Simpan</button>
                 </div>
-                <div class="modal-footer border-top-0 d-flex justify-content-between align-items-center">
-                    <small class="text-muted d-none d-sm-block"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> untuk simpan</small>
-                    <div class="d-flex gap-2 ms-auto">
-                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" @click="$store.modals.hide()">Batal</button>
-                        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4" id="btn-save-tp">Simpan</button>
-                    </div>
-                </div>
-            </form>
-        </div>
+            </div>
+        </form>
     </div>
 </div>
 
 <!-- Modal Import CSV / Excel -->
-<div class="modal" id="modalImport" role="dialog" aria-modal="true" tabindex="-1"
+<div id="modalImport" role="dialog" aria-modal="true" aria-labelledby="modalImportTitle" tabindex="-1"
      x-show="$store.modals.open === '#modalImport'" x-cloak x-transition.opacity
-     :class="$store.modals.open === '#modalImport' ? 'show' : ''"
-     @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow">
-            <form id="formImport" enctype="multipart/form-data">
-                @csrf
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-excel text-success me-2"></i>Import TP dari CSV / Excel</h5>
-                    <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4">
-                    <div class="alert alert-light border rounded-3 mb-3 p-3">
-                        <div class="d-flex align-items-center justify-content-between">
-                            <div>
-                                <h6 class="fw-bold mb-1 text-dark" style="font-size:0.85rem;">Template CSV Resmi</h6>
-                                <small class="text-muted">Gunakan format template agar import berjalan lancar</small>
-                            </div>
-                            <a href="{{ route('cbt.guru.tujuan.template') }}" class="btn btn-sm btn-outline-success rounded-pill">
-                                <i class="bi bi-download me-1"></i>Unduh Template
-                            </a>
+     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
+     class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} max-w-lg">
+        <form id="formImport" enctype="multipart/form-data">
+            @csrf
+            <div class="{{ $modalHead }}">
+                <h5 class="{{ $modalTitle }}" id="modalImportTitle"><i class="bi bi-file-earmark-excel text-emerald-600" aria-hidden="true"></i>Import TP dari CSV / Excel</h5>
+                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="{{ $modalBody }}">
+                <div class="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h6 class="mb-1 text-xs font-bold text-slate-800">Template CSV Resmi</h6>
+                            <small class="text-slate-500">Gunakan format template agar import berjalan lancar</small>
                         </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Mata Pelajaran Target <span class="text-danger">*</span></label>
-                        <select name="mapel_id" id="import-id-mapel" class="form-select rounded-3" required>
-                            <option value="">â€” Pilih Mapel â€”</option>
-                            @foreach ($subjects as $sub)
-                                <option value="{{ $sub->id }}">{{ $sub->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Pilih File CSV (.csv / .txt) <span class="text-danger">*</span></label>
-                        <input type="file" name="file_csv" id="file_csv" class="form-control rounded-3" accept=".csv, .txt" required>
+                        <a href="{{ route('cbt.guru.tujuan.template') }}" class="{{ $btnGhost }} border-emerald-300 text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-400">
+                            <i class="bi bi-download"></i>Unduh Template
+                        </a>
                     </div>
                 </div>
-                <div class="modal-footer border-top-0">
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" @click="$store.modals.hide()">Batal</button>
-                    <button type="submit" class="btn btn-success btn-sm rounded-pill px-4" id="btn-submit-import">
-                        <i class="bi bi-upload me-1"></i>Mulai Import
-                    </button>
+
+                <div class="mb-3">
+                    <label class="{{ $lbl }}">Mata Pelajaran Target <span class="text-red-600">*</span></label>
+                    <select name="mapel_id" id="import-id-mapel" class="{{ $inp }}" required>
+                        <option value="">&mdash; Pilih Mapel &mdash;</option>
+                        @foreach ($subjects as $sub)
+                            <option value="{{ $sub->id }}">{{ $sub->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
-            </form>
-        </div>
+
+                <div class="mb-3">
+                    <label class="{{ $lbl }}">Pilih File CSV (.csv / .txt) <span class="text-red-600">*</span></label>
+                    <input type="file" name="file_csv" id="file_csv" class="{{ $inp }} file:mr-3 file:rounded-md file:border-0 file:bg-primary-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary-700" accept=".csv, .txt" required>
+                </div>
+            </div>
+            <div class="{{ $modalFoot }}">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                <button type="submit" class="{{ $btnBase }} bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" id="btn-submit-import">
+                    <i class="bi bi-upload"></i>Mulai Import
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
 <!-- Modal Salin TP dari Semester Lain -->
-<div class="modal" id="modalCopy" role="dialog" aria-modal="true" tabindex="-1"
+<div id="modalCopy" role="dialog" aria-modal="true" aria-labelledby="modalCopyTitle" tabindex="-1"
      x-show="$store.modals.open === '#modalCopy'" x-cloak x-transition.opacity
-     :class="$store.modals.open === '#modalCopy' ? 'show' : ''"
-     @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow">
-            <form id="formCopy">
-                @csrf
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-copy text-info me-2"></i>Salin TP dari Semester Lain</h5>
-                    <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
+     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
+     class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} max-w-lg">
+        <form id="formCopy">
+            @csrf
+            <div class="{{ $modalHead }}">
+                <h5 class="{{ $modalTitle }}" id="modalCopyTitle"><i class="bi bi-copy text-sky-600" aria-hidden="true"></i>Salin TP dari Semester Lain</h5>
+                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="{{ $modalBody }}">
+                <div class="mb-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sky-800">
+                    <small><i class="bi bi-info-circle mr-1"></i>Fitur ini akan menyalin seluruh TP pada Mapel &amp; Semester asal ke <strong>Semester aktif</strong> Anda.</small>
                 </div>
-                <div class="modal-body p-4">
-                    <div class="alert alert-info bg-info bg-opacity-10 border-info border-opacity-25 rounded-3 mb-3 p-3">
-                        <small><i class="bi bi-info-circle me-1"></i>Fitur ini akan menyalin seluruh TP pada Mapel & Semester asal ke <strong>Semester aktif</strong> Anda.</small>
-                    </div>
 
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Pilih Mata Pelajaran <span class="text-danger">*</span></label>
-                        <select name="mapel_id" id="copy-id-mapel" class="form-select rounded-3" required>
-                            <option value="">â€” Pilih Mapel â€”</option>
+                <div class="mb-3">
+                    <label class="{{ $lbl }}">Pilih Mata Pelajaran <span class="text-red-600">*</span></label>
+                    <select name="mapel_id" id="copy-id-mapel" class="{{ $inp }}" required>
+                        <option value="">&mdash; Pilih Mapel &mdash;</option>
+                        @foreach ($subjects as $sub)
+                            <option value="{{ $sub->id }}">{{ $sub->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="{{ $lbl }}">Salin Dari Semester <span class="text-red-600">*</span></label>
+                    <select name="semester_asal" id="copy-id-smt-source" class="{{ $inp }}" required>
+                        @foreach ($semesters as $s)
+                            <option value="{{ $s->id }}" {{ !$s->is_active ? 'selected' : '' }}>
+                                {{ $s->semester }} ({{ $s->academicYear?->year ?? '' }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div class="{{ $modalFoot }}">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                <button type="submit" class="{{ $btnBase }} bg-sky-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-sky-700 focus-visible:ring-sky-500" id="btn-submit-copy">
+                    <i class="bi bi-copy"></i>Proses Salin
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Tambah TP Massal -->
+<div id="modalBatchTP" role="dialog" aria-modal="true" aria-labelledby="modalBatchTPTitle" tabindex="-1"
+     x-show="$store.modals.open === '#modalBatchTP'" x-cloak x-transition.opacity
+     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
+     class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} max-w-3xl">
+        <form id="formBatch">
+            @csrf
+            <div class="{{ $modalHead }}">
+                <h5 class="{{ $modalTitle }}" id="modalBatchTPTitle"><i class="bi bi-list-columns text-primary-600" aria-hidden="true"></i>Tambah TP Massal</h5>
+                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="{{ $modalBody }}">
+                <div class="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
+                    <div class="sm:col-span-5">
+                        <label class="{{ $lbl }}">Mata Pelajaran <span class="text-red-600">*</span></label>
+                        <select id="batchMapel" class="{{ $inp }}" required>
+                            <option value="">&mdash; Pilih Mapel &mdash;</option>
                             @foreach ($subjects as $sub)
                                 <option value="{{ $sub->id }}">{{ $sub->name }}</option>
                             @endforeach
                         </select>
                     </div>
-
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Salin Dari Semester <span class="text-danger">*</span></label>
-                        <select name="semester_asal" id="copy-id-smt-source" class="form-select rounded-3" required>
+                    <div class="sm:col-span-3">
+                        <label class="{{ $lbl }}">Tingkat</label>
+                        <select id="batchTingkat" class="{{ $inp }}">
+                            <option value="">&mdash; Umum &mdash;</option>
+                            @foreach ($tingkatList as $t)
+                                <option value="{{ $t }}">Kelas {{ $t }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="{{ $lbl }}">Semester</label>
+                        <select id="batchSemester" class="{{ $inp }}">
                             @foreach ($semesters as $s)
-                                <option value="{{ $s->id }}" {{ !$s->is_active ? 'selected' : '' }}>
+                                <option value="{{ $s->id }}" {{ $s->is_active ? 'selected' : '' }}>
                                     {{ $s->semester }} ({{ $s->academicYear?->year ?? '' }})
                                 </option>
                             @endforeach
                         </select>
                     </div>
                 </div>
-                <div class="modal-footer border-top-0">
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" @click="$store.modals.hide()">Batal</button>
-                    <button type="submit" class="btn btn-info text-white btn-sm rounded-pill px-4" id="btn-submit-copy">
-                        <i class="bi bi-copy me-1"></i>Proses Salin
-                    </button>
+                <div class="mb-3">
+                    <label class="{{ $lbl }}">Rumusan TP <span class="font-normal text-slate-400">(satu rumusan per baris)</span></label>
+                    <textarea id="batchTeks" class="{{ $inp }} font-mono" rows="8" placeholder="Menganalisis struktur teks eksplanasi dan kausalitas&#10;Merancang prosedur percobaan ilmiah sederhana"></textarea>
                 </div>
-            </form>
-        </div>
+                <div class="flex flex-wrap gap-4">
+                    <label class="flex items-start gap-2 text-xs text-slate-600">
+                        <input type="checkbox" id="batchSkip" value="1" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                        <span>Lewati rumusan yang sudah ada (&gt; 85% mirip)</span>
+                    </label>
+                    <label class="flex items-start gap-2 text-xs text-red-600">
+                        <input type="checkbox" id="batchReplace" value="1" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-400">
+                        <span>Timpa TP lama pada tingkat ini (TP terpakai tetap dilindungi)</span>
+                    </label>
+                </div>
+            </div>
+            <div class="{{ $modalFoot }}">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                <button type="submit" class="{{ $btnBase }} bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" id="btn-submit-batch">
+                    <i class="bi bi-save"></i>Simpan Massal
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
-<!-- Modal Tambah TP Massal -->
-<div class="modal" id="modalBatchTP" role="dialog" aria-modal="true" tabindex="-1"
-     x-show="$store.modals.open === '#modalBatchTP'" x-cloak x-transition.opacity
-     :class="$store.modals.open === '#modalBatchTP' ? 'show' : ''"
-     @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow">
-            <form id="formBatch">
-                @csrf
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-list-columns text-primary me-2"></i>Tambah TP Massal</h5>
-                    <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4">
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-5">
-                            <label class="form-label small fw-semibold text-muted">Mata Pelajaran <span class="text-danger">*</span></label>
-                            <select id="batchMapel" class="form-select rounded-3" required>
-                                <option value="">â€” Pilih Mapel â€”</option>
-                                @foreach ($subjects as $sub)
-                                    <option value="{{ $sub->id }}">{{ $sub->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label small fw-semibold text-muted">Tingkat</label>
-                            <select id="batchTingkat" class="form-select rounded-3">
-                                <option value="">â€” Umum â€”</option>
-                                @foreach ($tingkatList as $t)
-                                    <option value="{{ $t }}">Kelas {{ $t }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small fw-semibold text-muted">Semester</label>
-                            <select id="batchSemester" class="form-select rounded-3">
-                                @foreach ($semesters as $s)
-                                    <option value="{{ $s->id }}" {{ $s->is_active ? 'selected' : '' }}>
-                                        {{ $s->semester }} ({{ $s->academicYear?->year ?? '' }})
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-muted">Rumusan TP <small class="text-muted">(satu rumusan per baris)</small></label>
-                        <textarea id="batchTeks" class="form-control rounded-3 font-monospace" rows="8" placeholder="Menganalisis struktur teks eksplanasi dan kausalitas&#10;Merancang prosedur percobaan ilmiah sederhana"></textarea>
-                    </div>
-                    <div class="d-flex flex-wrap gap-4">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="batchSkip" value="1" checked>
-                            <label class="form-check-label small" for="batchSkip">Lewati rumusan yang sudah ada (&gt; 85% mirip)</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="batchReplace" value="1">
-                            <label class="form-check-label small text-danger" for="batchReplace">
-                                Timpa TP lama pada tingkat ini (TP terpakai tetap dilindungi)
-                            </label>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer border-top-0">
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" @click="$store.modals.hide()">Batal</button>
-                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4" id="btn-submit-batch">
-                        <i class="bi bi-save me-1"></i>Simpan Massal
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 @endsection
+
 
 @push('scripts')
 <script>
@@ -1256,7 +1221,7 @@ function updateSortIndicators() {
     Object.keys(map).forEach(function(k) {
         const el = document.getElementById(map[k]);
         if (!el) return;
-        el.textContent = (tpSortKey === k) ? (tpSortDir === 1 ? ' â–²' : ' â–¼') : '';
+        el.textContent = (tpSortKey === k) ? (tpSortDir === 1 ? ' ▲' : ' ▼') : '';
     });
 }
 
@@ -1279,6 +1244,13 @@ function showModalById(id) {
     if (window.Alpine && Alpine.store('modals')) {
         Alpine.store('modals').show('#' + id);
     }
+    setTimeout(function() {
+        if (id !== 'modalTp') return;
+        const mapel = document.getElementById('id_mapel');
+        const tujuan = document.getElementById('tujuan');
+        const target = (mapel && !mapel.value) ? mapel : tujuan;
+        if (target) target.focus();
+    }, 60);
 }
 
 function hideModalById(id) {
@@ -1324,22 +1296,6 @@ $(document).ready(function() {
             });
         }
     });
-
-    const modalTpEl = document.getElementById('modalTp');
-    if (modalTpEl) {
-        modalTpEl.addEventListener('shown.bs.modal', function() {
-            const isEdit = !!$('#id_tujuan').val();
-            setTimeout(function() {
-                if (isEdit) {
-                    $('#tujuan').trigger('focus');
-                } else if (!$('#id_mapel').val()) {
-                    $('#id_mapel').trigger('focus');
-                } else {
-                    $('#tujuan').trigger('focus');
-                }
-            }, 60);
-        });
-    }
 
     $(document).on('keydown', '#tujuan', function(e) {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -1427,7 +1383,7 @@ $(document).ready(function() {
         e.preventDefault();
         const btn = $('#btn-submit-import');
         const origText = btn.html();
-        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Mengimpor...');
+        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Mengimpor...');
 
         const formData = new FormData(this);
         if (ID_GURU_SELECTED) formData.append('id_guru', ID_GURU_SELECTED);
@@ -1461,7 +1417,7 @@ $(document).ready(function() {
         e.preventDefault();
         const btn = $('#btn-submit-copy');
         const origText = btn.html();
-        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Menyalin...');
+        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyalin...');
 
         $.ajax({
             url: ROUTES.copyFrom,
@@ -1513,7 +1469,7 @@ $(document).ready(function() {
 
         const btn = $('#btn-submit-batch');
         const origText = btn.html();
-        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...');
+        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...');
 
         $.ajax({
             url: ROUTES.batch,
@@ -1550,9 +1506,9 @@ function onLiveSearchInput() {
     tpSearchTimer = setTimeout(function() {
         const q = ($('#live-search-tp').val() || '').trim();
         if (q.length > 0) {
-            $('#btn-clear-search').removeClass('d-none');
+            $('#btn-clear-search').removeClass('hidden');
         } else {
-            $('#btn-clear-search').addClass('d-none');
+            $('#btn-clear-search').addClass('hidden');
         }
         currentTpPage = 1;
         renderTpTable();
@@ -1561,7 +1517,7 @@ function onLiveSearchInput() {
 
 function clearLiveSearch() {
     $('#live-search-tp').val('');
-    $('#btn-clear-search').addClass('d-none');
+    $('#btn-clear-search').addClass('hidden');
     currentTpPage = 1;
     renderTpTable();
 }
@@ -1645,51 +1601,38 @@ function buildPaginationNav(totalPages, page) {
 
     if (totalPages <= 1) return;
 
-    const prevDisabled = page <= 1 ? 'disabled' : '';
-    $nav.append(`
-        <li class="page-item ${prevDisabled}">
-            <a class="page-link" href="javascript:void(0)" onclick="goToTpPage(1)" title="Halaman Pertama"><i class="bi bi-chevron-double-left"></i></a>
-        </li>
-        <li class="page-item ${prevDisabled}">
-            <a class="page-link" href="javascript:void(0)" onclick="goToTpPage(${page - 1})" title="Halaman Sebelumnya"><i class="bi bi-chevron-left"></i></a>
-        </li>
-    `);
+    const btn = function (label, target, state) {
+        state = state || {};
+        const cls = 'tp-page-btn' + (state.active ? ' is-active' : '') + (state.disabled ? ' is-disabled' : '');
+        const title = state.title ? ' title="' + state.title + '"' : '';
+        return '<li><a class="' + cls + '" href="javascript:void(0)"' + title + ' onclick="goToTpPage(' + target + ')">' + label + '</a></li>';
+    };
+    const gap = '<li><span class="tp-page-btn is-disabled">&hellip;</span></li>';
+
+    const prevDisabled = page <= 1;
+    $nav.append(btn('<i class="bi bi-chevron-double-left"></i>', 1, { disabled: prevDisabled, title: 'Halaman Pertama' }));
+    $nav.append(btn('<i class="bi bi-chevron-left"></i>', page - 1, { disabled: prevDisabled, title: 'Halaman Sebelumnya' }));
 
     let startPage = Math.max(1, page - 2);
     let endPage = Math.min(totalPages, page + 2);
 
     if (startPage > 1) {
-        $nav.append(`<li class="page-item"><a class="page-link" href="javascript:void(0)" onclick="goToTpPage(1)">1</a></li>`);
-        if (startPage > 2) {
-            $nav.append(`<li class="page-item disabled"><span class="page-link border-0">â€¦</span></li>`);
-        }
+        $nav.append(btn('1', 1));
+        if (startPage > 2) $nav.append(gap);
     }
 
     for (let p = startPage; p <= endPage; p++) {
-        const activeClass = p === page ? 'active' : '';
-        $nav.append(`
-            <li class="page-item ${activeClass}">
-                <a class="page-link" href="javascript:void(0)" onclick="goToTpPage(${p})">${p}</a>
-            </li>
-        `);
+        $nav.append(btn(p, p, { active: p === page }));
     }
 
     if (endPage < totalPages) {
-        if (endPage < totalPages - 1) {
-            $nav.append(`<li class="page-item disabled"><span class="page-link border-0">â€¦</span></li>`);
-        }
-        $nav.append(`<li class="page-item"><a class="page-link" href="javascript:void(0)" onclick="goToTpPage(${totalPages})">${totalPages}</a></li>`);
+        if (endPage < totalPages - 1) $nav.append(gap);
+        $nav.append(btn(totalPages, totalPages));
     }
 
-    const nextDisabled = page >= totalPages ? 'disabled' : '';
-    $nav.append(`
-        <li class="page-item ${nextDisabled}">
-            <a class="page-link" href="javascript:void(0)" onclick="goToTpPage(${page + 1})" title="Halaman Selanjutnya"><i class="bi bi-chevron-right"></i></a>
-        </li>
-        <li class="page-item ${nextDisabled}">
-            <a class="page-link" href="javascript:void(0)" onclick="goToTpPage(${totalPages})" title="Halaman Terakhir"><i class="bi bi-chevron-double-right"></i></a>
-        </li>
-    `);
+    const nextDisabled = page >= totalPages;
+    $nav.append(btn('<i class="bi bi-chevron-right"></i>', page + 1, { disabled: nextDisabled, title: 'Halaman Selanjutnya' }));
+    $nav.append(btn('<i class="bi bi-chevron-double-right"></i>', totalPages, { disabled: nextDisabled, title: 'Halaman Terakhir' }));
 }
 
 function goToTpPage(page) {
@@ -1721,9 +1664,9 @@ function updateBulkState() {
 
     const $bulkActions = $('#bulk-actions');
     if (count > 0) {
-        $bulkActions.removeClass('d-none');
+        $bulkActions.removeClass('hidden').addClass('flex');
     } else {
-        $bulkActions.addClass('d-none');
+        $bulkActions.addClass('hidden').removeClass('flex');
     }
 
     $('.tp-row').removeClass('row-selected');
@@ -1751,11 +1694,11 @@ function hintKkoTp() {
     if (!txt) {
         hint.text('Tips: KKO + materi jelas + dapat diamati/diukur.');
     } else if (!found) {
-        hint.html('<span class="text-warning">Belum terdeteksi kata kerja operasional di awal kalimat. Contoh: <em>Menganalisis ..., Menjelaskan ..., Menerapkan ...</em></span>');
+        hint.html('<span class="text-amber-600">Belum terdeteksi kata kerja operasional di awal kalimat. Contoh: <em>Menganalisis ..., Menjelaskan ..., Menerapkan ...</em></span>');
     } else if (txt.length < 20) {
-        hint.html('<span class="text-warning">Tambahkan konten/materi yang jelas agar terukur. Contoh: <em>"... struktur teks eksplanasi melalui diskusi kelompok"</em></span>');
+        hint.html('<span class="text-amber-600">Tambahkan konten/materi yang jelas agar terukur. Contoh: <em>"... struktur teks eksplanasi melalui diskusi kelompok"</em></span>');
     } else {
-        hint.html('<span class="text-success">Bagus â€” TP diawali KKO (' + found + ') dan cukup spesifik.</span>');
+        hint.html('<span class="text-emerald-600">Bagus — TP diawali KKO (' + found + ') dan cukup spesifik.</span>');
     }
 }
 
@@ -1996,13 +1939,13 @@ function syncMoreLabel(textEl) {
     const expanded = textEl.closest('tr').classList.contains('expanded');
     const clamped = textEl.scrollHeight > textEl.clientHeight + 2;
     if (expanded) {
-        moreBtn.classList.remove('d-none');
+        moreBtn.classList.remove('hidden');
         moreBtn.textContent = 'Ciutkan';
     } else if (clamped) {
-        moreBtn.classList.remove('d-none');
+        moreBtn.classList.remove('hidden');
         moreBtn.textContent = 'Selengkapnya';
     } else {
-        moreBtn.classList.add('d-none');
+        moreBtn.classList.add('hidden');
     }
 }
 
@@ -2056,7 +1999,7 @@ function copyTpText(btn) {
     function done() {
         const icon = btn.querySelector('i');
         if (icon) {
-            icon.className = 'bi bi-check-lg text-success';
+            icon.className = 'bi bi-check-lg text-emerald-600';
             setTimeout(function() { icon.className = 'bi bi-clipboard'; }, 1200);
         }
         Swal.fire({ icon: 'success', title: 'Disalin', text: 'Rumusan TP disalin ke clipboard.', timer: 1000, showConfirmButton: false, toast: true, position: 'top-end' });
@@ -2173,7 +2116,7 @@ function generateKktpAi(btn) {
 
     const $b = $(btn);
     const orig = $b.html();
-    $b.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Menyusun AI...');
+    $b.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyusun AI...');
 
     $.ajax({
         url: ROUTES.kktp,
@@ -2214,7 +2157,7 @@ function changeGuru(idGuru) {
 }
 
 /* ============================================================
-   UI/UX Enhancements â€” Toast, Dirty Forms, Keyboard Shortcuts
+   UI/UX Enhancements — Toast, Dirty Forms, Keyboard Shortcuts
    ============================================================ */
 
 let tpDirtyForm = false;
@@ -2225,14 +2168,14 @@ function tpToast(type, title, msg, duration = 3000) {
     if (!container) return;
     const el = document.createElement('div');
     el.className = `tp-toast tp-toast-${type}`;
-    const iconMap = { info: 'â„¹ï¸', success: 'âœ…', warning: 'âš ï¸', error: 'âŒ' };
+    const iconMap = { info: 'ℹ️', success: '✅', warning: '⚠️', error: '❌' };
     el.innerHTML = `
-        <div class="tp-toast-icon">${iconMap[type] || 'â„¹ï¸'}</div>
+        <div class="tp-toast-icon">${iconMap[type] || 'ℹ️'}</div>
         <div>
             <div class="tp-toast-msg">${title}</div>
             <div style="font-size:0.78rem;opacity:0.85;">${msg}</div>
         </div>
-        <button class="tp-toast-close" onclick="this.parentElement.remove()" aria-label="Tutup">âœ•</button>
+        <button class="tp-toast-close" onclick="this.parentElement.remove()" aria-label="Tutup">✕</button>
     `;
     container.appendChild(el);
     setTimeout(() => el.remove(), duration);
@@ -2243,9 +2186,9 @@ function tpMarkDirty() {
     tpDirtyForm = true;
     const badge = document.querySelector('.tp-dirty-badge');
     if (badge) badge.style.display = 'flex';
-    const title = document.querySelector('#modalTp .modal-title');
-    if (title && !title.textContent.includes('â—')) {
-        title.textContent = 'â— ' + title.textContent;
+    const title = document.querySelector('#modalTp .tp-modal-title');
+    if (title && !title.textContent.includes('●')) {
+        title.textContent = '● ' + title.textContent;
     }
     window.onbeforeunload = (e) => {
         e.preventDefault();
@@ -2256,8 +2199,8 @@ function tpClearDirty() {
     tpDirtyForm = false;
     const badge = document.querySelector('.tp-dirty-badge');
     if (badge) badge.style.display = 'none';
-    const title = document.querySelector('#modalTp .modal-title');
-    if (title) title.textContent = title.textContent.replace('â— ', '');
+    const title = document.querySelector('#modalTp .tp-modal-title');
+    if (title) title.textContent = title.textContent.replace('● ', '');
     window.onbeforeunload = null;
 }
 function tpInitDirtyTracking() {
@@ -2271,7 +2214,7 @@ function tpInitDirtyTracking() {
     if (form) {
         form.addEventListener('submit', tpClearDirty);
     }
-    modal.querySelectorAll('.btn-close').forEach(btn => {
+    modal.querySelectorAll('[data-tp-close]').forEach(btn => {
         btn.addEventListener('click', (e) => {
             if (tpDirtyForm) {
                 e.preventDefault();
@@ -2313,8 +2256,8 @@ function showShortcutHelp() {
     const html = `
     <div class="tp-shortcut-list">
         <div class="tp-shortcut-item"><span>Cari TP</span><span class="tp-kbd-hint"><kbd>/</kbd></span></div>
-        <div class="tp-shortcut-item"><span>Fokus pencarian</span><span class="tp-kbd-hint"><kbd>âŒ˜K</kbd> / <kbd>CtrlK</kbd></span></div>
-        <div class="tp-shortcut-item"><span>Simpan TP (dalam modal)</span><span class="tp-kbd-hint"><kbd>âŒ˜Enter</kbd> / <kbd>CtrlEnter</kbd></span></div>
+        <div class="tp-shortcut-item"><span>Fokus pencarian</span><span class="tp-kbd-hint"><kbd>⌘K</kbd> / <kbd>CtrlK</kbd></span></div>
+        <div class="tp-shortcut-item"><span>Simpan TP (dalam modal)</span><span class="tp-kbd-hint"><kbd>⌘Enter</kbd> / <kbd>CtrlEnter</kbd></span></div>
         <div class="tp-shortcut-item"><span>Bersihkan pencarian</span><span class="tp-kbd-hint"><kbd>Esc</kbd></span></div>
         <div class="tp-shortcut-item"><span>Buka bantuan ini</span><span class="tp-kbd-hint"><kbd>?</kbd></span></div>
     </div>
@@ -2336,7 +2279,7 @@ function updateFilterChips() {
     const mapel = document.getElementById('filter-mapel');
     const tingkat = document.getElementById('filter-tingkat');
     const semester = document.getElementById('filter-semester');
-    const status = document.getElementById('status');
+    const status = document.getElementById('filter-status');
     const guru = document.getElementById('filter-guru');
     const hasMapel = mapel && mapel.value;
     const hasTingkat = tingkat && tingkat.value;
@@ -2373,10 +2316,6 @@ function removeTpFilter(type) {
 $(document).ready(function() {
     updateFilterChips();
     tpInitDirtyTracking();
-    const modalTp = document.getElementById('modalTp');
-    if (modalTp) {
-        modalTp.addEventListener('shown.bs.modal', tpInitDirtyTracking);
-    }
 });
 </script>
 @endpush
