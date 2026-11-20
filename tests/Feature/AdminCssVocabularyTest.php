@@ -504,7 +504,6 @@ function voc_diizinkan(): array
 {
     return [
         // Butuh satu perbaikan di Blade / konversi kelas, bukan aturan CSS baru.
-        'bi-Journals' => 'cbt/admin/laporan/harian.blade.php: bootstrap-icons memakai .bi-journals huruf kecil; salah kapitalisasi satu karakter',
         'border-primary-200' => 'cbt/admin/bank_soal.blade.php: nama gaya Tailwind; saudaranya bg-primary-50 & text-primary-700 juga tidak ada di bundel -> konversi Blade, bukan CSS',
 
         // Kelas label: rupa elemen sudah dibawa style= sebaris atau kelas lain pada elemen yang sama.
@@ -518,7 +517,6 @@ function voc_diizinkan(): array
 
         // Ronde 7: label murni — rupa/tingkah lakunya sudah dibawa selektor lain on
         // the same element, jadi menambah aturan justru menciptakan gaya kedua.
-        'accordion-collapse' => 'cbt/praktik/templates/detail_modal.blade.php:43 terbuka-tutupnya dari x-show $store.collapse + x-cloak, bukan dari kelas Bootstrap',
         'is-group' => 'partials/sidebar.blade.php:89 penanda grup; marker <summary> sudah dimatikan selektor elemen summary.sidebar-nav-link + ::-webkit-details-marker (backend.css:459-460), tanpa jejak skrip',
         'bp-opsi' => 'cbt/kartusoal/detail.blade.php:553 input sudah lengkap oleh kelas Tailwind $inpSm pada elemen yang sama',
         'kisi-kisi-section' => 'cbt/kartusoal/print_pdf.blade.php:257 pembungkus bagian cetak; seluruh tata letak datang dari selector anak di blok <style> berkas yang sama (.header-table, .bordered-table, .page-break)',
@@ -548,19 +546,14 @@ function voc_parkir_ditahan(): array
 function voc_bagian21_berwarna(): array
 {
     return [
-        '.border-start',
         '.border-end',
-        '.text-bg-light',
-        '.alert-light',
     ];
 }
 
 /** Warna yang sengaja TIDAK ditukar di gelap, dengan alasan. */
 function voc_bagian21_tanpa_pendamping(): array
 {
-    return [
-        '.text-bg-secondary' => 'chip/ikon NETRAL (fallback status laporan, tombol aksi); secondary Ynex adalah cyan 35 183 229 — menukarnya mengubah makna, bukan hanya rupa (catatan sekisi 24 ynex-theme.css)',
-    ];
+    return [];
 }
 
 // ── 1. Struktur kedua stylesheet inti ────────────────────────────────────────
@@ -840,9 +833,6 @@ test('kosakata yang dipulihkan ronde ini terparse dengan nilai yang dijanjikan',
         '.fs-4' => 'font-size: 1.5rem',
         '.display-4' => 'font-size: 2.5rem',
         '.text-truncate' => 'text-overflow: ellipsis',
-        '.d-grid' => 'display: grid',
-        '.accordion-header' => 'margin-bottom: 0',
-        '.alert-light' => 'background: #f8fafc',
 
         // Bagian 22 — nama yang ditulis halaman tapi belum pernah punya aturan.
         '.modal-xl.modal-dialog' => 'max-width: 1140px',

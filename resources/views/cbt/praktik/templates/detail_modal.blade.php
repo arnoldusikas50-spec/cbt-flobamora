@@ -1,78 +1,78 @@
 @if (!isset($template) || !$template)
-    <div class="alert alert-danger">Data template rubrik tidak ditemukan.</div>
+    <div class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">Data template rubrik tidak ditemukan.</div>
 @else
-    <div class="grid grid-cols-12 gap-x-4 mb-4">
-        <div class="col-span-12">
-            <h5 class="font-bold text-primary mb-1">{{ $template->nama_template }}</h5>
-            <p class="text-muted text-[0.875em] mb-3">{{ $template->deskripsi ?: 'Tidak ada deskripsi' }}</p>
+    @php
+        $items = collect($template->items ?? []);
+    @endphp
 
-            <div class="flex gap-2 flex-wrap">
-                <span class="badge bg-light text-dark border"><i class="bi bi-tag me-1"></i>{{ strtoupper($template->jenis_praktik) }}</span>
-                @if ($template->is_public)
-                    <span class="badge bg-success"><i class="bi bi-globe me-1"></i>Publik</span>
-                @else
-                    <span class="badge bg-secondary"><i class="bi bi-lock me-1"></i>Privat</span>
-                @endif
-                <span class="badge bg-info text-dark"><i class="bi bi-card-checklist me-1"></i>{{ count($template->items ?? []) }} Kriteria</span>
-            </div>
+    <div class="mb-4">
+        <h5 class="mb-1 text-base font-bold text-primary-700">{{ $template->nama_template }}</h5>
+        <p class="mb-3 text-sm text-slate-500">{{ $template->deskripsi ?: 'Tidak ada deskripsi' }}</p>
+
+        <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold text-slate-600"><i class="bi bi-tag"></i>{{ strtoupper($template->jenis_praktik) }}</span>
+            @if ($template->is_public)
+                <span class="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[0.7rem] font-semibold text-emerald-700"><i class="bi bi-globe"></i>Publik</span>
+            @else
+                <span class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold text-slate-600"><i class="bi bi-lock"></i>Privat</span>
+            @endif
+            <span class="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[0.7rem] font-semibold text-sky-700"><i class="bi bi-card-checklist"></i>{{ $items->count() }} Kriteria</span>
         </div>
     </div>
 
-    <h6 class="font-bold mb-3 border-b pb-2"><i class="bi bi-list-stars text-warning me-2"></i>Kriteria Penilaian</h6>
+    <h6 class="mb-3 border-b border-slate-200 pb-2 text-sm font-bold text-slate-800"><i class="bi bi-list-stars mr-2 text-amber-500"></i>Kriteria Penilaian</h6>
 
-    @if (empty($template->items))
-        <div class="text-center py-4 text-muted border rounded bg-light">
-            <i class="bi bi-inbox text-[1.75rem] block mb-2 text-secondary"></i>
+    @if ($items->isEmpty())
+        <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 py-8 text-center text-sm text-slate-500">
+            <i class="bi bi-inbox mb-2 block text-[1.75rem] text-slate-400"></i>
             Belum ada kriteria penilaian.
         </div>
     @else
-        <div class="accordion" id="accordionKriteria">
-            @foreach ($template->items as $index => $item)
-                <div class="accordion-item mb-2 border rounded shadow-sm">
-                    <h2 class="accordion-header" id="heading{{ $item->id }}">
-                        <button class="accordion-button collapsed py-2 px-3 font-bold" type="button"
-                                @click="$store.collapse.toggle('kriteria{{ $item->id }}')"
-                                :aria-expanded="$store.collapse.isOpen('kriteria{{ $item->id }}')"
-                                :class="$store.collapse.isOpen('kriteria{{ $item->id }}') ? 'collapsed' : ''"
-                                aria-controls="collapse{{ $item->id }}" style="background-color: #f8fafc;">
-                            <span class="badge bg-primary me-2">{{ $item->kode_kriteria }}</span>
-                            {{ $item->nama_kriteria }}
-                            <span class="ms-auto badge bg-warning text-dark me-3">Bobot: {{ $item->bobot_persen }}%</span>
-                        </button>
-                    </h2>
-                    <div id="collapse{{ $item->id }}" class="accordion-collapse collapse"
-                         x-show="$store.collapse.isOpen('kriteria{{ $item->id }}')" x-cloak x-transition
-                         :class="$store.collapse.isOpen('kriteria{{ $item->id }}') ? 'show' : ''"
-                         aria-labelledby="heading{{ $item->id }}">
-                        <div class="accordion-body p-3 bg-white">
+        <div class="space-y-2">
+            @foreach ($items as $item)
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <button type="button"
+                            class="flex w-full flex-wrap items-center gap-2 bg-slate-50 px-3 py-2 text-left text-sm font-bold text-slate-700 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                            @click="$store.collapse.toggle('kriteria{{ $item->id }}')"
+                            :aria-expanded="$store.collapse.isOpen('kriteria{{ $item->id }}')"
+                            aria-controls="collapse{{ $item->id }}">
+                        <span class="inline-flex items-center rounded-md bg-primary-600 px-2 py-0.5 text-[0.7rem] font-semibold text-white">{{ $item->kode_kriteria }}</span>
+                        <span class="flex-1">{{ $item->nama_kriteria }}</span>
+                        <span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-700">Bobot: {{ $item->bobot_persen }}%</span>
+                        <i class="bi" :class="$store.collapse.isOpen('kriteria{{ $item->id }}') ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+                    </button>
+                    <div id="collapse{{ $item->id }}" x-show="$store.collapse.isOpen('kriteria{{ $item->id }}')" x-cloak x-transition>
+                        <div class="border-t border-slate-200 bg-white px-3 py-3">
                             @if ($item->deskripsi)
-                                <p class="text-[0.875em] text-muted mb-3"><i class="bi bi-info-circle me-1"></i>{{ $item->deskripsi }}</p>
+                                <p class="mb-3 text-sm text-slate-500"><i class="bi bi-info-circle mr-1"></i>{{ $item->deskripsi }}</p>
                             @endif
 
                             @php
                                 $levels = json_decode($item->level_detail ?? '[]', true);
                             @endphp
                             @if (!empty($levels))
-                                <table class="table table-sm table-bordered mb-0">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th width="80" class="text-center text-[0.875em]">Skor</th>
-                                            <th class="text-[0.875em]">Keterangan Tingkat Penilaian</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($levels as $lvl)
+                                <div class="overflow-x-auto rounded-lg border border-slate-200">
+                                    <table class="w-full border-collapse text-sm">
+                                        <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
                                             <tr>
-                                                <td class="text-center align-middle font-bold text-[0.875em]">
-                                                    {{ $lvl['nilai_min'] ?? 0 }} - {{ $lvl['nilai_max'] ?? 100 }}
-                                                </td>
-                                                <td class="text-[0.875em]">{{ $lvl['nama_level'] ?? '-' }}</td>
+                                                <th class="w-[80px] px-3 py-2 text-center font-bold">Skor</th>
+                                                <th class="px-3 py-2 text-left font-bold">Keterangan Tingkat Penilaian</th>
                                             </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            @foreach ($levels as $lvl)
+                                                <tr>
+                                                    <td class="px-3 py-2 text-center align-middle font-bold text-slate-800">
+                                                        {{ $lvl['nilai_min'] ?? 0 }} - {{ $lvl['nilai_max'] ?? 100 }}
+                                                    </td>
+                                                    <td class="px-3 py-2 text-slate-600">{{ $lvl['nama_level'] ?? '-' }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
                             @else
-                                <div class="text-muted text-[0.875em] italic">Tidak ada rincian tingkatan skor.</div>
+                                <div class="text-sm italic text-slate-500">Tidak ada rincian tingkatan skor.</div>
                             @endif
                         </div>
                     </div>

@@ -368,7 +368,7 @@ test('metrik sudah dinilai memakai nilai status yang benar', function () {
         ->get(route('cbt.praktik.hasil.index', ['id' => $this->praktik->id, 'view' => 'html']))
         ->assertOk()
         // Sebelum perbaikan, perbandingan 'dinilai' membuat kedua angka ini selalu 0 dan '-'.
-        ->assertSee('text-warning">80<', false)
+        ->assertSee('text-amber-600">80<', false)
         ->assertSee('Sudah Dinilai');
 });
 

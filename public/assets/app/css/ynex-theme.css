@@ -205,23 +205,8 @@ html.dark a.text-amber-600 { color: #fcd34d; }
     border-bottom-color: var(--line);
 }
 
-.border-start {
-    border-left-color: var(--line-strong) !important;
-}
-
 .border-end {
     border-right-color: var(--line-strong) !important;
-}
-
-.text-bg-light {
-    color: var(--ink) !important;
-    background-color: var(--surface-muted) !important;
-}
-
-.alert-light {
-    color: var(--ink);
-    background: var(--surface-muted);
-    border-color: var(--line-strong);
 }
 
 /* Permukaan putih tetap digelapkan, tetapi lewat lapisan utilities dengan
@@ -472,11 +457,6 @@ html.dark .btn-action-info:not(:hover) {
 html.dark .btn-action-success:not(:hover) {
     background: rgba(22, 163, 74, 0.18);
     color: #86efac;
-}
-
-html.dark .btn-action-primary:not(:hover) {
-    background: rgba(132, 90, 223, 0.2);
-    color: #c4b5fd;
 }
 
 html.dark .btn-action-status:not(:hover) {

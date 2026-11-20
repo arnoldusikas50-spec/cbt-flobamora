@@ -88,7 +88,7 @@
     <link rel="stylesheet" href="{{ asset('assets/plugins/pickr/themes/nano.min.css') }}">
 
     {{-- ── CBT design system ─────────────────────────────────────────────────── --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.11') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.18') }}">
 
     {{-- ── Ynex theme overlay (ports Ynex Tailwind admin visual language) ───────
          Loaded AFTER backend.css so Ynex color palette, sidebar treatment, card
@@ -97,7 +97,7 @@
          ?v dinaikkan tiap kali overlay disunting: lab ini memakai komputer yang
          sama berbulan-bulan, dan meta no-cache di atas tidak terbukti mengusir
          CSS yang sudah di-cache browser. --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.9') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.11') }}">
 
     {{-- ── jQuery (dipakai view untuk AJAX & plugin kecil) ───────────────────── --}}
     <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>

@@ -5,69 +5,78 @@
 @section('page-subtitle', 'Tambahkan data siswa secara manual atau impor dari berkas Excel/CSV')
 
 @section('content')
+@php
+    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $inpMono = $inp.' font-mono';
+    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary-600 px-4 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnGhost = $btnBase.' border border-slate-300 bg-white px-4 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
+    $btnSoft = $btnBase.' border border-primary-500/40 bg-white px-2.5 py-2 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
+    $btnSuccess = $btnBase.' bg-emerald-600 px-4 py-1.5 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500';
+    $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2';
+    $tabOn = 'border-primary-600 text-primary-700 focus-visible:ring-primary-500';
+    $tabOff = 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 focus-visible:ring-slate-400';
+@endphp
 
-<div class="card pas-card border-0 shadow-sm mb-4" x-data="{ tab: 'manual' }" x-init="tab = new URLSearchParams(window.location.search).get('tab') === 'import' ? 'import' : 'manual'">
-    <div class="card-header bg-white border-bottom p-0">
-        <ul class="nav nav-tabs nav-tabs-premium px-4" id="siswaTabs" role="tablist">
-            <li class="nav-item">
-                <button class="nav-link" :class="{ 'active': tab === 'manual' }" type="button" @click="tab = 'manual'">
-                    <i class="bi bi-pencil-square me-2"></i>Registrasi Manual
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" :class="{ 'active': tab === 'import' }" type="button" @click="tab = 'import'">
-                    <i class="bi bi-file-earmark-excel me-2"></i>Impor Excel / CSV
-                </button>
-            </li>
-        </ul>
+<div class="cbt-card mb-4" x-data="{ tab: 'manual' }" x-init="tab = new URLSearchParams(window.location.search).get('tab') === 'import' ? 'import' : 'manual'">
+    <div class="border-b border-slate-200 px-4">
+        <div class="flex flex-wrap items-center gap-1" id="siswaTabs" role="tablist">
+            <button class="{{ $tabBase }} -mb-px" :class="tab === 'manual' ? '{{ $tabOn }}' : '{{ $tabOff }}'" type="button" @click="tab = 'manual'">
+                <i class="bi bi-pencil-square"></i> Registrasi Manual
+            </button>
+            <button class="{{ $tabBase }} -mb-px" :class="tab === 'import' ? '{{ $tabOn }}' : '{{ $tabOff }}'" type="button" @click="tab = 'import'">
+                <i class="bi bi-file-earmark-excel"></i> Impor Excel / CSV
+            </button>
+        </div>
     </div>
 
-    <div class="card-body p-4">
+    <div class="p-4">
         {{-- Tab: Registrasi Manual --}}
         <div x-show="tab === 'manual'" x-transition.opacity>
             <form id="formManualSiswa" action="{{ route('cbt.admin.master.siswa.store') }}" method="POST">
                 @csrf
-                <div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-blue-50 border border-blue-100 text-sm">
-                    <i class="bi bi-info-circle-fill text-blue-600 text-lg"></i>
+                <div class="mb-4 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm">
+                    <i class="bi bi-info-circle-fill text-lg text-blue-600"></i>
                     <div>Siswa yang didaftarkan akan otomatis dibuatkan akun login portal peserta ujian dengan username berupa <b>NIS</b>.</div>
                 </div>
 
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nama Lengkap Siswa <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="nama_siswa" required placeholder="Contoh: Muhammad Farhan">
+                <div class="grid grid-cols-12 gap-3">
+                    <div class="col-span-12 md:col-span-6">
+                        <label class="{{ $lbl }}">Nama Lengkap Siswa <span class="text-red-600">*</span></label>
+                        <input type="text" class="{{ $inp }}" name="nama_siswa" required placeholder="Contoh: Muhammad Farhan">
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">NIS <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control font-monospace" name="nis" required placeholder="Nomor Induk Siswa">
+                    <div class="col-span-12 md:col-span-3">
+                        <label class="{{ $lbl }}">NIS <span class="text-red-600">*</span></label>
+                        <input type="text" class="{{ $inpMono }}" name="nis" required placeholder="Nomor Induk Siswa">
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">NISN</label>
-                        <input type="text" class="form-control font-monospace" name="nisn" placeholder="10 Digit NISN">
+                    <div class="col-span-12 md:col-span-3">
+                        <label class="{{ $lbl }}">NISN</label>
+                        <input type="text" class="{{ $inpMono }}" name="nisn" placeholder="10 Digit NISN">
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nomor Peserta Ujian</label>
-                        <input type="text" class="form-control font-monospace" name="participant_number" placeholder="Otomatis jika kosong">
+                    <div class="col-span-12 md:col-span-4">
+                        <label class="{{ $lbl }}">Nomor Peserta Ujian</label>
+                        <input type="text" class="{{ $inpMono }}" name="participant_number" placeholder="Otomatis jika kosong">
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Kelas / Rombel</label>
-                        <select class="form-select" name="classroom_id">
+                    <div class="col-span-12 md:col-span-4">
+                        <label class="{{ $lbl }}">Kelas / Rombel</label>
+                        <select class="{{ $inp }}" name="classroom_id">
                             <option value="">-- Pilih Kelas --</option>
                             @foreach ($classrooms as $c)
                                 <option value="{{ $c->id }}" {{ $classId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Jenis Kelamin</label>
-                        <select class="form-select" name="jenis_kelamin">
+                    <div class="col-span-12 md:col-span-4">
+                        <label class="{{ $lbl }}">Jenis Kelamin</label>
+                        <select class="{{ $inp }}" name="jenis_kelamin">
                             <option value="L">Laki-laki (L)</option>
                             <option value="P">Perempuan (P)</option>
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Agama</label>
-                        <select class="form-select" name="agama">
+                    <div class="col-span-12 md:col-span-4">
+                        <label class="{{ $lbl }}">Agama</label>
+                        <select class="{{ $inp }}" name="agama">
                             <option value="Islam">Islam</option>
                             <option value="Kristen">Kristen</option>
                             <option value="Katolik">Katolik</option>
@@ -76,30 +85,30 @@
                             <option value="Khonghucu">Khonghucu</option>
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tempat Lahir</label>
-                        <input type="text" class="form-control" name="tempat_lahir" placeholder="Kota Lahir">
+                    <div class="col-span-12 md:col-span-4">
+                        <label class="{{ $lbl }}">Tempat Lahir</label>
+                        <input type="text" class="{{ $inp }}" name="tempat_lahir" placeholder="Kota Lahir">
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tanggal Lahir</label>
-                        <input type="date" class="form-control" name="tanggal_lahir">
+                    <div class="col-span-12 md:col-span-4">
+                        <label class="{{ $lbl }}">Tanggal Lahir</label>
+                        <input type="date" class="{{ $inp }}" name="tanggal_lahir">
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nomor HP / WhatsApp</label>
-                        <input type="text" class="form-control font-monospace" name="hp" placeholder="08xxxxxxxxxx">
+                    <div class="col-span-12 md:col-span-6">
+                        <label class="{{ $lbl }}">Nomor HP / WhatsApp</label>
+                        <input type="text" class="{{ $inpMono }}" name="hp" placeholder="08xxxxxxxxxx">
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Alamat Tempat Tinggal</label>
-                        <input type="text" class="form-control" name="alamat" placeholder="Alamat jalan / domisili">
+                    <div class="col-span-12 md:col-span-6">
+                        <label class="{{ $lbl }}">Alamat Tempat Tinggal</label>
+                        <input type="text" class="{{ $inp }}" name="alamat" placeholder="Alamat jalan / domisili">
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-200">
-                    <a href="{{ route('cbt.admin.master.siswa.index') }}" class="btn btn-outline-secondary px-4">
-                        <i class="bi bi-arrow-left me-1"></i> Batal
+                <div class="mt-4 flex justify-end gap-2 border-t border-slate-200 pt-3">
+                    <a href="{{ route('cbt.admin.master.siswa.index') }}" class="{{ $btnGhost }}">
+                        <i class="bi bi-arrow-left"></i> Batal
                     </a>
-                    <button type="submit" class="btn btn-primary px-4 fw-bold">
-                        <i class="bi bi-save me-1"></i> Simpan Data Siswa
+                    <button type="submit" class="{{ $btnPrimary }}">
+                        <i class="bi bi-save"></i> Simpan Data Siswa
                     </button>
                 </div>
             </form>
@@ -107,31 +116,31 @@
 
         {{-- Tab: Impor Excel / CSV --}}
         <div x-show="tab === 'import'" x-cloak x-transition.opacity>
-            <div class="row g-4">
-                <div class="col-lg-5">
-                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                        <h6 class="font-bold mb-3 text-slate-800"><i class="bi bi-info-circle-fill text-blue-600 me-2"></i>Panduan Impor Massal</h6>
-                        <ol class="small text-slate-500 ps-3 mb-4 space-y-2 list-decimal">
+            <div class="grid grid-cols-12 gap-4">
+                <div class="col-span-12 lg:col-span-5">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <h6 class="mb-3 flex items-center font-bold text-slate-800"><i class="bi bi-info-circle-fill mr-2 text-blue-600"></i>Panduan Impor Massal</h6>
+                        <ol class="mb-4 list-decimal space-y-2 pl-3 text-sm text-slate-500">
                             <li>Gunakan format file CSV / Excel yang disediakan oleh sistem.</li>
                             <li>Kolom <b>Nama Lengkap</b> dan <b>NIS</b> wajib diisi dan NIS tidak boleh duplikat.</li>
                             <li>Pilih kelas tujuan agar seluruh siswa yang diimpor otomatis terdaftar di rombel tersebut.</li>
-                            <li>Akun login peserta ujian akan otomatis dibuat dengan password default <code class="bg-white px-1.5 py-0.5 rounded text-xs">siswa123</code> jika dikosongkan.</li>
+                            <li>Akun login peserta ujian akan otomatis dibuat dengan password default <code class="rounded bg-white px-1.5 py-0.5 text-xs">siswa123</code> jika dikosongkan.</li>
                         </ol>
                         <div class="grid">
-                            <a href="{{ route('cbt.admin.master.siswa.template') }}" class="btn btn-outline-primary btn-sm fw-bold py-2">
-                                <i class="bi bi-file-earmark-arrow-down me-1"></i> Unduh Format Template CSV
+                            <a href="{{ route('cbt.admin.master.siswa.template') }}" class="{{ $btnSoft }}">
+                                <i class="bi bi-file-earmark-arrow-down"></i> Unduh Format Template CSV
                             </a>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-lg-7">
+                <div class="col-span-12 lg:col-span-7">
                     <form id="formImportSiswa" action="{{ route('cbt.admin.master.siswa.import') }}" method="POST" enctype="multipart/form-data">
                         @csrf
-                        <div class="p-4 bg-white rounded-xl border border-slate-200">
+                        <div class="rounded-xl border border-slate-200 bg-white p-4">
                             <div class="mb-3">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Pilih Rombel / Kelas Tujuan</label>
-                                <select name="classroom_id" id="importClassroomSelect" class="form-select" required>
+                                <label class="{{ $lbl }}">Pilih Rombel / Kelas Tujuan</label>
+                                <select name="classroom_id" id="importClassroomSelect" class="{{ $inp }}" required>
                                     <option value="">-- Pilih Kelas --</option>
                                     @foreach ($classrooms as $c)
                                         <option value="{{ $c->id }}" {{ $classId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
@@ -140,14 +149,14 @@
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Pilih Berkas Siswa (.csv, .xls, .xlsx)</label>
-                                <input type="file" id="fileImportSiswa" name="file_siswa" class="form-control" accept=".csv, .xls, .xlsx" required>
-                                <p class="form-text mt-1 small text-slate-500">Unduh contoh: <a href="{{ route('cbt.admin.master.siswa.template') }}" class="text-blue-600 hover:underline">Format Template CSV</a>. Kolom wajib: <b>Nama Lengkap</b> dan <b>NIS</b>.</p>
+                                <label class="{{ $lbl }}">Pilih Berkas Siswa (.csv, .xls, .xlsx)</label>
+                                <input type="file" id="fileImportSiswa" name="file_siswa" class="{{ $inp }}" accept=".csv, .xls, .xlsx" required>
+                                <p class="mt-1 text-xs text-slate-500">Unduh contoh: <a href="{{ route('cbt.admin.master.siswa.template') }}" class="text-blue-600 hover:underline">Format Template CSV</a>. Kolom wajib: <b>Nama Lengkap</b> dan <b>NIS</b>.</p>
                             </div>
 
                             <div class="flex justify-end">
-                                <button type="submit" class="btn btn-success fw-bold px-4">
-                                    <i class="bi bi-cloud-arrow-up-fill me-1"></i> Impor Sekarang ke Database
+                                <button type="submit" class="{{ $btnSuccess }}">
+                                    <i class="bi bi-cloud-arrow-up-fill"></i> Impor Sekarang ke Database
                                 </button>
                             </div>
                         </div>

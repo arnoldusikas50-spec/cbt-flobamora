@@ -26,254 +26,261 @@
 @endsection
 
 @section('content')
+@php
+    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary-600 px-2.5 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnGhost = $btnBase.' border border-slate-300 bg-white px-2.5 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
+    $btnSoft = $btnBase.' border border-primary-500/40 bg-white px-2.5 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
+    $btnWarnSoft = $btnBase.' border border-amber-400/60 bg-white px-2.5 py-1.5 text-amber-700 hover:bg-amber-50 focus-visible:ring-amber-400';
+    $iconBtn = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2';
+    $badgePill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
+    $badgeOk = $badgePill.' border-emerald-300 bg-emerald-50 text-emerald-700';
+    $badgeWarn = $badgePill.' border-amber-300 bg-amber-50 text-amber-700';
+    $badgeNeutral = $badgePill.' border-slate-300 bg-slate-100 text-slate-600';
+    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-3';
+@endphp
 
-        <!-- Info Card -->
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body p-3">
-                <div class="flex flex-wrap justify-between items-center gap-3">
-                    <div>
-                        <h5 class="font-bold mb-1 text-dark">{{ $praktik->judul }}</h5>
-                        <div class="flex gap-2 flex-wrap items-center">
-                            <span class="badge bg-primary">{{ $praktik->mapel->name ?? 'Semua Mapel' }}</span>
-                            <span class="badge bg-secondary">{{ ucwords(str_replace('_', ' ', $praktik->jenis_praktik ?? 'praktik')) }}</span>
-                            <span class="badge bg-light text-dark border">{{ $praktik->tahunAjaran->tahun ?? '-' }}</span>
-                        </div>
-                    </div>
-                    <div>
-                        <a href="{{ route('cbt.praktik.index') }}" class="btn btn-outline-secondary btn-sm">
-                            <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar
-                        </a>
-                        <a href="{{ route('cbt.praktik.audit.index', ['id' => $praktik->id, 'view' => 'html']) }}" class="btn btn-outline-warning btn-sm">
-                            <i class="bi bi-clock-history me-1"></i> Audit Nilai
-                        </a>
-                        <a href="{{ route('cbt.praktik.hasil.cetak', $tautanLaporan) }}"
-                            target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
-                            <i class="bi bi-printer me-1"></i> Cetak Laporan
-                        </a>
-                        <a href="{{ route('cbt.praktik.hasil.export', $tautanLaporan) }}" class="btn btn-primary btn-sm">
-                            <i class="bi bi-file-earmark-spreadsheet me-1"></i> Unduh CSV
-                        </a>
-                    </div>
-                </div>
+<!-- Info Card -->
+<div class="cbt-card mb-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+            <h5 class="mb-1 text-base font-bold text-slate-800">{{ $praktik->judul }}</h5>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="{{ $badgePill }} border-primary-300 bg-primary-50 text-primary-700">{{ $praktik->mapel->name ?? 'Semua Mapel' }}</span>
+                <span class="{{ $badgeNeutral }}">{{ ucwords(str_replace('_', ' ', $praktik->jenis_praktik ?? 'praktik')) }}</span>
+                <span class="{{ $badgeNeutral }}">{{ $praktik->tahunAjaran->tahun ?? '-' }}</span>
             </div>
         </div>
-
-        <!-- Metric Statistics Cards (CI4 Parity) -->
-        <div class="grid grid-cols-12 gap-4 mb-4">
-            <div class="md:col-span-3 col-span-6">
-                <div class="card border-0 shadow-sm text-center h-full">
-                    <div class="card-body py-3">
-                        <div class="text-[2rem] font-bold text-primary">{{ $totalPeserta }}</div>
-                        <div class="text-muted text-[0.875em]">Total Peserta</div>
-                    </div>
-                </div>
-            </div>
-            <div class="md:col-span-3 col-span-6">
-                <div class="card border-0 shadow-sm text-center h-full">
-                    <div class="card-body py-3">
-                        <div class="text-[2rem] font-bold text-info">{{ $sudahKumpul }}</div>
-                        <div class="text-muted text-[0.875em]">Sudah Mengumpulkan</div>
-                    </div>
-                </div>
-            </div>
-            <div class="md:col-span-3 col-span-6">
-                <div class="card border-0 shadow-sm text-center h-full">
-                    <div class="card-body py-3">
-                        <div class="text-[2rem] font-bold text-success">{{ $sudahNilai }}</div>
-                        <div class="text-muted text-[0.875em]">Sudah Dinilai</div>
-                    </div>
-                </div>
-            </div>
-            <div class="md:col-span-3 col-span-6">
-                <div class="card border-0 shadow-sm text-center h-full">
-                    <div class="card-body py-3">
-                        <div class="text-[2rem] font-bold text-warning">{{ $avgNilai }}</div>
-                        <div class="text-muted text-[0.875em]">Rata-rata Nilai</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tabel Hasil Siswa -->
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-light border-b py-3 flex flex-wrap justify-between items-center gap-2">
-                <h6 class="card-title font-bold text-dark mb-0 flex items-center gap-2">
-                    <i class="bi bi-people text-primary"></i>
-                    <span>Daftar Pengumpulan &amp; Penilaian Siswa</span>
-                </h6>
-                <div class="flex gap-2">
-                    <span class="badge bg-secondary">{{ $hasils->count() }} Ditampilkan</span>
-                </div>
-            </div>
-
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover table-striped align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th style="width: 50px" class="text-center">No.</th>
-                                <th style="width: 140px">NIS</th>
-                                <th>Nama Siswa</th>
-                                <th class="text-center" style="width: 140px">Status Kerja</th>
-                                <th class="text-center" style="width: 110px">Nilai Akhir</th>
-                                <th class="text-center" style="width: 140px">Status Nilai</th>
-                                <th class="text-center" style="width: 120px">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($hasils as $index => $h)
-                            <tr>
-                                <td class="text-center font-bold text-muted">{{ $hasils->firstItem() + $index }}</td>
-                                <td class="font-mono text-slate-600">{{ $h->siswa->nis ?? '-' }}</td>
-                                <td class="font-semibold text-slate-800">{{ $h->siswa->name ?? '-' }}</td>
-                                <td class="text-center">
-                                    @if(($h->status_pengerjaan ?? '') === \App\Models\PraktikHasil::STATUS_SELESAI)
-                                        <span class="badge bg-success">Selesai</span>
-                                    @elseif(in_array($h->status_pengerjaan ?? '', [
-                                        \App\Models\PraktikHasil::STATUS_SEDANG_MENGERJAKAN,
-                                        \App\Models\PraktikHasil::STATUS_TERLAMBAT,
-                                    ], true))
-                                        <span class="badge bg-warning text-dark">{{ ucwords(str_replace('_', ' ', (string) $h->status_pengerjaan)) }}</span>
-                                    @else
-                                        <span class="badge bg-secondary">Belum</span>
-                                    @endif
-                                </td>
-                                <td class="text-center font-bold text-base text-primary">
-                                    {{ $h->nilai_akhir !== null ? number_format($h->nilai_akhir, 1) : '—' }}
-                                </td>
-                                <td class="text-center">
-                                    @if(($h->status_penilaian ?? '') === \App\Models\PraktikHasil::PENILAIAN_SUDAH)
-                                        <span class="badge bg-success">Sudah Dinilai</span>
-                                    @else
-                                        <span class="badge bg-warning text-dark">Menunggu Nilai</span>
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    <div class="inline-flex gap-1">
-                                        <a href="{{ route('cbt.praktik.hasil.show', ['hasilId' => $h->id, 'view' => 'html']) }}" class="btn btn-sm btn-outline-info rounded-full px-2 py-1" title="Lihat Hasil Lengkap">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-full px-2 py-1 btn-riwayat-nilai"
-                                            data-hasil-id="{{ $h->id }}"
-                                            data-siswa="{{ $h->siswa->name ?? 'Siswa' }}"
-                                            title="Riwayat perubahan nilai">
-                                            <i class="bi bi-clock-history"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-primary rounded-full px-3 py-1"
-                                            onclick="bukaModalNilai({{ $h->id }}, '{{ addslashes($h->siswa->name ?? 'Siswa') }}', '{{ $h->nilai_akhir ?? 85 }}')"
-                                            title="Input Nilai">
-                                            <i class="bi bi-pencil-square me-1"></i> Nilai
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="7" class="text-center py-5 text-muted">
-                                    <i class="bi bi-inbox text-[2.5rem] block mb-2 text-slate-300"></i>
-                                    Belum ada hasil pengerjaan siswa untuk ujian praktik ini.
-                                </td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                @if($hasils->hasPages())
-                <div class="card-footer bg-white border-t py-2">
-                    <div class="float-end">
-                        {{ $hasils->links() }}
-                    </div>
-                </div>
-                @endif
-            </div>
-        </div>
-
-<!-- Modal Input Nilai Siswa -->
-<div class="modal" id="modalInputNilai" role="dialog" aria-modal="true" aria-labelledby="modalInputNilaiTitle" x-show="$store.modals.open === '#modalInputNilai'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalInputNilai' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title text-base font-bold" id="modalInputNilaiTitle">
-                    <i class="bi bi-award me-1" aria-hidden="true"></i> Input Nilai Praktik Siswa
-                </h5>
-                <button type="button" class="btn-close btn-close-white" @click="$store.modals.hide()"></button>
-            </div>
-            <form id="formInputNilai">
-                @csrf
-                <input type="hidden" id="modal_hasil_id" value="">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label text-xs text-muted uppercase font-bold">Nama Siswa</label>
-                        <div class="font-bold text-base text-slate-800" id="modal_siswa_name">—</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label font-bold text-sm">Nilai Akhir (0 - 100) <span class="text-danger">*</span></label>
-                        <input type="number" step="0.1" min="0" max="100" id="modal_nilai_input" name="nilai_manual" class="form-control" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label font-bold text-sm">Catatan Evaluasi / Umpan Balik</label>
-                        <textarea name="feedback_guru" id="modal_catatan" rows="3" class="form-control form-control-sm" placeholder="Catatan untuk siswa terkait pelaksanaan praktik..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" @click="$store.modals.hide()">Batal</button>
-                    <button type="submit" id="btnSubmitNilai" class="btn btn-primary btn-sm">
-                        <i class="bi bi-save me-1"></i> Simpan Nilai
-                    </button>
-                </div>
-            </form>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('cbt.praktik.index') }}" class="{{ $btnGhost }}">
+                <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+            </a>
+            <a href="{{ route('cbt.praktik.audit.index', ['id' => $praktik->id, 'view' => 'html']) }}" class="{{ $btnWarnSoft }}">
+                <i class="bi bi-clock-history"></i> Audit Nilai
+            </a>
+            <a href="{{ route('cbt.praktik.hasil.cetak', $tautanLaporan) }}"
+                target="_blank" rel="noopener" class="{{ $btnSoft }}">
+                <i class="bi bi-printer"></i> Cetak Laporan
+            </a>
+            <a href="{{ route('cbt.praktik.hasil.export', $tautanLaporan) }}" class="{{ $btnPrimary }}">
+                <i class="bi bi-file-earmark-spreadsheet"></i> Unduh CSV
+            </a>
         </div>
     </div>
 </div>
+
+<!-- Metric Statistics Cards (CI4 Parity) -->
+<div class="mb-4 grid grid-cols-12 gap-4">
+    <div class="col-span-6 md:col-span-3">
+        <div class="cbt-card h-full text-center">
+            <div class="px-4 py-3">
+                <div class="text-[2rem] font-bold text-primary-600">{{ $totalPeserta }}</div>
+                <div class="text-xs text-slate-500">Total Peserta</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="cbt-card h-full text-center">
+            <div class="px-4 py-3">
+                <div class="text-[2rem] font-bold text-sky-600">{{ $sudahKumpul }}</div>
+                <div class="text-xs text-slate-500">Sudah Mengumpulkan</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="cbt-card h-full text-center">
+            <div class="px-4 py-3">
+                <div class="text-[2rem] font-bold text-emerald-600">{{ $sudahNilai }}</div>
+                <div class="text-xs text-slate-500">Sudah Dinilai</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="cbt-card h-full text-center">
+            <div class="px-4 py-3">
+                <div class="text-[2rem] font-bold text-amber-600">{{ $avgNilai }}</div>
+                <div class="text-xs text-slate-500">Rata-rata Nilai</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabel Hasil Siswa -->
+<div class="cbt-card">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+        <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <i class="bi bi-people text-primary-600"></i>
+            <span>Daftar Pengumpulan &amp; Penilaian Siswa</span>
+        </h6>
+        <span class="{{ $badgeNeutral }}">{{ $hasils->count() }} Ditampilkan</span>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-sm">
+            <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                <tr>
+                    <th class="w-[50px] px-3 py-2.5 text-center font-bold">No.</th>
+                    <th class="w-[140px] px-3 py-2.5 text-left font-bold">NIS</th>
+                    <th class="px-3 py-2.5 text-left font-bold">Nama Siswa</th>
+                    <th class="w-[140px] px-3 py-2.5 text-center font-bold">Status Kerja</th>
+                    <th class="w-[110px] px-3 py-2.5 text-center font-bold">Nilai Akhir</th>
+                    <th class="w-[140px] px-3 py-2.5 text-center font-bold">Status Nilai</th>
+                    <th class="w-[150px] px-3 py-2.5 text-center font-bold">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse($hasils as $index => $h)
+                <tr class="align-middle transition hover:bg-slate-50/70">
+                    <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $hasils->firstItem() + $index }}</td>
+                    <td class="px-3 py-2.5 font-mono text-slate-600">{{ $h->siswa->nis ?? '-' }}</td>
+                    <td class="px-3 py-2.5 font-semibold text-slate-800">{{ $h->siswa->name ?? '-' }}</td>
+                    <td class="px-3 py-2.5 text-center">
+                        @if(($h->status_pengerjaan ?? '') === \App\Models\PraktikHasil::STATUS_SELESAI)
+                            <span class="{{ $badgeOk }}">Selesai</span>
+                        @elseif(in_array($h->status_pengerjaan ?? '', [
+                            \App\Models\PraktikHasil::STATUS_SEDANG_MENGERJAKAN,
+                            \App\Models\PraktikHasil::STATUS_TERLAMBAT,
+                        ], true))
+                            <span class="{{ $badgeWarn }}">{{ ucwords(str_replace('_', ' ', (string) $h->status_pengerjaan)) }}</span>
+                        @else
+                            <span class="{{ $badgeNeutral }}">Belum</span>
+                        @endif
+                    </td>
+                    <td class="px-3 py-2.5 text-center text-base font-bold text-primary-700">
+                        {{ $h->nilai_akhir !== null ? number_format($h->nilai_akhir, 1) : '—' }}
+                    </td>
+                    <td class="px-3 py-2.5 text-center">
+                        @if(($h->status_penilaian ?? '') === \App\Models\PraktikHasil::PENILAIAN_SUDAH)
+                            <span class="{{ $badgeOk }}">Sudah Dinilai</span>
+                        @else
+                            <span class="{{ $badgeWarn }}">Menunggu Nilai</span>
+                        @endif
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <div class="inline-flex items-center gap-1">
+                            <a href="{{ route('cbt.praktik.hasil.show', ['hasilId' => $h->id, 'view' => 'html']) }}" class="{{ $iconBtn }} border-sky-300 text-sky-600 hover:bg-sky-50 focus-visible:ring-sky-400" title="Lihat Hasil Lengkap">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <button type="button" class="{{ $iconBtn }} border-slate-300 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400 btn-riwayat-nilai"
+                                data-hasil-id="{{ $h->id }}"
+                                data-siswa="{{ $h->siswa->name ?? 'Siswa' }}"
+                                title="Riwayat perubahan nilai">
+                                <i class="bi bi-clock-history"></i>
+                            </button>
+                            <button type="button" class="{{ $btnPrimary }}"
+                                onclick="bukaModalNilai({{ $h->id }}, '{{ addslashes($h->siswa->name ?? 'Siswa') }}', '{{ $h->nilai_akhir ?? 85 }}')"
+                                title="Input Nilai">
+                                <i class="bi bi-pencil-square"></i> Nilai
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="7" class="px-3 py-5 text-center text-slate-500">
+                        <i class="bi bi-inbox mb-2 block text-[2.5rem] text-slate-300"></i>
+                        Belum ada hasil pengerjaan siswa untuk ujian praktik ini.
+                    </td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    @if($hasils->hasPages())
+    <div class="flex justify-end border-t border-slate-200 px-4 py-2">
+        {{ $hasils->links() }}
+    </div>
+    @endif
+</div>
+
+<!-- Modal Input Nilai Siswa -->
+<div class="{{ $modalOverlay }}" id="modalInputNilai" role="dialog" aria-modal="true" aria-labelledby="modalInputNilaiTitle" x-show="$store.modals.open === '#modalInputNilai'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" tabindex="-1">
+    <div class="{{ $modalPanel }} my-8 max-w-[520px]">
+        <div class="flex items-center justify-between gap-2 bg-primary-600 px-5 py-3 text-white">
+            <h5 class="flex items-center gap-1 text-base font-bold" id="modalInputNilaiTitle">
+                <i class="bi bi-award" aria-hidden="true"></i> Input Nilai Praktik Siswa
+            </h5>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <form id="formInputNilai">
+            @csrf
+            <input type="hidden" id="modal_hasil_id" value="">
+            <div class="space-y-4 p-4">
+                <div>
+                    <label class="{{ $lbl }}">Nama Siswa</label>
+                    <div class="text-base font-bold text-slate-800" id="modal_siswa_name">—</div>
+                </div>
+
+                <div>
+                    <label class="{{ $lbl }}">Nilai Akhir (0 - 100) <span class="text-red-600">*</span></label>
+                    <input type="number" step="0.1" min="0" max="100" id="modal_nilai_input" name="nilai_manual" class="{{ $inp }}" required>
+                </div>
+
+                <div>
+                    <label class="{{ $lbl }}">Catatan Evaluasi / Umpan Balik</label>
+                    <textarea name="feedback_guru" id="modal_catatan" rows="3" class="{{ $inp }}" placeholder="Catatan untuk siswa terkait pelaksanaan praktik..."></textarea>
+                </div>
+            </div>
+            <div class="{{ $modalFoot }}">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                <button type="submit" id="btnSubmitNilai" class="{{ $btnPrimary }}">
+                    <i class="bi bi-save"></i> Simpan Nilai
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Modal Riwayat Perubahan Nilai -->
-<div class="modal" id="modalRiwayatNilai" role="dialog" aria-modal="true" aria-labelledby="modalRiwayatNilaiTitle" x-show="$store.modals.open === '#modalRiwayatNilai'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalRiwayatNilai' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-warning text-dark">
-                <h5 class="modal-title text-base font-bold" id="modalRiwayatNilaiTitle">
-                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i> Riwayat Perubahan Nilai
-                </h5>
-                <button type="button" class="btn-close" @click="$store.modals.hide()"></button>
-            </div>
-            <div class="modal-body">
-                <div class="mb-3 flex flex-wrap gap-3 items-center">
-                    <div>
-                        <label class="form-label text-xs text-muted uppercase font-bold">Siswa</label>
-                        <div class="font-bold text-base text-slate-800" id="riwayat_siswa">—</div>
-                    </div>
-                    <div>
-                        <label class="form-label text-xs text-muted uppercase font-bold">Nilai sekarang</label>
-                        <div class="font-bold text-base text-primary" id="riwayat_nilai_akhir">—</div>
-                    </div>
+<div class="{{ $modalOverlay }}" id="modalRiwayatNilai" role="dialog" aria-modal="true" aria-labelledby="modalRiwayatNilaiTitle" x-show="$store.modals.open === '#modalRiwayatNilai'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" tabindex="-1">
+    <div class="{{ $modalPanel }} my-8 max-w-[960px]">
+        <div class="flex items-center justify-between gap-2 bg-amber-400 px-5 py-3 text-slate-900">
+            <h5 class="flex items-center gap-1 text-base font-bold" id="modalRiwayatNilaiTitle">
+                <i class="bi bi-clock-history" aria-hidden="true"></i> Riwayat Perubahan Nilai
+            </h5>
+            <button type="button" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-900/70 transition hover:bg-slate-900/10 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="p-4">
+            <div class="mb-4 flex flex-wrap items-center gap-3">
+                <div>
+                    <label class="{{ $lbl }}">Siswa</label>
+                    <div class="text-base font-bold text-slate-800" id="riwayat_siswa">—</div>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-sm table-bordered align-middle mb-0" id="tabelRiwayatNilai">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Waktu</th>
-                                <th>Penilai</th>
-                                <th>Aksi</th>
-                                <th class="text-center">Lama</th>
-                                <th class="text-center">Baru</th>
-                                <th class="text-center">Selisih</th>
-                                <th>Alasan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td colspan="7" class="text-center text-muted py-4">Memuat riwayat...</td></tr>
-                        </tbody>
-                    </table>
+                <div>
+                    <label class="{{ $lbl }}">Nilai sekarang</label>
+                    <div class="text-base font-bold text-primary-700" id="riwayat_nilai_akhir">—</div>
                 </div>
-                <p class="text-muted text-xs mt-3 mb-0">
-                    Hanya selisih di atas {{ \App\Services\PraktikAuditService::AMBANG_ANOMALI }} poin yang ditandai; ambang ini sama dengan yang dipakai halaman Audit Nilai.
-                </p>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" @click="$store.modals.hide()">Tutup</button>
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse border border-slate-200 text-sm" id="tabelRiwayatNilai">
+                    <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                        <tr>
+                            <th class="border-b border-slate-200 px-3 py-2 text-left font-bold">Waktu</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-left font-bold">Penilai</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-left font-bold">Aksi</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-center font-bold">Lama</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-center font-bold">Baru</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-center font-bold">Selisih</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-left font-bold">Alasan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">Memuat riwayat...</td></tr>
+                    </tbody>
+                </table>
             </div>
+            <p class="mb-0 mt-3 text-xs text-slate-500">
+                Hanya selisih di atas {{ \App\Services\PraktikAuditService::AMBANG_ANOMALI }} poin yang ditandai; ambang ini sama dengan yang dipakai halaman Audit Nilai.
+            </p>
+        </div>
+        <div class="{{ $modalFoot }}">
+            <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Tutup</button>
         </div>
     </div>
 </div>
@@ -288,7 +295,7 @@ $(function () {
         e.preventDefault();
         const hasilId = $('#modal_hasil_id').val();
         const btn = $('#btnSubmitNilai');
-        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...');
+        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyimpan...');
 
         $.ajax({
             url: '{{ url('cbt/praktik/hasil') }}/' + hasilId + '/nilai',
@@ -311,7 +318,7 @@ $(function () {
                 });
             },
             error: function (xhr) {
-                btn.prop('disabled', false).html('<i class="bi bi-save me-1"></i> Simpan Nilai');
+                btn.prop('disabled', false).html('<i class="bi bi-save mr-1"></i> Simpan Nilai');
                 const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Gagal menyimpan nilai.';
                 Swal.fire('Gagal', msg, 'error');
             }
@@ -327,7 +334,7 @@ $(function () {
 
         $('#riwayat_siswa').text(btn.data('siswa') || '—');
         $('#riwayat_nilai_akhir').text('—');
-        tbody.html($('<tr>').append($('<td>').attr('colspan', 7).addClass('text-center text-muted py-4').text('Memuat riwayat...')));
+        tbody.html($('<tr>').append($('<td>').attr('colspan', 7).addClass('text-center text-slate-500 py-4').text('Memuat riwayat...')));
         Alpine.store('modals').open = '#modalRiwayatNilai';
 
         $.ajax({
@@ -346,7 +353,7 @@ $(function () {
 
                 if (riwayat.length === 0) {
                     tbody.append($('<tr>').append($('<td>').attr('colspan', 7)
-                        .addClass('text-center text-muted py-4')
+                        .addClass('text-center text-slate-500 py-4')
                         .text('Belum ada perubahan nilai yang tercatat untuk siswa ini.')));
                     return;
                 }
@@ -360,18 +367,18 @@ $(function () {
                     const tdSelisih = $('<td>').addClass('text-center').text(selisih);
                     if (selisih !== '') {
                         tdSelisih.addClass(Math.abs(angka) > {{ \App\Services\PraktikAuditService::AMBANG_ANOMALI }}
-                            ? 'fw-bold text-danger'
-                            : (angka >= 0 ? 'text-success' : 'text-danger'));
+                            ? 'font-bold text-red-600'
+                            : (angka >= 0 ? 'text-emerald-600' : 'text-red-600'));
                     }
 
                     tbody.append($('<tr>')
-                        .append($('<td>').text(r.waktu || '-'))
-                        .append($('<td>').text(r.penilai || 'Sistem'))
-                        .append($('<td>').text(r.aksi || '-'))
-                        .append($('<td>').addClass('text-center').text(r.nilai_lama === null ? '—' : Number(r.nilai_lama).toFixed(1)))
-                        .append($('<td>').addClass('text-center').text(r.nilai_baru === null ? '—' : Number(r.nilai_baru).toFixed(1)))
+                        .append($('<td>').addClass('px-3 py-2').text(r.waktu || '-'))
+                        .append($('<td>').addClass('px-3 py-2').text(r.penilai || 'Sistem'))
+                        .append($('<td>').addClass('px-3 py-2').text(r.aksi || '-'))
+                        .append($('<td>').addClass('px-3 py-2 text-center').text(r.nilai_lama === null ? '—' : Number(r.nilai_lama).toFixed(1)))
+                        .append($('<td>').addClass('px-3 py-2 text-center').text(r.nilai_baru === null ? '—' : Number(r.nilai_baru).toFixed(1)))
                         .append(tdSelisih)
-                        .append($('<td>').text(r.alasan || '-')));
+                        .append($('<td>').addClass('px-3 py-2').text(r.alasan || '-')));
                 });
             },
             error: function (xhr) {
@@ -379,7 +386,7 @@ $(function () {
                     ? xhr.responseJSON.message
                     : 'Gagal memuat riwayat perubahan nilai.';
                 tbody.empty().append($('<tr>').append($('<td>').attr('colspan', 7)
-                    .addClass('text-center text-danger py-4').text(msg)));
+                    .addClass('text-center text-red-600 py-4').text(msg)));
             }
         });
     });

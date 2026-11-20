@@ -5,141 +5,148 @@
 @section('page-icon', 'bi-calculator-fill')
 
 @section('page-meta')
-    <span class="badge bg-primary bg-opacity-10 text-primary border me-1">{{ $namaMapel }}</span>
-    <span class="badge bg-secondary bg-opacity-10 text-secondary border me-1">{{ $namaKelas }}</span>
-    <span class="badge bg-light text-dark border">KKM {{ $kkm }}</span>
+    <span class="mr-1 inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-[0.7rem] font-semibold text-primary-700">{{ $namaMapel }}</span>
+    <span class="mr-1 inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold text-slate-600">{{ $namaKelas }}</span>
+    <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-700">KKM {{ $kkm }}</span>
 @endsection
 
 @section('page-actions')
     <a href="{{ route('cbt.guru.nilai.rekap', ['mapel' => $subject_id, 'kelas' => $classroom_id, 'id_guru' => $idGuruSelected]) }}"
-        class="btn btn-outline-primary btn-sm shadow-sm">
-        <i class="bi bi-printer me-1"></i> Cetak Rekap
+        class="inline-flex items-center gap-1 rounded-lg border border-primary-300 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 shadow-sm transition hover:bg-primary-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+        <i class="bi bi-printer"></i> Cetak Rekap
     </a>
     <a href="{{ route('cbt.guru.nilai.rekap_csv', ['mapel' => $subject_id, 'kelas' => $classroom_id, 'id_guru' => $idGuruSelected]) }}"
-        class="btn btn-outline-secondary btn-sm shadow-sm">
-        <i class="bi bi-filetype-csv me-1"></i> Unduh CSV
+        class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+        <i class="bi bi-filetype-csv"></i> Unduh CSV
     </a>
-    <button type="button" class="btn btn-success btn-sm font-bold shadow-sm" id="btnSaveAll">
-        <i class="bi bi-cloud-upload me-1"></i> Simpan Nilai Akhir
+    <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" id="btnSaveAll">
+        <i class="bi bi-cloud-upload"></i> Simpan Nilai Akhir
     </button>
-    <a href="{{ route('cbt.guru.nilai.index', ['id_guru' => $idGuruSelected]) }}" class="btn btn-outline-secondary btn-sm shadow-sm">
-        <i class="bi bi-arrow-left me-1"></i> Kembali
+    <a href="{{ route('cbt.guru.nilai.index', ['id_guru' => $idGuruSelected]) }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+        <i class="bi bi-arrow-left"></i> Kembali
     </a>
-@endsection
-
-@section('styles')
-<style>
-    .nilai-input { width: 70px; text-align: center; font-weight: 600; }
-    .bobot-input { width: 70px; text-align: center; }
-</style>
 @endsection
 
 @section('content')
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body p-3">
-                <h6 class="font-bold mb-2 text-dark">
-                    <i class="bi bi-sliders me-1 text-primary"></i>Pembobotan Nilai Akhir
-                </h6>
-                <form id="formBobot">
-                    @csrf
-                    <input type="hidden" name="mapel" value="{{ $subject_id }}">
-                    <input type="hidden" name="kelas" value="{{ $classroom_id }}">
-                    <div class="grid grid-cols-12 gap-3 items-end">
-                        @foreach(['proses' => 'Formatif (TP)', 'sts' => 'STS', 'sas' => 'SAS', 'praktik' => 'Praktik'] as $key => $label)
-                            <div class="md:col-span-3">
-                                <label class="form-label text-sm mb-1" for="bobot{{ $key }}">{{ $label }}</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="number" min="0" max="100" step="5" class="form-control bobot-input"
-                                        id="bobot{{ $key }}" name="bobot[{{ $key }}]" value="{{ $bobot[$key] }}">
-                                    <span class="input-group-text">%</span>
-                                </div>
-                            </div>
-                        @endforeach
-                        <div class="md:col-span-3">
-                            <small class="text-muted d-block">
-                                Total harus 100. Komponen yang belum ada datanya tidak dihitung dan bobotnya
-                                otomatis dibagi ulang — siswa tidak dihukum 0 hanya karena kelasnya tidak punya praktik.
-                            </small>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
+@php
+    $predikatBase = 'inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
+    $predikatTones = [
+        'primary' => $predikatBase.' border-primary-300 bg-primary-50 text-primary-700',
+        'success' => $predikatBase.' border-emerald-300 bg-emerald-50 text-emerald-700',
+        'warning' => $predikatBase.' border-amber-300 bg-amber-50 text-amber-700',
+        'danger' => $predikatBase.' border-red-300 bg-red-50 text-red-700',
+        'secondary' => $predikatBase.' border-slate-300 bg-slate-100 text-slate-600',
+    ];
+    $numInput = 'mx-auto w-[70px] rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-sm font-semibold text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+@endphp
 
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-light border-b py-3 flex justify-between items-center">
-                <h6 class="card-title font-bold text-dark mb-0">
-                    <i class="bi bi-table me-2 text-primary"></i>Kalkulasi Nilai Siswa Kelas {{ $namaKelas }}
-                </h6>
-                <span class="badge bg-info text-white">{{ $siswa->count() }} Siswa</span>
-            </div>
-            <div class="card-body p-0">
-                @if($siswa->isEmpty())
-                    <div class="text-center py-5 text-muted">
-                        <i class="bi bi-people text-[2.5rem] block mb-2 text-slate-300"></i>
-                        Belum ada siswa terdaftar pada kelas ini.
-                    </div>
-                @else
-                    <form id="formNilaiAkhir">
-                        @csrf
-                        <input type="hidden" name="mapel" value="{{ $subject_id }}">
-                        <input type="hidden" name="kelas" value="{{ $classroom_id }}">
-                        @foreach(['proses', 'sts', 'sas', 'praktik'] as $key)
-                            <input type="hidden" name="bobot[{{ $key }}]" value="{{ $bobot[$key] }}" data-bobot-hidden>
-                        @endforeach
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th class="text-center" style="width: 45px;">No.</th>
-                                        <th style="width: 130px;">NIS</th>
-                                        <th>Nama Siswa</th>
-                                        <th class="text-center" style="width: 100px;">Formatif (TP)</th>
-                                        <th class="text-center" style="width: 90px;">STS</th>
-                                        <th class="text-center" style="width: 110px;">SAS (Ujian)</th>
-                                        <th class="text-center" style="width: 90px;">Praktik</th>
-                                        <th class="text-center" style="width: 110px;">Nilai Akhir (NA)</th>
-                                        <th class="text-center" style="width: 120px;">Predikat</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($siswa as $idx => $s)
-                                        @php $r = $rekap->get($s->id); @endphp
-                                        <tr>
-                                            <td class="text-center text-muted font-bold">{{ $idx + 1 }}</td>
-                                            <td class="font-mono text-slate-600">{{ $s->nis ?? '-' }}</td>
-                                            <td class="font-semibold text-slate-800">{{ $s->name }}</td>
-                                            <td class="text-center text-slate-600 font-mono">{{ $r['komponen']['proses'] ?? '—' }}</td>
-                                            <td class="text-center text-slate-600 font-mono">{{ $r['komponen']['sts'] ?? '—' }}</td>
-                                            <td class="text-center">
-                                                <input type="number" step="0.01" min="0" max="100"
-                                                    class="form-control form-control-sm nilai-input mx-auto val-sas"
-                                                    name="nilai_sas[{{ $s->id }}]"
-                                                    value="{{ $r['komponen']['sas'] === null ? '' : number_format((float) $r['komponen']['sas'], 2, '.', '') }}"
-                                                    onchange="hitungNA(this)">
-                                            </td>
-                                            <td class="text-center text-slate-600 font-mono">{{ $r['komponen']['praktik'] ?? '—' }}</td>
-                                            <td class="text-center font-bold text-success text-base cell-na">
-                                                {{ $r['nilai_akhir'] ?? '—' }}
-                                            </td>
-                                            <td class="text-center">
-                                                @if($r['predikat'] === null)
-                                                    <span class="badge bg-secondary cell-predikat">Belum lengkap</span>
-                                                @else
-                                                    <span class="badge bg-{{ $r['predikat']['warna'] }} text-white cell-predikat">
-                                                        {{ $r['predikat']['huruf'] }} ({{ $r['predikat']['label'] }})
-                                                    </span>
-                                                @endif
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+<div class="cbt-card mb-4">
+    <div class="p-3">
+        <h6 class="mb-2 font-bold text-slate-800">
+            <i class="bi bi-sliders mr-1 text-primary-600"></i>Pembobotan Nilai Akhir
+        </h6>
+        <form id="formBobot">
+            @csrf
+            <input type="hidden" name="mapel" value="{{ $subject_id }}">
+            <input type="hidden" name="kelas" value="{{ $classroom_id }}">
+            <div class="grid grid-cols-12 items-end gap-3">
+                @foreach(['proses' => 'Formatif (TP)', 'sts' => 'STS', 'sas' => 'SAS', 'praktik' => 'Praktik'] as $key => $label)
+                    <div class="col-span-12 md:col-span-3">
+                        <label class="mb-1 block text-sm font-semibold text-slate-700" for="bobot{{ $key }}">{{ $label }}</label>
+                        <div class="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm transition focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25">
+                            <input type="number" min="0" max="100" step="5"
+                                class="w-[70px] border-0 bg-transparent px-2 py-1.5 text-center text-sm font-semibold text-slate-700 focus:outline-none"
+                                id="bobot{{ $key }}" name="bobot[{{ $key }}]" value="{{ $bobot[$key] }}">
+                            <span class="flex items-center border-l border-slate-200 bg-slate-50 px-2 py-1.5 text-sm text-slate-500">%</span>
                         </div>
-                    </form>
-                @endif
+                    </div>
+                @endforeach
+                <div class="col-span-12 md:col-span-3">
+                    <small class="block text-slate-500">
+                        Total harus 100. Komponen yang belum ada datanya tidak dihitung dan bobotnya
+                        otomatis dibagi ulang — siswa tidak dihukum 0 hanya karena kelasnya tidak punya praktik.
+                    </small>
+                </div>
             </div>
+        </form>
+    </div>
+</div>
+
+<div class="cbt-card">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
+        <h6 class="font-bold text-slate-800">
+            <i class="bi bi-table mr-2 text-primary-600"></i>Kalkulasi Nilai Siswa Kelas {{ $namaKelas }}
+        </h6>
+        <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[0.7rem] font-semibold text-sky-700">{{ $siswa->count() }} Siswa</span>
+    </div>
+    @if($siswa->isEmpty())
+        <div class="py-5 text-center text-slate-500">
+            <i class="bi bi-people mb-2 block text-[2.5rem] text-slate-300"></i>
+            Belum ada siswa terdaftar pada kelas ini.
         </div>
+    @else
+        <form id="formNilaiAkhir">
+            @csrf
+            <input type="hidden" name="mapel" value="{{ $subject_id }}">
+            <input type="hidden" name="kelas" value="{{ $classroom_id }}">
+            @foreach(['proses', 'sts', 'sas', 'praktik'] as $key)
+                <input type="hidden" name="bobot[{{ $key }}]" value="{{ $bobot[$key] }}" data-bobot-hidden>
+            @endforeach
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-sm">
+                    <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                        <tr>
+                            <th class="w-[45px] px-3 py-2.5 text-center font-bold">No.</th>
+                            <th class="w-[130px] px-3 py-2.5 text-left font-bold">NIS</th>
+                            <th class="px-3 py-2.5 text-left font-bold">Nama Siswa</th>
+                            <th class="w-[100px] px-3 py-2.5 text-center font-bold">Formatif (TP)</th>
+                            <th class="w-[90px] px-3 py-2.5 text-center font-bold">STS</th>
+                            <th class="w-[110px] px-3 py-2.5 text-center font-bold">SAS (Ujian)</th>
+                            <th class="w-[90px] px-3 py-2.5 text-center font-bold">Praktik</th>
+                            <th class="w-[110px] px-3 py-2.5 text-center font-bold">Nilai Akhir (NA)</th>
+                            <th class="w-[120px] px-3 py-2.5 text-center font-bold">Predikat</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach($siswa as $idx => $s)
+                            @php
+                                $r = $rekap->get($s->id);
+                                $predikatTone = $predikatTones[$r['predikat']['warna'] ?? 'secondary'] ?? $predikatTones['secondary'];
+                            @endphp
+                            <tr class="transition hover:bg-slate-50/70">
+                                <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $idx + 1 }}</td>
+                                <td class="px-3 py-2.5 font-mono text-slate-600">{{ $s->nis ?? '-' }}</td>
+                                <td class="px-3 py-2.5 font-semibold text-slate-800">{{ $s->name }}</td>
+                                <td class="val-proses px-3 py-2.5 text-center font-mono text-slate-600">{{ $r['komponen']['proses'] ?? '—' }}</td>
+                                <td class="val-sts px-3 py-2.5 text-center font-mono text-slate-600">{{ $r['komponen']['sts'] ?? '—' }}</td>
+                                <td class="px-3 py-2.5 text-center">
+                                    <input type="number" step="0.01" min="0" max="100"
+                                        class="val-sas {{ $numInput }}"
+                                        name="nilai_sas[{{ $s->id }}]"
+                                        value="{{ $r['komponen']['sas'] === null ? '' : number_format((float) $r['komponen']['sas'], 2, '.', '') }}"
+                                        onchange="hitungNA(this)">
+                                </td>
+                                <td class="val-praktik px-3 py-2.5 text-center font-mono text-slate-600">{{ $r['komponen']['praktik'] ?? '—' }}</td>
+                                <td class="cell-na px-3 py-2.5 text-center text-base font-bold text-emerald-600">
+                                    {{ $r['nilai_akhir'] ?? '—' }}
+                                </td>
+                                <td class="px-3 py-2.5 text-center">
+                                    @if($r['predikat'] === null)
+                                        <span class="cell-predikat {{ $predikatTones['secondary'] }}">Belum lengkap</span>
+                                    @else
+                                        <span class="cell-predikat {{ $predikatTone }}">
+                                            {{ $r['predikat']['huruf'] }} ({{ $r['predikat']['label'] }})
+                                        </span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    @endif
+</div>
 @endsection
 
 @push('scripts')
@@ -148,6 +155,16 @@
 $(function () {
     // Bobot yang dipakai kalkulasi server; kolom read-only di kirim sebagai data tersembunyi
     // tidak ada — formatif, STS, dan praktik selalu dihitung ulang dari buku nilai.
+    const PREDIKAT_BASE = 'cell-predikat inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold ';
+    const PREDIKAT_TONES = {
+        primary: PREDIKAT_BASE + 'border-primary-300 bg-primary-50 text-primary-700',
+        success: PREDIKAT_BASE + 'border-emerald-300 bg-emerald-50 text-emerald-700',
+        warning: PREDIKAT_BASE + 'border-amber-300 bg-amber-50 text-amber-700',
+        danger: PREDIKAT_BASE + 'border-red-300 bg-red-50 text-red-700',
+        secondary: PREDIKAT_BASE + 'border-slate-300 bg-slate-100 text-slate-600'
+    };
+    const SPINNER = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent align-[-2px]"></span> Menyimpan...';
+
     function bobot() {
         return {
             proses: parseFloat($('#formBobot input[name="bobot[proses]"]').val()) || 0,
@@ -167,13 +184,12 @@ $(function () {
     window.hitungNA = function (el) {
         const row = $(el).closest('tr');
         const b = bobot();
-        const kolom = row.find('td.font-mono');
 
         const nilai = {
-            proses: angkaSel(kolom.eq(0).text()),
-            sts: angkaSel(kolom.eq(1).text()),
+            proses: angkaSel(row.find('.val-proses').text()),
+            sts: angkaSel(row.find('.val-sts').text()),
             sas: parseFloat(row.find('.val-sas').val()),
-            praktik: angkaSel(kolom.eq(2).text())
+            praktik: angkaSel(row.find('.val-praktik').text())
         };
 
         let total = 0, pakai = 0;
@@ -194,7 +210,7 @@ $(function () {
             else if (na >= 70) { label = 'C (Cukup)'; warna = 'warning'; }
             else { label = 'D (Perlu Bimbingan)'; warna = 'danger'; }
         }
-        row.find('.cell-predikat').text(label).attr('class', 'badge bg-' + warna + ' text-white cell-predikat');
+        row.find('.cell-predikat').text(label).attr('class', PREDIKAT_TONES[warna] || 'cell-predikat');
     };
 
     $('#btnSaveAll').on('click', function () {
@@ -215,7 +231,7 @@ $(function () {
 
         const data = $('#formNilaiAkhir').serialize();
 
-        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...');
+        btn.prop('disabled', true).html(SPINNER);
 
         $.ajax({
             url: '{{ route('cbt.guru.nilai.save_akhir') }}',
@@ -238,7 +254,7 @@ $(function () {
                 Swal.fire('Gagal', (xhr.responseJSON && xhr.responseJSON.message) || 'Terjadi kesalahan sistem saat menyimpan nilai akhir.', 'error');
             },
             complete: function () {
-                btn.prop('disabled', false).html('<i class="bi bi-cloud-upload me-1"></i> Simpan Nilai Akhir');
+                btn.prop('disabled', false).html('<i class="bi bi-cloud-upload mr-1"></i> Simpan Nilai Akhir');
             }
         });
     });

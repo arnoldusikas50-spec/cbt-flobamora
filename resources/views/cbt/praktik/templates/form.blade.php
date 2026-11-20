@@ -9,52 +9,6 @@
 @section('page-icon', 'bi-grid-3x3-gap')
 @section('page-subtitle', 'Rancang kriteria penilaian, pembobotan, dan tingkatan skor rubrik')
 
-@section('styles')
-<style>
-    .kriteria-card {
-        border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff;
-        margin-bottom: 1.25rem; position: relative; box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-        transition: all 0.2s ease;
-    }
-    .kriteria-card:hover {
-        border-color: #6366f1; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.06);
-    }
-    .kriteria-number {
-        position: absolute; left: -10px; top: -10px; width: 26px; height: 26px;
-        background: #6366f1; color: #fff; border-radius: 8px;
-        display: flex; align-items: center; justify-content: center;
-        font-weight: 700; font-size: 0.85rem; z-index: 2;
-    }
-    .kriteria-header { border-bottom: 1px solid #f1f5f9; margin-bottom: 1rem; padding-bottom: 0.5rem; }
-    .btn-remove-kriteria {
-        width: 28px; height: 28px; border-radius: 6px; display: flex;
-        align-items: center; justify-content: center; background: #fee2e2;
-        color: #ef4444; border: none; font-size: 0.8rem;
-    }
-    .btn-remove-kriteria:hover { background: #ef4444; color: #fff; }
-    .levels-container { padding: 0.75rem; background: #f8fafc; border-radius: 1rem; border: 1.5px dashed #cbd5e1; }
-    .btn-add-level {
-        background: #fff; border: 1.25px solid #6366f1; color: #6366f1;
-        font-weight: 700; font-size: 0.75rem; padding: 0.35rem 0.75rem; border-radius: 0.5rem;
-    }
-    .btn-add-level:hover { background: #6366f1; color: #fff; }
-    .level-item { border: 1px solid #e2e8f0; background: #fff; padding: 0.5rem !important; }
-    .level-badge-input {
-        background: #fff; border: 1.5px solid #e2e8f0; border-radius: 0.5rem;
-        padding: 0.25rem 0.5rem; display: flex; align-items: center; gap: 0.4rem; min-width: 110px;
-    }
-    .level-badge-input label { font-size: 0.6rem; font-weight: 800; color: #94a3b8; margin-bottom: 0; }
-    .level-badge-input input {
-        border: none; background: transparent; text-align: center;
-        font-weight: 700; color: #6366f1; width: 40px; outline: none; font-size: 0.85rem;
-    }
-    .total-bobot-container {
-        background: #fff; padding: 0.5rem 1rem; border-radius: 0.75rem;
-        display: inline-flex; align-items: center; gap: 0.75rem; border: 1.5px solid #e2e8f0;
-    }
-</style>
-@endsection
-
 @section('content')
 @php
     $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
@@ -134,8 +88,8 @@
                         <label class="{{ $lbl }}">Aksesibilitas</label>
                         <div class="rounded-xl border border-slate-200 bg-slate-50 p-2">
                             <div class="mb-0 flex items-center gap-2">
-                                <input class="h-4 w-4 cursor-pointer rounded border-slate-300 accent-primary-600" type="checkbox" name="is_public" id="is_public" value="1" {{ $isEdit && $template->is_public ? 'checked' : '' }} style="cursor: pointer;">
-                                <label class="cursor-pointer text-sm font-semibold text-slate-700" for="is_public" style="cursor: pointer;">Jadikan Publik (Dapat dipakai guru lain)</label>
+                                <input class="h-4 w-4 cursor-pointer rounded border-slate-300 accent-primary-600" type="checkbox" name="is_public" id="is_public" value="1" {{ $isEdit && $template->is_public ? 'checked' : '' }}>
+                                <label class="cursor-pointer text-sm font-semibold text-slate-700" for="is_public">Jadikan Publik (Dapat dipakai guru lain)</label>
                             </div>
                         </div>
                     </div>
@@ -190,7 +144,7 @@
                 </div>
                 <div class="cbt-card-footer bg-slate-50 p-3">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="total-bobot-container">
+                        <div class="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2">
                             <span class="text-sm font-bold uppercase text-slate-500">Total Bobot:</span>
                             <span class="mb-0 text-[1.5rem] font-bold" id="totalBobotBadge">0</span><span class="mb-0 text-[1.5rem] font-bold">%</span>
                         </div>
@@ -206,11 +160,11 @@
 
 {{-- Template JS Kriteria --}}
 <template id="kriteriaTemplate">
-    <div class="kriteria-card p-3" data-id="@{{id}}">
-        <div class="kriteria-number"></div>
-        <div class="kriteria-header flex items-center justify-between">
+    <div class="kriteria-card relative mb-5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-primary-400 hover:shadow-lg" data-id="@{{id}}">
+        <div class="kriteria-number absolute -left-2.5 -top-2.5 z-[2] flex h-[26px] w-[26px] items-center justify-center rounded-lg bg-primary-600 text-[0.85rem] font-bold text-white"></div>
+        <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-2">
             <h6 class="mb-0 flex items-center text-sm font-bold text-primary-700"><i class="bi bi-tag-fill mr-1"></i>Kriteria Penilaian</h6>
-            <button type="button" class="btn-remove-kriteria" onclick="removeKriteria('@{{id}}')" title="Hapus Kriteria">
+            <button type="button" class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-red-100 text-[0.8rem] text-red-500 transition hover:bg-red-500 hover:text-white" onclick="removeKriteria('@{{id}}')" title="Hapus Kriteria">
                 <i class="bi bi-trash-fill"></i>
             </button>
         </div>
@@ -236,14 +190,14 @@
             </div>
             <div class="col-span-12 mt-3">
                 <div class="mb-2 flex items-center justify-between px-1">
-                    <span class="text-sm font-bold uppercase text-slate-700" style="font-size: 0.65rem;">
+                    <span class="text-[0.65rem] font-bold uppercase text-slate-700">
                         <i class="bi bi-bar-chart-steps mr-1 text-primary-600"></i>Tingkatan Skor
                     </span>
-                    <button type="button" class="btn-add-level shadow-sm" onclick="addLevel('@{{id}}')">
+                    <button type="button" class="inline-flex items-center rounded-lg border border-primary-500 bg-white px-3 py-1.5 text-[0.75rem] font-bold text-primary-600 shadow-sm transition hover:bg-primary-600 hover:text-white" onclick="addLevel('@{{id}}')">
                         <i class="bi bi-plus-lg mr-1"></i> Skor
                     </button>
                 </div>
-                <div class="levels-container grid gap-2"></div>
+                <div class="levels-container grid gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-3"></div>
             </div>
         </div>
     </div>
@@ -251,23 +205,23 @@
 
 {{-- Template JS Level --}}
 <template id="levelTemplate">
-    <div class="level-item flex items-center gap-2" data-level="@{{num}}">
+    <div class="level-item flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2" data-level="@{{num}}">
         <div class="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
-            <div class="level-badge-input">
-                <label>MIN</label>
-                <input type="number" class="level-score-min" value="@{{min}}" placeholder="0">
+            <div class="flex min-w-[110px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1">
+                <label class="mb-0 text-[0.6rem] font-extrabold text-slate-400">MIN</label>
+                <input type="number" class="level-score-min w-10 border-0 bg-transparent text-center text-[0.85rem] font-bold text-primary-600 outline-none" value="@{{min}}" placeholder="0">
             </div>
             <div class="text-sm font-bold text-slate-400">/</div>
-            <div class="level-badge-input">
-                <label>MAX</label>
-                <input type="number" class="level-score-max" value="@{{max}}" placeholder="100">
+            <div class="flex min-w-[110px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1">
+                <label class="mb-0 text-[0.6rem] font-extrabold text-slate-400">MAX</label>
+                <input type="number" class="level-score-max w-10 border-0 bg-transparent text-center text-[0.85rem] font-bold text-primary-600 outline-none" value="@{{max}}" placeholder="100">
             </div>
         </div>
         <div class="grow">
-            <input type="text" class="level-label w-full border-0 bg-transparent px-2 py-1 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-0" style="font-size: 0.85rem;" value="@{{label}}" placeholder="Deskripsi tingkatan nilai...">
+            <input type="text" class="level-label w-full border-0 bg-transparent px-2 py-1 text-[0.85rem] font-semibold text-slate-700 focus:outline-none focus:ring-0" value="@{{label}}" placeholder="Deskripsi tingkatan nilai...">
         </div>
         <button type="button" class="p-1 text-red-600 transition hover:text-red-700" onclick="$(this).parent().remove()" title="Hapus Level">
-            <i class="bi bi-trash3-fill" style="font-size: 0.9rem;"></i>
+            <i class="bi bi-trash3-fill text-[0.9rem]"></i>
         </button>
     </div>
 </template>
@@ -315,10 +269,10 @@ $(document).ready(function() {
 
             if (!item.nama || !item.kode) {
                 valid = false;
-                card.addClass('border-danger');
+                card.addClass('ring-2 ring-red-300');
                 return false;
             }
-            card.removeClass('border-danger');   // sudah lengkap → sorotan merah dilepas
+            card.removeClass('ring-2 ring-red-300');   // sudah lengkap → sorotan merah dilepas
 
             totalBobot += item.bobot;
 

@@ -6,134 +6,121 @@
 
 @if($namaMapel && $namaKelas)
 @section('page-meta')
-    <span class="badge bg-primary bg-opacity-10 text-primary border me-1">{{ $namaMapel }}</span>
-    <span class="badge bg-secondary bg-opacity-10 text-secondary border me-1">{{ $namaKelas }}</span>
-    <span class="badge bg-light text-dark border">KKM {{ $kkm }}</span>
+    <span class="mr-1 inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-[0.7rem] font-semibold text-primary-700">{{ $namaMapel }}</span>
+    <span class="mr-1 inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold text-slate-600">{{ $namaKelas }}</span>
+    <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-700">KKM {{ $kkm }}</span>
 @endsection
 @endif
 
 @section('page-actions')
-    <button type="button" class="btn btn-warning btn-sm font-bold shadow-sm text-white" id="btnImportCbt">
-        <i class="bi bi-lightning-charge-fill me-1"></i> Ambil Nilai Ujian CBT
+    <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" id="btnImportCbt">
+        <i class="bi bi-lightning-charge-fill"></i> Ambil Nilai Ujian CBT
     </button>
-    <button type="button" class="btn btn-success btn-sm font-bold shadow-sm" id="btnSaveAll">
-        <i class="bi bi-cloud-upload me-1"></i> Simpan Semua
+    <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" id="btnSaveAll">
+        <i class="bi bi-cloud-upload"></i> Simpan Semua
     </button>
-    <a href="{{ route('cbt.guru.nilai.index', ['id_guru' => $idGuruSelected]) }}" class="btn btn-outline-secondary btn-sm shadow-sm">
-        <i class="bi bi-arrow-left me-1"></i> Kembali
+    <a href="{{ route('cbt.guru.nilai.index', ['id_guru' => $idGuruSelected]) }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+        <i class="bi bi-arrow-left"></i> Kembali
     </a>
 @endsection
 
-@section('styles')
-<style>
-    .nilai-input {
-        width: 80px;
-        text-align: center;
-        font-weight: 600;
-    }
-</style>
-@endsection
-
 @section('content')
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body p-3">
-                <div class="grid grid-cols-12 gap-3 items-end">
-                    <div class="md:col-span-5">
-                        <label class="form-label text-sm font-bold mb-1" for="pilihJadwal">Jadwal ujian sumber nilai</label>
-                        <select class="form-select form-select-sm" id="pilihJadwal">
-                            @forelse($jadwal as $j)
-                                <option value="{{ $j['id'] }}">
-                                    {{ $j['judul'] }} — {{ $j['mulai'] ?? 'tanpa tanggal' }} ({{ $j['hasil'] }} hasil)
-                                </option>
-                            @empty
-                                <option value="">Tidak ada jadwal CBT milik Anda pada mapel/kelas ini</option>
-                            @endforelse
-                        </select>
-                    </div>
-                    <div class="md:col-span-3">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" value="1" id="timpaManual">
-                            <label class="form-check-label text-sm" for="timpaManual">
-                                Timpa nilai yang sudah saya isi manual
-                            </label>
-                        </div>
-                    </div>
-                    <div class="md:col-span-4 text-sm text-muted">
-                        Nilai yang ditarik adalah <b>final_score</b> hasil ujian CBT pada jadwal terpilih. Baris hasil
-                        tarikan ditandai sumber CBT; nilai ketikan guru tidak ditimpa kecuali kotak di atas dicentang.
-                    </div>
-                </div>
+<div class="cbt-card mb-4">
+    <div class="p-3">
+        <div class="grid grid-cols-12 items-start gap-3 md:items-end">
+            <div class="col-span-12 md:col-span-5">
+                <label class="mb-1 block text-sm font-bold text-slate-700" for="pilihJadwal">Jadwal ujian sumber nilai</label>
+                <select class="h-[34px] w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="pilihJadwal">
+                    @forelse($jadwal as $j)
+                        <option value="{{ $j['id'] }}">
+                            {{ $j['judul'] }} — {{ $j['mulai'] ?? 'tanpa tanggal' }} ({{ $j['hasil'] }} hasil)
+                        </option>
+                    @empty
+                        <option value="">Tidak ada jadwal CBT milik Anda pada mapel/kelas ini</option>
+                    @endforelse
+                </select>
+            </div>
+            <div class="col-span-12 md:col-span-3">
+                <label for="timpaManual" class="flex cursor-pointer items-start gap-2 text-sm text-slate-700">
+                    <input class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" type="checkbox" value="1" id="timpaManual">
+                    <span>Timpa nilai yang sudah saya isi manual</span>
+                </label>
+            </div>
+            <div class="col-span-12 text-sm text-slate-500 md:col-span-4">
+                Nilai yang ditarik adalah <b class="text-slate-700">final_score</b> hasil ujian CBT pada jadwal terpilih. Baris hasil
+                tarikan ditandai sumber CBT; nilai ketikan guru tidak ditimpa kecuali kotak di atas dicentang.
             </div>
         </div>
+    </div>
+</div>
 
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-light border-b py-3 flex justify-between items-center">
-                <h6 class="card-title font-bold text-dark mb-0">
-                    <i class="bi bi-table me-2 text-primary"></i>Daftar Siswa Kelas {{ $namaKelas }}
-                </h6>
-                <span class="badge bg-info text-white">{{ $siswa->count() }} Siswa</span>
-            </div>
-            <div class="card-body p-0">
-                @if($siswa->isEmpty())
-                    <div class="text-center py-5 text-muted">
-                        <i class="bi bi-people text-[2.5rem] block mb-2 text-slate-300"></i>
-                        Belum ada siswa terdaftar pada kelas ini.
-                    </div>
-                @else
-                    <form id="formNilaiSts">
-                        @csrf
-                        <input type="hidden" name="mapel" value="{{ $subject_id }}">
-                        <input type="hidden" name="kelas" value="{{ $classroom_id }}">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th class="text-center" style="width: 45px;">No.</th>
-                                        <th style="width: 140px;">NIS</th>
-                                        <th>Nama Siswa</th>
-                                        <th class="text-center" style="width: 130px;">Nilai CBT</th>
-                                        <th class="text-center" style="width: 150px;">Nilai STS (Final)</th>
-                                        <th class="text-center" style="width: 130px;">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($siswa as $idx => $s)
-                                        @php
-                                            $row = $terisi->get($s->id);
-                                            $darCbt = $cbt->get($s->id);
-                                        @endphp
-                                        <tr>
-                                            <td class="text-center text-muted font-bold">{{ $idx + 1 }}</td>
-                                            <td class="font-mono text-slate-600">{{ $s->nis ?? '-' }}</td>
-                                            <td class="font-semibold text-slate-800">{{ $s->name }}</td>
-                                            <td class="text-center font-mono {{ $darCbt === null ? 'text-muted' : 'text-slate-700' }}">
-                                                @if($darCbt === null)
-                                                    <span title="Belum ada hasil ujian CBT untuk siswa ini">—</span>
-                                                @else
-                                                    {{ number_format((float) $darCbt['nilai'], 2, ',', '.') }}
-                                                    @if($row?->sumber === 'cbt')
-                                                        <i class="bi bi-check2-all text-success ms-1" title="Nilai STS ini hasil tarikan CBT"></i>
-                                                    @endif
-                                                @endif
-                                            </td>
-                                            <td class="text-center">
-                                                <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm nilai-input mx-auto"
-                                                    name="nilai_sts[{{ $s->id }}]"
-                                                    value="{{ $row === null ? '' : number_format((float) $row->nilai, 2, '.', '') }}"
-                                                    onchange="hitungStatus(this)">
-                                            </td>
-                                            <td class="text-center">
-                                                <span class="badge bg-secondary status-badge">Belum diisi</span>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </form>
-                @endif
-            </div>
+<div class="cbt-card">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
+        <h6 class="font-bold text-slate-800">
+            <i class="bi bi-table mr-2 text-primary-600"></i>Daftar Siswa Kelas {{ $namaKelas }}
+        </h6>
+        <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[0.7rem] font-semibold text-sky-700">{{ $siswa->count() }} Siswa</span>
+    </div>
+    @if($siswa->isEmpty())
+        <div class="py-5 text-center text-slate-500">
+            <i class="bi bi-people mb-2 block text-[2.5rem] text-slate-300"></i>
+            Belum ada siswa terdaftar pada kelas ini.
         </div>
+    @else
+        <form id="formNilaiSts">
+            @csrf
+            <input type="hidden" name="mapel" value="{{ $subject_id }}">
+            <input type="hidden" name="kelas" value="{{ $classroom_id }}">
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-sm">
+                    <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                        <tr>
+                            <th class="w-[45px] px-3 py-2.5 text-center font-bold">No.</th>
+                            <th class="w-[140px] px-3 py-2.5 text-left font-bold">NIS</th>
+                            <th class="px-3 py-2.5 text-left font-bold">Nama Siswa</th>
+                            <th class="w-[130px] px-3 py-2.5 text-center font-bold">Nilai CBT</th>
+                            <th class="w-[150px] px-3 py-2.5 text-center font-bold">Nilai STS (Final)</th>
+                            <th class="w-[130px] px-3 py-2.5 text-center font-bold">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach($siswa as $idx => $s)
+                            @php
+                                $row = $terisi->get($s->id);
+                                $darCbt = $cbt->get($s->id);
+                            @endphp
+                            <tr class="transition hover:bg-slate-50/70">
+                                <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $idx + 1 }}</td>
+                                <td class="px-3 py-2.5 font-mono text-slate-600">{{ $s->nis ?? '-' }}</td>
+                                <td class="px-3 py-2.5 font-semibold text-slate-800">{{ $s->name }}</td>
+                                <td class="px-3 py-2.5 text-center font-mono {{ $darCbt === null ? 'text-slate-400' : 'text-slate-700' }}">
+                                    @if($darCbt === null)
+                                        <span title="Belum ada hasil ujian CBT untuk siswa ini">—</span>
+                                    @else
+                                        {{ number_format((float) $darCbt['nilai'], 2, ',', '.') }}
+                                        @if($row?->sumber === 'cbt')
+                                            <i class="bi bi-check2-all ml-1 text-emerald-600" title="Nilai STS ini hasil tarikan CBT"></i>
+                                        @endif
+                                    @endif
+                                </td>
+                                <td class="px-3 py-2.5 text-center">
+                                    <input type="number" step="0.01" min="0" max="100"
+                                        class="nilai-input mx-auto w-[80px] rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-sm font-semibold text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25"
+                                        name="nilai_sts[{{ $s->id }}]"
+                                        value="{{ $row === null ? '' : number_format((float) $row->nilai, 2, '.', '') }}"
+                                        onchange="hitungStatus(this)">
+                                </td>
+                                <td class="px-3 py-2.5 text-center">
+                                    <span class="status-badge inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold text-slate-600">Belum diisi</span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    @endif
+</div>
 @endsection
 
 @push('scripts')
@@ -141,6 +128,13 @@
 <script>
 $(function () {
     const kkm = {{ (int) $kkm }};
+    const STATUS_BASE = 'status-badge inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold ';
+    const STATUS_TONES = {
+        belum: STATUS_BASE + 'border-slate-300 bg-slate-100 text-slate-600',
+        tuntas: STATUS_BASE + 'border-emerald-300 bg-emerald-50 text-emerald-700',
+        gagal: STATUS_BASE + 'border-red-300 bg-red-50 text-red-700'
+    };
+    const SPINNER = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent align-[-2px]"></span> Menyimpan...';
 
     window.hitungStatus = function (inputEl) {
         const row = $(inputEl).closest('tr');
@@ -148,11 +142,11 @@ $(function () {
         const badge = row.find('.status-badge');
 
         if (isNaN(val)) {
-            badge.text('Belum diisi').attr('class', 'badge bg-secondary status-badge');
+            badge.text('Belum diisi').attr('class', STATUS_TONES.belum);
         } else if (val >= kkm) {
-            badge.text('Tuntas').attr('class', 'badge bg-success status-badge');
+            badge.text('Tuntas').attr('class', STATUS_TONES.tuntas);
         } else {
-            badge.text('Belum Tuntas').attr('class', 'badge bg-danger status-badge');
+            badge.text('Belum Tuntas').attr('class', STATUS_TONES.gagal);
         }
     };
 
@@ -174,12 +168,12 @@ $(function () {
 
     $('#btnSaveAll').on('click', function () {
         const btn = $(this);
-        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...');
+        btn.prop('disabled', true).html(SPINNER);
 
         postJson('{{ route('cbt.guru.nilai.save_sts') }}', $('#formNilaiSts').serialize(), function (ok, res) {
             Swal.fire(ok ? 'success' : 'error', ok ? 'Berhasil' : 'Gagal',
                 res.message || res.pesan || (ok ? 'Nilai STS tersimpan.' : 'Gagal menyimpan.'));
-            btn.prop('disabled', false).html('<i class="bi bi-cloud-upload me-1"></i> Simpan Semua');
+            btn.prop('disabled', false).html('<i class="bi bi-cloud-upload mr-1"></i> Simpan Semua');
         });
     });
 
