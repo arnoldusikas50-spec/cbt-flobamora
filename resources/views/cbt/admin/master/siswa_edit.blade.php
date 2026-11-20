@@ -5,51 +5,69 @@
 @section('page-subtitle', 'Kelola informasi biodata peserta didik, data orang tua, dan akses akun')
 
 @section('content')
+@php
+    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $inpMono = $inp.' font-mono';
+    $inpFile = 'block w-full text-xs text-slate-600 file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200';
+    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary-600 px-3 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnGhost = $btnBase.' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
+    $btnDanger = $btnBase.' border border-red-300 bg-white px-3 py-1.5 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
+    $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2';
+    $tabOn = 'border-primary-600 text-primary-700 focus-visible:ring-primary-500';
+    $tabOff = 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 focus-visible:ring-slate-400';
+    $badgePill = 'inline-flex items-center rounded-full border px-3 py-1 text-[0.7rem] font-semibold';
 
-<div class="row g-4">
+    $statusMap = ['1' => 'Aktif', '2' => 'Lulus', '3' => 'Pindah', '4' => 'Keluar'];
+    $statusCol = [
+        '1' => 'border-emerald-300 bg-emerald-50 text-emerald-700',
+        '2' => 'border-primary-500/30 bg-primary-50 text-primary-700',
+        '3' => 'border-amber-300 bg-amber-50 text-amber-700',
+        '4' => 'border-red-300 bg-red-50 text-red-700',
+    ];
+    $st = $statusMap[$siswa->status] ?? 'Aktif';
+    $cl = $statusCol[$siswa->status] ?? $statusCol['1'];
+@endphp
+
+<div class="grid grid-cols-1 gap-4 md:grid-cols-12">
     {{-- Sidebar Profile Card --}}
-    <div class="col-xl-4 col-md-5">
-        <div class="card pas-card text-center p-4 border-0 shadow-sm mb-4">
+    <div class="md:col-span-5 xl:col-span-4">
+        <div class="cbt-card mb-4 p-4 text-center">
             @php
                 $foto = $siswa->photo ? asset($siswa->photo) : asset('assets/img/siswa_sm.png');
             @endphp
-            <div class="mx-auto mb-3 relative" style="width:140px;">
+            <div class="relative mx-auto mb-3" style="width:140px;">
                 <img id="avatar-siswa" src="{{ $foto }}"
-                     class="rounded-full shadow-sm border-4 border-slate-100 mx-auto"
+                     class="mx-auto rounded-full border-4 border-slate-100 shadow-sm"
                      alt="Avatar"
                      onerror="this.src='/assets/img/siswa_sm.png'"
                      style="width:130px;height:130px;object-fit:cover;">
             </div>
 
-            <h5 class="font-bold mb-1 text-slate-800">{{ $siswa->name }}</h5>
-            <p class="text-slate-400 text-sm mb-2"><i class="bi bi-hash"></i> NIS: {{ $siswa->nis }} | NISN: {{ $siswa->nisn ?: '-' }}</p>
+            <h5 class="mb-1 text-base font-bold text-slate-800">{{ $siswa->name }}</h5>
+            <p class="mb-2 text-sm text-slate-400"><i class="bi bi-hash"></i> NIS: {{ $siswa->nis }} | NISN: {{ $siswa->nisn ?: '-' }}</p>
 
-            <div class="flex justify-center gap-1 mb-3">
-                <span class="badge bg-primary bg-opacity-10 text-primary border px-3 py-1.5 rounded-pill">
+            <div class="mb-3 flex justify-center gap-1">
+                <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
                     {{ $siswa->classroom?->name ?? 'Tanpa Rombel' }}
                 </span>
-                @php
-                    $statusMap = ['1' => 'Aktif', '2' => 'Lulus', '3' => 'Pindah', '4' => 'Keluar'];
-                    $statusCol = ['1' => 'success', '2' => 'primary', '3' => 'warning', '4' => 'danger'];
-                    $st = $statusMap[$siswa->status] ?? 'Aktif';
-                    $cl = $statusCol[$siswa->status] ?? 'success';
-                @endphp
-                <span class="badge bg-{{ $cl }} bg-opacity-10 text-{{ $cl }} border px-3 py-1.5 rounded-pill">
+                <span class="{{ $badgePill }} {{ $cl }}">
                     {{ $st }}
                 </span>
             </div>
 
             <div class="border-t border-slate-200 pt-3 text-start">
-                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Unggah Foto Siswa</label>
+                <label class="{{ $lbl }} mb-2">Unggah Foto Siswa</label>
                 <form id="formUploadFoto" enctype="multipart/form-data">
                     @csrf
-                    <input type="file" name="foto" id="inputFotoSiswa" class="form-control form-control-sm mb-2" accept="image/*">
+                    <input type="file" name="foto" id="inputFotoSiswa" class="{{ $inpFile }} mb-2" accept="image/*">
                     <div class="flex justify-between gap-1">
-                        <button type="button" class="btn btn-outline-danger btn-sm" id="btnHapusFoto">
-                            <i class="bi bi-trash me-1"></i> Hapus Foto
+                        <button type="button" class="{{ $btnDanger }}" id="btnHapusFoto">
+                            <i class="bi bi-trash"></i> Hapus Foto
                         </button>
-                        <button type="submit" class="btn btn-primary btn-sm fw-bold">
-                            <i class="bi bi-upload me-1"></i> Unggah
+                        <button type="submit" class="{{ $btnPrimary }}">
+                            <i class="bi bi-upload"></i> Unggah
                         </button>
                     </div>
                 </form>
@@ -58,31 +76,31 @@
     </div>
 
     {{-- Main Edit Tabs --}}
-    <div class="col-xl-8 col-md-7">
-        <div class="card pas-card border-0 shadow-sm mb-4" x-data="{ tab: 'akademik' }">
-            <div class="card-header bg-white border-0 p-0">
-                <ul class="nav nav-tabs nav-tabs-premium px-4" id="editSiswaTabs" role="tablist">
-                    <li class="nav-item">
-                        <button class="nav-link" :class="{ 'active': tab === 'akademik' }" type="button" @click="tab = 'akademik'">
-                            <i class="bi bi-mortarboard-fill me-1"></i> Akademik &amp; Status
-                        </button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link" :class="{ 'active': tab === 'biodata' }" type="button" @click="tab = 'biodata'">
-                            <i class="bi bi-person-lines-fill me-1"></i> Biodata Diri
-                        </button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link" :class="{ 'active': tab === 'ortu' }" type="button" @click="tab = 'ortu'">
-                            <i class="bi bi-people-fill me-1"></i> Orang Tua &amp; Wali
-                        </button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link" :class="{ 'active': tab === 'akun' }" type="button" @click="tab = 'akun'">
-                            <i class="bi bi-shield-lock-fill me-1"></i> Akun Ujian
-                        </button>
-                    </li>
-                </ul>
+    <div class="md:col-span-7 xl:col-span-8">
+        <div class="cbt-card mb-4" x-data="{ tab: 'akademik' }">
+            <div class="border-b border-slate-200 px-4">
+                <div class="flex flex-wrap items-center gap-1" id="editSiswaTabs" role="tablist">
+                    <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
+                            :class="tab === 'akademik' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
+                            @click="tab = 'akademik'">
+                        <i class="bi bi-mortarboard-fill"></i> Akademik &amp; Status
+                    </button>
+                    <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
+                            :class="tab === 'biodata' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
+                            @click="tab = 'biodata'">
+                        <i class="bi bi-person-lines-fill"></i> Biodata Diri
+                    </button>
+                    <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
+                            :class="tab === 'ortu' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
+                            @click="tab = 'ortu'">
+                        <i class="bi bi-people-fill"></i> Orang Tua &amp; Wali
+                    </button>
+                    <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
+                            :class="tab === 'akun' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
+                            @click="tab = 'akun'">
+                        <i class="bi bi-shield-lock-fill"></i> Akun Ujian
+                    </button>
+                </div>
             </div>
 
             <form id="formEditSiswa" action="{{ route('cbt.admin.master.siswa.update', $siswa->id) }}" method="POST">
@@ -90,200 +108,200 @@
                 @method('PUT')
                 <input type="hidden" name="id_siswa" value="{{ $siswa->id }}">
 
-                <div class="card-body p-4">
+                <div class="p-4">
                     {{-- Tab 1: Akademik & Status --}}
                     <div x-show="tab === 'akademik'" x-transition.opacity>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nama Lengkap Siswa <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" name="nama" value="{{ $siswa->name }}" required>
+                        <div class="grid grid-cols-12 gap-3">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Nama Lengkap Siswa <span class="text-red-600">*</span></label>
+                                <input type="text" class="{{ $inp }}" name="nama" value="{{ $siswa->name }}" required>
                             </div>
-                            <div class="col-md-3">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">NIS <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control font-monospace" name="nis" value="{{ $siswa->nis }}" required>
+                            <div class="col-span-12 md:col-span-3">
+                                <label class="{{ $lbl }}">NIS <span class="text-red-600">*</span></label>
+                                <input type="text" class="{{ $inpMono }}" name="nis" value="{{ $siswa->nis }}" required>
                             </div>
-                            <div class="col-md-3">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">NISN</label>
-                                <input type="text" class="form-control font-monospace" name="nisn" value="{{ $siswa->nisn }}">
+                            <div class="col-span-12 md:col-span-3">
+                                <label class="{{ $lbl }}">NISN</label>
+                                <input type="text" class="{{ $inpMono }}" name="nisn" value="{{ $siswa->nisn }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nomor Peserta Ujian</label>
-                                <input type="text" class="form-control font-monospace" name="participant_number" value="{{ $siswa->participant_number }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Nomor Peserta Ujian</label>
+                                <input type="text" class="{{ $inpMono }}" name="participant_number" value="{{ $siswa->participant_number }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Kelas / Rombel</label>
-                                <select class="form-select" name="classroom_id">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Kelas / Rombel</label>
+                                <select class="{{ $inp }}" name="classroom_id">
                                     <option value="">-- Tanpa Rombel --</option>
                                     @foreach ($classrooms as $c)
                                         <option value="{{ $c->id }}" {{ $siswa->classroom_id == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Status Akademik</label>
-                                <select class="form-select" name="status">
+                            <div class="col-span-12 md:col-span-4">
+                                <label class="{{ $lbl }}">Status Akademik</label>
+                                <select class="{{ $inp }}" name="status">
                                     <option value="1" {{ $siswa->status == '1' ? 'selected' : '' }}>Aktif</option>
                                     <option value="2" {{ $siswa->status == '2' ? 'selected' : '' }}>Lulus</option>
                                     <option value="3" {{ $siswa->status == '3' ? 'selected' : '' }}>Pindah</option>
                                     <option value="4" {{ $siswa->status == '4' ? 'selected' : '' }}>Keluar</option>
                                 </select>
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Diterima di Kelas Awal</label>
-                                <input type="text" class="form-control" name="kelas_awal" value="{{ $siswa->initial_class }}">
+                            <div class="col-span-12 md:col-span-4">
+                                <label class="{{ $lbl }}">Diterima di Kelas Awal</label>
+                                <input type="text" class="{{ $inp }}" name="kelas_awal" value="{{ $siswa->initial_class }}">
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tanggal Diterima</label>
-                                <input type="date" class="form-control" name="tahun_masuk" value="{{ $siswa->entry_year }}">
+                            <div class="col-span-12 md:col-span-4">
+                                <label class="{{ $lbl }}">Tanggal Diterima</label>
+                                <input type="date" class="{{ $inp }}" name="tahun_masuk" value="{{ $siswa->entry_year }}">
                             </div>
-                            <div class="col-md-12">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Sekolah Asal</label>
-                                <input type="text" class="form-control" name="sekolah_asal" value="{{ $siswa->previous_school }}">
+                            <div class="col-span-12">
+                                <label class="{{ $lbl }}">Sekolah Asal</label>
+                                <input type="text" class="{{ $inp }}" name="sekolah_asal" value="{{ $siswa->previous_school }}">
                             </div>
                         </div>
                     </div>
 
                     {{-- Tab 2: Biodata Diri --}}
                     <div x-show="tab === 'biodata'" x-cloak x-transition.opacity>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">NIK / No. KTP</label>
-                                <input type="text" class="form-control font-monospace" name="nik" value="{{ $siswa->nik }}">
+                        <div class="grid grid-cols-12 gap-3">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">NIK / No. KTP</label>
+                                <input type="text" class="{{ $inpMono }}" name="nik" value="{{ $siswa->nik }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Jenis Kelamin</label>
-                                <select class="form-select" name="jenis_kelamin">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Jenis Kelamin</label>
+                                <select class="{{ $inp }}" name="jenis_kelamin">
                                     <option value="L" {{ $siswa->gender == 'L' ? 'selected' : '' }}>Laki-laki (L)</option>
                                     <option value="P" {{ $siswa->gender == 'P' ? 'selected' : '' }}>Perempuan (P)</option>
                                 </select>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tempat Lahir</label>
-                                <input type="text" class="form-control" name="tempat_lahir" value="{{ $siswa->birth_place }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Tempat Lahir</label>
+                                <input type="text" class="{{ $inp }}" name="tempat_lahir" value="{{ $siswa->birth_place }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tanggal Lahir</label>
-                                <input type="date" class="form-control" name="tanggal_lahir" value="{{ $siswa->birth_date ? $siswa->birth_date->format('Y-m-d') : '' }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Tanggal Lahir</label>
+                                <input type="date" class="{{ $inp }}" name="tanggal_lahir" value="{{ $siswa->birth_date ? $siswa->birth_date->format('Y-m-d') : '' }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Agama</label>
-                                <select class="form-select" name="agama">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Agama</label>
+                                <select class="{{ $inp }}" name="agama">
                                     @foreach (['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Khonghucu', 'Lainnya'] as $agm)
                                         <option value="{{ $agm }}" {{ $siswa->religion == $agm ? 'selected' : '' }}>{{ $agm }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">No. HP / WA Siswa</label>
-                                <input type="text" class="form-control font-monospace" name="hp" value="{{ $siswa->phone }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">No. HP / WA Siswa</label>
+                                <input type="text" class="{{ $inpMono }}" name="hp" value="{{ $siswa->phone }}">
                             </div>
-                            <div class="col-md-12">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Alamat Jalan</label>
-                                <textarea class="form-control" name="alamat" rows="2">{{ $siswa->address }}</textarea>
+                            <div class="col-span-12">
+                                <label class="{{ $lbl }}">Alamat Jalan</label>
+                                <textarea class="{{ $inp }}" name="alamat" rows="2">{{ $siswa->address }}</textarea>
                             </div>
-                            <div class="col-md-3">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">RT</label>
-                                <input type="text" class="form-control" name="rt" value="{{ $siswa->rt }}">
+                            <div class="col-span-12 md:col-span-3">
+                                <label class="{{ $lbl }}">RT</label>
+                                <input type="text" class="{{ $inp }}" name="rt" value="{{ $siswa->rt }}">
                             </div>
-                            <div class="col-md-3">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">RW</label>
-                                <input type="text" class="form-control" name="rw" value="{{ $siswa->rw }}">
+                            <div class="col-span-12 md:col-span-3">
+                                <label class="{{ $lbl }}">RW</label>
+                                <input type="text" class="{{ $inp }}" name="rw" value="{{ $siswa->rw }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Kelurahan / Desa</label>
-                                <input type="text" class="form-control" name="kelurahan" value="{{ $siswa->village }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Kelurahan / Desa</label>
+                                <input type="text" class="{{ $inp }}" name="kelurahan" value="{{ $siswa->village }}">
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Kecamatan</label>
-                                <input type="text" class="form-control" name="kecamatan" value="{{ $siswa->district }}">
+                            <div class="col-span-12 md:col-span-4">
+                                <label class="{{ $lbl }}">Kecamatan</label>
+                                <input type="text" class="{{ $inp }}" name="kecamatan" value="{{ $siswa->district }}">
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Kabupaten / Kota</label>
-                                <input type="text" class="form-control" name="kabupaten" value="{{ $siswa->city }}">
+                            <div class="col-span-12 md:col-span-4">
+                                <label class="{{ $lbl }}">Kabupaten / Kota</label>
+                                <input type="text" class="{{ $inp }}" name="kabupaten" value="{{ $siswa->city }}">
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Kode Pos</label>
-                                <input type="text" class="form-control font-monospace" name="kode_pos" value="{{ $siswa->postal_code }}">
+                            <div class="col-span-12 md:col-span-4">
+                                <label class="{{ $lbl }}">Kode Pos</label>
+                                <input type="text" class="{{ $inpMono }}" name="kode_pos" value="{{ $siswa->postal_code }}">
                             </div>
                         </div>
                     </div>
 
                     {{-- Tab 3: Data Orang Tua & Wali --}}
                     <div x-show="tab === 'ortu'" x-cloak x-transition.opacity>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Status Keluarga</label>
-                                <input type="text" class="form-control" name="status_keluarga" value="{{ $siswa->family_status }}" placeholder="Anak Kandung / Anak Angkat">
+                        <div class="grid grid-cols-12 gap-3">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Status Keluarga</label>
+                                <input type="text" class="{{ $inp }}" name="status_keluarga" value="{{ $siswa->family_status }}" placeholder="Anak Kandung / Anak Angkat">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Anak Ke-</label>
-                                <input type="number" class="form-control" name="anak_ke" value="{{ $siswa->child_order }}">
-                            </div>
-
-                            <div class="col-12"><hr class="my-2 border-t border-slate-200"></div>
-
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">Nama Ayah</label>
-                                <input type="text" class="form-control" name="nama_ayah" value="{{ $siswa->father_name }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">No. HP Ayah</label>
-                                <input type="text" class="form-control font-monospace" name="nohp_ayah" value="{{ $siswa->father_phone }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Pekerjaan Ayah</label>
-                                <input type="text" class="form-control" name="pekerjaan_ayah" value="{{ $siswa->father_job }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Alamat Ayah</label>
-                                <input type="text" class="form-control" name="alamat_ayah" value="{{ $siswa->father_address }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Anak Ke-</label>
+                                <input type="number" class="{{ $inp }}" name="anak_ke" value="{{ $siswa->child_order }}">
                             </div>
 
-                            <div class="col-12"><hr class="my-2 border-t border-slate-200"></div>
+                            <div class="col-span-12"><hr class="my-2 border-t border-slate-200"></div>
 
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">Nama Ibu</label>
-                                <input type="text" class="form-control" name="nama_ibu" value="{{ $siswa->mother_name }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }} text-blue-600">Nama Ayah</label>
+                                <input type="text" class="{{ $inp }}" name="nama_ayah" value="{{ $siswa->father_name }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">No. HP Ibu</label>
-                                <input type="text" class="form-control font-monospace" name="nohp_ibu" value="{{ $siswa->mother_phone }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }} text-blue-600">No. HP Ayah</label>
+                                <input type="text" class="{{ $inpMono }}" name="nohp_ayah" value="{{ $siswa->father_phone }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Pekerjaan Ibu</label>
-                                <input type="text" class="form-control" name="pekerjaan_ibu" value="{{ $siswa->mother_job }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Pekerjaan Ayah</label>
+                                <input type="text" class="{{ $inp }}" name="pekerjaan_ayah" value="{{ $siswa->father_job }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Alamat Ibu</label>
-                                <input type="text" class="form-control" name="alamat_ibu" value="{{ $siswa->mother_address }}">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Alamat Ayah</label>
+                                <input type="text" class="{{ $inp }}" name="alamat_ayah" value="{{ $siswa->father_address }}">
+                            </div>
+
+                            <div class="col-span-12"><hr class="my-2 border-t border-slate-200"></div>
+
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }} text-blue-600">Nama Ibu</label>
+                                <input type="text" class="{{ $inp }}" name="nama_ibu" value="{{ $siswa->mother_name }}">
+                            </div>
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }} text-blue-600">No. HP Ibu</label>
+                                <input type="text" class="{{ $inpMono }}" name="nohp_ibu" value="{{ $siswa->mother_phone }}">
+                            </div>
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Pekerjaan Ibu</label>
+                                <input type="text" class="{{ $inp }}" name="pekerjaan_ibu" value="{{ $siswa->mother_job }}">
+                            </div>
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Alamat Ibu</label>
+                                <input type="text" class="{{ $inp }}" name="alamat_ibu" value="{{ $siswa->mother_address }}">
                             </div>
                         </div>
                     </div>
 
                     {{-- Tab 4: Akun & Login --}}
                     <div x-show="tab === 'akun'" x-cloak x-transition.opacity>
-                        <div class="flex items-center gap-2 p-3 mb-3 rounded-xl bg-blue-50 border border-blue-100 text-sm">
+                        <div class="mb-3 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm">
                             <i class="bi bi-info-circle-fill text-blue-600"></i>
                             <div>Username siswa otomatis terikat dengan NIS. Ubah kata sandi portal jika siswa lupa password.</div>
                         </div>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Username</label>
-                                <input type="text" class="form-control font-monospace" value="{{ $siswa->user?->username ?? $siswa->nis }}" readonly disabled>
+                        <div class="grid grid-cols-12 gap-3">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Username</label>
+                                <input type="text" class="{{ $inpMono }} cursor-not-allowed opacity-70" value="{{ $siswa->user?->username ?? $siswa->nis }}" readonly disabled>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Kata Sandi Baru</label>
-                                <input type="password" class="form-control font-monospace" name="password" placeholder="Kosongkan jika tidak diubah">
+                            <div class="col-span-12 md:col-span-6">
+                                <label class="{{ $lbl }}">Kata Sandi Baru</label>
+                                <input type="password" class="{{ $inpMono }}" name="password" placeholder="Kosongkan jika tidak diubah">
                             </div>
                         </div>
                     </div>
 
-                    <div class="flex justify-between items-center mt-4 pt-3 border-t border-slate-200">
-                        <a href="{{ route('cbt.admin.master.siswa.index') }}" class="btn btn-outline-secondary px-3">
-                            <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar Siswa
+                    <div class="mt-4 flex items-center justify-between border-t border-slate-200 pt-3">
+                        <a href="{{ route('cbt.admin.master.siswa.index') }}" class="{{ $btnGhost }}">
+                            <i class="bi bi-arrow-left"></i> Kembali ke Daftar Siswa
                         </a>
-                        <button type="submit" class="btn btn-primary px-4 fw-bold">
-                            <i class="bi bi-save me-1"></i> Simpan Perubahan
+                        <button type="submit" class="{{ $btnPrimary }} px-4">
+                            <i class="bi bi-save"></i> Simpan Perubahan
                         </button>
                     </div>
                 </div>

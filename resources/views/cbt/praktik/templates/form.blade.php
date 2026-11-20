@@ -32,15 +32,6 @@
         color: #ef4444; border: none; font-size: 0.8rem;
     }
     .btn-remove-kriteria:hover { background: #ef4444; color: #fff; }
-    .input-premium {
-        border-radius: 0.5rem; border: 1.5px solid #e2e8f0; padding: 0.5rem 0.75rem;
-        font-size: 0.875rem; background-color: #f8fafc;
-    }
-    .input-premium:focus { background-color: #fff; border-color: #6366f1; outline: none; }
-    .form-label-premium {
-        font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;
-        font-weight: 700; color: #64748b; margin-bottom: 0.4rem; display: block;
-    }
     .levels-container { padding: 0.75rem; background: #f8fafc; border-radius: 1rem; border: 1.5px dashed #cbd5e1; }
     .btn-add-level {
         background: #fff; border: 1.25px solid #6366f1; color: #6366f1;
@@ -65,10 +56,20 @@
 @endsection
 
 @section('content')
+@php
+    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $lbl = 'mb-1.5 block text-[0.7rem] font-bold uppercase tracking-wider text-slate-500';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary-600 px-3 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnPrimarySm = $btnBase.' bg-primary-600 px-2.5 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnSuccessSm = $btnBase.' bg-emerald-600 px-2.5 py-1.5 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500';
+    $btnGhostSm = $btnBase.' border border-slate-300 bg-white px-2.5 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
+@endphp
+
 <div class="grid grid-cols-12 gap-6">
     <div class="col-span-12">
-        <div class="flex justify-end mb-2">
-            <a href="{{ route('cbt.praktik.templates.index') }}" class="btn btn-outline-secondary btn-sm inline-flex items-center gap-1">
+        <div class="mb-2 flex justify-end">
+            <a href="{{ route('cbt.praktik.templates.index') }}" class="{{ $btnGhostSm }}">
                 <i class="bi bi-arrow-left"></i> Kembali ke Daftar
             </a>
         </div>
@@ -83,23 +84,23 @@
 
     <div class="grid grid-cols-12 gap-6">
         {{-- Kolom Kiri: Info Utama --}}
-        <div class="lg:col-span-4">
+        <div class="col-span-12 lg:col-span-4">
             <div class="cbt-card mb-4">
                 <div class="cbt-card-header">
-                    <h5 class="card-title mb-0"><i class="bi bi-info-circle text-primary me-2"></i>Info Utama</h5>
+                    <h5 class="mb-0 flex items-center text-base font-bold text-primary-700"><i class="bi bi-info-circle mr-2"></i>Info Utama</h5>
                 </div>
                 <div class="cbt-card-body">
                     <div class="mb-3">
-                        <label class="form-label-premium">Nama Template <span class="text-danger">*</span></label>
-                        <input type="text" name="nama_template" class="form-control input-premium" placeholder="Misal: Rubrik Praktik Pemrograman Web" value="{{ $isEdit ? $template->nama_template : '' }}" required>
+                        <label class="{{ $lbl }}">Nama Template <span class="text-red-600">*</span></label>
+                        <input type="text" name="nama_template" class="{{ $inp }}" placeholder="Misal: Rubrik Praktik Pemrograman Web" value="{{ $isEdit ? $template->nama_template : '' }}" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label-premium">Deskripsi</label>
-                        <textarea name="deskripsi" class="form-control input-premium" rows="2" placeholder="Jelaskan penggunaan rubrik ini">{{ $isEdit ? $template->deskripsi : '' }}</textarea>
+                        <label class="{{ $lbl }}">Deskripsi</label>
+                        <textarea name="deskripsi" class="{{ $inp }}" rows="2" placeholder="Jelaskan penggunaan rubrik ini">{{ $isEdit ? $template->deskripsi : '' }}</textarea>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label-premium">Jenis Praktik</label>
-                        <select name="jenis_praktik" class="form-select input-premium">
+                        <label class="{{ $lbl }}">Jenis Praktik</label>
+                        <select name="jenis_praktik" class="{{ $inp }}">
                             <option value="semua" {{ $isEdit && $template->jenis_praktik == 'semua' ? 'selected' : '' }}>Semua Jenis</option>
                             <option value="coding" {{ $isEdit && $template->jenis_praktik == 'coding' ? 'selected' : '' }}>Coding</option>
                             <option value="simulasi" {{ $isEdit && $template->jenis_praktik == 'simulasi' ? 'selected' : '' }}>Simulasi</option>
@@ -108,8 +109,8 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label-premium">Mata Pelajaran</label>
-                        <select name="mapel_id" class="form-select input-premium">
+                        <label class="{{ $lbl }}">Mata Pelajaran</label>
+                        <select name="mapel_id" class="{{ $inp }}">
                             <option value="">— Umum / Semua Mapel —</option>
                             @foreach ($mapels as $idM => $namaM)
                                 <option value="{{ $idM }}" {{ $isEdit && ($template->mapel_id == $idM) ? 'selected' : '' }}>{{ $namaM }}</option>
@@ -119,8 +120,8 @@
 
                     @if ($isAdmin)
                     <div class="mb-3">
-                        <label class="form-label-premium text-warning">Guru Pembuat (Akses Admin)</label>
-                        <select name="created_by" class="form-select input-premium">
+                        <label class="{{ $lbl }} text-amber-600">Guru Pembuat (Akses Admin)</label>
+                        <select name="created_by" class="{{ $inp }}">
                             <option value="{{ $user->id }}">Saya (Admin: {{ $user->name }})</option>
                             @foreach ($gurus as $idG => $namaG)
                                 <option value="{{ $idG }}" {{ $isEdit && ($template->created_by == $idG) ? 'selected' : '' }}>{{ $namaG }}</option>
@@ -130,31 +131,31 @@
                     @endif
 
                     <div class="mb-0">
-                        <label class="form-label-premium">Aksesibilitas</label>
-                        <div class="p-2 bg-light rounded-xl border">
-                            <div class="form-check form-switch mb-0">
-                                <input class="form-check-input" type="checkbox" name="is_public" id="is_public" value="1" {{ $isEdit && $template->is_public ? 'checked' : '' }} style="cursor: pointer;">
-                                <label class="form-check-label font-semibold text-[0.875em]" for="is_public" style="cursor: pointer;">Jadikan Publik (Dapat dipakai guru lain)</label>
+                        <label class="{{ $lbl }}">Aksesibilitas</label>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-2">
+                            <div class="mb-0 flex items-center gap-2">
+                                <input class="h-4 w-4 cursor-pointer rounded border-slate-300 accent-primary-600" type="checkbox" name="is_public" id="is_public" value="1" {{ $isEdit && $template->is_public ? 'checked' : '' }} style="cursor: pointer;">
+                                <label class="cursor-pointer text-sm font-semibold text-slate-700" for="is_public" style="cursor: pointer;">Jadikan Publik (Dapat dipakai guru lain)</label>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="cbt-card border-s border-4 border-info">
+            <div class="cbt-card border-l-4 border-sky-400">
                 <div class="cbt-card-body">
-                    <h6 class="font-bold text-info mb-3"><i class="bi bi-lightbulb me-2"></i>Panduan Cepat</h6>
-                    <ul class="list-none ps-0 mb-0 grid gap-2 text-[0.875em] text-muted">
+                    <h6 class="mb-3 flex items-center text-sm font-bold text-sky-600"><i class="bi bi-lightbulb mr-2"></i>Panduan Cepat</h6>
+                    <ul class="mb-0 grid list-none gap-2 pl-0 text-sm text-slate-500">
                         <li class="flex gap-2">
-                            <i class="bi bi-check2-circle text-success"></i>
+                            <i class="bi bi-check2-circle text-emerald-600"></i>
                             <span>Buat minimal 1 <strong>Kriteria</strong> penilaian.</span>
                         </li>
                         <li class="flex gap-2">
-                            <i class="bi bi-check2-circle text-success"></i>
+                            <i class="bi bi-check2-circle text-emerald-600"></i>
                             <span>Pastikan total <strong>Bobot</strong> pas 100%.</span>
                         </li>
                         <li class="flex gap-2">
-                            <i class="bi bi-check2-circle text-success"></i>
+                            <i class="bi bi-check2-circle text-emerald-600"></i>
                             <span>Tentukan rentang <strong>Level Skor</strong> untuk memandu penilaian.</span>
                         </li>
                     </ul>
@@ -163,15 +164,15 @@
         </div>
 
         {{-- Kolom Kanan: Kriteria & Pembobotan --}}
-        <div class="lg:col-span-8">
+        <div class="col-span-12 lg:col-span-8">
             <div class="cbt-card">
-                <div class="cbt-card-header flex justify-between items-center flex-wrap gap-2">
-                    <h5 class="card-title mb-0"><i class="bi bi-list-stars text-primary me-2"></i>Kriteria & Pembobotan</h5>
+                <div class="cbt-card-header flex flex-wrap items-center justify-between gap-2">
+                    <h5 class="mb-0 flex items-center text-base font-bold text-primary-700"><i class="bi bi-list-stars mr-2"></i>Kriteria &amp; Pembobotan</h5>
                     <div class="flex gap-2">
-                        <button type="button" class="btn btn-primary btn-sm inline-flex items-center gap-1 shadow-sm" onclick="addKriteria()">
+                        <button type="button" class="{{ $btnPrimarySm }}" onclick="addKriteria()">
                             <i class="bi bi-plus-lg"></i> Tambah Kriteria
                         </button>
-                        <button type="button" class="btn btn-success btn-sm inline-flex items-center gap-1 shadow-sm" onclick="showAiGenerateModal()">
+                        <button type="button" class="{{ $btnSuccessSm }}" onclick="showAiGenerateModal()">
                             <i class="bi bi-magic"></i> AI Generate
                         </button>
                     </div>
@@ -179,22 +180,22 @@
                 <div class="cbt-card-body p-4">
                     <div id="rubricItemsContainer"></div>
 
-                    <div id="emptyRubricState" class="text-center py-5 {{ $isEdit && !empty($template->items) ? ':hidden' : '' }}">
-                        <div class="bg-light inline-flex p-4 rounded-full mb-3">
-                            <i class="bi bi-journal-plus text-[2.5rem] text-muted opacity-50"></i>
+                    <div id="emptyRubricState" class="py-5 text-center {{ $isEdit && !empty($template->items) ? 'hidden' : '' }}">
+                        <div class="mb-3 inline-flex rounded-full bg-slate-100 p-4">
+                            <i class="bi bi-journal-plus text-[2.5rem] text-slate-400 opacity-50"></i>
                         </div>
-                        <h5 class="font-bold text-muted">Belum ada kriteria</h5>
-                        <p class="text-muted text-[0.875em]">Klik 'Tambah Kriteria' atau gunakan 'AI Generate' untuk merancang rubrik secara otomatis.</p>
+                        <h5 class="font-bold text-slate-500">Belum ada kriteria</h5>
+                        <p class="text-sm text-slate-500">Klik 'Tambah Kriteria' atau gunakan 'AI Generate' untuk merancang rubrik secara otomatis.</p>
                     </div>
                 </div>
-                <div class="cbt-card-footer bg-light p-3">
-                    <div class="flex justify-between items-center flex-wrap gap-3">
+                <div class="cbt-card-footer bg-slate-50 p-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="total-bobot-container">
-                            <span class="font-bold text-muted text-[0.875em] uppercase">Total Bobot:</span>
-                            <span class="text-[1.5rem] font-bold mb-0" id="totalBobotBadge">0</span><span class="text-[1.5rem] font-bold mb-0">%</span>
+                            <span class="text-sm font-bold uppercase text-slate-500">Total Bobot:</span>
+                            <span class="mb-0 text-[1.5rem] font-bold" id="totalBobotBadge">0</span><span class="mb-0 text-[1.5rem] font-bold">%</span>
                         </div>
-                        <button type="submit" class="btn btn-primary px-4 shadow-sm" id="btnSaveTemplate">
-                            <i class="bi bi-save me-1"></i> Simpan Template
+                        <button type="submit" class="{{ $btnPrimary }}" id="btnSaveTemplate">
+                            <i class="bi bi-save mr-1"></i> Simpan Template
                         </button>
                     </div>
                 </div>
@@ -207,39 +208,39 @@
 <template id="kriteriaTemplate">
     <div class="kriteria-card p-3" data-id="@{{id}}">
         <div class="kriteria-number"></div>
-        <div class="kriteria-header flex justify-between items-center">
-            <h6 class="font-bold text-primary mb-0 text-[0.875em]"><i class="bi bi-tag-fill me-1"></i>Kriteria Penilaian</h6>
+        <div class="kriteria-header flex items-center justify-between">
+            <h6 class="mb-0 flex items-center text-sm font-bold text-primary-700"><i class="bi bi-tag-fill mr-1"></i>Kriteria Penilaian</h6>
             <button type="button" class="btn-remove-kriteria" onclick="removeKriteria('@{{id}}')" title="Hapus Kriteria">
                 <i class="bi bi-trash-fill"></i>
             </button>
         </div>
         <div class="grid grid-cols-12 gap-2">
-            <div class="md:col-span-2">
-                <label class="form-label-premium">Kode</label>
-                <input type="text" class="form-control input-premium kriteria-kode" value="@{{kode}}" placeholder="K01">
+            <div class="col-span-12 md:col-span-2">
+                <label class="{{ $lbl }}">Kode</label>
+                <input type="text" class="{{ $inp }} kriteria-kode" value="@{{kode}}" placeholder="K01">
             </div>
-            <div class="md:col-span-7">
-                <label class="form-label-premium">Nama Kriteria</label>
-                <input type="text" class="form-control input-premium kriteria-nama" value="@{{nama}}" placeholder="Misal: Kerapihan & Presisi">
+            <div class="col-span-12 md:col-span-7">
+                <label class="{{ $lbl }}">Nama Kriteria</label>
+                <input type="text" class="{{ $inp }} kriteria-nama" value="@{{nama}}" placeholder="Misal: Kerapihan & Presisi">
             </div>
-            <div class="md:col-span-3">
-                <label class="form-label-premium">Bobot (%)</label>
-                <div class="input-group input-group-sm">
-                    <input type="number" class="form-control input-premium kriteria-bobot font-bold text-primary" value="@{{bobot}}" min="1" max="100">
-                    <span class="input-group-text bg-white border-s-0 px-2 font-bold text-primary">%</span>
+            <div class="col-span-12 md:col-span-3">
+                <label class="{{ $lbl }}">Bobot (%)</label>
+                <div class="flex items-stretch">
+                    <input type="number" class="kriteria-bobot w-full rounded-l-lg border border-r-0 border-slate-300 bg-white px-3 py-2 text-sm font-bold text-primary-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" value="@{{bobot}}" min="1" max="100">
+                    <span class="inline-flex items-center rounded-r-lg border border-slate-300 bg-white px-2 text-xs font-bold text-primary-700">%</span>
                 </div>
             </div>
             <div class="col-span-12">
-                <label class="form-label-premium">Deskripsi / Indikator Penilaian</label>
-                <textarea class="form-control input-premium kriteria-deskripsi" rows="1" placeholder="Detail kriteria penilaian">@{{deskripsi}}</textarea>
+                <label class="{{ $lbl }}">Deskripsi / Indikator Penilaian</label>
+                <textarea class="{{ $inp }} kriteria-deskripsi" rows="1" placeholder="Detail kriteria penilaian">@{{deskripsi}}</textarea>
             </div>
             <div class="col-span-12 mt-3">
-                <div class="flex justify-between items-center mb-2 px-1">
-                    <span class="font-bold text-dark text-[0.875em] uppercase" style="font-size: 0.65rem;">
-                        <i class="bi bi-bar-chart-steps text-primary me-1"></i>Tingkatan Skor
+                <div class="mb-2 flex items-center justify-between px-1">
+                    <span class="text-sm font-bold uppercase text-slate-700" style="font-size: 0.65rem;">
+                        <i class="bi bi-bar-chart-steps mr-1 text-primary-600"></i>Tingkatan Skor
                     </span>
                     <button type="button" class="btn-add-level shadow-sm" onclick="addLevel('@{{id}}')">
-                        <i class="bi bi-plus-lg me-1"></i> Skor
+                        <i class="bi bi-plus-lg mr-1"></i> Skor
                     </button>
                 </div>
                 <div class="levels-container grid gap-2"></div>
@@ -250,22 +251,22 @@
 
 {{-- Template JS Level --}}
 <template id="levelTemplate">
-    <div class="level-item flex gap-2 items-center bg-white border rounded-xl" data-level="@{{num}}">
-        <div class="flex items-center gap-1 bg-light p-1 rounded-lg border">
+    <div class="level-item flex items-center gap-2" data-level="@{{num}}">
+        <div class="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
             <div class="level-badge-input">
                 <label>MIN</label>
                 <input type="number" class="level-score-min" value="@{{min}}" placeholder="0">
             </div>
-            <div class="text-muted font-bold text-[0.875em]">/</div>
+            <div class="text-sm font-bold text-slate-400">/</div>
             <div class="level-badge-input">
                 <label>MAX</label>
                 <input type="number" class="level-score-max" value="@{{max}}" placeholder="100">
             </div>
         </div>
         <div class="grow">
-            <input type="text" class="form-control level-label border-0 bg-transparent px-2 font-semibold text-dark" style="font-size: 0.85rem;" value="@{{label}}" placeholder="Deskripsi tingkatan nilai...">
+            <input type="text" class="level-label w-full border-0 bg-transparent px-2 py-1 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-0" style="font-size: 0.85rem;" value="@{{label}}" placeholder="Deskripsi tingkatan nilai...">
         </div>
-        <button type="button" class="btn btn-link text-danger p-1 me-1" onclick="$(this).parent().remove()" title="Hapus Level">
+        <button type="button" class="p-1 text-red-600 transition hover:text-red-700" onclick="$(this).parent().remove()" title="Hapus Level">
             <i class="bi bi-trash3-fill" style="font-size: 0.9rem;"></i>
         </button>
     </div>
@@ -349,7 +350,7 @@ $(document).ready(function() {
             return;
         }
 
-        $('#btnSaveTemplate').prop('disabled', true).html('<i class="spinner-border spinner-border-sm me-2"></i> Menyimpan...');
+        $('#btnSaveTemplate').prop('disabled', true).html('<span class="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyimpan...');
 
         let formData = new FormData(this);
         formData.append('items_raw', JSON.stringify(items));
@@ -369,7 +370,7 @@ $(document).ready(function() {
                     });
                 } else {
                     Swal.fire('Gagal', res.message || 'Gagal menyimpan template', 'error');
-                    $('#btnSaveTemplate').prop('disabled', false).html('<i class="bi bi-save me-1"></i> Simpan Template');
+                    $('#btnSaveTemplate').prop('disabled', false).html('<i class="bi bi-save mr-1"></i> Simpan Template');
                 }
             },
             error: function(xhr) {
@@ -379,7 +380,7 @@ $(document).ready(function() {
                     if (r.message) msg = r.message;
                 } catch(e) {}
                 Swal.fire('Error', msg, 'error');
-                $('#btnSaveTemplate').prop('disabled', false).html('<i class="bi bi-save me-1"></i> Simpan Template');
+                $('#btnSaveTemplate').prop('disabled', false).html('<i class="bi bi-save mr-1"></i> Simpan Template');
             }
         });
     });
@@ -471,11 +472,11 @@ function updateTotalBobot() {
     badge.text(total);
 
     if (total === 100) {
-        badge.parent().removeClass('text-danger text-warning').addClass('text-success');
+        badge.parent().removeClass('text-red-600 text-amber-600').addClass('text-emerald-600');
     } else if (total > 100) {
-        badge.parent().removeClass('text-success text-warning').addClass('text-danger');
+        badge.parent().removeClass('text-emerald-600 text-amber-600').addClass('text-red-600');
     } else {
-        badge.parent().removeClass('text-success text-danger').addClass('text-warning');
+        badge.parent().removeClass('text-emerald-600 text-red-600').addClass('text-amber-600');
     }
 }
 
@@ -484,13 +485,13 @@ function showAiGenerateModal() {
     const mapelText = $('select[name="mapel_id"] option:selected').text();
 
     Swal.fire({
-        title: '<i class="bi bi-magic text-success"></i> AI Auto Generate Rubrik',
+        title: '<i class="bi bi-magic text-emerald-600"></i> AI Auto Generate Rubrik',
         html: `
-            <div class="text-start">
-                <label class="form-label text-[0.875em] text-muted mb-2">Topik / Deskripsi Praktik:</label>
-                <input type="text" id="aiTopik" class="form-control mb-2" value="${mapelText !== '— Umum / Semua Mapel —' ? mapelText : 'Praktik Kejuruan'}" placeholder="Contoh: Merakit Jaringan LAN">
-                <small class="text-muted block">
-                    <i class="bi bi-info-circle me-1"></i>
+            <div class="text-left">
+                <label class="mb-2 block text-sm text-slate-500">Topik / Deskripsi Praktik:</label>
+                <input type="text" id="aiTopik" class="mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700" value="${mapelText !== '— Umum / Semua Mapel —' ? mapelText : 'Praktik Kejuruan'}" placeholder="Contoh: Merakit Jaringan LAN">
+                <small class="block text-slate-500">
+                    <i class="bi bi-info-circle mr-1"></i>
                     AI akan menyusun 4 kriteria standar kompetensi sesuai jenis praktik (${jenisPraktik}) dengan total bobot pas 100%.
                 </small>
             </div>

@@ -14,22 +14,42 @@
 @endsection
 
 @section('content')
+@php
+    $inpSm = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary-600 px-2.5 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnWarn = $btnBase.' bg-amber-500 px-2.5 py-1.5 text-white shadow-sm hover:bg-amber-600 focus-visible:ring-amber-400';
+    $btnGhost = $btnBase.' border border-slate-300 bg-white px-2.5 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
+    $btnSoft = $btnBase.' border border-primary-500/40 bg-white px-2.5 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
+    $badgePill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
+    $rowBase = 'inline-flex items-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $rowSuccess = $rowBase.' bg-emerald-600 px-2 py-1 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500';
+    $rowSoft = $rowBase.' border border-primary-500/40 bg-white px-2 py-1 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
+    $rowSky = $rowBase.' bg-sky-600 px-2 py-1 text-white shadow-sm hover:bg-sky-700 focus-visible:ring-sky-500';
+    $rowDanger = $rowBase.' border border-red-300 bg-white px-2 py-1 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
+    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-3';
+@endphp
+
 <!-- Header & Quick Actions -->
-<div class="card card-outline card-primary shadow-sm rounded-xl mb-3 border border-slate-200">
-    <div class="card-body py-2 px-3">
+<div class="cbt-card mb-3">
+    <div class="px-3 py-2">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
-                <span class="badge bg-primary text-white py-1 px-2.5 rounded-full text-xs">
-                    <i class="bi bi-info-circle me-1"></i> Ujian Praktik:
+                <span class="inline-flex items-center gap-1 rounded-full bg-primary-600 px-2.5 py-1 text-xs font-semibold text-white">
+                    <i class="bi bi-info-circle"></i> Ujian Praktik:
                 </span>
                 <span class="text-xs text-slate-600">Penilaian berbasis rubrik kompetensi, multi-penilai, dan observasi langsung.</span>
             </div>
-            <div class="flex items-center gap-2 ms-auto">
-                <button type="button" onclick="location.reload()" class="btn btn-warning btn-sm rounded-lg shadow-sm">
-                    <i class="bi bi-arrow-repeat me-1"></i> Reload
+            <div class="ml-auto flex items-center gap-2">
+                <button type="button" onclick="location.reload()" class="{{ $btnWarn }}">
+                    <i class="bi bi-arrow-repeat"></i> Reload
                 </button>
-                <button type="button" class="btn btn-primary btn-sm rounded-lg shadow-sm" @click="$store.modals.open = '#modalTambahPraktik'">
-                    <i class="bi bi-plus-lg me-1"></i> Buat Praktik Baru
+                <button type="button" class="{{ $btnPrimary }}" @click="$store.modals.open = '#modalTambahPraktik'">
+                    <i class="bi bi-plus-lg"></i> Buat Praktik Baru
                 </button>
             </div>
         </div>
@@ -37,47 +57,47 @@
 </div>
 
 <!-- Card Filter & Tabel Utama Ujian Praktik -->
-<div class="card card-primary card-outline shadow-sm rounded-xl mb-4 border border-slate-200">
-    <div class="card-header bg-white border-b border-slate-100 py-3 px-4 flex flex-wrap items-center justify-between gap-2">
-        <h5 class="card-title font-bold text-primary mb-0 flex items-center gap-2" style="font-size: 1.05rem;">
+<div class="cbt-card mb-4">
+    <div class="cbt-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <h5 class="flex items-center gap-2 text-base font-bold text-primary-700">
             <i class="bi bi-laptop"></i>
             <span>Daftar Ujian Praktik</span>
         </h5>
 
-        <form method="GET" action="{{ route('cbt.praktik.index') }}" class="flex gap-2 flex-wrap items-center">
-            <div class="input-group input-group-sm" style="width: 220px;">
-                <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
-                <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Cari judul praktik...">
+        <form method="GET" action="{{ route('cbt.praktik.index') }}" class="flex flex-wrap items-center gap-2">
+            <div class="relative" style="width: 220px;">
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400"><i class="bi bi-search"></i></span>
+                <input type="text" name="search" value="{{ request('search') }}" class="{{ $inpSm }} pl-8" placeholder="Cari judul praktik...">
             </div>
-            <select name="status" class="form-select form-select-sm" style="width: 130px;" onchange="this.form.submit()">
+            <select name="status" class="{{ $inpSm }} w-[130px]" onchange="this.form.submit()">
                 <option value="">Semua Status</option>
                 <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
                 <option value="aktif" {{ request('status') == 'aktif' ? 'selected' : '' }}>Aktif</option>
                 <option value="selesai" {{ request('status') == 'selesai' ? 'selected' : '' }}>Selesai</option>
             </select>
-            <button type="submit" class="btn btn-sm btn-outline-primary rounded-lg px-2">Filter</button>
+            <button type="submit" class="{{ $btnSoft }}">Filter</button>
             @if(request()->anyFilled(['search', 'status']))
-                <a href="{{ route('cbt.praktik.index') }}" class="btn btn-sm btn-outline-secondary rounded-lg px-2" title="Reset">
+                <a href="{{ route('cbt.praktik.index') }}" class="{{ $btnGhost }}" title="Reset">
                     <i class="bi bi-x-circle"></i>
                 </a>
             @endif
         </form>
     </div>
 
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-striped table-bordered table-hover table-sm align-middle mb-0">
-                <thead class="bg-light text-slate-700 uppercase font-semibold" style="font-size: 0.75rem;">
+    <div class="p-0">
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-sm">
+                <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-600">
                     <tr>
-                        <th style="width: 45px" class="text-center">No.</th>
-                        <th>Judul & Mata Pelajaran</th>
-                        <th style="width: 140px" class="text-center">Kelas Target</th>
-                        <th style="width: 160px">Penyusun / Guru</th>
-                        <th style="width: 110px" class="text-center">Status</th>
-                        <th style="width: 180px" class="text-center">Aksi</th>
+                        <th style="width: 45px" class="px-3 py-2 text-center font-semibold">No.</th>
+                        <th class="px-3 py-2 text-left font-semibold">Judul &amp; Mata Pelajaran</th>
+                        <th style="width: 140px" class="px-3 py-2 text-center font-semibold">Kelas Target</th>
+                        <th style="width: 160px" class="px-3 py-2 text-left font-semibold">Penyusun / Guru</th>
+                        <th style="width: 110px" class="px-3 py-2 text-center font-semibold">Status</th>
+                        <th style="width: 180px" class="px-3 py-2 text-center font-semibold">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-slate-100">
                     @forelse($praktiks as $index => $p)
                         @php
                             $badgeClass = match($p->status) {
@@ -91,45 +111,45 @@
                                 default => 'Draft'
                             };
                         @endphp
-                        <tr>
-                            <td class="text-center font-bold text-slate-500">{{ $praktiks->firstItem() + $index }}</td>
-                            <td>
-                                <div class="font-bold text-slate-800 text-sm mb-0.5">{{ $p->judul }}</div>
-                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 me-1 text-xs">
-                                    <i class="bi bi-journal-bookmark me-1"></i>{{ $p->mapel->name ?? '-' }}
+                        <tr class="align-middle transition hover:bg-slate-50/70">
+                            <td class="px-3 py-2 text-center font-bold text-slate-500">{{ $praktiks->firstItem() + $index }}</td>
+                            <td class="px-3 py-2">
+                                <div class="mb-0.5 text-sm font-bold text-slate-800">{{ $p->judul }}</div>
+                                <span class="{{ $badgePill }} mr-1 border-primary-500/30 bg-primary-50 text-primary-700">
+                                    <i class="bi bi-journal-bookmark"></i>{{ $p->mapel->name ?? '-' }}
                                 </span>
                             </td>
-                            <td class="text-center">
+                            <td class="px-3 py-2 text-center">
                                 @if($p->kelas)
-                                    <span class="badge bg-secondary">{{ $p->kelas->name }}</span>
+                                    <span class="{{ $badgePill }} border-slate-300 bg-slate-100 text-slate-600">{{ $p->kelas->name }}</span>
                                 @else
-                                    <span class="text-muted text-xs">Semua Kelas</span>
+                                    <span class="text-xs text-slate-500">Semua Kelas</span>
                                 @endif
                             </td>
-                            <td>
+                            <td class="px-3 py-2">
                                 <span class="text-xs font-bold text-slate-700">
-                                    <i class="bi bi-person me-1"></i>{{ $p->creator->name ?? 'Admin' }}
+                                    <i class="bi bi-person"></i>{{ $p->creator->name ?? 'Admin' }}
                                 </span>
                             </td>
-                            <td class="text-center">
-                                <span class="badge {{ $badgeClass }} py-1 px-2.5 rounded-full text-xs">
+                            <td class="px-3 py-2 text-center">
+                                <span class="{{ $badgeClass }} inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">
                                     {{ $badgeLabel }}
                                 </span>
                             </td>
-                            <td class="text-center">
-                                <div class="btn-group btn-group-sm" role="group">
+                            <td class="px-3 py-2 text-center">
+                                <div class="inline-flex items-center gap-1" role="group">
                                     @if($p->status === 'draft')
-                                        <button type="button" class="btn btn-success btn-sm" onclick="aktivasiPraktik({{ $p->id }})" title="Aktifkan Ujian Praktik">
-                                            <i class="bi bi-play-circle me-1"></i> Aktifkan
+                                        <button type="button" class="{{ $rowSuccess }}" onclick="aktivasiPraktik({{ $p->id }})" title="Aktifkan Ujian Praktik">
+                                            <i class="bi bi-play-circle"></i> Aktifkan
                                         </button>
                                     @endif
-                                    <a href="{{ route('cbt.praktik.monitor', $p->id) }}" class="btn btn-outline-primary btn-sm" title="Live Monitor Ujian Praktik">
+                                    <a href="{{ route('cbt.praktik.monitor', $p->id) }}" class="{{ $rowSoft }}" title="Live Monitor Ujian Praktik">
                                         <i class="bi bi-display"></i> Monitor
                                     </a>
-                                    <a href="{{ route('cbt.praktik.hasil.index', ['id' => $p->id, 'view' => 'html']) }}" class="btn btn-info btn-sm text-white" title="Hasil & Penilaian Siswa">
+                                    <a href="{{ route('cbt.praktik.hasil.index', ['id' => $p->id, 'view' => 'html']) }}" class="{{ $rowSky }}" title="Hasil & Penilaian Siswa">
                                         <i class="bi bi-clipboard2-check"></i> Nilai
                                     </a>
-                                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusPraktik({{ $p->id }}, '{{ addslashes($p->judul) }}')" title="Hapus Praktik">
+                                    <button type="button" class="{{ $rowDanger }}" onclick="hapusPraktik({{ $p->id }}, '{{ addslashes($p->judul) }}')" title="Hapus Praktik">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </div>
@@ -137,8 +157,8 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center text-slate-400 py-4">
-                                <i class="bi bi-laptop text-[2.5rem] block mb-1 text-slate-300"></i>
+                            <td colspan="6" class="px-3 py-4 text-center text-slate-400">
+                                <i class="bi bi-laptop mb-1 block text-[2.5rem] text-slate-300"></i>
                                 Belum ada ujian praktik yang terdaftar. Klik "Buat Praktik Baru" untuk memulai.
                             </td>
                         </tr>
@@ -148,73 +168,69 @@
         </div>
 
         @if($praktiks->hasPages())
-        <div class="card-footer bg-white border-t border-slate-100 py-2">
-            <div class="float-end">
-                {{ $praktiks->links() }}
-            </div>
+        <div class="flex justify-end border-t border-slate-100 bg-white px-4 py-2">
+            {{ $praktiks->links() }}
         </div>
         @endif
     </div>
 </div>
 
 <!-- Modal Buat Ujian Praktik Baru -->
-<div class="modal" id="modalTambahPraktik" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalTambahPraktik'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalTambahPraktik' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1" aria-labelledby="modalTambahPraktikLabel">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="modalTambahPraktikLabel"><i class="bi bi-plus-lg me-1"></i> Buat Ujian Praktik Baru</h5>
-                <button type="button" class="btn-close btn-close-white" @click="$store.modals.hide()" aria-label="Close"></button>
-            </div>
-            <form id="formTambahPraktik">
-                @csrf
-                <div class="modal-body">
-                    <div class="grid grid-cols-12 gap-x-4">
-                        <div class="md:col-span-8 mb-3">
-                            <label class="form-label font-bold text-sm">Judul Ujian Praktik <span class="text-danger">*</span></label>
-                            <input type="text" name="judul" class="form-control form-control-sm" placeholder="Contoh: Ujian Praktik Fisika Listrik Dinamis" required>
-                        </div>
-                        <div class="md:col-span-4 mb-3">
-                            <label class="form-label font-bold text-sm">Jenis Praktik</label>
-                            <select name="jenis" class="form-select form-select-sm">
-                                <option value="observasi">Observasi Langsung</option>
-                                <option value="portofolio">Portofolio / Karya</option>
-                                <option value="p5">Projek P5</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-12 gap-x-4">
-                        <div class="md:col-span-6 mb-3">
-                            <label class="form-label font-bold text-sm">Mata Pelajaran <span class="text-danger">*</span></label>
-                            <select name="mapel_id" class="form-select form-select-sm" required>
-                                <option value="">-- Pilih Mata Pelajaran --</option>
-                                @foreach($subjects ?? [] as $sub)
-                                    <option value="{{ $sub->id }}">{{ $sub->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="md:col-span-6 mb-3">
-                            <label class="form-label font-bold text-sm">Kelas Sasaran</label>
-                            <select name="kelas_id" class="form-select form-select-sm">
-                                <option value="">Semua Kelas</option>
-                                @foreach($classrooms ?? [] as $cls)
-                                    <option value="{{ $cls->id }}">{{ $cls->name }} (Kelas {{ $cls->level }})</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label font-bold text-sm">Deskripsi / Petunjuk Praktik</label>
-                        <textarea name="deskripsi" class="form-control form-control-sm" rows="3" placeholder="Tuliskan petunjuk teknis atau kriteria kelulusan..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light btn-sm" @click="$store.modals.hide()">Batal</button>
-                    <button type="submit" id="btnSubmitPraktik" class="btn btn-primary btn-sm">
-                        <i class="bi bi-save me-1"></i> Simpan Ujian Praktik
-                    </button>
-                </div>
-            </form>
+<div id="modalTambahPraktik" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalTambahPraktik'" x-cloak x-transition.opacity class="{{ $modalOverlay }}" @click.self="$store.modals.hide()" tabindex="-1" aria-labelledby="modalTambahPraktikLabel">
+    <div class="{{ $modalPanel }} my-8 max-w-[760px]">
+        <div class="flex items-start justify-between gap-3 bg-primary-600 px-4 py-3 text-white">
+            <h5 class="flex items-center gap-2 text-sm font-bold text-white" id="modalTambahPraktikLabel"><i class="bi bi-plus-lg"></i> Buat Ujian Praktik Baru</h5>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
         </div>
+        <form id="formTambahPraktik">
+            @csrf
+            <div class="p-4">
+                <div class="grid grid-cols-12 gap-x-4">
+                    <div class="col-span-12 mb-3 md:col-span-8">
+                        <label class="{{ $lbl }}">Judul Ujian Praktik <span class="text-red-600">*</span></label>
+                        <input type="text" name="judul" class="{{ $inpSm }}" placeholder="Contoh: Ujian Praktik Fisika Listrik Dinamis" required>
+                    </div>
+                    <div class="col-span-12 mb-3 md:col-span-4">
+                        <label class="{{ $lbl }}">Jenis Praktik</label>
+                        <select name="jenis" class="{{ $inpSm }}">
+                            <option value="observasi">Observasi Langsung</option>
+                            <option value="portofolio">Portofolio / Karya</option>
+                            <option value="p5">Projek P5</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-12 gap-x-4">
+                    <div class="col-span-12 mb-3 md:col-span-6">
+                        <label class="{{ $lbl }}">Mata Pelajaran <span class="text-red-600">*</span></label>
+                        <select name="mapel_id" class="{{ $inpSm }}" required>
+                            <option value="">-- Pilih Mata Pelajaran --</option>
+                            @foreach($subjects ?? [] as $sub)
+                                <option value="{{ $sub->id }}">{{ $sub->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-span-12 mb-3 md:col-span-6">
+                        <label class="{{ $lbl }}">Kelas Sasaran</label>
+                        <select name="kelas_id" class="{{ $inpSm }}">
+                            <option value="">Semua Kelas</option>
+                            @foreach($classrooms ?? [] as $cls)
+                                <option value="{{ $cls->id }}">{{ $cls->name }} (Kelas {{ $cls->level }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="{{ $lbl }}">Deskripsi / Petunjuk Praktik</label>
+                    <textarea name="deskripsi" class="{{ $inpSm }}" rows="3" placeholder="Tuliskan petunjuk teknis atau kriteria kelulusan..."></textarea>
+                </div>
+            </div>
+            <div class="{{ $modalFoot }}">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                <button type="submit" id="btnSubmitPraktik" class="{{ $btnPrimary }}">
+                    <i class="bi bi-save"></i> Simpan Ujian Praktik
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 @endsection
@@ -226,7 +242,7 @@
         e.preventDefault();
         const btn = document.getElementById('btnSubmitPraktik');
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...';
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyimpan...';
 
         const formData = new FormData(this);
 
@@ -241,7 +257,7 @@
         .then(r => r.json())
         .then(data => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Ujian Praktik';
+            btn.innerHTML = '<i class="bi bi-save"></i> Simpan Ujian Praktik';
 
             if (data.success) {
                 Swal.fire({
@@ -257,7 +273,7 @@
         })
         .catch(() => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Ujian Praktik';
+            btn.innerHTML = '<i class="bi bi-save"></i> Simpan Ujian Praktik';
             Swal.fire('Kesalahan', 'Terjadi kesalahan jaringan.', 'error');
         });
     });
@@ -277,8 +293,10 @@
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Accept': 'application/json'
-                }
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ status: 'aktif' })
             })
             .then(r => r.json())
             .then(data => {

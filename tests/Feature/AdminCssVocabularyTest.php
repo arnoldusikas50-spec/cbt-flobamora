@@ -508,9 +508,6 @@ function voc_diizinkan(): array
         'border-primary-200' => 'cbt/admin/bank_soal.blade.php: nama gaya Tailwind; saudaranya bg-primary-50 & text-primary-700 juga tidak ada di bundel -> konversi Blade, bukan CSS',
 
         // Kelas label: rupa elemen sudah dibawa style= sebaris atau kelas lain pada elemen yang sama.
-        'avatar-preview' => 'cbt/admin/master/guru_edit: style= menyetel width/height/object-fit/border',
-        'avatar-upload-wrapper' => 'cbt/admin/master/guru_edit: style= width + .position-relative + .mb-3',
-        'signature-container' => 'cbt/admin/master/guru_edit: .p-2 .border .rounded-3 .bg-light .text-center sudah lengkap',
         'matching-pair-list' => 'cbt/banksoal/_table_soal: tata letaknya .grid .grid-cols-1 .lg\:grid-cols-2 .gap-2',
         'deadline-header' => 'cbt/admin/bank_soal: kelas nada dinamis ($levelKepala, $kelasNada) + utilitas flex yang bekerja',
 
