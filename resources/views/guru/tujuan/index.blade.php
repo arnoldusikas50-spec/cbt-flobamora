@@ -457,7 +457,7 @@
 @endphp
 
 <!-- Main Card Container -->
-<div class="cbt-card mb-4 overflow-visible">
+<x-admin::card class="mb-4 overflow-visible" padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
         <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-3">
@@ -868,7 +868,7 @@
             </span>
         </small>
     </div>
-</div>
+</x-admin::card>
 
 <!-- Modal Manual Form (Tambah / Edit TP) -->
 <div id="modalTp" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"

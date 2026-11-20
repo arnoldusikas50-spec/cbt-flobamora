@@ -40,14 +40,14 @@
     </button>
 </div>
 
-<div class="cbt-card mb-4 border-primary">
-    <div class="cbt-card-header">
+<x-admin::card class="mb-4 border-primary" padding="p-0">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
         <h4 class="card-title"><i class="bi bi-person-badge-fill"></i> Daftar Penugasan Pengawas</h4>
         @if ($selectedSchedule)
-            <span class="cbt-badge cbt-badge-info">{{ $selectedSchedule->title }}</span>
+            <x-admin::badge variant="info">{{ $selectedSchedule->title }}</x-admin::badge>
         @endif
     </div>
-    <div class="cbt-card-body p-0">
+    <div class="p-4 p-0">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
                 <thead class="bg-slate-100 text-slate-700">
@@ -64,10 +64,10 @@
                         <tr class="border-b border-slate-100 transition hover:bg-slate-50">
                             <td class="px-4 py-2 font-bold text-slate-800">
                                 {{ $al->examRoom->name }}
-                                <span class="cbt-badge cbt-badge-secondary ml-1">{{ $al->examRoom->code }}</span>
+                                <x-admin::badge variant="secondary" class="ml-1">{{ $al->examRoom->code }}</x-admin::badge>
                             </td>
                             <td class="px-3 py-2">
-                                <span class="cbt-badge cbt-badge-warning">{{ $al->examSession->name }}</span>
+                                <x-admin::badge variant="warning">{{ $al->examSession->name }}</x-admin::badge>
                             </td>
                             <td class="px-3 py-2 font-bold text-primary-600">{{ $al->teacher->name }}</td>
                             <td class="px-3 py-2 font-mono text-slate-600">{{ $al->teacher->nip ?? '—' }}</td>
@@ -90,7 +90,7 @@
             </table>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- Modal Assign Proctor --}}
 @if ($selectedSchedule)

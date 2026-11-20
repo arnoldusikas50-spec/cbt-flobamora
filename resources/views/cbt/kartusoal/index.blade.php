@@ -64,7 +64,7 @@
 
 @section('content')
         {{-- ── Filter Card ── --}}
-        <div class="cbt-card mb-4 overflow-hidden">
+        <x-admin::card class="mb-4 overflow-hidden" padding="p-0">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
                 <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
                     <i class="bi bi-funnel text-primary-600"></i>Filter Data Kartu Soal
@@ -157,10 +157,10 @@
                     </div>
                 </form>
             </div>
-        </div>
+        </x-admin::card>
 
         {{-- ── Main Card ── --}}
-        <div class="cbt-card mb-4 overflow-hidden">
+        <x-admin::card class="mb-4 overflow-hidden" padding="p-0">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
                 <div class="flex items-center gap-2">
                     <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-primary-600">
@@ -472,7 +472,7 @@
                     <span>Kartu Soal adalah kisi-kisi master yang dapat di-generate menjadi <strong>Paket Bank Soal CBT</strong> secara otomatis atau diekspor ke format dokumen cetak resmi.</span>
                 </small>
             </div>
-        </div>
+        </x-admin::card>
 
 {{-- ── Modal Generate Bank Soal Baru ── --}}
 <div id="modalIndexGenBank" role="dialog" aria-modal="true" aria-labelledby="modalIdxGenTitle" tabindex="-1"

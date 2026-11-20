@@ -26,7 +26,7 @@
 @endphp
 
 <!-- Info bank / jadwal -->
-<div class="cbt-card mb-4" id="card-bank-info">
+<x-admin::card class="mb-4" id="card-bank-info" padding="p-0">
     <div class="grid grid-cols-12 items-center gap-4 px-4 py-3">
         <div class="col-span-12 md:col-span-4">
             <h6 class="mb-1 text-sm font-bold text-slate-800" id="bank-nama-mapel">{{ $schedule->title ?? 'Jadwal Analisis' }}</h6>
@@ -60,10 +60,10 @@
             <div class="text-[0.75rem] text-slate-500">Rerata D</div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 <!-- Tabel butir soal -->
-<div class="cbt-card" id="card-soal-table">
+<x-admin::card id="card-soal-table" padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
             <i class="bi bi-table text-primary-600"></i>Statistik Parameter Butir Soal
@@ -140,10 +140,10 @@
             </tbody>
         </table>
     </div>
-</div>
+</x-admin::card>
 
 <!-- Legenda Klasifikasi -->
-<div class="cbt-card mt-4">
+<x-admin::card class="mt-4" padding="p-0">
     <div class="flex flex-wrap gap-x-6 gap-y-2 px-4 py-3 text-[0.875em]">
         <div>
             <strong class="text-slate-700">Indeks Kesulitan (p):</strong>
@@ -158,5 +158,5 @@
             <span class="{{ $pillDanger }} ml-1">D &lt; 0.20 Perlu Revisi</span>
         </div>
     </div>
-</div>
+</x-admin::card>
 @endsection

@@ -1,31 +1,54 @@
 @props(['title' => null, 'subtitle' => null, 'actions' => null, 'border' => null, 'class' => null, 'bodyClass' => null, 'footer' => null, 'shadow' => true, 'padding' => 'p-4', 'icon' => null])
 
-<div class="cbt-card @if($shadow) shadow-sm @endif {{ $class }} {{ $border ? 'border border-' . $border . '-500' : '' }}" {{ $attributes }}>
+@php
+    // Token tema, bukan warna literal: `bg-surface` / `border-line` / `text-ink-*`
+    // otomatis ikut html.dark tanpa satu pun `dark:` di markup.
+    //
+    // Nama kelas border ditulis UTUH di peta (bukan dirangkai `'border-'.$border`)
+    // supaya pemindai Tailwind menemukan string-nya; kelas hasil rangkaian tidak
+    // pernah di-generate dan bordernya diam-diam memakai warna garis bawaan.
+    $borderClasses = [
+        'primary'   => 'border-primary-500',
+        'secondary' => 'border-secondary-500',
+        'success'   => 'border-success-500',
+        'warning'   => 'border-warning-500',
+        'danger'    => 'border-danger-500',
+        'info'      => 'border-info-500',
+    ];
+
+    $cls = 'rounded-card border bg-surface '
+        . ($border ? ($borderClasses[$border] ?? 'border-line') : 'border-line')
+        . ($shadow ? ' shadow-card' : '')
+        . ($class ? ' ' . $class : '');
+@endphp
+
+<div {{ $attributes->merge(['class' => $cls]) }}>
     @if($title || $subtitle || $actions)
-        <div class="cbt-card-header flex items-center justify-between gap-2 {{ $bodyClass ? '' : 'px-4 py-3' }}">
-            <div class="flex items-center gap-2">
+        <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <div class="flex min-w-0 items-center gap-2">
                 @if($title)
-                    <h6 class="text-sm font-bold text-slate-800">
+                    <h6 class="truncate text-sm font-bold text-ink-strong">
                         @if($icon)<i class="{{ str_starts_with($icon, 'bi ') ? $icon : 'bi ' . $icon }}" aria-hidden="true"></i>@endif
                         {{ $title }}
                     </h6>
                 @endif
                 @if($subtitle)
-                    <span class="text-xs text-slate-500">{{ $subtitle }}</span>
+                    <span class="truncate text-xs text-ink-muted">{{ $subtitle }}</span>
                 @endif
             </div>
             @if($actions)
-                <div class="flex gap-2">{{ $actions }}</div>
+                {{-- `shrink-0` menjaga bar aksi tetap utuh saat judul panjang. --}}
+                <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">{{ $actions }}</div>
             @endif
         </div>
     @endif
 
-    <div class="cbt-card-body {{ $padding }} {{ $bodyClass }}">
+    <div class="{{ $padding }} {{ $bodyClass }}">
         {{ $slot }}
     </div>
 
     @if($footer)
-        <div class="cbt-card-footer {{ $padding }}">
+        <div class="border-t border-line {{ $padding }}">
             {{ $footer }}
         </div>
     @endif

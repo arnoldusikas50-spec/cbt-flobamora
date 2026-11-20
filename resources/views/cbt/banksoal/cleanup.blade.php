@@ -8,8 +8,8 @@
 @section('content')
 <div class="fade-in-up" x-data>
 
-    <div class="cbt-card mb-4 border-danger">
-        <div class="cbt-card-header bg-slate-50 border-b py-3 px-4 flex flex-wrap items-center justify-between gap-3">
+    <x-admin::card class="mb-4 border-danger" padding="p-0">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold bg-slate-50 border-b py-3 px-4 flex flex-wrap items-center justify-between gap-3">
             <h5 class="font-bold text-slate-800 text-sm mb-0 flex items-center gap-2">
                 <i class="bi bi-trash3 text-danger text-base"></i>
                 Pembersihan File Media Yatim (Orphaned Files)
@@ -21,7 +21,7 @@
             </div>
         </div>
 
-        <div class="cbt-card-body p-4 text-xs">
+        <div class="p-4 p-4 text-xs">
             {{-- Alert Peringatan --}}
             <div class="mb-4 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 shadow-sm">
                 <i class="bi bi-exclamation-triangle-fill mt-0.5 shrink-0 text-2xl text-amber-600"></i>
@@ -117,7 +117,7 @@
             </div>
 
         </div>
-    </div>
+    </x-admin::card>
 
 </div>
 @endsection

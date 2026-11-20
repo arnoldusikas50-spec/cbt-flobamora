@@ -151,9 +151,9 @@
                                     <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[0.72rem] font-bold text-slate-500">{{ $satu['kode'] }}</span>
                                     <div class="flex-1 text-slate-700">
                                         {!! $satu['teks'] !!}
-                                        <span class="cbt-badge ml-1 px-1 py-0 text-[0.65rem] font-bold {{ $satu['kunci'] === 'B' ? 'cbt-badge-success' : ($satu['kunci'] === 'S' ? 'cbt-badge-danger' : 'cbt-badge-warning') }}">
+                                        <x-admin::badge :variant="$satu['kunci'] === 'B' ? 'success' : ($satu['kunci'] === 'S' ? 'danger' : 'warning')" class="ml-1 px-1 py-0 text-[0.65rem] font-bold">
                                             {{ $satu['kunci'] === 'B' ? 'Benar' : ($satu['kunci'] === 'S' ? 'Salah' : 'Belum ditandai') }}
-                                        </span>
+                                        </x-admin::badge>
                                     </div>
                                 </li>
                             @endforeach
@@ -183,7 +183,7 @@
                                         {!! $teksOpsi !!}
                                     @endif
                                     @if($isCorrect)
-                                        <span class="cbt-badge cbt-badge-success ml-1 px-1 py-0 text-[0.65rem] font-bold">Kunci Benar</span>
+                                        <x-admin::badge variant="success" class="ml-1 px-1 py-0 text-[0.65rem] font-bold">Kunci Benar</x-admin::badge>
                                     @endif
                                 </div>
                             </li>
@@ -195,18 +195,18 @@
                 {{-- Kunci Jawaban Column --}}
                 <td class="pt-3 text-center align-top">
                     @if($isJodoh)
-                        <span class="cbt-badge cbt-badge-info text-xs font-bold" title="Kunci menjodohkan = pasangan kiri-kanan di atas">
+                        <x-admin::badge variant="info" class="text-xs font-bold" title="Kunci menjodohkan = pasangan kiri-kanan di atas">
                             {{ count($pasanganKiri) }} pasangan
-                        </span>
+                        </x-admin::badge>
                     @elseif($isBenarSalah)
                         @php
                             $belum = collect($pernyataanBs)->whereNull('kunci');
                             $belumDitandai = $belum->pluck('kode')->implode(', ');
                         @endphp
-                        <span class="cbt-badge cbt-badge-info text-xs font-bold"
+                        <x-admin::badge variant="info" class="text-xs font-bold"
                               title="{{ $belumDitandai !== '' ? 'Belum ditandai: '.$belumDitandai : 'Semua pernyataan ditandai' }}">
                             {{ count($pernyataanBs) - $belum->count() }}/{{ count($pernyataanBs) }} ditandai
-                        </span>
+                        </x-admin::badge>
                         @if($belumDitandai !== '')
                             <div class="mt-1 text-[0.68rem] text-rose-600">Belum: {{ $belumDitandai }}</div>
                         @endif
@@ -215,7 +215,7 @@
                     @else
                         @foreach($kunciList as $kunciTeks)
                             @if(strlen($kunciTeks) <= 3)
-                                <span class="cbt-badge cbt-badge-success mb-1 px-2.5 font-mono text-xs font-bold">{{ $kunciTeks }}</span>
+                                <x-admin::badge variant="success" class="mb-1 px-2.5 font-mono text-xs font-bold">{{ $kunciTeks }}</x-admin::badge>
                             @else
                                 <div class="mb-1 text-[0.72rem] font-semibold leading-snug text-slate-700" title="{{ $kunciTeks }}">
                                     {{ Str::limit($kunciTeks, 60, '…') }}
@@ -229,7 +229,7 @@
                 <td class="pt-3 text-center align-top font-semibold text-slate-700">
                     <div>{{ $s->weight ?? 1.0 }}</div>
                     @if($s->bloom_level)
-                        <span class="cbt-badge cbt-badge-info mt-1 text-[0.65rem]">{{ strtoupper($s->bloom_level) }}</span>
+                        <x-admin::badge variant="info" class="mt-1 text-[0.65rem]">{{ strtoupper($s->bloom_level) }}</x-admin::badge>
                     @endif
                 </td>
 

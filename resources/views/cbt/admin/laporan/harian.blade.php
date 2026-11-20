@@ -44,56 +44,56 @@
         </div>
     </div>
 
-    <div x-show="loading" class="cbt-card mb-3">
+    <x-admin::card x-show="loading" class="mb-3" padding="p-0">
         <div class="px-4 py-4 text-center text-xs text-slate-500">
             <span class="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyusun laporan…
         </div>
-    </div>
+    </x-admin::card>
 
-    <div x-show="!loading && error" class="cbt-card mb-3 border border-red-200">
+    <x-admin::card x-show="!loading && error" class="mb-3 border border-red-200" padding="p-0">
         <div class="px-4 py-3 text-xs text-red-600" x-text="error"></div>
-    </div>
+    </x-admin::card>
 
     <template x-if="data">
         <div>
             {{-- ── Ringkasan ───────────────────────────────────────────────── --}}
             <div class="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-                <div class="cbt-card">
+                <x-admin::card padding="p-0">
                     <div class="px-4 py-3">
                         <div class="text-xs text-slate-500">Seharusnya hadir</div>
                         <div class="text-2xl font-bold text-slate-800" x-text="data.total.total_seharusnya"></div>
                         <div class="text-xs text-slate-400">sistem: <span x-text="data.total.total_sistem"></span> peserta</div>
                     </div>
-                </div>
-                <div class="cbt-card">
+                </x-admin::card>
+                <x-admin::card padding="p-0">
                     <div class="px-4 py-3">
                         <div class="text-xs text-slate-500">Hadir</div>
                         <div class="text-2xl font-bold text-emerald-600" x-text="data.total.total_hadir"></div>
                         <div class="text-xs text-slate-400" x-text="persentase"></div>
                     </div>
-                </div>
-                <div class="cbt-card">
+                </x-admin::card>
+                <x-admin::card padding="p-0">
                     <div class="px-4 py-3">
                         <div class="text-xs text-slate-500">Tidak hadir</div>
                         <div class="text-2xl font-bold text-red-600" x-text="data.total.total_tidak_hadir"></div>
                         <div class="text-xs text-slate-400"><span x-text="data.total.total_mulai"></span> mulai ujian</div>
                     </div>
-                </div>
-                <div class="cbt-card">
+                </x-admin::card>
+                <x-admin::card padding="p-0">
                     <div class="px-4 py-3">
                         <div class="text-xs text-slate-500">Sesi terisi Berita Acara</div>
                         <div class="text-2xl font-bold text-slate-800" x-text="`${data.total.sesi_terisi}/${data.total.sesi_terisi + data.total.sesi_kosong}`"></div>
                         <div class="text-xs text-amber-600" x-show="data.total.sesi_kosong > 0"
                              x-text="`${data.total.sesi_kosong} sesi belum dilaporkan`"></div>
                     </div>
-                </div>
-                <div class="cbt-card">
+                </x-admin::card>
+                <x-admin::card padding="p-0">
                     <div class="px-4 py-3">
                         <div class="text-xs text-slate-500">Rentang waktu</div>
                         <div class="text-base font-bold text-slate-800" x-text="`${data.rentang_waktu.jam_mulai || '-'} – ${data.rentang_waktu.jam_selesai || '-'}`"></div>
                         <div class="text-xs text-slate-400" x-text="(data.rentang_waktu.jenis_ujian || []).join(', ') || '-'"></div>
                     </div>
-                </div>
+                </x-admin::card>
             </div>
 
             <div class="mb-4 flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
@@ -104,7 +104,7 @@
             </div>
 
             {{-- ── Peta per mata pelajaran ─────────────────────────────────── --}}
-            <div class="cbt-card mb-4">
+            <x-admin::card class="mb-4" padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h4 class="{{ $cardTitle }}"><i class="bi bi-book text-primary-600"></i> Rekap per Mata Pelajaran</h4>
                 </div>
@@ -137,10 +137,10 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </x-admin::card>
 
             {{-- ── Rinci per sesi ──────────────────────────────────────────── --}}
-            <div class="cbt-card mb-4">
+            <x-admin::card class="mb-4" padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h4 class="{{ $cardTitle }}"><i class="bi bi-person-workspace text-primary-600"></i> Rinci per Sesi (ruang &amp; sesi)</h4>
                 </div>
@@ -195,10 +195,10 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </x-admin::card>
 
             {{-- ── Siswa tidak hadir ───────────────────────────────────────── --}}
-            <div class="cbt-card mb-4">
+            <x-admin::card class="mb-4" padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h4 class="{{ $cardTitle }}">
                         <i class="bi bi-person-x text-primary-600"></i> Peserta Tidak Hadir
@@ -235,11 +235,11 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </x-admin::card>
 
             {{-- ── Pengawas & kendala ──────────────────────────────────────── --}}
             <div class="mb-4 grid grid-cols-12 gap-4">
-                <div class="cbt-card col-span-12 lg:col-span-6">
+                <x-admin::card class="col-span-12 lg:col-span-6" padding="p-0">
                     <div class="{{ $cardHead }}">
                         <h4 class="{{ $cardTitle }}"><i class="bi bi-shield-check text-primary-600"></i> Pengawas Bertugas</h4>
                     </div>
@@ -262,9 +262,9 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </x-admin::card>
 
-                <div class="cbt-card col-span-12 lg:col-span-6">
+                <x-admin::card class="col-span-12 lg:col-span-6" padding="p-0">
                     <div class="{{ $cardHead }}">
                         <h4 class="{{ $cardTitle }}"><i class="bi bi-exclamation-triangle text-primary-600"></i> Kendala &amp; Tindak Lanjut</h4>
                     </div>
@@ -280,11 +280,11 @@
                             </div>
                         </template>
                     </div>
-                </div>
+                </x-admin::card>
             </div>
 
             {{-- ── Berita Acara di luar jadwal + lampiran ──────────────────── --}}
-            <div class="cbt-card mb-4" x-show="data.berita_acara_luar_jadwal.length > 0">
+            <x-admin::card class="mb-4" x-show="data.berita_acara_luar_jadwal.length > 0" padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h4 class="{{ $cardTitle }}"><i class="bi bi-file-earmark-x text-primary-600"></i> Berita Acara Tidak Cocok dengan Jadwal Hari Ini</h4>
                 </div>
@@ -301,9 +301,9 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </x-admin::card>
 
-            <div class="cbt-card" x-show="(data.lampiran_foto || []).length > 0">
+            <x-admin::card x-show="(data.lampiran_foto || []).length > 0" padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h4 class="{{ $cardTitle }}"><i class="bi bi-images text-primary-600"></i> Dokumentasi</h4>
                 </div>
@@ -313,7 +313,7 @@
                              class="h-24 w-32 rounded-md border border-slate-200 object-cover">
                     </template>
                 </div>
-            </div>
+            </x-admin::card>
         </div>
     </template>
 

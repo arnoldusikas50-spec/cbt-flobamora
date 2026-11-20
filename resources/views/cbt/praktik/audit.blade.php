@@ -35,31 +35,31 @@
 <!-- Metrik -->
 <div class="mb-4 grid grid-cols-12 gap-4">
     <div class="col-span-6 md:col-span-3">
-        <div class="cbt-card h-full text-center">
+        <x-admin::card class="h-full text-center" padding="p-0">
             <div class="px-4 py-3">
                 <div class="text-[2rem] font-bold text-primary-600">{{ count($audit) }}</div>
                 <div class="text-xs text-slate-500">Baris Riwayat</div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="cbt-card h-full text-center">
+        <x-admin::card class="h-full text-center" padding="p-0">
             <div class="px-4 py-3">
                 <div class="text-[2rem] font-bold text-sky-600">{{ count($statistik_assessor) }}</div>
                 <div class="text-xs text-slate-500">Penilai Terlibat</div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="cbt-card h-full text-center">
+        <x-admin::card class="h-full text-center" padding="p-0">
             <div class="px-4 py-3">
                 <div class="text-[2rem] font-bold {{ count($anomali) > 0 ? 'text-red-600' : 'text-emerald-600' }}">{{ count($anomali) }}</div>
                 <div class="text-xs text-slate-500">Selisih &gt; {{ $ambang_anomali }} poin</div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="cbt-card h-full">
+        <x-admin::card class="h-full" padding="p-0">
             <div class="px-4 py-3">
                 <form method="GET" action="{{ route('cbt.praktik.audit.index', $praktik->id) }}" class="flex flex-wrap items-end gap-2">
                     <input type="hidden" name="view" value="html">
@@ -80,13 +80,13 @@
                     <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-funnel"></i> Terapkan</button>
                 </form>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 </div>
 
 @if(count($anomali) > 0)
 <!-- Anomali -->
-<div class="cbt-card mb-4 border-l-4 border-red-400">
+<x-admin::card class="mb-4 border-l-4 border-red-400" padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="{{ $cardTitle }}">
             <i class="bi bi-exclamation-triangle text-red-600"></i>
@@ -128,13 +128,13 @@
             </tbody>
         </table>
     </div>
-</div>
+</x-admin::card>
 @endif
 
 <div class="grid grid-cols-12 gap-4">
     <!-- Statistik per penilai -->
     <div class="col-span-12 lg:col-span-4">
-        <div class="cbt-card h-full">
+        <x-admin::card class="h-full" padding="p-0">
             <div class="{{ $cardHead }}">
                 <h6 class="{{ $cardTitle }}">
                     <i class="bi bi-person-lines-fill text-primary-600"></i> Rekap per Penilai
@@ -169,12 +169,12 @@
                     </tbody>
                 </table>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 
     <!-- Trail lengkap -->
     <div class="col-span-12 lg:col-span-8">
-        <div class="cbt-card h-full">
+        <x-admin::card class="h-full" padding="p-0">
             <div class="{{ $cardHead }}">
                 <h6 class="{{ $cardTitle }}">
                     <i class="bi bi-list-ul text-primary-600"></i> Riwayat Perubahan Nilai
@@ -237,7 +237,7 @@
                     </tbody>
                 </table>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 </div>
 @endsection

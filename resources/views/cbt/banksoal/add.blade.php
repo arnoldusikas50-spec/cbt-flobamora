@@ -123,16 +123,16 @@
     @endif
 
     {{-- ── 1. Informasi Dasar ─────────────────────────────────────────────── --}}
-    <div class="cbt-card border-primary mb-4">
-        <div class="cbt-card-header">
+    <x-admin::card class="border-primary mb-4" padding="p-0">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
             <h6 class="card-title">
                 <i class="bi bi-card-heading"></i> Informasi Dasar Paket Soal
             </h6>
             @if($isEdit && $bank->code)
-                <span class="cbt-badge cbt-badge-primary">{{ $bank->code }}</span>
+                <x-admin::badge variant="primary">{{ $bank->code }}</x-admin::badge>
             @endif
         </div>
-        <div class="cbt-card-body">
+        <div class="p-4">
             <div class="grid grid-cols-12 gap-3">
 
                 {{-- Kode Bank Soal --}}
@@ -276,19 +276,19 @@
 
             </div>
         </div>
-    </div>
+    </x-admin::card>
 
     {{-- ── 2. Cakupan Kelas Peserta ───────────────────────────────────────── --}}
-    <div class="cbt-card border-info mb-4">
-        <div class="cbt-card-header flex-wrap gap-3">
+    <x-admin::card class="border-info mb-4" padding="p-0">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold flex-wrap gap-3">
             <h6 class="card-title">
                 <i class="bi bi-people-fill"></i> Cakupan Kelas Peserta Ujian
                 <span class="{{ $wajib }}" aria-hidden="true">*</span>
             </h6>
             <div class="flex items-center gap-2">
-                <span class="cbt-badge cbt-badge-info" aria-live="polite">
+                <x-admin::badge variant="info" aria-live="polite">
                     <i class="bi bi-check2-square"></i><span id="classroom-selected-count">0</span> kelas dipilih
-                </span>
+                </x-admin::badge>
                 <button type="button" class="{{ $btnAksen }}" @click="setAllClassrooms(true)">
                     Pilih Semua
                 </button>
@@ -297,7 +297,7 @@
                 </button>
             </div>
         </div>
-        <div class="cbt-card-body">
+        <div class="p-4">
             <p class="mb-3 mt-0 text-[0.7rem] leading-snug text-slate-400">
                 <i class="bi bi-info-circle me-1"></i>
                 Daftar otomatis terfilter mengikuti <b>Tingkat Kelas</b> yang Anda pilih di atas.
@@ -313,11 +313,11 @@
                 @endforeach
             </div>
         </div>
-    </div>
+    </x-admin::card>
 
     {{-- ── 3. Kisi-kisi (Kartu Soal) ──────────────────────────────────────── --}}
-    <div class="cbt-card border-warning mb-4">
-        <div class="cbt-card-header flex-wrap gap-3">
+    <x-admin::card class="border-warning mb-4" padding="p-0">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold flex-wrap gap-3">
             <h6 class="card-title">
                 <i class="bi bi-collection"></i> Kisi-kisi Rencana (Kartu Soal)
             </h6>
@@ -325,7 +325,7 @@
                 <i class="bi bi-download"></i>Ambil Kuota dari Kartu Soal
             </button>
         </div>
-        <div class="cbt-card-body">
+        <div class="p-4">
             <label class="{{ $labelForm }}" for="select-kartu-soal">
                 <i class="bi bi-link-45deg text-primary-500"></i> Hubungkan dengan Kartu Soal
             </label>
@@ -346,25 +346,25 @@
                 Tombol <b>Ambil Kuota</b> menyalin jumlah butir rencana kartu soal ke tabel komposisi di bawah.
             </span>
         </div>
-    </div>
+    </x-admin::card>
 
     {{-- ── 4. Komposisi Kuota & Bobot ─────────────────────────────────────── --}}
-    <div class="cbt-card border-success mb-4">
-        <div class="cbt-card-header flex-wrap gap-3">
+    <x-admin::card class="border-success mb-4" padding="p-0">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold flex-wrap gap-3">
             <h6 class="card-title">
                 <i class="bi bi-sliders2"></i> Komposisi Kuota &amp; Bobot Butir Soal
             </h6>
             <div>
                 <template x-if="totalBobot === 100">
-                    <span class="cbt-badge cbt-badge-success font-bold">
+                    <x-admin::badge variant="success" class="font-bold">
                         <i class="bi bi-check2-circle me-1"></i>Bobot valid 100%
-                    </span>
+                    </x-admin::badge>
                 </template>
                 <template x-if="totalBobot !== 100">
-                    <span class="cbt-badge cbt-badge-danger font-bold">
+                    <x-admin::badge variant="danger" class="font-bold">
                         <i class="bi bi-exclamation-triangle-fill me-1"></i>
                         Total bobot <span x-text="totalBobot"></span>% — harus 100%
-                    </span>
+                    </x-admin::badge>
                 </template>
             </div>
         </div>
@@ -448,7 +448,7 @@
                 <span class="text-[0.7rem] leading-snug text-slate-400">Hanya berlaku untuk butir Pilihan Ganda.</span>
             </div>
         </div>
-    </div>
+    </x-admin::card>
 
     {{-- ── Bilah Aksi ─────────────────────────────────────────────────────── --}}
     <div class="sticky bottom-3 z-20 max-md:static flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/90 px-4 py-3 shadow-lg backdrop-blur">

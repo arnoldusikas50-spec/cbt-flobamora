@@ -46,11 +46,11 @@
     </div>
 </div>
 
-<div class="cbt-card mb-4 border-primary">
-    <div class="cbt-card-header">
+<x-admin::card class="mb-4 border-primary" padding="p-0">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
         <h4 class="card-title"><i class="bi bi-person-workspace"></i> Alokasi Ruang &amp; Sesi</h4>
     </div>
-    <div class="cbt-card-body p-0">
+    <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
                 <thead class="bg-slate-100 text-slate-700">
@@ -79,14 +79,14 @@
                             <td class="px-3 py-2 font-mono text-slate-600">{{ $st->nis }}</td>
                             <td class="px-3 py-2 text-center">
                                 @if ($alloc?->examRoom)
-                                    <span class="cbt-badge cbt-badge-primary">{{ $alloc->examRoom->name }} ({{ $alloc->examRoom->code }})</span>
+                                    <x-admin::badge variant="primary">{{ $alloc->examRoom->name }} ({{ $alloc->examRoom->code }})</x-admin::badge>
                                 @else
                                     <em class="text-[0.75rem] text-slate-400">Belum diatur</em>
                                 @endif
                             </td>
                             <td class="px-3 py-2 text-center">
                                 @if ($alloc?->examSession)
-                                    <span class="cbt-badge cbt-badge-teal">{{ $alloc->examSession->name }}</span>
+                                    <x-admin::badge variant="secondary">{{ $alloc->examSession->name }}</x-admin::badge>
                                 @else
                                     <em class="text-[0.75rem] text-slate-400">Belum diatur</em>
                                 @endif
@@ -104,7 +104,7 @@
             </table>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- Modal Otomatisasi --}}
 <div x-show="autoModalOpen" x-cloak x-transition.opacity

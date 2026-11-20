@@ -128,12 +128,12 @@
 <div class="fade-in-up" x-data="jadwalManager()">
 
     @unless($canManage)
-        <div class="cbt-card mb-4 border-info">
-            <div class="cbt-card-body flex items-center gap-2 text-sm text-sky-800">
+        <x-admin::card class="mb-4 border-info" padding="p-0">
+            <div class="p-4 flex items-center gap-2 text-sm text-sky-800">
                 <i class="bi bi-info-circle-fill text-sky-500" aria-hidden="true"></i>
                 <span>Anda hanya dapat melihat jadwal. Penambahan, perubahan, dan penghapusan jadwal hanya untuk admin dan panitia.</span>
             </div>
-        </div>
+        </x-admin::card>
     @endunless
 
     {{-- ── Legenda kode warna & bar aksi ─────────────────────────────────── --}}
@@ -161,9 +161,9 @@
             </div>
         </x-slot:actions>
 
-        <div class="cbt-card-body bg-slate-50/70">
+        <div class="p-4 bg-slate-50/70">
             <p class="mb-2">
-                <span class="cbt-badge cbt-badge-danger">Kode Warna Jadwal:</span>
+                <x-admin::badge variant="danger">Kode Warna Jadwal:</x-admin::badge>
             </p>
             <ul class="grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
                 @foreach ($legenda as $kunci)
@@ -177,8 +177,8 @@
     </x-admin::card>
 
     {{-- ── Bilah filter & aksi massal ────────────────────────────────────── --}}
-    <div class="cbt-card mb-4 border-primary">
-        <div class="cbt-card-body" x-data="{ jenis: '{{ $type }}' }">
+    <x-admin::card class="mb-4 border-primary" padding="p-0">
+        <div class="p-4" x-data="{ jenis: '{{ $type }}' }">
             <form method="GET" action="{{ route('cbt.admin.jadwal') }}" class="grid grid-cols-12 items-end gap-2">
                 <input type="hidden" name="mode" value="{{ $mode }}">
 
@@ -257,7 +257,7 @@
                 @endif
             </form>
         </div>
-    </div>
+    </x-admin::card>
 
     @if($mode == '1')
         {{-- ── Mode 1: tabel ─────────────────────────────────────────────── --}}
@@ -306,14 +306,14 @@
                                     </div>
                                 </td>
                                 <td class="px-3 py-3">
-                                    <span class="cbt-badge cbt-badge-primary">
+                                    <x-admin::badge variant="primary">
                                         <i class="bi bi-book" aria-hidden="true"></i>{{ $bank?->subject?->name ?? '—' }}
-                                    </span>
+                                    </x-admin::badge>
                                 </td>
                                 <td class="px-3 py-3">
-                                    <span class="cbt-badge cbt-badge-warning">
+                                    <x-admin::badge variant="warning">
                                         <i class="bi bi-building" aria-hidden="true"></i>{{ $bank?->level ? 'Kelas '.$bank->level : 'Umum' }}
-                                    </span>
+                                    </x-admin::badge>
                                 </td>
                                 <td class="px-3 py-3 text-center font-bold text-slate-700">
                                     {{ $s->kkm !== null ? (float) $s->kkm : '-' }}
@@ -330,13 +330,13 @@
                                     @endif
                                 </td>
                                 <td class="px-3 py-3 text-center">
-                                    <span class="{{ $statusActive ? 'cbt-badge cbt-badge-success' : 'cbt-badge cbt-badge-danger' }}">
+                                    <x-admin::badge :variant="$statusActive ? 'success' : 'danger'">
                                         {{ $statusActive ? 'Aktif' : 'Non Aktif' }}
-                                    </span>
+                                    </x-admin::badge>
                                     <br>
-                                    <span class="{{ $alokasi ? 'cbt-badge cbt-badge-info' : 'cbt-badge cbt-badge-secondary' }} mt-1">
+                                    <x-admin::badge :variant="$alokasi ? 'info' : 'secondary'" class="mt-1">
                                         {{ $alokasi ? 'Sudah Alokasi' : 'Belum Alokasi' }}
-                                    </span>
+                                    </x-admin::badge>
                                 </td>
                                 <td class="px-3 py-3">
                                     <div class="flex items-center justify-center gap-1">
@@ -397,7 +397,7 @@
                 </table>
             </div>
             @if ($schedules->hasPages())
-                <div class="cbt-card-footer">
+                <div class="border-t border-line px-4 py-3">
                     {{ $schedules->withQueryString()->links() }}
                 </div>
             @endif
@@ -419,10 +419,10 @@
                     <article class="cbt-card small-box flex h-full flex-col border-t-4 {{ $nada[$status['nada']]['kepala'] }}">
                         <div class="flex-1 p-4">
                             <div class="mb-2 flex items-start justify-between gap-2">
-                                <span class="cbt-badge cbt-badge-primary font-mono">{{ $bank?->code ?? 'PTS2026' }}</span>
-                                <span class="{{ $statusActive ? 'cbt-badge cbt-badge-success' : 'cbt-badge cbt-badge-danger' }}">
+                                <x-admin::badge variant="primary" class="font-mono">{{ $bank?->code ?? 'PTS2026' }}</x-admin::badge>
+                                <x-admin::badge :variant="$statusActive ? 'success' : 'danger'">
                                     {{ $statusActive ? 'Aktif' : 'Non Aktif' }}
-                                </span>
+                                </x-admin::badge>
                             </div>
                             <h3 class="mb-1 truncate font-heading text-sm font-bold text-slate-900" title="{{ $s->title }}">{{ $s->title }}</h3>
                             <p class="mb-3 text-xs text-slate-500"><i class="bi bi-book me-1" aria-hidden="true"></i>{{ $bank?->subject?->name ?? '—' }}</p>
@@ -435,9 +435,9 @@
                             </div>
 
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="{{ $alokasi ? 'cbt-badge cbt-badge-info' : 'cbt-badge cbt-badge-secondary' }}">
+                                <x-admin::badge :variant="$alokasi ? 'info' : 'secondary'">
                                     {{ $alokasi ? 'Sudah Alokasi' : 'Belum Alokasi' }}
-                                </span>
+                                </x-admin::badge>
                                 <span class="{{ $nada[$status['nada']]['chip'] }}">{{ $status['teks'] }}</span>
                             </div>
                         </div>

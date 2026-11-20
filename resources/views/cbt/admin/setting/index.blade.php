@@ -9,12 +9,12 @@
 
 {{-- ── Tab nav ── --}}
 <x-admin::card class="mb-0" style="border-radius:var(--card-radius) var(--card-radius) 0 0;border-bottom:none;">
-    <div class="cbt-card-header" style="flex-wrap:wrap;gap:.25rem;border-bottom:none;padding-bottom:0;">
-        <span class="cbt-badge cbt-badge-success">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold" style="flex-wrap:wrap;gap:.25rem;border-bottom:none;padding-bottom:0;">
+        <x-admin::badge variant="success">
             <i class="bi bi-shield-check"></i> NPSN: {{ $setting->npsn ?? '69772544' }}
-        </span>
+        </x-admin::badge>
     </div>
-    <div class="cbt-card-body py-2 px-3">
+    <div class="p-4 py-2 px-3">
         <div class="flex flex-wrap border-b" style="gap:.25rem;">
             @foreach ([
                 ['key'=>'identitas','label'=>'Identitas Sekolah & Aplikasi','icon'=>'bi-building'],
@@ -39,11 +39,11 @@
 @csrf
 
 {{-- ── TAB 1: IDENTITAS ── --}}
-<div x-show="activeTab==='identitas'" class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
-    <div class="cbt-card-header">
+<x-admin::card x-show="activeTab==='identitas'" class="mb-4" padding="p-0" style="border-top-left-radius:0;border-top-right-radius:0;">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
         <h4 class="card-title"><i class="bi bi-building"></i> Identitas Sekolah &amp; Aplikasi</h4>
     </div>
-    <div class="cbt-card-body">
+    <div class="p-4">
         <div class="grid grid-cols-12 gap-3">
             <div class="col-span-12 md:col-span-6">
                 <x-admin::form-input name="app_name" label="Nama Aplikasi Ujian" required value="{{ old('app_name', $setting->app_name) }}" placeholder="Nama aplikasi ujian" />
@@ -92,14 +92,14 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── TAB 2: PEJABAT ── --}}
-<div x-show="activeTab==='pejabat'" x-cloak class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
-    <div class="cbt-card-header">
+<x-admin::card x-show="activeTab==='pejabat'" x-cloak class="mb-4" padding="p-0" style="border-top-left-radius:0;border-top-right-radius:0;">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
         <h4 class="card-title"><i class="bi bi-person-badge"></i> Kepala Sekolah &amp; Proktor Utama</h4>
     </div>
-    <div class="cbt-card-body">
+    <div class="p-4">
         <div class="grid grid-cols-12 gap-3">
             {{-- Kepala Sekolah ── --}}
             <div class="col-span-12 md:col-span-6">
@@ -130,14 +130,14 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── TAB 3: PERIODE ── --}}
-<div x-show="activeTab==='periode'" x-cloak class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
-    <div class="cbt-card-header">
+<x-admin::card x-show="activeTab==='periode'" x-cloak class="mb-4" padding="p-0" style="border-top-left-radius:0;border-top-right-radius:0;">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
         <h4 class="card-title"><i class="bi bi-calendar-check"></i> Tahun &amp; Semester Aktif</h4>
     </div>
-    <div class="cbt-card-body">
+    <div class="p-4">
         <div class="grid grid-cols-12 gap-3">
             <div class="col-span-12 md:col-span-6">
                 <label class="form-label text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">Tahun Pelajaran Aktif</label>
@@ -163,18 +163,18 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── TAB 4: DEADLINE BANK SOAL ── --}}
 @php
     $deadlineSetting = $setting->deadlineBankSoal();
     $infoDeadline = $setting->infoDeadlineBankSoal();
 @endphp
-<div x-show="activeTab==='banksoal'" x-cloak class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
-    <div class="cbt-card-header">
+<x-admin::card x-show="activeTab==='banksoal'" x-cloak class="mb-4" padding="p-0" style="border-top-left-radius:0;border-top-right-radius:0;">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
         <h4 class="card-title"><i class="bi bi-alarm"></i> Deadline Pengisian Bank Soal</h4>
     </div>
-    <div class="cbt-card-body">
+    <div class="p-4">
         <div class="grid grid-cols-12 gap-3">
             <div class="col-span-12 md:col-span-5">
                 <x-admin::form-input name="ba_waktu" type="datetime-local" label="Waktu Aktif Bank Soal" value="{{ old('ba_waktu', $deadlineSetting?->format('Y-m-d\TH:i')) }}" placeholder="Pilih waktu" />
@@ -197,14 +197,14 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── TAB 5: ASET ── --}}
-<div x-show="activeTab==='aset'" x-cloak class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
-    <div class="cbt-card-header">
+<x-admin::card x-show="activeTab==='aset'" x-cloak class="mb-4" padding="p-0" style="border-top-left-radius:0;border-top-right-radius:0;">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
         <h4 class="card-title"><i class="bi bi-image"></i> Logo, Kop &amp; Stempel</h4>
     </div>
-    <div class="cbt-card-body">
+    <div class="p-4">
         <div class="grid grid-cols-12 gap-3">
             @php
                 $assets = [
@@ -253,7 +253,7 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── Submit ── --}}
 <x-admin::card class="mb-4 border-t-0">

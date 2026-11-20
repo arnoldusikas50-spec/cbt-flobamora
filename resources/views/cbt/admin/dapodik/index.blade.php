@@ -9,10 +9,10 @@
 
 {{-- ── Status badge ───────────────────────────────────────────────────────────── --}}
 <div class="flex justify-end mb-3">
-    <span class="cbt-badge {{ $setting->is_active ? 'cbt-badge-success' : 'cbt-badge-secondary' }}">
+    <x-admin::badge :variant="$setting->is_active ? 'success' : 'secondary'">
         <span class="inline-block rounded-full mr-1" style="width:7px;height:7px;background:{{ $setting->is_active ? '#15803d' : '#94a3b8' }};"></span>
         {{ $setting->is_active ? 'Integrasi Aktif' : 'Integrasi Nonaktif' }}
-    </span>
+    </x-admin::badge>
 </div>
 
 {{-- ── Stat cards ──────────────────────────────────────────────────────────────── --}}

@@ -46,7 +46,7 @@
 @endphp
 
 <!-- Info Card -->
-<div class="cbt-card mb-4">
+<x-admin::card class="mb-4" padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
             <h5 class="mb-1 text-base font-bold text-slate-800">{{ $praktik->judul }}</h5>
@@ -72,46 +72,46 @@
             </a>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 <!-- Metric Statistics Cards (CI4 Parity) -->
 <div class="mb-4 grid grid-cols-12 gap-4">
     <div class="col-span-6 md:col-span-3">
-        <div class="cbt-card h-full text-center">
+        <x-admin::card class="h-full text-center" padding="p-0">
             <div class="px-4 py-3">
                 <div class="text-[2rem] font-bold text-primary-600">{{ $totalPeserta }}</div>
                 <div class="text-xs text-slate-500">Total Peserta</div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="cbt-card h-full text-center">
+        <x-admin::card class="h-full text-center" padding="p-0">
             <div class="px-4 py-3">
                 <div class="text-[2rem] font-bold text-sky-600">{{ $sudahKumpul }}</div>
                 <div class="text-xs text-slate-500">Sudah Mengumpulkan</div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="cbt-card h-full text-center">
+        <x-admin::card class="h-full text-center" padding="p-0">
             <div class="px-4 py-3">
                 <div class="text-[2rem] font-bold text-emerald-600">{{ $sudahNilai }}</div>
                 <div class="text-xs text-slate-500">Sudah Dinilai</div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="cbt-card h-full text-center">
+        <x-admin::card class="h-full text-center" padding="p-0">
             <div class="px-4 py-3">
                 <div class="text-[2rem] font-bold text-amber-600">{{ $avgNilai }}</div>
                 <div class="text-xs text-slate-500">Rata-rata Nilai</div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 </div>
 
 <!-- Tabel Hasil Siswa -->
-<div class="cbt-card">
+<x-admin::card padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
             <i class="bi bi-people text-primary-600"></i>
@@ -197,7 +197,7 @@
         {{ $hasils->links() }}
     </div>
     @endif
-</div>
+</x-admin::card>
 
 <!-- Modal Input Nilai Siswa -->
 <div class="{{ $modalOverlay }}" id="modalInputNilai" role="dialog" aria-modal="true" aria-labelledby="modalInputNilaiTitle" x-show="$store.modals.open === '#modalInputNilai'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" tabindex="-1">

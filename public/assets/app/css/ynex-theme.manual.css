@@ -216,7 +216,7 @@ pre,
     color: var(--ink-muted);
 }
 
-html.dark .bg-white {
+html.dark :where(.bg-white) {
     background-color: var(--surface);
 }
 

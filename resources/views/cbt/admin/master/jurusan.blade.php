@@ -37,7 +37,7 @@
     </button>
 </div>
 
-<div class="cbt-card mb-4">
+<x-admin::card class="mb-4" padding="p-0">
     <div class="{{ $cardHead }}">
         <h4 class="{{ $cardHeadTitle }}"><i class="bi bi-diagram-3 text-primary-600"></i>Daftar Program Keahlian / Jurusan</h4>
         <span class="{{ $pillNeutral }}">{{ $majors->total() }} jurusan</span>
@@ -96,7 +96,7 @@
     @if ($majors->hasPages())
         <div class="flex justify-end border-t border-slate-200 px-4 py-2">{{ $majors->links() }}</div>
     @endif
-</div>
+</x-admin::card>
 
 {{-- Modal --}}
 <div id="modalJurusan" role="dialog" aria-modal="true" aria-labelledby="modalJurusanTitle" tabindex="-1"

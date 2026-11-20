@@ -22,7 +22,7 @@
     $pillOk = $pill.' border-emerald-300 bg-emerald-50 text-emerald-700';
     $pillWarn = $pill.' border-amber-300 bg-amber-50 text-amber-700';
     $pillNeutral = $pill.' border-slate-200 bg-slate-100 text-slate-600';
-    $statCard = 'cbt-card h-full px-4 py-5 text-center';
+    $statCard = 'h-full text-center';
     $statNum = 'text-[2rem] font-bold leading-none';
     $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3';
     $bloomBars = [
@@ -44,38 +44,38 @@
 
     <div class="mb-4 grid grid-cols-12 gap-4">
         <div class="col-span-6 md:col-span-3">
-            <div class="{{ $statCard }}">
+            <x-admin::card class="{{ $statCard }}" padding="px-4 py-5">
                 <div class="{{ $statNum }} text-primary-600" id="stat-bank-total">—</div>
                 <div class="mt-1 text-[0.875em] text-slate-500">Total Bank Soal</div>
                 <div class="mt-2">
                     <span class="{{ $pillOk }}" id="stat-bank-siap">—</span>
                     <small class="ml-1 text-slate-500">siap</small>
                 </div>
-            </div>
+            </x-admin::card>
         </div>
         <div class="col-span-6 md:col-span-3">
-            <div class="{{ $statCard }}">
+            <x-admin::card class="{{ $statCard }}" padding="px-4 py-5">
                 <div class="{{ $statNum }} text-emerald-600" id="stat-kartu-approved">—</div>
                 <div class="mt-1 text-[0.875em] text-slate-500">Kisi-kisi Approved</div>
                 <div class="mt-2">
                     <span class="{{ $pillWarn }}" id="stat-kartu-pending">—</span>
                     <small class="ml-1 text-slate-500">pending</small>
                 </div>
-            </div>
+            </x-admin::card>
         </div>
         <div class="col-span-6 md:col-span-3">
-            <div class="{{ $statCard }}">
+            <x-admin::card class="{{ $statCard }}" padding="px-4 py-5">
                 <div class="{{ $statNum }} text-indigo-500" id="stat-hots-pct">—%</div>
                 <div class="mt-1 text-[0.875em] text-slate-500">Proporsi HOTS (C4–C6)</div>
                 <div class="mt-2 text-[0.875em] text-slate-500">Target ≥ 40%</div>
-            </div>
+            </x-admin::card>
         </div>
         <div class="col-span-6 md:col-span-3">
-            <div class="{{ $statCard }}">
+            <x-admin::card class="{{ $statCard }}" padding="px-4 py-5">
                 <div class="{{ $statNum }} text-red-600" id="stat-soal-revisi">—</div>
                 <div class="mt-1 text-[0.875em] text-slate-500">Soal Perlu Revisi</div>
                 <div class="mt-2 text-[0.875em] text-slate-500">Daya beda D &lt; 0.20</div>
-            </div>
+            </x-admin::card>
         </div>
     </div>
 
@@ -83,7 +83,7 @@
 
         <!-- Distribusi Bloom -->
         <div class="col-span-12 md:col-span-5">
-            <div class="cbt-card h-full">
+            <x-admin::card class="h-full" padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
                         <i class="bi bi-bar-chart-fill text-primary-600"></i>Distribusi Taksonomi Bloom
@@ -112,12 +112,12 @@
                         <span class="text-slate-500">HOTS: </span><strong id="sum-hots" class="text-emerald-600">—</strong>
                     </div>
                 </div>
-            </div>
+            </x-admin::card>
         </div>
 
         <!-- Soal Perlu Revisi -->
         <div class="col-span-12 md:col-span-7">
-            <div class="cbt-card h-full">
+            <x-admin::card class="h-full" padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
                         <i class="bi bi-exclamation-triangle-fill text-amber-500"></i>Soal dengan Daya Beda Rendah (D &lt; 0.20)
@@ -142,7 +142,7 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </x-admin::card>
         </div>
 
     </div>
@@ -150,7 +150,7 @@
     <!-- Guru Belum Input TP -->
     <div class="mt-4 grid grid-cols-12 gap-4">
         <div class="col-span-12">
-            <div class="cbt-card">
+            <x-admin::card padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
                         <i class="bi bi-person-exclamation text-red-500"></i>Guru Belum Input Tujuan Pembelajaran
@@ -163,7 +163,7 @@
                 <div class="px-4 py-3" id="guru-belum-tp">
                     <span class="text-sm text-slate-500">Memuat…</span>
                 </div>
-            </div>
+            </x-admin::card>
         </div>
     </div>
 

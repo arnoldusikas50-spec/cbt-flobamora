@@ -38,9 +38,9 @@
         </select>
     </div>
 
-    <span class="cbt-badge cbt-badge-secondary text-[0.75rem]">
+    <x-admin::badge variant="secondary" class="text-[0.75rem]">
         <i class="bi bi-clock mr-1"></i>{{ $sessions->count() }} sesi · {{ $groups->flatten(1)->count() }} jadwal
-    </span>
+    </x-admin::badge>
 </form>
 
 {{-- session('success') tidak digambar di sini: layouts/cbt_admin sudah meng-include
@@ -48,33 +48,33 @@
      yang sama muncul dua kali. --}}
 
 @if ($groups->isEmpty())
-    <div class="cbt-card mb-4 border-primary">
-        <div class="cbt-card-body">
+    <x-admin::card class="mb-4 border-primary" padding="p-0">
+        <div class="p-4">
             <div class="empty-state">
                 <i class="bi bi-clock-history"></i>
                 <p>Belum ada jadwal ujian untuk dialokasikan waktunya.</p>
             </div>
         </div>
-    </div>
+    </x-admin::card>
 @elseif ($sessions->isEmpty())
-    <div class="cbt-card mb-4 border-primary">
-        <div class="cbt-card-body">
+    <x-admin::card class="mb-4 border-primary" padding="p-0">
+        <div class="p-4">
             <div class="empty-state">
                 <i class="bi bi-clock"></i>
                 <p>Belum ada sesi ujian. Buat sesi dulu agar perkiraan waktu bisa dihitung.</p>
             </div>
         </div>
-    </div>
+    </x-admin::card>
 @else
 <form method="POST" action="{{ route('cbt.admin.exam.alokasi.save') }}" id="form-alokasi" data-sessions="{{ $sessionsJson->toJson() }}">
     @csrf
 
-    <div class="cbt-card mb-4 border-primary">
-        <div class="cbt-card-header">
+    <x-admin::card class="mb-4 border-primary" padding="p-0">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
             <h4 class="card-title"><i class="bi bi-clock"></i> Perkiraan Waktu Pelaksanaan</h4>
-            <span class="cbt-badge cbt-badge-info">Maks. slot: <span id="badge-max">{{ $maxJamKe }}</span></span>
+            <x-admin::badge variant="info">Maks. slot: <span id="badge-max">{{ $maxJamKe }}</span></x-admin::badge>
         </div>
-        <div class="cbt-card-body p-0">
+        <div class="p-4 p-0">
 
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse align-middle text-xs" id="tbl-alokasi">
@@ -128,14 +128,14 @@
             </div>
 
         </div>
-        <div class="cbt-card-footer">
+        <div class="border-t border-line px-4 py-3">
             <div class="flex justify-end">
                 <button type="submit" class="{{ $btnUtama }}">
                     <i class="bi bi-save" aria-hidden="true"></i> Simpan Alokasi
                 </button>
             </div>
         </div>
-    </div>
+    </x-admin::card>
 
 </form>
 @endif

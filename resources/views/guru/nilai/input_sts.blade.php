@@ -25,7 +25,7 @@
 @endsection
 
 @section('content')
-<div class="cbt-card mb-4">
+<x-admin::card class="mb-4" padding="p-0">
     <div class="p-3">
         <div class="grid grid-cols-12 items-start gap-3 md:items-end">
             <div class="col-span-12 md:col-span-5">
@@ -52,9 +52,9 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
-<div class="cbt-card">
+<x-admin::card padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
         <h6 class="font-bold text-slate-800">
             <i class="bi bi-table mr-2 text-primary-600"></i>Daftar Siswa Kelas {{ $namaKelas }}
@@ -120,7 +120,7 @@
             </div>
         </form>
     @endif
-</div>
+</x-admin::card>
 @endsection
 
 @push('scripts')

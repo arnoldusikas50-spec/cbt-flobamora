@@ -33,7 +33,7 @@
         ['icon'=>'bi-shield-check',  'bg'=>'#dcfce7','color'=>'#15803d','label'=>'Akun Aktif',      'val'=>$totalActive],
     ] as $stat)
     <div class="col-span-12 sm:col-span-4">
-        <div class="cbt-card flex items-center gap-3 p-3">
+        <x-admin::card class="flex items-center gap-3" padding="p-3">
             <div class="flex shrink-0 items-center justify-center rounded-lg"
                  style="width:40px;height:40px;background:{{ $stat['bg'] }};color:{{ $stat['color'] }};font-size:1.1rem;">
                 <i class="bi {{ $stat['icon'] }}" aria-hidden="true"></i>
@@ -42,7 +42,7 @@
                 <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">{{ $stat['label'] }}</p>
                 <p class="text-xl font-black" style="color:{{ $stat['color'] }};">{{ $stat['val'] }}</p>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     @endforeach
 </div>
@@ -71,12 +71,12 @@
 </div>
 
 {{-- ── Table card ───────────────────────────────────────────────────────────── --}}
-<div class="cbt-card mb-4 border border-primary-500">
-    <div class="cbt-card-header flex items-center justify-between gap-2">
+<x-admin::card class="mb-4 border border-primary-500" padding="p-0">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold flex items-center justify-between gap-2">
         <h4 class="text-sm font-bold text-slate-800"><i class="bi bi-shield-lock-fill mr-1" aria-hidden="true"></i> Daftar Panitia &amp; Pengawas</h4>
         <span class="text-xs text-slate-500">{{ $users->total() }} akun</span>
     </div>
-    <div class="cbt-card-body p-0">
+    <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
@@ -100,21 +100,21 @@
                             <td class="px-4 py-2.5 text-slate-600">{{ $u->email ?? '—' }}</td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($u->role === 'panitia')
-                                    <span class="cbt-badge cbt-badge-primary"><i class="bi bi-shield-shaded" aria-hidden="true"></i> Panitia</span>
+                                    <x-admin::badge variant="primary"><i class="bi bi-shield-shaded" aria-hidden="true"></i> Panitia</x-admin::badge>
                                 @else
-                                    <span class="cbt-badge cbt-badge-indigo"><i class="bi bi-display" aria-hidden="true"></i> Pengawas</span>
+                                    <x-admin::badge variant="primary"><i class="bi bi-display" aria-hidden="true"></i> Pengawas</x-admin::badge>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($u->is_active)
-                                    <span class="cbt-badge cbt-badge-success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Aktif</span>
+                                    <x-admin::badge variant="success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Aktif</x-admin::badge>
                                 @else
-                                    <span class="cbt-badge cbt-badge-danger"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Nonaktif</span>
+                                    <x-admin::badge variant="danger"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Nonaktif</x-admin::badge>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($u->current_session_id)
-                                    <span class="cbt-badge cbt-badge-warning"><i class="bi bi-circle-fill" style="font-size:.4rem;" aria-hidden="true"></i> Online</span>
+                                    <x-admin::badge variant="warning"><i class="bi bi-circle-fill" style="font-size:.4rem;" aria-hidden="true"></i> Online</x-admin::badge>
                                 @else
                                     <span class="text-xs text-slate-400">Idle</span>
                                 @endif
@@ -173,9 +173,9 @@
         </div>
     </div>
     @if ($users->hasPages())
-        <div class="cbt-card-footer">{{ $users->withQueryString()->links() }}</div>
+        <div class="border-t border-line px-4 py-3">{{ $users->withQueryString()->links() }}</div>
     @endif
-</div>
+</x-admin::card>
 
 {{-- ── Modals (Alpine) ─────────────────────────────────────────────────────── --}}
 

@@ -31,12 +31,12 @@
 </div>
 
 @if (! $selectedSchedule)
-    <div class="cbt-card">
+    <x-admin::card padding="p-0">
         <div class="empty-state py-5">
             <i class="bi bi-file-earmark-text"></i>
             <p>Pilih jadwal ujian di atas untuk meninjau rekapitulasi nilai peserta.</p>
         </div>
-    </div>
+    </x-admin::card>
 @else
     @php
         $count    = $results->count();
@@ -80,12 +80,12 @@
     </div>
 
     {{-- ── Grade table ──────────────────────────────────────────────────────── --}}
-    <div class="cbt-card border-primary">
-        <div class="cbt-card-header">
+    <x-admin::card class="border-primary" padding="p-0">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
             <h4 class="card-title"><i class="bi bi-file-earmark-text"></i> Daftar Hasil Nilai Siswa</h4>
             <span class="text-slate-500" style="font-size:.8rem;">KKM: <strong class="text-slate-700">{{ $kkm }}</strong></span>
         </div>
-        <div class="cbt-card-body p-0">
+        <div class="p-4 p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead>
@@ -117,9 +117,9 @@
                                 </td>
                                 <td class="text-center">
                                     @if ($res->final_score >= $kkm)
-                                        <span class="cbt-badge cbt-badge-success"><i class="bi bi-check-circle-fill"></i> LULUS</span>
+                                        <x-admin::badge variant="success"><i class="bi bi-check-circle-fill"></i> LULUS</x-admin::badge>
                                     @else
-                                        <span class="cbt-badge cbt-badge-danger"><i class="bi bi-x-circle-fill"></i> REMIDI</span>
+                                        <x-admin::badge variant="danger"><i class="bi bi-x-circle-fill"></i> REMIDI</x-admin::badge>
                                     @endif
                                 </td>
                                 <td class="text-center pe-4">
@@ -139,21 +139,21 @@
             </div>
         </div>
         @if (method_exists($results, 'links') && $results->hasPages())
-            <div class="cbt-card-footer">{{ $results->links() }}</div>
+            <div class="border-t border-line px-4 py-3">{{ $results->links() }}</div>
         @endif
-    </div>
+    </x-admin::card>
 
     {{-- ── Essay correction modal ───────────────────────────────────────────── --}}
     <div x-show="modalOpen" x-cloak style="{{ $overlayStyle }}">
-        <div @click.away="modalOpen=false" class="cbt-card" style="width:100%;max-width:680px;max-height:90vh;overflow-y:auto;">
-            <div class="cbt-card-header sticky-top bg-white">
+        <x-admin::card @click.away="modalOpen=false" padding="p-0" style="width:100%;max-width:680px;max-height:90vh;overflow-y:auto;">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold sticky-top bg-white">
                 <div>
                     <h4 class="card-title"><i class="bi bi-pencil-square" style="color:var(--cbt-blue-light);"></i> Jawaban Siswa</h4>
                     <p class="text-slate-500 mb-0" style="font-size:.75rem;">Siswa: <strong x-text="currentStudentName" style="color:var(--cbt-blue-light);"></strong></p>
                 </div>
                 <button type="button" @click="modalOpen=false" class="btn-close" aria-label="Tutup"></button>
             </div>
-            <div class="cbt-card-body">
+            <div class="p-4">
 
                 <div x-show="loadingAnswers" class="empty-state py-4">
                     <i class="bi bi-hourglass-split"></i><p>Memuat jawaban siswa…</p>
@@ -161,14 +161,14 @@
 
                 <div x-show="!loadingAnswers">
                     <template x-for="(ans, idx) in jodohAnswers" :key="'jd-'+ans.answer_id">
-                        <div class="cbt-card mb-3">
-                            <div class="cbt-card-header py-2">
+                        <x-admin::card class="mb-3" padding="p-0">
+                            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold py-2">
                                 <span class="font-bold text-slate-700" style="font-size:.82rem;"
                                       x-text="'Soal Menjodohkan No. ' + (ans.question_number ?? (idx+1))"></span>
-                                <span class="cbt-badge cbt-badge-secondary font-mono"
-                                      x-text="ans.menjodohkan.total_benar + '/' + ans.menjodohkan.total + ' baris benar'"></span>
+                                <x-admin::badge variant="secondary" class="font-mono"
+                                      x-text="ans.menjodohkan.total_benar + '/' + ans.menjodohkan.total + ' baris benar'"></x-admin::badge>
                             </div>
-                            <div class="cbt-card-body">
+                            <div class="p-4">
                                 <div class="prose prose-sm p-2 rounded mb-2 text-slate-800" style="background:#f8fafc;border:1px solid #e2e8f0;font-size:.82rem;line-height:1.6;" x-html="ans.question_content"></div>
                                 <table class="w-full" style="font-size:.78rem;border-collapse:collapse;">
                                     <thead>
@@ -192,18 +192,18 @@
                                     </tbody>
                                 </table>
                             </div>
-                        </div>
+                        </x-admin::card>
                     </template>
 
                     <template x-for="(ans, idx) in pgkkAnswers" :key="'pk-'+ans.answer_id">
-                        <div class="cbt-card mb-3">
-                            <div class="cbt-card-header py-2">
+                        <x-admin::card class="mb-3" padding="p-0">
+                            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold py-2">
                                 <span class="font-bold text-slate-700" style="font-size:.82rem;"
                                       x-text="'Soal Benar/Salah No. ' + (ans.question_number ?? (idx+1))"></span>
-                                <span class="cbt-badge cbt-badge-secondary font-mono"
-                                      x-text="ans.pgkk.total_benar + '/' + ans.pgkk.total + ' pernyataan benar'"></span>
+                                <x-admin::badge variant="secondary" class="font-mono"
+                                      x-text="ans.pgkk.total_benar + '/' + ans.pgkk.total + ' pernyataan benar'"></x-admin::badge>
                             </div>
-                            <div class="cbt-card-body">
+                            <div class="p-4">
                                 <div class="prose prose-sm p-2 rounded mb-2 text-slate-800" style="background:#f8fafc;border:1px solid #e2e8f0;font-size:.82rem;line-height:1.6;" x-html="ans.question_content"></div>
                                 <table class="w-full" style="font-size:.78rem;border-collapse:collapse;">
                                     <thead>
@@ -227,17 +227,17 @@
                                     </tbody>
                                 </table>
                             </div>
-                        </div>
+                        </x-admin::card>
                     </template>
 
                     <template x-for="(ans, idx) in essayAnswers" :key="ans.answer_id">
-                        <div class="cbt-card mb-3">
-                            <div class="cbt-card-header py-2">
+                        <x-admin::card class="mb-3" padding="p-0">
+                            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold py-2">
                                 <span class="font-bold text-slate-700" style="font-size:.82rem;"
                                       x-text="'Soal Esai No. ' + (ans.question_number ?? (idx+1))"></span>
-                                <span class="cbt-badge cbt-badge-secondary font-mono">Skor 0–100</span>
+                                <x-admin::badge variant="secondary" class="font-mono">Skor 0–100</x-admin::badge>
                             </div>
-                            <div class="cbt-card-body">
+                            <div class="p-4">
                                 <div class="prose prose-sm p-2 rounded mb-2 text-slate-800" style="background:#f8fafc;border:1px solid #e2e8f0;font-size:.82rem;line-height:1.6;" x-html="ans.question_content"></div>
                                 <div class="mb-3">
                                     <p class="form-label mb-1" style="font-size:.72rem;">Jawaban Siswa:</p>
@@ -256,7 +256,7 @@
                                     </button>
                                 </div>
                             </div>
-                        </div>
+                        </x-admin::card>
                     </template>
                     <div x-show="essayAnswers.length===0" class="empty-state py-3">
                         <i class="bi bi-journal-x"></i><p>Tidak ada soal esai yang memerlukan penilaian manual.</p>
@@ -266,7 +266,7 @@
             <div class="modal-footer">
                 <button type="button" @click="modalOpen=false" class="btn btn-sm btn-outline-secondary">Tutup</button>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 @endif
 

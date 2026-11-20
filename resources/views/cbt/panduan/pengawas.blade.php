@@ -50,8 +50,8 @@
 
 <div class="row g-3">
     <div class="col-lg-3">
-        <div class="cbt-card mb-3">
-            <div class="cbt-card-body">
+        <x-admin::card class="mb-3" padding="p-0">
+            <div class="p-4">
                 <h6 class="fw-semibold small mb-2">Pintasan</h6>
                 @foreach ($tautan as $t)
                     <a href="{{ $t['url'] }}" class="d-flex align-items-center gap-2 text-decoration-none border rounded-3 p-2 mb-2 small">
@@ -59,15 +59,15 @@
                     </a>
                 @endforeach
             </div>
-        </div>
+        </x-admin::card>
     </div>
 
     <div class="col-lg-9">
-        <div class="cbt-card mb-3">
-            <div class="cbt-card-header">
+        <x-admin::card class="mb-3" padding="p-0">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
                 <h4 class="card-title"><i class="bi bi-clock-history"></i> Timeline Pengawasan</h4>
             </div>
-            <div class="cbt-card-body">
+            <div class="p-4">
                 @foreach ($tahap as $t)
                     <div class="border rounded-3 p-3 mb-3">
                         <div class="d-flex align-items-center mb-2 gap-2">
@@ -83,13 +83,13 @@
                     </div>
                 @endforeach
             </div>
-        </div>
+        </x-admin::card>
 
-        <div class="cbt-card mb-3">
-            <div class="cbt-card-header">
+        <x-admin::card class="mb-3" padding="p-0">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
                 <h4 class="card-title"><i class="bi bi-person-badge"></i> Identitas &amp; Tanda Tangan</h4>
             </div>
-            <div class="cbt-card-body">
+            <div class="p-4">
                 <div class="cbt-alert cbt-alert-info mb-3" role="alert">
                     <i class="bi bi-lightbulb"></i>
                     <strong>Tips:</strong> gunakan tanda tangan digital yang presisi — berkasnya disimpan sebagai PNG
@@ -116,13 +116,13 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
 
-        <div class="cbt-card mb-3">
-            <div class="cbt-card-header">
+        <x-admin::card class="mb-3" padding="p-0">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
                 <h4 class="card-title"><i class="bi bi-display"></i> Aksi Monitoring</h4>
             </div>
-            <div class="cbt-card-body">
+            <div class="p-4">
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-3">
                         <thead>
@@ -158,13 +158,13 @@
                     @endforeach
                 </div>
             </div>
-        </div>
+        </x-admin::card>
 
-        <div class="cbt-card">
-            <div class="cbt-card-header">
+        <x-admin::card padding="p-0">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
                 <h4 class="card-title"><i class="bi bi-file-earmark-text"></i> Administrasi Pelaporan</h4>
             </div>
-            <div class="cbt-card-body">
+            <div class="p-4">
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
                         <div class="border rounded-3 p-3 h-100">
@@ -212,7 +212,7 @@
                     @endforeach
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 </div>
 @endsection

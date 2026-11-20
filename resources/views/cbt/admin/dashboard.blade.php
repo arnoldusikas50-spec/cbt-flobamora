@@ -769,25 +769,25 @@
                                     </td>
                                     <td class="text-center">
                                         @if ($sedangBerlangsung)
-                                            <span class="cbt-badge cbt-badge-success">
+                                            <x-admin::badge variant="success">
                                                 <i class="bi bi-broadcast-pin" aria-hidden="true"></i> Berlangsung
-                                            </span>
+                                            </x-admin::badge>
                                         @elseif ($schedule->status === 'active')
-                                            <span class="cbt-badge cbt-badge-success">
+                                            <x-admin::badge variant="success">
                                                 <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Aktif
-                                            </span>
+                                            </x-admin::badge>
                                         @elseif ($schedule->status === 'draft')
-                                            <span class="cbt-badge cbt-badge-secondary">
+                                            <x-admin::badge variant="secondary">
                                                 <i class="bi bi-pause-circle-fill" aria-hidden="true"></i> Draft
-                                            </span>
+                                            </x-admin::badge>
                                         @elseif ($schedule->status === 'archived')
-                                            <span class="cbt-badge cbt-badge-warning">
+                                            <x-admin::badge variant="warning">
                                                 <i class="bi bi-archive-fill" aria-hidden="true"></i> Diarsipkan
-                                            </span>
+                                            </x-admin::badge>
                                         @else
-                                            <span class="cbt-badge cbt-badge-danger">
+                                            <x-admin::badge variant="danger">
                                                 <i class="bi bi-x-circle-fill" aria-hidden="true"></i> Selesai
-                                            </span>
+                                            </x-admin::badge>
                                         @endif
                                     </td>
                                     <td class="text-center">
@@ -910,7 +910,7 @@
                 </div>
 
                 @if ($recentLogs->isNotEmpty())
-                    <div class="cbt-card-footer">
+                    <div class="border-t border-line px-4 py-3">
                         <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.admin.logs.index') }}">Buka Log Aktivitas Lengkap <i class="bi bi-chevron-right" aria-hidden="true"></i></x-admin::button>
                     </div>
                 @endif
@@ -940,7 +940,7 @@
                             @endphp
                             <article class="cbt-dash-pengumuman">
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="cbt-badge cbt-badge-success">{{ $tujuan }}</span>
+                                    <x-admin::badge variant="success">{{ $tujuan }}</x-admin::badge>
                                     <span class="cbt-dash-log__meta">
                                         {{ $post->created_at?->diffForHumans() ?? '' }}
                                     </span>
@@ -969,7 +969,7 @@
             </div>
 
             @if ($recentAnnouncements->isNotEmpty())
-                <div class="cbt-card-footer">
+                <div class="border-t border-line px-4 py-3">
                     <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.pengumuman.index') }}">Lihat Seluruh Pengumuman <i class="bi bi-chevron-right" aria-hidden="true"></i></x-admin::button>
                 </div>
             @endif

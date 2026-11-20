@@ -11,8 +11,6 @@
     --ynex-primary-600: #6e3fd1;
     --ynex-primary-700: #5a32b0;
     --ynex-primary-light: #e9defc;
-    /* Violet yang tetap terbaca di atas permukaan gelap. */
-    --ynex-link: #6e3fd1;
     --ynex-secondary: #23b7e5;
     --ynex-success: #26bf94;
     --ynex-warning: #f5b849;
@@ -48,15 +46,14 @@ html.dark {
     --ink: #ffffff;
     --ink-strong: #ffffff;
     --ink-muted: #8c9097;
-    --ynex-link: #a78bf0;
     --color-slate-50: #252729;
     --color-slate-100: #2b2e31;
     --color-slate-200: #313335;
     --color-slate-300: #3a3d40;
-    --color-slate-400: #8c9097;
-    --color-slate-500: #a0a6ac;
-    --color-slate-600: #b6bcc2;
-    --color-slate-700: #ccd0d4;
+    --color-slate-400: #4b4f53;
+    --color-slate-500: #6b7075;
+    --color-slate-600: #9aa0a6;
+    --color-slate-700: #c3c7cb;
     --color-slate-800: #e2e4e6;
     --color-slate-900: #f7f8f9;
     --color-blue-500: #845adf;
@@ -116,36 +113,9 @@ pre,
     color: var(--ynex-primary) !important;
 }
 
-/* Violet teks di permukaan gelap memakai jenjang yang lebih terang. */
-html.dark .text-primary {
-    color: var(--ynex-link) !important;
+.bg-danger {
+    background-color: var(--ynex-danger) !important;
 }
-
-html.dark .btn-outline-primary {
-    --bs-btn-color: var(--ynex-link);
-    --bs-btn-border-color: var(--ynex-link);
-}
-
-html.dark .cbt-badge-primary,
-html.dark .cbt-badge-indigo {
-    color: var(--ynex-link);
-}
-
-/* backend.css menulis `a { color: … }` TANPA @layer, jadi selalu mengalahkan
-   utilitas Tailwind yang hidup di dalam layer. Tautan yang sengaja diberi
-   warna utilitas (mis. aksi hapus merah) ikut jadi violet. Deklarasi ulang
-   per kelas-tautan mengembalikan warnanya tanpa menyentuh elemen lain. */
-a.text-white { color: var(--color-white); }
-a.text-slate-500 { color: var(--color-slate-500); }
-a.text-slate-600 { color: var(--color-slate-600); }
-a.text-slate-700 { color: var(--color-slate-700); }
-a.text-red-600 { color: var(--color-red-600); }
-a.text-sky-600 { color: var(--color-sky-600); }
-a.text-amber-600 { color: var(--color-amber-600); }
-
-html.dark a.text-red-600 { color: #fca5a5; }
-html.dark a.text-sky-600 { color: #7dd3fc; }
-html.dark a.text-amber-600 { color: #fcd34d; }
 
 .text-danger {
     color: var(--ynex-danger) !important;
@@ -201,60 +171,53 @@ html.dark a.text-amber-600 { color: #fcd34d; }
     border-bottom-color: var(--line);
 }
 
-/* Permukaan putih tetap digelapkan, tetapi lewat lapisan utilities dengan
-   :where() agar spesifisitasnya di bawah varian hover/peer Tailwind. Tanpa ini
-   latar putih tidak bisa berubah saat hover:bg-* atau peer-checked:bg-* aktif. */
-@layer utilities {
-    html.dark :where(.bg-white) {
-        background-color: var(--surface);
-    }
+.border-start {
+    border-left-color: var(--line-strong) !important;
 }
 
-html.dark .bg-light {
+.border-end {
+    border-right-color: var(--line-strong) !important;
+}
+
+.border-primary-subtle {
+    border-left-color: var(--ynex-primary) !important;
+}
+
+.border-secondary-subtle {
+    border-left-color: var(--ink-muted) !important;
+}
+
+.border-warning-subtle {
+    border-left-color: var(--ynex-warning) !important;
+}
+
+.text-warning-emphasis {
+    color: color-mix(in srgb, var(--ynex-warning) 72%, #000000) !important;
+}
+
+.text-bg-light {
+    color: var(--ink) !important;
     background-color: var(--surface-muted) !important;
 }
 
-/* --nav-surface sengaja tidak ditukar (kontrak demo mengunci nilainya), jadi
-   permukaan navbar digelapkan per kelas. Tanpa ini nama user (putih) hilang
-   di atas navbar putih. */
-html.dark .app-header,
-html.dark .navbar {
-    background: var(--surface);
-    border-bottom-color: var(--line-strong);
+.alert-primary {
+    color: var(--ynex-primary-700);
+    background: var(--ynex-primary-light);
+    border-color: color-mix(in srgb, var(--ynex-primary) 28%, transparent);
 }
 
-html.dark .breadcrumb-item.active,
-html.dark .breadcrumb-item + .breadcrumb-item::before {
+.alert-light {
+    color: var(--ink);
+    background: var(--surface-muted);
+    border-color: var(--line-strong);
+}
+
+.dropdown-header {
     color: var(--ink-muted);
 }
 
-/* slate-300 dipakai sebagai ikon/pemisah dekoratif; token dasarnya tetap
-   gelap untuk border, jadi teksnya dicerahkan per kelas. */
-html.dark .text-slate-300 {
-    color: #7c838a;
-}
-
-/* backend.css menyalin .modal{display:none} dari Bootstrap dan mengandalkan
-   JS Bootstrap untuk memberi display saat .show dipasang. Aplikasi ini hanya
-   memakai Alpine: x-show sekadar melepas inline display, jadi dialog tetap
-   tersembunyi. Kembalikan perilaku Bootstrap lewat kelas .show. */
-.modal.show {
-    display: block;
-}
-
-/* Tirai modal memakai bg-slate-900/xx yang ikut dibalik jadi terang di tema
-   gelap, sehingga overlay malah memutihkan layar. Kunci warnanya gelap. */
-html.dark .bg-slate-900\/45,
-html.dark .bg-slate-900\/50,
-html.dark .bg-slate-900\/55,
-html.dark .bg-slate-900\/60,
-html.dark .bg-slate-900\/80 {
-    background-color: rgba(15, 23, 43, 0.6);
-}
-
-/* Header gelap tetap (bukan permukaan yang ikut tema) di kartu soal. */
-html.dark .bg-slate-800 {
-    background-color: var(--sidebar-bg);
+html.dark :where(.bg-white) {
+    background-color: var(--surface);
 }
 
 html.dark body {
@@ -264,6 +227,7 @@ html.dark body {
 
 html.dark .card,
 html.dark .cbt-card,
+html.dark .dropdown-menu,
 html.dark .modal-content {
     background-color: var(--surface);
     border-color: var(--line-strong);
@@ -283,180 +247,6 @@ html.dark .form-select {
     color: var(--ink);
 }
 
-html.dark .form-control::placeholder {
-    color: var(--ink-muted);
-    opacity: 1;
-}
-
 html.dark .text-dark {
     color: var(--ink) !important;
 }
-
-/* ── Kartu statistik (komponen x-admin::stat-card di luar dashboard) ─────── */
-.cbt-dash-stat {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-    text-decoration: none;
-    color: inherit;
-}
-
-.cbt-dash-stat:focus-visible {
-    outline: 2px solid var(--ynex-primary);
-    outline-offset: 2px;
-}
-
-.cbt-dash-stat__aksen {
-    height: 4px;
-    background: var(--tone, var(--ynex-primary));
-}
-
-.cbt-dash-stat__badan {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 1rem 1.1rem 0.55rem;
-    flex: 1;
-}
-
-.cbt-dash-stat__ikon {
-    width: 2.9rem;
-    height: 2.9rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: var(--soft, var(--surface-muted));
-    color: var(--tone, var(--ynex-primary));
-    font-size: 1.3rem;
-}
-
-.cbt-dash-stat__info {
-    min-width: 0;
-}
-
-.cbt-dash-stat__nilai {
-    font-size: 1.6rem;
-}
-
-.cbt-dash-stat__meta {
-    margin: 0;
-    padding: 0 1.1rem 0.85rem;
-    font-size: 0.72rem;
-    color: var(--ink-faint, var(--ink-muted));
-}
-
-.cbt-dash-stat__kaki {
-    margin-top: auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.55rem 1.1rem;
-    background: var(--surface-muted);
-    border-top: 1px solid var(--card-border);
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: var(--tone, var(--ynex-primary));
-}
-
-/* ── Tabel admin ─────────────────────────────────────────────────────────── */
-.cbt-admin-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.cbt-admin-table > thead th {
-    padding: 0.55rem 0.65rem;
-    text-align: left;
-}
-
-.cbt-admin-table > tbody td {
-    padding: 0.6rem 0.65rem;
-    vertical-align: middle;
-}
-
-.cbt-admin-table > tbody tr {
-    border-bottom: 1px solid var(--line);
-}
-
-.cbt-admin-table > tbody tr:last-child {
-    border-bottom: 0;
-}
-
-/* Label pembaca layar di dalam sel tabel memakai static-position absolut yang
-   jatuh di ujung kanan tabel. Karena containing block-nya (.fade-in-up) berada
-   di ATAS pembungkus overflow-x-auto, elemen 1px itu menambah lebar dokumen dan
-   memunculkan gulir horizontal di halaman. Menambatkannya ke kiri pembungkus
-   tidak mengubah apa pun secara visual (tetap terpotong clip:rect). */
-th > .sr-only,
-td .sr-only {
-    left: 0;
-}
-
-/* ── Penyesuaian mode gelap untuk komponen yang baru ditata ─────────────── */
-html.dark .cbt-badge-secondary {
-    color: var(--ink-muted);
-    background: color-mix(in srgb, var(--ink-muted) 18%, transparent);
-}
-
-html.dark .cbt-stat-card {
-    background: var(--surface);
-    border-color: var(--line);
-}
-
-html.dark .cbt-stat-value {
-    color: var(--ink-strong);
-}
-
-html.dark .cbt-stat-label {
-    color: var(--ink-muted);
-}
-
-html.dark .cbt-alert {
-    border-color: var(--line-strong);
-    background: var(--surface-muted);
-    color: var(--ink);
-}
-
-html.dark .cbt-admin-table > tbody tr {
-    border-color: var(--line-strong);
-}
-
-/* ── Tombol aksi tabel & kartu di mode gelap ─────────────────────────────── */
-html.dark .btn-action-edit:not(:hover) {
-    background: rgba(109, 40, 217, 0.2);
-    color: #c4b5fd;
-}
-
-html.dark .btn-action-delete:not(:hover) {
-    background: rgba(220, 38, 38, 0.18);
-    color: #fca5a5;
-}
-
-html.dark .btn-action-warning:not(:hover) {
-    background: rgba(217, 119, 6, 0.18);
-    color: #fcd34d;
-}
-
-html.dark .btn-action-info:not(:hover) {
-    background: rgba(2, 132, 199, 0.18);
-    color: #7dd3fc;
-}
-
-html.dark .btn-action-success:not(:hover) {
-    background: rgba(22, 163, 74, 0.18);
-    color: #86efac;
-}
-
-html.dark .btn-action-status:not(:hover) {
-    background: var(--surface-muted);
-    color: var(--ink-muted);
-}
-
-html.dark .btn-action-magic:not(:hover) {
-    background: rgba(8, 145, 178, 0.18);
-    color: #67e8f9;
-}
-

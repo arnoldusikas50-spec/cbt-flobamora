@@ -70,7 +70,7 @@
         </div>
 
         <!-- Master Card Form -->
-        <div class="cbt-card mb-4 overflow-hidden">
+        <x-admin::card class="mb-4 overflow-hidden" padding="p-0">
             <div class="border-b border-slate-200 bg-slate-50/70 px-4 py-3">
                 <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
                     <i class="bi bi-info-square text-primary-600"></i>Form Data Master Kartu Soal
@@ -142,7 +142,7 @@
                     </div>
                 </form>
             </div>
-        </div>
+        </x-admin::card>
 @endsection
 
 @push('scripts')

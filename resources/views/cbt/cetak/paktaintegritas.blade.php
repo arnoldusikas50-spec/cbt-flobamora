@@ -43,7 +43,7 @@
             <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
                 <i class="bi bi-eye-fill text-info me-2"></i>Live Print Preview (Standar A4)
             </h5>
-            <span class="cbt-badge cbt-badge-success">Siap Cetak</span>
+            <x-admin::badge variant="success">Siap Cetak</x-admin::badge>
         </div>
         <div class="card-body bg-light p-4 overflow-auto">
             <div class="d-flex justify-content-center">

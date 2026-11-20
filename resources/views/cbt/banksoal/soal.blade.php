@@ -518,7 +518,7 @@
 </template>
 
 {{-- ── 1. Top Header Info Bar ─────────────────────────────────────────────── --}}
-<div class="cbt-card mb-3">
+<x-admin::card class="mb-3" padding="p-0">
     <div class="px-4 py-2.5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -526,14 +526,14 @@
                     <i class="bi bi-folder2-open text-primary-600"></i>
                     {{ $bank->code }} &mdash; {{ $bank->subject?->name ?? 'Mata Pelajaran' }}
                     @if($bank->subtes_code && $bank->subtes_code !== 'GENERAL')
-                        <span class="cbt-badge cbt-badge-primary text-xs">
+                        <x-admin::badge variant="primary" class="text-xs">
                             <i class="bi bi-diagram-2 mr-1"></i> {{ $bank->subtes_code }}
-                        </span>
+                        </x-admin::badge>
                     @endif
-                    <span class="cbt-badge {{ ($isLocked ?? false) ? 'cbt-badge-warning' : 'cbt-badge-success' }} text-xs">
+                    <x-admin::badge :variant="($isLocked ?? false) ? 'warning' : 'success'" class="text-xs">
                         <i class="bi {{ ($isLocked ?? false) ? 'bi-lock-fill' : 'bi-unlock-fill' }} mr-1"></i>
                         {{ ($isLocked ?? false) ? 'Terkunci' : 'Dapat Diedit' }}
-                    </span>
+                    </x-admin::badge>
                 </h4>
                 <div class="mt-0.5 text-[0.72rem] text-slate-500">
                     Guru: <strong>{{ $bank->teacher?->name ?? 'Admin / Umum' }}</strong> |
@@ -553,10 +553,10 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── 2. Tab Selector 5 Tipe Soal ─────────────────────────────────────────── --}}
-<div class="cbt-card mb-3 border-slate-200">
+<x-admin::card class="mb-3 border-slate-200" padding="p-0">
     <div class="p-2">
         <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Pilih tipe butir soal">
             <button type="button" role="tab" class="{{ $tabBase }}"
@@ -593,7 +593,7 @@
             </button>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── 3. Workspace Editor Butir Soal ─────────────────────────────────────── --}}
 <form id="formEditorSoal" @submit.prevent="saveCurrentSoal(false)" @input="isDirty = true" @change="isDirty = true">
@@ -608,7 +608,7 @@
          mempertahankan berkas yang tersimpan selama tidak ada unggahan baru. --}}
     <input type="hidden" name="hapus_audio" :value="audioDihapus ? '1' : '0'">
 
-    <div class="cbt-card border-primary">
+    <x-admin::card class="border-primary" padding="p-0">
         {{-- Editor Header --}}
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
             <div class="flex items-center gap-2">
@@ -616,7 +616,7 @@
                       x-text="activeNo"></span>
                 <div>
                     <span class="text-sm font-bold text-slate-800">Butir Soal Nomor <span x-text="activeNo"></span></span>
-                    <span class="cbt-badge cbt-badge-primary ml-2 text-[0.68rem]" x-text="'Tipe: ' + labelTipe(activeType, bentukPg2)"></span>
+                    <x-admin::badge variant="primary" class="ml-2 text-[0.68rem]" x-text="'Tipe: ' + labelTipe(activeType, bentukPg2)"></x-admin::badge>
                     <span class="soal-dirty-badge ml-2" x-show="isDirty" x-cloak>
                         <i class="bi bi-exclamation-circle-fill"></i> Belum disimpan
                     </span>
@@ -995,7 +995,7 @@
                 <i class="bi bi-arrow-right-circle"></i> Simpan &amp; Lanjut No. <span x-text="activeNo + 1"></span>
             </button>
         </div>
-    </div>
+    </x-admin::card>
 </form>
 
 {{-- ── 4. Modal Generate Soal AI — Wizard 2 Langkah (CI4 Parity) ───────────── --}}
@@ -1006,7 +1006,7 @@
         <div class="flex items-start justify-between gap-3 bg-gradient-to-r from-primary-600 to-primary-700 px-4 py-3 text-white">
             <h6 class="{{ $modalTitle }} text-white" id="modalAiSoalTitle">
                 <i class="bi bi-robot text-lg"></i> Asisten Pembuat Soal AI
-                <span class="cbt-badge cbt-badge-secondary text-[0.68rem]" x-text="'Langkah ' + aiStep + ' / 2'"></span>
+                <x-admin::badge variant="secondary" class="text-[0.68rem]" x-text="'Langkah ' + aiStep + ' / 2'"></x-admin::badge>
             </h6>
             <button type="button" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/85 transition hover:bg-white/15 hover:text-white" @click="aiModalOpen = false" aria-label="Tutup">
                 <i class="bi bi-x-lg"></i>
@@ -1070,9 +1070,9 @@
                             <i class="bi bi-check2-square mr-1"></i>
                             <span x-text="aiSelected.length === aiPreview.length ? 'Batal Pilih Semua' : 'Pilih Semua'"></span>
                         </button>
-                        <span class="cbt-badge cbt-badge-primary text-[0.68rem]">
+                        <x-admin::badge variant="primary" class="text-[0.68rem]">
                             <span x-text="aiSelected.length"></span> / <span x-text="aiPreview.length"></span> butir dipilih
-                        </span>
+                        </x-admin::badge>
                     </div>
                     <span class="text-[0.7rem] text-slate-500">
                         <i class="bi bi-pencil-square mr-1"></i> Teks dapat diedit langsung sebelum disimpan.

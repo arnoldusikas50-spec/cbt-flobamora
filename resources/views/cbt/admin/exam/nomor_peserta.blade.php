@@ -37,11 +37,11 @@
     </button>
 </div>
 
-<div class="cbt-card mb-4 border-primary">
-    <div class="cbt-card-header">
+<x-admin::card class="mb-4 border-primary" padding="p-0">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
         <h4 class="card-title"><i class="bi bi-card-heading"></i> Daftar Nomor Peserta</h4>
     </div>
-    <div class="cbt-card-body p-0">
+    <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
                 <thead class="bg-slate-100 text-slate-700">
@@ -65,9 +65,9 @@
                             </td>
                             <td class="px-3 py-2 text-center">
                                 @if ($st->participant_number)
-                                    <span class="cbt-badge cbt-badge-success"><i class="bi bi-check-circle-fill"></i> Tersedia</span>
+                                    <x-admin::badge variant="success"><i class="bi bi-check-circle-fill"></i> Tersedia</x-admin::badge>
                                 @else
-                                    <span class="cbt-badge cbt-badge-danger"><i class="bi bi-x-circle-fill"></i> Kosong</span>
+                                    <x-admin::badge variant="danger"><i class="bi bi-x-circle-fill"></i> Kosong</x-admin::badge>
                                 @endif
                             </td>
                             <td class="px-4 py-2 text-center">
@@ -88,9 +88,9 @@
         </div>
     </div>
     @if (method_exists($students, 'links') && $students->hasPages())
-        <div class="cbt-card-footer">{{ $students->links() }}</div>
+        <div class="border-t border-line px-4 py-3">{{ $students->links() }}</div>
     @endif
-</div>
+</x-admin::card>
 
 {{-- Modal Generate Massal --}}
 <div x-show="generateModalOpen" x-cloak x-transition.opacity

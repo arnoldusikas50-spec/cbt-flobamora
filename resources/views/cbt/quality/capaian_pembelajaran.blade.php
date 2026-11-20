@@ -18,7 +18,7 @@
     $pillPrimary = $pill.' border-primary-300 bg-primary-50 text-primary-700';
     $pillOk = $pill.' border-emerald-300 bg-emerald-50 text-emerald-700';
 
-    $statCard = 'cbt-card h-full px-4 py-4 text-center';
+    $statCard = 'h-full text-center';
     $statNum = 'text-[2rem] font-bold leading-none';
     $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3';
 
@@ -46,25 +46,25 @@
 
 <div class="mb-4 grid grid-cols-12 gap-4">
     <div class="col-span-6 md:col-span-3">
-        <div class="{{ $statCard }}">
+        <x-admin::card class="{{ $statCard }}" padding="p-4">
             <div class="{{ $statNum }} text-primary-600">{{ $stats['fase_d'] ?? 0 }}</div>
             <div class="mt-1 text-[0.875em] text-slate-500">Fase D (SMP)</div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="{{ $statCard }}">
+        <x-admin::card class="{{ $statCard }}" padding="p-4">
             <div class="{{ $statNum }} text-emerald-600">{{ $stats['fase_e'] ?? 0 }}</div>
             <div class="mt-1 text-[0.875em] text-slate-500">Fase E (SMA X)</div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="{{ $statCard }}">
+        <x-admin::card class="{{ $statCard }}" padding="p-4">
             <div class="{{ $statNum }} text-sky-600">{{ $stats['fase_f'] ?? 0 }}</div>
             <div class="mt-1 text-[0.875em] text-slate-500">Fase F (SMA XI-XII)</div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="{{ $statCard }}">
+        <x-admin::card class="{{ $statCard }}" padding="p-4">
             <div class="{{ $statNum }} text-slate-600">{{ $stats['total'] ?? $capaians->total() }}</div>
             <div class="mt-1 text-[0.875em] text-slate-500">Total CP</div>
             <div class="mt-2 flex justify-center gap-1">
@@ -75,11 +75,11 @@
                     <i class="bi bi-plus-lg"></i>Tambah
                 </button>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 </div>
 
-<div class="cbt-card">
+<x-admin::card padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
             <i class="bi bi-book-half text-primary-600"></i>Daftar Capaian Pembelajaran
@@ -173,7 +173,7 @@
         {{ $capaians->links() }}
     </div>
     @endif
-</div>
+</x-admin::card>
 
 <!-- Modal Tambah/Edit CP -->
 <div id="modalCp" role="dialog" aria-modal="true" aria-labelledby="modal-cp-title" tabindex="-1"

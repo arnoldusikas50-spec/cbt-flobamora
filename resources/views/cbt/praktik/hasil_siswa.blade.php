@@ -32,7 +32,7 @@
 <div class="grid grid-cols-12 gap-6">
     {{-- Student & Exam Info (Left) --}}
     <div class="col-span-12 lg:col-span-4">
-        <div class="cbt-card mb-4">
+        <x-admin::card class="mb-4" padding="p-0">
             <div class="p-4 text-center">
                 <div class="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600 text-[2rem] font-bold text-white shadow-lg">
                     {{ strtoupper(substr($hasil->siswa->name ?? 'S', 0, 1)) }}
@@ -63,9 +63,9 @@
                     @endif
                 </div>
             </div>
-        </div>
+        </x-admin::card>
 
-        <div class="cbt-card">
+        <x-admin::card padding="p-0">
             <div class="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
                 <h6 class="text-[0.9rem] font-bold text-slate-700"><i class="bi bi-star mr-2"></i>Penilaian</h6>
             </div>
@@ -81,12 +81,12 @@
                     </a>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 
     {{-- Submission Detail (Right) --}}
     <div class="col-span-12 lg:col-span-8">
-        <div class="cbt-card mb-4">
+        <x-admin::card class="mb-4" padding="p-0">
             <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
                 <h5 class="text-base font-bold text-slate-700"><i class="bi bi-journal-text mr-2"></i>Jawaban &amp; Pengumpulan</h5>
                 <span class="{{ $isSelesai ? $pillOk : $pillWarn }}">
@@ -144,16 +144,16 @@
                     </div>
                 @endif
             </div>
-        </div>
+        </x-admin::card>
 
         {{-- Feedback Section --}}
         @if ($hasil->feedback_guru)
-        <div class="cbt-card mb-4" style="border-left: 4px solid #0ea5e9;">
+        <x-admin::card class="mb-4" style="border-left: 4px solid #0ea5e9;" padding="p-0">
             <div class="p-4">
                 <h6 class="mb-2 font-bold text-sky-600"><i class="bi bi-chat-left-dots mr-2"></i>Catatan / Feedback Guru</h6>
                 <p class="mb-0 text-slate-800">{!! nl2br(e($hasil->feedback_guru)) !!}</p>
             </div>
-        </div>
+        </x-admin::card>
         @endif
     </div>
 </div>

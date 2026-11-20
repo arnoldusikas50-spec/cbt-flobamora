@@ -29,7 +29,7 @@
     $spinner = 'mr-1 hidden inline-block h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent align-[-2px]';
 @endphp
 
-<div class="cbt-card mb-4">
+<x-admin::card class="mb-4" padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
             <i class="bi bi-building text-primary-600"></i>Rehash per Bank Soal
@@ -56,9 +56,9 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
-<div class="cbt-card">
+<x-admin::card padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
             <i class="bi bi-copy text-red-500"></i>Soal Duplikat Lintas Bank
@@ -74,9 +74,9 @@
             Klik <strong>Muat Laporan</strong> untuk mencari duplikasi butir soal antar bank.
         </div>
     </div>
-</div>
+</x-admin::card>
 
-<div class="cbt-card mt-4">
+<x-admin::card class="mt-4" padding="p-0">
     <div class="px-4 py-3 text-[0.875em] text-slate-600">
         <strong>Cara Kerja Deteksi Duplikasi:</strong>
         Sistem menggunakan algoritma <em>bag-of-words fingerprint</em> (MD5) — teks soal dinormalisasi
@@ -84,7 +84,7 @@
         Soal dengan hash identik dikelompokkan sebagai potensi duplikasi.
         <br><strong>Keterbatasan:</strong> Parafrase dengan kosakata berbeda tidak terdeteksi otomatis.
     </div>
-</div>
+</x-admin::card>
 @endsection
 
 @push('scripts')

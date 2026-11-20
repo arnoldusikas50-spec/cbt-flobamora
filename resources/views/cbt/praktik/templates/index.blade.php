@@ -30,7 +30,7 @@
 
 <div class="grid grid-cols-12 gap-6">
     <div class="col-span-12">
-        <div class="cbt-card">
+        <x-admin::card padding="p-0">
             <div class="{{ $cardHead }}">
                 <h4 class="{{ $cardTitle }}">
                     <i class="bi bi-grid-3x3-gap"></i>Daftar Template Penilaian
@@ -115,7 +115,7 @@
                     </table>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 </div>
 

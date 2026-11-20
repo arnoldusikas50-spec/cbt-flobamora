@@ -60,8 +60,8 @@
 <div x-data="{ tab: 'pg' }">
 
 {{-- ── 1. Card Info & Overview Bank Soal (CI4 Parity: detail.php) ──────────── --}}
-<div class="cbt-card mb-4 border-primary">
-    <div class="cbt-card-header bg-slate-50 border-b py-3 px-4 flex flex-wrap items-center justify-between gap-3">
+<x-admin::card class="mb-4 border-primary" padding="p-0">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold bg-slate-50 border-b py-3 px-4 flex flex-wrap items-center justify-between gap-3">
         <h5 class="font-bold text-primary-700 text-sm mb-0 flex items-center">
             <i class="bi bi-info-circle me-2 text-base"></i>
             Informasi Paket: {{ $bank->code }} - {{ $bank->name }}
@@ -90,7 +90,7 @@
         </div>
     </div>
 
-    <div class="cbt-card-body p-4 text-xs">
+    <div class="p-4 p-4 text-xs">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
             
             {{-- Kolom Kiri: Metadata Sekolah & Guru --}}
@@ -181,12 +181,12 @@
 
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── 1.5. Card Status Sinkronisasi Kartu Soal (CI4 Parity: detail.php) ──── --}}
 @if($bank->kartu_soal_id || $bank->kartuSoal)
-<div id="sync-notification-card" class="cbt-card mb-4 border-indigo-200 bg-indigo-50/40">
-    <div class="cbt-card-header bg-indigo-50/80 border-b border-indigo-100 py-2.5 px-4 flex items-center justify-between">
+<x-admin::card id="sync-notification-card" class="mb-4 border-indigo-200 bg-indigo-50/40" padding="p-0">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold bg-indigo-50/80 border-b border-indigo-100 py-2.5 px-4 flex items-center justify-between">
         <h6 class="font-bold text-indigo-900 text-xs mb-0 flex items-center gap-2">
             <i class="bi bi-arrow-repeat text-indigo-600"></i>
             Status Sinkronisasi dengan Kisi-kisi Kartu Soal
@@ -200,7 +200,7 @@
             </a>
         </div>
     </div>
-    <div class="cbt-card-body p-3 text-xs" id="sync-status-content">
+    <div class="p-4 p-3 text-xs" id="sync-status-content">
         <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="flex items-center gap-2">
                 <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-100 px-2 py-0.5 text-indigo-800">
@@ -213,25 +213,25 @@
             </div>
             <div id="sync-badge-container">
                 @if(($bank->kartuSoal?->items?->count() ?? $targetTotal) === $actualTotal && $actualTotal > 0)
-                    <span class="cbt-badge cbt-badge-success"><i class="bi bi-check-circle-fill me-1"></i> Tersinkron Penuh</span>
+                    <x-admin::badge variant="success"><i class="bi bi-check-circle-fill me-1"></i> Tersinkron Penuh</x-admin::badge>
                 @else
-                    <span class="cbt-badge cbt-badge-warning"><i class="bi bi-exclamation-triangle-fill me-1"></i> Perlu Sinkronisasi</span>
+                    <x-admin::badge variant="warning"><i class="bi bi-exclamation-triangle-fill me-1"></i> Perlu Sinkronisasi</x-admin::badge>
                 @endif
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 @endif
 
 {{-- ── 2. Tab Navigasi & Tabel Butir Soal (CI4 Parity) ─────────────────────── --}}
-<div class="cbt-card border-slate-200">
+<x-admin::card class="border-slate-200" padding="p-0">
     @if($isLocked)
         <div class="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
             <i class="bi bi-lock-fill"></i>
             <span>Bank soal ini sedang dipakai jadwal ujian aktif. Urutan butir dan penghapusan butir dikunci oleh server.</span>
         </div>
     @endif
-    <div class="cbt-card-header bg-white border-b p-2">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold bg-white border-b p-2">
         <div class="flex flex-wrap gap-1" id="tabSoal" role="tablist" aria-label="Pilih tipe butir soal">
             @php
                 $tabs = [
@@ -263,7 +263,7 @@
         </div>
     </div>
 
-    <div class="cbt-card-body p-0">
+    <div class="p-4 p-0">
         {{-- Tab 1: Pilihan Ganda --}}
         <div x-show="tab === 'pg'" role="tabpanel" id="panel-pg" aria-labelledby="tab-pg" tabindex="0">
             @include('cbt.banksoal._table_soal', ['soals' => $pgSoals, 'typeTitle' => 'Pilihan Ganda', 'bankId' => $bank->id, 'typeTab' => '1', 'kuota' => $kuotaTampil[1], 'terkunci' => $isLocked])
@@ -289,7 +289,7 @@
             @include('cbt.banksoal._table_soal', ['soals' => $esaiSoals, 'typeTitle' => 'Esai / Uraian', 'bankId' => $bank->id, 'typeTab' => '5', 'kuota' => $kuotaTampil[5], 'terkunci' => $isLocked])
         </div>
     </div>
-</div>
+</x-admin::card>
 
 </div>{{-- /x-data --}}
 @endsection

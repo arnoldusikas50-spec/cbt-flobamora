@@ -30,8 +30,8 @@
     </div>
 </div>
 
-<div class="cbt-card border-primary mb-4">
-    <div class="cbt-card-header flex-wrap gap-2 py-3">
+<x-admin::card class="border-primary mb-4" padding="p-0">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold flex-wrap gap-2 py-3">
         <div class="flex items-center gap-2">
             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 font-bold text-blue-700">
                 <i class="bi bi-file-earmark-word"></i>
@@ -50,7 +50,7 @@
         </div>
     </div>
 
-    <div class="cbt-card-body">
+    <div class="p-4">
         <!-- Baris Kontrol Import: Download Template, Pilih File, dan Upload DB -->
         <div class="mb-4 grid grid-cols-12 items-center gap-4">
             <div class="col-span-12 md:col-span-4">
@@ -93,7 +93,7 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 @endsection
 
 @push('scripts')

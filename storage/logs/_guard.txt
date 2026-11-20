@@ -1,0 +1,669 @@
+﻿
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\AdminCssVocabularyTest[39m
+  [32;1m✓[39;22m[90m [39m[90mkurung dan komentar stylesheet inti utuh dan tidak ada kepala aturan yang berisi prosa[39m[90m                      [39m [90m1.46s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtiap nama kelas yang ditulis blade punya aturan, jejak skrip, atau alasan yang tertulis[39m[90m                     [39m [90m0.23s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdaftar pengecualian arah satu masih dipakai halaman dan punya alasan[39m[90m                                        [39m [90m0.05s[39m  
+  [31;1m⨯[39;22m[90m [39m[90mtiap aturan stylesheet inti punya pemakai atau tercatat di keranjang yang dipegang[39m[90m                          [39m [90m1.17s[39m  
+  [31;1m⨯[39;22m[90m [39m[90mtidak ada aturan yang seluruh propertinya kalah oleh duplikatnya sendiri[39m[90m                                    [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtiap var() yang dibaca stylesheet inti diberi nilai di bundel atau punya fallback[39m[90m                           [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90maturan kosakata baru yang menulis warna punya pendamping di ynex-theme.css[39m[90m                                  [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mkosakata yang dipulihkan ronde ini terparse dengan nilai yang dijanjikan[39m[90m                                    [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstylesheet inti ditautkan dengan query versi supaya browser LAN tidak menyajikan berkas lama[39m[90m                [39m [90m0.04s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\PageChromeConsistencyTest[39m
+  [32;1m✓[39;22m[90m [39m[90msetiap kelas btn- yang ditulis halaman punya aturan css di stylesheet yang dimuat layout[39m[90m                    [39m [90m0.70s[39m  
+  [32;1m✓[39;22m[90m [39m[90mhalaman admin tidak menggambar breadcrumb keduanya sendiri[39m[90m                                                  [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mhalaman admin tidak menggambar judul header keduanya sendiri[39m[90m                                                [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90msatu halaman hanya punya satu bar header dan satu judul[39m[90m                                                     [39m [90m3.61s[39m  
+  [32;1m✓[39;22m[90m [39m[90mslot header halaman ter-render sebelum badan halaman[39m[90m                                                        [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtoken tombol dari string php tetap punya aturan css[39m[90m                                                         [39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpesan flash satu halaman hanya digambar sekali[39m[90m                                                              [39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpesan flash tidak disembunyikan di balik x-cloak[39m[90m                                                            [39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlayout siswa ikut merender pesan flash dan error validasi[39m[90m                                                   [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90msetiap kelas pesan flash ter-render tersedia di css yang dimuat halaman[39m[90m                                     [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpalet tombol aksi tidak lagi ditimpa per halaman[39m[90m                                                            [39m [90m0.11s[39m  
+  [31;1m⨯[39;22m[90m [39m[90mslot header baru punya aturan css sendiri[39m[90m                                                                   [39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpenutup direktif blade tidak pernah menempel pada kata[39m[90m                                                      [39m [90m0.15s[39m  
+  [31;1m⨯[39;22m[90m [39m[90mhalaman yang mengisi slot header memang menaruh isinya di bar header[39m[90m                                        [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mjudul dan subjudul dinamis ditulis lewat bentuk blok supaya ter-escape[39m[90m                                      [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mradio sumber butir di modal tampil sebagai tombol tersegmentasi, bukan radio telanjang[39m[90m                      [39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90mjudul halaman tidak diulang sebagai heading di dalam kontennya sendiri[39m[90m                                      [39m [90m0.09s[39m  
+  [31;1m⨯[39;22m[90m [39m[90mpusat cetak menaruh judulnya satu kali dan aksinya di bar header[39m[90m                                            [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mhalaman tidak mendaftar ulang store Alpine milik layout[39m[90m                                                     [39m [90m0.09s[39m  
+  [31;1m⨯[39;22m[90m [39m[90mpengumuman menaruh aksinya di bar header dan merakit URL dari nama rute[39m[90m                                     [39m [90m0.09s[39m  
+  [31;1m⨯[39;22m[90m [39m[90mslot aksi pengumuman menyusut sesuai peran[39m[90m                                                                  [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mskrip pengumuman tetap hidup saat CDN Tribute.js tidak datang[39m[90m                                               [39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90msetiap kelas pada layar yang dirapikan ke gaya rumah punya aturan css yang dimuat layout admin[39m[90m              [39m [90m1.36s[39m  
+  [31m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\AdminCssVocabularyTest[22m [90m>[39m tiap aturan stylesheet inti punya pemakai atau tercatat di keranja…   
+[39;1m  Aturan tanpa pemakai yang bisa dibuktikan:
+  TRUE-ORPHAN backend.css|-|.col-auto (baris 143)
+  TRUE-ORPHAN backend.css|-|.col-4 (baris 144)
+  TRUE-ORPHAN backend.css|@media (min-width:768px)|.col-md-7 (baris 159)
+  TRUE-ORPHAN backend.css|@media (min-width:768px)|.col-md-12 (baris 161)
+  TRUE-ORPHAN backend.css|@media (min-width:992px)|.col-lg-5 (baris 166)
+  TRUE-ORPHAN backend.css|@media (min-width:992px)|.col-lg-7 (baris 168)
+  TRUE-ORPHAN backend.css|@media (min-width:1200px)|.col-xl-3 (baris 172)
+  TRUE-ORPHAN backend.css|@media (min-width:1200px)|.col-xl-4 (baris 173)
+  TRUE-ORPHAN backend.css|@media (min-width:1200px)|.col-xl-8 (baris 174)
+  TRUE-ORPHAN backend.css|-|.table-bordered>:not(caption)>* (baris 181)
+  TRUE-ORPHAN backend.css|-|.table-bordered>:not(caption)>*>* (baris 182)
+  TRUE-ORPHAN backend.css|-|.table-striped>tbody>tr:nth-of-type(odd)>* (baris 183)
+  TRUE-ORPHAN backend.css|-|.table-light (baris 185)
+  TRUE-ORPHAN backend.css|-|.btn-check:disabled+.btn (baris 247)
+  TRUE-ORPHAN backend.css|-|.btn-check[disabled]+.btn (baris 248)
+  TRUE-ORPHAN backend.css|-|.input-group (baris 250)
+  TRUE-ORPHAN backend.css|-|.input-group>.form-control (baris 251)
+  TRUE-ORPHAN backend.css|-|.input-group>.form-select (baris 252)
+  TRUE-ORPHAN backend.css|-|.input-group>.form-control:focus (baris 253)
+  TRUE-ORPHAN backend.css|-|.input-group>.form-select:focus (baris 254)
+  TRUE-ORPHAN backend.css|-|.input-group .btn (baris 255)
+  TRUE-ORPHAN backend.css|-|.input-group .btn:focus (baris 256)
+  TRUE-ORPHAN backend.css|-|.input-group-text (baris 257)
+  TRUE-ORPHAN backend.css|-|.input-group-sm>.btn (baris 258)
+  TRUE-ORPHAN backend.css|-|.input-group-sm>.form-control (baris 259)
+  TRUE-ORPHAN backend.css|-|.input-group-sm>.form-select (baris 260)
+  TRUE-ORPHAN backend.css|-|.input-group-sm>.input-group-text (baris 261)
+  TRUE-ORPHAN backend.css|-|.btn-check+.btn:hover (baris 267)
+  TRUE-ORPHAN backend.css|-|.btn-check:focus-visible+.btn (baris 269)
+  TRUE-ORPHAN backend.css|-|.btn-check:checked+.btn (baris 270)
+  TRUE-ORPHAN backend.css|-|:not(.btn-check)+.btn:active (baris 274)
+  TRUE-ORPHAN backend.css|-|.btn-check:checked+.btn:focus-visible (baris 275)
+  TRUE-ORPHAN backend.css|-|:not(.btn-check)+.btn:active:focus-visible (baris 279)
+  TRUE-ORPHAN backend.css|-|.btn-check:checked:focus-visible+.btn (baris 280)
+  TRUE-ORPHAN backend.css|-|.btn-warning (baris 288)
+  TRUE-ORPHAN backend.css|-|.btn-danger (baris 289)
+  TRUE-ORPHAN backend.css|-|.btn-light (baris 290)
+  TRUE-ORPHAN backend.css|-|.btn-outline-info (baris 294)
+  TRUE-ORPHAN backend.css|-|.btn-link (baris 298)
+  TRUE-ORPHAN backend.css|-|.btn-link:focus-visible (baris 299)
+  TRUE-ORPHAN backend.css|-|.btn-link:hover (baris 300)
+  TRUE-ORPHAN backend.css|-|.dropdown-toggle (baris 310)
+  TRUE-ORPHAN backend.css|-|.dropdown-toggle:empty::after (baris 311)
+  TRUE-ORPHAN backend.css|-|.dropdown-menu (baris 312)
+  TRUE-ORPHAN backend.css|-|.dropdown-menu[data-bs-popper] (baris 313)
+  TRUE-ORPHAN backend.css|-|.dropdown-menu-end (baris 314)
+  TRUE-ORPHAN backend.css|-|.dropdown-menu-end[data-bs-popper] (baris 315)
+  TRUE-ORPHAN backend.css|-|.dropdown-divider (baris 316)
+  TRUE-ORPHAN backend.css|-|.dropdown-item (baris 317)
+  TRUE-ORPHAN backend.css|-|.dropdown-item:focus (baris 318)
+  TRUE-ORPHAN backend.css|-|.dropdown-item:hover (baris 319)
+  TRUE-ORPHAN backend.css|-|.dropdown-item.active (baris 320)
+  TRUE-ORPHAN backend.css|-|.dropdown-item:active (baris 321)
+  TRUE-ORPHAN backend.css|-|.dropdown-item.disabled (baris 322)
+  TRUE-ORPHAN backend.css|-|.dropdown-item:disabled (baris 323)
+  TRUE-ORPHAN backend.css|-|.dropdown-menu.show (baris 324)
+  TRUE-ORPHAN backend.css|-|.btn-group>.btn-check:checked+.btn (baris 327)
+  TRUE-ORPHAN backend.css|-|.btn-group>.btn-check:focus+.btn (baris 328)
+  TRUE-ORPHAN backend.css|-|.btn-group>:not(.btn-check:first-child)+.btn (baris 334)
+  TRUE-ORPHAN backend.css|-|.btn-group>.btn:not(:last-child):not(.dropdown-toggle) (baris 336)
+  TRUE-ORPHAN backend.css|-|.btn-group>:not(.btn-check)+.btn (baris 339)
+  TRUE-ORPHAN backend.css|-|.nav-link (baris 341)
+  TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.nav-link (baris 343)
+  TRUE-ORPHAN backend.css|-|.nav-link:focus (baris 345)
+  TRUE-ORPHAN backend.css|-|.nav-link:hover (baris 346)
+  TRUE-ORPHAN backend.css|-|.nav-link:focus-visible (baris 347)
+  TRUE-ORPHAN backend.css|-|.nav-link.disabled (baris 348)
+  TRUE-ORPHAN backend.css|-|.nav-link:disabled (baris 349)
+  TRUE-ORPHAN backend.css|-|.nav-tabs (baris 350)
+  TRUE-ORPHAN backend.css|-|.nav-tabs .nav-link (baris 351)
+  TRUE-ORPHAN backend.css|-|.nav-tabs .nav-link:focus (baris 352)
+  TRUE-ORPHAN backend.css|-|.nav-tabs .nav-link:hover (baris 353)
+  TRUE-ORPHAN backend.css|-|.nav-tabs .nav-item.show .nav-link (baris 354)
+  TRUE-ORPHAN backend.css|-|.nav-tabs .nav-link.active (baris 355)
+  TRUE-ORPHAN backend.css|-|.nav-tabs .dropdown-menu (baris 356)
+  TRUE-ORPHAN backend.css|-|.tab-content>.tab-pane (baris 357)
+  TRUE-ORPHAN backend.css|-|.tab-content>.active (baris 358)
+  TRUE-ORPHAN backend.css|-|.card-footer (baris 369)
+  TRUE-ORPHAN backend.css|-|.card-footer:last-child (baris 370)
+  TRUE-ORPHAN backend.css|-|.accordion-button (baris 372)
+  TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.accordion-button (baris 374)
+  TRUE-ORPHAN backend.css|-|.accordion-button:not(.collapsed) (baris 376)
+  TRUE-ORPHAN backend.css|-|.accordion-button:not(.collapsed)::after (baris 377)
+  TRUE-ORPHAN backend.css|-|.accordion-button::after (baris 378)
+  TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.accordion-button::after (baris 380)
+  TRUE-ORPHAN backend.css|-|.accordion-button:hover (baris 382)
+  TRUE-ORPHAN backend.css|-|.accordion-button:focus (baris 383)
+  TRUE-ORPHAN backend.css|-|.accordion-item (baris 384)
+  TRUE-ORPHAN backend.css|-|.accordion-item:first-of-type (baris 385)
+  TRUE-ORPHAN backend.css|-|.accordion-item:first-of-type>.accordion-header .accordion-button (baris 386)
+  TRUE-ORPHAN backend.css|-|.accordion-item:not(:first-of-type) (baris 387)
+  TRUE-ORPHAN backend.css|-|.accordion-item:last-of-type (baris 388)
+  TRUE-ORPHAN backend.css|-|.accordion-item:last-of-type>.accordion-header .accordion-button.collapsed (baris 389)
+  TRUE-ORPHAN backend.css|-|.accordion-item:last-of-type>.accordion-collapse (baris 390)
+  TRUE-ORPHAN backend.css|-|.accordion-body (baris 391)
+  TRUE-ORPHAN backend.css|-|[data-bs-theme=dark] .accordion-button::after (baris 392)
+  TRUE-ORPHAN backend.css|-|.progress-bar (baris 421)
+  TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.progress-bar (baris 423)
+  TRUE-ORPHAN backend.css|-|.progress-bar-striped (baris 425)
+  TRUE-ORPHAN backend.css|-|.progress-bar-animated (baris 426)
+  TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.progress-bar-animated (baris 428)
+  TRUE-ORPHAN backend.css|-|.list-group-item (baris 430)
+  TRUE-ORPHAN backend.css|-|.list-group-item:first-child (baris 431)
+  TRUE-ORPHAN backend.css|-|.list-group-item:last-child (baris 432)
+  TRUE-ORPHAN backend.css|-|.list-group-item.disabled (baris 433)
+  TRUE-ORPHAN backend.css|-|.list-group-item:disabled (baris 434)
+  TRUE-ORPHAN backend.css|-|.list-group-item.active (baris 435)
+  TRUE-ORPHAN backend.css|-|.list-group-item+.list-group-item (baris 436)
+  TRUE-ORPHAN backend.css|-|.list-group-item+.list-group-item.active (baris 437)
+  TRUE-ORPHAN backend.css|-|.modal-dialog-scrollable (baris 454)
+  TRUE-ORPHAN backend.css|-|.modal-dialog-scrollable .modal-content (baris 455)
+  TRUE-ORPHAN backend.css|-|.modal-dialog-scrollable .modal-body (baris 456)
+  TRUE-ORPHAN backend.css|-|.spinner-border-sm (baris 479)
+  TRUE-ORPHAN backend.css|-|.text-bg-secondary (baris 485)
+  TRUE-ORPHAN backend.css|-|.text-bg-success (baris 486)
+  TRUE-ORPHAN backend.css|-|.text-bg-warning (baris 487)
+  TRUE-ORPHAN backend.css|-|.text-bg-danger (baris 488)
+  TRUE-ORPHAN backend.css|-|.float-end (baris 495)
+  TRUE-ORPHAN backend.css|-|.d-inline-block (baris 505)
+  TRUE-ORPHAN backend.css|-|.d-inline-flex (baris 508)
+  TRUE-ORPHAN backend.css|-|.shadow-none (baris 513)
+  TRUE-ORPHAN backend.css|-|.position-relative (baris 514)
+  TRUE-ORPHAN backend.css|-|.end-0 (baris 517)
+  TRUE-ORPHAN backend.css|-|.border-end-0 (baris 522)
+  TRUE-ORPHAN backend.css|-|.border-start-0 (baris 525)
+  TRUE-ORPHAN backend.css|-|.border-opacity-25 (baris 536)
+  TRUE-ORPHAN backend.css|-|.flex-grow-1 (baris 543)
+  TRUE-ORPHAN backend.css|-|.justify-content-end (baris 546)
+  TRUE-ORPHAN backend.css|-|.align-items-start (baris 549)
+  TRUE-ORPHAN backend.css|-|.align-self-start (baris 551)
+  TRUE-ORPHAN backend.css|-|.me-auto (baris 573)
+  TRUE-ORPHAN backend.css|-|.pt-5 (baris 606)
+  TRUE-ORPHAN backend.css|-|.pe-3 (baris 607)
+  TRUE-ORPHAN backend.css|-|.ps-2 (baris 615)
+  TRUE-ORPHAN backend.css|-|.fs-6 (baris 626)
+  TRUE-ORPHAN backend.css|-|.fw-normal (baris 627)
+  TRUE-ORPHAN backend.css|-|.text-uppercase (baris 635)
+  TRUE-ORPHAN backend.css|-|.text-body (baris 645)
+  TRUE-ORPHAN backend.css|-|.text-body-secondary (baris 647)
+  TRUE-ORPHAN backend.css|-|.bg-secondary (baris 649)
+  TRUE-ORPHAN backend.css|-|.bg-danger (baris 653)
+  TRUE-ORPHAN backend.css|-|.bg-dark (baris 655)
+  TRUE-ORPHAN backend.css|-|.bg-opacity-25 (baris 660)
+  TRUE-ORPHAN backend.css|-|.bg-opacity-50 (baris 661)
+  TRUE-ORPHAN backend.css|-|.bg-opacity-75 (baris 662)
+  TRUE-ORPHAN backend.css|-|.bg-success-subtle (baris 663)
+  TRUE-ORPHAN backend.css|-|.bg-warning-subtle (baris 664)
+  TRUE-ORPHAN backend.css|-|.rounded-circle (baris 666)
+  TRUE-ORPHAN backend.css|-|.rounded-pill (baris 667)
+  TRUE-ORPHAN backend.css|-|.rounded-end-3 (baris 668)
+  TRUE-ORPHAN backend.css|-|.rounded-bottom-3 (baris 669)
+  TRUE-ORPHAN backend.css|-|.rounded-start-3 (baris 670)
+  TRUE-ORPHAN backend.css|@media (min-width:576px)|.d-sm-block (baris 674)
+  TRUE-ORPHAN backend.css|@media (min-width:576px)|.ms-sm-3 (baris 675)
+  TRUE-ORPHAN backend.css|-|.card-footer (baris 755)
+  TRUE-ORPHAN backend.css|-|.cbt-card-flat (baris 762)
+  TRUE-ORPHAN backend.css|-|.badge-action-status (baris 1268)
+  TRUE-ORPHAN backend.css|-|.badge-action-status.inactive (baris 1280)
+  TRUE-ORPHAN backend.css|-|.navbar-icon-dot (baris 1302)
+  TRUE-ORPHAN backend.css|-|.btn-check (baris 1546)
+  TRUE-ORPHAN backend.css|-|.btn-check:checked + .btn-outline-primary (baris 1552)
+  TRUE-ORPHAN backend.css|-|.pas-card (baris 1558)
+  TRUE-ORPHAN backend.css|-|.rounded-2 (baris 1565)
+  TRUE-ORPHAN backend.css|-|.fs-2 (baris 1581)
+  TRUE-ORPHAN backend.css|-|.display-4 (baris 1589)
+  TRUE-ORPHAN backend.css|-|.d-grid (baris 1601)
+  TRUE-ORPHAN backend.css|-|.flex-fill (baris 1605)
+  TRUE-ORPHAN backend.css|-|.img-fluid (baris 1609)
+  TRUE-ORPHAN backend.css|-|.col-xl-2 (baris 1614)
+  TRUE-ORPHAN backend.css|-|.accordion-header (baris 1619)
+  TRUE-ORPHAN backend.css|-|.alert-primary (baris 1623)
+  TRUE-ORPHAN backend.css|-|.alert-light (baris 1629)
+  TRUE-ORPHAN backend.css|-|.text-bg-light (baris 1635)
+  TRUE-ORPHAN backend.css|-|.dropdown-header (baris 1640)
+  TRUE-ORPHAN backend.css|-|.dropdown-toggle::after (baris 1656)
+  TRUE-ORPHAN backend.css|-|.hover-primary:hover (baris 1667)
+  TRUE-ORPHAN backend.css|-|.animate__animated (baris 1671)
+  TRUE-ORPHAN backend.css|-|.animate__fadeIn (baris 1676)
+  TRUE-ORPHAN backend.css|-|.border-start (baris 1690)
+  TRUE-ORPHAN backend.css|-|.border-end (baris 1694)
+  TRUE-ORPHAN backend.css|-|.border-primary-subtle (baris 1698)
+  TRUE-ORPHAN backend.css|-|.border-secondary-subtle (baris 1702)
+  TRUE-ORPHAN backend.css|-|.border-warning-subtle (baris 1706)
+  TRUE-ORPHAN backend.css|-|.text-warning-emphasis (baris 1710)
+  TRUE-ORPHAN backend.css|@media (min-width: 576px)|.ms-sm-2 (baris 1716)
+  TRUE-ORPHAN backend.css|@media (min-width: 768px)|.ms-md-0 (baris 1722)
+  TRUE-ORPHAN backend.css|-|.cbt-dash-stat__label (baris 1800)
+  TRUE-ORPHAN backend.css|-|.cbt-table-admin (baris 1839)
+  TRUE-ORPHAN backend.css|-|.cbt-table-admin thead th (baris 1844)
+  TRUE-ORPHAN backend.css|-|.cbt-table-admin tbody td (baris 1857)
+  TRUE-ORPHAN backend.css|-|.cbt-table-admin tbody tr:last-child td (baris 1865)
+  TRUE-ORPHAN backend.css|-|.cbt-table-admin tbody tr:hover (baris 1869)
+  TRUE-ORPHAN backend.css|-|.cbt-table-admin tbody tr.selected (baris 1873)
+  TRUE-ORPHAN backend.css|-|.cbt-badge-admin (baris 1879)
+  TRUE-ORPHAN backend.css|-|.cbt-badge-admin-success (baris 1890)
+  TRUE-ORPHAN backend.css|-|.cbt-badge-admin-danger (baris 1892)
+  TRUE-ORPHAN backend.css|-|.cbt-badge-admin-warning (baris 1893)
+  TRUE-ORPHAN backend.css|-|.cbt-badge-admin-info (baris 1894)
+  TRUE-ORPHAN backend.css|-|.cbt-badge-admin-secondary (baris 1895)
+  TRUE-ORPHAN backend.css|-|.cbt-badge-admin-primary (baris 1896)
+  TRUE-ORPHAN backend.css|-|.btn-action-view (baris 1933)
+  TRUE-ORPHAN backend.css|-|.btn-action-view:hover (baris 1934)
+  TRUE-ORPHAN backend.css|-|.admin-flash (baris 1975)
+  TRUE-ORPHAN backend.css|-|.admin-flash-success (baris 1998)
+  TRUE-ORPHAN backend.css|-|.admin-flash-danger (baris 2000)
+  TRUE-ORPHAN backend.css|-|.admin-flash-warning (baris 2001)
+  TRUE-ORPHAN backend.css|-|.admin-flash-info (baris 2002)
+  TRUE-ORPHAN backend.css|-|.admin-flash i (baris 2003)
+  TRUE-ORPHAN backend.css|-|.admin-flash .btn-close (baris 2008)
+  TRUE-ORPHAN backend.css|-|.admin-flash .btn-close:hover (baris 2014)
+  TRUE-ORPHAN backend.css|-|.skeleton-loader (baris 2020)
+  TRUE-ORPHAN backend.css|-|.skeleton-line (baris 2026)
+  TRUE-ORPHAN backend.css|-|.form-control-admin (baris 2040)
+  TRUE-ORPHAN backend.css|-|.form-control-admin:focus (baris 2050)
+  TRUE-ORPHAN backend.css|-|.form-control-admin::placeholder (baris 2056)
+  TRUE-ORPHAN backend.css|-|.form-label-admin (baris 2060)
+  TRUE-ORPHAN backend.css|-|.form-text-error (baris 2076)
+  TRUE-ORPHAN backend.css|-|.nav-item-admin (baris 2085)
+  TRUE-ORPHAN backend.css|-|.nav-item-admin:hover (baris 2100)
+  TRUE-ORPHAN backend.css|-|.nav-item-admin.is-active (baris 2100)
+  TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin (baris 2108)
+  TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin thead th (baris 2115)
+  TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin tbody td (baris 2120)
+  TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin tbody tr:hover (baris 2125)
+  TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin tbody tr.selected (baris 2129)
+  TRUE-ORPHAN backend.css|-|html.dark .form-control-admin (baris 2154)
+  TRUE-ORPHAN backend.css|-|html.dark .form-control-admin:focus (baris 2160)
+  TRUE-ORPHAN backend.css|-|html.dark .form-control-admin::placeholder (baris 2164)
+  TRUE-ORPHAN backend.css|-|html.dark .admin-flash (baris 2168)
+  TRUE-ORPHAN backend.css|-|.truncate-2 (baris 2201)
+  TRUE-ORPHAN backend.css|-|.page-header-grid (baris 2303)
+  TRUE-ORPHAN backend.css|-|.page-header-side (baris 2304)
+  TRUE-ORPHAN ynex-theme.css|-|.bg-danger (baris 114)
+  TRUE-ORPHAN ynex-theme.css|-|.border-start (baris 172)
+  TRUE-ORPHAN ynex-theme.css|-|.border-end (baris 176)
+  TRUE-ORPHAN ynex-theme.css|-|.border-primary-subtle (baris 180)
+  TRUE-ORPHAN ynex-theme.css|-|.border-secondary-subtle (baris 184)
+  TRUE-ORPHAN ynex-theme.css|-|.border-warning-subtle (baris 188)
+  TRUE-ORPHAN ynex-theme.css|-|.text-warning-emphasis (baris 192)
+  TRUE-ORPHAN ynex-theme.css|-|.text-bg-light (baris 196)
+  TRUE-ORPHAN ynex-theme.css|-|.alert-primary (baris 201)
+  TRUE-ORPHAN ynex-theme.css|-|.alert-light (baris 207)
+  TRUE-ORPHAN ynex-theme.css|-|.dropdown-header (baris 213)
+  TRUE-ORPHAN ynex-theme.css|-|html.dark .dropdown-menu (baris 226)
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 []
++Array &0 [
++    0 => 'TRUE-ORPHAN backend.css|-|.col-auto (baris 143)',
++    1 => 'TRUE-ORPHAN backend.css|-|.col-4 (baris 144)',
++    2 => 'TRUE-ORPHAN backend.css|@media (min-width:768px)|.col-md-7 (baris 159)',
++    3 => 'TRUE-ORPHAN backend.css|@media (min-width:768px)|.col-md-12 (baris 161)',
++    4 => 'TRUE-ORPHAN backend.css|@media (min-width:992px)|.col-lg-5 (baris 166)',
++    5 => 'TRUE-ORPHAN backend.css|@media (min-width:992px)|.col-lg-7 (baris 168)',
++    6 => 'TRUE-ORPHAN backend.css|@media (min-width:1200px)|.col-xl-3 (baris 172)',
++    7 => 'TRUE-ORPHAN backend.css|@media (min-width:1200px)|.col-xl-4 (baris 173)',
++    8 => 'TRUE-ORPHAN backend.css|@media (min-width:1200px)|.col-xl-8 (baris 174)',
++    9 => 'TRUE-ORPHAN backend.css|-|.table-bordered>:not(caption)>* (baris 181)',
++    10 => 'TRUE-ORPHAN backend.css|-|.table-bordered>:not(caption)>*>* (baris 182)',
++    11 => 'TRUE-ORPHAN backend.css|-|.table-striped>tbody>tr:nth-of-type(odd)>* (baris 183)',
++    12 => 'TRUE-ORPHAN backend.css|-|.table-light (baris 185)',
++    13 => 'TRUE-ORPHAN backend.css|-|.btn-check:disabled+.btn (baris 247)',
++    14 => 'TRUE-ORPHAN backend.css|-|.btn-check[disabled]+.btn (baris 248)',
++    15 => 'TRUE-ORPHAN backend.css|-|.input-group (baris 250)',
++    16 => 'TRUE-ORPHAN backend.css|-|.input-group>.form-control (baris 251)',
++    17 => 'TRUE-ORPHAN backend.css|-|.input-group>.form-select (baris 252)',
++    18 => 'TRUE-ORPHAN backend.css|-|.input-group>.form-control:focus (baris 253)',
++    19 => 'TRUE-ORPHAN backend.css|-|.input-group>.form-select:focus (baris 254)',
++    20 => 'TRUE-ORPHAN backend.css|-|.input-group .btn (baris 255)',
++    21 => 'TRUE-ORPHAN backend.css|-|.input-group .btn:focus (baris 256)',
++    22 => 'TRUE-ORPHAN backend.css|-|.input-group-text (baris 257)',
++    23 => 'TRUE-ORPHAN backend.css|-|.input-group-sm>.btn (baris 258)',
++    24 => 'TRUE-ORPHAN backend.css|-|.input-group-sm>.form-control (baris 259)',
++    25 => 'TRUE-ORPHAN backend.css|-|.input-group-sm>.form-select (baris 260)',
++    26 => 'TRUE-ORPHAN backend.css|-|.input-group-sm>.input-group-text (baris 261)',
++    27 => 'TRUE-ORPHAN backend.css|-|.btn-check+.btn:hover (baris 267)',
++    28 => 'TRUE-ORPHAN backend.css|-|.btn-check:focus-visible+.btn (baris 269)',
++    29 => 'TRUE-ORPHAN backend.css|-|.btn-check:checked+.btn (baris 270)',
++    30 => 'TRUE-ORPHAN backend.css|-|:not(.btn-check)+.btn:active (baris 274)',
++    31 => 'TRUE-ORPHAN backend.css|-|.btn-check:checked+.btn:focus-visible (baris 275)',
++    32 => 'TRUE-ORPHAN backend.css|-|:not(.btn-check)+.btn:active:focus-visible (baris 279)',
++    33 => 'TRUE-ORPHAN backend.css|-|.btn-check:checked:focus-visible+.btn (baris 280)',
++    34 => 'TRUE-ORPHAN backend.css|-|.btn-warning (baris 288)',
++    35 => 'TRUE-ORPHAN backend.css|-|.btn-danger (baris 289)',
++    36 => 'TRUE-ORPHAN backend.css|-|.btn-light (baris 290)',
++    37 => 'TRUE-ORPHAN backend.css|-|.btn-outline-info (baris 294)',
++    38 => 'TRUE-ORPHAN backend.css|-|.btn-link (baris 298)',
++    39 => 'TRUE-ORPHAN backend.css|-|.btn-link:focus-visible (baris 299)',
++    40 => 'TRUE-ORPHAN backend.css|-|.btn-link:hover (baris 300)',
++    41 => 'TRUE-ORPHAN backend.css|-|.dropdown-toggle (baris 310)',
++    42 => 'TRUE-ORPHAN backend.css|-|.dropdown-toggle:empty::after (baris 311)',
++    43 => 'TRUE-ORPHAN backend.css|-|.dropdown-menu (baris 312)',
++    44 => 'TRUE-ORPHAN backend.css|-|.dropdown-menu[data-bs-popper] (baris 313)',
++    45 => 'TRUE-ORPHAN backend.css|-|.dropdown-menu-end (baris 314)',
++    46 => 'TRUE-ORPHAN backend.css|-|.dropdown-menu-end[data-bs-popper] (baris 315)',
++    47 => 'TRUE-ORPHAN backend.css|-|.dropdown-divider (baris 316)',
++    48 => 'TRUE-ORPHAN backend.css|-|.dropdown-item (baris 317)',
++    49 => 'TRUE-ORPHAN backend.css|-|.dropdown-item:focus (baris 318)',
++    50 => 'TRUE-ORPHAN backend.css|-|.dropdown-item:hover (baris 319)',
++    51 => 'TRUE-ORPHAN backend.css|-|.dropdown-item.active (baris 320)',
++    52 => 'TRUE-ORPHAN backend.css|-|.dropdown-item:active (baris 321)',
++    53 => 'TRUE-ORPHAN backend.css|-|.dropdown-item.disabled (baris 322)',
++    54 => 'TRUE-ORPHAN backend.css|-|.dropdown-item:disabled (baris 323)',
++    55 => 'TRUE-ORPHAN backend.css|-|.dropdown-menu.show (baris 324)',
++    56 => 'TRUE-ORPHAN backend.css|-|.btn-group>.btn-check:checked+.btn (baris 327)',
++    57 => 'TRUE-ORPHAN backend.css|-|.btn-group>.btn-check:focus+.btn (baris 328)',
++    58 => 'TRUE-ORPHAN backend.css|-|.btn-group>:not(.btn-check:first-child)+.btn (baris 334)',
++    59 => 'TRUE-ORPHAN backend.css|-|.btn-group>.btn:not(:last-child):not(.dropdown-toggle) (baris 336)',
++    60 => 'TRUE-ORPHAN backend.css|-|.btn-group>:not(.btn-check)+.btn (baris 339)',
++    61 => 'TRUE-ORPHAN backend.css|-|.nav-link (baris 341)',
++    62 => 'TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.nav-link (baris 343)',
++    63 => 'TRUE-ORPHAN backend.css|-|.nav-link:focus (baris 345)',
++    64 => 'TRUE-ORPHAN backend.css|-|.nav-link:hover (baris 346)',
++    65 => 'TRUE-ORPHAN backend.css|-|.nav-link:focus-visible (baris 347)',
++    66 => 'TRUE-ORPHAN backend.css|-|.nav-link.disabled (baris 348)',
++    67 => 'TRUE-ORPHAN backend.css|-|.nav-link:disabled (baris 349)',
++    68 => 'TRUE-ORPHAN backend.css|-|.nav-tabs (baris 350)',
++    69 => 'TRUE-ORPHAN backend.css|-|.nav-tabs .nav-link (baris 351)',
++    70 => 'TRUE-ORPHAN backend.css|-|.nav-tabs .nav-link:focus (baris 352)',
++    71 => 'TRUE-ORPHAN backend.css|-|.nav-tabs .nav-link:hover (baris 353)',
++    72 => 'TRUE-ORPHAN backend.css|-|.nav-tabs .nav-item.show .nav-link (baris 354)',
++    73 => 'TRUE-ORPHAN backend.css|-|.nav-tabs .nav-link.active (baris 355)',
++    74 => 'TRUE-ORPHAN backend.css|-|.nav-tabs .dropdown-menu (baris 356)',
++    75 => 'TRUE-ORPHAN backend.css|-|.tab-content>.tab-pane (baris 357)',
++    76 => 'TRUE-ORPHAN backend.css|-|.tab-content>.active (baris 358)',
++    77 => 'TRUE-ORPHAN backend.css|-|.card-footer (baris 369)',
++    78 => 'TRUE-ORPHAN backend.css|-|.card-footer:last-child (baris 370)',
++    79 => 'TRUE-ORPHAN backend.css|-|.accordion-button (baris 372)',
++    80 => 'TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.accordion-button (baris 374)',
++    81 => 'TRUE-ORPHAN backend.css|-|.accordion-button:not(.collapsed) (baris 376)',
++    82 => 'TRUE-ORPHAN backend.css|-|.accordion-button:not(.collapsed)::after (baris 377)',
++    83 => 'TRUE-ORPHAN backend.css|-|.accordion-button::after (baris 378)',
++    84 => 'TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.accordion-button::after (baris 380)',
++    85 => 'TRUE-ORPHAN backend.css|-|.accordion-button:hover (baris 382)',
++    86 => 'TRUE-ORPHAN backend.css|-|.accordion-button:focus (baris 383)',
++    87 => 'TRUE-ORPHAN backend.css|-|.accordion-item (baris 384)',
++    88 => 'TRUE-ORPHAN backend.css|-|.accordion-item:first-of-type (baris 385)',
++    89 => 'TRUE-ORPHAN backend.css|-|.accordion-item:first-of-type>.accordion-header .accordion-button (baris 386)',
++    90 => 'TRUE-ORPHAN backend.css|-|.accordion-item:not(:first-of-type) (baris 387)',
++    91 => 'TRUE-ORPHAN backend.css|-|.accordion-item:last-of-type (baris 388)',
++    92 => 'TRUE-ORPHAN backend.css|-|.accordion-item:last-of-type>.accordion-header .accordion-button.collapsed (baris 389)',
++    93 => 'TRUE-ORPHAN backend.css|-|.accordion-item:last-of-type>.accordion-collapse (baris 390)',
++    94 => 'TRUE-ORPHAN backend.css|-|.accordion-body (baris 391)',
++    95 => 'TRUE-ORPHAN backend.css|-|[data-bs-theme=dark] .accordion-button::after (baris 392)',
++    96 => 'TRUE-ORPHAN backend.css|-|.progress-bar (baris 421)',
++    97 => 'TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.progress-bar (baris 423)',
++    98 => 'TRUE-ORPHAN backend.css|-|.progress-bar-striped (baris 425)',
++    99 => 'TRUE-ORPHAN backend.css|-|.progress-bar-animated (baris 426)',
++    100 => 'TRUE-ORPHAN backend.css|@media (prefers-reduced-motion:reduce)|.progress-bar-animated (baris 428)',
++    101 => 'TRUE-ORPHAN backend.css|-|.list-group-item (baris 430)',
++    102 => 'TRUE-ORPHAN backend.css|-|.list-group-item:first-child (baris 431)',
++    103 => 'TRUE-ORPHAN backend.css|-|.list-group-item:last-child (baris 432)',
++    104 => 'TRUE-ORPHAN backend.css|-|.list-group-item.disabled (baris 433)',
++    105 => 'TRUE-ORPHAN backend.css|-|.list-group-item:disabled (baris 434)',
++    106 => 'TRUE-ORPHAN backend.css|-|.list-group-item.active (baris 435)',
++    107 => 'TRUE-ORPHAN backend.css|-|.list-group-item+.list-group-item (baris 436)',
++    108 => 'TRUE-ORPHAN backend.css|-|.list-group-item+.list-group-item.active (baris 437)',
++    109 => 'TRUE-ORPHAN backend.css|-|.modal-dialog-scrollable (baris 454)',
++    110 => 'TRUE-ORPHAN backend.css|-|.modal-dialog-scrollable .modal-content (baris 455)',
++    111 => 'TRUE-ORPHAN backend.css|-|.modal-dialog-scrollable .modal-body (baris 456)',
++    112 => 'TRUE-ORPHAN backend.css|-|.spinner-border-sm (baris 479)',
++    113 => 'TRUE-ORPHAN backend.css|-|.text-bg-secondary (baris 485)',
++    114 => 'TRUE-ORPHAN backend.css|-|.text-bg-success (baris 486)',
++    115 => 'TRUE-ORPHAN backend.css|-|.text-bg-warning (baris 487)',
++    116 => 'TRUE-ORPHAN backend.css|-|.text-bg-danger (baris 488)',
++    117 => 'TRUE-ORPHAN backend.css|-|.float-end (baris 495)',
++    118 => 'TRUE-ORPHAN backend.css|-|.d-inline-block (baris 505)',
++    119 => 'TRUE-ORPHAN backend.css|-|.d-inline-flex (baris 508)',
++    120 => 'TRUE-ORPHAN backend.css|-|.shadow-none (baris 513)',
++    121 => 'TRUE-ORPHAN backend.css|-|.position-relative (baris 514)',
++    122 => 'TRUE-ORPHAN backend.css|-|.end-0 (baris 517)',
++    123 => 'TRUE-ORPHAN backend.css|-|.border-end-0 (baris 522)',
++    124 => 'TRUE-ORPHAN backend.css|-|.border-start-0 (baris 525)',
++    125 => 'TRUE-ORPHAN backend.css|-|.border-opacity-25 (baris 536)',
++    126 => 'TRUE-ORPHAN backend.css|-|.flex-grow-1 (baris 543)',
++    127 => 'TRUE-ORPHAN backend.css|-|.justify-content-end (baris 546)',
++    128 => 'TRUE-ORPHAN backend.css|-|.align-items-start (baris 549)',
++    129 => 'TRUE-ORPHAN backend.css|-|.align-self-start (baris 551)',
++    130 => 'TRUE-ORPHAN backend.css|-|.me-auto (baris 573)',
++    131 => 'TRUE-ORPHAN backend.css|-|.pt-5 (baris 606)',
++    132 => 'TRUE-ORPHAN backend.css|-|.pe-3 (baris 607)',
++    133 => 'TRUE-ORPHAN backend.css|-|.ps-2 (baris 615)',
++    134 => 'TRUE-ORPHAN backend.css|-|.fs-6 (baris 626)',
++    135 => 'TRUE-ORPHAN backend.css|-|.fw-normal (baris 627)',
++    136 => 'TRUE-ORPHAN backend.css|-|.text-uppercase (baris 635)',
++    137 => 'TRUE-ORPHAN backend.css|-|.text-body (baris 645)',
++    138 => 'TRUE-ORPHAN backend.css|-|.text-body-secondary (baris 647)',
++    139 => 'TRUE-ORPHAN backend.css|-|.bg-secondary (baris 649)',
++    140 => 'TRUE-ORPHAN backend.css|-|.bg-danger (baris 653)',
++    141 => 'TRUE-ORPHAN backend.css|-|.bg-dark (baris 655)',
++    142 => 'TRUE-ORPHAN backend.css|-|.bg-opacity-25 (baris 660)',
++    143 => 'TRUE-ORPHAN backend.css|-|.bg-opacity-50 (baris 661)',
++    144 => 'TRUE-ORPHAN backend.css|-|.bg-opacity-75 (baris 662)',
++    145 => 'TRUE-ORPHAN backend.css|-|.bg-success-subtle (baris 663)',
++    146 => 'TRUE-ORPHAN backend.css|-|.bg-warning-subtle (baris 664)',
++    147 => 'TRUE-ORPHAN backend.css|-|.rounded-circle (baris 666)',
++    148 => 'TRUE-ORPHAN backend.css|-|.rounded-pill (baris 667)',
++    149 => 'TRUE-ORPHAN backend.css|-|.rounded-end-3 (baris 668)',
++    150 => 'TRUE-ORPHAN backend.css|-|.rounded-bottom-3 (baris 669)',
++    151 => 'TRUE-ORPHAN backend.css|-|.rounded-start-3 (baris 670)',
++    152 => 'TRUE-ORPHAN backend.css|@media (min-width:576px)|.d-sm-block (baris 674)',
++    153 => 'TRUE-ORPHAN backend.css|@media (min-width:576px)|.ms-sm-3 (baris 675)',
++    154 => 'TRUE-ORPHAN backend.css|-|.card-footer (baris 755)',
++    155 => 'TRUE-ORPHAN backend.css|-|.cbt-card-flat (baris 762)',
++    156 => 'TRUE-ORPHAN backend.css|-|.badge-action-status (baris 1268)',
++    157 => 'TRUE-ORPHAN backend.css|-|.badge-action-status.inactive (baris 1280)',
++    158 => 'TRUE-ORPHAN backend.css|-|.navbar-icon-dot (baris 1302)',
++    159 => 'TRUE-ORPHAN backend.css|-|.btn-check (baris 1546)',
++    160 => 'TRUE-ORPHAN backend.css|-|.btn-check:checked + .btn-outline-primary (baris 1552)',
++    161 => 'TRUE-ORPHAN backend.css|-|.pas-card (baris 1558)',
++    162 => 'TRUE-ORPHAN backend.css|-|.rounded-2 (baris 1565)',
++    163 => 'TRUE-ORPHAN backend.css|-|.fs-2 (baris 1581)',
++    164 => 'TRUE-ORPHAN backend.css|-|.display-4 (baris 1589)',
++    165 => 'TRUE-ORPHAN backend.css|-|.d-grid (baris 1601)',
++    166 => 'TRUE-ORPHAN backend.css|-|.flex-fill (baris 1605)',
++    167 => 'TRUE-ORPHAN backend.css|-|.img-fluid (baris 1609)',
++    168 => 'TRUE-ORPHAN backend.css|-|.col-xl-2 (baris 1614)',
++    169 => 'TRUE-ORPHAN backend.css|-|.accordion-header (baris 1619)',
++    170 => 'TRUE-ORPHAN backend.css|-|.alert-primary (baris 1623)',
++    171 => 'TRUE-ORPHAN backend.css|-|.alert-light (baris 1629)',
++    172 => 'TRUE-ORPHAN backend.css|-|.text-bg-light (baris 1635)',
++    173 => 'TRUE-ORPHAN backend.css|-|.dropdown-header (baris 1640)',
++    174 => 'TRUE-ORPHAN backend.css|-|.dropdown-toggle::after (baris 1656)',
++    175 => 'TRUE-ORPHAN backend.css|-|.hover-primary:hover (baris 1667)',
++    176 => 'TRUE-ORPHAN backend.css|-|.animate__animated (baris 1671)',
++    177 => 'TRUE-ORPHAN backend.css|-|.animate__fadeIn (baris 1676)',
++    178 => 'TRUE-ORPHAN backend.css|-|.border-start (baris 1690)',
++    179 => 'TRUE-ORPHAN backend.css|-|.border-end (baris 1694)',
++    180 => 'TRUE-ORPHAN backend.css|-|.border-primary-subtle (baris 1698)',
++    181 => 'TRUE-ORPHAN backend.css|-|.border-secondary-subtle (baris 1702)',
++    182 => 'TRUE-ORPHAN backend.css|-|.border-warning-subtle (baris 1706)',
++    183 => 'TRUE-ORPHAN backend.css|-|.text-warning-emphasis (baris 1710)',
++    184 => 'TRUE-ORPHAN backend.css|@media (min-width: 576px)|.ms-sm-2 (baris 1716)',
++    185 => 'TRUE-ORPHAN backend.css|@media (min-width: 768px)|.ms-md-0 (baris 1722)',
++    186 => 'TRUE-ORPHAN backend.css|-|.cbt-dash-stat__label (baris 1800)',
++    187 => 'TRUE-ORPHAN backend.css|-|.cbt-table-admin (baris 1839)',
++    188 => 'TRUE-ORPHAN backend.css|-|.cbt-table-admin thead th (baris 1844)',
++    189 => 'TRUE-ORPHAN backend.css|-|.cbt-table-admin tbody td (baris 1857)',
++    190 => 'TRUE-ORPHAN backend.css|-|.cbt-table-admin tbody tr:last-child td (baris 1865)',
++    191 => 'TRUE-ORPHAN backend.css|-|.cbt-table-admin tbody tr:hover (baris 1869)',
++    192 => 'TRUE-ORPHAN backend.css|-|.cbt-table-admin tbody tr.selected (baris 1873)',
++    193 => 'TRUE-ORPHAN backend.css|-|.cbt-badge-admin (baris 1879)',
++    194 => 'TRUE-ORPHAN backend.css|-|.cbt-badge-admin-success (baris 1890)',
++    195 => 'TRUE-ORPHAN backend.css|-|.cbt-badge-admin-danger (baris 1892)',
++    196 => 'TRUE-ORPHAN backend.css|-|.cbt-badge-admin-warning (baris 1893)',
++    197 => 'TRUE-ORPHAN backend.css|-|.cbt-badge-admin-info (baris 1894)',
++    198 => 'TRUE-ORPHAN backend.css|-|.cbt-badge-admin-secondary (baris 1895)',
++    199 => 'TRUE-ORPHAN backend.css|-|.cbt-badge-admin-primary (baris 1896)',
++    200 => 'TRUE-ORPHAN backend.css|-|.btn-action-view (baris 1933)',
++    201 => 'TRUE-ORPHAN backend.css|-|.btn-action-view:hover (baris 1934)',
++    202 => 'TRUE-ORPHAN backend.css|-|.admin-flash (baris 1975)',
++    203 => 'TRUE-ORPHAN backend.css|-|.admin-flash-success (baris 1998)',
++    204 => 'TRUE-ORPHAN backend.css|-|.admin-flash-danger (baris 2000)',
++    205 => 'TRUE-ORPHAN backend.css|-|.admin-flash-warning (baris 2001)',
++    206 => 'TRUE-ORPHAN backend.css|-|.admin-flash-info (baris 2002)',
++    207 => 'TRUE-ORPHAN backend.css|-|.admin-flash i (baris 2003)',
++    208 => 'TRUE-ORPHAN backend.css|-|.admin-flash .btn-close (baris 2008)',
++    209 => 'TRUE-ORPHAN backend.css|-|.admin-flash .btn-close:hover (baris 2014)',
++    210 => 'TRUE-ORPHAN backend.css|-|.skeleton-loader (baris 2020)',
++    211 => 'TRUE-ORPHAN backend.css|-|.skeleton-line (baris 2026)',
++    212 => 'TRUE-ORPHAN backend.css|-|.form-control-admin (baris 2040)',
++    213 => 'TRUE-ORPHAN backend.css|-|.form-control-admin:focus (baris 2050)',
++    214 => 'TRUE-ORPHAN backend.css|-|.form-control-admin::placeholder (baris 2056)',
++    215 => 'TRUE-ORPHAN backend.css|-|.form-label-admin (baris 2060)',
++    216 => 'TRUE-ORPHAN backend.css|-|.form-text-error (baris 2076)',
++    217 => 'TRUE-ORPHAN backend.css|-|.nav-item-admin (baris 2085)',
++    218 => 'TRUE-ORPHAN backend.css|-|.nav-item-admin:hover (baris 2100)',
++    219 => 'TRUE-ORPHAN backend.css|-|.nav-item-admin.is-active (baris 2100)',
++    220 => 'TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin (baris 2108)',
++    221 => 'TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin thead th (baris 2115)',
++    222 => 'TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin tbody td (baris 2120)',
++    223 => 'TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin tbody tr:hover (baris 2125)',
++    224 => 'TRUE-ORPHAN backend.css|-|html.dark .cbt-table-admin tbody tr.selected (baris 2129)',
++    225 => 'TRUE-ORPHAN backend.css|-|html.dark .form-control-admin (baris 2154)',
++    226 => 'TRUE-ORPHAN backend.css|-|html.dark .form-control-admin:focus (baris 2160)',
++    227 => 'TRUE-ORPHAN backend.css|-|html.dark .form-control-admin::placeholder (baris 2164)',
++    228 => 'TRUE-ORPHAN backend.css|-|html.dark .admin-flash (baris 2168)',
++    229 => 'TRUE-ORPHAN backend.css|-|.truncate-2 (baris 2201)',
++    230 => 'TRUE-ORPHAN backend.css|-|.page-header-grid (baris 2303)',
++    231 => 'TRUE-ORPHAN backend.css|-|.page-header-side (baris 2304)',
++    232 => 'TRUE-ORPHAN ynex-theme.css|-|.bg-danger (baris 114)',
++    233 => 'TRUE-ORPHAN ynex-theme.css|-|.border-start (baris 172)',
++    234 => 'TRUE-ORPHAN ynex-theme.css|-|.border-end (baris 176)',
++    235 => 'TRUE-ORPHAN ynex-theme.css|-|.border-primary-subtle (baris 180)',
++    236 => 'TRUE-ORPHAN ynex-theme.css|-|.border-secondary-subtle (baris 184)',
++    237 => 'TRUE-ORPHAN ynex-theme.css|-|.border-warning-subtle (baris 188)',
++    238 => 'TRUE-ORPHAN ynex-theme.css|-|.text-warning-emphasis (baris 192)',
++    239 => 'TRUE-ORPHAN ynex-theme.css|-|.text-bg-light (baris 196)',
++    240 => 'TRUE-ORPHAN ynex-theme.css|-|.alert-primary (baris 201)',
++    241 => 'TRUE-ORPHAN ynex-theme.css|-|.alert-light (baris 207)',
++    242 => 'TRUE-ORPHAN ynex-theme.css|-|.dropdown-header (baris 213)',
++    243 => 'TRUE-ORPHAN ynex-theme.css|-|html.dark .dropdown-menu (baris 226)',
++][39;22m
+
+  at [32mtests\Feature\AdminCssVocabularyTest.php[39m:[32m686[39m
+    682▕             $yatim[] = 'PARKIR-BARU '.$kunci.' (baris '.$a['baris'].')';
+    683▕         }
+    684▕     }
+    685▕ 
+  ➜ 686▕     expect($yatim)->toBe([], "Aturan tanpa pemakai yang bisa dibuktikan:\n  ".implode("\n  ", $yatim));
+    687▕ 
+    688▕     // Keranjang parkir juga diuji dua arah: kalau nama JS-nya sampai pindah ke
+    689▕     // berkas yang ditautkan, aturannya hidup lagi dan daftarnya harus ikut surut.
+    690▕     $basi = array_values(array_diff(array_keys($daftarParkir), $terparkir));
+
+  [33m1   [39m[39;1mtests\Feature\AdminCssVocabularyTest.php[39;22m:[39;1m686[39;22m
+
+  [31m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\AdminCssVocabularyTest[22m [90m>[39m tidak ada aturan yang seluruh propertinya kalah oleh duplikatnya s…   
+[39;1m  Duplikat mati total — hapus, render tidak berubah:
+  backend.css:827 backend.css|.empty-state|-
+  backend.css:838 backend.css|.empty-state i|-
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 []
++Array &0 [
++    0 => 'backend.css:827 backend.css|.empty-state|-',
++    1 => 'backend.css:838 backend.css|.empty-state i|-',
++][39;22m
+
+  at [32mtests\Feature\AdminCssVocabularyTest.php[39m:[32m738[39m
+    734▕             }
+    735▕         }
+    736▕     }
+    737▕ 
+  ➜ 738▕     expect($mati)->toBe([], "Duplikat mati total — hapus, render tidak berubah:\n  ".implode("\n  ", $mati));
+    739▕ });
+    740▕ 
+    741▕ // ── 6. Properti kustom ───────────────────────────────────────────────────────
+    742▕ test('tiap var() yang dibaca stylesheet inti diberi nilai di bundel atau punya fallback', function () {
+
+  [33m1   [39m[39;1mtests\Feature\AdminCssVocabularyTest.php[39;22m:[39;1m738[39;22m
+
+  [31m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\PageChromeConsistencyTest[22m [90m>[39m slot header baru punya aturan css sendiri                          
+[39;1m  Failed asserting that true is false.[39;22m
+
+  at [32mtests\Feature\PageChromeConsistencyTest.php[39m:[32m419[39m
+    415▕         expect(str_contains($css, '.'.$bagian))->toBeTrue('backend.css kehilangan .'.$bagian.', padahal layout memakainya untuk slot judul halaman.');
+    416▕     }
+    417▕ 
+    418▕     // Kelas yang sudah tidak dipakai di mana pun tidak boleh dibiarkan sebagai umpan.
+  ➜ 419▕     expect(str_contains($css, '.cbt-table'))->toBeFalse();
+    420▕     expect(glob_all_views())->not->toBeEmpty();
+    421▕ });
+    422▕ 
+    423▕ /**
+
+  [33m1   [39m[39;1mtests\Feature\PageChromeConsistencyTest.php[39;22m:[39;1m419[39;22m
+
+  [31m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\PageChromeConsistencyTest[22m [90m>[39m halaman yang mengisi slot header memang menaruh isinya di bar h…   
+[39;1m  Layout tidak lagi merender slot page-actions.
+Failed asserting that 0 is identical to 1.[39;22m
+
+  at [32mtests\Feature\PageChromeConsistencyTest.php[39m:[32m488[39m
+    484▕     // Layout membungkus tiap slot dengan <div> bernama sama; kalau salah satu
+    485▕     // @hasSection hilang, halaman yang mengisinya diam-diam tidak menampilkan apa pun.
+    486▕     foreach (['page-meta', 'page-actions'] as $slot) {
+    487▕         expect(preg_match("/<div class=\"$slot\">@yield\('$slot'\)/", $layout))
+  ➜ 488▕             ->toBe(1, 'Layout tidak lagi merender slot '.$slot.'.');
+    489▕     }
+    490▕ 
+    491▕     // Dan satu render nyata: tombol aksi Dashboard Duplikasi jatuh di bar header,
+    492▕     // bukan terulang di badan halaman.
+
+  [33m1   [39m[39;1mtests\Feature\PageChromeConsistencyTest.php[39;22m:[39;1m488[39;22m
+
+  [31m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\PageChromeConsistencyTest[22m [90m>[39m pusat cetak menaruh judulnya satu kali dan aksinya di bar heade…   
+[39;1m  Tombol Pusat Cetak tidak lagi masuk slot page-actions layout.
+Failed asserting that false is of type int.[39;22m
+
+  at [32mtests\Feature\PageChromeConsistencyTest.php[39m:[32m567[39m
+    563▕     $badan = strpos($html, 'class="app-content');
+    564▕     $aksi = strpos($html, 'class="page-actions"');
+    565▕ 
+    566▕     expect($header)->toBeInt()
+  ➜ 567▕         ->and($aksi)->toBeInt('Tombol Pusat Cetak tidak lagi masuk slot page-actions layout.')
+    568▕         ->and($aksi)->toBeLessThan((int) $badan, 'Bar aksi halaman ada di bawah judul, bukan di badan konten.')
+    569▕         // Delapan dokumen, satu kartu per dokumen, dan tidak ada judul kedua.
+    570▕         ->and(preg_match_all('/class="cbt-card flex items-center/', $html))->toBe(8)
+    571▕         ->and(preg_match_all('/<h[1-6]\b[^>]*>(?:(?!<\/h[1-6]>).)*Pusat Cetak/is', $html))->toBe(1);
+
+  [33m1   [39m[39;1mtests\Feature\PageChromeConsistencyTest.php[39;22m:[39;1m567[39;22m
+
+  [31m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\PageChromeConsistencyTest[22m [90m>[39m pengumuman menaruh aksinya di bar header dan merakit URL dari n…   
+[39;1m  Tombol Pengumuman tidak lagi masuk slot page-actions layout.
+Failed asserting that false is of type int.[39;22m
+
+  at [32mtests\Feature\PageChromeConsistencyTest.php[39m:[32m599[39m
+    595▕     $html = $this->get(route('cbt.pengumuman.index'))->assertOk()->getContent();
+    596▕ 
+    597▕     $aksi = strpos($html, 'class="page-actions"');
+    598▕     $badan = strpos($html, 'class="app-content');
+  ➜ 599▕     expect($aksi)->toBeInt('Tombol Pengumuman tidak lagi masuk slot page-actions layout.')
+    600▕         ->and($badan)->toBeInt()
+    601▕         ->and($aksi)->toBeLessThan((int) $badan, 'Bar aksi halaman ada di bawah judul, bukan di badan konten.');
+    602▕ 
+    603▕     // Kedua tombolnya benar-benar mendarat di bar header (potongan antara slot aksi
+
+  [33m1   [39m[39;1mtests\Feature\PageChromeConsistencyTest.php[39;22m:[39;1m599[39;22m
+
+  [31m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\PageChromeConsistencyTest[22m [90m>[39m slot aksi pengumuman menyusut sesuai peran                         
+[39;1m  guru: slot page-actions hilang.
+Failed asserting that false is of type int.[39;22m
+
+  at [32mtests\Feature\PageChromeConsistencyTest.php[39m:[32m653[39m
+    649▕         $html = $render($admin, $pengawas);
+    650▕ 
+    651▕         $aksi = strpos($html, 'class="page-actions"');
+    652▕         $badan = strpos($html, 'class="app-content');
+  ➜ 653▕         expect($aksi)->toBeInt($nama.': slot page-actions hilang.')
+    654▕             ->and($badan)->toBeInt();
+    655▕ 
+    656▕         $bar = substr($html, (int) $aksi, (int) $badan - (int) $aksi);
+    657▕         // Catatan: toContain() variadic — argumen kedua dibaca sebagai jarum lain, bukan pesan.
+
+  [33m1   [39m[39;1mtests\Feature\PageChromeConsistencyTest.php[39;22m:[39;1m653[39;22m
+
+
+  [90mTests:[39m    [31;1m7 failed[39;22m[90m,[39m[39m [39m[32;1m25 passed[39;22m[90m (1384 assertions)[39m
+  [90mDuration:[39m [39m13.97s[39m
+

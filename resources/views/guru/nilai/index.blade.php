@@ -33,7 +33,7 @@
 @endphp
 
 {{-- Outline Card with Legend & Controls --}}
-<div class="cbt-card mb-4">
+<x-admin::card class="mb-4" padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
         <h5 class="flex items-center gap-2 text-base font-bold text-primary-600">
             <i class="bi bi-mortarboard"></i>
@@ -87,7 +87,7 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- Filter Bar --}}
 <div class="mb-3 grid grid-cols-12 items-center gap-2">
@@ -122,7 +122,7 @@
 
 {{-- List Mode View --}}
 <div id="viewListContainer">
-    <div class="cbt-card mb-4">
+    <x-admin::card class="mb-4" padding="p-0">
         <div class="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
             <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
                 <i class="bi bi-list-task text-primary-600"></i>
@@ -217,7 +217,7 @@
                 </table>
             </div>
         @endif
-    </div>
+    </x-admin::card>
 </div>
 
 {{-- Grid Mode View --}}

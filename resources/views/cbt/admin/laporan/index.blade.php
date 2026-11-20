@@ -81,7 +81,8 @@
 @endif
 
 {{-- ── Filter ───────────────────────────────────────────────────────────────── --}}
-<form method="GET" action="{{ route('cbt.laporan.index') }}" class="cbt-card mb-4 overflow-hidden">
+<x-admin::card class="mb-4 overflow-hidden" padding="p-0">
+<form method="GET" action="{{ route('cbt.laporan.index') }}">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
             <i class="bi bi-funnel text-primary-600"></i>Filter Arsip Laporan
@@ -123,9 +124,10 @@
         </div>
     </div>
 </form>
+</x-admin::card>
 
 {{-- ── Tabel arsip ──────────────────────────────────────────────────────────── --}}
-<div class="cbt-card overflow-hidden">
+<x-admin::card class="overflow-hidden" padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
             <i class="bi bi-archive text-primary-600"></i>Daftar Laporan
@@ -245,7 +247,7 @@
             </tbody>
         </table>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── Modal Unggah Laporan ─────────────────────────────────────────────────── --}}
 <div x-show="uploadOpen" x-cloak class="{{ $modalOverlay }}">

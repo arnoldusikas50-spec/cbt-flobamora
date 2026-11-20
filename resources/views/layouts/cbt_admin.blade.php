@@ -273,40 +273,38 @@
                  menggambar header <h3> keduanya sendiri di dalam @section('content') —
                  hasilnya dua bar judul bertumpuk di setiap halaman itu. Header halaman
                  sekarang hanya di sini; halaman tinggal mengisi slot. --}}
-            <div class="cbt-page-header fade-in-up">
-                <div class="page-header-grid">
-                    <div class="page-header-main">
-                        <nav aria-label="Jejak halaman">
-                            <ol class="breadcrumb">
-                                <li class="breadcrumb-item">
-                                    <a href="{{ route('cbt.admin.dashboard') }}">
-                                        <i class="bi bi-house-door" aria-hidden="true"></i><span>Dashboard</span>
-                                    </a>
-                                </li>
-                                @hasSection('breadcrumbs')
-                                    @yield('breadcrumbs')
-                                @else
-                                    <li class="breadcrumb-item active" aria-current="page">@yield('page-title')</li>
-                                @endif
-                            </ol>
-                        </nav>
-                        <h3>
-                            <i class="bi @yield('page-icon', 'bi-speedometer2')" aria-hidden="true"></i>
-                            @yield('page-title')
-                        </h3>
-                        @hasSection('page-subtitle')
-                            <p class="page-subtitle">@yield('page-subtitle')</p>
-                        @endif
-                        @hasSection('page-meta')
-                            <div class="page-meta">@yield('page-meta')</div>
-                        @endif
-                    </div>
-                    @hasSection('page-actions')
-                        <div class="page-header-side">
-                            <div class="page-actions">@yield('page-actions')</div>
-                        </div>
+            <div class="cbt-page-header fade-in-up flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                {{-- Judul + jejak halaman. `min-w-0` wajib: tanpa itu, judul panjang
+                     memaksa bar aksi terdorong keluar layar pada layar sempit. --}}
+                <div class="min-w-0 flex-1">
+                    <nav aria-label="Jejak halaman">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item">
+                                <a href="{{ route('cbt.admin.dashboard') }}">
+                                    <i class="bi bi-house-door" aria-hidden="true"></i><span>Dashboard</span>
+                                </a>
+                            </li>
+                            @hasSection('breadcrumbs')
+                                @yield('breadcrumbs')
+                            @else
+                                <li class="breadcrumb-item active" aria-current="page">@yield('page-title')</li>
+                            @endif
+                        </ol>
+                    </nav>
+                    <h3>
+                        <i class="bi @yield('page-icon', 'bi-speedometer2')" aria-hidden="true"></i>
+                        @yield('page-title')
+                    </h3>
+                    @hasSection('page-subtitle')
+                        <p class="page-subtitle">@yield('page-subtitle')</p>
+                    @endif
+                    @hasSection('page-meta')
+                        <div class="page-meta">@yield('page-meta')</div>
                     @endif
                 </div>
+                @hasSection('page-actions')
+                    <div class="page-actions">@yield('page-actions')</div>
+                @endif
             </div>
             @endif
 

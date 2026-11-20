@@ -32,8 +32,8 @@
 @endphp
 
 <div x-data="{ activeTab: '{{ $tabAktif }}' }">
-    <div class="cbt-card mb-0" style="border-radius:var(--card-radius) var(--card-radius) 0 0;border-bottom:none;">
-        <div class="cbt-card-body px-3 py-2">
+    <x-admin::card class="mb-0" style="border-radius:var(--card-radius) var(--card-radius) 0 0;border-bottom:none;" padding="p-0">
+        <div class="p-4 px-3 py-2">
             <div class="flex flex-wrap gap-1 border-b border-slate-200">
                 @foreach ($tab as $item)
                     <button type="button" @click="activeTab='{{ $item['key'] }}'"
@@ -45,11 +45,11 @@
                 @endforeach
             </div>
         </div>
-    </div>
+    </x-admin::card>
 
     @if (! $isGuru)
-        <div class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
-            <div class="cbt-card-body">
+        <x-admin::card class="mb-4" style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
+            <div class="p-4">
                 <div class="cbt-alert cbt-alert-info mb-0" role="alert">
                     <i class="bi bi-info-circle"></i>
                     Akun ini bukan peran guru, jadi biodata master, foto, tanda tangan, dan dokumen
@@ -57,19 +57,19 @@
                     mengganti nama pengguna dan password.
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     @endif
 
     {{-- ── TAB 1: IDENTITAS ─────────────────────────────────────────────────── --}}
     @if ($isGuru)
-        <form method="POST" action="{{ route('cbt.profil.identitas') }}"
-              x-show="activeTab==='identitas'" class="cbt-card mb-4"
-              style="border-top-left-radius:0;border-top-right-radius:0;">
+        <x-admin::card class="mb-4" x-show="activeTab==='identitas'"
+              style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
+            <form method="POST" action="{{ route('cbt.profil.identitas') }}">
             @csrf
-            <div class="cbt-card-header">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
                 <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-person-vcard"></i> Identitas &amp; Biodata</h4>
             </div>
-            <div class="cbt-card-body">
+            <div class="p-4">
                 <div class="grid grid-cols-12 gap-4">
                     <div class="col-span-12 md:col-span-6">
                         <label for="name" class="{{ $lbl }}">Nama Lengkap <span class="text-red-600">*</span></label>
@@ -121,19 +121,20 @@
                     </div>
                 </div>
             </div>
-            <div class="cbt-card-footer flex justify-end gap-2">
+            <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
                 <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
             </div>
-        </form>
+            </form>
+        </x-admin::card>
     @endif
 
     {{-- ── TAB 2: BERKAS (foto, ttd, dokumen) ───────────────────────────────── --}}
     @if ($isGuru)
-        <div x-show="activeTab==='berkas'" class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
-            <div class="cbt-card-header">
+        <x-admin::card class="mb-4" x-show="activeTab==='berkas'" style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
                 <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-folder2-open"></i> Foto, Tanda Tangan &amp; Dokumen</h4>
             </div>
-            <div class="cbt-card-body">
+            <div class="p-4">
                 <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
                     <div class="min-w-0">
                         <h6 class="mb-3 text-sm font-semibold text-slate-800">Foto Profil</h6>
@@ -226,7 +227,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     @endif
 
     {{-- ── TAB: KEAMANAN AKUN ───────────────────────────────────────────────── --}}
@@ -259,17 +260,19 @@
         <div class="cbt-card-footer flex justify-end gap-2">
             <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-key"></i> Perbarui Kredensial</button>
         </div>
-    </form>
+        </form>
+    </x-admin::card>
 
     {{-- ── TAB: KUNCI AI ────────────────────────────────────────────────────── --}}
     @if ($isGuru)
-        <form method="POST" action="{{ route('cbt.profil.kunci_gemini') }}" x-show="activeTab==='ai'"
-              class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
+        <x-admin::card class="mb-4" x-show="activeTab==='ai'"
+              style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
+            <form method="POST" action="{{ route('cbt.profil.kunci_gemini') }}">
             @csrf
-            <div class="cbt-card-header">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
                 <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-robot"></i> Kunci API Gemini</h4>
             </div>
-            <div class="cbt-card-body">
+            <div class="p-4">
                 <div class="cbt-alert cbt-alert-info mb-3" role="alert">
                     <i class="bi bi-shield-check"></i>
                     Kunci disimpan terenkripsi dan tidak pernah ditampilkan kembali.
@@ -291,7 +294,8 @@
                     </p>
                 @endif
             </div>
-        </form>
+            </form>
+        </x-admin::card>
     @endif
 </div>
 @endsection

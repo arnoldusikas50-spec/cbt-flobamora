@@ -35,7 +35,7 @@
 @endphp
 
 <!-- Header & Quick Actions -->
-<div class="cbt-card mb-3">
+<x-admin::card class="mb-3" padding="p-0">
     <div class="px-3 py-2">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
@@ -54,11 +54,11 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 <!-- Card Filter & Tabel Utama Ujian Praktik -->
-<div class="cbt-card mb-4">
-    <div class="cbt-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+<x-admin::card class="mb-4" padding="p-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 font-semibold">
         <h5 class="flex items-center gap-2 text-base font-bold text-primary-700">
             <i class="bi bi-laptop"></i>
             <span>Daftar Ujian Praktik</span>
@@ -173,7 +173,7 @@
         </div>
         @endif
     </div>
-</div>
+</x-admin::card>
 
 <!-- Modal Buat Ujian Praktik Baru -->
 <div id="modalTambahPraktik" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalTambahPraktik'" x-cloak x-transition.opacity class="{{ $modalOverlay }}" @click.self="$store.modals.hide()" tabindex="-1" aria-labelledby="modalTambahPraktikLabel">

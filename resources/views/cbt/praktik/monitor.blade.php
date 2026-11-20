@@ -21,7 +21,7 @@
     $badgeBelum = $badgeStatus.' border-slate-300 bg-slate-100 text-slate-600';
     $iconBtn = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-300 bg-white text-xs text-sky-600 transition hover:bg-sky-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500';
     $avatar = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600';
-    $statCard = 'cbt-card h-full p-3';
+    $statCard = 'h-full';
     $statIcon = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-base';
     $th = 'px-3 py-2.5 text-left font-bold';
     $thC = 'px-3 py-2.5 text-center font-bold';
@@ -49,7 +49,7 @@
 {{-- Summary Stats --}}
 <div class="mb-4 grid grid-cols-12 gap-4">
     <div class="col-span-6 md:col-span-3">
-        <div class="{{ $statCard }}">
+        <x-admin::card class="{{ $statCard }}" padding="p-3">
             <div class="flex items-center gap-3">
                 <div class="{{ $statIcon }} bg-primary-50 text-primary-600">
                     <i class="bi bi-people-fill"></i>
@@ -59,10 +59,10 @@
                     <h4 class="mb-0 text-xl font-bold text-slate-800 counter-siswa">{{ $statistics->total_peserta ?? 0 }}</h4>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="{{ $statCard }}">
+        <x-admin::card class="{{ $statCard }}" padding="p-3">
             <div class="flex items-center gap-3">
                 <div class="{{ $statIcon }} bg-emerald-50 text-emerald-600">
                     <i class="bi bi-check-circle-fill"></i>
@@ -72,10 +72,10 @@
                     <h4 class="mb-0 text-xl font-bold text-slate-800 counter-selesai">{{ $statistics->total_selesai ?? 0 }}</h4>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="{{ $statCard }}">
+        <x-admin::card class="{{ $statCard }}" padding="p-3">
             <div class="flex items-center gap-3">
                 <div class="{{ $statIcon }} bg-amber-50 text-amber-600">
                     <i class="bi bi-clock-history"></i>
@@ -85,10 +85,10 @@
                     <h4 class="mb-0 text-xl font-bold text-slate-800 counter-kerja">{{ $statistics->total_sedang_mengerjakan ?? 0 }}</h4>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
     <div class="col-span-6 md:col-span-3">
-        <div class="{{ $statCard }}">
+        <x-admin::card class="{{ $statCard }}" padding="p-3">
             <div class="flex items-center gap-3">
                 <div class="{{ $statIcon }} bg-sky-50 text-sky-600">
                     <i class="bi bi-calculator"></i>
@@ -98,7 +98,7 @@
                     <h4 class="mb-0 text-xl font-bold text-slate-800 counter-rata">{{ number_format($statistics->rata_nilai ?? 0, 1) }}</h4>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 </div>
 
@@ -138,7 +138,7 @@
 </div>
 
 {{-- Content --}}
-<div class="cbt-card mb-4">
+<x-admin::card class="mb-4" padding="p-0">
     <div id="monitoringTableContent">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-sm" id="mainTable">
@@ -273,7 +273,7 @@
             @endforeach
         </div>
     </div>
-</div>
+</x-admin::card>
 @endsection
 
 @push('scripts')

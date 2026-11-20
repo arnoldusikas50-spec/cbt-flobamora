@@ -2,16 +2,19 @@
 
 @php
     $sizeClasses = [
-        'sm' => 'font-size: 1.75rem; padding: 2rem 1rem;',
-        'md' => 'font-size: 2.5rem; padding: 3rem 1.5rem;',
-        'lg' => 'font-size: 3.5rem; padding: 4rem 2rem;',
+        'sm' => ['pad' => 'px-4 py-8',  'icon' => 'text-3xl'],
+        'md' => ['pad' => 'px-6 py-12', 'icon' => 'text-5xl'],
+        'lg' => ['pad' => 'px-8 py-16', 'icon' => 'text-6xl'],
     ];
+    $s   = $sizeClasses[$size] ?? $sizeClasses['md'];
+    $cls = 'flex flex-col items-center justify-center gap-1 text-center ' . $s['pad']
+        . ($class ? ' ' . $class : '');
 @endphp
 
-<div class="empty-state {{ $class }}" style="{{ $sizeClasses[$size] ?? $sizeClasses['md'] }} text-align:center;">
-    <i class="bi {{ $icon }} empty-state-icon {{ $iconClass }}" aria-hidden="true" style="font-size: inherit;"></i>
-    <div class="empty-state-title font-semibold text-slate-700">{{ $title }}</div>
-    <p class="empty-state-text text-slate-500">{{ $text }}</p>
+<div {{ $attributes->merge(['class' => $cls]) }}>
+    <i class="bi {{ $icon }} {{ $s['icon'] }} {{ $iconClass }} mb-1 text-ink-muted/70" aria-hidden="true"></i>
+    <div class="text-sm font-semibold text-ink">{{ $title }}</div>
+    <p class="max-w-md text-sm text-ink-muted">{{ $text }}</p>
 
     @if($action)
         <div class="mt-3">

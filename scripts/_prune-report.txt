@@ -1,0 +1,264 @@
+yatim=237 duplikat=11 blok-kosong=9
+
+== YATIM ==
+.bg-danger
+.border-start
+.border-end
+.border-primary-subtle
+.border-secondary-subtle
+.border-warning-subtle
+.text-warning-emphasis
+.text-bg-light
+.alert-primary
+.alert-light
+.dropdown-header
+.col-auto
+.col-4
+.col-md-7
+.col-md-12
+.col-lg-5
+.col-lg-7
+.col-xl-3
+.col-xl-4
+.col-xl-8
+.table-bordered>:not(caption)>*
+.table-bordered>:not(caption)>*>*
+.table-striped>tbody>tr:nth-of-type(odd)>*
+.table-light
+.btn-check:disabled+.btn
+.btn-check[disabled]+.btn
+.input-group
+.input-group>.form-control
+.input-group>.form-select
+.input-group>.form-control:focus
+.input-group>.form-select:focus
+.input-group .btn
+.input-group .btn:focus
+.input-group-text
+.input-group-sm>.btn
+.input-group-sm>.form-control
+.input-group-sm>.form-select
+.input-group-sm>.input-group-text
+.btn-check+.btn:hover
+.btn-check:focus-visible+.btn
+.btn-check:checked+.btn
+:not(.btn-check)+.btn:active
+.btn-check:checked+.btn:focus-visible
+:not(.btn-check)+.btn:active:focus-visible
+.btn-check:checked:focus-visible+.btn
+.btn-warning
+.btn-danger
+.btn-light
+.btn-outline-info
+.btn-link
+.btn-link:focus-visible
+.btn-link:hover
+.dropdown-toggle
+.dropdown-toggle:empty::after
+.dropdown-menu
+.dropdown-menu[data-bs-popper]
+.dropdown-menu-end
+.dropdown-menu-end[data-bs-popper]
+.dropdown-divider
+.dropdown-item
+.dropdown-item:focus
+.dropdown-item:hover
+.dropdown-item.active
+.dropdown-item:active
+.dropdown-item.disabled
+.dropdown-item:disabled
+.dropdown-menu.show
+.btn-group>.btn-check:checked+.btn
+.btn-group>.btn-check:focus+.btn
+.btn-group>:not(.btn-check:first-child)+.btn
+.btn-group>.btn:not(:last-child):not(.dropdown-toggle)
+.btn-group>:not(.btn-check)+.btn
+.nav-link
+.nav-link
+.nav-link:focus
+.nav-link:hover
+.nav-link:focus-visible
+.nav-link.disabled
+.nav-link:disabled
+.nav-tabs
+.nav-tabs .nav-link
+.nav-tabs .nav-link:focus
+.nav-tabs .nav-link:hover
+.nav-tabs .nav-item.show .nav-link
+.nav-tabs .nav-link.active
+.nav-tabs .dropdown-menu
+.tab-content>.tab-pane
+.tab-content>.active
+.card-footer
+.card-footer:last-child
+.accordion-button
+.accordion-button
+.accordion-button:not(.collapsed)
+.accordion-button:not(.collapsed)::after
+.accordion-button::after
+.accordion-button::after
+.accordion-button:hover
+.accordion-button:focus
+.accordion-item
+.accordion-item:first-of-type
+.accordion-item:first-of-type>.accordion-header .accordion-button
+.accordion-item:not(:first-of-type)
+.accordion-item:last-of-type
+.accordion-item:last-of-type>.accordion-header .accordion-button.collapsed
+.accordion-item:last-of-type>.accordion-collapse
+.accordion-body
+[data-bs-theme=dark] .accordion-button::after
+.progress-bar
+.progress-bar
+.progress-bar-striped
+.progress-bar-animated
+.progress-bar-animated
+.list-group-item
+.list-group-item:first-child
+.list-group-item:last-child
+.list-group-item.disabled
+.list-group-item:disabled
+.list-group-item.active
+.list-group-item+.list-group-item
+.list-group-item+.list-group-item.active
+.modal-dialog-scrollable
+.modal-dialog-scrollable .modal-content
+.modal-dialog-scrollable .modal-body
+.spinner-border-sm
+.text-bg-secondary
+.text-bg-success
+.text-bg-warning
+.text-bg-danger
+.float-end
+.d-inline-block
+.d-inline-flex
+.shadow-none
+.position-relative
+.end-0
+.border-end-0
+.border-start-0
+.border-opacity-25
+.flex-grow-1
+.justify-content-end
+.align-items-start
+.align-self-start
+.me-auto
+.pt-5
+.pe-3
+.ps-2
+.fs-6
+.fw-normal
+.text-uppercase
+.text-body
+.text-body-secondary
+.bg-secondary
+.bg-danger
+.bg-dark
+.bg-opacity-25
+.bg-opacity-50
+.bg-opacity-75
+.bg-success-subtle
+.bg-warning-subtle
+.rounded-circle
+.rounded-pill
+.rounded-end-3
+.rounded-bottom-3
+.rounded-start-3
+.d-sm-block
+.ms-sm-3
+.cbt-card-flat
+.badge-action-status
+.badge-action-status.inactive
+.navbar-icon-dot
+.btn-check
+.btn-check:checked + .btn-outline-primary
+.pas-card
+.rounded-2
+.fs-2
+.display-4
+.d-grid
+.flex-fill
+.img-fluid
+.col-xl-2
+.accordion-header
+.alert-primary
+.alert-light
+.text-bg-light
+.dropdown-header
+.dropdown-toggle::after
+.hover-primary:hover
+.animate__animated
+.animate__fadeIn
+.border-start
+.border-end
+.border-primary-subtle
+.border-secondary-subtle
+.border-warning-subtle
+.text-warning-emphasis
+.ms-sm-2
+.ms-md-0
+.cbt-dash-stat__label
+.cbt-table-admin
+.cbt-table-admin thead th
+.cbt-table-admin tbody td
+.cbt-table-admin tbody tr:last-child td
+.cbt-table-admin tbody tr:hover
+.cbt-table-admin tbody tr.selected
+.cbt-badge-admin
+.cbt-badge-admin-success
+.cbt-badge-admin-danger
+.cbt-badge-admin-warning
+.cbt-badge-admin-info
+.cbt-badge-admin-secondary
+.cbt-badge-admin-primary
+.btn-action-view
+.btn-action-view:hover
+.admin-flash
+.admin-flash-success
+.admin-flash-danger
+.admin-flash-warning
+.admin-flash-info
+.admin-flash i
+.admin-flash .btn-close
+.admin-flash .btn-close:hover
+.skeleton-loader
+.skeleton-line
+.form-control-admin
+.form-control-admin:focus
+.form-control-admin::placeholder
+.form-label-admin
+.form-text-error
+.nav-item-admin
+html.dark .cbt-table-admin thead th
+html.dark .cbt-table-admin tbody td
+html.dark .cbt-table-admin tbody tr:hover
+html.dark .cbt-table-admin tbody tr.selected
+html.dark .form-control-admin
+html.dark .form-control-admin:focus
+html.dark .form-control-admin::placeholder
+html.dark .admin-flash
+.truncate-2
+
+== DUPLIKAT MATI ==
+|.container (duplikat mati)
+|.container (duplikat mati)
+|.container (duplikat mati)
+|.container (duplikat mati)
+|.fade (duplikat mati)
+|.progress-bar-animated (duplikat mati)
+|.fs-1 (duplikat mati)
+|.empty-state (duplikat mati)
+|.empty-state i (duplikat mati)
+|.sidebar-toggle-icon-mini (duplikat mati)
+|.sidebar-toggle-icon-drawer (duplikat mati)
+
+== BLOK KOSONG ==
+@media (min-width:1200px)
+@media (prefers-reduced-motion:reduce)
+@media (prefers-reduced-motion:reduce)
+@media (prefers-reduced-motion:reduce)
+@media (prefers-reduced-motion:reduce)
+@media (prefers-reduced-motion:reduce)
+@media (min-width:576px)
+@media (min-width: 576px)
+@media (min-width: 768px)

@@ -39,11 +39,11 @@
     <div class="grid grid-cols-12 gap-6">
         {{-- Kolom Kiri: Info Utama --}}
         <div class="col-span-12 lg:col-span-4">
-            <div class="cbt-card mb-4">
-                <div class="cbt-card-header">
+            <x-admin::card class="mb-4" padding="p-0">
+                <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
                     <h5 class="mb-0 flex items-center text-base font-bold text-primary-700"><i class="bi bi-info-circle mr-2"></i>Info Utama</h5>
                 </div>
-                <div class="cbt-card-body">
+                <div class="p-4">
                     <div class="mb-3">
                         <label class="{{ $lbl }}">Nama Template <span class="text-red-600">*</span></label>
                         <input type="text" name="nama_template" class="{{ $inp }}" placeholder="Misal: Rubrik Praktik Pemrograman Web" value="{{ $isEdit ? $template->nama_template : '' }}" required>
@@ -94,10 +94,10 @@
                         </div>
                     </div>
                 </div>
-            </div>
+            </x-admin::card>
 
-            <div class="cbt-card border-l-4 border-sky-400">
-                <div class="cbt-card-body">
+            <x-admin::card class="border-l-4 border-sky-400" padding="p-0">
+                <div class="p-4">
                     <h6 class="mb-3 flex items-center text-sm font-bold text-sky-600"><i class="bi bi-lightbulb mr-2"></i>Panduan Cepat</h6>
                     <ul class="mb-0 grid list-none gap-2 pl-0 text-sm text-slate-500">
                         <li class="flex gap-2">
@@ -114,13 +114,13 @@
                         </li>
                     </ul>
                 </div>
-            </div>
+            </x-admin::card>
         </div>
 
         {{-- Kolom Kanan: Kriteria & Pembobotan --}}
         <div class="col-span-12 lg:col-span-8">
-            <div class="cbt-card">
-                <div class="cbt-card-header flex flex-wrap items-center justify-between gap-2">
+            <x-admin::card padding="p-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 font-semibold">
                     <h5 class="mb-0 flex items-center text-base font-bold text-primary-700"><i class="bi bi-list-stars mr-2"></i>Kriteria &amp; Pembobotan</h5>
                     <div class="flex gap-2">
                         <button type="button" class="{{ $btnPrimarySm }}" onclick="addKriteria()">
@@ -131,7 +131,7 @@
                         </button>
                     </div>
                 </div>
-                <div class="cbt-card-body p-4">
+                <div class="p-4">
                     <div id="rubricItemsContainer"></div>
 
                     <div id="emptyRubricState" class="py-5 text-center {{ $isEdit && !empty($template->items) ? 'hidden' : '' }}">
@@ -142,7 +142,7 @@
                         <p class="text-sm text-slate-500">Klik 'Tambah Kriteria' atau gunakan 'AI Generate' untuk merancang rubrik secara otomatis.</p>
                     </div>
                 </div>
-                <div class="cbt-card-footer bg-slate-50 p-3">
+                <div class="border-t border-line bg-slate-50 p-3">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2">
                             <span class="text-sm font-bold uppercase text-slate-500">Total Bobot:</span>
@@ -153,7 +153,7 @@
                         </button>
                     </div>
                 </div>
-            </div>
+            </x-admin::card>
         </div>
     </div>
 </form>

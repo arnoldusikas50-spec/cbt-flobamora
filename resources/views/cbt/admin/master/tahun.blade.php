@@ -38,7 +38,7 @@
     </button>
 </div>
 
-<div class="cbt-card mb-4">
+<x-admin::card class="mb-4" padding="p-0">
     <div class="{{ $cardHead }}">
         <h4 class="{{ $cardHeadTitle }}"><i class="bi bi-calendar-check text-primary-600"></i>Daftar Tahun Pelajaran</h4>
         <span class="{{ $pillNeutral }}">{{ $academicYears->count() }} tahun</span>
@@ -108,7 +108,7 @@
             </tbody>
         </table>
     </div>
-</div>
+</x-admin::card>
 
 {{-- Modal --}}
 <div id="modalTahun" role="dialog" aria-modal="true" aria-labelledby="modalTahunTitle" tabindex="-1"
