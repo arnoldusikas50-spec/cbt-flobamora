@@ -6,73 +6,85 @@
 @section('page-subtitle', 'Audit & Temukan Butir Soal Identik Lintas Bank Menggunakan Fingerprint Hash')
 
 @section('page-actions')
-    <a href="{{ route('cbt.quality.summary', ['view' => 'html']) }}" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Dashboard
+    <a href="{{ route('cbt.quality.summary', ['view' => 'html']) }}"
+        class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+        <i class="bi bi-arrow-left"></i>Dashboard
     </a>
-    <button class="btn btn-sm btn-outline-warning" id="btn-rehash-missing">
-        <span class="spinner-border spinner-border-sm hidden me-1" id="spin-rehash"></span>
-        <i class="bi bi-hash me-1"></i>Rehash Semua Soal
+    <button type="button" id="btn-rehash-missing"
+        class="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 shadow-sm transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:cursor-not-allowed disabled:opacity-60">
+        <span id="spin-rehash" class="mr-1 hidden inline-block h-3 w-3 animate-spin rounded-full border-2 border-amber-500/40 border-t-amber-600 align-[-2px]"></span>
+        <i class="bi bi-hash"></i>Rehash Semua Soal
     </button>
 @endsection
 
 @section('content')
-        <!-- Rehash per bank -->
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-transparent border-0">
-                <h6 class="mb-0 font-bold"><i class="bi bi-building me-2 text-primary"></i>Rehash per Bank Soal</h6>
-            </div>
-            <div class="card-body">
-                <div class="grid grid-cols-12 gap-2 items-end">
-                    <div class="md:col-span-5">
-                        <label class="form-label text-[0.875em] font-semibold">Pilih Bank Soal</label>
-                        <select id="select-bank-rehash" class="form-select form-select-sm">
-                            <option value="">— Pilih bank soal —</option>
-                            @foreach($banks as $b)
-                            <option value="{{ $b->id }}">
-                                [{{ $b->code }}] {{ $b->name }}
-                            </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-auto">
-                        <button class="btn btn-sm btn-primary" id="btn-rehash-bank">
-                            <span class="spinner-border spinner-border-sm hidden me-1" id="spin-rehash-bank"></span>
-                            <i class="bi bi-arrow-repeat me-1"></i>Rehash Bank Ini
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+@php
+    $pillDanger = 'inline-flex items-center rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[0.7rem] font-semibold text-red-700';
+    $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary-600 px-3 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnOutlinePrimary = $btnBase.' border border-primary-300 bg-primary-50 px-3 py-1.5 text-primary-700 shadow-sm hover:bg-primary-100 focus-visible:ring-primary-500';
+    $lbl = 'mb-1 block text-xs font-semibold text-slate-600';
+    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $spinner = 'mr-1 hidden inline-block h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent align-[-2px]';
+@endphp
 
-        <!-- Laporan duplikasi -->
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-transparent border-0 flex justify-between items-center">
-                <h6 class="mb-0 font-bold"><i class="bi bi-copy me-2 text-danger"></i>Soal Duplikat Lintas Bank</h6>
-                <button class="btn btn-sm btn-outline-primary" id="btn-load-laporan">
-                    <span class="spinner-border spinner-border-sm hidden me-1" id="spin-laporan"></span>
-                    <i class="bi bi-search me-1"></i>Muat Laporan
+<div class="cbt-card mb-4">
+    <div class="{{ $cardHead }}">
+        <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <i class="bi bi-building text-primary-600"></i>Rehash per Bank Soal
+        </h6>
+    </div>
+    <div class="px-4 py-3">
+        <div class="grid grid-cols-12 items-end gap-3">
+            <div class="col-span-12 md:col-span-5">
+                <label class="{{ $lbl }}" for="select-bank-rehash">Pilih Bank Soal</label>
+                <select id="select-bank-rehash" class="{{ $inp }}">
+                    <option value="">— Pilih bank soal —</option>
+                    @foreach($banks as $b)
+                    <option value="{{ $b->id }}">
+                        [{{ $b->code }}] {{ $b->name }}
+                    </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-span-12 md:col-span-3">
+                <button type="button" id="btn-rehash-bank" class="{{ $btnPrimary }}">
+                    <span id="spin-rehash-bank" class="{{ $spinner }}"></span>
+                    <i class="bi bi-arrow-repeat"></i>Rehash Bank Ini
                 </button>
             </div>
-            <div class="card-body p-0">
-                <div id="hasil-laporan">
-                    <div class="text-center py-4 text-muted">
-                        <i class="bi bi-search text-[1.75rem] block mb-2 text-slate-300"></i>
-                        Klik <strong>Muat Laporan</strong> untuk mencari duplikasi butir soal antar bank.
-                    </div>
-                </div>
-            </div>
         </div>
+    </div>
+</div>
 
-        <!-- Penjelasan -->
-        <div class="card border-0 bg-light mt-3">
-            <div class="card-body py-3 text-[0.875em] text-muted">
-                <strong>Cara Kerja Deteksi Duplikasi:</strong>
-                Sistem menggunakan algoritma <em>bag-of-words fingerprint</em> (MD5) — teks soal dinormalisasi
-                (strip tag HTML, lowercase, hapus stopword, urutkan kata) lalu dibuat nilai hash.
-                Soal dengan hash identik dikelompokkan sebagai potensi duplikasi.
-                <br><strong>Keterbatasan:</strong> Parafrase dengan kosakata berbeda tidak terdeteksi otomatis.
-            </div>
+<div class="cbt-card">
+    <div class="{{ $cardHead }}">
+        <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <i class="bi bi-copy text-red-500"></i>Soal Duplikat Lintas Bank
+        </h6>
+        <button type="button" id="btn-load-laporan" class="{{ $btnOutlinePrimary }}">
+            <span id="spin-laporan" class="mr-1 hidden inline-block h-3 w-3 animate-spin rounded-full border-2 border-primary-300 border-t-primary-600 align-[-2px]"></span>
+            <i class="bi bi-search"></i>Muat Laporan
+        </button>
+    </div>
+    <div id="hasil-laporan">
+        <div class="px-4 py-10 text-center text-slate-500">
+            <i class="bi bi-search mb-2 block text-[1.75rem] text-slate-300"></i>
+            Klik <strong>Muat Laporan</strong> untuk mencari duplikasi butir soal antar bank.
         </div>
+    </div>
+</div>
+
+<div class="cbt-card mt-4">
+    <div class="px-4 py-3 text-[0.875em] text-slate-600">
+        <strong>Cara Kerja Deteksi Duplikasi:</strong>
+        Sistem menggunakan algoritma <em>bag-of-words fingerprint</em> (MD5) — teks soal dinormalisasi
+        (strip tag HTML, lowercase, hapus stopword, urutkan kata) lalu dibuat nilai hash.
+        Soal dengan hash identik dikelompokkan sebagai potensi duplikasi.
+        <br><strong>Keterbatasan:</strong> Parafrase dengan kosakata berbeda tidak terdeteksi otomatis.
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -164,29 +176,32 @@ $(function () {
             },
             success: function (res) {
                 if (!res.success) {
-                    $('#hasil-laporan').html('<div class="p-3 text-danger">Gagal: ' + (res.message || 'Error') + '</div>');
+                    $('#hasil-laporan').html('<div class="px-4 py-3 text-sm font-semibold text-red-600">Gagal: ' + (res.message || 'Error') + '</div>');
                     return;
                 }
                 var groups = res.data.groups ?? [];
                 if (groups.length === 0) {
                     $('#hasil-laporan').html(
-                        '<div class="text-center py-4 text-success">' +
-                        '<i class="bi bi-check-circle text-[1.75rem] block mb-2"></i>' +
+                        '<div class="px-4 py-10 text-center text-emerald-600">' +
+                        '<i class="bi bi-check-circle mb-2 block text-[1.75rem]"></i>' +
                         '<strong>Tidak ditemukan duplikasi butir soal lintas bank!</strong></div>'
                     );
                     return;
                 }
 
-                var html = '<div class="alert alert-warning m-3">'
-                    + '<i class="bi bi-exclamation-triangle me-2"></i>'
+                var html = '<div class="mx-4 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">'
+                    + '<i class="bi bi-exclamation-triangle mr-1"></i>'
                     + '<strong>' + groups.length + ' kelompok butir duplikat</strong> (' + res.data.duplicate_questions + ' soal) ditemukan. '
                     + 'Tinjau bank soal terkait untuk memastikan integritas bank soal.'
                     + '</div>';
 
-                html += '<div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">'
-                    + '<thead class="table-light"><tr>'
-                    + '<th style="width:40px">#</th><th>Bank Terkait</th><th class="text-center" style="width:100px">Jml Soal</th><th>Cuplikan Butir Soal</th>'
-                    + '</tr></thead><tbody>';
+                html += '<div class="overflow-x-auto"><table class="mt-3 w-full border-collapse text-sm">'
+                    + '<thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500"><tr>'
+                    + '<th class="w-[40px] px-4 py-2.5 text-left font-bold">#</th>'
+                    + '<th class="px-4 py-2.5 text-left font-bold">Bank Terkait</th>'
+                    + '<th class="w-[100px] px-4 py-2.5 text-center font-bold">Jml Soal</th>'
+                    + '<th class="px-4 py-2.5 text-left font-bold">Cuplikan Butir Soal</th>'
+                    + '</tr></thead><tbody class="divide-y divide-slate-100">';
 
                 groups.forEach(function (group, idx) {
                     var bankNames = [];
@@ -197,11 +212,11 @@ $(function () {
 
                     var preview = group[0]?.content_preview || '-';
 
-                    html += '<tr>'
-                        + '<td class="text-muted text-[0.875em]">' + (idx + 1) + '</td>'
-                        + '<td class="text-[0.875em] font-semibold text-primary">' + esc(bankNames.join(', ')) + '</td>'
-                        + '<td class="text-center"><span class="badge bg-danger">' + group.length + ' butir</span></td>'
-                        + '<td class="text-[0.875em] text-muted" style="max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
+                    html += '<tr class="hover:bg-slate-50/70">'
+                        + '<td class="px-4 py-2.5 text-[0.875em] text-slate-500">' + (idx + 1) + '</td>'
+                        + '<td class="px-4 py-2.5 text-[0.875em] font-semibold text-primary-600">' + esc(bankNames.join(', ')) + '</td>'
+                        + '<td class="px-4 py-2.5 text-center"><span class="{{ $pillDanger }}">' + group.length + ' butir</span></td>'
+                        + '<td class="max-w-[320px] truncate px-4 py-2.5 text-[0.875em] text-slate-500">'
                         +   esc(preview) + '</td>'
                         + '</tr>';
                 });
@@ -209,7 +224,7 @@ $(function () {
                 $('#hasil-laporan').html(html);
             },
             error: function () {
-                $('#hasil-laporan').html('<div class="p-3 text-danger">Terjadi kesalahan jaringan saat memuat laporan.</div>');
+                $('#hasil-laporan').html('<div class="px-4 py-3 text-sm font-semibold text-red-600">Terjadi kesalahan jaringan saat memuat laporan.</div>');
             },
             complete: function () {
                 $('#spin-laporan').addClass('hidden');

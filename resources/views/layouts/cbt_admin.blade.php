@@ -88,7 +88,7 @@
     <link rel="stylesheet" href="{{ asset('assets/plugins/pickr/themes/nano.min.css') }}">
 
     {{-- ── CBT design system ─────────────────────────────────────────────────── --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.18') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.21') }}">
 
     {{-- ── Ynex theme overlay (ports Ynex Tailwind admin visual language) ───────
          Loaded AFTER backend.css so Ynex color palette, sidebar treatment, card
@@ -97,7 +97,7 @@
          ?v dinaikkan tiap kali overlay disunting: lab ini memakai komputer yang
          sama berbulan-bulan, dan meta no-cache di atas tidak terbukti mengusir
          CSS yang sudah di-cache browser. --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.11') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.13') }}">
 
     {{-- ── jQuery (dipakai view untuk AJAX & plugin kecil) ───────────────────── --}}
     <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>
@@ -211,17 +211,6 @@
         })();
     </script>
 
-    {{-- ── Ctrl+K shortcut to focus navbar search (Ynex UX) ─────────────────── --}}
-    <script>
-        document.addEventListener('keydown', function (e) {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-                e.preventDefault();
-                var input = document.querySelector('.navbar-search-input');
-                if (input) { input.focus(); input.select(); }
-            }
-        });
-    </script>
-
     @stack('styles')
 
     {{-- ── CSS dari view yang memakai @section('styles') ─────────────────────── --}}
@@ -232,12 +221,29 @@
       onload="startTime()"
       x-data="{
           mobileSidebarOpen: false,
+          desktopSidebar: window.matchMedia('(min-width: 992px)').matches,
           sidebarMini: document.documentElement.classList.contains('sidebar-mini'),
+          trapSidebarFocus(event) {
+              if (!this.mobileSidebarOpen) return;
+              const controls = [...document.querySelectorAll('#app-sidebar a, #app-sidebar button, #app-sidebar summary')]
+                  .filter(el => el.getClientRects().length && !el.disabled);
+              const first = controls[0], last = controls[controls.length - 1];
+              if (event.shiftKey && document.activeElement === first) {
+                  event.preventDefault(); last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                  event.preventDefault(); first.focus();
+              }
+          },
       }"
+      :class="{ 'overflow-hidden': mobileSidebarOpen }"
+      @resize.window.debounce.100ms="desktopSidebar = window.matchMedia('(min-width: 992px)').matches; if (desktopSidebar) mobileSidebarOpen = false"
+      @keydown.escape.window="mobileSidebarOpen = false"
       x-init="$watch('sidebarMini', function (kecil) {
           document.documentElement.classList.toggle('sidebar-mini', kecil);
           try { localStorage.setItem('cbt:sidebar-mini', kecil ? '1' : '0'); } catch (e) {}
-      })">
+      }); $watch('mobileSidebarOpen', open => $nextTick(() => {
+          document.getElementById(open ? 'sidebar-close' : 'sidebar-toggle')?.focus();
+      }))">
 
     {{-- Accessibility: skip to main content --}}
     <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
@@ -270,8 +276,22 @@
             <div class="cbt-page-header fade-in-up">
                 <div class="page-header-grid">
                     <div class="page-header-main">
+                        <nav aria-label="Jejak halaman">
+                            <ol class="breadcrumb">
+                                <li class="breadcrumb-item">
+                                    <a href="{{ route('cbt.admin.dashboard') }}">
+                                        <i class="bi bi-house-door" aria-hidden="true"></i><span>Dashboard</span>
+                                    </a>
+                                </li>
+                                @hasSection('breadcrumbs')
+                                    @yield('breadcrumbs')
+                                @else
+                                    <li class="breadcrumb-item active" aria-current="page">@yield('page-title')</li>
+                                @endif
+                            </ol>
+                        </nav>
                         <h3>
-                            <i class="bi @yield('page-icon', 'bi-speedometer2')"></i>
+                            <i class="bi @yield('page-icon', 'bi-speedometer2')" aria-hidden="true"></i>
                             @yield('page-title')
                         </h3>
                         @hasSection('page-subtitle')
@@ -281,32 +301,18 @@
                             <div class="page-meta">@yield('page-meta')</div>
                         @endif
                     </div>
-                    <div class="page-header-side">
-                        @hasSection('page-actions')
+                    @hasSection('page-actions')
+                        <div class="page-header-side">
                             <div class="page-actions">@yield('page-actions')</div>
-                        @endif
-                        <ol class="breadcrumb mb-0">
-                            <li class="breadcrumb-item">
-                                <a href="{{ route('cbt.admin.dashboard') }}">
-                                    <i class="bi bi-house-door me-1"></i>Dashboard
-                                </a>
-                            </li>
-                            @hasSection('breadcrumbs')
-                                @yield('breadcrumbs')
-                            @else
-                                <li class="breadcrumb-item active">@yield('page-title')</li>
-                            @endif
-                        </ol>
-                    </div>
+                        </div>
+                    @endif
                 </div>
             </div>
             @endif
 
             {{-- Page body — div.app-content & div pembungkus konten ditutup oleh footer partial --}}
-            <div class="app-content px-3 md:px-4 py-3">
-                {{-- Dulu .container-fluid: 100% lebar + 12px kiri-kanan. Nilai acak
-                     dipakai karena backend.css masih memenangkan .px-3 (1rem). --}}
-                <div class="w-full px-[0.75rem]">
+            <div class="app-content">
+                <div class="w-full min-w-0">
                     {{-- Shared session flash messages — rendered once for every page --}}
                     @include('partials._flash')
 

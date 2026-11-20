@@ -147,10 +147,6 @@ html.dark a.text-red-600 { color: #fca5a5; }
 html.dark a.text-sky-600 { color: #7dd3fc; }
 html.dark a.text-amber-600 { color: #fcd34d; }
 
-.bg-danger {
-    background-color: var(--ynex-danger) !important;
-}
-
 .text-danger {
     color: var(--ynex-danger) !important;
 }
@@ -203,10 +199,6 @@ html.dark a.text-amber-600 { color: #fcd34d; }
 
 .table > :not(caption) > * > * {
     border-bottom-color: var(--line);
-}
-
-.border-end {
-    border-right-color: var(--line-strong) !important;
 }
 
 /* Permukaan putih tetap digelapkan, tetapi lewat lapisan utilities dengan
@@ -272,7 +264,6 @@ html.dark body {
 
 html.dark .card,
 html.dark .cbt-card,
-html.dark .dropdown-menu,
 html.dark .modal-content {
     background-color: var(--surface);
     border-color: var(--line-strong);

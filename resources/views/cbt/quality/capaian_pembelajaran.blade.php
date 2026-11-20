@@ -10,221 +10,229 @@
     <li class="breadcrumb-item active">Master CP</li>
 @endsection
 
-@section('styles')
-<style>
-    .cp-code {
-        font-family: monospace;
-        font-weight: 700;
-        font-size: 0.85rem;
-    }
-</style>
-@endsection
-
 @section('content')
-        <!-- Statistik ringkas -->
-        <div class="grid grid-cols-12 gap-4 mb-4">
-            <div class="col-span-6 md:col-span-3">
-                <div class="card border-0 shadow-sm text-center h-full">
-                    <div class="card-body py-3">
-                        <div class="text-[2rem] font-bold text-primary">{{ $stats['fase_d'] ?? 0 }}</div>
-                        <div class="text-muted text-[0.875em]">Fase D (SMP)</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-span-6 md:col-span-3">
-                <div class="card border-0 shadow-sm text-center h-full">
-                    <div class="card-body py-3">
-                        <div class="text-[2rem] font-bold text-success">{{ $stats['fase_e'] ?? 0 }}</div>
-                        <div class="text-muted text-[0.875em]">Fase E (SMA X)</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-span-6 md:col-span-3">
-                <div class="card border-0 shadow-sm text-center h-full">
-                    <div class="card-body py-3">
-                        <div class="text-[2rem] font-bold text-info">{{ $stats['fase_f'] ?? 0 }}</div>
-                        <div class="text-muted text-[0.875em]">Fase F (SMA XI-XII)</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-span-6 md:col-span-3">
-                <div class="card border-0 shadow-sm text-center h-full">
-                    <div class="card-body py-3">
-                        <div class="text-[2rem] font-bold text-secondary">{{ $stats['total'] ?? $capaians->total() }}</div>
-                        <div class="text-muted text-[0.875em]">Total CP</div>
-                        <div class="flex justify-center gap-1 mt-2">
-                            <button class="btn btn-sm btn-outline-warning" id="btn-seed" title="Isi data sampel CP">
-                                <i class="bi bi-database-add me-1"></i>Seed
-                            </button>
-                            <button class="btn btn-sm btn-primary" id="btn-tambah-cp">
-                                <i class="bi bi-plus-lg me-1"></i>Tambah
-                            </button>
-                        </div>
-                    </div>
-                </div>
+@php
+    $pill = 'inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
+    $pillNeutral = $pill.' border-slate-200 bg-slate-100 text-slate-600';
+    $pillSky = $pill.' border-sky-300 bg-sky-50 text-sky-700';
+    $pillPrimary = $pill.' border-primary-300 bg-primary-50 text-primary-700';
+    $pillOk = $pill.' border-emerald-300 bg-emerald-50 text-emerald-700';
+
+    $statCard = 'cbt-card h-full px-4 py-4 text-center';
+    $statNum = 'text-[2rem] font-bold leading-none';
+    $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3';
+
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnWarn = $btnBase.' border border-amber-300 bg-amber-50 px-2.5 py-1 text-amber-700 hover:bg-amber-100 focus-visible:ring-amber-400';
+    $btnPrimary = $btnBase.' bg-primary-600 px-2.5 py-1 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnPrimaryLg = $btnBase.' bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnIcon = $btnBase.' h-[34px] w-[34px] bg-primary-600 p-0 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnGhost = $btnBase.' h-[34px] border border-slate-300 bg-white px-3 py-1.5 text-slate-600 shadow-sm hover:bg-slate-50 focus-visible:ring-slate-400';
+    $iconBtn = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs transition focus:outline-none focus-visible:ring-2';
+    $iconEdit = $iconBtn.' border-primary-300 bg-primary-50 text-primary-700 hover:bg-primary-100 focus-visible:ring-primary-500';
+    $iconDelete = $iconBtn.' border-red-300 bg-red-50 text-red-700 hover:bg-red-100 focus-visible:ring-red-400';
+
+    $lbl = 'mb-1 block text-xs font-semibold text-slate-600';
+    $inp = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+
+    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
+    $modalHead = 'flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-3';
+    $modalBody = 'p-5';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
+    $spinner = 'mr-1 hidden inline-block h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent align-[-2px]';
+@endphp
+
+<div class="mb-4 grid grid-cols-12 gap-4">
+    <div class="col-span-6 md:col-span-3">
+        <div class="{{ $statCard }}">
+            <div class="{{ $statNum }} text-primary-600">{{ $stats['fase_d'] ?? 0 }}</div>
+            <div class="mt-1 text-[0.875em] text-slate-500">Fase D (SMP)</div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="{{ $statCard }}">
+            <div class="{{ $statNum }} text-emerald-600">{{ $stats['fase_e'] ?? 0 }}</div>
+            <div class="mt-1 text-[0.875em] text-slate-500">Fase E (SMA X)</div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="{{ $statCard }}">
+            <div class="{{ $statNum }} text-sky-600">{{ $stats['fase_f'] ?? 0 }}</div>
+            <div class="mt-1 text-[0.875em] text-slate-500">Fase F (SMA XI-XII)</div>
+        </div>
+    </div>
+    <div class="col-span-6 md:col-span-3">
+        <div class="{{ $statCard }}">
+            <div class="{{ $statNum }} text-slate-600">{{ $stats['total'] ?? $capaians->total() }}</div>
+            <div class="mt-1 text-[0.875em] text-slate-500">Total CP</div>
+            <div class="mt-2 flex justify-center gap-1">
+                <button type="button" class="{{ $btnWarn }}" id="btn-seed" title="Isi data sampel CP">
+                    <i class="bi bi-database-add"></i>Seed
+                </button>
+                <button type="button" class="{{ $btnPrimary }}" id="btn-tambah-cp">
+                    <i class="bi bi-plus-lg"></i>Tambah
+                </button>
             </div>
         </div>
+    </div>
+</div>
 
-        <!-- Filter & Tabel -->
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-transparent border-0 flex flex-wrap gap-2 items-center justify-between">
-                <h6 class="mb-0 font-bold"><i class="bi bi-book-half me-2 text-primary"></i>Daftar Capaian Pembelajaran</h6>
-                <div class="flex gap-2 flex-wrap">
-                    <!-- Filter form -->
-                    <form method="GET" action="{{ route('cbt.quality.capaian.index') }}" class="flex gap-2 flex-wrap items-center" id="filter-form">
-                        <input type="hidden" name="view" value="html">
-                        <input type="text" name="q" value="{{ request('q', request('search')) }}" placeholder="Cari kode/deskripsi…"
-                               class="form-control form-control-sm" style="width:200px">
-                        <select name="fase" class="form-select form-select-sm" style="width:140px">
-                            <option value="">Semua Fase</option>
-                            <option value="D" {{ in_array(request('fase', request('tingkat')), ['D']) ? 'selected' : '' }}>Fase D (SMP)</option>
-                            <option value="10" {{ in_array(request('fase', request('tingkat')), ['10', 'E']) ? 'selected' : '' }}>Fase E (SMA X)</option>
-                            <option value="11" {{ request('fase', request('tingkat')) == '11' ? 'selected' : '' }}>Fase F (Kelas 11)</option>
-                            <option value="12" {{ request('fase', request('tingkat')) == '12' ? 'selected' : '' }}>Fase F (Kelas 12)</option>
-                        </select>
-                        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
-                        <a href="{{ route('cbt.quality.capaian.index', ['view' => 'html']) }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-                    </form>
-                </div>
-            </div>
+<div class="cbt-card">
+    <div class="{{ $cardHead }}">
+        <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <i class="bi bi-book-half text-primary-600"></i>Daftar Capaian Pembelajaran
+        </h6>
+        <form method="GET" action="{{ route('cbt.quality.capaian.index') }}" class="flex flex-wrap items-center gap-2" id="filter-form">
+            <input type="hidden" name="view" value="html">
+            <input type="text" name="q" value="{{ request('q', request('search')) }}" placeholder="Cari kode/deskripsi…"
+                   class="{{ $inp }} w-[200px]">
+            <select name="fase" class="{{ $inp }} w-[160px]">
+                <option value="">Semua Fase</option>
+                <option value="D" {{ in_array(request('fase', request('tingkat')), ['D']) ? 'selected' : '' }}>Fase D (SMP)</option>
+                <option value="10" {{ in_array(request('fase', request('tingkat')), ['10', 'E']) ? 'selected' : '' }}>Fase E (SMA X)</option>
+                <option value="11" {{ request('fase', request('tingkat')) == '11' ? 'selected' : '' }}>Fase F (Kelas 11)</option>
+                <option value="12" {{ request('fase', request('tingkat')) == '12' ? 'selected' : '' }}>Fase F (Kelas 12)</option>
+            </select>
+            <button type="submit" class="{{ $btnIcon }}" title="Cari"><i class="bi bi-search"></i></button>
+            <a href="{{ route('cbt.quality.capaian.index', ['view' => 'html']) }}" class="{{ $btnGhost }}">Reset</a>
+        </form>
+    </div>
 
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th style="width:130px">Kode CP</th>
-                                <th>Mata Pelajaran</th>
-                                <th class="text-center" style="width:100px">Fase / Tingkat</th>
-                                <th>Deskripsi</th>
-                                <th class="text-center" style="width:100px">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($capaians as $cp)
-                            @php
-                                $faseText = '-';
-                                $badgeClass = 'bg-secondary';
-                                if ($cp->tingkat === 'D') {
-                                    $faseText = 'Fase D';
-                                    $badgeClass = 'bg-info text-dark';
-                                } elseif (in_array($cp->tingkat, ['10', 'E'])) {
-                                    $faseText = 'Fase E';
-                                    $badgeClass = 'bg-primary';
-                                } elseif (in_array($cp->tingkat, ['11', '12', 'F'])) {
-                                    $faseText = 'Fase F';
-                                    $badgeClass = 'bg-success';
-                                } elseif ($cp->tingkat) {
-                                    $faseText = 'Kls ' . $cp->tingkat;
-                                    $badgeClass = 'bg-secondary';
-                                }
-                            @endphp
-                            <tr>
-                                <td><code class="text-primary cp-code">{{ $cp->kode }}</code></td>
-                                <td class="font-semibold text-slate-800">{{ $cp->subject->name ?? 'Semua / Umum' }}</td>
-                                <td class="text-center">
-                                    <span class="badge {{ $badgeClass }}">{{ $faseText }}</span>
-                                </td>
-                                <td class="text-muted text-[0.875em]" style="max-width:320px; white-space:normal">
-                                    {{ Str::limit($cp->deskripsi, 140) }}
-                                </td>
-                                <td class="text-center">
-                                    <button type="button" class="btn btn-sm btn-outline-primary btn-edit-cp"
-                                        data-id="{{ $cp->id }}"
-                                        data-kode="{{ $cp->kode }}"
-                                        data-mapel="{{ $cp->mapel_id }}"
-                                        data-tingkat="{{ $cp->tingkat }}"
-                                        data-deskripsi="{{ $cp->deskripsi }}"
-                                        title="Edit">
-                                        <i class="bi bi-pencil-fill"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-danger btn-delete-cp"
-                                        data-id="{{ $cp->id }}"
-                                        data-kode="{{ $cp->kode }}"
-                                        title="Hapus">
-                                        <i class="bi bi-trash3"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="5" class="text-center py-4 text-muted">
-                                    <i class="bi bi-journal-x text-[2rem] block mb-2 text-slate-300"></i>
-                                    Belum ada data Capaian Pembelajaran. Klik <strong>Tambah</strong> atau <strong>Seed Sampel</strong>.
-                                </td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+    <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-sm">
+            <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                <tr>
+                    <th class="w-[130px] px-4 py-2.5 text-left font-bold">Kode CP</th>
+                    <th class="px-4 py-2.5 text-left font-bold">Mata Pelajaran</th>
+                    <th class="w-[100px] px-4 py-2.5 text-center font-bold">Fase / Tingkat</th>
+                    <th class="px-4 py-2.5 text-left font-bold">Deskripsi</th>
+                    <th class="w-[100px] px-4 py-2.5 text-center font-bold">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse($capaians as $cp)
+                @php
+                    $faseText = '-';
+                    $faseBadge = $pillNeutral;
+                    if ($cp->tingkat === 'D') {
+                        $faseText = 'Fase D';
+                        $faseBadge = $pillSky;
+                    } elseif (in_array($cp->tingkat, ['10', 'E'])) {
+                        $faseText = 'Fase E';
+                        $faseBadge = $pillPrimary;
+                    } elseif (in_array($cp->tingkat, ['11', '12', 'F'])) {
+                        $faseText = 'Fase F';
+                        $faseBadge = $pillOk;
+                    } elseif ($cp->tingkat) {
+                        $faseText = 'Kls ' . $cp->tingkat;
+                    }
+                @endphp
+                <tr class="transition hover:bg-slate-50/70">
+                    <td class="px-4 py-2.5"><code class="font-mono text-[0.85rem] font-bold text-primary-600">{{ $cp->kode }}</code></td>
+                    <td class="px-4 py-2.5 font-semibold text-slate-800">{{ $cp->subject->name ?? 'Semua / Umum' }}</td>
+                    <td class="px-4 py-2.5 text-center">
+                        <span class="{{ $faseBadge }}">{{ $faseText }}</span>
+                    </td>
+                    <td class="max-w-[320px] whitespace-normal px-4 py-2.5 text-[0.875em] text-slate-500">
+                        {{ Str::limit($cp->deskripsi, 140) }}
+                    </td>
+                    <td class="px-4 py-2.5 text-center">
+                        <button type="button" class="{{ $iconEdit }} btn-edit-cp"
+                            data-id="{{ $cp->id }}"
+                            data-kode="{{ $cp->kode }}"
+                            data-mapel="{{ $cp->mapel_id }}"
+                            data-tingkat="{{ $cp->tingkat }}"
+                            data-deskripsi="{{ $cp->deskripsi }}"
+                            title="Edit">
+                            <i class="bi bi-pencil-fill"></i>
+                        </button>
+                        <button type="button" class="{{ $iconDelete }} btn-delete-cp"
+                            data-id="{{ $cp->id }}"
+                            data-kode="{{ $cp->kode }}"
+                            title="Hapus">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="5" class="px-4 py-10 text-center text-slate-500">
+                        <i class="bi bi-journal-x mb-2 block text-[2rem] text-slate-300"></i>
+                        Belum ada data Capaian Pembelajaran. Klik <strong>Tambah</strong> atau <strong>Seed Sampel</strong>.
+                    </td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
-            @if($capaians->hasPages())
-            <div class="card-footer bg-transparent border-0 py-2">
-                <div class="float-end">
-                    {{ $capaians->links() }}
-                </div>
-            </div>
-            @endif
-        </div>
+    @if($capaians->hasPages())
+    <div class="flex justify-end border-t border-slate-200 px-4 py-2">
+        {{ $capaians->links() }}
+    </div>
+    @endif
+</div>
 
 <!-- Modal Tambah/Edit CP -->
-<div class="modal" id="modalCp" role="dialog" aria-modal="true" aria-labelledby="modal-cp-title" x-show="$store.modals.open === '#modalCp'" x-cloak x-transition.opacity :class="$store.modals.open === '#modalCp' ? 'show' : ''" @click.self="$store.modals.hide()" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title font-bold">
-                    <i class="bi bi-book-half me-2 text-primary"></i>
+<div id="modalCp" role="dialog" aria-modal="true" aria-labelledby="modal-cp-title" tabindex="-1"
+     x-show="$store.modals.open === '#modalCp'" x-cloak x-transition.opacity
+     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
+     class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} max-w-3xl">
+        <form id="form-cp">
+            @csrf
+            <div class="{{ $modalHead }}">
+                <h5 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                    <i class="bi bi-book-half text-primary-600"></i>
                     <span id="modal-cp-title">Tambah Capaian Pembelajaran</span>
                 </h5>
-                <button type="button" class="btn-close" @click="$store.modals.hide()"></button>
+                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
             </div>
-            <form id="form-cp">
-                @csrf
-                <div class="modal-body">
-                    <input type="hidden" id="cp_id" name="id" value="0">
-                    <div class="grid grid-cols-12 gap-4">
-                        <div class="md:col-span-4">
-                            <label class="form-label font-semibold">Kode CP <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="cp_kode" name="kode"
-                                   placeholder="Contoh: MAT.D.1 / CP-001" maxlength="30" required style="text-transform: uppercase;">
-                            <div class="form-text">Unik per mata pelajaran & fase.</div>
-                        </div>
-                        <div class="md:col-span-5">
-                            <label class="form-label font-semibold">Mata Pelajaran</label>
-                            <select class="form-select" id="cp_mapel_id" name="mapel_id">
-                                <option value="">-- Semua / Umum (Lintas Mapel) --</option>
-                                @foreach($subjects as $sub)
-                                    <option value="{{ $sub->id }}">{{ $sub->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="md:col-span-3">
-                            <label class="form-label font-semibold">Fase / Tingkat</label>
-                            <select class="form-select" id="cp_tingkat" name="tingkat">
-                                <option value="">-- Pilih Fase --</option>
-                                <option value="D">D (SMP)</option>
-                                <option value="10">E (SMA Kelas 10)</option>
-                                <option value="11">F (SMA Kelas 11)</option>
-                                <option value="12">F (SMA Kelas 12)</option>
-                            </select>
-                        </div>
-                        <div class="col-span-12">
-                            <label class="form-label font-semibold">Deskripsi CP <span class="text-danger">*</span></label>
-                            <textarea class="form-control" id="cp_deskripsi" name="deskripsi" rows="4"
-                                      placeholder="Deskripsi lengkap Capaian Pembelajaran sesuai kurikulum..." required></textarea>
-                        </div>
+            <div class="max-h-[75vh] overflow-y-auto {{ $modalBody }}">
+                <input type="hidden" id="cp_id" name="id" value="0">
+                <div class="grid grid-cols-12 gap-3">
+                    <div class="col-span-12 md:col-span-4">
+                        <label class="{{ $lbl }}" for="cp_kode">Kode CP <span class="text-red-600">*</span></label>
+                        <input type="text" class="{{ $inp }} w-full font-mono uppercase" id="cp_kode" name="kode"
+                               placeholder="Contoh: MAT.D.1 / CP-001" maxlength="30" required>
+                        <p class="mt-1 text-[0.7rem] text-slate-500">Unik per mata pelajaran &amp; fase.</p>
+                    </div>
+                    <div class="col-span-12 md:col-span-5">
+                        <label class="{{ $lbl }}" for="cp_mapel_id">Mata Pelajaran</label>
+                        <select class="{{ $inp }} w-full" id="cp_mapel_id" name="mapel_id">
+                            <option value="">-- Semua / Umum (Lintas Mapel) --</option>
+                            @foreach($subjects as $sub)
+                                <option value="{{ $sub->id }}">{{ $sub->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-span-12 md:col-span-3">
+                        <label class="{{ $lbl }}" for="cp_tingkat">Fase / Tingkat</label>
+                        <select class="{{ $inp }} w-full" id="cp_tingkat" name="tingkat">
+                            <option value="">-- Pilih Fase --</option>
+                            <option value="D">D (SMP)</option>
+                            <option value="10">E (SMA Kelas 10)</option>
+                            <option value="11">F (SMA Kelas 11)</option>
+                            <option value="12">F (SMA Kelas 12)</option>
+                        </select>
+                    </div>
+                    <div class="col-span-12">
+                        <label class="{{ $lbl }}" for="cp_deskripsi">Deskripsi CP <span class="text-red-600">*</span></label>
+                        <textarea class="{{ $inp }} w-full" id="cp_deskripsi" name="deskripsi" rows="4"
+                                  placeholder="Deskripsi lengkap Capaian Pembelajaran sesuai kurikulum..." required></textarea>
                     </div>
                 </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-secondary" @click="$store.modals.hide()">Batal</button>
-                    <button type="submit" class="btn btn-primary px-4" id="btn-simpan-cp">
-                        <span class="spinner-border spinner-border-sm hidden me-1" id="spinner-cp"></span>
-                        Simpan
-                    </button>
-                </div>
-            </form>
-        </div>
+            </div>
+            <div class="{{ $modalFoot }}">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                <button type="submit" class="{{ $btnPrimaryLg }}" id="btn-simpan-cp">
+                    <span class="{{ $spinner }}" id="spinner-cp"></span>
+                    Simpan
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 @endsection

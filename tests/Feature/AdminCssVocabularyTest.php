@@ -512,8 +512,6 @@ function voc_diizinkan(): array
 
         // Label pada sel/baris tabel; yang mengatur adalah kelas saudara atau id barisnya.
         'jam-ke' => 'cbt/admin/exam/alokasi_waktu: gaya sel datang dari $selGrid (kelas dinamis) pada elemen yang sama',
-        'ekstra-card' => 'cbt/admin/master/guru_editmapel: disembunyikan .d-none, diakses lewat id card-ekstra-*',
-        'mapel-card' => 'cbt/admin/master/guru_editmapel: disembunyikan .d-none, diakses lewat id card-mapel-*',
 
         // Ronde 7: label murni — rupa/tingkah lakunya sudah dibawa selektor lain on
         // the same element, jadi menambah aturan justru menciptakan gaya kedua.
@@ -545,9 +543,7 @@ function voc_parkir_ditahan(): array
  */
 function voc_bagian21_berwarna(): array
 {
-    return [
-        '.border-end',
-    ];
+    return [];
 }
 
 /** Warna yang sengaja TIDAK ditukar di gelap, dengan alasan. */
@@ -578,7 +574,7 @@ test('kurung dan komentar stylesheet inti utuh dan tidak ada kepala aturan yang 
     // penghapusan massal per baris) mematikan aturan tepat di bawahnya.
     $selektor = array_column(voc_aturan_inti(), 'selektor');
     expect($selektor)->toContain('.cbt-card')
-        ->and($selektor)->toContain('.pas-card');
+        ->and($selektor)->toContain('.page-actions');
 
     // Dan penjaga ini sendiri pernah salah tuduh: pengekstrak nama berupa regex
     // "kepala aturan" mengecualikan kurung dan tidak pernah masuk ke `@layer
@@ -829,9 +825,7 @@ test('kosakata yang dipulihkan ronde ini terparse dengan nilai yang dijanjikan',
         '.rounded-3' => 'border-radius: .5rem',
         '.rounded-4' => 'border-radius: 1rem',
         '.font-monospace' => 'font-family: var(--font-mono)',
-        '.fs-2' => 'font-size: 2rem',
         '.fs-4' => 'font-size: 1.5rem',
-        '.display-4' => 'font-size: 2.5rem',
         '.text-truncate' => 'text-overflow: ellipsis',
 
         // Bagian 22 — nama yang ditulis halaman tapi belum pernah punya aturan.

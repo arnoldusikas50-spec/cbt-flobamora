@@ -120,10 +120,10 @@ class QualityDashboardController extends Controller
                 'items' => $result['items'],
                 'summary' => [
                     'avg_difficulty' => $result['items'] !== []
-                        ? round(array_sum(array_column($result['items'], 'tingkat_kesukaran.index')) / count($result['items']), 3)
+                        ? round(array_sum(array_map(fn ($i) => (float) ($i['tingkat_kesukaran']['index'] ?? 0), $result['items'])) / count($result['items']), 3)
                         : 0,
                     'avg_discrimination' => $result['items'] !== []
-                        ? round(array_sum(array_column($result['items'], 'daya_beda.index')) / count($result['items']), 3)
+                        ? round(array_sum(array_map(fn ($i) => (float) ($i['daya_beda']['index'] ?? 0), $result['items'])) / count($result['items']), 3)
                         : 0,
                     'difficulty_distribution' => $this->difficultyDistribution($result['items']),
                     'discrimination_distribution' => $this->discriminationDistribution($result['items']),

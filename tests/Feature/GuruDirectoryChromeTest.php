@@ -84,9 +84,65 @@ test('baris AJAX memakai kosakata kelas yang sama dengan baris Blade', function 
     $hilang = array_values(array_diff($server, $ajax));
     expect($hilang)->toBe([], 'barisGuru() di JS kehilangan kelas yang dipakai baris Blade: '.implode(' | ', $hilang));
 
-    // Baris kosong juga dua salinan: @empty dan barisPesan() harus memakai komponen rumah.
-    expect($this->guruIsi)->toContain('<div class="empty-state">')
-        ->and(substr_count($this->guruIsi, 'empty-state'))->toBeGreaterThanOrEqual(2);
+    // Baris kosong juga dua salinan: @empty dan barisPesan() harus memakai kelas Tailwind yang sama.
+    $kosong = '<div class="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center text-slate-500">';
+    expect(guru_baris_server($this->guruIsi))->toContain($kosong)
+        ->and(guru_skrip($this->guruIsi))->toContain($kosong)
+        ->and(substr_count($this->guruIsi, $kosong))->toBe(2)
+        ->and($server)->toContain('text-4xl text-slate-300', 'text-sm')
+        ->and($ajax)->toContain('text-4xl text-slate-300', 'text-sm');
+});
+
+test('template baris dan detail guru bebas kelas Bootstrap kecuali pager bersama', function () {
+    $konten = strstr($this->guruIsi, "@section('content')");
+    $pager = guru_pager_js(guru_skrip($this->guruIsi));
+
+    expect($konten)->not->toBeFalse()
+        ->and($pager)->not->toBeEmpty();
+
+    $template = str_replace($pager, '', (string) $konten);
+    preg_match_all('/(?<![:\w-])class="([^"]*)"/', $template, $kelas);
+    expect($kelas[1])->not->toBeEmpty();
+
+    $tokens = preg_split('/[\s\'{}?:]+/', implode(' ', $kelas[1]));
+    $bootstrap = '/^(?:d-[\w-]+|(?:align-items|justify-content|flex-grow|flex-shrink|fw|bg-opacity|text-opacity|ms|me|ps|pe)-[\w-]+'
+        .'|text-(?:uppercase|lowercase|capitalize|muted|body|dark|light|primary|secondary|success|info|warning|danger|start|end)'
+        .'|bg-(?:light|dark|primary|secondary|success|info|warning|danger)|rounded-(?:circle|pill)'
+        .'|(?:badge|btn|alert|spinner-border|spinner-grow|pagination)(?:-[\w-]+)?'
+        .'|table(?:-(?:sm|hover|striped|bordered|borderless|responsive))?|page-(?:item|link)|empty-state)$/';
+    $restants = array_values(array_unique(array_filter($tokens, fn (string $token): bool => preg_match($bootstrap, $token) === 1)));
+
+    expect($restants)->toBe([], 'Kelas Bootstrap tersisa di template guru: '.implode(' | ', $restants));
+});
+
+test('avatar spinner dan padding pencarian guru memakai utilitas Tailwind eksplisit', function () {
+    $avatar = 'class="avatar-img h-10 w-10 rounded-full object-cover"';
+    $spinner = 'class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-primary-100 border-t-primary-600"';
+
+    expect(guru_baris_server($this->guruIsi))->toContain($avatar)
+        ->and(guru_skrip($this->guruIsi))->toContain($avatar)
+        ->and($this->guruIsi)->toContain('class="avatar-img h-[110px] w-[110px] rounded-full object-cover mx-auto mb-2"')
+        ->and(substr_count($this->guruIsi, $spinner))->toBe(2)
+        ->and($this->guruIsi)->toContain("img.classList.contains('avatar-img')");
+
+    $css = (string) file_get_contents(public_path('assets/app/css/backend.css'));
+    preg_match('/\.avatar-img\s*\{([^}]*)\}/', $css, $avatarRule);
+    expect($avatarRule[1] ?? '')->not->toMatch('/\b(?:width|height)\s*:/');
+
+    preg_match('/<input\b[^>]*\bid="guruSearch"[^>]*\bclass="([^"]+)"/s', $this->guruIsi, $cari);
+    $padding = preg_split('/\s+/', $cari[1] ?? '');
+    expect($padding)->toContain('pl-9', 'pr-3')
+        ->not->toContain('pl-2.5', 'pr-7');
+});
+
+test('esc mengamankan kedua kutip untuk atribut template AJAX', function () {
+    preg_match('/function esc\(nilai\) \{(.*?)\n    \}/s', guru_skrip($this->guruIsi), $helper);
+
+    expect($helper[1] ?? '')->toContain(<<<'JS'
+        return $('<div>').text(nilai ?? '').html()
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+JS);
 });
 
 test('setiap nilai data guru masuk ke innerHTML sebagai teks yang di-escape', function () {
@@ -177,7 +233,7 @@ test('penyaring dapodik dan kata kunci pencarian kembali seperti yang diminta ur
 });
 
 test('nama guru dan kata kunci tidak bisa lolos menjadi markup', function () {
-    Teacher::create(['name' => 'Hajar <img src=x onerror=alert(1)>', 'nip' => '555666']);
+    Teacher::create(['name' => 'Hajar "Nama" \'Guru\' <img src=x onerror=alert(1)>', 'nip' => '555666']);
 
     // Kata kunci: kotak cari diisi payload, lalu HTML ter-render diperiksa dua arah —
     // bentuk mentahnya tidak boleh ada, bentuk escaped-nya harus ada (bukan dibuang).
@@ -194,7 +250,7 @@ test('nama guru dan kata kunci tidak bisa lolos menjadi markup', function () {
         ->getContent();
 
     expect($nama)->not->toContain('<IMG SRC=X ONERROR=ALERT(1)>')
-        ->and($nama)->toContain('&lt;IMG SRC=X ONERROR=ALERT(1)&gt;');
+        ->and($nama)->toContain('&quot;NAMA&quot; &#039;GURU&#039; &lt;IMG SRC=X ONERROR=ALERT(1)&gt;');
 });
 
 /* --------------------------------------------------------------------------
@@ -250,7 +306,7 @@ function guru_seed(int $jumlah, array $pilihan = []): void
 /** Nomor di kolom "No" hasil render server, berurutan seperti yang dilihat admin. */
 function guru_nomor_server(string $html): array
 {
-    preg_match_all('/class="ps-4 fw-semibold text-muted font-mono text-xs">#(\d+)</', $html, $pasang);
+    preg_match_all('/class="pl-4 pr-3 py-3 align-middle font-semibold text-slate-500 font-mono text-xs">#(\d+)</', $html, $pasang);
 
     return $pasang[1];
 }

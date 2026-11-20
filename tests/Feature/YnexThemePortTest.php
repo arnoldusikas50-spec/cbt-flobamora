@@ -243,7 +243,6 @@ test('kelas semantik Bootstrap dilayani palet Ynex, bukan biru stok', function (
     $peta = [
         '.bg-primary' => 'var(--ynex-primary)',
         '.text-primary' => 'var(--ynex-primary)',
-        '.bg-danger' => 'var(--ynex-danger)',
         '.bg-success' => 'var(--ynex-success)',
         '.bg-warning' => 'var(--ynex-warning)',
         '.bg-info' => 'var(--ynex-info)',

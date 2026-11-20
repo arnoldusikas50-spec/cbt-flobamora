@@ -4,280 +4,215 @@
 @section('page-icon', 'bi-briefcase-fill')
 @section('page-subtitle', 'Manajemen jabatan fungsional dan mapping mata pelajaran & rombel')
 
-{{-- Remah lebih pendek dari page-title: roti panjang "Penugasan Guru" mengulang
-     judul h3 tepat di baris berikutnya. --}}
 @section('breadcrumbs')
     <li class="breadcrumb-item active">Penugasan Mapel</li>
 @endsection
 
 @section('content')
+@php
+    $assignedMapels = collect($guru->mapels)->keyBy('id_mapel');
+    $assignedEkstras = collect($guru->ekstras)->keyBy('id_ekstra');
+    $mapelClasses = $mapels->mapWithKeys(fn ($m) => [$m->id => $assignedMapels->get($m->id)['kelas'] ?? []])->all();
+    $ekstraClasses = collect($ekskul)->mapWithKeys(fn ($name, $id) => [$id => $assignedEkstras->get($id)['kelas'] ?? []])->all();
+    $initialState = [
+        'level' => (string) ($guru->level ?? '1'),
+        'mapel' => array_map('strval', $assignedMapels->keys()->all()),
+        'ekstra' => array_map('strval', $assignedEkstras->keys()->all()),
+        'mapelClasses' => $mapelClasses,
+        'ekstraClasses' => $ekstraClasses,
+        'classes' => $kelass->pluck('name')->all(),
+    ];
+    $cardHead = 'flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3';
+    $heading = 'flex items-center gap-2 text-sm font-bold text-slate-800';
+    $lbl = 'mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500';
+    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $checkbox = 'mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-primary-600 focus-visible:outline-2 focus-visible:outline-primary-500';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary-600 px-4 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnGhost = $btnBase.' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
+    $selectAll = $btnBase.' px-2 py-1 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
+@endphp
 
-        <div class="alert alert-info border-0 rounded-3 p-3 mb-4 shadow-sm d-flex align-items-center gap-2">
-            <i class="bi bi-info-circle-fill fs-5 text-primary"></i>
-            <div class="small">
-                Tentukan jabatan utama dan mata pelajaran yang diampu oleh <b>{{ $guru->name }}</b> pada Tahun Pelajaran <b>{{ $activeTp->year ?? '2025/2026' }}</b> (Semester {{ $activeSmt->semester ?? 'Ganjil' }}).
+<div class="mb-4 flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">
+    <i class="bi bi-info-circle-fill shrink-0 text-lg"></i>
+    <p>Tentukan jabatan utama dan mata pelajaran yang diampu oleh <b>{{ $guru->name }}</b> pada Tahun Pelajaran <b>{{ $activeTp->year ?? 'Belum ditetapkan' }}</b> (Semester {{ $activeSmt ? ucfirst($activeSmt->semester) : 'Belum ditetapkan' }}).</p>
+</div>
+
+<form id="formPenugasan" action="{{ route('cbt.admin.master.guru.save_mapel', $guru->id) }}" method="POST"
+      x-data="penugasanGuru(@js($initialState))" @submit.prevent="save($el)">
+    @csrf
+    <input type="hidden" name="id_guru" value="{{ $guru->id }}">
+    <div class="cbt-card mb-4">
+        <div class="{{ $cardHead }}">
+            <div class="flex items-center gap-2">
+                <span class="rounded-lg bg-primary-50 p-2 text-primary-600"><i class="bi bi-person-badge text-lg"></i></span>
+                <div>
+                    <h6 class="{{ $heading }}">Konfigurasi Tugas &amp; Jabatan</h6>
+                    <p class="text-xs text-slate-500">Pilih jabatan fungsional dan beban mengajar</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('cbt.admin.master.guru.index') }}" class="{{ $btnGhost }}"><i class="bi bi-arrow-left"></i>Kembali</a>
+                <button type="submit" class="{{ $btnPrimary }}" :disabled="saving">
+                    <i class="bi bi-save" x-show="!saving"></i>
+                    <span x-show="saving" x-cloak class="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
+                    <span x-text="saving ? 'Menyimpan…' : 'Simpan Penugasan'">Simpan Penugasan</span>
+                </button>
             </div>
         </div>
-
-        <form id="formPenugasan" action="{{ route('cbt.admin.master.guru.save_mapel', $guru->id) }}" method="POST">
-            @csrf
-            <input type="hidden" name="id_guru" value="{{ $guru->id }}">
-
-            <div class="card pas-card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white border-bottom p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="bg-primary bg-opacity-10 text-primary p-2 rounded-3">
-                            <i class="bi bi-person-badge fs-5"></i>
+        <div class="p-4">
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div class="space-y-4 lg:col-span-5">
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <h6 class="{{ $heading }} mb-3"><i class="bi bi-star-fill text-amber-500"></i>Jabatan Utama</h6>
+                        <div class="mb-3">
+                            <label for="levelSelector" class="{{ $lbl }}">Pilih Jabatan</label>
+                            <select class="{{ $inp }}" name="level" id="levelSelector" x-model="level">
+                                @foreach ($levels as $lId => $lName)
+                                    <option value="{{ $lId }}" @selected(($guru->level ?? '1') == $lId)>{{ $lName }}</option>
+                                @endforeach
+                            </select>
                         </div>
-                        <div>
-                            <h6 class="mb-0 fw-bold text-dark">Konfigurasi Tugas &amp; Jabatan</h6>
-                            <span class="small text-muted">Pilih jabatan fungsional dan beban mengajar</span>
+                        <div id="div-wali" x-show="level === '4'" x-cloak>
+                            <label for="kelas_wali" class="{{ $lbl }}">Penugasan Wali Kelas</label>
+                            <select class="{{ $inp }}" name="kelas_wali" id="kelas_wali">
+                                <option value="">-- Pilih Rombel --</option>
+                                @foreach ($kelass as $k)
+                                    <option value="{{ $k->id }}" @selected($guru->classroom_id == $k->id)>{{ $k->name }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
-                    <div class="d-flex gap-2">
-                        <a href="{{ route('cbt.admin.master.guru.index') }}" class="btn btn-outline-secondary btn-sm fw-bold px-3">
-                            <i class="bi bi-arrow-left me-1"></i> Kembali
-                        </a>
-                        <button type="submit" class="btn btn-primary btn-sm fw-bold px-3 shadow-sm">
-                            <i class="bi bi-save me-1"></i> Simpan Penugasan
-                        </button>
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <h6 class="{{ $heading }} mb-3"><i class="bi bi-folder-fill text-primary-600"></i>Beban Mengajar</h6>
+                        <div class="mb-4">
+                            <p id="mapel-label" class="{{ $lbl }}">Pilihan Mata Pelajaran</p>
+                            <div class="max-h-[220px] overflow-y-auto rounded-lg border border-slate-200 bg-white p-3" role="group" aria-labelledby="mapel-label">
+                                @forelse ($mapels as $m)
+                                    <div class="mb-2 flex items-start gap-2">
+                                        <input class="{{ $checkbox }}" type="checkbox" name="mapel[]" value="{{ $m->id }}" id="mapel_{{ $m->id }}"
+                                               x-model="mapel" @change="if (!$event.target.checked) mapelClasses[{{ $m->id }}] = []" @checked($assignedMapels->has($m->id))>
+                                        <label class="text-xs font-semibold text-slate-800" for="mapel_{{ $m->id }}">{{ $m->name }} <span class="font-normal text-slate-500">({{ $m->code }})</span></label>
+                                        <input type="hidden" name="nama_mapel{{ $m->id }}" value="{{ $m->name }}">
+                                    </div>
+                                @empty
+                                    <p class="text-xs text-slate-500">Belum ada mata pelajaran.</p>
+                                @endforelse
+                            </div>
+                        </div>
+                        <p id="ekstra-label" class="{{ $lbl }}">Kegiatan Ekstrakurikuler</p>
+                        <div class="max-h-[180px] overflow-y-auto rounded-lg border border-slate-200 bg-white p-3" role="group" aria-labelledby="ekstra-label">
+                            @foreach ($ekskul as $exId => $exName)
+                                <div class="mb-2 flex items-start gap-2">
+                                    <input class="{{ $checkbox }}" type="checkbox" name="ekstra[]" value="{{ $exId }}" id="ekstra_{{ $exId }}"
+                                           x-model="ekstra" @change="if (!$event.target.checked) ekstraClasses[{{ $exId }}] = []" @checked($assignedEkstras->has($exId))>
+                                    <label class="text-xs font-semibold text-slate-800" for="ekstra_{{ $exId }}">{{ $exName }}</label>
+                                    <input type="hidden" name="nama_ekstra{{ $exId }}" value="{{ $exName }}">
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
-
-                <div class="card-body p-4">
-                    <div class="row g-4">
-                        <!-- Left Pillar: Jabatan & Selection -->
-                        <div class="col-lg-5">
-                            <div class="p-3 bg-light rounded-3 border mb-4">
-                                <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-star-fill text-warning me-2"></i>Jabatan Utama</h6>
-                                <div class="mb-3">
-                                    <label class="form-label small fw-bold text-muted text-uppercase tracking-wider">Pilih Jabatan</label>
-                                    <select class="form-select" name="level" id="levelSelector">
-                                        @foreach ($levels as $lId => $lName)
-                                            <option value="{{ $lId }}" {{ $guru->level == $lId ? 'selected' : '' }}>{{ $lName }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div id="div-wali" class="{{ $guru->level == '4' ? '' : 'd-none' }}">
-                                    <label class="form-label small fw-bold text-muted text-uppercase tracking-wider">Penugasan Wali Kelas</label>
-                                    <select class="form-select" name="kelas_wali" id="kelas_wali">
-                                        <option value="">-- Pilih Rombel --</option>
-                                        @foreach ($kelass as $k)
-                                            <option value="{{ $k->id }}" {{ $guru->classroom_id == $k->id ? 'selected' : '' }}>{{ $k->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                <div class="min-w-0 lg:col-span-7">
+                    <div class="h-full rounded-lg border border-slate-200 bg-slate-50 p-4">
+                        <h6 class="{{ $heading }} mb-3"><i class="bi bi-grid-3x3-gap-fill text-sky-600"></i>Pemetaan Kelas &amp; Rombel</h6>
+                        <div id="mapping-container">
+                            <div id="mapping-empty" class="py-5 text-center text-slate-500" x-show="mapel.length === 0 && ekstra.length === 0" x-cloak>
+                                <i class="bi bi-diagram-3 mb-2 block text-[2.5rem] text-slate-400"></i>
+                                <p class="text-sm">Pilih mata pelajaran atau ekstrakurikuler untuk membuka pemetaan kelas.</p>
                             </div>
-
-                            <div class="p-3 bg-light rounded-3 border">
-                                <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-folder-fill text-primary me-2"></i>Beban Mengajar</h6>
-                                
-                                <div class="mb-4">
-                                    <label class="form-label small fw-bold text-muted text-uppercase tracking-wider">Pilihan Mata Pelajaran</label>
-                                    <div class="bg-white p-3 border rounded-3" style="max-height: 220px; overflow-y: auto;">
-                                        @php
-                                            $assignedMapelIds = array_column($guru->mapels, 'id_mapel');
-                                        @endphp
-                                        @foreach ($mapels as $m)
-                                            <div class="form-check mb-2">
-                                                <input class="form-check-input mapel-checkbox" type="checkbox" name="mapel[]" value="{{ $m->id }}" id="mapel_{{ $m->id }}" data-nama="{{ $m->name }}" {{ in_array($m->id, $assignedMapelIds) ? 'checked' : '' }}>
-                                                <label class="form-check-label small fw-semibold text-dark" for="mapel_{{ $m->id }}">
-                                                    {{ $m->name }} <span class="text-muted fw-normal">({{ $m->code }})</span>
-                                                </label>
-                                                <input type="hidden" name="nama_mapel{{ $m->id }}" value="{{ $m->name }}">
+                            <div id="mapel-cards-container">
+                                @foreach ($mapels as $m)
+                                    <div class="mb-3 overflow-hidden rounded-lg border border-slate-200 bg-white" id="card-mapel-{{ $m->id }}" x-show="mapel.includes('{{ $m->id }}')" x-cloak>
+                                        <div class="{{ $cardHead }}">
+                                            <h6 class="{{ $heading }}"><i class="bi bi-book-fill text-primary-600"></i>{{ $m->name }}</h6>
+                                            <button type="button" class="{{ $selectAll }}" @click="toggleAll(mapelClasses, '{{ $m->id }}')" :disabled="classes.length === 0"
+                                                    x-text="allSelected(mapelClasses, '{{ $m->id }}') ? 'Batal Semua' : 'Pilih Semua'">Pilih Semua</button>
+                                        </div>
+                                        <div class="p-3">
+                                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+                                                @forelse ($kelass as $k)
+                                                    <label class="flex items-start gap-2 text-xs text-slate-700" for="km_{{ $m->id }}_{{ $k->id }}">
+                                                        <input class="{{ $checkbox }}" type="checkbox" name="kelasmapel{{ $m->id }}[]" value="{{ $k->name }}" id="km_{{ $m->id }}_{{ $k->id }}"
+                                                               x-model="mapelClasses[{{ $m->id }}]" @checked(in_array($k->name, $mapelClasses[$m->id]))>
+                                                        {{ $k->name }}
+                                                    </label>
+                                                @empty
+                                                    <p class="col-span-full text-xs text-slate-500">Belum ada kelas / rombel.</p>
+                                                @endforelse
                                             </div>
-                                        @endforeach
+                                        </div>
                                     </div>
-                                </div>
-
-                                <div class="mb-0">
-                                    <label class="form-label small fw-bold text-muted text-uppercase tracking-wider">Kegiatan Ekstrakurikuler</label>
-                                    <div class="bg-white p-3 border rounded-3" style="max-height: 180px; overflow-y: auto;">
-                                        @php
-                                            $assignedEkstraIds = array_column($guru->ekstras, 'id_ekstra');
-                                        @endphp
-                                        @foreach ($ekskul as $exId => $exName)
-                                            <div class="form-check mb-2">
-                                                <input class="form-check-input ekstra-checkbox" type="checkbox" name="ekstra[]" value="{{ $exId }}" id="ekstra_{{ $exId }}" data-nama="{{ $exName }}" {{ in_array($exId, $assignedEkstraIds) ? 'checked' : '' }}>
-                                                <label class="form-check-label small fw-semibold text-dark" for="ekstra_{{ $exId }}">
-                                                    {{ $exName }}
-                                                </label>
-                                                <input type="hidden" name="nama_ekstra{{ $exId }}" value="{{ $exName }}">
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </div>
+                                @endforeach
                             </div>
-                        </div>
-
-                        <!-- Right Pillar: Mapping Rows -->
-                        <div class="col-lg-7">
-                            <div class="card border-0 bg-light p-4 h-100 rounded-3">
-                                <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-grid-3x3-gap-fill text-info me-2"></i>Pemetaan Kelas &amp; Rombel</h6>
-                                
-                                <div id="mapping-container">
-                                    <div id="mapping-empty" class="text-center py-5 {{ (!empty($assignedMapelIds) || !empty($assignedEkstraIds)) ? 'd-none' : '' }}">
-                                        <i class="bi bi-diagram-3 text-muted display-4 d-block mb-2"></i>
-                                        <p class="text-muted small">Pilih mata pelajaran atau ekstrakurikuler di sebelah kiri untuk membuka pemetaan kelas.</p>
-                                    </div>
-
-                                    <div id="mapel-cards-container">
-                                        <!-- Dinamis dirender JS atau server -->
-                                        @foreach ($mapels as $m)
-                                            @php
-                                                $isAssigned = in_array($m->id, $assignedMapelIds);
-                                                $activeClasses = [];
-                                                if ($isAssigned) {
-                                                    foreach ($guru->mapels as $gm) {
-                                                        if (($gm['id_mapel'] ?? 0) == $m->id) {
-                                                            $activeClasses = $gm['kelas'] ?? [];
-                                                            break;
-                                                        }
-                                                    }
-                                                }
-                                            @endphp
-                                            <div class="card border-0 shadow-sm rounded-3 mb-3 mapel-card {{ $isAssigned ? '' : 'd-none' }}" id="card-mapel-{{ $m->id }}">
-                                                <div class="card-header bg-white border-bottom py-2.5 px-3 d-flex justify-content-between align-items-center">
-                                                    <div class="fw-bold text-dark small">
-                                                        <i class="bi bi-book-fill text-primary me-1"></i> {{ $m->name }}
-                                                    </div>
-                                                    <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 select-all-classes" data-target="kelasmapel{{ $m->id }}">Pilih Semua</button>
-                                                </div>
-                                                <div class="card-body p-3">
-                                                    <div class="row g-2">
-                                                        @foreach ($kelass as $k)
-                                                            <div class="col-4 col-md-3">
-                                                                <div class="form-check">
-                                                                    <input class="form-check-input kelasmapel{{ $m->id }}" type="checkbox" name="kelasmapel{{ $m->id }}[]" value="{{ $k->name }}" id="km_{{ $m->id }}_{{ $k->id }}" {{ in_array($k->name, $activeClasses) ? 'checked' : '' }}>
-                                                                    <label class="form-check-label small text-dark" for="km_{{ $m->id }}_{{ $k->id }}">{{ $k->name }}</label>
-                                                                </div>
-                                                            </div>
-                                                        @endforeach
-                                                    </div>
-                                                </div>
+                            <div id="ekstra-cards-container">
+                                @foreach ($ekskul as $exId => $exName)
+                                    <div class="mb-3 overflow-hidden rounded-lg border border-slate-200 bg-white" id="card-ekstra-{{ $exId }}" x-show="ekstra.includes('{{ $exId }}')" x-cloak>
+                                        <div class="{{ $cardHead }}">
+                                            <h6 class="{{ $heading }}"><i class="bi bi-award-fill text-amber-500"></i>Ekstrakurikuler: {{ $exName }}</h6>
+                                            <button type="button" class="{{ $selectAll }}" @click="toggleAll(ekstraClasses, '{{ $exId }}')" :disabled="classes.length === 0"
+                                                    x-text="allSelected(ekstraClasses, '{{ $exId }}') ? 'Batal Semua' : 'Pilih Semua'">Pilih Semua</button>
+                                        </div>
+                                        <div class="p-3">
+                                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+                                                @forelse ($kelass as $k)
+                                                    <label class="flex items-start gap-2 text-xs text-slate-700" for="ke_{{ $exId }}_{{ $k->id }}">
+                                                        <input class="{{ $checkbox }}" type="checkbox" name="kelasekstra{{ $exId }}[]" value="{{ $k->name }}" id="ke_{{ $exId }}_{{ $k->id }}"
+                                                               x-model="ekstraClasses[{{ $exId }}]" @checked(in_array($k->name, $ekstraClasses[$exId]))>
+                                                        {{ $k->name }}
+                                                    </label>
+                                                @empty
+                                                    <p class="col-span-full text-xs text-slate-500">Belum ada kelas / rombel.</p>
+                                                @endforelse
                                             </div>
-                                        @endforeach
+                                        </div>
                                     </div>
-
-                                    <div id="ekstra-cards-container">
-                                        @foreach ($ekskul as $exId => $exName)
-                                            @php
-                                                $isAssigned = in_array($exId, $assignedEkstraIds);
-                                                $activeClasses = [];
-                                                if ($isAssigned) {
-                                                    foreach ($guru->ekstras as $ge) {
-                                                        if (($ge['id_ekstra'] ?? 0) == $exId) {
-                                                            $activeClasses = $ge['kelas'] ?? [];
-                                                            break;
-                                                        }
-                                                    }
-                                                }
-                                            @endphp
-                                            <div class="card border-0 shadow-sm rounded-3 mb-3 ekstra-card {{ $isAssigned ? '' : 'd-none' }}" id="card-ekstra-{{ $exId }}">
-                                                <div class="card-header bg-white border-bottom py-2.5 px-3 d-flex justify-content-between align-items-center">
-                                                    <div class="fw-bold text-dark small">
-                                                        <i class="bi bi-award-fill text-warning me-1"></i> Ekstrakurikuler: {{ $exName }}
-                                                    </div>
-                                                    <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 select-all-classes" data-target="kelasekstra{{ $exId }}">Pilih Semua</button>
-                                                </div>
-                                                <div class="card-body p-3">
-                                                    <div class="row g-2">
-                                                        @foreach ($kelass as $k)
-                                                            <div class="col-4 col-md-3">
-                                                                <div class="form-check">
-                                                                    <input class="form-check-input kelasekstra{{ $exId }}" type="checkbox" name="kelasekstra{{ $exId }}[]" value="{{ $k->name }}" id="ke_{{ $exId }}_{{ $k->id }}" {{ in_array($k->name, $activeClasses) ? 'checked' : '' }}>
-                                                                    <label class="form-check-label small text-dark" for="ke_{{ $exId }}_{{ $k->id }}">{{ $k->name }}</label>
-                                                                </div>
-                                                            </div>
-                                                        @endforeach
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </div>
+                                @endforeach
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </form>
-
+        </div>
+    </div>
+</form>
 @endsection
 
 @push('scripts')
 <script>
-    $(document).ready(function () {
-        $('#levelSelector').on('change', function () {
-            if ($(this).val() == '4') {
-                $('#div-wali').removeClass('d-none');
-            } else {
-                $('#div-wali').addClass('d-none');
-            }
-        });
-
-        $('.mapel-checkbox').on('change', function () {
-            const mapelId = $(this).val();
-            if ($(this).is(':checked')) {
-                $(`#card-mapel-${mapelId}`).removeClass('d-none');
-            } else {
-                $(`#card-mapel-${mapelId}`).addClass('d-none');
-                $(`.kelasmapel${mapelId}`).prop('checked', false);
-            }
-            checkEmptyState();
-        });
-
-        $('.ekstra-checkbox').on('change', function () {
-            const ekstraId = $(this).val();
-            if ($(this).is(':checked')) {
-                $(`#card-ekstra-${ekstraId}`).removeClass('d-none');
-            } else {
-                $(`#card-ekstra-${ekstraId}`).addClass('d-none');
-                $(`.kelasekstra${ekstraId}`).prop('checked', false);
-            }
-            checkEmptyState();
-        });
-
-        $(document).on('click', '.select-all-classes', function () {
-            const targetClass = $(this).data('target');
-            const inputs = $(`.${targetClass}`);
-            const allChecked = inputs.filter(':checked').length === inputs.length;
-            inputs.prop('checked', !allChecked);
-            $(this).text(allChecked ? 'Pilih Semua' : 'Batal Semua');
-        });
-
-        function checkEmptyState() {
-            const hasChecked = $('.mapel-checkbox:checked').length > 0 || $('.ekstra-checkbox:checked').length > 0;
-            if (hasChecked) {
-                $('#mapping-empty').addClass('d-none');
-            } else {
-                $('#mapping-empty').removeClass('d-none');
-            }
-        }
-
-        $('#formPenugasan').on('submit', function (e) {
-            e.preventDefault();
-            const form = $(this);
-
-            $.ajax({
-                url: form.attr('action'),
-                type: 'POST',
-                data: form.serialize(),
-                dataType: 'json',
-                success: function (res) {
-                    if (res.status) {
-                        Swal.fire('Berhasil!', res.message || 'Penugasan guru berhasil disimpan.', 'success').then(() => {
-                            window.location.href = '{{ route('cbt.admin.master.guru.index') }}';
-                        });
-                    } else {
-                        Swal.fire('Gagal!', res.message || 'Gagal menyimpan penugasan.', 'error');
+    function penugasanGuru(initial) {
+        return {
+            ...initial,
+            saving: false,
+            allSelected(mapping, id) {
+                return this.classes.length > 0 && this.classes.every(name => mapping[id].includes(name));
+            },
+            toggleAll(mapping, id) {
+                mapping[id] = this.allSelected(mapping, id) ? [] : [...this.classes];
+            },
+            async save(form) {
+                if (this.saving) return;
+                this.saving = true;
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json' },
+                        body: new FormData(form),
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !result.status) {
+                        await Swal.fire('Gagal!', result.message || 'Gagal menyimpan penugasan.', 'error');
+                        return;
                     }
-                },
-                error: function () {
-                    Swal.fire('Error!', 'Terjadi kesalahan sistem saat menyimpan penugasan.', 'error');
+                    await Swal.fire('Berhasil!', result.message || 'Penugasan guru berhasil disimpan.', 'success');
+                    window.location.href = @json(route('cbt.admin.master.guru.index'));
+                } catch (error) {
+                    await Swal.fire('Error!', 'Terjadi kesalahan sistem saat menyimpan penugasan.', 'error');
+                } finally {
+                    this.saving = false;
                 }
-            });
-        });
-    });
+            },
+        };
+    }
 </script>
 @endpush

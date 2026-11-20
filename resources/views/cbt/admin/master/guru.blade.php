@@ -68,20 +68,20 @@
                 <div class="relative w-full sm:w-60">
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                     <input type="text" id="guruSearch" value="{{ $search }}"
-                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25"
+                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-slate-300 bg-white py-1.5 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25"
                            placeholder="Cari nama / NIP / NUPTK...">
                 </div>
             </div>
         </x-slot:actions>
         <div class="overflow-x-auto">
-            <table class="w-full border-collapse mb-0" id="tableGuru">
-                    <thead class="bg-light">
-                        <tr class="text-uppercase text-xs text-muted">
-                            <th class="ps-4 py-3" style="width: 70px;">No</th>
-                            <th class="py-3">Informasi Personal &amp; NIP</th>
-                            <th class="py-3">Mata Pelajaran Diampu</th>
-                            <th class="py-3 text-center">Status</th>
-                            <th class="pe-4 py-3 text-center" style="width: 170px;">Aksi</th>
+            <table class="w-full border-collapse text-left text-sm text-slate-700" id="tableGuru">
+                    <thead class="bg-slate-50">
+                        <tr class="border-b border-slate-200 uppercase text-xs text-slate-500">
+                            <th class="w-[70px] pl-4 pr-3 py-3 font-semibold">No</th>
+                            <th class="px-3 py-3 font-semibold">Informasi Personal &amp; NIP</th>
+                            <th class="px-3 py-3 font-semibold">Mata Pelajaran Diampu</th>
+                            <th class="px-3 py-3 font-semibold text-center">Status</th>
+                            <th class="w-[170px] pl-3 pr-4 py-3 font-semibold text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="guruTableBody">
@@ -92,20 +92,20 @@
                                 $foto = $guru->photo ? asset($guru->photo) : asset('assets/img/guru.png');
                                 $mapelsList = $guru->mapelsLengkap($namaKelas ?? []);
                             @endphp
-                            <tr>
-                                <td class="ps-4 fw-semibold text-muted font-mono text-xs">#{{ str_pad($num, 2, '0', STR_PAD_LEFT) }}</td>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="relative me-3 shrink-0">
-                                            <img src="{{ $foto }}" class="avatar-img" alt="{{ $guru->name }}">
+                            <tr class="border-b border-slate-100">
+                                <td class="pl-4 pr-3 py-3 align-middle font-semibold text-slate-500 font-mono text-xs">#{{ str_pad($num, 2, '0', STR_PAD_LEFT) }}</td>
+                                <td class="px-3 py-3 align-middle">
+                                    <div class="flex items-center">
+                                        <div class="relative mr-3 shrink-0">
+                                            <img src="{{ $foto }}" class="avatar-img h-10 w-10 rounded-full object-cover" alt="{{ $guru->name }}">
                                             @if ($statusActive)
-                                                <span class="absolute bottom-0 end-0 bg-success border border-white rounded-circle p-1" style="width: 10px; height: 10px;"></span>
+                                                <span class="absolute bottom-0 right-0 h-2.5 w-2.5 bg-emerald-500 border border-white rounded-full"></span>
                                             @endif
                                         </div>
                                         <div class="min-w-0">
-                                            <div class="fw-bold text-dark mb-0">{{ $guru->name }}</div>
-                                            <div class="text-xs text-muted"><i class="bi bi-person-badge me-1"></i>NIP: {{ $guru->nip ?: '-' }}</div>
-                                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                            <div class="font-bold text-slate-800 mb-0">{{ $guru->name }}</div>
+                                            <div class="text-xs text-slate-500"><i class="bi bi-person-badge mr-1"></i>NIP: {{ $guru->nip ?: '-' }}</div>
+                                            <div class="flex flex-wrap gap-1 mt-1">
                                                 @if ($guru->dapodik_id)
                                                     <x-admin::badge variant="success" size="xs" icon="bi bi-cloud-check-fill">Dapodik</x-admin::badge>
                                                 @endif
@@ -119,16 +119,16 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td>
-                                    <div style="min-width: 200px; max-width: 320px;">
+                                <td class="px-3 py-3 align-middle">
+                                    <div class="min-w-[200px] max-w-[320px]">
                                         @if (count($mapelsList) > 0)
                                             @foreach ($mapelsList as $m)
                                                 <div class="mb-1.5">
-                                                    <div class="fw-semibold text-dark text-xs mb-0.5">
-                                                        <i class="bi bi-book-fill text-primary me-1"></i>{{ $m['nama_mapel'] ?? 'Mapel' }}
+                                                    <div class="font-semibold text-slate-800 text-xs mb-0.5">
+                                                        <i class="bi bi-book-fill text-primary-600 mr-1"></i>{{ $m['nama_mapel'] ?? 'Mapel' }}
                                                     </div>
                                                     @if (!empty($m['nama_kelas']))
-                                                        <div class="d-flex flex-wrap gap-1">
+                                                        <div class="flex flex-wrap gap-1">
                                                             @foreach ($m['nama_kelas'] as $labelKelas)
                                                                 <x-admin::badge variant="secondary" size="xs">{{ $labelKelas }}</x-admin::badge>
                                                             @endforeach
@@ -137,17 +137,17 @@
                                                 </div>
                                             @endforeach
                                         @else
-                                            <span class="text-muted text-xs">—</span>
+                                            <span class="text-slate-500 text-xs">—</span>
                                         @endif
                                     </div>
                                 </td>
-                                <td class="text-center">
+                                <td class="px-3 py-3 align-middle text-center">
                                     <x-admin::badge variant="{{ $statusActive ? 'success' : 'secondary' }}" size="xs">
                                         {{ $statusActive ? 'Aktif' : 'Nonaktif' }}
                                     </x-admin::badge>
                                 </td>
-                                <td class="pe-4 text-center">
-                                    <div class="btn-action-group">
+                                <td class="pl-3 pr-4 py-3 align-middle text-center">
+                                    <div class="inline-flex items-center justify-center gap-1">
                                         <button type="button" data-aksi="detail" data-guru-id="{{ $guru->id }}"
                                                 class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                                                 title="Detail Profil" aria-label="Detail profil {{ $guru->name }}">
@@ -172,9 +172,9 @@
                         @empty
                             <tr>
                                 <td colspan="5">
-                                    <div class="empty-state">
-                                        <i class="bi bi-person-workspace"></i>
-                                        <p>Belum ada data guru untuk filter ini.</p>
+                                    <div class="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center text-slate-500">
+                                        <i class="bi bi-person-workspace text-4xl text-slate-300"></i>
+                                        <p class="text-sm">Belum ada data guru untuk filter ini.</p>
                                     </div>
                                 </td>
                             </tr>
@@ -184,7 +184,7 @@
             </div>
 
             {{-- Pagination Footer --}}
-            <div class="flex flex-wrap align-items-center justify-content-between p-3 border-t border-slate-200 bg-slate-50/50">
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3 border-t border-slate-200 bg-slate-50/50">
                 <div class="text-xs font-bold text-slate-500" id="total-entri">
                     Menampilkan {{ $teachers->firstItem() ?? 0 }} - {{ $teachers->lastItem() ?? 0 }} dari {{ $teachers->total() }} entri
                 </div>
@@ -202,7 +202,7 @@
     <x-admin::modal id="modalDetailGuru" title="Detail Profil & Data Dapodik Guru" subtitle="" header-icon="bi bi-person-badge-fill">
         <x-slot:body>
             <div id="modalDetailBody" class="text-center py-4">
-                <div class="spinner-border text-primary" role="status">
+                <div class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-primary-100 border-t-primary-600" role="status">
                     <span class="sr-only">Memuat...</span>
                 </div>
             </div>
@@ -231,7 +231,9 @@
 
     /** Teks aman untuk innerHTML — nilai dari server tidak pernah disisipkan mentah. */
     function esc(nilai) {
-        return $('<div>').text(nilai ?? '').html();
+        return $('<div>').text(nilai ?? '').html()
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
     }
 
     /** Id hanya dipakai sebagai angka; kalau bukan, tautan dinonaktifkan, bukan disisipkan mentah. */
@@ -242,11 +244,11 @@
     }
 
     function badgeKelas(k) {
-        return `<span class="badge bg-secondary bg-opacity-10 text-secondary border fw-normal" style="font-size: 0.7rem; padding: 0.2em 0.5em;">${esc(k)}</span>`;
+        return `<span class="cbt-badge cbt-badge-secondary" style="font-size: 0.65rem;">${esc(k)}</span>`;
     }
     function blokMapel(mapels) {
         if (!Array.isArray(mapels) || mapels.length === 0) {
-            return '<span class="text-muted text-xs">&mdash;</span>';
+            return '<span class="text-slate-500 text-xs">&mdash;</span>';
         }
 
         return mapels.map((m) => {
@@ -255,13 +257,13 @@
                 ? m.nama_kelas
                 : (Array.isArray(m && m.kelas) ? m.kelas : []);
             const kelas = daftarKelas.length > 0
-                ? `<div class="d-flex flex-wrap gap-1">${daftarKelas.map((k) => badgeKelas(k)).join('')}</div>`
+                ? `<div class="flex flex-wrap gap-1">${daftarKelas.map((k) => badgeKelas(k)).join('')}</div>`
                 : '';
 
             return `
                 <div class="mb-1.5">
-                    <div class="fw-semibold text-dark text-xs mb-0.5">
-                        <i class="bi bi-book-fill text-primary me-1"></i>${nama}
+                    <div class="font-semibold text-slate-800 text-xs mb-0.5">
+                        <i class="bi bi-book-fill text-primary-600 mr-1"></i>${nama}
                     </div>
                     ${kelas}
                 </div>
@@ -276,41 +278,41 @@
         const badge = [];
 
         if (guru.dapo_id || guru.ptk_id) {
-            badge.push('<span class="cbt-badge cbt-badge-success"><i class="bi bi-cloud-check-fill mr-1"></i>Dapodik</span>');
+            badge.push('<span class="cbt-badge cbt-badge-success" style="font-size: 0.65rem;"><i class="bi bi-cloud-check-fill" aria-hidden="true"></i>Dapodik</span>');
         }
         if (guru.level) {
-            badge.push(`<span class="cbt-badge cbt-badge-primary">${esc(guru.level)}</span>`);
+            badge.push(`<span class="cbt-badge cbt-badge-primary" style="font-size: 0.65rem;">${esc(guru.level)}</span>`);
         }
         if (guru.nama_kelas) {
-            badge.push(`<span class="badge bg-info bg-opacity-10 text-info border">Wali ${esc(guru.nama_kelas)}</span>`);
+            badge.push(`<span class="cbt-badge cbt-badge-info" style="font-size: 0.65rem;">Wali ${esc(guru.nama_kelas)}</span>`);
         }
 
         return `
-            <tr>
-                <td class="ps-4 fw-semibold text-muted font-mono text-xs">#${esc(String(nomor).padStart(2, '0'))}</td>
-                <td>
-                    <div class="d-flex align-items-center">
-                        <div class="relative me-3 shrink-0">
-                            <img src="${esc(guru.foto)}" class="avatar-img" alt="${nama}">
-                            ${aktif ? '<span class="absolute bottom-0 end-0 bg-success border border-white rounded-circle p-1" style="width: 10px; height: 10px;"></span>' : ''}
+            <tr class="border-b border-slate-100">
+                <td class="pl-4 pr-3 py-3 align-middle font-semibold text-slate-500 font-mono text-xs">#${esc(String(nomor).padStart(2, '0'))}</td>
+                <td class="px-3 py-3 align-middle">
+                    <div class="flex items-center">
+                        <div class="relative mr-3 shrink-0">
+                            <img src="${esc(guru.foto)}" class="avatar-img h-10 w-10 rounded-full object-cover" alt="${nama}">
+                            ${aktif ? '<span class="absolute bottom-0 right-0 h-2.5 w-2.5 bg-emerald-500 border border-white rounded-full"></span>' : ''}
                         </div>
                         <div class="min-w-0">
-                            <div class="fw-bold text-dark mb-0">${nama}</div>
-                            <div class="text-xs text-muted"><i class="bi bi-person-badge me-1"></i>NIP: ${esc(guru.nip || '-')}</div>
-                            <div class="d-flex flex-wrap gap-1 mt-1">${badge.join('')}</div>
+                            <div class="font-bold text-slate-800 mb-0">${nama}</div>
+                            <div class="text-xs text-slate-500"><i class="bi bi-person-badge mr-1"></i>NIP: ${esc(guru.nip || '-')}</div>
+                            <div class="flex flex-wrap gap-1 mt-1">${badge.join('')}</div>
                         </div>
                     </div>
                 </td>
-                <td>
-                    <div style="min-width: 200px; max-width: 320px;">
+                <td class="px-3 py-3 align-middle">
+                    <div class="min-w-[200px] max-w-[320px]">
                         ${blokMapel(guru.mapels)}
                     </div>
                 </td>
-                <td class="text-center">
-                    <span class="badge-action-status ${aktif ? '' : 'inactive'}">${aktif ? 'Aktif' : 'Nonaktif'}</span>
+                <td class="px-3 py-3 align-middle text-center">
+                    <span class="cbt-badge ${aktif ? 'cbt-badge-success' : 'cbt-badge-secondary'}" style="font-size: 0.65rem;">${aktif ? 'Aktif' : 'Nonaktif'}</span>
                 </td>
-                <td class="pe-4 text-center">
-                    <div class="btn-action-group">
+                <td class="pl-3 pr-4 py-3 align-middle text-center">
+                    <div class="inline-flex items-center justify-center gap-1">
                         <button type="button" data-aksi="detail" data-guru-id="${esc(guru.id_guru)}"
                                 class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400" title="Detail Profil" aria-label="Detail profil ${nama}">
                             <i class="bi bi-magic"></i>
@@ -335,9 +337,9 @@
         return `
             <tr>
                 <td colspan="5">
-                    <div class="empty-state">
-                        <i class="bi ${esc(ikon)}"></i>
-                        <p>${esc(isi)}</p>
+                    <div class="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center text-slate-500">
+                        <i class="bi ${esc(ikon)} text-4xl text-slate-300"></i>
+                        <p class="text-sm">${esc(isi)}</p>
                     </div>
                 </td>
             </tr>
@@ -433,8 +435,8 @@
     function barisDetail(label, isi) {
         return `
             <tr>
-                <td class="text-muted text-xs fw-bold" style="width: 150px;">${esc(label)}</td>
-                <td class="text-xs fw-semibold text-dark">${isi}</td>
+                <td class="w-[150px] px-2 py-2 align-middle text-xs font-bold text-slate-500">${esc(label)}</td>
+                <td class="px-2 py-2 align-middle text-xs font-semibold text-slate-800 break-words">${isi}</td>
             </tr>
         `;
     }
@@ -442,7 +444,7 @@
     function bukaDetail(id) {
         $('#modalDetailBody').html(`
             <div class="text-center py-4">
-                <div class="spinner-border text-primary" role="status">
+                <div class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-primary-100 border-t-primary-600" role="status">
                     <span class="sr-only">Memuat...</span>
                 </div>
             </div>
@@ -451,7 +453,7 @@
 
         $.get(urlTautan(URL_SHOW, id), function (res) {
             if (!res.status || !res.data) {
-                $('#modalDetailBody').html('<div class="alert alert-danger mb-0">Gagal memuat detail profil guru.</div>');
+                $('#modalDetailBody').html('<div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">Gagal memuat detail profil guru.</div>');
 
                 return;
             }
@@ -459,20 +461,20 @@
             const g = res.data;
             const aktif = g.active === '1';
             const dapodik = (g.dapo_id || g.ptk_id)
-                ? '<span class="text-success fw-bold"><i class="bi bi-cloud-check-fill mr-1"></i>Terhubung Dapodik</span>'
-                : '<span class="text-muted">Hanya Data Lokal</span>';
+                ? '<span class="text-emerald-600 font-bold"><i class="bi bi-cloud-check-fill mr-1"></i>Terhubung Dapodik</span>'
+                : '<span class="text-slate-500">Hanya Data Lokal</span>';
 
             $('#modalDetailBody').html(`
-                <div class="d-flex flex-wrap gap-4">
-                    <div class="text-center" style="min-width: 180px;">
-                        <img src="${esc(g.foto)}" class="avatar-img mb-2" style="width: 110px; height: 110px;" alt="${esc(g.nama_guru)}">
-                        <div class="fw-bold text-dark mb-0">${esc(g.nama_guru)}</div>
-                        <div class="text-xs text-muted mb-2">${esc(g.nip ? 'NIP: ' + g.nip : 'Tanpa NIP')}</div>
-                        <span class="badge-action-status ${aktif ? '' : 'inactive'}">${aktif ? 'Aktif' : 'Nonaktif'}</span>
+                <div class="flex flex-wrap gap-4 text-left">
+                    <div class="min-w-[180px] text-center">
+                        <img src="${esc(g.foto)}" class="avatar-img h-[110px] w-[110px] rounded-full object-cover mx-auto mb-2" alt="${esc(g.nama_guru)}">
+                        <div class="font-bold text-slate-800 mb-0">${esc(g.nama_guru)}</div>
+                        <div class="text-xs text-slate-500 mb-2">${esc(g.nip ? 'NIP: ' + g.nip : 'Tanpa NIP')}</div>
+                        <span class="cbt-badge ${aktif ? 'cbt-badge-success' : 'cbt-badge-secondary'}" style="font-size: 0.65rem;">${aktif ? 'Aktif' : 'Nonaktif'}</span>
                     </div>
-                    <div class="flex-grow-1" style="min-width: 260px;">
-                        <table class="table table-sm align-middle mb-0">
-                            ${barisDetail('Email / Username', `${esc(g.email || '-')} <span class="text-muted">&middot; ${esc(g.username || '-')}</span>`)}
+                    <div class="min-w-[260px] flex-1 overflow-x-auto">
+                        <table class="w-full border-collapse text-left">
+                            ${barisDetail('Email / Username', `${esc(g.email || '-')} <span class="text-slate-500">&middot; ${esc(g.username || '-')}</span>`)}
                             ${barisDetail('NUPTK', esc(g.nuptk || '-'))}
                             ${barisDetail('NIK / KTP', esc(g.no_ktp || '-'))}
                             ${barisDetail('No. HP / WA', esc(g.no_hp || '-'))}
@@ -485,7 +487,7 @@
                 </div>
             `);
         }).fail(function () {
-            $('#modalDetailBody').html('<div class="alert alert-danger mb-0">Gagal memuat detail profil guru.</div>');
+            $('#modalDetailBody').html('<div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">Gagal memuat detail profil guru.</div>');
         });
     }
 

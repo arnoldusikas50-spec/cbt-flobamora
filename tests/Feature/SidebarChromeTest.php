@@ -276,3 +276,58 @@ test('preferensi mini dipasang sebelum body dan bertahan lintas navigasi', funct
     expect($layout)->toContain("classList.toggle('sidebar-mini'");
     expect($layout)->toContain("localStorage.setItem('cbt:sidebar-mini'");
 });
+
+test('pencarian navbar hanya memuat tautan yang tersedia untuk peran staf', function (string $role) {
+    $this->admin->update(['role' => $role, 'name' => 'Nama "A" <test> & Co']);
+    $this->actingAs($this->admin);
+    $html = view('partials.navbar')->render();
+    preg_match('/x-data="([^"]+)"/', $html, $attribute);
+    $expression = html_entity_decode($attribute[1], ENT_QUOTES | ENT_HTML5);
+    expect(preg_match("/^backendNavbar\\(JSON\\.parse\\('(.*)'\\)\\)$/s", $expression, $encoded))->toBe(1);
+    $json = json_decode('"'.$encoded[1].'"', true, 512, JSON_THROW_ON_ERROR);
+    $items = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+    $expected = [];
+    foreach (StaffMenu::for($this->admin) as $section) {
+        foreach ($section['items'] as $item) {
+            foreach (empty($item['children']) ? [$item] : $item['children'] as $link) {
+                $expected[] = $link['link'];
+            }
+        }
+    }
+    expect(array_column($items, 'url'))->toBe($expected)
+        ->and($html)->toContain('Nama &quot;A&quot; &lt;test&gt; &amp; Co')
+        ->not->toContain('Nama "A" <test>', 'Cari menu, siswa, jadwal', 'navbar-icon-dot');
+})->with(['admin', 'guru', 'panitia', 'pengawas']);
+
+test('panel navbar memakai state Alpine tunggal dan rujukan aksesibel tanpa dropdown Bootstrap', function () {
+    $this->actingAs($this->admin);
+    $html = view('partials.navbar')->render();
+    foreach (['navbar-search-results', 'navbar-appearance-panel', 'navbar-notifications', 'navbar-user-menu'] as $id) {
+        expect($html)->toContain('id="'.$id.'"', 'aria-controls="'.$id.'"');
+    }
+    expect($html)->toContain('togglePanel(', 'closePanel(true)', 'focusSearchResult(', 'x-text="item.label"')
+        ->not->toMatch('/class="[^"]*\bdropdown-menu(?:\s|"|\b-end)/')
+        ->not->toContain('aria-live="polite"');
+    expect($html)->toMatch('/id="theme-toggle"/')
+        ->toMatch('/id="appearance-toggle"/')
+        ->toContain('method="POST"', 'name="_token"');
+});
+
+test('laci mobile mengelola fokus dan menu tidak mewarisi indentasi daftar bawaan', function () {
+    $layout = file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php'));
+    $sidebar = file_get_contents(base_path('resources/views/partials/sidebar.blade.php'));
+    expect($sidebar)->toContain(':inert="!desktopSidebar && !mobileSidebarOpen"', '@keydown.tab="trapSidebarFocus($event)"', 'id="sidebar-close"');
+    expect($layout)->toContain('@keydown.escape.window="mobileSidebarOpen = false"', "'overflow-hidden': mobileSidebarOpen");
+    expect($this->css)->toMatch('/\.sidebar-scroll nav > ul\s*\{[^}]*padding:\s*0;/s');
+    expect($this->css)->toMatch('/@media \(min-width: 992px\)\s*\{\s*html\.sidebar-mini/s');
+});
+
+test('header dan konten berbagi gutter tanpa padding bertumpuk', function () {
+    $html = $this->actingAs($this->admin)->get(route('cbt.admin.master.guru.index'))->assertOk()->getContent();
+    expect($html)->toContain('class="app-content"', 'aria-label="Jejak halaman"')
+        ->not->toContain('class="app-content px-3', 'class="w-full px-[0.75rem]"');
+    $header = strpos($html, 'class="cbt-page-header');
+    expect(strpos($html, 'aria-label="Jejak halaman"', $header))->toBeLessThan(strpos($html, '<h3>', $header));
+    expect($this->css)->toMatch('/\.cbt-page-header\s*\{[^}]*var\(--shell-gutter\)/s')
+        ->toMatch('/\.app-content\s*\{[^}]*var\(--shell-gutter\)/s');
+});

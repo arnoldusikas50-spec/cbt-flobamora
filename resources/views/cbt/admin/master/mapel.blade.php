@@ -5,120 +5,142 @@
 @section('page-subtitle', 'Kelola daftar mata pelajaran dan kode mapel')
 
 @section('content')
+@php
+    $pill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
+    $pillNeutral = $pill.' border-slate-200 bg-slate-100 text-slate-600';
+    $pillSky = $pill.' border-sky-300 bg-sky-50 text-sky-700';
 
-<div x-data="{ modalOpen: false }">
+    $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3';
+    $cardHeadTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
 
-<div class="flex justify-end mb-3">
-    <button type="button" class="btn btn-primary btn-sm inline-flex items-center gap-1"
-            @click="modalOpen = true" id="btnTambahMapel">
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnGhost = $btnBase.' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 shadow-sm hover:bg-slate-50 focus-visible:ring-slate-400';
+    $iconBtn = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs transition focus:outline-none focus-visible:ring-2';
+    $iconEdit = $iconBtn.' border-primary-300 bg-primary-50 text-primary-700 hover:bg-primary-100 focus-visible:ring-primary-500';
+    $iconDelete = $iconBtn.' border-red-300 bg-red-50 text-red-700 hover:bg-red-100 focus-visible:ring-red-400';
+
+    $lbl = 'mb-1 block text-xs font-semibold text-slate-600';
+    $inp = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+
+    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
+    $modalHead = 'flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-3';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
+    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
+@endphp
+
+<div class="mb-3 flex justify-end">
+    <button type="button" class="{{ $btnPrimary }}" id="btnTambahMapel"
+            @click="$store.modals.open = '#modalMapel'">
         <i class="bi bi-journal-plus"></i> Tambah Mapel
     </button>
 </div>
 
-<div class="cbt-card mb-4 border-primary">
-    <div class="cbt-card-header">
-        <h4 class="card-title"><i class="bi bi-book"></i> Daftar Mata Pelajaran</h4>
+<div class="cbt-card mb-4">
+    <div class="{{ $cardHead }}">
+        <h4 class="{{ $cardHeadTitle }}"><i class="bi bi-book text-primary-600"></i>Daftar Mata Pelajaran</h4>
+        <span class="{{ $pillNeutral }}">{{ $subjects->total() }} mapel</span>
     </div>
-    <div class="cbt-card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th class="ps-4" style="width:18%">Kode Mapel</th>
-                        <th>Nama Mata Pelajaran</th>
-                        <th style="width:15%">Singkatan</th>
-                        <th class="text-center" style="width:14%">Bank Soal</th>
-                        <th class="text-center pe-4" style="width:16%">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($subjects as $s)
-                        <tr>
-                            <td class="ps-4 font-mono font-bold" style="color:var(--cbt-blue);">{{ $s->code }}</td>
-                            <td class="font-bold text-slate-800">{{ $s->name }}</td>
-                            <td class="text-slate-600">{{ $s->short_name ?? '—' }}</td>
-                            <td class="text-center">
-                                <span class="cbt-badge cbt-badge-info">{{ $s->examSchedules?->count() ?? 0 }} butir</span>
-                            </td>
-                            <td class="text-center pe-4">
-                                <div class="btn-action-group">
-                                    <button type="button" class="btn btn-primary btn-sm btn-edit-mapel"
-                                            data-id="{{ $s->id }}"
-                                            data-code="{{ $s->code }}"
-                                            data-name="{{ addslashes($s->name) }}"
-                                            data-short_name="{{ $s->short_name }}"
-                                            @click="modalOpen = true"
-                                            title="Edit">
-                                        <i class="bi bi-pencil"></i>
+    <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-sm">
+            <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                <tr>
+                    <th class="w-[18%] px-4 py-2.5 text-left font-bold">Kode Mapel</th>
+                    <th class="px-4 py-2.5 text-left font-bold">Nama Mata Pelajaran</th>
+                    <th class="w-[15%] px-4 py-2.5 text-left font-bold">Singkatan</th>
+                    <th class="w-[14%] px-4 py-2.5 text-center font-bold">Bank Soal</th>
+                    <th class="w-[16%] px-4 py-2.5 text-center font-bold">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($subjects as $s)
+                    <tr class="transition hover:bg-slate-50/70">
+                        <td class="px-4 py-2.5"><code class="font-mono text-[0.85rem] font-bold text-primary-600">{{ $s->code }}</code></td>
+                        <td class="px-4 py-2.5 font-semibold text-slate-800">{{ $s->name }}</td>
+                        <td class="px-4 py-2.5 text-slate-600">{{ $s->short_name ?? '—' }}</td>
+                        <td class="px-4 py-2.5 text-center">
+                            <span class="{{ $pillSky }}">{{ $s->examSchedules?->count() ?? 0 }} butir</span>
+                        </td>
+                        <td class="px-4 py-2.5 text-center">
+                            <div class="flex items-center justify-center gap-1">
+                                <button type="button" class="{{ $iconEdit }} btn-edit-mapel"
+                                        data-id="{{ $s->id }}"
+                                        data-code="{{ $s->code }}"
+                                        data-name="{{ addslashes($s->name) }}"
+                                        data-short_name="{{ $s->short_name }}"
+                                        title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="POST" action="{{ route('cbt.admin.master.mapel.destroy', $s->id) }}"
+                                      class="inline-flex" data-confirm="Hapus mata pelajaran ini?">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="{{ $iconDelete }}" title="Hapus">
+                                        <i class="bi bi-trash"></i>
                                     </button>
-                                    <form method="POST" action="{{ route('cbt.admin.master.mapel.destroy', $s->id) }}"
-                                          class="inline" data-confirm="Hapus mata pelajaran ini?">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="5">
-                            <div class="empty-state"><i class="bi bi-book"></i><p>Belum ada data mata pelajaran.</p></div>
-                        </td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="px-4 py-10 text-center text-slate-500">
+                            <i class="bi bi-book mb-2 block text-[2rem] text-slate-300"></i>
+                            Belum ada data mata pelajaran.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
     @if ($subjects->hasPages())
-        <div class="cbt-card-footer">{{ $subjects->links() }}</div>
+        <div class="flex justify-end border-t border-slate-200 px-4 py-2">{{ $subjects->links() }}</div>
     @endif
 </div>
 
 {{-- Modal --}}
-<div class="modal-backdrop" x-show="modalOpen" x-cloak x-transition.opacity @click="modalOpen = false"></div>
-<div class="modal" id="modalMapel" tabindex="-1" role="dialog" aria-modal="true"
-     aria-labelledby="modalMapelTitle"
-     x-show="modalOpen" x-cloak x-transition.opacity :class="modalOpen ? 'show' : ''"
-     @click.self="modalOpen = false" @keydown.escape.window="modalOpen = false">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalMapelTitle">Tambah Mata Pelajaran</h5>
-                <button type="button" class="btn-close" @click="modalOpen = false" aria-label="Tutup"></button>
+<div id="modalMapel" role="dialog" aria-modal="true" aria-labelledby="modalMapelTitle" tabindex="-1"
+     x-show="$store.modals.open === '#modalMapel'" x-cloak x-transition.opacity
+     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
+     class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} max-w-2xl">
+        <form id="formEditMapel" method="POST" action="{{ route('cbt.admin.master.mapel.store') }}">
+            @csrf
+            <input type="hidden" name="_method" id="mapel_method" value="POST">
+            <input type="hidden" id="edit_mapel_id" name="id">
+            <div class="{{ $modalHead }}">
+                <h5 class="{{ $modalTitle }}">
+                    <i class="bi bi-book text-primary-600"></i>
+                    <span id="modalMapelTitle">Tambah Mata Pelajaran</span>
+                </h5>
+                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
             </div>
-            <form id="formEditMapel" method="POST" action="{{ route('cbt.admin.master.mapel.store') }}">
-                @csrf
-                <input type="hidden" name="_method" id="mapel_method" value="POST">
-                <input type="hidden" id="edit_mapel_id" name="id">
-                <div class="modal-body">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                            <label for="edit_mapel_code" class="form-label">Kode Mata Pelajaran <span class="text-danger">*</span></label>
-                            <input type="text" name="code" id="edit_mapel_code" class="form-control font-mono" required>
-                        </div>
-                        <div>
-                            <label for="edit_mapel_name" class="form-label">Nama Mata Pelajaran <span class="text-danger">*</span></label>
-                            <input type="text" name="name" id="edit_mapel_name" class="form-control" required>
-                        </div>
-                        <div>
-                            <label for="edit_mapel_short_name" class="form-label">Singkatan <span class="text-slate-400">(opsional)</span></label>
-                            <input type="text" name="short_name" id="edit_mapel_short_name" class="form-control font-mono">
-                        </div>
+            <div class="p-5">
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div>
+                        <label for="edit_mapel_code" class="{{ $lbl }}">Kode Mata Pelajaran <span class="text-red-600">*</span></label>
+                        <input type="text" name="code" id="edit_mapel_code" class="{{ $inp }} w-full font-mono" required>
+                    </div>
+                    <div>
+                        <label for="edit_mapel_name" class="{{ $lbl }}">Nama Mata Pelajaran <span class="text-red-600">*</span></label>
+                        <input type="text" name="name" id="edit_mapel_name" class="{{ $inp }} w-full" required>
+                    </div>
+                    <div>
+                        <label for="edit_mapel_short_name" class="{{ $lbl }}">Singkatan <span class="text-slate-400">(opsional)</span></label>
+                        <input type="text" name="short_name" id="edit_mapel_short_name" class="{{ $inp }} w-full font-mono">
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="modalOpen = false">Batal</button>
-                    <button type="submit" class="btn btn-sm btn-primary inline-flex items-center gap-1">
-                        <i class="bi bi-save"></i> Simpan
-                    </button>
-                </div>
-            </form>
-        </div>
+            </div>
+            <div class="{{ $modalFoot }}">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                <button type="submit" class="{{ $btnPrimary }}">
+                    <i class="bi bi-save"></i> Simpan
+                </button>
+            </div>
+        </form>
     </div>
 </div>
-
-</div>{{-- /x-data --}}
 @endsection
 
 @push('scripts')
@@ -134,6 +156,7 @@ document.querySelectorAll('.btn-edit-mapel').forEach(btn => {
         form.action = "{{ route('cbt.admin.master.mapel.update', 0) }}".replace('/0', '/' + id);
         document.getElementById('mapel_method').value = 'PUT';
         document.getElementById('modalMapelTitle').textContent = 'Edit Mata Pelajaran';
+        Alpine.store('modals').open = '#modalMapel';
     });
 });
 document.getElementById('btnTambahMapel').addEventListener('click', function () {

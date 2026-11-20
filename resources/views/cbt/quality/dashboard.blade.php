@@ -6,181 +6,168 @@
 @section('page-subtitle', 'Monitoring & Analisis Butir Soal, HOTS, dan Daya Beda')
 
 @section('page-actions')
-    <a href="{{ route('cbt.quality.duplikasi', ['view' => 'html']) }}" class="btn btn-sm btn-outline-danger">
-        <i class="bi bi-copy me-1"></i>Deteksi Duplikasi
+    <a href="{{ route('cbt.quality.duplikasi', ['view' => 'html']) }}"
+        class="inline-flex items-center gap-1 rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
+        <i class="bi bi-copy"></i>Deteksi Duplikasi
     </a>
-    <a href="{{ route('cbt.quality.capaian.index', ['view' => 'html']) }}" class="btn btn-sm btn-outline-primary">
-        <i class="bi bi-book-half me-1"></i>Master CP
+    <a href="{{ route('cbt.quality.capaian.index', ['view' => 'html']) }}"
+        class="inline-flex items-center gap-1 rounded-lg border border-primary-300 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 shadow-sm transition hover:bg-primary-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+        <i class="bi bi-book-half"></i>Master CP
     </a>
-@endsection
-
-@section('styles')
-{{-- sweetalert2.css sudah dimuat layout; dulu dimuat ulang di sini. --}}
-<style>
-    .bloom-progress {
-        height: 12px;
-        border-radius: 6px;
-    }
-</style>
 @endsection
 
 @section('content')
-        <!-- Loading state -->
-        <div id="loading-state" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status"></div>
-            <p class="mt-2 text-muted">Memuat data kualitas bank soal...</p>
+@php
+    $pill = 'inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
+    $pillOk = $pill.' border-emerald-300 bg-emerald-50 text-emerald-700';
+    $pillWarn = $pill.' border-amber-300 bg-amber-50 text-amber-700';
+    $pillNeutral = $pill.' border-slate-200 bg-slate-100 text-slate-600';
+    $statCard = 'cbt-card h-full px-4 py-5 text-center';
+    $statNum = 'text-[2rem] font-bold leading-none';
+    $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3';
+    $bloomBars = [
+        'C1' => 'bg-slate-400',
+        'C2' => 'bg-sky-500',
+        'C3' => 'bg-primary-500',
+        'C4' => 'bg-amber-500',
+        'C5' => 'bg-red-500',
+        'C6' => 'bg-emerald-500',
+    ];
+@endphp
+
+<div id="loading-state" class="py-12 text-center">
+    <span class="inline-block h-9 w-9 animate-spin rounded-full border-[3px] border-primary-200 border-t-primary-600" role="status" aria-label="Memuat"></span>
+    <p class="mt-3 text-sm text-slate-500">Memuat data kualitas bank soal...</p>
+</div>
+
+<div id="dashboard-content" style="display:none">
+
+    <div class="mb-4 grid grid-cols-12 gap-4">
+        <div class="col-span-6 md:col-span-3">
+            <div class="{{ $statCard }}">
+                <div class="{{ $statNum }} text-primary-600" id="stat-bank-total">—</div>
+                <div class="mt-1 text-[0.875em] text-slate-500">Total Bank Soal</div>
+                <div class="mt-2">
+                    <span class="{{ $pillOk }}" id="stat-bank-siap">—</span>
+                    <small class="ml-1 text-slate-500">siap</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-span-6 md:col-span-3">
+            <div class="{{ $statCard }}">
+                <div class="{{ $statNum }} text-emerald-600" id="stat-kartu-approved">—</div>
+                <div class="mt-1 text-[0.875em] text-slate-500">Kisi-kisi Approved</div>
+                <div class="mt-2">
+                    <span class="{{ $pillWarn }}" id="stat-kartu-pending">—</span>
+                    <small class="ml-1 text-slate-500">pending</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-span-6 md:col-span-3">
+            <div class="{{ $statCard }}">
+                <div class="{{ $statNum }} text-indigo-500" id="stat-hots-pct">—%</div>
+                <div class="mt-1 text-[0.875em] text-slate-500">Proporsi HOTS (C4–C6)</div>
+                <div class="mt-2 text-[0.875em] text-slate-500">Target ≥ 40%</div>
+            </div>
+        </div>
+        <div class="col-span-6 md:col-span-3">
+            <div class="{{ $statCard }}">
+                <div class="{{ $statNum }} text-red-600" id="stat-soal-revisi">—</div>
+                <div class="mt-1 text-[0.875em] text-slate-500">Soal Perlu Revisi</div>
+                <div class="mt-2 text-[0.875em] text-slate-500">Daya beda D &lt; 0.20</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-4">
+
+        <!-- Distribusi Bloom -->
+        <div class="col-span-12 md:col-span-5">
+            <div class="cbt-card h-full">
+                <div class="{{ $cardHead }}">
+                    <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                        <i class="bi bi-bar-chart-fill text-primary-600"></i>Distribusi Taksonomi Bloom
+                    </h6>
+                    <span class="{{ $pillNeutral }}">C1 - C6</span>
+                </div>
+                <div class="px-4 py-3">
+                    <div id="bloom-bars">
+                        @foreach($bloomBars as $lv => $bar)
+                            <div class="mb-3">
+                                <div class="mb-1 flex items-center justify-between text-[0.875em]">
+                                    <span class="font-semibold text-slate-700">{{ $lv }}</span>
+                                    <span id="bloom-pct-{{ $lv }}" class="font-mono text-slate-500">—%</span>
+                                </div>
+                                <div class="h-3 overflow-hidden rounded-md bg-slate-200">
+                                    <div id="bloom-bar-{{ $lv }}" class="{{ $bar }} h-full w-0 rounded-md transition-all" style="width:0%" role="progressbar" aria-label="Bloom {{ $lv }}"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="mt-3 border-t border-slate-200 pt-2 text-center text-[0.875em]">
+                        <span class="text-slate-500">LOTS: </span><strong id="sum-lots" class="text-slate-700">—</strong>
+                        <span class="mx-1 text-slate-300">|</span>
+                        <span class="text-slate-500">MOTS: </span><strong id="sum-mots" class="text-slate-700">—</strong>
+                        <span class="mx-1 text-slate-300">|</span>
+                        <span class="text-slate-500">HOTS: </span><strong id="sum-hots" class="text-emerald-600">—</strong>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- Dashboard content (hidden until loaded) -->
-        <div id="dashboard-content" style="display:none">
-
-            <!-- Baris 1: Kartu statistik utama -->
-            <div class="grid grid-cols-12 gap-4 mb-4">
-                <div class="col-span-6 md:col-span-3">
-                    <div class="card border-0 shadow-sm text-center h-full">
-                        <div class="card-body">
-                            <div class="text-[2rem] font-bold text-primary" id="stat-bank-total">—</div>
-                            <div class="text-muted text-[0.875em] mt-1">Total Bank Soal</div>
-                            <div class="mt-1">
-                                <span class="badge bg-success" id="stat-bank-siap">—</span>
-                                <small class="text-muted">siap</small>
-                            </div>
-                        </div>
-                    </div>
+        <!-- Soal Perlu Revisi -->
+        <div class="col-span-12 md:col-span-7">
+            <div class="cbt-card h-full">
+                <div class="{{ $cardHead }}">
+                    <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                        <i class="bi bi-exclamation-triangle-fill text-amber-500"></i>Soal dengan Daya Beda Rendah (D &lt; 0.20)
+                    </h6>
                 </div>
-                <div class="col-span-6 md:col-span-3">
-                    <div class="card border-0 shadow-sm text-center h-full">
-                        <div class="card-body">
-                            <div class="text-[2rem] font-bold text-success" id="stat-kartu-approved">—</div>
-                            <div class="text-muted text-[0.875em] mt-1">Kisi-kisi Approved</div>
-                            <div class="mt-1">
-                                <span class="badge bg-warning text-dark" id="stat-kartu-pending">—</span>
-                                <small class="text-muted">pending</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-span-6 md:col-span-3">
-                    <div class="card border-0 shadow-sm text-center h-full">
-                        <div class="card-body">
-                            <div class="text-[2rem] font-bold" id="stat-hots-pct" style="color:#6366f1">—%</div>
-                            <div class="text-muted text-[0.875em] mt-1">Proporsi HOTS (C4–C6)</div>
-                            <div class="mt-1 text-[0.875em] text-muted">Target ≥ 40%</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-span-6 md:col-span-3">
-                    <div class="card border-0 shadow-sm text-center h-full">
-                        <div class="card-body">
-                            <div class="text-[2rem] font-bold text-danger" id="stat-soal-revisi">—</div>
-                            <div class="text-muted text-[0.875em] mt-1">Soal Perlu Revisi</div>
-                            <div class="mt-1 text-[0.875em] text-muted">Daya beda D &lt; 0.20</div>
-                        </div>
-                    </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-sm" id="tbl-soal-revisi">
+                        <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="px-4 py-2.5 text-left font-bold">Bank</th>
+                                <th class="px-4 py-2.5 text-left font-bold">Mapel</th>
+                                <th class="px-4 py-2.5 text-center font-bold">No</th>
+                                <th class="px-4 py-2.5 text-center font-bold">p</th>
+                                <th class="px-4 py-2.5 text-center font-bold">D</th>
+                                <th class="px-4 py-2.5 text-center font-bold">Tag</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="6" class="px-4 py-6 text-center text-slate-500">Memuat…</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
+        </div>
 
-            <!-- Baris 2: Distribusi Bloom & Soal Perlu Revisi -->
-            <div class="grid grid-cols-12 gap-4">
+    </div>
 
-                <!-- Distribusi Bloom -->
-                <div class="md:col-span-5">
-                    <div class="card border-0 shadow-sm h-full">
-                        <div class="card-header bg-transparent border-0 flex justify-between items-center">
-                            <h6 class="mb-0 font-bold">
-                                <i class="bi bi-bar-chart-fill me-2 text-primary"></i>Distribusi Taksonomi Bloom
-                            </h6>
-                            <span class="badge bg-light text-dark border">C1 - C6</span>
-                        </div>
-                        <div class="card-body">
-                            <div id="bloom-bars">
-                                @php
-                                    $bloomColors = [
-                                        'C1' => 'secondary',
-                                        'C2' => 'info',
-                                        'C3' => 'primary',
-                                        'C4' => 'warning',
-                                        'C5' => 'danger',
-                                        'C6' => 'success'
-                                    ];
-                                @endphp
-                                @foreach($bloomColors as $lv => $color)
-                                <div class="mb-2">
-                                    <div class="flex justify-between text-[0.875em] mb-1">
-                                        <span class="font-semibold">{{ $lv }}</span>
-                                        <span id="bloom-pct-{{ $lv }}" class="text-muted">—%</span>
-                                    </div>
-                                    <div class="progress bloom-progress">
-                                        <div id="bloom-bar-{{ $lv }}" class="progress-bar bg-{{ $color }}" style="width:0%" role="progressbar"></div>
-                                    </div>
-                                </div>
-                                @endforeach
-                            </div>
-                            <div class="mt-3 pt-2 border-t text-[0.875em] text-center">
-                                <span class="text-muted">LOTS: </span><strong id="sum-lots">—</strong>
-                                &nbsp;|&nbsp;
-                                <span class="text-muted">MOTS: </span><strong id="sum-mots">—</strong>
-                                &nbsp;|&nbsp;
-                                <span class="text-muted">HOTS: </span><strong id="sum-hots" class="text-success">—</strong>
-                            </div>
-                        </div>
-                    </div>
+    <!-- Guru Belum Input TP -->
+    <div class="mt-4 grid grid-cols-12 gap-4">
+        <div class="col-span-12">
+            <div class="cbt-card">
+                <div class="{{ $cardHead }}">
+                    <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                        <i class="bi bi-person-exclamation text-red-500"></i>Guru Belum Input Tujuan Pembelajaran
+                    </h6>
+                    <a href="{{ route('cbt.quality.capaian.index', ['view' => 'html']) }}"
+                        class="inline-flex items-center gap-1 rounded-lg border border-primary-300 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 shadow-sm transition hover:bg-primary-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                        <i class="bi bi-book"></i>Master CP
+                    </a>
                 </div>
-
-                <!-- Soal Perlu Revisi -->
-                <div class="md:col-span-7">
-                    <div class="card border-0 shadow-sm h-full">
-                        <div class="card-header bg-transparent border-0">
-                            <h6 class="mb-0 font-bold">
-                                <i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Soal dengan Daya Beda Rendah (D &lt; 0.20)
-                            </h6>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-sm table-hover mb-0" id="tbl-soal-revisi">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th>Bank</th>
-                                            <th>Mapel</th>
-                                            <th class="text-center">No</th>
-                                            <th class="text-center">p</th>
-                                            <th class="text-center">D</th>
-                                            <th class="text-center">Tag</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td colspan="6" class="text-center py-3 text-muted">Memuat…</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Guru Belum Input TP -->
-            <div class="grid grid-cols-12 gap-4 mt-1">
-                <div class="col-span-12">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-header bg-transparent border-0 flex justify-between items-center">
-                            <h6 class="mb-0 font-bold">
-                                <i class="bi bi-person-exclamation me-2 text-danger"></i>Guru Belum Input Tujuan Pembelajaran
-                            </h6>
-                            <a href="{{ route('cbt.quality.capaian.index', ['view' => 'html']) }}" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-book me-1"></i>Master CP
-                            </a>
-                        </div>
-                        <div class="card-body" id="guru-belum-tp">
-                            <span class="text-muted">Memuat…</span>
-                        </div>
-                    </div>
+                <div class="px-4 py-3" id="guru-belum-tp">
+                    <span class="text-sm text-slate-500">Memuat…</span>
                 </div>
             </div>
+        </div>
+    </div>
 
-        </div><!-- /#dashboard-content -->
+</div><!-- /#dashboard-content -->
 @endsection
 
 @push('scripts')
@@ -196,7 +183,7 @@ $(function () {
         $.getJSON('{{ route('cbt.quality.summary') }}', function (res) {
             $('#loading-state').hide();
             if (!res.success) {
-                $('#loading-state').show().html('<div class="alert alert-danger">Gagal memuat data.</div>');
+                $('#loading-state').show().html('<div class="m-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">Gagal memuat data.</div>');
                 return;
             }
             var d = res.data;
@@ -210,8 +197,8 @@ $(function () {
 
             var hotsPct = parseFloat(d.hots_pct ?? 40.0);
             $('#stat-hots-pct').text(hotsPct.toFixed(1) + '%')
-                .removeClass('text-danger text-success')
-                .addClass(hotsPct >= 40 ? 'text-success' : 'text-danger');
+                .removeClass('text-indigo-500 text-emerald-600 text-red-600')
+                .addClass(hotsPct >= 40 ? 'text-emerald-600' : 'text-red-600');
             $('#stat-soal-revisi').text((d.soal_perlu_revisi ?? []).length);
 
             // Distribusi Bloom
@@ -234,32 +221,34 @@ $(function () {
             // Soal perlu revisi
             var rows = '';
             (d.soal_perlu_revisi ?? []).forEach(function (s) {
-                var tagBadge = s.tag_kesulitan === 'sulit' ? '<span class="badge bg-danger">Sulit</span>'
-                    : s.tag_kesulitan === 'mudah' ? '<span class="badge bg-success">Mudah</span>'
-                    : '<span class="badge bg-warning text-dark">Sedang</span>';
-                var dClass = parseFloat(s.stat_d) < 0 ? 'text-danger font-bold' : 'text-warning font-bold';
-                rows += '<tr>'
-                    + '<td><small>' + esc(s.bank_kode ?? '-') + '</small></td>'
-                    + '<td><small>' + esc(s.nama_mapel ?? '-') + '</small></td>'
-                    + '<td class="text-center">' + (s.nomor_soal ?? '-') + '</td>'
-                    + '<td class="text-center">' + (s.stat_p ?? '—') + '</td>'
-                    + '<td class="text-center ' + dClass + '">' + (s.stat_d ?? '—') + '</td>'
-                    + '<td class="text-center">' + tagBadge + '</td>'
+                var tagBadge = s.tag_kesulitan === 'sulit'
+                    ? '<span class="inline-flex items-center rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[0.7rem] font-semibold text-red-700">Sulit</span>'
+                    : s.tag_kesulitan === 'mudah'
+                    ? '<span class="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[0.7rem] font-semibold text-emerald-700">Mudah</span>'
+                    : '<span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-700">Sedang</span>';
+                var dClass = parseFloat(s.stat_d) < 0 ? 'font-bold text-red-600' : 'font-bold text-amber-600';
+                rows += '<tr class="hover:bg-slate-50/70">'
+                    + '<td class="px-4 py-2.5"><small class="text-slate-500">' + esc(s.bank_kode ?? '-') + '</small></td>'
+                    + '<td class="px-4 py-2.5"><small class="text-slate-500">' + esc(s.nama_mapel ?? '-') + '</small></td>'
+                    + '<td class="px-4 py-2.5 text-center font-mono text-slate-600">' + (s.nomor_soal ?? '-') + '</td>'
+                    + '<td class="px-4 py-2.5 text-center font-mono text-slate-600">' + (s.stat_p ?? '—') + '</td>'
+                    + '<td class="px-4 py-2.5 text-center font-mono ' + dClass + '">' + (s.stat_d ?? '—') + '</td>'
+                    + '<td class="px-4 py-2.5 text-center">' + tagBadge + '</td>'
                     + '</tr>';
             });
-            $('#tbl-soal-revisi tbody').html(rows || '<tr><td colspan="6" class="text-center text-success py-3"><i class="bi bi-check-circle me-1"></i>Tidak ada butir soal dengan daya beda rendah</td></tr>');
+            $('#tbl-soal-revisi tbody').html(rows || '<tr><td colspan="6" class="px-4 py-6 text-center font-semibold text-emerald-600"><i class="bi bi-check-circle mr-1"></i>Tidak ada butir soal dengan daya beda rendah</td></tr>');
 
             // Guru belum TP
             var chips = '';
             (d.guru_belum_tp ?? []).forEach(function (g) {
-                chips += '<span class="badge bg-light text-dark border me-1 mb-1 p-2">'
-                    + '<i class="bi bi-person me-1"></i>' + esc(g.nama_guru || g.name) + '</span>';
+                chips += '<span class="mr-1 mb-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">'
+                    + '<i class="bi bi-person text-slate-400"></i>' + esc(g.nama_guru || g.name) + '</span>';
             });
-            $('#guru-belum-tp').html(chips || '<span class="text-success"><i class="bi bi-check-circle me-1"></i>Semua guru aktif telah menginput Tujuan Pembelajaran</span>');
+            $('#guru-belum-tp').html(chips || '<span class="font-semibold text-emerald-600"><i class="bi bi-check-circle mr-1"></i>Semua guru aktif telah menginput Tujuan Pembelajaran</span>');
 
             $('#dashboard-content').fadeIn();
         }).fail(function () {
-            $('#loading-state').html('<div class="alert alert-danger">Gagal memuat data kualitas. Coba refresh halaman.</div>');
+            $('#loading-state').html('<div class="m-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">Gagal memuat data kualitas. Coba refresh halaman.</div>');
         });
     }
 

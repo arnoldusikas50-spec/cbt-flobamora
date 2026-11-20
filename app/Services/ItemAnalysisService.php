@@ -85,6 +85,7 @@ class ItemAnalysisService
                 'question_id' => $q->id,
                 'number' => $q->number,
                 'type' => $q->question_type->value,
+                'content' => $q->content,
                 'tingkat_kesukaran' => [
                     'index' => $p,
                     'category' => $tingkatKesukaran,

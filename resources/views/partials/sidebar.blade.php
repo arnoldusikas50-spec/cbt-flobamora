@@ -28,26 +28,31 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 {{-- Kelas 'mini' tidak diikat ke state Alpine di sini. Preferensi sidebar sempit kini
      hidup di <html> (lihat layouts/cbt_admin.blade.php) supaya bertahan lintas navigasi
      dan sudah terpasang sebelum body digambar. --}}
-<aside id="app-sidebar" class="app-sidebar" :class="{ 'mobile-open': mobileSidebarOpen }" aria-label="Sidebar navigasi">
+<aside id="app-sidebar" class="app-sidebar" :class="{ 'mobile-open': mobileSidebarOpen }" aria-label="Sidebar navigasi"
+       :inert="!desktopSidebar && !mobileSidebarOpen" :aria-hidden="!desktopSidebar && !mobileSidebarOpen"
+       @keydown.tab="trapSidebarFocus($event)">
 
     {{-- ── Brand ─────────────────────────────────────────────────────────── --}}
     <div class="sidebar-brand-wrap">
-        <a href="{{ route('cbt.admin.dashboard') }}" class="no-underline flex items-center gap-2 flex-1" style="min-width:0" title="Ke beranda">
+        <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-3" title="Ke beranda">
             <img src="{{ $logo_app }}"
                  class="brand-img"
                  alt="Logo Aplikasi"
-                 onerror="this.src='{{ asset('assets/img/logo.png') }}'">
-            <div style="min-width:0">
+                 onerror="this.onerror=null;this.src='{{ asset('assets/img/logo.png') }}'">
+            <div class="min-w-0">
                 <span class="brand-title block truncate">CBT PORTAL</span>
                 <span class="brand-ver block">v{{ config('cbt.version') }}</span>
             </div>
         </a>
+        <button type="button" id="sidebar-close" class="sidebar-close-btn" @click="mobileSidebarOpen = false" aria-label="Tutup menu samping">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
     </div>
 
     {{-- ── School info ──────────────────────────────────────────────────── --}}
-    <div class="sidebar-school-info" title="{{ e($schoolName) }}">
-        <p class="school-name truncate">{{ e($schoolName) }}</p>
-        <span class="school-label">Assessment Application</span>
+    <div class="sidebar-school-info" title="{{ $schoolName }}">
+        <p class="school-name">{{ $schoolName }}</p>
+        <span class="school-label">Sistem Ujian Sekolah</span>
     </div>
 
     {{-- ── Scrollable nav ───────────────────────────────────────────────── --}}

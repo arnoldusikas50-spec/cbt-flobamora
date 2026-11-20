@@ -357,6 +357,8 @@ class CbtDataGuruInteractiveTest extends TestCase
         $response->assertSee('Integritas Data Guru');
         $response->assertSee('GURU KREATIF BANK');
         $response->assertSee('1 Bank Soal');
+        $response->assertSee('font-bold text-red-700!', false);
+        $this->assertSame(3, substr_count($response->getContent(), 'text-red-700!'));
     }
 
     public function test_destroy_blocks_when_linked_to_bank_soal_without_force(): void
@@ -456,6 +458,61 @@ class CbtDataGuruInteractiveTest extends TestCase
         $this->assertDatabaseHas('teachers', ['name' => 'GURU IMPOR A', 'code' => 'GIA']);
         $this->assertDatabaseHas('teachers', ['name' => 'GURU IMPOR B', 'code' => 'GIB']);
         $this->assertDatabaseHas('users', ['username' => 'guruimpor_a', 'role' => 'guru']);
+    }
+
+    public function test_assignment_view_preserves_selected_classes_with_alpine(): void
+    {
+        $teacher = Teacher::create([
+            'name' => 'Guru Pemetaan',
+            'level' => '4',
+            'classroom_id' => $this->classroom->id,
+            'assignments' => [
+                'mapel_kelas' => [[
+                    'id_mapel' => $this->subject->id,
+                    'nama_mapel' => $this->subject->name,
+                    'kelas' => [$this->classroom->name],
+                ]],
+                'ekstra_kelas' => [[
+                    'id_ekstra' => '1',
+                    'nama_ekstra' => 'Pramuka',
+                    'kelas' => [$this->classroom->name],
+                ]],
+            ],
+        ]);
+
+        $response = $this->get(route('cbt.admin.master.guru.edit_mapel', $teacher->id));
+        $response->assertOk()->assertSee('x-data="penugasanGuru(', false);
+        $html = $response->getContent();
+        foreach ([
+            'mapel_'.$this->subject->id,
+            'ekstra_1',
+            'km_'.$this->subject->id.'_'.$this->classroom->id,
+            'ke_1_'.$this->classroom->id,
+        ] as $id) {
+            $this->assertMatchesRegularExpression('/id="'.preg_quote($id, '/').'"[^>]*\bchecked\b/', $html);
+        }
+        $response->assertSee('name="kelasmapel'.$this->subject->id.'[]"', false)
+            ->assertSee('name="kelasekstra1[]"', false)
+            ->assertSee('mapelClasses['.$this->subject->id.'] = []', false)
+            ->assertSee('ekstraClasses[1] = []', false)
+            ->assertDontSee('form-check-input', false)
+            ->assertDontSee('d-none', false);
+    }
+
+    public function test_assignment_view_handles_empty_master_data_and_unset_period(): void
+    {
+        $teacher = Teacher::create(['name' => 'Guru Tanpa Penugasan']);
+        $this->classroom->delete();
+        $this->subject->delete();
+        $this->year->update(['is_active' => false]);
+        $this->semester->update(['is_active' => false]);
+
+        $this->get(route('cbt.admin.master.guru.edit_mapel', $teacher->id))
+            ->assertOk()
+            ->assertSee('Belum ditetapkan')
+            ->assertSee('Belum ada mata pelajaran.')
+            ->assertSee('Belum ada kelas / rombel.')
+            ->assertSee(':disabled="classes.length === 0"', false);
     }
 
     public function test_legacy_ci4_routes_serve_dataguru(): void
