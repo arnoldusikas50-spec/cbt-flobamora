@@ -88,7 +88,7 @@
     <link rel="stylesheet" href="{{ asset('assets/plugins/pickr/themes/nano.min.css') }}">
 
     {{-- ── CBT design system ─────────────────────────────────────────────────── --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.21') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.22') }}">
 
     {{-- ── Ynex theme overlay (ports Ynex Tailwind admin visual language) ───────
          Loaded AFTER backend.css so Ynex color palette, sidebar treatment, card

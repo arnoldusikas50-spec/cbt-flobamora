@@ -1394,10 +1394,15 @@ html.sidebar-mini .app-sidebar .sidebar-nav-link {
     padding-left: 0;
 }
 
-html.sidebar-mini .app-sidebar .sidebar-brand-wrap {
+html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-brand-wrap {
     justify-content: center;
     padding-right: 0;
     padding-left: 0;
+}
+
+html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-brand-wrap > a {
+    justify-content: center;
+    gap: 0;
 }
 
 html.sidebar-mini .app-sidebar .sidebar-footer form {

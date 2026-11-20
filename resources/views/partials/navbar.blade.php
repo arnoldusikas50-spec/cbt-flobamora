@@ -72,6 +72,7 @@ if (StaffRole::isStaff($user)) {
      x-data="backendNavbar(@js($searchItems))"
      @keydown.escape.stop.prevent="closePanel(true)"
      @click.outside="closePanel()"
+     @focusin.window="if (!$el.contains($event.target)) closePanel()"
      @keydown.window="if (($event.ctrlKey || $event.metaKey) && $event.key.toLowerCase() === 'k') { $event.preventDefault(); openSearch(); }">
     <div class="navbar-leading">
         <button type="button"

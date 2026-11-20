@@ -29,12 +29,12 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
      hidup di <html> (lihat layouts/cbt_admin.blade.php) supaya bertahan lintas navigasi
      dan sudah terpasang sebelum body digambar. --}}
 <aside id="app-sidebar" class="app-sidebar" :class="{ 'mobile-open': mobileSidebarOpen }" aria-label="Sidebar navigasi"
-       :inert="!desktopSidebar && !mobileSidebarOpen" :aria-hidden="!desktopSidebar && !mobileSidebarOpen"
+       :inert="!desktopSidebar && !mobileSidebarOpen"
        @keydown.tab="trapSidebarFocus($event)">
 
     {{-- ── Brand ─────────────────────────────────────────────────────────── --}}
     <div class="sidebar-brand-wrap">
-        <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-3" title="Ke beranda">
+        <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-x-3" title="Ke beranda">
             <img src="{{ $logo_app }}"
                  class="brand-img"
                  alt="Logo Aplikasi"

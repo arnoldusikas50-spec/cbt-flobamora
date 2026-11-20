@@ -305,7 +305,7 @@ test('panel navbar memakai state Alpine tunggal dan rujukan aksesibel tanpa drop
     foreach (['navbar-search-results', 'navbar-appearance-panel', 'navbar-notifications', 'navbar-user-menu'] as $id) {
         expect($html)->toContain('id="'.$id.'"', 'aria-controls="'.$id.'"');
     }
-    expect($html)->toContain('togglePanel(', 'closePanel(true)', 'focusSearchResult(', 'x-text="item.label"')
+    expect($html)->toContain('togglePanel(', 'closePanel(true)', 'focusSearchResult(', 'x-text="item.label"', '@focusin.window="if (!$el.contains($event.target)) closePanel()"')
         ->not->toMatch('/class="[^"]*\bdropdown-menu(?:\s|"|\b-end)/')
         ->not->toContain('aria-live="polite"');
     expect($html)->toMatch('/id="theme-toggle"/')
@@ -316,10 +316,22 @@ test('panel navbar memakai state Alpine tunggal dan rujukan aksesibel tanpa drop
 test('laci mobile mengelola fokus dan menu tidak mewarisi indentasi daftar bawaan', function () {
     $layout = file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php'));
     $sidebar = file_get_contents(base_path('resources/views/partials/sidebar.blade.php'));
-    expect($sidebar)->toContain(':inert="!desktopSidebar && !mobileSidebarOpen"', '@keydown.tab="trapSidebarFocus($event)"', 'id="sidebar-close"');
+    expect($sidebar)->toContain(':inert="!desktopSidebar && !mobileSidebarOpen"', '@keydown.tab="trapSidebarFocus($event)"', 'id="sidebar-close"')
+        ->not->toContain(':aria-hidden=');
     expect($layout)->toContain('@keydown.escape.window="mobileSidebarOpen = false"', "'overflow-hidden': mobileSidebarOpen");
     expect($this->css)->toMatch('/\.sidebar-scroll nav > ul\s*\{[^}]*padding:\s*0;/s');
     expect($this->css)->toMatch('/@media \(min-width: 992px\)\s*\{\s*html\.sidebar-mini/s');
+});
+
+test('logo mini terpusat tanpa mengubah jarak brand saat sidebar diperlebar', function () {
+    $selector = 'html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-brand-wrap';
+    $blocks = sidebarBlok($this->css);
+
+    expect(file_get_contents(base_path('resources/views/partials/sidebar.blade.php')))
+        ->toContain('class="flex min-w-0 flex-1 items-center gap-x-3"');
+    expect($blocks[$selector])->toContain('padding-right: 0;', 'padding-left: 0;');
+    expect($blocks[$selector.' > a'])->toContain('justify-content: center;', 'gap: 0;');
+    expect($this->css)->not->toContain('html.sidebar-mini .app-sidebar .sidebar-brand-wrap {');
 });
 
 test('header dan konten berbagi gutter tanpa padding bertumpuk', function () {
