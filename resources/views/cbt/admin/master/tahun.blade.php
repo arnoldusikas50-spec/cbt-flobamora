@@ -109,17 +109,6 @@
         </table>
     </div>
 </x-admin::card>
-                    <tr>
-                        <td colspan="5" class="px-4 py-10 text-center text-slate-500">
-                            <i class="bi bi-calendar-x mb-2 block text-[2rem] text-slate-300"></i>
-                            Belum ada data tahun pelajaran.
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</x-admin::card>
 
 {{-- Modal --}}
 <div id="modalTahun" role="dialog" aria-modal="true" aria-labelledby="modalTahunTitle" tabindex="-1"

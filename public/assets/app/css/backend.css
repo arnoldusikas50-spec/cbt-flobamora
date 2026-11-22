@@ -2623,12 +2623,13 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .input-jam{}
   .isAiLoading{}
   .isAiSaving{}
+  .isBackingUp{}
   .isDoubtful{}
   .isOnline{}
+  .isRestoring{}
   .isSaving{}
   .item-checkbox{}
   .item-row{}
-  .items-baseline{}
   .js-refresh-icon{}
   .kartu-check{}
   .kriteria-bobot{}
@@ -2653,10 +2654,11 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .navbar-user-info{}
   .nilai-input{}
   .paletteOpen{}
-  .pr-10{}
+  .previewIsAudio{}
   .proctor-chk{}
   .replies-container{}
   .rerata-cell{}
+  .restoreMode{}
   .school-card-text{}
   .sesi-cell{}
   .showPass{}
@@ -2669,8 +2671,6 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .tab{}
   .tampil-soal{}
   .text-default{}
-  .text-emerald-950{}
-  .text-rose-950{}
   .totalBobot{}
   .tp-modal-title{}
   .tp-num{}

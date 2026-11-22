@@ -35,32 +35,52 @@ class DatabaseBackupService
         $list = [];
 
         foreach ($files as $file) {
+            $mtime = $file->getMTime();
             $list[] = [
                 'filename' => $file->getFilename(),
                 'size' => $this->formatBytes($file->getSize()),
                 'size_bytes' => $file->getSize(),
-                'created_at' => Carbon::createFromTimestamp($file->getMTime())->format('d-m-Y H:i:s'),
-                'extension' => $file->getExtension(),
+                'created_at' => Carbon::createFromTimestamp($mtime)->format('d/m/Y H:i:s'),
+                'diff_for_humans' => Carbon::createFromTimestamp($mtime)->diffForHumans(),
+                'created_timestamp' => $mtime,
+                'extension' => strtolower($file->getExtension()),
             ];
         }
 
-        // Sort latest first
-        usort($list, fn ($a, $b) => strcmp($b['created_at'], $a['created_at']));
+        // Sort latest first by numeric timestamp (accurate chronological order)
+        usort($list, fn ($a, $b) => $b['created_timestamp'] <=> $a['created_timestamp']);
 
         return $list;
     }
 
     /**
+     * Get total size of all backup files.
+     */
+    public function getTotalBackupSize(): string
+    {
+        if (! File::exists($this->backupDir)) {
+            return '0 B';
+        }
+
+        $totalBytes = 0;
+        foreach (File::files($this->backupDir) as $file) {
+            $totalBytes += $file->getSize();
+        }
+
+        return $this->formatBytes($totalBytes);
+    }
+
+    /**
      * Create a full database dump and save as ZIP / SQL.
      */
-    public function createBackup(): string
+    public function createBackup(?string $type = 'zip'): string
     {
         ini_set('memory_limit', '-1');
         ini_set('max_execution_time', '300');
 
         $driver = DB::connection()->getDriverName();
         $timestamp = Carbon::now()->format('Y-m-d-His');
-        $sqlContent = "-- CBT Database Backup\n-- Generated at: " . Carbon::now()->toDateTimeString() . "\n\n";
+        $sqlContent = "-- CBT Flobamora Database Backup\n-- Driver: {$driver}\n-- Generated at: " . Carbon::now()->toDateTimeString() . "\n\n";
 
         if ($driver === 'sqlite') {
             $sqlContent .= $this->dumpSqlite();
@@ -68,7 +88,7 @@ class DatabaseBackupService
             $sqlContent .= $this->dumpMySql();
         }
 
-        if (class_exists(ZipArchive::class)) {
+        if ($type === 'zip' && class_exists(ZipArchive::class)) {
             $zipFilename = "backup-db-{$timestamp}.sql.zip";
             $zipPath = $this->backupDir . DIRECTORY_SEPARATOR . $zipFilename;
 
@@ -89,14 +109,27 @@ class DatabaseBackupService
     }
 
     /**
-     * Restore database from uploaded file (.sql or .zip).
+     * Restore database from uploaded file or existing server file.
      */
-    public function restoreBackup(UploadedFile $file): bool
+    public function restoreBackup(UploadedFile|string $file): bool
     {
         ini_set('memory_limit', '-1');
         ini_set('max_execution_time', '300');
 
-        $ext = strtolower($file->getClientOriginalExtension());
+        if ($file instanceof UploadedFile) {
+            $ext = strtolower($file->getClientOriginalExtension());
+            $realPath = $file->getRealPath();
+        } else {
+            $realPath = str_contains($file, DIRECTORY_SEPARATOR) || str_contains($file, '/')
+                ? $file
+                : $this->backupDir . DIRECTORY_SEPARATOR . basename($file);
+            $ext = strtolower(pathinfo($realPath, PATHINFO_EXTENSION));
+        }
+
+        if (! File::exists($realPath)) {
+            throw new Exception("Berkas cadangan tidak ditemukan: {$realPath}");
+        }
+
         $sql = '';
 
         if ($ext === 'zip') {
@@ -105,7 +138,7 @@ class DatabaseBackupService
             }
 
             $zip = new ZipArchive();
-            if ($zip->open($file->getRealPath()) === true) {
+            if ($zip->open($realPath) === true) {
                 // Find first .sql file in zip
                 for ($i = 0; $i < $zip->numFiles; $i++) {
                     $entryName = $zip->getNameIndex($i);
@@ -120,10 +153,14 @@ class DatabaseBackupService
             if (empty($sql)) {
                 throw new Exception('Tidak ditemukan file .sql di dalam berkas ZIP.');
             }
-        } elseif ($ext === 'sql') {
-            $sql = File::get($file->getRealPath());
+        } elseif ($ext === 'sql' || $ext === 'txt') {
+            $sql = File::get($realPath);
         } else {
             throw new Exception('Format file harus berupa .sql atau .zip.');
+        }
+
+        if (trim($sql) === '') {
+            throw new Exception('Isi berkas cadangan SQL kosong.');
         }
 
         $driver = DB::connection()->getDriverName();
@@ -160,6 +197,7 @@ class DatabaseBackupService
     {
         $sql = "SET FOREIGN_KEY_CHECKS=0;\n\n";
         $tables = Schema::getTableListing();
+        $pdo = DB::getPdo();
 
         foreach ($tables as $table) {
             // Remove schema prefix if present (e.g. sts_laravel.users)
@@ -174,19 +212,29 @@ class DatabaseBackupService
                     $sql .= "DROP TABLE IF EXISTS `{$cleanTable}`;\n";
                     $sql .= $createSql . ";\n\n";
 
-                    $rows = DB::table($cleanTable)->get();
-                    foreach ($rows as $row) {
+                    // Menggunakan cursor untuk mencegah out of memory pada tabel dengan ribuan baris
+                    $insertBatch = [];
+                    foreach (DB::table($cleanTable)->cursor() as $row) {
                         $values = [];
                         foreach ((array) $row as $val) {
                             if (is_null($val)) {
                                 $values[] = 'NULL';
                             } else {
-                                $escaped = addslashes((string) $val);
-                                $values[] = "'{$escaped}'";
+                                $values[] = $pdo->quote((string) $val);
                             }
                         }
-                        $sql .= "INSERT INTO `{$cleanTable}` VALUES (" . implode(', ', $values) . ");\n";
+                        $insertBatch[] = "(" . implode(', ', $values) . ")";
+
+                        if (count($insertBatch) >= 100) {
+                            $sql .= "INSERT INTO `{$cleanTable}` VALUES " . implode(",\n", $insertBatch) . ";\n";
+                            $insertBatch = [];
+                        }
                     }
+
+                    if (! empty($insertBatch)) {
+                        $sql .= "INSERT INTO `{$cleanTable}` VALUES " . implode(",\n", $insertBatch) . ";\n";
+                    }
+
                     $sql .= "\n";
                 }
             }

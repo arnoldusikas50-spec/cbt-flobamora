@@ -20,17 +20,20 @@ class DatabaseBackupController extends Controller
         $backups = $service->getBackupsList();
         $dbDriver = DB::connection()->getDriverName();
         $databaseName = DB::connection()->getDatabaseName();
+        $totalSize = $service->getTotalBackupSize();
+        $latestBackup = $backups[0] ?? null;
 
-        return view('cbt.admin.backup.index', compact('backups', 'dbDriver', 'databaseName'));
+        return view('cbt.admin.backup.index', compact('backups', 'dbDriver', 'databaseName', 'totalSize', 'latestBackup'));
     }
 
     /**
      * Trigger database backup creation.
      */
-    public function create(DatabaseBackupService $service): RedirectResponse
+    public function create(Request $request, DatabaseBackupService $service): RedirectResponse
     {
         try {
-            $filename = $service->createBackup();
+            $format = $request->input('format', 'zip');
+            $filename = $service->createBackup($format);
             return redirect()->back()->with('success', "Database berhasil dicadangkan: {$filename}");
         } catch (Exception $e) {
             return redirect()->back()->with('error', "Gagal mencadangkan database: {$e->getMessage()}");
@@ -67,19 +70,46 @@ class DatabaseBackupController extends Controller
     }
 
     /**
-     * Restore database from uploaded backup file.
+     * Restore database from uploaded backup file or existing backup file on server.
      */
     public function restore(Request $request, DatabaseBackupService $service): RedirectResponse
     {
-        $request->validate([
-            'backup_file' => ['required', 'file', 'mimes:sql,zip,txt', 'max:102400'], // max 100MB
-            'confirm_restore' => ['required', 'in:RESTORE'],
-        ], [
-            'confirm_restore.in' => 'Ketik konfirmasi kata "RESTORE" untuk melanjutkan pemulihan database.',
-        ]);
+        $mode = $request->input('restore_mode', 'upload');
+
+        if ($mode === 'existing') {
+            $request->validate([
+                'existing_filename' => ['required', 'string'],
+                'confirm_restore' => ['required', 'in:RESTORE'],
+            ], [
+                'existing_filename.required' => 'Pilih salah satu berkas cadangan dari server.',
+                'confirm_restore.in' => 'Ketik konfirmasi kata "RESTORE" untuk melanjutkan pemulihan database.',
+            ]);
+
+            $target = $request->input('existing_filename');
+        } else {
+            $request->validate([
+                'backup_file' => [
+                    'required',
+                    'file',
+                    'max:102400', // max 100MB
+                    function ($attribute, $value, $fail) {
+                        $ext = strtolower($value->getClientOriginalExtension());
+                        if (! in_array($ext, ['sql', 'zip', 'txt'])) {
+                            $fail('Berkas cadangan harus berekstensi .sql atau .zip.');
+                        }
+                    },
+                ],
+                'confirm_restore' => ['required', 'in:RESTORE'],
+            ], [
+                'backup_file.required' => 'Pilih berkas cadangan (.sql atau .zip) yang akan dipulihkan.',
+                'confirm_restore.in' => 'Ketik konfirmasi kata "RESTORE" untuk melanjutkan pemulihan database.',
+            ]);
+
+            $target = $request->file('backup_file');
+        }
 
         try {
-            $service->restoreBackup($request->file('backup_file'));
+            $service->restoreBackup($target);
             return redirect()->back()->with('success', 'Database berhasil dipulihkan (restore) ke sistem.');
         } catch (Exception $e) {
             return redirect()->back()->with('error', "Pemulihan database gagal: {$e->getMessage()}");

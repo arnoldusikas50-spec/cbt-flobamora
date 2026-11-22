@@ -255,9 +255,10 @@
          style="z-index:1039;"></div>
 
     {{-- Modal backdrop (Alpine global store) --}}
+    {{-- Harus di bawah z-index modal (z-50); di sinilah modal tetap di atas backdrop. --}}
     <div x-show="$store.modals.open !== null" x-cloak x-transition.opacity
          @click="$store.modals.hide()"
-         class="modal-backdrop"></div>
+         class="modal-backdrop" style="z-index: 40;"></div>
 
     <div class="app-wrapper">
 

@@ -7,17 +7,15 @@
 
 @php
     // ── Kosakata tombol & kendali form ──────────────────────────────────────
-    // Utility Tailwind apa adanya (bukan .btn/.form-control milik backend.css)
-    // supaya warna & bentuk tidak bergantung pada stylesheet kompatibilitas.
-    $btnDasar  = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
-    $btnNetral = $btnDasar.' border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-slate-400';
+    $btnDasar  = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
+    $btnNetral = $btnDasar.' border border-line bg-surface text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 focus-visible:ring-slate-400';
     $btnUtama  = $btnDasar.' bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500';
     $btnKuning = $btnDasar.' bg-amber-500 text-amber-950 hover:bg-amber-600 focus-visible:ring-amber-400';
     $btnHijau  = $btnDasar.' bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500';
     $btnCyan   = $btnDasar.' bg-cyan-600 text-white hover:bg-cyan-700 focus-visible:ring-cyan-500';
-    $btnMerah  = $btnDasar.' bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500';
+    $btnMerah  = $btnDasar.' bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500';
 
-    $kendali = 'rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $kendali = 'rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-default shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
 @endphp
 
 @section('content')
@@ -70,58 +68,60 @@
     ];
 @endphp
 @if($hasDeadline)
-<div class="cbt-card mb-3" id="card-countdown" data-deadline="{{ $setting->deadlineBankSoal()?->utc()->toIso8601String() }}">
-    <div class="deadline-header {{ $levelKepala }} {{ $kelasNada[$nadaKepala] }} relative flex items-center gap-2.5 px-4 py-2.5"
+<div class="cbt-card mb-4 overflow-hidden border border-line shadow-xs dark:border-slate-800" id="card-countdown" data-deadline="{{ $setting->deadlineBankSoal()?->utc()->toIso8601String() }}">
+    <div class="deadline-header {{ $levelKepala }} {{ $kelasNada[$nadaKepala] }} relative flex items-center justify-between gap-3 px-4 py-3"
          id="deadline-header-bar">
-        <i class="bi bi-alarm pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-4xl opacity-15" aria-hidden="true"></i>
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/25">
-            <i class="bi bi-clock-history text-base" aria-hidden="true"></i>
-        </span>
-        <span class="min-w-0">
-            <span class="inline-flex items-center rounded-full bg-white/25 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wide">
-                <i class="bi bi-clock-fill me-1" aria-hidden="true"></i> DEADLINE PENGISIAN SOAL
+        <div class="flex items-center gap-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-xs">
+                <i class="bi bi-clock-history text-lg" aria-hidden="true"></i>
             </span>
-            <span class="mt-0.5 block truncate text-sm font-bold" id="deadline-text">
-                {{ \Carbon\Carbon::parse($deadlineDate)->isoFormat('dddd, D MMMM Y HH:mm') }}
-            </span>
-        </span>
-    </div>
-
-    <div class="px-4 py-3">
-        <div id="countdown-container" @class(['hidden' => $isExpired])>
-            <div class="flex items-stretch justify-center gap-2">
-                <span class="min-w-[3.4rem] rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-center">
-                    <span class="block text-xl font-extrabold leading-none tracking-tight text-slate-800" id="days">00</span>
-                    <span class="mt-0.5 block text-[0.55rem] font-bold uppercase tracking-wider text-slate-500">HARI</span>
+            <div class="min-w-0">
+                <span class="inline-flex items-center rounded-full bg-white/20 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider backdrop-blur-xs">
+                    <i class="bi bi-clock-fill me-1" aria-hidden="true"></i> DEADLINE PENGISIAN SOAL
                 </span>
-                <span class="self-center text-lg font-bold text-slate-300" aria-hidden="true">:</span>
-                <span class="min-w-[3.4rem] rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-center">
-                    <span class="block text-xl font-extrabold leading-none tracking-tight text-slate-800" id="hours">00</span>
-                    <span class="mt-0.5 block text-[0.55rem] font-bold uppercase tracking-wider text-slate-500">JAM</span>
-                </span>
-                <span class="self-center text-lg font-bold text-slate-300" aria-hidden="true">:</span>
-                <span class="min-w-[3.4rem] rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-center">
-                    <span class="block text-xl font-extrabold leading-none tracking-tight text-slate-800" id="minutes">00</span>
-                    <span class="mt-0.5 block text-[0.55rem] font-bold uppercase tracking-wider text-slate-500">MENIT</span>
-                </span>
-                <span class="self-center text-lg font-bold text-slate-300" aria-hidden="true">:</span>
-                <span class="min-w-[3.4rem] rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-center">
-                    <span class="block text-xl font-extrabold leading-none tracking-tight text-red-600" id="seconds">00</span>
-                    <span class="mt-0.5 block text-[0.55rem] font-bold uppercase tracking-wider text-slate-500">DETIK</span>
+                <span class="mt-0.5 block truncate text-sm font-bold" id="deadline-text">
+                    {{ \Carbon\Carbon::parse($deadlineDate)->isoFormat('dddd, D MMMM Y HH:mm') }}
                 </span>
             </div>
         </div>
+        <i class="bi bi-alarm pointer-events-none text-3xl opacity-20 sm:text-4xl" aria-hidden="true"></i>
+    </div>
 
-        <div id="expired-container" class="py-1 text-center {{ $isExpired ? '' : 'hidden' }}">
-            <p class="mb-1 text-sm font-bold text-red-600">
-                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Waktu Telah Habis
-            </p>
-            <p class="text-xs text-slate-500">Pengisian butir soal ditutup otomatis. Hubungi panitia untuk perpanjangan.</p>
+    <div class="bg-surface p-4 dark:bg-slate-850">
+        <div id="countdown-container" @class(['hidden' => $isExpired])>
+            <div class="flex items-stretch justify-center gap-2 sm:gap-3">
+                <div class="min-w-[3.8rem] rounded-xl border border-line bg-slate-50/80 px-2 py-2 text-center shadow-xs dark:border-slate-700/80 dark:bg-slate-800">
+                    <span class="block text-2xl font-black leading-none tracking-tight text-slate-800 dark:text-slate-100" id="days">00</span>
+                    <span class="mt-1 block text-[0.58rem] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">HARI</span>
+                </div>
+                <span class="self-center text-xl font-bold text-slate-300 dark:text-slate-600" aria-hidden="true">:</span>
+                <div class="min-w-[3.8rem] rounded-xl border border-line bg-slate-50/80 px-2 py-2 text-center shadow-xs dark:border-slate-700/80 dark:bg-slate-800">
+                    <span class="block text-2xl font-black leading-none tracking-tight text-slate-800 dark:text-slate-100" id="hours">00</span>
+                    <span class="mt-1 block text-[0.58rem] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">JAM</span>
+                </div>
+                <span class="self-center text-xl font-bold text-slate-300 dark:text-slate-600" aria-hidden="true">:</span>
+                <div class="min-w-[3.8rem] rounded-xl border border-line bg-slate-50/80 px-2 py-2 text-center shadow-xs dark:border-slate-700/80 dark:bg-slate-800">
+                    <span class="block text-2xl font-black leading-none tracking-tight text-slate-800 dark:text-slate-100" id="minutes">00</span>
+                    <span class="mt-1 block text-[0.58rem] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">MENIT</span>
+                </div>
+                <span class="self-center text-xl font-bold text-slate-300 dark:text-slate-600" aria-hidden="true">:</span>
+                <div class="min-w-[3.8rem] rounded-xl border border-line bg-slate-50/80 px-2 py-2 text-center shadow-xs dark:border-slate-700/80 dark:bg-slate-800">
+                    <span class="block text-2xl font-black leading-none tracking-tight text-rose-600 dark:text-rose-400" id="seconds">00</span>
+                    <span class="mt-1 block text-[0.58rem] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">DETIK</span>
+                </div>
+            </div>
         </div>
 
-        <div class="mt-2 flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-xs text-primary-700"
+        <div id="expired-container" class="py-2 text-center {{ $isExpired ? '' : 'hidden' }}">
+            <p class="mb-1 text-sm font-bold text-rose-600 dark:text-rose-400">
+                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Waktu Telah Habis
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Pengisian butir soal ditutup otomatis. Hubungi panitia untuk perpanjangan.</p>
+        </div>
+
+        <div class="mt-3 flex items-start gap-2.5 rounded-xl border border-primary-200/80 bg-primary-50/70 px-3.5 py-2.5 text-xs text-primary-800 shadow-xs dark:border-primary-900/60 dark:bg-primary-950/30 dark:text-primary-300"
              id="deadline-alert-msg" role="status">
-            <i class="bi {{ $isExpired ? 'bi-lock-fill' : 'bi-info-circle-fill' }} mt-0.5" aria-hidden="true"></i>
+            <i class="bi {{ $isExpired ? 'bi-lock-fill text-rose-600 dark:text-rose-400' : 'bi-info-circle-fill text-primary-600 dark:text-primary-400' }} mt-0.5 text-sm" aria-hidden="true"></i>
             <span class="font-medium leading-relaxed" id="deadline-alert-text">
                 @if ($isExpired)
                     Selesai! Tidak dapat ubah data.
@@ -136,41 +136,41 @@
         </div>
     </div>
 
-    <div class="h-1 w-full bg-slate-100">
-        <div id="deadline-progress" class="h-1 transition-all duration-300 {{ $isExpired ? 'bg-red-600' : 'bg-primary-600' }}" style="width: 100%"></div>
+    <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-800">
+        <div id="deadline-progress" class="h-1.5 transition-all duration-300 {{ $isExpired ? 'bg-rose-600' : 'bg-primary-600' }}" style="width: 100%"></div>
     </div>
 </div>
 @endif
 
 {{-- ── 2. Bilah alat & legenda status ──────────────────────────────────────── --}}
-<div class="cbt-card mb-4">
-    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+<div class="cbt-card mb-4 border border-line shadow-xs dark:border-slate-800">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-surface dark:bg-slate-850">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-            <span class="cbt-badge cbt-badge-danger uppercase">
+            <span class="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
                 <i class="bi bi-palette-fill" aria-hidden="true"></i> Kode Status
             </span>
-            <span class="inline-flex items-center gap-1.5">
-                <i class="bi bi-square-fill text-slate-400" aria-hidden="true"></i> Tidak Digunakan
+            <span class="inline-flex items-center gap-1.5 font-medium">
+                <i class="bi bi-square-fill text-slate-400 dark:text-slate-500" aria-hidden="true"></i> Tidak Digunakan
             </span>
-            <span class="inline-flex items-center gap-1.5">
-                <i class="bi bi-square-fill text-primary" aria-hidden="true"></i> Terjadwal
+            <span class="inline-flex items-center gap-1.5 font-medium">
+                <i class="bi bi-square-fill text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Terjadwal
             </span>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 font-medium">
                 <i class="bi bi-square-fill text-rose-500" aria-hidden="true"></i> Ujian Aktif
             </span>
         </div>
 
         <div class="ms-auto flex flex-wrap items-center gap-2">
             {{-- Pengalih mode tampilan --}}
-            <div class="inline-flex overflow-hidden rounded-lg border border-line shadow-xs" role="group" aria-label="Mode tampilan daftar">
+            <div class="inline-flex overflow-hidden rounded-lg border border-line shadow-xs dark:border-slate-700" role="group" aria-label="Mode tampilan daftar">
                 <button type="button" @click="setView('table')" title="Tampilan tabel" aria-label="Tampilan tabel"
                         class="px-2.5 py-1.5 text-xs transition"
-                        :class="viewMode === 'table' ? 'bg-primary text-white' : 'bg-surface text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'">
+                        :class="viewMode === 'table' ? 'bg-primary-600 text-white font-semibold' : 'bg-surface text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'">
                     <i class="bi bi-table" aria-hidden="true"></i>
                 </button>
                 <button type="button" @click="setView('grid')" title="Tampilan kartu" aria-label="Tampilan kartu"
-                        class="border-s border-line px-2.5 py-1.5 text-xs transition"
-                        :class="viewMode === 'grid' ? 'bg-primary text-white' : 'bg-surface text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'">
+                        class="border-s border-line px-2.5 py-1.5 text-xs transition dark:border-slate-700"
+                        :class="viewMode === 'grid' ? 'bg-primary-600 text-white font-semibold' : 'bg-surface text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'">
                     <i class="bi bi-grid-fill" aria-hidden="true"></i>
                 </button>
             </div>
@@ -185,14 +185,14 @@
 </div>
 
 {{-- ── 3. Filter & aksi massal ─────────────────────────────────────────────── --}}
-<div class="cbt-card mb-5">
-    <div class="cbt-card-header flex-wrap gap-3">
+<div class="cbt-card mb-5 border border-line shadow-xs dark:border-slate-800">
+    <div class="cbt-card-header flex-wrap gap-3 border-b border-line bg-surface px-4 py-3 dark:border-slate-800 dark:bg-slate-850">
         <form method="GET" action="{{ route('cbt.admin.bank_soal') }}" id="filterForm"
               class="flex w-full flex-wrap items-center justify-between gap-3">
 
             <div class="flex flex-wrap items-center gap-2">
-                <span class="me-1 text-xs font-bold uppercase text-slate-600">
-                    <i class="bi bi-funnel-fill me-1 text-primary-600" aria-hidden="true"></i>Filter
+                <span class="me-1 inline-flex items-center text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    <i class="bi bi-funnel-fill me-1 text-primary-600 dark:text-primary-400" aria-hidden="true"></i>Filter
                 </span>
 
                 <label class="sr-only" for="filter_type">Kategori filter</label>
@@ -253,10 +253,10 @@
 
                 <div class="relative">
                     <label class="sr-only" for="filter_search">Cari kode atau nama bank soal</label>
-                    <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+                    <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>
                     <input type="text" name="search" id="filter_search" value="{{ request('search') }}"
                            placeholder="Cari kode atau nama..."
-                           class="w-52 rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
+                           class="w-52 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-2.5 text-xs text-default shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 </div>
 
                 <x-admin::button variant="primary" size="sm" icon="bi bi-funnel" type="submit">Terapkan</x-admin::button>
@@ -278,51 +278,51 @@
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-xs">
                 <thead>
-                    <tr class="border-b border-slate-200 bg-slate-50 text-[0.66rem] font-bold uppercase tracking-wider text-slate-500">
-                        <th scope="col" class="w-10 px-3 py-2.5 text-center">No.</th>
-                        <th scope="col" class="w-[22%] px-3 py-2.5 text-left">Kode &amp; Nama Bank</th>
-                        <th scope="col" class="w-[20%] px-3 py-2.5 text-left">Mata Pelajaran / Guru</th>
-                        <th scope="col" class="w-[14%] px-3 py-2.5 text-left">Kelas Peserta</th>
-                        <th scope="col" class="w-[7%] px-3 py-2.5 text-center">KKM</th>
-                        <th scope="col" class="w-[10%] px-3 py-2.5 text-center">Status</th>
-                        <th scope="col" class="w-[20%] px-3 py-2.5 text-center">Aksi</th>
-                        <th scope="col" class="w-10 px-3 py-2.5 text-center">
-                            <input type="checkbox" class="check-all h-[17px] w-[17px] cursor-pointer rounded border-slate-300 align-middle accent-primary-600"
+                    <tr class="border-b border-line bg-slate-50/80 text-[0.68rem] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-750 dark:bg-slate-800 dark:text-slate-400">
+                        <th scope="col" class="w-10 px-3 py-3 text-center">No.</th>
+                        <th scope="col" class="w-[22%] px-3 py-3 text-left">Kode &amp; Nama Bank</th>
+                        <th scope="col" class="w-[20%] px-3 py-3 text-left">Mata Pelajaran / Guru</th>
+                        <th scope="col" class="w-[14%] px-3 py-3 text-left">Kelas Peserta</th>
+                        <th scope="col" class="w-[7%] px-3 py-3 text-center">KKM</th>
+                        <th scope="col" class="w-[10%] px-3 py-3 text-center">Status</th>
+                        <th scope="col" class="w-[20%] px-3 py-3 text-center">Aksi</th>
+                        <th scope="col" class="w-10 px-3 py-3 text-center">
+                            <input type="checkbox" class="check-all h-[17px] w-[17px] cursor-pointer rounded border-line align-middle accent-primary-600 dark:border-slate-600"
                                    @change="toggleSelectAll($event.target.checked)" aria-label="Pilih semua bank soal">
                         </th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-line dark:divide-slate-800">
                     @forelse ($banks as $idx => $bank)
                         @php
                             $adaAktif   = $bank->examSchedules->where('status', 'active')->count() > 0;
                             $adaJadwal  = $bank->examSchedules->count() > 0;
-                            $warnaTitik = $adaAktif ? 'text-red-600' : ($adaJadwal ? 'text-primary-600' : 'text-slate-400');
+                            $warnaTitik = $adaAktif ? 'text-rose-600 dark:text-rose-400' : ($adaJadwal ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400 dark:text-slate-500');
                             $judulTitik = $adaAktif ? 'Sedang dipakai siswa (Ujian Aktif)' : ($adaJadwal ? 'Digunakan dalam jadwal terdaftar' : 'Belum digunakan dalam jadwal');
 
                             $targetButir = $bank->getTotalTargetCount();
                             $butirNyata  = $bank->questions_count;
                             $persen      = $targetButir > 0 ? min(100, round(($butirNyata / $targetButir) * 100)) : 100;
-                            $warnaBar    = $persen < 40 ? 'bg-red-500' : ($persen < 80 ? 'bg-amber-500' : 'bg-emerald-500');
+                            $warnaBar    = $persen < 40 ? 'bg-rose-500' : ($persen < 80 ? 'bg-amber-500' : 'bg-emerald-500');
 
                             $kelasTerpilih = is_array($bank->classrooms_scope) ? $bank->classrooms_scope : [];
                         @endphp
-                        <tr class="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50/80">
-                            <td class="px-3 py-3 text-center font-semibold text-slate-400">{{ $banks->firstItem() + $idx }}</td>
+                        <tr class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
+                            <td class="px-3 py-3 text-center font-semibold text-slate-400 dark:text-slate-500">{{ $banks->firstItem() + $idx }}</td>
 
                             <td class="px-3 py-3">
-                                <div class="flex items-start gap-2">
+                                <div class="flex items-start gap-2.5">
                                     <i class="bi bi-square-fill mt-1 shrink-0 text-sm {{ $warnaTitik }}" title="{{ $judulTitik }}" aria-hidden="true"></i>
                                     <div class="min-w-0">
-                                        <div class="font-mono text-sm font-bold leading-tight text-primary-700">{{ $bank->code }}</div>
-                                        <div class="text-xs font-semibold text-slate-800">{{ $bank->name }}</div>
+                                        <div class="font-mono text-sm font-bold leading-tight text-primary-700 dark:text-primary-400">{{ $bank->code }}</div>
+                                        <div class="mt-0.5 text-xs font-semibold text-slate-800 dark:text-slate-100">{{ $bank->name }}</div>
 
                                         @if ($targetButir > 0)
                                             <div class="mt-1.5 flex items-center gap-2">
-                                                <span class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                                                <span class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
                                                     <span class="block h-1.5 rounded-full transition-all {{ $warnaBar }}" style="width: {{ $persen }}%"></span>
                                                 </span>
-                                                <span class="shrink-0 text-[0.62rem] font-bold text-slate-500">{{ $butirNyata }}/{{ $targetButir }} ({{ $persen }}%)</span>
+                                                <span class="shrink-0 text-[0.62rem] font-bold text-slate-500 dark:text-slate-400">{{ $butirNyata }}/{{ $targetButir }} ({{ $persen }}%)</span>
                                             </div>
                                         @endif
                                     </div>
@@ -333,8 +333,8 @@
                                 <span class="cbt-badge cbt-badge-warning">
                                     <i class="bi bi-journal-bookmark" aria-hidden="true"></i> {{ $bank->subject?->name ?? '—' }}
                                 </span>
-                                <div class="mt-1 text-[0.72rem] font-medium text-slate-600">
-                                    <i class="bi bi-person me-1 text-slate-400" aria-hidden="true"></i>{{ $bank->teacher?->name ?? 'Admin / Umum' }}
+                                <div class="mt-1 text-[0.72rem] font-medium text-slate-600 dark:text-slate-300">
+                                    <i class="bi bi-person me-1 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>{{ $bank->teacher?->name ?? 'Admin / Umum' }}
                                 </div>
                                 <div class="mt-1 flex flex-wrap gap-1">
                                     <span class="cbt-badge cbt-badge-success">{{ $bank->soal_agama ?: 'Umum' }}</span>
@@ -363,7 +363,7 @@
                                 @endif
                             </td>
 
-                            <td class="px-3 py-3 text-center text-sm font-bold text-slate-800">{{ $bank->kkm ?? 75 }}</td>
+                            <td class="px-3 py-3 text-center text-sm font-bold text-slate-800 dark:text-slate-200">{{ $bank->kkm ?? 75 }}</td>
 
                             <td class="px-3 py-3 text-center">
                                 <span class="cbt-badge {{ $bank->status_soal == 1 ? 'cbt-badge-success' : 'cbt-badge-secondary' }}">
@@ -409,9 +409,6 @@
                                         <i class="bi bi-copy" aria-hidden="true"></i>
                                     </button>
 
-                                    {{-- Nama paket lewat data-* (bukan argumen onclick):
-                                         addslashes() tidak melindungi atribut HTML, jadi
-                                         nama berisi kutipan bisa merusak markup tombol. --}}
                                     <button type="button"
                                             onclick="deleteSingleBank({{ $bank->id }}, this)"
                                             data-name="{{ $bank->name }}"
@@ -424,16 +421,19 @@
 
                             <td class="px-3 py-3 text-center">
                                 <input type="checkbox" value="{{ $bank->id }}"
-                                       class="check-bank-item h-[17px] w-[17px] cursor-pointer rounded border-slate-300 align-middle accent-primary-600"
+                                       class="check-bank-item h-[17px] w-[17px] cursor-pointer rounded border-line align-middle accent-primary-600 dark:border-slate-600"
                                        x-model="selectedBanks" aria-label="Pilih bank soal {{ $bank->code }}">
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="8">
-                                <div class="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
-                                    <i class="bi bi-folder-x text-4xl text-slate-300" aria-hidden="true"></i>
-                                    <p class="text-sm font-medium text-slate-500">Belum ada paket bank soal yang sesuai filter pencarian.</p>
+                                <div class="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
+                                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                                        <i class="bi bi-folder-x text-2xl" aria-hidden="true"></i>
+                                    </div>
+                                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Belum ada paket bank soal yang sesuai filter pencarian.</p>
+                                    <p class="text-xs text-slate-400">Silakan sesuaikan kriteria filter atau buat paket baru.</p>
                                 </div>
                             </td>
                         </tr>
@@ -444,18 +444,18 @@
     </div>
 
     {{-- B. Mode kartu --}}
-    <div x-show="viewMode === 'grid'" x-cloak class="p-4">
+    <div x-show="viewMode === 'grid'" x-cloak class="p-4 bg-surface dark:bg-slate-850">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             @forelse ($banks as $bank)
                 @php
                     $adaAktif    = $bank->examSchedules->where('status', 'active')->count() > 0;
                     $adaJadwal   = $bank->examSchedules->count() > 0;
-                    $warnaKepala = $adaAktif ? 'bg-red-600' : ($adaJadwal ? 'bg-primary-600' : 'bg-slate-500');
+                    $warnaKepala = $adaAktif ? 'bg-rose-600' : ($adaJadwal ? 'bg-primary-600' : 'bg-slate-600');
                     $targetButir = $bank->getTotalTargetCount();
                     $butirNyata  = $bank->questions_count;
                 @endphp
-                <div class="cbt-card flex h-full flex-col border shadow-sm transition-shadow hover:shadow-md">
-                    <div class="{{ $warnaKepala }} flex items-center justify-between gap-2 px-3 py-2 text-white">
+                <div class="cbt-card flex h-full flex-col overflow-hidden rounded-xl border border-line shadow-xs transition-shadow hover:shadow-md dark:border-slate-750 dark:bg-slate-800">
+                    <div class="{{ $warnaKepala }} flex items-center justify-between gap-2 px-3.5 py-2.5 text-white">
                         <span class="truncate font-mono text-sm font-bold" title="{{ $bank->code }}">
                             <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> {{ $bank->code }}
                         </span>
@@ -464,27 +464,27 @@
                                x-model="selectedBanks" aria-label="Pilih bank soal {{ $bank->code }}">
                     </div>
 
-                    <div class="flex-1 p-3 text-xs">
-                        <div class="mb-2 truncate text-sm font-bold text-slate-800">{{ $bank->name }}</div>
-                        <dl class="divide-y divide-slate-100">
+                    <div class="flex-1 p-3.5 text-xs">
+                        <div class="mb-2.5 truncate text-sm font-bold text-slate-800 dark:text-slate-100">{{ $bank->name }}</div>
+                        <dl class="divide-y divide-line dark:divide-slate-700/60">
                             <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500">Mata Pelajaran</dt>
-                                <dd class="font-semibold text-slate-800">{{ $bank->subject?->name ?? '—' }}</dd>
+                                <dt class="text-slate-500 dark:text-slate-400">Mata Pelajaran</dt>
+                                <dd class="font-semibold text-slate-800 dark:text-slate-200">{{ $bank->subject?->name ?? '—' }}</dd>
                             </div>
                             <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500">Guru Pengampu</dt>
-                                <dd class="font-semibold text-slate-800">{{ $bank->teacher?->name ?? 'Admin / Umum' }}</dd>
+                                <dt class="text-slate-500 dark:text-slate-400">Guru Pengampu</dt>
+                                <dd class="font-semibold text-slate-800 dark:text-slate-200">{{ $bank->teacher?->name ?? 'Admin / Umum' }}</dd>
                             </div>
                             <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500">Tingkat / KKM</dt>
-                                <dd class="font-bold text-slate-800">Kelas {{ $bank->level ?? '-' }} / KKM {{ $bank->kkm ?? 75 }}</dd>
+                                <dt class="text-slate-500 dark:text-slate-400">Tingkat / KKM</dt>
+                                <dd class="font-bold text-slate-800 dark:text-slate-200">Kelas {{ $bank->level ?? '-' }} / KKM {{ $bank->kkm ?? 75 }}</dd>
                             </div>
                             <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500">Total Soal</dt>
-                                <dd class="font-bold text-primary-700">{{ $butirNyata }} / {{ $targetButir }} Butir</dd>
+                                <dt class="text-slate-500 dark:text-slate-400">Total Soal</dt>
+                                <dd class="font-bold text-primary-700 dark:text-primary-400">{{ $butirNyata }} / {{ $targetButir }} Butir</dd>
                             </div>
                             <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500">Status</dt>
+                                <dt class="text-slate-500 dark:text-slate-400">Status</dt>
                                 <dd>
                                     <span class="cbt-badge {{ $bank->status_soal == 1 ? 'cbt-badge-success' : 'cbt-badge-secondary' }}">
                                         {{ $bank->status_soal == 1 ? 'Selesai' : 'Belum Selesai' }}
@@ -494,9 +494,7 @@
                         </dl>
                     </div>
 
-                    {{-- Mode kartu dulu mengabaikan gembok jadwal yang diterapkan mode
-                         tabel: bank yang sedang diujikan tetap tampak bisa diubah. --}}
-                    <div class="flex flex-wrap items-center justify-center gap-1.5 border-t border-slate-100 bg-slate-50 p-2">
+                    <div class="flex flex-wrap items-center justify-center gap-1.5 border-t border-line bg-slate-50/80 p-2.5 dark:border-slate-750 dark:bg-slate-850">
                         <a href="{{ route('cbt.question_banks.edit', $bank->id) }}"
                            class="btn-action btn-action-edit {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                            title="{{ $adaAktif ? 'Tidak bisa diubah: dipakai jadwal ujian aktif' : 'Edit bank' }}" aria-label="Edit bank soal">
@@ -522,16 +520,18 @@
                     </div>
                 </div>
             @empty
-                <div class="col-span-12 flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
-                    <i class="bi bi-folder-x text-4xl text-slate-300" aria-hidden="true"></i>
-                    <p class="text-sm font-medium text-slate-500">Belum ada paket bank soal.</p>
+                <div class="col-span-12 flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
+                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                        <i class="bi bi-folder-x text-2xl" aria-hidden="true"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Belum ada paket bank soal.</p>
                 </div>
             @endforelse
         </div>
     </div>
 
     @if ($banks->hasPages())
-        <div class="cbt-card-footer flex flex-wrap items-center justify-between gap-3">
+        <div class="cbt-card-footer flex flex-wrap items-center justify-between gap-3 border-t border-line bg-slate-50/80 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-850 dark:text-slate-400">
             <span>Menampilkan {{ $banks->firstItem() }} s/d {{ $banks->lastItem() }} dari {{ $banks->total() }} bank soal</span>
             <div>{{ $banks->withQueryString()->links() }}</div>
         </div>
@@ -541,12 +541,12 @@
 {{-- ── 5. Modal duplikasi bank soal ────────────────────────────────────────── --}}
 <div x-show="copyModalOpen" x-cloak class="fixed inset-0 z-[1050]"
      @keydown.escape.window="copyModalOpen = false">
-    <div class="fixed inset-0 bg-slate-900/50" x-show="copyModalOpen" x-transition.opacity
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" x-show="copyModalOpen" x-transition.opacity
          @click="copyModalOpen = false" aria-hidden="true"></div>
 
     <div class="flex min-h-full items-center justify-center p-4">
         <div id="modalCopyBank" role="dialog" aria-modal="true" aria-labelledby="judulModalCopy"
-             class="relative w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-2xl"
+             class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl dark:border-slate-700 dark:bg-slate-800"
              x-show="copyModalOpen"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 translate-y-3"
@@ -554,9 +554,9 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0"
              x-transition:leave-end="opacity-0 translate-y-3">
-            <div class="flex items-center justify-between gap-3 bg-emerald-600 px-4 py-3">
-                <h2 class="text-sm font-bold text-white" id="judulModalCopy">
-                    <i class="bi bi-copy me-1" aria-hidden="true"></i> Salin / Duplikasi Bank Soal
+            <div class="flex items-center justify-between gap-3 bg-emerald-600 px-4 py-3 text-white">
+                <h2 class="text-sm font-bold flex items-center" id="judulModalCopy">
+                    <i class="bi bi-copy me-2" aria-hidden="true"></i> Salin / Duplikasi Bank Soal
                 </h2>
                 <button type="button" class="text-lg leading-none text-white/80 transition hover:text-white"
                         @click="copyModalOpen = false" aria-label="Tutup">
@@ -566,8 +566,8 @@
 
             <form id="formCopyBank" @submit.prevent="submitCopyBank()">
                 <div class="p-4 text-xs">
-                    <label for="copy_source_bank" class="mb-1.5 block text-xs font-bold text-slate-700">
-                        Pilih Paket Bank Soal Asal <span class="text-red-600">*</span>
+                    <label for="copy_source_bank" class="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-200">
+                        Pilih Paket Bank Soal Asal <span class="text-rose-600">*</span>
                     </label>
                     <select name="source_bank_id" id="copy_source_bank" required x-model="copyBankId"
                             class="{{ $kendali }} w-full">
@@ -576,13 +576,13 @@
                             <option value="{{ $b->id }}">{{ $b->code }} - {{ $b->name }} ({{ $b->questions_count }} Soal)</option>
                         @endforeach
                     </select>
-                    <p class="mt-2 text-[0.7rem] leading-relaxed text-slate-500">
-                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        Semua butir soal, opsi jawaban, gambar, dan bobot akan disalin secara otomatis ke paket baru dengan kode unik.
+                    <p class="mt-2.5 flex items-start gap-1.5 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">
+                        <i class="bi bi-info-circle mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
+                        <span>Semua butir soal, opsi jawaban, gambar, dan bobot akan disalin secara otomatis ke paket baru dengan kode unik.</span>
                     </p>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
+                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-4 py-3 dark:border-slate-700 dark:bg-slate-850">
                     <x-admin::button variant="secondary" size="sm" @click="copyModalOpen = false">Batal</x-admin::button>
                     <x-admin::button variant="success" size="sm" icon="bi bi-copy" type="submit" id="btnSubmitCopy">Duplikasi Sekarang</x-admin::button>
                 </div>
@@ -594,12 +594,12 @@
 {{-- ── 6. Modal restore bank soal ──────────────────────────────────────────── --}}
 <div x-show="restoreModalOpen" x-cloak class="fixed inset-0 z-[1050]"
      @keydown.escape.window="restoreModalOpen = false">
-    <div class="fixed inset-0 bg-slate-900/50" x-show="restoreModalOpen" x-transition.opacity
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" x-show="restoreModalOpen" x-transition.opacity
          @click="restoreModalOpen = false" aria-hidden="true"></div>
 
     <div class="flex min-h-full items-center justify-center p-4">
         <div id="modalRestoreBank" role="dialog" aria-modal="true" aria-labelledby="judulModalRestore"
-             class="relative w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-2xl"
+             class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl dark:border-slate-700 dark:bg-slate-800"
              x-show="restoreModalOpen"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 translate-y-3"
@@ -607,9 +607,9 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0"
              x-transition:leave-end="opacity-0 translate-y-3">
-            <div class="flex items-center justify-between gap-3 bg-cyan-600 px-4 py-3">
-                <h2 class="text-sm font-bold text-white" id="judulModalRestore">
-                    <i class="bi bi-file-earmark-zip me-1" aria-hidden="true"></i> Restore Bank Soal (JSON)
+            <div class="flex items-center justify-between gap-3 bg-cyan-600 px-4 py-3 text-white">
+                <h2 class="text-sm font-bold flex items-center" id="judulModalRestore">
+                    <i class="bi bi-file-earmark-zip me-2" aria-hidden="true"></i> Restore Bank Soal (JSON)
                 </h2>
                 <button type="button" class="text-lg leading-none text-white/80 transition hover:text-white"
                         @click="restoreModalOpen = false" aria-label="Tutup">
@@ -619,11 +619,11 @@
 
             <form id="formRestoreBank" @submit.prevent="submitRestoreBank()">
                 <div class="p-4 text-xs">
-                    <label for="restore_file_input" class="mb-2 block text-xs font-bold text-slate-700">File Backup (.json) <span class="text-red-600">*</span></label>
-                    <div class="rounded-xl border-2 border-dashed border-slate-300 p-6 text-center transition-colors hover:border-primary-400">
-                        <i class="bi bi-cloud-arrow-up text-4xl text-slate-400" aria-hidden="true"></i>
-                        <p class="mb-1 mt-2 font-semibold text-slate-700">Pilih file backup hasil ekspor bank soal</p>
-                        <p class="mb-3 text-[0.7rem] leading-relaxed text-slate-500">
+                    <label for="restore_file_input" class="mb-2 block text-xs font-bold text-slate-700 dark:text-slate-200">File Backup (.json) <span class="text-rose-600">*</span></label>
+                    <div class="rounded-xl border-2 border-dashed border-line bg-slate-50/50 p-6 text-center transition-colors hover:border-cyan-500 hover:bg-cyan-50/20 dark:border-slate-700 dark:bg-slate-850/50 dark:hover:border-cyan-400">
+                        <i class="bi bi-cloud-arrow-up text-4xl text-cyan-600 dark:text-cyan-400" aria-hidden="true"></i>
+                        <p class="mb-1 mt-2 font-semibold text-slate-700 dark:text-slate-200">Pilih file backup hasil ekspor bank soal</p>
+                        <p class="mb-3 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">
                             Bank beserta seluruh butir soalnya ikut dipulihkan dengan kode unik baru.
                         </p>
                         <input type="file" name="backup_file" id="restore_file_input" accept=".json,application/json"
@@ -631,7 +631,7 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
+                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-4 py-3 dark:border-slate-700 dark:bg-slate-850">
                     <x-admin::button variant="secondary" size="sm" @click="restoreModalOpen = false">Batal</x-admin::button>
                     <x-admin::button variant="info" size="sm" icon="bi bi-upload" type="submit" id="btnSubmitRestore">Restore Paket</x-admin::button>
                 </div>

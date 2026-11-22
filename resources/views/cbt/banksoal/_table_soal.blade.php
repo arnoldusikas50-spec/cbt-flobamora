@@ -28,13 +28,13 @@
 @endphp
 <div class="overflow-x-auto">
     <table class="w-full border-collapse align-middle text-xs">
-        <thead class="border-b border-slate-200 bg-slate-100 font-bold text-slate-700">
+        <thead class="border-b border-line bg-slate-50/90 font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
             <tr>
                 <th class="w-[70px] p-2.5 text-center">
-                    <div class="mb-1 text-[0.65rem] uppercase tracking-wide text-slate-500">Ujian</div>
+                    <div class="mb-1 text-[0.65rem] uppercase tracking-wide text-slate-500 dark:text-slate-400">Ujian</div>
                     {{-- Kotak "tandai semua" milik satu jenis; handler Alpine memanggil fungsi global di detail.blade.php. --}}
                     <input type="checkbox"
-                           class="h-4 w-4 cursor-pointer rounded border-slate-300 accent-primary-600 focus:ring-2 focus:ring-primary-500/30"
+                           class="h-4 w-4 cursor-pointer rounded border-line accent-primary-600 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-600"
                            id="tampil-all-{{ $jenis }}"
                            data-jenis="{{ $jenis }}"
                            @change="tandaiSemuaTampil({{ $jenis }}, $event.target.checked)"
@@ -48,7 +48,7 @@
                 <th class="w-[90px] pr-3 text-center">Aksi</th>
             </tr>
         </thead>
-        <tbody class="draggable-tbody divide-y divide-slate-100" data-bank-id="{{ $bankId }}">
+        <tbody class="draggable-tbody divide-y divide-line dark:divide-slate-800" data-bank-id="{{ $bankId }}">
             @forelse($soals as $s)
             @php
                 $opsi = is_array($s->options) ? $s->options : [];
@@ -81,7 +81,7 @@
                         ->filter(fn ($v) => $v !== '')
                         ->values();
             @endphp
-            <tr class="draggable-row cursor-move transition-colors hover:bg-slate-50" draggable="true" data-id="{{ $s->id }}" data-number="{{ $s->number }}">
+            <tr class="draggable-row cursor-move transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50" draggable="true" data-id="{{ $s->id }}" data-number="{{ $s->number }}">
                 <td class="pt-3 text-center align-top">
                     {{--
                         Kelas `form-check-input mt-0 tampil-soal` dipertahankan apa adanya:
@@ -98,16 +98,16 @@
                            draggable="false"
                            title="Kirim butir No. {{ $s->number }} ke ujian">
                 </td>
-                <td class="pt-3 text-center align-top font-bold text-slate-500">
-                    <span data-nomor-badge class="inline-flex items-center justify-center gap-1 rounded border bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700" title="Tahan dan geser untuk ubah urutan nomor">
-                        <i class="bi bi-grip-vertical text-slate-400"></i>{{ $s->number }}
+                <td class="pt-3 text-center align-top font-bold text-slate-500 dark:text-slate-400">
+                    <span data-nomor-badge class="inline-flex items-center justify-center gap-1 rounded-lg border border-line bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200" title="Tahan dan geser untuk ubah urutan nomor">
+                        <i class="bi bi-grip-vertical text-slate-400 dark:text-slate-500"></i>{{ $s->number }}
                     </span>
                 </td>
                 <td class="pb-3 pt-3 align-top">
                     {{-- Stimulus Audio if any --}}
                     @if(!empty($s->audio_file))
-                        <div class="mb-2 inline-block rounded border border-slate-200 bg-slate-100 p-2">
-                            <span class="mb-1 block text-[0.7rem] font-bold text-slate-600"><i class="bi bi-volume-up-fill text-primary"></i> Audio Stimulus:</span>
+                        <div class="mb-2 inline-block rounded-lg border border-line bg-slate-100/80 p-2 dark:border-slate-700 dark:bg-slate-800/80">
+                            <span class="mb-1 block text-[0.7rem] font-bold text-slate-600 dark:text-slate-300"><i class="bi bi-volume-up-fill text-primary-600 dark:text-primary-400"></i> Audio Stimulus:</span>
                             <audio controls class="h-7 w-64">
                                 <source src="{{ asset($s->audio_file) }}" type="audio/mpeg">
                                 Browser Anda tidak mendukung pemutar audio.
@@ -116,7 +116,7 @@
                     @endif
 
                     {{-- Question Content --}}
-                    <div class="prose prose-sm mb-2 max-w-none leading-relaxed text-slate-800 [&_img]:my-1.5 [&_img]:inline-block [&_img]:max-h-[380px] [&_img]:max-w-full [&_img]:rounded-md [&_img]:object-contain">
+                    <div class="prose prose-sm dark:prose-invert mb-2 max-w-none leading-relaxed text-slate-800 dark:text-slate-200 [&_img]:my-1.5 [&_img]:inline-block [&_img]:max-h-[380px] [&_img]:max-w-full [&_img]:rounded-md [&_img]:object-contain">
                         {!! $s->content !!}
                     </div>
 
@@ -271,23 +271,23 @@
 </div>
 
 {{-- ── Bilah pilihan butir yang dikirim ke ujian (port cbt_soal.tampilkan) ─── --}}
-<div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2"
+<div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-slate-50/90 px-4 py-3 dark:border-slate-800 dark:bg-slate-850"
      id="tampil-bar-{{ $jenis }}">
-    <div class="text-xs text-slate-600">
-        <i class="bi bi-send-check mr-1 text-primary"></i>
-        <span id="tampil-count-{{ $jenis }}">{{ $tampilSaatIni }}</span>
+    <div class="text-xs text-slate-600 dark:text-slate-300">
+        <i class="bi bi-send-check mr-1 text-primary-600 dark:text-primary-400"></i>
+        <span id="tampil-count-{{ $jenis }}" class="font-bold text-slate-800 dark:text-slate-100">{{ $tampilSaatIni }}</span>
         dari {{ $tersimpanJenis }} butir
-        <span id="tampil-status-{{ $jenis }}" class="{{ $target <= 0 ? 'text-slate-500' : ($sudahSesuai ? 'font-bold text-emerald-700' : 'font-bold text-amber-700') }}">
+        <span id="tampil-status-{{ $jenis }}" class="{{ $target <= 0 ? 'text-slate-500 dark:text-slate-400' : ($sudahSesuai ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'font-bold text-amber-700 dark:text-amber-400') }}">
             @if($target > 0)
                 dikirim ke ujian — kuota {{ $target }}{{ $sudahSesuai ? ' terpenuhi' : ($tampilSaatIni < $target ? ', kurang '.($target - $tampilSaatIni) : ', lebih '.($tampilSaatIni - $target)) }}
             @else
                 dikirim ke ujian
             @endif
         </span>
-        <span class="text-slate-400">| butir tanpa tanda tetap tersimpan di bank dan tercetak di kartu soal, tapi tidak muncul di ujian.</span>
+        <span class="text-slate-400 dark:text-slate-500">| butir tanpa tanda tetap tersimpan di bank dan tercetak di kartu soal, tapi tidak muncul di ujian.</span>
     </div>
     <button type="button"
-            class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60"
             @click="simpanTampil({{ $jenis }}, $event.currentTarget)"
             {{ $terkunci ? 'disabled' : '' }}
             title="{{ $terkunci ? 'Bank dipakai jadwal ujian aktif — pilihan butir dikunci server.' : 'Simpan butir yang dikirim ke ujian untuk jenis ini' }}">
