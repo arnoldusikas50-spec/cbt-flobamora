@@ -495,3 +495,83 @@ test('statistik keterkaitan memakai kolom yang benar per tabel', function () {
         ->and($stats['total_kelas'])->toBe(2)
         ->and($stats['kelas_dapo'])->toBe(1);
 });
+
+test('sync all menaut guru wali & siswa ke rombel via sync_uuid', function () {
+    Http::fake([
+        '*/WebService/getGtk*' => Http::sequence()
+            ->push(['rows' => [guruDapodik(), guruDapodik(['ptk_id' => 'PTK-WALI', 'nama' => 'Ibu Wati'])]]),
+        '*/WebService/getRombonganBelajar*' => Http::sequence()
+            ->push(['rows' => [
+                [
+                    'rombongan_belajar_id' => 'RB-1',
+                    'nama' => 'XII RPL 1',
+                    'tingkat' => 12,
+                    'ptk_id' => 'PTK-WALI',
+                    'pembelajaran' => [['mata_pelajaran_id' => 'MP-1', 'nama' => 'Matematika']],
+                ],
+            ]]),
+        '*/WebService/getPesertaDidik*' => Http::sequence()
+            ->push(['rows' => [
+                ['peserta_didik_id' => 'PD-1', 'nama' => 'Andi Pratama', 'jenis_kelamin' => 'L', 'rombongan_belajar_id' => 'RB-1', 'nama_rombel' => 'XII RPL 1'],
+            ]]),
+    ]);
+
+    $result = $this->service->sync('all', $this->setting);
+
+    expect($result['status'])->toBeTrue();
+
+    $classroom = Classroom::where('sync_uuid', 'RB-1')->first();
+    expect($classroom)->not->toBeNull()
+        ->and($classroom->name)->toBe('XII RPL 1');
+
+    $wali = Teacher::where('dapodik_id', 'PTK-WALI')->first();
+    expect($wali)->not->toBeNull()
+        ->and($wali->classroom_id)->toBe($classroom->id);
+
+    $student = Student::where('dapodik_id', 'PD-1')->first();
+    expect($student)->not->toBeNull()
+        ->and($student->classroom_id)->toBe($classroom->id);
+});
+
+test('syncGuruById menghasilkan guru baru dan update berikutnya', function () {
+    Http::fake([
+        '*/WebService/getGtk*' => Http::sequence()
+            ->push(['rows' => [guruDapodik()]])
+            ->push(['rows' => [guruDapodik()]]),
+    ]);
+
+    $first = $this->service->syncGuruById('PTK-1', $this->setting);
+    expect($first['status'])->toBeTrue()
+        ->and($first['added'])->toBe(1);
+    expect(Teacher::where('dapodik_id', 'PTK-1')->exists())->toBeTrue();
+
+    $second = $this->service->syncGuruById('PTK-1', $this->setting);
+    expect($second['status'])->toBeTrue()
+        ->and($second['updated'])->toBe(1)
+        ->and(Teacher::where('dapodik_id', 'PTK-1')->count())->toBe(1);
+});
+
+test('syncGuruById gagal jujur bila guru tidak ditemukan di Dapodik', function () {
+    Http::fake(['*/WebService/getGtk*' => Http::sequence()->push(['rows' => [guruDapodik()]])]);
+
+    $result = $this->service->syncGuruById('PTK-NOPE', $this->setting);
+
+    expect($result['status'])->toBeFalse()
+        ->and($result['added'])->toBe(0)
+        ->and($result['updated'])->toBe(0);
+});
+
+test('syncSiswaById menghasilkan siswa baru', function () {
+    Http::fake([
+        '*/WebService/getPesertaDidik*' => Http::sequence()
+            ->push(['rows' => [
+                ['peserta_didik_id' => 'PD-1', 'nama' => 'Andi Pratama', 'jenis_kelamin' => 'L'],
+            ]]),
+    ]);
+
+    $result = $this->service->syncSiswaById('PD-1', $this->setting);
+
+    expect($result['status'])->toBeTrue()
+        ->and($result['added'])->toBe(1);
+    expect(Student::where('dapodik_id', 'PD-1')->exists())->toBeTrue();
+});

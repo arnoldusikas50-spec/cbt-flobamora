@@ -79,18 +79,15 @@
 @section('content')
 <div>
 
-@php $overlayStyle="position:fixed;inset:0;z-index:1055;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);"; @endphp
-
 {{-- ── Filter Toolbar ── --}}
-<x-admin::card class="mb-4 border-0 shadow-sm" style="border-radius: 12px;">
-    <div class="p-3">
+<x-admin::card class="mb-5" padding="p-4">
         <form method="GET" action="{{ route('cbt.admin.logs.index') }}"
               class="flex flex-wrap items-center justify-between gap-3">
 
             <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
                 {{-- ── Filter Peran ── --}}
                 <div class="relative min-w-[140px]">
-                    <select name="user_group" class="w-full h-[34px] text-xs rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
+                    <select name="user_group" class="w-full h-[34px] text-xs rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                         <option value="">Semua Peran</option>
                         <option value="1" {{ ($userGroup ?? '') === '1' ? 'selected':'' }}>Admin / Panitia</option>
                         <option value="2" {{ ($userGroup ?? '') === '2' ? 'selected':'' }}>Guru Pengampu</option>
@@ -100,7 +97,7 @@
 
                 {{-- ── Filter Kategori ── --}}
                 <div class="relative min-w-[150px]">
-                    <select name="event_type" class="w-full h-[34px] text-xs rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
+                    <select name="event_type" class="w-full h-[34px] text-xs rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                         <option value="">Semua Kategori</option>
                         <option value="auth"      {{ $eventType==='auth'      ? 'selected':'' }}>Login / Logout</option>
                         <option value="exam"      {{ $eventType==='exam'      ? 'selected':'' }}>Aktivitas Ujian</option>
@@ -112,7 +109,7 @@
                 {{-- ── Filter Tanggal ── --}}
                 <div class="relative">
                     <input type="date" name="date" value="{{ $date }}"
-                           class="w-full h-[34px] text-xs rounded-lg border border-slate-300 bg-white shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" title="Filter Tanggal Kejadian">
+                           class="w-full h-[34px] text-xs rounded-lg border border-line bg-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" title="Filter Tanggal Kejadian">
                 </div>
 
                 {{-- ── Input Pencarian ── --}}
@@ -120,7 +117,7 @@
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                     <input type="text" name="search" value="{{ $search }}"
                            placeholder="Cari nama, event, NIS, IP…"
-                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-slate-300 bg-white shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
+                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                 </div>
 
                 <x-admin::button variant="primary" size="sm" icon="bi bi-funnel" type="submit" class="h-[34px] px-3.5">Filter</x-admin::button>
@@ -138,24 +135,23 @@
                 </span>
             </div>
         </form>
-    </div>
 </x-admin::card>
 
 {{-- ── Log Table ── --}}
-<x-admin::card class="mb-4 border-0 shadow-sm" style="border-radius: 14px; overflow: hidden;">
-    <div class="bg-slate-50/80 border-b border-slate-200/80 py-3 px-4 flex justify-between items-center">
-        <h4 class="card-title text-sm mb-0 flex items-center font-bold text-slate-800">
-            <i class="bi bi-journal-text me-2 text-primary"></i> Daftar Rekaman Audit Trail
+<x-admin::card padding="p-0" class="mb-5">
+    <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-line bg-slate-50/60 dark:bg-slate-850/60">
+        <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+            <i class="bi bi-journal-text text-primary"></i> Daftar Rekaman Audit Trail
         </h4>
         <span class="text-slate-500 text-xs font-medium">
-            Menampilkan <strong class="text-slate-700">{{ number_format($logs->count()) }}</strong> dari <strong class="text-slate-700">{{ number_format($logs->total()) }}</strong> data
+            Menampilkan <strong class="text-slate-700 dark:text-slate-300">{{ number_format($logs->count()) }}</strong> dari <strong class="text-slate-700 dark:text-slate-300">{{ number_format($logs->total()) }}</strong> data
         </span>
     </div>
 
     <div class="overflow-x-auto">
-        <table class="w-full border-collapse mb-0 cbt-admin-table text-xs">
+        <table class="w-full border-collapse mb-0 text-xs">
             <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[0.7rem]">
+                <tr class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-[0.7rem] font-semibold text-slate-500 uppercase tracking-wider">
                     @if(auth()->user()?->hasRole(['admin', 'panitia']))
                         <th class="ps-4 text-center" style="width:44px">
                             <div class="flex items-center justify-center">
@@ -170,7 +166,7 @@
                     <th class="text-center pe-4" style="width:85px">Aksi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-line">
                 @forelse ($logs as $log)
                     @php
                         $isStudent = !empty($log->student_id);
@@ -200,7 +196,7 @@
                         $userName = $log->student?->name ?? ($log->payload['username'] ?? ($log->payload['name'] ?? 'Administrator'));
                         $initial = strtoupper(substr($userName, 0, 1));
                     @endphp
-                    <tr id="row-log-{{ $log->id }}" class="hover:bg-slate-50/70 transition-colors">
+                    <tr id="row-log-{{ $log->id }}" class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                         {{-- Checkbox ── --}}
                         @if(auth()->user()?->hasRole(['admin', 'panitia']))
                             <td class="ps-4 text-center">
@@ -285,7 +281,7 @@
         </div>
 
         {{-- ── Pagination ── --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-200/60 bg-slate-50/50">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-line bg-slate-50/50 dark:bg-slate-850/50">
             <div class="text-xs text-slate-400 font-semibold">
                 @if ($logs->total() === 0)
                     Tidak ada entri
@@ -302,7 +298,7 @@
 </x-admin::card>
 
 {{-- ── Hapus Terpilih Modal ── --}}
-<div x-show="$store.logManager.modalClearOpen" x-cloak style="{{ $overlayStyle }}" @keydown.escape.window="$store.logManager.modalClearOpen=false">
+<div x-show="$store.logManager.modalClearOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" @keydown.escape.window="$store.logManager.modalClearOpen=false">
     <x-admin::modal id="modalClearLogs" title="Kosongkan Log Aktivitas" header-icon="bi bi-trash3" open="$store.logManager.modalClearOpen">
         <x-slot:body>
             <div class="mb-3 p-3 rounded-lg border border-red-200 bg-red-50">
@@ -312,10 +308,10 @@
                     Tindakan ini <strong class="font-semibold">tidak dapat dikembalikan</strong>.
                 </span>
             </div>
-            <label class="form-label text-xs font-bold text-slate-600 mb-1 block">Masukkan kata sandi konfirmasi</label>
+            <label class="text-xs font-semibold text-slate-600 mb-1 block">Masukkan kata sandi konfirmasi</label>
             <input type="password" id="clear_password" name="clear_password" required
                    placeholder="Kata sandi administrator"
-                   class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
+                   class="w-full rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-3 text-xs text-default transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
         </x-slot:body>
         <x-slot:footer>
             <x-admin::button variant="outline" size="sm" @click="$store.logManager.modalClearOpen = false">Batal</x-admin::button>

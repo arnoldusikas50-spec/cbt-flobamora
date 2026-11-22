@@ -21,6 +21,11 @@ class SimpanTujuanAction extends AksiTujuan
         $semesterId = (int) ($input['academic_semester_id'] ?? 0) ?: $this->tujuan->periode()['semester'];
         $kolom = $this->kolom($guru, $input, $semesterId);
 
+        // Auto-detect level kognitif (Bloom) dari KKO bila guru tidak mengisi.
+        if (empty($kolom['level_kognitif']) && ! empty($kolom['tujuan'])) {
+            $kolom['level_kognitif'] = \App\Models\CapaianPembelajaran::deteksiLevelKognitif((string) $kolom['tujuan']);
+        }
+
         if ($kolom['kode'] === '') {
             $kolom['kode'] = $this->tujuan->kodeBerikut($guru, (int) $kolom['mapel_id'], $semesterId, (int) ($input['tingkat'] ?? 0));
         }

@@ -26,6 +26,37 @@
             onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
 
     <style>
+        /* Aksesibilitas: hormati preferensi reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+        /* Aksesibilitas: mode kontras tinggi */
+        body.high-contrast {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+        }
+        body.high-contrast .bg-white { background-color: #ffffff !important; }
+        body.high-contrast .text-slate-500,
+        body.high-contrast .text-slate-600,
+        body.high-contrast .text-slate-700 { color: #000000 !important; }
+        body.high-contrast .border-slate-200,
+        body.high-contrast .border-slate-100 { border-color: #000000 !important; }
+        /* Skip link */
+        .skip-link {
+            position: absolute;
+            top: -40px;
+            left: 0;
+            background: #1e40af;
+            color: #fff;
+            padding: 8px 16px;
+            z-index: 10000;
+            font-weight: bold;
+        }
+        .skip-link:focus { top: 0; }
         [x-cloak] { display: none !important; }
         body {
             background-color: #f4f5fb;
@@ -68,28 +99,25 @@
             0%, 100% { transform: scale(1); opacity: 1; }
             50% { transform: scale(0.6); opacity: 0.35; }
         }
+        @keyframes marqueeScroll {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
     </style>
     @stack('styles')
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col font-sans pb-16 lg:pb-0"@yield('body-alpine-attrs')>
+<a href="#main-content" class="skip-link">Lewati ke konten utama</a>
     
     <!-- Top Navigation Header (CI4 Authentic Deep Blue Theme with Background Pattern) -->
     <header class="header-bg-ci4 text-white shadow-md relative z-10 pt-4 pb-20 sm:pb-24 border-b border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <a href="{{ route('cbt.siswa.dashboard') }}" class="flex items-center gap-2.5 group" title="Beranda CBT">
-                    <img src="{{ asset('assets/img/logo_cbt.png') }}" 
-                         alt="Logo CBT" 
-                         class="h-11 sm:h-14 w-auto object-contain transition group-hover:scale-105" 
+                    <img src="{{ asset('assets/img/logo_cbt.png') }}"
+                         alt="Logo CBT"
+                         class="h-11 sm:h-14 w-auto object-contain transition group-hover:scale-105"
                          onerror="this.src='{{ asset('assets/img/favicon.png') }}'; this.onerror=null;">
-                    <div class="hidden sm:block">
-                        <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide leading-tight">
-                            {{ \App\Models\AppSetting::instance()->app_name ?? 'Sumatif Akhir Semester (SAS)' }}
-                        </h1>
-                        <p class="text-[11px] text-blue-100 uppercase tracking-wider font-medium">
-                            {{ \App\Models\AppSetting::instance()->school_name ?? 'SMA NEGERI 2 AMFOANG TIMUR' }}
-                        </p>
-                    </div>
                 </a>
             </div>
 
@@ -153,7 +181,7 @@
 
     <!-- Desktop Footer -->
     <footer class="bg-transparent py-4 text-center text-xs text-slate-500 hidden lg:block">
-        &copy; {{ date('Y') }} <strong>CBT</strong> by {{ \App\Models\AppSetting::instance()->school_name ?? 'IKASMEDIA' }} &bull; All Rights Reserved. Waktu Server: <span id="server-clock" class="font-mono font-bold text-slate-700">{{ now()->format('H:i:s') }}</span> WIB
+        &copy; {{ date('Y') }} <strong>CBT</strong> by IKASMEDIA &bull; All Rights Reserved.
     </footer>
 
     <!-- Mobile Bottom Navigation Bar (CI4 Parity) -->
@@ -230,19 +258,6 @@
             }
         }
 
-        // Footer berlabel "Waktu Server": disemai dari jam server lalu dihitung naik,
-        // supaya jam perangkat siswa yang meleset tidak tampil sebagai waktu ujian.
-        const jamServerAwal = {{ now()->getTimestampMs() }};
-        const jamKlienAwal = Date.now();
-        setInterval(() => {
-            const now = new Date(jamServerAwal + (Date.now() - jamKlienAwal));
-            const el = document.getElementById('server-clock');
-            if (el) {
-                el.innerText = now.toLocaleTimeString('id-ID', {
-                    hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta'
-                }).replace(/\./g, ':');
-            }
-        }, 1000);
     </script>
     @stack('scripts')
 </body>

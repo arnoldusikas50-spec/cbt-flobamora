@@ -85,14 +85,14 @@
 <div class="fade-in-up">
 
     {{-- ── Panel Pengumuman ──────────────────────────────────────────────── --}}
-    <div class="cbt-card">
-        <div class="cbt-card-header">
+    <x-admin::card padding="p-0">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
             <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800">
                 <i class="bi bi-megaphone"></i> Daftar Pengumuman
             </h4>
         </div>
 
-        <div class="cbt-card-body">
+        <div class="p-4">
             @forelse($pengumumans as $p)
             @php
                 $labels = $p->audienceLabels();
@@ -119,9 +119,9 @@
                         {{-- Audience badge --}}
                         <div class="mr-2 flex flex-wrap justify-end gap-1" aria-label="Tujuan pengumuman">
                             @forelse($labels as $label)
-                                <span class="cbt-badge cbt-badge-indigo text-[0.65rem]">{{ $label }}</span>
+                                <x-admin::badge variant="primary" class="text-[0.65rem]">{{ $label }}</x-admin::badge>
                             @empty
-                                <span class="cbt-badge cbt-badge-secondary text-[0.65rem]">Semua Warga</span>
+                                <x-admin::badge variant="secondary" class="text-[0.65rem]">Semua Warga</x-admin::badge>
                             @endforelse
                         </div>
 
@@ -208,7 +208,7 @@
             </div>
             @endforelse
         </div>
-    </div>
+    </x-admin::card>
 
 </div>
 

@@ -153,7 +153,7 @@
 
                 <div class="score-animate">
                     <span class="font-extrabold font-mono leading-none tracking-tight {{ $isLulus ? 'text-emerald-600' : 'text-slate-800' }}"
-                          style="font-size: 5rem; line-height: 1;">
+                          class="text-[5rem] leading-none">
                         {{ number_format($nilai, 1) }}
                     </span>
                 </div>
@@ -290,7 +290,7 @@
                     <span>Kembali ke Beranda</span>
                 </a>
                 @if($showResult && $result)
-                <button type="button" onclick="window.print()" class="sm:flex-none inline-flex items-center justify-center gap-2 py-3 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold rounded-2xl text-sm shadow-xs transition hover-scale">
+                <button type="button" x-data @click="window.print()" class="sm:flex-none inline-flex items-center justify-center gap-2 py-3 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold rounded-2xl text-sm shadow-xs transition hover-scale">
                     <i class="bi bi-printer-fill text-blue-600"></i>
                     <span>Cetak Hasil</span>
                 </button>

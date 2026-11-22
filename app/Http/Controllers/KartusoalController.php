@@ -1450,6 +1450,258 @@ class KartusoalController extends Controller
         return $this->generateBank($request, $idKartu);
     }
 
+    /**
+     * Generate item kisi-kisi (KartusoalItem) dari Tujuan Pembelajaran terpilih via AI.
+     * Integrasi AI Tahap 2 (Kartu Soal): gap terbesar sebelumnya.
+     */
+    public function generateItemsFromTp(Request $request, int $kartuId): JsonResponse
+    {
+        $kartu = Kartusoal::findOrFail($kartuId);
+
+        if (! $this->canManageKartu($kartu)) {
+            return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
+        }
+
+        if ($kartu->status === 'approved') {
+            return response()->json(['success' => false, 'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah.'], 422);
+        }
+
+        $validated = $request->validate([
+            'tp_ids' => ['required', 'array', 'min:1'],
+            'tp_ids.*' => ['integer', 'exists:capaian_pembelajaran,id'],
+            'jumlah' => ['nullable', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $jumlah = (int) ($validated['jumlah'] ?? 3);
+        $tps = CapaianPembelajaran::whereIn('id', $validated['tp_ids'])->get();
+
+        if ($tps->isEmpty()) {
+            return response()->json(['success' => false, 'message' => 'TP tidak ditemukan.'], 422);
+        }
+
+        $mapelNama = $kartu->subject?->name ?? 'Umum';
+        $tpText = $tps->map(fn ($tp) => "- {$tp->kode}: {$tp->deskripsi} (Level: {$tp->level_kognitif}, Materi: {$tp->materi_pokok})")->implode("\n");
+
+        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan Kurikulum Merdeka.\n\n";
+        $prompt .= "TUGAS: Buat {$jumlah} item kisi-kisi (blueprint butir soal) untuk kartu soal.\n";
+        $prompt .= "- Mata Pelajaran: {$mapelNama}\n";
+        $prompt .= "- Tujuan Pembelajaran terpilih:\n{$tpText}\n\n";
+        $prompt .= "Setiap item kisi berisi: materi, indikator soal, level kognitif (C1-C6), tingkat kesulitan (1-3), estimated_minutes (5-15), jenis soal (pg/pgk/jodohkan/isian/esai), butir soal (HTML dengan stimulus), opsi (A-E), kunci jawaban.\n\n";
+        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON array valid berisi {$jumlah} objek dengan properti: materi, indikator_soal, level_kognitif, tingkat_kesulitan, estimated_minutes, question_type, butir_soal, opsi (objek huruf=>teks), jawaban (huruf atau array), pembahasan.\n";
+        $prompt .= "JANGAN sertakan teks pembuka atau markdown fence.";
+
+        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+
+        $preview = [];
+        if ($apiKey !== '') {
+            try {
+                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+                $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.7],
+                ]);
+                if ($response->successful()) {
+                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                    $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text));
+                    $decoded = json_decode($text, true);
+                    if (! is_array($decoded)) {
+                        $start = strpos($text, '['); $end = strrpos($text, ']');
+                        if ($start !== false && $end !== false) {
+                            $decoded = json_decode(substr($text, $start, $end - $start + 1), true);
+                        }
+                    }
+                    if (is_array($decoded)) {
+                        $preview = array_values(array_filter($decoded, 'is_array'));
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gemini generateItemsFromTp failed: ' . $e->getMessage());
+            }
+        }
+
+        if (empty($preview)) {
+            // Fallback template
+            foreach (range(1, $jumlah) as $i) {
+                $tp = $tps->first();
+                $preview[] = [
+                    'materi' => $tp?->materi_pokok ?? 'Materi',
+                    'indikator_soal' => 'Indikator soal ' . $i,
+                    'level_kognitif' => $tp?->level_kognitif ?? 'C4',
+                    'tingkat_kesulitan' => 2,
+                    'estimated_minutes' => 10,
+                    'question_type' => 'pg',
+                    'butir_soal' => '<p>Butir soal ' . $i . ' — gantikan dengan isi yang sesuai.</p>',
+                    'opsi' => ['A' => 'Pilihan A', 'B' => 'Pilihan B', 'C' => 'Pilihan C', 'D' => 'Pilihan D', 'E' => 'Pilihan E'],
+                    'jawaban' => 'A',
+                    'pembahasan' => '',
+                ];
+            }
+        }
+
+        $created = 0;
+        foreach ($preview as $item) {
+            if (! is_array($item)) continue;
+            $nomor = (int) ($kartu->items()->max('nomor') ?? 0) + 1;
+            $opsi = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
+            $jawaban = $item['jawaban'] ?? 'A';
+            $jawaban = is_array($jawaban) ? $jawaban : [$jawaban];
+
+            KartusoalItem::create([
+                'kartu_soal_id' => $kartu->id,
+                'question_type' => $item['question_type'] ?? 'pg',
+                'tujuan_pembelajaran_id' => $tps->first()?->id,
+                'nomor' => $nomor,
+                'materi' => $item['materi'] ?? null,
+                'indikator_soal' => $item['indikator_soal'] ?? null,
+                'level_kognitif' => $item['level_kognitif'] ?? null,
+                'tingkat_kesulitan' => (int) ($item['tingkat_kesulitan'] ?? 2),
+                'estimated_minutes' => (int) ($item['estimated_minutes'] ?? 10),
+                'butir_soal' => $item['butir_soal'] ?? null,
+                'opsi_json' => $opsi ?: null,
+                'jawaban_benar_json' => $jawaban,
+                'pembahasan' => $item['pembahasan'] ?? null,
+            ]);
+            $created++;
+        }
+
+        $this->catatAudit($kartu->id, 'GENERATE_ITEMS_AI', "Generate {$created} item kisi-kisi dari " . $tps->count() . " TP via AI.");
+
+        return response()->json([
+            'success' => true,
+            'message' => "Berhasil generate {$created} item kisi-kisi dari TP via AI.",
+            'created' => $created,
+        ]);
+    }
+
+    /**
+     * Validasi ketercakupan TP pada kartu soal (AI integrasi Tahap 2).
+     * Mengembalikan TP tercakup vs belum, dan saran AI untuk TP yang belum.
+     */
+    public function validateCoverage(Request $request, int $kartuId): JsonResponse
+    {
+        $kartu = Kartusoal::with(['items.tujuanPembelajaran'])->findOrFail($kartuId);
+
+        if (! $this->canManageKartu($kartu)) {
+            return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
+        }
+
+        // Semua TP untuk mapel & periode kartu ini; guru memakai TP miliknya (master CP diizinkan)
+        $user = $request->user();
+        $allTp = \App\Models\CapaianPembelajaran::cocokUntuk(
+            $kartu->subject_id,
+            $kartu->academic_year_id,
+            $kartu->academic_semester_id
+        )
+            ->when(! $user?->hasRole(['admin', 'panitia']), fn ($q) => $q->dipakaiOleh($user?->teacher?->id))
+            ->get();
+
+        $coveredIds = $kartu->items->pluck('tujuan_pembelajaran_id')->filter()->unique()->values();
+        $covered = $allTp->whereIn('id', $coveredIds);
+        $missing = $allTp->whereNotIn('id', $coveredIds);
+
+        // Saran AI untuk TP yang belum tercakup (opsional)
+        $saran = null;
+        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+        if ($apiKey !== '' && $missing->isNotEmpty()) {
+            try {
+                $missingText = $missing->map(fn ($tp) => "- {$tp->kode}: {$tp->deskripsi}")->implode("\n");
+                $prompt = "PERAN: Anda adalah Ahli Asesmen. Kartu soal '{$kartu->judul}' belum mencakup TP berikut:\n{$missingText}\n\n";
+                $prompt .= "Saran: butir soal (1-2) untuk setiap TP yang belum tercakup, dalam bentuk indikator soal singkat. Balas HANYA JSON array: [{\"tp_kode\":\"...\",\"saran_indikator\":\"...\"}].";
+                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+                $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.6],
+                ]);
+                if ($response->successful()) {
+                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                    $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text));
+                    $decoded = json_decode($text, true);
+                    if (is_array($decoded)) {
+                        $saran = array_values(array_filter($decoded, 'is_array'));
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gemini validateCoverage failed: ' . $e->getMessage());
+            }
+        }
+
+        $total = $allTp->count();
+        $pct = $total > 0 ? round($covered->count() / $total * 100, 1) : 0;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'kartu_id' => $kartu->id,
+                'judul' => $kartu->judul,
+                'total_tp' => $total,
+                'covered_count' => $covered->count(),
+                'missing_count' => $missing->count(),
+                'coverage_pct' => $pct,
+                'covered' => $covered->map(fn ($tp) => ['id' => $tp->id, 'kode' => $tp->kode, 'tujuan' => $tp->deskripsi])->values(),
+                'missing' => $missing->map(fn ($tp) => ['id' => $tp->id, 'kode' => $tp->kode, 'tujuan' => $tp->deskripsi])->values(),
+                'saran_ai' => $saran,
+            ],
+        ]);
+    }
+
+    /**
+     * Saran perbaikan kisi-kisi (AI) berdasarkan analisis validasi.
+     */
+    public function suggestImprovement(Request $request, int $kartuId): JsonResponse
+    {
+        $kartu = Kartusoal::with(['items.tujuanPembelajaran'])->findOrFail($kartuId);
+
+        if (! $this->canManageKartu($kartu)) {
+            return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
+        }
+
+        $validasi = KartusoalValidasiService::analisis($kartu);
+
+        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+        if ($apiKey === '') {
+            return response()->json(['success' => false, 'message' => 'API Key Gemini belum diatur.'], 422);
+        }
+
+        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan.\n\n";
+        $prompt .= "TUGAS: Berikan saran perbaikan kisi-kisi kartu soal '{$kartu->judul}' (mapel: {$kartu->subject?->name}).\n";
+        $prompt .= "Data validasi:\n";
+        $prompt .= "- Total item: {$validasi['total_soal']}\n";
+        $prompt .= "- Cakupan TP: {$validasi['pct_tp_cover']}% ({$validasi['tp_tercover']}/{$validasi['tp_total']})\n";
+        $prompt .= "- HOTS (C4-C6): {$validasi['hots_pct']}%\n";
+        $prompt .= "- Peringatan: " . implode('; ', array_column($validasi['warnings'], 'pesan')) . "\n\n";
+        $prompt .= "Berikan saran konkret (3-5 poin) untuk memperbaiki kisi-kisi. Balas dalam bahasa Indonesia baku.";
+
+        try {
+            $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+            $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+            $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+            $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
+                'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                'generationConfig' => ['temperature' => 0.6],
+            ]);
+            if (! $response->successful()) {
+                return response()->json(['success' => false, 'message' => 'AI gagal merespons.'], 422);
+            }
+            $saran = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gemini suggestImprovement failed: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'AI gagal: ' . $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'kartu_id' => $kartu->id,
+                'validasi' => $validasi,
+                'saran' => $saran,
+            ],
+        ]);
+    }
+
     protected function catatAudit(?int $kartuId, string $aksi, ?string $detail, ?string $catatan = null): void
     {
         KartusoalAudit::create([

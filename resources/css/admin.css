@@ -16,6 +16,15 @@
     display: none !important;
 }
 
+/* Pastikan elemen interaktif dan tautan tidak membawa garis bawah bawaan Bootstrap */
+a,
+button,
+[type="button"],
+[type="reset"],
+[type="submit"] {
+    text-decoration: none;
+}
+
 /* ── Scan Blade & JS files for utility class names ─────────────────────────── */
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';

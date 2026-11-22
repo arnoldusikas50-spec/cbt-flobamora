@@ -38,6 +38,10 @@
             // pgk dari pgkk, jadi editor butuh subtipe untuk membuka kunci yang benar.
             'subtipe'        => $isPgkk ? 'pgkk' : 'pgk',
             'content'        => (string) ($q->content ?? ''),
+            'stimulus'       => (string) ($q->stimulus ?? ''),
+            'simulation_url' => (string) ($q->simulation_url ?? ''),
+            'interaction_type' => (string) ($q->interaction_type ?? ''),
+            'interaction_data' => $q->interaction_data,
             'options'        => $opts,
             // Kunci pgkk adalah peta huruf → B/S; daftar posisional hasil impor lama
             // dinormalkan lewat model supaya pernyataan tetap terpasang ke kuncinya.
@@ -749,6 +753,27 @@
                         </label>
                         <span class="text-[0.68rem] text-slate-400">Dukungan format HTML, gambar, rumus KaTeX / Math.</span>
                     </div>
+                    <details class="mb-2 rounded border border-slate-200 bg-slate-50 p-2">
+                        <summary class="cursor-pointer text-xs font-bold text-slate-600">Stimulus bersama (item set / AKM) — opsional</summary>
+                        <textarea id="editor_stimulus" name="stimulus" rows="4" class="{{ $inp }} mt-2 text-xs" placeholder="Teks/tabel/grafik stimulus yang dibagikan ke beberapa butir...">{{ $currentData['stimulus'] ?? '' }}</textarea>
+                    </details>
+                    <details class="mb-2 rounded border border-slate-200 bg-slate-50 p-2">
+                        <summary class="cursor-pointer text-xs font-bold text-slate-600">Simulasi interaktif (STEM) — opsional</summary>
+                        <input id="editor_simulation_url" name="simulation_url" type="url" class="{{ $inp }} mt-2 text-xs" placeholder="https://phet.colorado.edu/..." value="{{ $currentData['simulation_url'] ?? '' }}">
+                        <p class="mt-1 text-[0.65rem] text-slate-400">URL simulasi (PhET, virtual lab) yang akan disematkan pada butir.</p>
+                    </details>
+                    <details class="mb-2 rounded border border-slate-200 bg-slate-50 p-2">
+                        <summary class="cursor-pointer text-xs font-bold text-slate-600">Butir interaktif AKM (hotspot / number line) — opsional</summary>
+                        <label class="mt-2 block text-[0.65rem] font-bold text-slate-500">Tipe interaktif</label>
+                        <select id="editor_interaction_type" name="interaction_type" class="{{ $inp }} mt-1 text-xs">
+                            <option value="">(tidak interaktif)</option>
+                            <option value="hotspot" {{ ($currentData['interaction_type'] ?? '') === 'hotspot' ? 'selected' : '' }}>Hotspot (klik pada gambar)</option>
+                            <option value="numberline" {{ ($currentData['interaction_type'] ?? '') === 'numberline' ? 'selected' : '' }}>Number line</option>
+                        </select>
+                        <label class="mt-2 block text-[0.65rem] font-bold text-slate-500">Data interaktif (JSON)</label>
+                        <textarea id="editor_interaction_data" name="interaction_data" rows="4" class="{{ $inp }} mt-1 text-xs font-mono" placeholder='{"image_url":"...","regions":[{"id":"r1","shape":"rect","coords":[10,10,100,100]}],"correct_region":"r1"}'>{{ is_array($currentData['interaction_data'] ?? null) ? json_encode($currentData['interaction_data']) : ($currentData['interaction_data'] ?? '') }}</textarea>
+                        <p class="mt-1 text-[0.65rem] text-slate-400">Hotspot: image_url, regions, correct_region. Number line: min, max, step, correct_value, tolerance.</p>
+                    </details>
                     <textarea id="editor_soal" name="soal" rows="7" class="{{ $inp }} text-xs" placeholder="Ketik teks pertanyaan atau stimulus soal di sini...">{{ $currentData['content'] ?? '' }}</textarea>
                 </div>
 
@@ -1087,8 +1112,7 @@
                                 <input type="checkbox" class="{{ $chk }}" :checked="aiSelected.includes(idx)" @change="aiToggleSelect(idx)">
                                 <span class="font-bold text-slate-700">Butir <span x-text="idx + 1"></span></span>
                             </label>
-                            <span class="cbt-badge cbt-badge-indigo text-[0.68rem]"
-                                  x-text="labelTipe(aiGeneratedTipe, aiSubtipePg2)"></span>
+                            <x-admin::badge variant="primary" class="text-[0.68rem]" x-text="labelTipe(aiGeneratedTipe, aiSubtipePg2)"></x-admin::badge>
                         </div>
 
                         {{-- Teks soal (HTML) --}}

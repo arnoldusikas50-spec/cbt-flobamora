@@ -231,13 +231,14 @@
     @endif
 
     {{-- ── TAB: KEAMANAN AKUN ───────────────────────────────────────────────── --}}
-    <form method="POST" action="{{ route('cbt.profil.akun') }}" x-show="activeTab==='akun'"
-          class="cbt-card mb-4" style="border-top-left-radius:0;border-top-right-radius:0;">
+    <x-admin::card class="mb-4" x-show="activeTab==='akun'"
+          style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
+        <form method="POST" action="{{ route('cbt.profil.akun') }}">
         @csrf
-        <div class="cbt-card-header">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
             <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-shield-lock"></i> Keamanan Akun</h4>
         </div>
-        <div class="cbt-card-body">
+        <div class="p-4">
             <div class="grid grid-cols-12 gap-4">
                 <div class="col-span-12 md:col-span-4">
                     <label for="username" class="{{ $lbl }}">Nama Pengguna</label>
@@ -257,7 +258,7 @@
                 </div>
             </div>
         </div>
-        <div class="cbt-card-footer flex justify-end gap-2">
+        <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
             <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-key"></i> Perbarui Kredensial</button>
         </div>
         </form>

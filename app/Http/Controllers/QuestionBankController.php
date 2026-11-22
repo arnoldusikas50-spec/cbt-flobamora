@@ -77,6 +77,36 @@ class QuestionBankController extends Controller
             $query->where('level', $request->input('level'));
         }
 
+        // Filter bank berdasarkan parameter kalibrasi butir (standar asesmen).
+        if ($request->filled('calibrated') && $request->boolean('calibrated')) {
+            $query->whereHas('questions', fn ($q) => $q->whereNotNull('facility_index'));
+        }
+
+        if ($request->filled('min_facility')) {
+            $min = (float) $request->input('min_facility');
+            $query->whereHas('questions', fn ($q) => $q->where('facility_index', '>=', $min));
+        }
+
+        if ($request->filled('max_facility')) {
+            $max = (float) $request->input('max_facility');
+            $query->whereHas('questions', fn ($q) => $q->where('facility_index', '<=', $max));
+        }
+
+        if ($request->filled('min_discrimination')) {
+            $min = (float) $request->input('min_discrimination');
+            $query->whereHas('questions', fn ($q) => $q->where('discrimination_index', '>=', $min));
+        }
+
+        if ($request->filled('bloom_level')) {
+            $bloom = strtoupper(trim((string) $request->input('bloom_level')));
+            $query->whereHas('questions', fn ($q) => $q->where('bloom_level', $bloom));
+        }
+
+        if ($request->filled('tujuan_id')) {
+            $tp = (int) $request->input('tujuan_id');
+            $query->whereHas('questions', fn ($q) => $q->where('tujuan_pembelajaran_id', $tp));
+        }
+
         $banks = $query->latest()->paginate($request->input('per_page', 15))->withQueryString();
 
         return response()->json([
@@ -578,6 +608,10 @@ class QuestionBankController extends Controller
             $updateData = [
                 'question_type' => $typeEnum,
                 'content' => $content,
+                'stimulus' => $request->input('stimulus'),
+                'simulation_url' => $request->input('simulation_url'),
+                'interaction_type' => $request->input('interaction_type') ?: null,
+                'interaction_data' => $this->decodeJsonField($request->input('interaction_data')),
                 'options' => $options,
                 'answer_key' => is_array($rawJawaban) ? $rawJawaban : [$rawJawaban],
                 'weight' => $weight,
@@ -597,6 +631,10 @@ class QuestionBankController extends Controller
                 'number' => $number,
                 'question_type' => $typeEnum,
                 'content' => $content,
+                'stimulus' => $request->input('stimulus'),
+                'simulation_url' => $request->input('simulation_url'),
+                'interaction_type' => $request->input('interaction_type') ?: null,
+                'interaction_data' => $this->decodeJsonField($request->input('interaction_data')),
                 'audio_file' => $audioPath,
                 'options' => $options,
                 'answer_key' => is_array($rawJawaban) ? $rawJawaban : [$rawJawaban],
@@ -607,6 +645,20 @@ class QuestionBankController extends Controller
             ];
             $question = Question::create($createData);
             $bank->increment('total_questions');
+        }
+
+        // Audit trail perubahan butir soal.
+        try {
+            \App\Models\QuestionAudit::create([
+                'question_id' => $question->id,
+                'user_id' => auth()->id(),
+                'aksi' => $question->wasRecentlyCreated ? 'CREATE' : 'UPDATE',
+                'detail' => 'Butir #' . $question->number . ' bank ' . $bank->code,
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+        } catch (\Throwable $e) {
+            // Audit gagal tidak boleh menggagalkan simpan.
         }
 
         // Sync bank status
@@ -2952,5 +3004,354 @@ class QuestionBankController extends Controller
 
                 return [$options, [$key !== '' ? $key : 'A']];
         }
+    }
+
+    /**
+     * Generate satu butir soal dari satu item kisi-kisi kartu soal (AI Tahap 3).
+     */
+    public function generateFromKartuItem(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'bank_id' => ['required', 'integer', 'exists:question_banks,id'],
+            'item_id' => ['required', 'integer', 'exists:cbt_kartu_soal_item,id'],
+        ]);
+
+        $bank = $this->bankBerwenang((int) $validated['bank_id']);
+        $item = \App\Models\KartusoalItem::findOrFail((int) $validated['item_id']);
+
+        if ($this->isBankLockedBySchedule($bank)) {
+            return response()->json(['success' => false, 'message' => 'Bank soal sedang aktif dipakai ujian.'], 422);
+        }
+
+        if ($tolak = $this->tolakLewatiDeadline()) {
+            return $tolak;
+        }
+
+        // Jika item sudah punya butir_soal, buat Question langsung dari blueprint.
+        $source = $item->asQuestion();
+        if ($source && trim(strip_tags((string) $source->content)) !== '') {
+            $number = (int) ($item->nomor ?: ($bank->questions()->max('number') ?? 0) + 1);
+            $question = Question::create([
+                'question_bank_id' => $bank->id,
+                'number' => $number,
+                'question_type' => $source->question_type,
+                'content' => $source->content,
+                'options' => $source->options,
+                'answer_key' => $source->answer_key,
+                'weight' => $source->weight ?? 1.00,
+                'difficulty' => (int) ($source->difficulty ?? 2),
+                'bloom_level' => $source->bloom_level,
+                'competency_target' => $source->competency_target,
+                'tujuan_pembelajaran_id' => $source->tujuan_pembelajaran_id,
+                'stimulus' => $item->kartuSoal?->judul,
+            ]);
+            $bank->increment('total_questions');
+
+            if (! $item->soal_id) {
+                $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Butir soal dibuat dari kisi-kisi.',
+                'question_id' => $question->id,
+            ]);
+        }
+
+        // Fallback: AI generate dari materi/indikator item.
+        $mapelNama = $bank->subject?->name ?? 'Umum';
+        $materi = $item->materi ?: ($item->indikator_soal ?: 'materi umum');
+        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan Kurikulum Merdeka.\n\n";
+        $prompt .= "TUGAS: Buat 1 butir soal pilihan ganda (A-E) berkualitas.\n";
+        $prompt .= "- Mata Pelajaran: {$mapelNama}\n";
+        $prompt .= "- Materi/Indikator: {$materi}\n";
+        $prompt .= "- Level kognitif: " . ($item->level_kognitif ?: 'C4') . "\n\n";
+        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON objek valid dengan properti: soal, opsi_a, opsi_b, opsi_c, opsi_d, opsi_e, jawaban (huruf). JANGAN sertakan teks pembuka.";
+
+        $apiKey = $this->aiKeys->forUser($request->user());
+        $generated = null;
+        if ($apiKey !== '') {
+            try {
+                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+                $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.7],
+                ]);
+                if ($response->successful()) {
+                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                    $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text));
+                    $decoded = json_decode($text, true);
+                    if (is_array($decoded)) {
+                        $generated = $decoded;
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gemini generateFromKartuItem failed: ' . $e->getMessage());
+            }
+        }
+
+        $content = $generated['soal'] ?? ('<p>Butir soal dari kisi-kisi: ' . e($materi) . '</p>');
+        $options = [];
+        foreach (['A', 'B', 'C', 'D', 'E'] as $L) {
+            $options[$L] = (string) ($generated['opsi_' . strtolower($L)] ?? '');
+        }
+        $key = strtoupper(substr(trim((string) ($generated['jawaban'] ?? 'A')), 0, 1)) ?: 'A';
+
+        $number = (int) ($item->nomor ?: ($bank->questions()->max('number') ?? 0) + 1);
+        $question = Question::create([
+            'question_bank_id' => $bank->id,
+            'number' => $number,
+            'question_type' => QuestionType::SINGLE_CHOICE,
+            'content' => $content,
+            'options' => $options,
+            'answer_key' => [$key],
+            'weight' => 1.00,
+            'difficulty' => (int) ($item->tingkat_kesulitan ?? 2),
+            'bloom_level' => $item->level_kognitif,
+            'competency_target' => $item->indikator_soal,
+            'tujuan_pembelajaran_id' => $item->tujuan_pembelajaran_id,
+            'stimulus' => $item->materi,
+        ]);
+        $bank->increment('total_questions');
+
+        if (! $item->soal_id) {
+            $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Butir soal dibuat dari kisi-kisi (AI).',
+            'question_id' => $question->id,
+            'ai_used' => $generated !== null,
+        ]);
+    }
+
+    /**
+     * opsi_json kiriman client bisa berupa array atau string JSON.
+     */
+    /**
+     * Saran perbaikan distraktor (pengecoh) berdasarkan analisis butir (AI).
+     */
+    public function improveDistractors(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'question_id' => ['required', 'integer', 'exists:questions,id'],
+        ]);
+
+        $question = Question::findOrFail((int) $validated['question_id']);
+        $this->bankBerwenang((int) $question->question_bank_id);
+
+        $options = is_array($question->options) ? $question->options : [];
+        $optsText = '';
+        foreach ($options as $k => $v) {
+            $optsText .= "- {$k}: {$v}\n";
+        }
+        $key = is_array($question->answer_key) ? implode(', ', $question->answer_key) : (string) $question->answer_key;
+
+        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan.\n\n";
+        $prompt .= "TUGAS: Perbaiki pengecoh (distractor) soal berikut agar lebih efektif (homogen, mewakili miskonsepsi umum, panjang serupa dengan kunci).\n";
+        $prompt .= "- Soal: " . strip_tags($question->content) . "\n";
+        $prompt .= "- Opsi:\n{$optsText}";
+        $prompt .= "- Kunci: {$key}\n\n";
+        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON objek valid dengan properti: opsi (objek huruf=>teks perbaikan), alasan (string). JANGAN sertakan teks pembuka.";
+
+        $apiKey = $this->aiKeys->forUser($request->user());
+        $saran = null;
+        if ($apiKey !== '') {
+            try {
+                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+                $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.7],
+                ]);
+                if ($response->successful()) {
+                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                    $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text));
+                    $decoded = json_decode($text, true);
+                    if (is_array($decoded)) {
+                        $saran = $decoded;
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gemini improveDistractors failed: ' . $e->getMessage());
+            }
+        }
+
+        if ($saran === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'AI tidak tersedia atau gagal. Periksa kunci Gemini.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Saran perbaikan distraktor berhasil dibuat.',
+            'data' => $saran,
+        ]);
+    }
+
+    /**
+     * Validasi kualitas butir soal (AI): ambiguitas, kesesuaian TP, level kognitif.
+     */
+    public function validateQuestion(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'question_id' => ['required', 'integer', 'exists:questions,id'],
+        ]);
+
+        $question = Question::with('tujuanPembelajaran', 'questionBank.subject')->findOrFail((int) $validated['question_id']);
+        $this->bankBerwenang((int) $question->question_bank_id);
+
+        $tp = $question->tujuanPembelajaran?->tujuan ?? '-';
+        $mapel = $question->questionBank?->subject?->name ?? 'Umum';
+        $options = is_array($question->options) ? $question->options : [];
+        $optsText = '';
+        foreach ($options as $k => $v) {
+            $optsText .= "- {$k}: {$v}\n";
+        }
+
+        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan.\n\n";
+        $prompt .= "TUGAS: Validasi kualitas butir soal berikut.\n";
+        $prompt .= "- Mata Pelajaran: {$mapel}\n";
+        $prompt .= "- Tujuan Pembelajaran: {$tp}\n";
+        $prompt .= "- Level Bloom butir: " . ($question->bloom_level ?? '-') . "\n";
+        $prompt .= "- Soal: " . strip_tags($question->content) . "\n";
+        $prompt .= "- Opsi:\n{$optsText}";
+        $prompt .= "- Kunci: " . (is_array($question->answer_key) ? implode(', ', $question->answer_key) : (string) $question->answer_key) . "\n\n";
+        $prompt .= "Cek: (1) ambiguitas/kejelasan, (2) kesesuaian dengan TP, (3) kesesuaian level kognitif, (4) kualitas distraktor.\n";
+        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON objek valid dengan properti: skor (0-100), ambiguitas (string), kesesuaian_tp (string), level_kognitif (string), distraktor (string), rekomendasi (array string). JANGAN sertakan teks pembuka.";
+
+        $apiKey = $this->aiKeys->forUser($request->user());
+        $hasil = null;
+        if ($apiKey !== '') {
+            try {
+                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+                $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.5],
+                ]);
+                if ($response->successful()) {
+                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                    $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text));
+                    $decoded = json_decode($text, true);
+                    if (is_array($decoded)) {
+                        $hasil = $decoded;
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gemini validateQuestion failed: ' . $e->getMessage());
+            }
+        }
+
+        if ($hasil === null) {
+            return response()->json(['success' => false, 'message' => 'AI tidak tersedia atau gagal.'], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $hasil,
+        ]);
+    }
+
+    protected function decodeJsonField(mixed $value): ?array
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_array($value)) {
+            return $value;
+        }
+
+        $decoded = json_decode((string) $value, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * Paraphrase/variant soal (anti-kebocoran): buat butir serupa dengan stimulus berbeda.
+     */
+    public function paraphraseQuestion(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'question_id' => ['required', 'integer', 'exists:questions,id'],
+            'bank_id' => ['nullable', 'integer', 'exists:question_banks,id'],
+        ]);
+
+        $source = Question::findOrFail((int) $validated['question_id']);
+        $this->bankBerwenang((int) $source->question_bank_id);
+
+        $bankId = (int) ($validated['bank_id'] ?? $source->question_bank_id);
+        $bank = $this->bankBerwenang($bankId);
+
+        $content = strip_tags($source->content);
+        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan.\n\n";
+        $prompt .= "TUGAS: Buat 1 butir soal PARAFRASE dari soal berikut, dengan stimulus/konteks BERBEDA tetapi mengukur kompetensi yang sama.\n";
+        $prompt .= "- Soal asli: " . mb_substr($content, 0, 500) . "\n";
+        $prompt .= "- Tipe: " . $source->question_type->value . "\n";
+        $prompt .= "- Level Bloom: " . ($source->bloom_level ?? 'C4') . "\n\n";
+        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON objek valid dengan properti: soal, opsi_a, opsi_b, opsi_c, opsi_d, opsi_e, jawaban (huruf). JANGAN sertakan teks pembuka.";
+
+        $apiKey = $this->aiKeys->forUser($request->user());
+        $generated = null;
+        if ($apiKey !== '') {
+            try {
+                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+                $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.8],
+                ]);
+                if ($response->successful()) {
+                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                    $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text));
+                    $decoded = json_decode($text, true);
+                    if (is_array($decoded)) {
+                        $generated = $decoded;
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gemini paraphraseQuestion failed: ' . $e->getMessage());
+            }
+        }
+
+        $content = $generated['soal'] ?? ('<p>Paraphrase: ' . e(mb_substr($source->content, 0, 200)) . '</p>');
+        $options = [];
+        foreach (['A', 'B', 'C', 'D', 'E'] as $L) {
+            $options[$L] = (string) ($generated['opsi_' . strtolower($L)] ?? '');
+        }
+        $key = strtoupper(substr(trim((string) ($generated['jawaban'] ?? 'A')), 0, 1)) ?: 'A';
+
+        $number = (int) (($bank->questions()->max('number') ?? 0) + 1);
+        $question = Question::create([
+            'question_bank_id' => $bank->id,
+            'number' => $number,
+            'question_type' => $source->question_type,
+            'content' => $content,
+            'options' => $options,
+            'answer_key' => [$key],
+            'weight' => $source->weight ?? 1.00,
+            'difficulty' => $source->difficulty,
+            'bloom_level' => $source->bloom_level,
+            'competency_target' => $source->competency_target,
+            'tujuan_pembelajaran_id' => $source->tujuan_pembelajaran_id,
+            'stimulus' => $source->stimulus,
+        ]);
+        $bank->increment('total_questions');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Butir paraphrase berhasil dibuat.',
+            'question_id' => $question->id,
+            'ai_used' => $generated !== null,
+        ]);
     }
 }

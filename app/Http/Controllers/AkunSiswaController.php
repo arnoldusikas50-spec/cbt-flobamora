@@ -53,6 +53,30 @@ class AkunSiswaController extends Controller
         return back()->with('success', 'Akun berhasil diperbarui.');
     }
 
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $user = $this->user($request);
+        $siswa = $user->student ?? Student::query()->where('user_id', $user->id)->firstOrFail();
+
+        $input = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'birth_place' => ['nullable', 'string', 'max:255'],
+            'birth_date' => ['nullable', 'date'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'gender' => ['nullable', 'in:L,P'],
+            'child_order' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'total_siblings' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'weight' => ['nullable', 'numeric', 'min:0', 'max:300'],
+            'height' => ['nullable', 'numeric', 'min:0', 'max:300'],
+            'distance_to_school' => ['nullable', 'integer', 'min:0', 'max:500'],
+            'travel_time' => ['nullable', 'integer', 'min:0', 'max:1440'],
+        ]);
+
+        $siswa->update($input);
+
+        return back()->with('success', 'Profil berhasil diperbarui.');
+    }
+
     private function user(Request $request): User
     {
         $user = $request->user();

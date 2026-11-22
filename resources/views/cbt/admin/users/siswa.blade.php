@@ -7,8 +7,8 @@
 @section('content')
 
 @php
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $btnPrimary = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $btnPrimary = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
     $btnGhost = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
     $btnSuccess = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500';
     $btnWarning = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-amber-950 transition hover:bg-amber-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400';
@@ -17,43 +17,37 @@
 @endphp
 
 {{-- ── Stat mini cards ──────────────────────────────────────────────────────── --}}
-<div class="mb-3 grid grid-cols-12 gap-4">
-    <div class="col-span-12 sm:col-span-4">
-        <div class="cbt-card flex items-center gap-3 p-3">
-            <div class="flex shrink-0 items-center justify-center rounded-lg"
-                 style="width:40px;height:40px;background:#ede9fe;color:#7c3aed;font-size:1.1rem;">
-                <i class="bi bi-people-fill" aria-hidden="true"></i>
-            </div>
-            <div>
-                <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">Total Siswa</p>
-                <p class="text-xl font-black text-slate-800">{{ $totalStudents }}</p>
-            </div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+    <x-admin::card class="flex items-center gap-3" padding="p-3">
+        <div class="flex shrink-0 items-center justify-center rounded-lg"
+             style="width:40px;height:40px;background:#ede9fe;color:#7c3aed;font-size:1.1rem;">
+            <i class="bi bi-people-fill" aria-hidden="true"></i>
         </div>
-    </div>
-    <div class="col-span-12 sm:col-span-4">
-        <div class="cbt-card flex items-center gap-3 p-3">
-            <div class="flex shrink-0 items-center justify-center rounded-lg"
-                 style="width:40px;height:40px;background:#dcfce7;color:#15803d;font-size:1.1rem;">
-                <i class="bi bi-shield-check" aria-hidden="true"></i>
-            </div>
-            <div>
-                <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">Akun Aktif</p>
-                <p class="text-xl font-black" style="color:#15803d;">{{ $totalActiveAccounts }}</p>
-            </div>
+        <div>
+            <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">Total Siswa</p>
+            <p class="text-xl font-black text-slate-800 dark:text-slate-100">{{ $totalStudents }}</p>
         </div>
-    </div>
-    <div class="col-span-12 sm:col-span-4">
-        <div class="cbt-card flex items-center gap-3 p-3">
-            <div class="flex shrink-0 items-center justify-center rounded-lg"
-                 style="width:40px;height:40px;background:#fef9c3;color:#a16207;font-size:1.1rem;">
-                <i class="bi bi-broadcast" aria-hidden="true"></i>
-            </div>
-            <div>
-                <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">Sesi Berjalan</p>
-                <p class="text-xl font-black" style="color:#a16207;">{{ $totalActiveSessions }}</p>
-            </div>
+    </x-admin::card>
+    <x-admin::card class="flex items-center gap-3" padding="p-3">
+        <div class="flex shrink-0 items-center justify-center rounded-lg"
+             style="width:40px;height:40px;background:#dcfce7;color:#15803d;font-size:1.1rem;">
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
         </div>
-    </div>
+        <div>
+            <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">Akun Aktif</p>
+            <p class="text-xl font-black text-emerald-700 dark:text-emerald-400">{{ $totalActiveAccounts }}</p>
+        </div>
+    </x-admin::card>
+    <x-admin::card class="flex items-center gap-3" padding="p-3">
+        <div class="flex shrink-0 items-center justify-center rounded-lg"
+             style="width:40px;height:40px;background:#fef9c3;color:#a16207;font-size:1.1rem;">
+            <i class="bi bi-broadcast" aria-hidden="true"></i>
+        </div>
+        <div>
+            <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">Sesi Berjalan</p>
+            <p class="text-xl font-black text-amber-700 dark:text-amber-400">{{ $totalActiveSessions }}</p>
+        </div>
+    </x-admin::card>
 </div>
 
 {{-- ── Mass actions + filter ───────────────────────────────────────────────── --}}
@@ -98,10 +92,10 @@
             <option value="has_session" {{ $sessionFilter === 'has_session' ? 'selected' : '' }}>Sedang Login</option>
             <option value="no_session"  {{ $sessionFilter === 'no_session'  ? 'selected' : '' }}>Idle / Logout</option>
         </select>
-        <div class="flex w-[220px] items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25">
+        <div class="flex w-[220px] items-stretch overflow-hidden rounded-lg border border-line bg-surface shadow-xs focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
             <span class="flex items-center px-2.5 text-slate-400"><i class="bi bi-search" aria-hidden="true"></i></span>
             <input type="text" name="search" value="{{ $search }}" placeholder="Cari NIS / nama…"
-                   class="w-full border-0 bg-transparent px-1 py-2 text-sm text-slate-700 focus:outline-none">
+                   class="w-full border-0 bg-transparent px-1 py-1.5 text-xs text-default focus:outline-none">
         </div>
         <button type="submit" class="{{ $btnPrimary }}">Filter</button>
         @if ($search || $classroomId || $sessionFilter)
@@ -119,35 +113,35 @@
         this.modalPasswordOpen = true;
     }
 }">
-<div class="cbt-card mb-4 border border-primary-500">
-    <div class="cbt-card-header flex items-center justify-between gap-2">
-        <h4 class="text-sm font-bold text-slate-800"><i class="bi bi-people-fill mr-1" aria-hidden="true"></i> Daftar Akun Siswa</h4>
+<x-admin::card padding="p-0" class="mb-5">
+    <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-3 font-semibold">
+        <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100"><i class="bi bi-people-fill mr-1" aria-hidden="true"></i> Daftar Akun Siswa</h4>
         <span class="text-xs text-slate-500">{{ $students->total() }} siswa</span>
     </div>
-    <div class="cbt-card-body p-0">
+    <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-[0.68rem] uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th class="w-[46px] px-4 py-2.5 text-center font-bold">#</th>
-                        <th class="w-[10%] px-4 py-2.5 text-left font-bold">NIS</th>
-                        <th class="w-[12%] px-4 py-2.5 text-left font-bold">No. Peserta</th>
-                        <th class="w-[19%] px-4 py-2.5 text-left font-bold">Nama Siswa</th>
-                        <th class="w-[12%] px-4 py-2.5 text-left font-bold">Kelas</th>
-                        <th class="w-[12%] px-4 py-2.5 text-left font-bold">Username</th>
-                        <th class="w-[12%] px-4 py-2.5 text-center font-bold">Status</th>
-                        <th class="w-[10%] px-4 py-2.5 text-center font-bold">Sesi</th>
-                        <th class="w-[13%] px-4 py-2.5 text-center font-bold">Aksi</th>
+                        <th class="w-[46px] px-4 py-2.5 text-center font-semibold">#</th>
+                        <th class="w-[10%] px-4 py-2.5 text-left font-semibold">NIS</th>
+                        <th class="w-[12%] px-4 py-2.5 text-left font-semibold">No. Peserta</th>
+                        <th class="w-[19%] px-4 py-2.5 text-left font-semibold">Nama Siswa</th>
+                        <th class="w-[12%] px-4 py-2.5 text-left font-semibold">Kelas</th>
+                        <th class="w-[12%] px-4 py-2.5 text-left font-semibold">Username</th>
+                        <th class="w-[12%] px-4 py-2.5 text-center font-semibold">Status</th>
+                        <th class="w-[10%] px-4 py-2.5 text-center font-semibold">Sesi</th>
+                        <th class="w-[13%] px-4 py-2.5 text-center font-semibold">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-line">
                     @forelse ($students as $i => $st)
-                        <tr class="align-middle transition hover:bg-slate-50/70">
+                        <tr class="align-middle transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                             <td class="px-4 py-2.5 text-center font-mono text-slate-500">{{ $students->firstItem() + $i }}</td>
                             <td class="px-4 py-2.5 font-mono font-bold text-slate-800">{{ $st->nis ?? '—' }}</td>
                             <td class="px-4 py-2.5 font-mono text-slate-600">{{ $st->participant_number ?? '—' }}</td>
                             <td class="px-4 py-2.5 font-bold text-slate-800">{{ $st->name }}</td>
-                            <td class="px-4 py-2.5"><span class="cbt-badge cbt-badge-secondary">{{ $st->classroom?->name ?? '—' }}</span></td>
+                            <td class="px-4 py-2.5"><x-admin::badge variant="secondary">{{ $st->classroom?->name ?? '—' }}</x-admin::badge></td>
                             <td class="px-4 py-2.5 font-mono text-slate-600">
                                 @if ($st->user)
                                     <span class="font-bold text-primary-600">{{ $st->user->username }}</span>
@@ -157,16 +151,16 @@
                             </td>
                             <td class="px-4 py-2.5 text-center">
                                 @if (! $st->user)
-                                    <span class="cbt-badge cbt-badge-secondary">Tanpa Akun</span>
+                                    <x-admin::badge variant="secondary">Tanpa Akun</x-admin::badge>
                                 @elseif ($st->user->is_active)
-                                    <span class="cbt-badge cbt-badge-success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Aktif</span>
+                                    <x-admin::badge variant="success" icon="bi-check-circle-fill">Aktif</x-admin::badge>
                                 @else
-                                    <span class="cbt-badge cbt-badge-danger"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Nonaktif</span>
+                                    <x-admin::badge variant="danger" icon="bi-x-circle-fill">Nonaktif</x-admin::badge>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($st->user && $st->user->current_session_id)
-                                    <span class="cbt-badge cbt-badge-warning"><i class="bi bi-circle-fill" style="font-size:.4rem;" aria-hidden="true"></i> Online</span>
+                                    <x-admin::badge variant="warning"><i class="bi bi-circle-fill" style="font-size:.4rem;" aria-hidden="true"></i> Online</x-admin::badge>
                                 @else
                                     <span class="text-xs text-slate-400">Idle</span>
                                 @endif
@@ -222,9 +216,9 @@
         </div>
     </div>
     @if ($students->hasPages())
-        <div class="cbt-card-footer">{{ $students->withQueryString()->links() }}</div>
+        <div class="border-t border-line px-4 py-3">{{ $students->withQueryString()->links() }}</div>
     @endif
-</div>
+</x-admin::card>
 
 {{-- Modal Reset Password (Alpine) --}}
 <div x-show="modalPasswordOpen" x-cloak

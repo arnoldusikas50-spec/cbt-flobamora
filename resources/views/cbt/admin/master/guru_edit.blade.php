@@ -12,50 +12,50 @@
 
 @section('content')
 @php
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $inpMono = $inp.' font-mono';
-    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500';
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary-600 px-3 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnPrimarySm = $btnBase.' bg-primary-600 px-2.5 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnGhost = $btnBase.' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $btnGhostSm = $btnBase.' border border-slate-300 bg-white px-2.5 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2';
-    $tabOn = 'border-primary-600 text-primary-700 focus-visible:ring-primary-500';
-    $tabOff = 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 focus-visible:ring-slate-400';
+    $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary px-3 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
+    $btnPrimarySm = $btnBase.' bg-primary px-2.5 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
+    $btnGhost = $btnBase.' border border-line bg-surface px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
+    $btnGhostSm = $btnBase.' border border-line bg-surface px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
+    $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-1';
+    $tabOn = 'border-primary text-primary focus-visible:ring-primary';
+    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-default focus-visible:ring-primary';
     $badgePill = 'inline-flex items-center rounded-full border px-3 py-1 text-[0.7rem] font-semibold';
 @endphp
 
-<div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+<div class="grid grid-cols-1 gap-4 md:grid-cols-12 mb-5">
     <!-- Sidebar Profile -->
     <div class="md:col-span-5 xl:col-span-4">
-        <div class="cbt-card mb-4 p-4 text-center">
+        <x-admin::card class="text-center" padding="p-4">
             <div class="relative mx-auto mb-3" style="width: 140px;">
                 @php
                     $foto = $guru->photo ? asset($guru->photo) : asset('assets/img/guru.png');
                 @endphp
-                <img id="foto-guru" src="{{ $foto }}" class="mx-auto rounded-full border-4 border-slate-100 shadow-sm" alt="Avatar" onerror="this.src='/assets/img/guru.png'" style="width: 130px; height: 130px; object-fit: cover;">
+                <img id="foto-guru" src="{{ $foto }}" class="mx-auto rounded-full border-4 border-line shadow-xs" alt="Avatar" onerror="this.src='/assets/img/guru.png'" style="width: 130px; height: 130px; object-fit: cover;">
             </div>
 
-            <h5 class="mb-1 text-base font-bold text-slate-800" id="display-nama">{{ $guru->name }}</h5>
-            <p class="mb-2 text-sm text-slate-400"><i class="bi bi-hash"></i> NIP: {{ $guru->nip ?: '-' }}</p>
+            <h5 class="mb-1 text-base font-bold text-default" id="display-nama">{{ $guru->name }}</h5>
+            <p class="mb-2 text-xs text-slate-400"><i class="bi bi-hash"></i> NIP: {{ $guru->nip ?: '-' }}</p>
 
             <div class="mb-3 flex flex-wrap justify-center gap-1">
-                <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
+                <span class="{{ $badgePill }} border-primary/30 bg-primary/10 text-primary">
                     {{ \App\Http\Controllers\Master\TeacherController::JABATAN_LEVELS[$guru->level] ?? ($guru->level ?: 'Guru Mata Pelajaran') }}
                 </span>
                 @if ($guru->classroom)
-                    <span class="{{ $badgePill }} border-sky-300 bg-sky-50 text-sky-700">
+                    <span class="{{ $badgePill }} border-sky-300 bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300">
                         Wali {{ $guru->classroom->name }}
                     </span>
                 @endif
             </div>
 
             <!-- Signature Box -->
-            <div class="border-t border-slate-200 pt-3 text-start">
+            <div class="border-t border-line pt-3 text-start">
                 <label class="{{ $lbl }} mb-2">Tanda Tangan Digital</label>
-                <div class="mb-2 rounded-xl border border-slate-200 bg-slate-50 p-2 text-center">
-                    <canvas id="sig-canvas" height="150" style="width: 100%; border: 1px dashed #cbd5e1; border-radius: 8px; background: #fff; cursor: crosshair;"></canvas>
+                <div class="mb-2 rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-2 text-center">
+                    <canvas id="sig-canvas" height="150" style="width: 100%; border: 1px dashed rgba(148,163,184,0.5); border-radius: 8px; background: #fff; cursor: crosshair;"></canvas>
                     @if ($guru->signature)
                         <div class="mt-2 text-center" id="saved-sig-preview">
                             <span class="mb-1 block text-xs text-slate-500">Tanda tangan saat ini:</span>
@@ -72,13 +72,13 @@
                     </button>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 
     <!-- Main Edit Form -->
     <div class="md:col-span-7 xl:col-span-8">
-        <div class="cbt-card mb-4" x-data="{ tab: 'profil' }">
-            <div class="border-b border-slate-200 px-4">
+        <x-admin::card padding="p-0" x-data="{ tab: 'profil' }">
+            <div class="border-b border-line px-4">
                 <div class="flex flex-wrap items-center gap-1" id="editTabs" role="tablist">
                     <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
                             :class="tab === 'profil' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
@@ -170,7 +170,7 @@
 
                     <!-- Tab 2: Akun & Login -->
                     <div x-show="tab === 'akun'" id="tab-akun" role="tabpanel">
-                        <div class="cbt-alert cbt-alert-info mb-3" role="alert">
+                        <div class="mb-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-primary" role="alert">
                             <i class="bi bi-info-circle-fill"></i> Kelola username dan password akun portal untuk guru ini.
                         </div>
                         <div class="grid grid-cols-12 gap-3">
@@ -231,7 +231,7 @@
                     </div>
                 </div>
 
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 pb-4 pt-3">
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 pb-4 pt-3">
                     <a href="{{ route('cbt.admin.master.guru.index') }}" class="{{ $btnGhost }}">
                         <i class="bi bi-arrow-left"></i> Kembali ke Daftar Guru
                     </a>
@@ -240,7 +240,7 @@
                     </button>
                 </div>
             </form>
-        </div>
+        </x-admin::card>
     </div>
 </div>
 

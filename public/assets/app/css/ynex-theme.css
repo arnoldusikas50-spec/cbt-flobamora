@@ -69,6 +69,32 @@ body {
     background-color: var(--page-bg);
 }
 
+a {
+    color: var(--ynex-link, var(--ynex-primary, #845adf));
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--ynex-primary-600, #6e3fd1);
+    text-decoration: none;
+}
+
+button,
+[type="button"],
+[type="reset"],
+[type="submit"] {
+    text-decoration: none;
+}
+
+.btn,
+.cbt-stat-card,
+.breadcrumb-item a,
+.navbar a,
+.sidebar a,
+.sidebar summary {
+    text-decoration: none !important;
+}
+
 h1,
 h2,
 h3,
@@ -249,4 +275,275 @@ html.dark .form-select {
 
 html.dark .text-dark {
     color: var(--ink) !important;
+}
+
+/* ── Navbar & Header Layout ────────────────────────────────────────────── */
+.navbar-leading {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.navbar-logo-link {
+    display: none;
+    align-items: center;
+    transition: transform 0.2s ease;
+}
+
+@media (max-width: 991.98px) {
+    .navbar-logo-link {
+        display: flex;
+        margin-right: 0.25rem;
+    }
+}
+
+html.sidebar-mini .navbar-logo-link {
+    display: flex;
+    margin-right: 0.25rem;
+}
+
+.navbar-logo-link:hover {
+    transform: scale(1.02);
+}
+
+.navbar-logo {
+    height: 32px;
+    width: auto;
+    object-fit: contain;
+}
+
+.navbar-period {
+    display: flex;
+    align-items: center;
+}
+
+.navbar-active-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 9999px;
+    background: var(--surface-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ink-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.pill-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+}
+
+.pill-divider {
+    width: 1px;
+    height: 0.85rem;
+    background: var(--line-strong);
+}
+
+.navbar-search-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+    position: relative;
+}
+
+.navbar-search-box {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    max-width: 420px;
+    padding: 0.42rem 0.85rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.55rem;
+    background: var(--surface-muted);
+    color: var(--ink-muted);
+    transition: all 0.15s ease;
+}
+
+.navbar-search-box:focus-within {
+    border-color: var(--ynex-primary);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px rgba(132, 90, 223, 0.12);
+}
+
+.navbar-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 0.8rem;
+    outline: none;
+}
+
+.navbar-search-kbd {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.3rem;
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 600;
+}
+
+.navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.navbar-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.navbar-icon-btn:hover {
+    background: var(--surface-muted);
+    color: var(--ynex-primary);
+    border-color: var(--line-strong);
+}
+
+.navbar-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.5rem;
+    background: var(--surface-muted);
+    color: var(--ink-strong);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.navbar-user-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 0.6rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.navbar-user-btn:hover {
+    background: var(--surface-muted);
+    border-color: var(--line-strong);
+}
+
+.user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid var(--line-strong);
+}
+
+.user-name {
+    color: var(--ink-strong);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.user-role {
+    color: var(--ink-muted);
+    font-size: 0.62rem;
+    text-transform: capitalize;
+}
+
+/* ── Dark Mode Adjustments ─────────────────────────────────────────────── */
+html.dark .app-header {
+    background: var(--surface);
+    border-bottom-color: var(--line-strong);
+}
+
+html.dark .navbar-active-pill {
+    background: var(--surface-muted);
+    border-color: var(--line-strong);
+    color: #c4b5fd;
+}
+
+html.dark .navbar-search-box {
+    background: var(--surface-muted);
+    border-color: var(--line-strong);
+}
+
+html.dark .navbar-search-box:focus-within {
+    background: var(--surface);
+    border-color: var(--ynex-primary);
+}
+
+html.dark .navbar-search-kbd {
+    background: var(--surface);
+    border-color: var(--line-strong);
+}
+
+html.dark .navbar-clock {
+    background: var(--surface-muted);
+    border-color: var(--line-strong);
+}
+
+html.dark .app-footer {
+    background: var(--surface);
+    border-top-color: var(--line-strong);
+}
+
+/* ── Responsive adjustments ────────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .navbar-leading {
+        gap: 0.5rem;
+    }
+
+    .navbar-logo {
+        height: 28px;
+    }
+
+    .navbar-period {
+        display: none;
+    }
+
+    .navbar-search-wrap {
+        max-width: none;
+    }
+
+    .navbar-search-kbd {
+        display: none;
+    }
+
+    .navbar-actions {
+        gap: 0.25rem;
+    }
+
+    .navbar-user-info {
+        display: none;
+    }
+
+    .user-avatar {
+        width: 30px;
+        height: 30px;
+    }
 }

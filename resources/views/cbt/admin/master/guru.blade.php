@@ -56,11 +56,11 @@
     </div>
 
     {{-- ── Daftar Guru ──────────────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Tenaga Pendidik" icon="bi bi-person-lines-fill" class="mb-4" shadow>
+    <x-admin::card title="Daftar Tenaga Pendidik" icon="bi bi-person-lines-fill" class="mb-5">
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <select id="dapodik-filter-guru"
-                        class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
+                        class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-line bg-surface py-1.5 px-3 text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                     <option value="all" @selected($dapodik === 'all')>Semua Data</option>
                     <option value="synced" @selected($dapodik === 'synced')>Terhubung Dapodik</option>
                     <option value="local" @selected($dapodik === 'local')>Hanya Data Lokal</option>
@@ -68,23 +68,23 @@
                 <div class="relative w-full sm:w-60">
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                     <input type="text" id="guruSearch" value="{{ $search }}"
-                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-slate-300 bg-white py-1.5 text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25"
+                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface py-1.5 text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                            placeholder="Cari nama / NIP / NUPTK...">
                 </div>
             </div>
         </x-slot:actions>
         <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left text-sm text-slate-700" id="tableGuru">
-                    <thead class="bg-slate-50">
-                        <tr class="border-b border-slate-200 uppercase text-xs text-slate-500">
-                            <th class="w-[70px] pl-4 pr-3 py-3 font-semibold">No</th>
-                            <th class="px-3 py-3 font-semibold">Informasi Personal &amp; NIP</th>
-                            <th class="px-3 py-3 font-semibold">Mata Pelajaran Diampu</th>
-                            <th class="px-3 py-3 font-semibold text-center">Status</th>
-                            <th class="w-[170px] pl-3 pr-4 py-3 font-semibold text-center">Aksi</th>
+            <table class="w-full border-collapse text-left text-sm text-slate-700 dark:text-slate-300" id="tableGuru">
+                    <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        <tr>
+                            <th class="w-[70px] pl-4 pr-3 py-2.5">No</th>
+                            <th class="px-3 py-2.5">Informasi Personal &amp; NIP</th>
+                            <th class="px-3 py-2.5">Mata Pelajaran Diampu</th>
+                            <th class="px-3 py-2.5 text-center">Status</th>
+                            <th class="w-[170px] pl-3 pr-4 py-2.5 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody id="guruTableBody">
+                    <tbody id="guruTableBody" class="divide-y divide-line">
                         @forelse ($teachers as $idx => $guru)
                             @php
                                 $num = $teachers->firstItem() + $idx;
@@ -92,7 +92,7 @@
                                 $foto = $guru->photo ? asset($guru->photo) : asset('assets/img/guru.png');
                                 $mapelsList = $guru->mapelsLengkap($namaKelas ?? []);
                             @endphp
-                            <tr class="border-b border-slate-100">
+                            <tr class="transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                                 <td class="pl-4 pr-3 py-3 align-middle font-semibold text-slate-500 font-mono text-xs">#{{ str_pad($num, 2, '0', STR_PAD_LEFT) }}</td>
                                 <td class="px-3 py-3 align-middle">
                                     <div class="flex items-center">

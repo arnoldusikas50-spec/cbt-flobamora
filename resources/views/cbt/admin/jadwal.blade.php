@@ -137,7 +137,7 @@
     @endunless
 
     {{-- ── Legenda kode warna & bar aksi ─────────────────────────────────── --}}
-    <x-admin::card title="Jadwal Penilaian" border="primary" shadow>
+    <x-admin::card title="Jadwal Penilaian" class="mb-5">
         <x-slot:actions>
             <button type="button" @click="location.reload()" class="{{ $btnKuning }}">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Reload
@@ -161,7 +161,7 @@
             </div>
         </x-slot:actions>
 
-        <div class="p-4 bg-slate-50/70">
+        <div class="p-4 bg-slate-50/70 dark:bg-slate-850/50">
             <p class="mb-2">
                 <x-admin::badge variant="danger">Kode Warna Jadwal:</x-admin::badge>
             </p>
@@ -169,7 +169,7 @@
                 @foreach ($legenda as $kunci)
                     <li class="flex items-center gap-2">
                         <i class="bi bi-square-fill {{ $nada[$kunci]['dot'] }}" aria-hidden="true"></i>
-                        <span class="font-semibold text-slate-600">{{ $nada[$kunci]['nama'] }}</span>
+                        <span class="font-semibold text-slate-600 dark:text-slate-300">{{ $nada[$kunci]['nama'] }}</span>
                     </li>
                 @endforeach
             </ul>
@@ -177,7 +177,7 @@
     </x-admin::card>
 
     {{-- ── Bilah filter & aksi massal ────────────────────────────────────── --}}
-    <x-admin::card class="mb-4 border-primary" padding="p-0">
+    <x-admin::card class="mb-5" padding="p-0">
         <div class="p-4" x-data="{ jenis: '{{ $type }}' }">
             <form method="GET" action="{{ route('cbt.admin.jadwal') }}" class="grid grid-cols-12 items-end gap-2">
                 <input type="hidden" name="mode" value="{{ $mode }}">
@@ -261,7 +261,7 @@
 
     @if($mode == '1')
         {{-- ── Mode 1: tabel ─────────────────────────────────────────────── --}}
-        <x-admin::card title="Daftar Jadwal Penyelenggaraan Ujian" icon="bi bi-calendar3" class="mb-4">
+        <x-admin::card title="Daftar Jadwal Penyelenggaraan Ujian" icon="bi bi-calendar3" class="mb-5" padding="p-0">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-xs">
                     <thead>

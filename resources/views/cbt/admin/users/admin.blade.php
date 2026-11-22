@@ -7,10 +7,10 @@
 @section('content')
 
 @php
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600';
-    $btnPrimary = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
-    $btnGhost = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400';
+    $btnPrimary = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+    $btnGhost = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
     $iconBtn = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2';
 @endphp
 
@@ -38,29 +38,29 @@
 </div>
 
 {{-- ── Daftar Administrator ── --}}
-<x-admin::card title="Daftar Administrator" icon="bi bi-person-badge" class="mb-4 border-primary" shadow>
+<x-admin::card title="Daftar Administrator" icon="bi bi-person-badge" padding="p-0" class="mb-5">
     <div class="overflow-x-auto">
         <table class="w-full border-collapse cbt-admin-table">
-            <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+            <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-[0.68rem] uppercase tracking-wider text-slate-500">
                 <tr>
-                    <th class="w-[25%] px-4 py-2.5 text-left font-bold">Nama Lengkap</th>
-                    <th class="w-[18%] px-4 py-2.5 text-left font-bold">Username</th>
-                    <th class="w-[22%] px-4 py-2.5 text-left font-bold">Email</th>
-                    <th class="w-[15%] px-4 py-2.5 text-center font-bold">Status</th>
-                    <th class="w-[20%] px-4 py-2.5 text-center font-bold">Aksi</th>
+                    <th class="w-[25%] px-4 py-2.5 text-left font-semibold">Nama Lengkap</th>
+                    <th class="w-[18%] px-4 py-2.5 text-left font-semibold">Username</th>
+                    <th class="w-[22%] px-4 py-2.5 text-left font-semibold">Email</th>
+                    <th class="w-[15%] px-4 py-2.5 text-center font-semibold">Status</th>
+                    <th class="w-[20%] px-4 py-2.5 text-center font-semibold">Aksi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-line">
                 @forelse ($admins as $admin)
-                    <tr class="align-middle transition hover:bg-slate-50/70">
+                    <tr class="align-middle transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                         <td class="px-4 py-2.5 font-bold text-slate-800">{{ $admin->name }}</td>
                         <td class="px-4 py-2.5 font-mono text-slate-600">{{ $admin->username }}</td>
                         <td class="px-4 py-2.5 text-slate-600">{{ $admin->email ?? '—' }}</td>
                         <td class="px-4 py-2.5 text-center">
                             @if ($admin->is_active)
-                                <span class="cbt-badge cbt-badge-success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Aktif</span>
+                                <x-admin::badge variant="success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Aktif</x-admin::badge>
                             @else
-                                <span class="cbt-badge cbt-badge-secondary">Nonaktif</span>
+                                <x-admin::badge variant="secondary">Nonaktif</x-admin::badge>
                             @endif
                         </td>
                         <td class="px-4 py-2.5 text-center">

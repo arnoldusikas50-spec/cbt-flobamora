@@ -10,7 +10,7 @@
 @endsection
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6" x-data="studentDashboard()" x-init="initDashboard()">
     <!-- ══ WELCOME HERO CARD (CI4 Parity - Identik dengan Screenshot) ══ -->
     <div class="bg-white rounded-[28px] border border-slate-200/90 p-6 sm:p-9 shadow-sm relative overflow-hidden">
         <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
@@ -54,12 +54,11 @@
                 <div class="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-xs text-center min-w-[220px]">
                     <div class="flex items-center justify-center gap-1.5 text-slate-700 uppercase font-bold text-[11px] tracking-wider mb-1">
                         <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span id="current-hero-date">{{ strtoupper(now()->locale('id')->translatedFormat('D, d M Y')) }}</span>
+                        <span x-text="heroDate">{{ strtoupper(now()->locale('id')->translatedFormat('D, d M Y')) }}</span>
                     </div>
-                    <div id="digital-clock-hero" class="text-3xl sm:text-4xl font-extrabold text-blue-600 font-mono tracking-tight my-1">
+                    <div x-text="heroClock" class="text-3xl sm:text-4xl font-extrabold text-blue-600 font-mono tracking-tight my-1">
                         {{ date('H:i:s') }}
                     </div>
-                    <div class="text-[11px] text-slate-400 font-medium">Waktu Server</div>
                 </div>
             </div>
         </div>
@@ -77,18 +76,12 @@
         <div class="flex-1 overflow-hidden relative">
             <div class="text-xs font-bold text-sky-800 uppercase tracking-wider mb-0.5">Pengumuman</div>
             <div class="overflow-hidden whitespace-nowrap">
-                <span id="marquee-text" class="inline-block text-sm text-slate-700 font-medium" style="animation: marqueeScroll 20s linear infinite; display: inline-block; white-space: nowrap;">
+                <span x-text="marqueeText" class="inline-block text-sm text-slate-700 font-medium animate-[marqueeScroll_20s_linear_infinite] whitespace-nowrap">
                     {{ $runningText->text }}
                 </span>
             </div>
         </div>
     </div>
-    <style>
-        @keyframes marqueeScroll {
-            0% { transform: translateX(100%); }
-            100% { transform: translateX(-100%); }
-        }
-    </style>
     @endif
 
     <!-- ══ EXAM BROWSER STATUS & DOWNLOAD BANNER (Persis Screenshot) ══ -->
@@ -96,7 +89,7 @@
         $unduhExe = file_exists(public_path('downloads/TKA-Exam-Browser-Setup-2.0.1-x64.exe'));
         $unduhZip = file_exists(public_path('downloads/TKA-Exam-Browser-Portable-2.0.1-win-x64.zip'));
     @endphp
-    <div id="bannerExamBrowserInfo" class="bg-[#e0f2fe]/80 border border-sky-200 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xs">
+    <div x-show="!isExamBrowser" x-cloak class="bg-[#e0f2fe]/80 border border-sky-200 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xs">
         <div class="flex items-start sm:items-center gap-3.5">
             <div class="w-11 h-11 shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-lg shadow-xs">
                 <i class="bi bi-display"></i>
@@ -148,7 +141,7 @@
     @endif
 
     <!-- Badge Kiosk Aktif -->
-    <div id="badgeExamBrowserActive" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 px-4 flex items-center justify-between shadow-xs">
+    <div x-show="isExamBrowser" x-cloak class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 px-4 flex items-center justify-between shadow-xs">
         <div class="flex items-center gap-2 text-emerald-800 text-xs font-bold">
             <i class="bi bi-shield-fill-check text-base text-emerald-600"></i>
             <span>Lingkungan Ujian Terproteksi: <strong>CBT Exam Browser Kiosk Aktif</strong></span>
@@ -168,7 +161,7 @@
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <!-- Card 1: Absensi (Blue Accent) -->
-            <a href="{{ route('cbt.absensi') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-blue-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+            <a href="{{ route('cbt.absensi') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-blue-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2">
                 <!-- Circular Accent Corner -->
                 <div class="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-blue-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
 
@@ -187,7 +180,7 @@
             </a>
 
             <!-- Card 2: Asesmen CBT (Rose/Pink Accent) -->
-            <a href="{{ route('cbt.siswa.jadwal') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-rose-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+            <a href="{{ route('cbt.siswa.jadwal') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-rose-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2">
                 <!-- Circular Accent Corner -->
                 <div class="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-rose-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
 
@@ -206,7 +199,7 @@
             </a>
 
             <!-- Card 3: Daftar Nilai (Teal Accent) -->
-            <a href="{{ route('cbt.siswa.nilai') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-teal-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+            <a href="{{ route('cbt.siswa.nilai') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-teal-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2">
                 <!-- Circular Accent Corner -->
                 <div class="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-teal-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
 
@@ -225,7 +218,7 @@
             </a>
 
             <!-- Card 4: Praktikum (Amber Accent) -->
-            <a href="{{ route('cbt.praktik_siswa.index') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-amber-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+            <a href="{{ route('cbt.praktik_siswa.index') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-amber-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2">
                 <!-- Circular Accent Corner -->
                 <div class="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-amber-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
 
@@ -247,47 +240,64 @@
 
 </div>
 
+@push('scripts')
 <script>
-    (function() {
-        // Exam Browser Environment Detection
-        const isEb = !!(
-            window.isExamBrowser ||
-            window.TKA_EXAM_BROWSER ||
-            window.EXAM_BROWSER ||
-            window.exambrowser ||
-            window.Exambro ||
-            window.Android ||
-            (typeof navigator !== 'undefined' && navigator.userAgent && (
-                navigator.userAgent.indexOf('TKAExamBrowser') !== -1 ||
-                navigator.userAgent.indexOf('TKA-Exam') !== -1 ||
-                navigator.userAgent.indexOf('ExamBrowser') !== -1 ||
-                navigator.userAgent.indexOf('Exambro') !== -1 ||
-                navigator.userAgent.indexOf('CandyExam') !== -1 ||
-                navigator.userAgent.indexOf('Electron') !== -1
-            ))
-        );
-        if (isEb) {
-            document.getElementById('bannerExamBrowserInfo')?.classList.add('hidden');
-            document.getElementById('badgeExamBrowserActive')?.classList.remove('hidden');
-        }
+    function studentDashboard() {
+        return {
+            isExamBrowser: false,
+            heroClock: '',
+            heroDate: '',
+            marqueeText: '{{ $runningText->text ?? '' }}',
+            serverTimeMs: {{ now()->getTimestampMs() }},
+            clientTimeMs: Date.now(),
 
-        // Live Hero Clock — disemai dari jam server supaya label "Waktu Server"
-        // tidak menampilkan jam perangkat yang bisa meleset dari jadwal ujian.
-        const jamServerAwal = {{ now()->getTimestampMs() }};
-        const jamKlienAwal = Date.now();
-        function tickHero() {
-            const now = new Date(jamServerAwal + (Date.now() - jamKlienAwal));
-            const elClock = document.getElementById('digital-clock-hero');
-            const elDate = document.getElementById('current-hero-date');
-            if (elClock) {
-                elClock.textContent = now.toLocaleTimeString('id-ID', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }).replace(/\./g, ':');
+            initDashboard() {
+                this.detectExamBrowser();
+                this.startClock();
+            },
+
+            detectExamBrowser() {
+                this.isExamBrowser = !!(
+                    window.isExamBrowser ||
+                    window.TKA_EXAM_BROWSER ||
+                    window.EXAM_BROWSER ||
+                    window.exambrowser ||
+                    window.Exambro ||
+                    window.Android ||
+                    (typeof navigator !== 'undefined' && navigator.userAgent && (
+                        navigator.userAgent.indexOf('TKAExamBrowser') !== -1 ||
+                        navigator.userAgent.indexOf('TKA-Exam') !== -1 ||
+                        navigator.userAgent.indexOf('ExamBrowser') !== -1 ||
+                        navigator.userAgent.indexOf('Exambro') !== -1 ||
+                        navigator.userAgent.indexOf('CandyExam') !== -1 ||
+                        navigator.userAgent.indexOf('Electron') !== -1
+                    ))
+                );
+            },
+
+            startClock() {
+                const updateClock = () => {
+                    const now = new Date(this.serverTimeMs + (Date.now() - this.clientTimeMs));
+                    this.heroClock = now.toLocaleTimeString('id-ID', {
+                        hour12: false,
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        timeZone: 'Asia/Jakarta'
+                    }).replace(/\./g, ':');
+                    this.heroDate = now.toLocaleDateString('id-ID', {
+                        weekday: 'short',
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        timeZone: 'Asia/Jakarta'
+                    }).toUpperCase();
+                };
+                updateClock();
+                setInterval(updateClock, 1000);
             }
-            if (elDate) {
-                elDate.textContent = now.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }).toUpperCase();
-            }
-        }
-        setInterval(tickHero, 1000);
-        tickHero();
-    })();
+        };
+    }
 </script>
+@endpush
 @endsection

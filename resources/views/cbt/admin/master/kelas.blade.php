@@ -7,28 +7,28 @@
 @section('content')
 @php
     $pill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
-    $pillNeutral = $pill.' border-slate-200 bg-slate-100 text-slate-600';
-    $pillPrimary = $pill.' border-primary-300 bg-primary-50 text-primary-700';
+    $pillNeutral = $pill.' border-line bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+    $pillPrimary = $pill.' border-primary/30 bg-primary/10 text-primary';
 
-    $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3';
-    $cardHeadTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
+    $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-line bg-slate-50/60 dark:bg-slate-850/60 px-4 py-3';
+    $cardHeadTitle = 'flex items-center gap-2 text-sm font-bold text-default';
 
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnGhost = $btnBase.' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 shadow-sm hover:bg-slate-50 focus-visible:ring-slate-400';
-    $iconBtn = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs transition focus:outline-none focus-visible:ring-2';
-    $iconEdit = $iconBtn.' border-primary-300 bg-primary-50 text-primary-700 hover:bg-primary-100 focus-visible:ring-primary-500';
-    $iconDelete = $iconBtn.' border-red-300 bg-red-50 text-red-700 hover:bg-red-100 focus-visible:ring-red-400';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary px-4 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
+    $btnGhost = $btnBase.' border border-line bg-surface px-3 py-1.5 text-slate-600 dark:text-slate-300 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
+    $iconBtn = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs transition focus:outline-none focus-visible:ring-1';
+    $iconEdit = $iconBtn.' border-line bg-surface text-primary hover:bg-primary/10 hover:border-primary/40 focus-visible:ring-primary';
+    $iconDelete = $iconBtn.' border-line bg-surface text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:border-red-300 focus-visible:ring-red-400';
 
-    $lbl = 'mb-1 block text-xs font-semibold text-slate-600';
-    $inp = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
+    $inp = 'rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
 
-    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
-    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
-    $modalHead = 'flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-3';
-    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3';
-    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
-    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
+    $modalOverlay = 'fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm sm:items-center';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl';
+    $modalHead = 'flex items-start justify-between gap-3 border-b border-line bg-slate-50/80 dark:bg-slate-850/80 px-5 py-3';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 px-5 py-3';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:text-default hover:bg-slate-100 dark:hover:bg-slate-800 transition focus:outline-none focus-visible:ring-1';
+    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-default';
 @endphp
 
 <div class="mb-3 flex justify-end">
@@ -38,14 +38,14 @@
     </button>
 </div>
 
-<x-admin::card class="mb-4" padding="p-0">
+<x-admin::card class="mb-5" padding="p-0">
     <div class="{{ $cardHead }}">
-        <h4 class="{{ $cardHeadTitle }}"><i class="bi bi-building text-primary-600"></i>Daftar Kelas & Rombel</h4>
+        <h4 class="{{ $cardHeadTitle }}"><i class="bi bi-building text-primary"></i>Daftar Kelas &amp; Rombel</h4>
         <span class="{{ $pillNeutral }}">{{ $classrooms->total() }} rombel</span>
     </div>
     <div class="overflow-x-auto">
         <table class="w-full border-collapse text-sm">
-            <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+            <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 <tr>
                     <th class="w-[32%] px-4 py-2.5 text-left font-bold">Nama Kelas / Rombel</th>
                     <th class="w-[14%] px-4 py-2.5 text-center font-bold">Tingkat</th>
@@ -54,14 +54,14 @@
                     <th class="w-[16%] px-4 py-2.5 text-center font-bold">Aksi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-line">
                 @forelse ($classrooms as $c)
-                    <tr class="transition hover:bg-slate-50/70">
-                        <td class="px-4 py-2.5 font-semibold text-slate-800">{{ $c->name }}</td>
+                    <tr class="transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                        <td class="px-4 py-2.5 font-semibold text-default">{{ $c->name }}</td>
                         <td class="px-4 py-2.5 text-center">
                             <span class="{{ $pillPrimary }}">Kelas {{ $c->level }}</span>
                         </td>
-                        <td class="px-4 py-2.5 text-slate-600">{{ $c->majorRelation?->name ?? $c->major ?? '—' }}</td>
+                        <td class="px-4 py-2.5 text-slate-600 dark:text-slate-400">{{ $c->majorRelation?->name ?? $c->major ?? '—' }}</td>
                         <td class="px-4 py-2.5 text-center">
                             <span class="{{ $pillNeutral }}">{{ $c->students_count }} Siswa</span>
                         </td>
@@ -88,7 +88,7 @@
                 @empty
                     <tr>
                         <td colspan="5" class="px-4 py-10 text-center text-slate-500">
-                            <i class="bi bi-building mb-2 block text-[2rem] text-slate-300"></i>
+                            <i class="bi bi-building mb-2 block text-[2rem] text-slate-300 dark:text-slate-600"></i>
                             Belum ada kelas / rombel terdaftar.
                         </td>
                     </tr>
@@ -97,7 +97,7 @@
         </table>
     </div>
     @if ($classrooms->hasPages())
-        <div class="flex justify-end border-t border-slate-200 px-4 py-2">{{ $classrooms->links() }}</div>
+        <div class="flex justify-end border-t border-line px-4 py-2">{{ $classrooms->links() }}</div>
     @endif
 </x-admin::card>
 
@@ -113,7 +113,7 @@
             <input type="hidden" id="edit_kelas_id" name="id">
             <div class="{{ $modalHead }}">
                 <h5 class="{{ $modalTitle }}">
-                    <i class="bi bi-building text-primary-600"></i>
+                    <i class="bi bi-building text-primary"></i>
                     <span id="modalKelasTitle">Tambah Kelas Baru</span>
                 </h5>
                 <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>

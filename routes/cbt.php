@@ -3,12 +3,12 @@
 use App\Actions\Exam\SelesaiUjianAction;
 use App\Http\Controllers\ActivationController;
 use App\Http\Controllers\AdminCbtController;
-use App\Http\Controllers\CbtCetakController;
-use App\Http\Controllers\CbtStatusController;
 use App\Http\Controllers\AiGradingController;
 use App\Http\Controllers\AkunSiswaController;
 use App\Http\Controllers\AppSettingController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\CbtCetakController;
+use App\Http\Controllers\CbtStatusController;
 use App\Http\Controllers\DapodikController;
 use App\Http\Controllers\DatabaseBackupController;
 use App\Http\Controllers\DataCleanupController;
@@ -68,7 +68,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             // Dasbor admin dilayani di /cbt/admin/dashboard. Rute ini khusus staf:
             // cbt.role menolak siswa dengan 403. Alias warisan `/dashboard` di web.php
             // tetap mengalihkan siswa ke portalnya masing-masing.
-            Route::get('/', fn() => redirect()->route('cbt.admin.dashboard'));
+            Route::get('/', fn () => redirect()->route('cbt.admin.dashboard'));
             Route::get('/dashboard', [AdminCbtController::class, 'dashboard'])->name('dashboard');
             Route::get('/bank-soal', [AdminCbtController::class, 'bankSoal'])->name('bank_soal');
             Route::get('/jadwal', [AdminCbtController::class, 'jadwal'])->name('jadwal');
@@ -444,6 +444,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         ->group(function () {
             Route::get('/', [AkunSiswaController::class, 'index'])->name('index');
             Route::post('/', [AkunSiswaController::class, 'update'])->name('update')->middleware('throttle:5,1');
+            Route::post('/profile', [AkunSiswaController::class, 'updateProfile'])->name('update_profile')->middleware('throttle:10,1');
         });
 
     /*
@@ -569,7 +570,11 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/{bankId}/import', [QuestionBankController::class, 'importView'])
                 ->middleware(['auth', 'cbt.role:admin,guru,panitia'])
                 ->name('questions.import');
-            Route::post('/{bankId}/questions/import', [QuestionBankController::class, 'importQuestions'])
+            Route::post('/generate-from-kartu-item', [QuestionBankController::class, 'generateFromKartuItem'])->name('generate_from_kartu_item');
+Route::post('/paraphrase-question', [QuestionBankController::class, 'paraphraseQuestion'])->name('paraphrase_question');
+Route::post('/improve-distractors', [QuestionBankController::class, 'improveDistractors'])->name('improve_distractors');
+Route::post('/validate-question', [QuestionBankController::class, 'validateQuestion'])->name('validate_question');
+Route::post('/{bankId}/questions/import', [QuestionBankController::class, 'importQuestions'])
                 ->middleware(['auth', 'cbt.role:admin,guru,panitia'])
                 ->name('questions.import_store');
         });
@@ -595,6 +600,14 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
 
         Route::middleware('cbt.role:admin,panitia')->group(function () {
             Route::get('/item-analysis/{scheduleId}', [QualityDashboardController::class, 'itemAnalysis'])->name('item_analysis');
+            Route::get('/dif-analysis/{scheduleId}', [QualityDashboardController::class, 'difAnalysis'])->name('dif_analysis');
+            Route::get('/rasch-calibration/{scheduleId}', [QualityDashboardController::class, 'raschCalibration'])->name('rasch_calibration');
+            Route::get('/irt-calibration/{scheduleId}', [QualityDashboardController::class, 'irtCalibration'])->name('irt_calibration');
+            Route::post('/calibrate-bank/{scheduleId}', [QualityDashboardController::class, 'calibrateBank'])->name('calibrate_bank');
+            Route::get('/export-item-analysis/{scheduleId}', [QualityDashboardController::class, 'exportItemAnalysis'])->name('export_item_analysis');
+            Route::get('/national-report', [QualityDashboardController::class, 'nationalReport'])->name('national_report');
+            Route::post('/generate-report', [QualityDashboardController::class, 'generateReport'])->name('generate_report');
+            Route::post('/suggest-revision', [QualityDashboardController::class, 'suggestRevision'])->name('suggest_revision');
             Route::post('/rehash-missing', [QualityDashboardController::class, 'rehashMissing'])->name('rehash_missing');
 
             // Capaian Pembelajaran (CP) CRUD
@@ -654,6 +667,9 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('/{id}/print-pdf', [KartusoalController::class, 'printPdf'])->name('print_pdf');
         Route::get('/{id}/print-pdf-paket/{bank}', [KartusoalController::class, 'printPdfPaket'])->where('bank', '[0-9]+')->name('print_pdf_paket');
         Route::post('/{id}/generate-bank', [KartusoalController::class, 'generateBank'])->name('generate_bank');
+Route::post('/{id}/generate-items-from-tp', [KartusoalController::class, 'generateItemsFromTp'])->name('generate_items_from_tp');
+Route::get('/{id}/validate-coverage', [KartusoalController::class, 'validateCoverage'])->name('validate_coverage');
+Route::post('/{id}/suggest-improvement', [KartusoalController::class, 'suggestImprovement'])->name('suggest_improvement');
         Route::post('/bulk-delete', [KartusoalController::class, 'bulkDestroy'])->name('bulk_delete');
         Route::post('/delete', [KartusoalController::class, 'destroy'])->name('delete');
     });
@@ -752,6 +768,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::post('bulk-toggle', [TujuanController::class, 'bulkToggleStatus'])->name('bulk_toggle')->middleware('throttle:20,1');
         Route::post('copy-from', [TujuanController::class, 'salinSemester'])->name('copy_from')->middleware('throttle:10,1');
         Route::post('kktp', [TujuanController::class, 'generateKktp'])->name('kktp')->middleware('throttle:10,1');
+        Route::post('generate-tp', [TujuanController::class, 'generateTpFromCp'])->name('generate_tp')->middleware('throttle:10,1');
 
         Route::post('/', [TujuanController::class, 'store'])->name('store')->middleware('throttle:30,1');
         Route::put('{id}', [TujuanController::class, 'update'])->whereNumber('id')->name('update')->middleware('throttle:30,1');
@@ -846,15 +863,15 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::prefix('documents')->name('documents.')->middleware(['web'])->group(function () {
-        Route::get('/', [\App\Http\Controllers\Document\DocumentController::class, 'index'])->name('index');
-        Route::post('/import', [\App\Http\Controllers\Document\DocumentController::class, 'import'])->name('import');
-        Route::post('/export', [\App\Http\Controllers\Document\DocumentController::class, 'export'])->name('export');
-        Route::get('/export/{export}/download', [\App\Http\Controllers\Document\DocumentController::class, 'download'])->name('download');
-        Route::get('/import/{import}', [\App\Http\Controllers\Document\DocumentController::class, 'showImport'])->name('import_detail');
-        Route::get('/templates/download/{template}', [\App\Http\Controllers\Document\DocumentController::class, 'downloadTemplate'])->name('templates.download');
-        Route::post('/templates/upload', [\App\Http\Controllers\Document\DocumentController::class, 'uploadTemplate'])->name('templates.upload');
-        Route::post('/templates/generate', [\App\Http\Controllers\Document\DocumentController::class, 'generateFromTemplate'])->name('templates.generate');
+        Route::get('/', [App\Http\Controllers\Document\DocumentController::class, 'index'])->name('index');
+        Route::post('/import', [App\Http\Controllers\Document\DocumentController::class, 'import'])->name('import');
+        Route::post('/export', [App\Http\Controllers\Document\DocumentController::class, 'export'])->name('export');
+        Route::get('/export/{export}/download', [App\Http\Controllers\Document\DocumentController::class, 'download'])->name('download');
+        Route::get('/import/{import}', [App\Http\Controllers\Document\DocumentController::class, 'showImport'])->name('import_detail');
+        Route::get('/templates/download/{template}', [App\Http\Controllers\Document\DocumentController::class, 'downloadTemplate'])->name('templates.download');
+        Route::post('/templates/upload', [App\Http\Controllers\Document\DocumentController::class, 'uploadTemplate'])->name('templates.upload');
+        Route::post('/templates/generate', [App\Http\Controllers\Document\DocumentController::class, 'generateFromTemplate'])->name('templates.generate');
         // Download import format templates (CSV/Excel)
-        Route::get('/templates/import/{module}', [\App\Http\Controllers\Document\DocumentController::class, 'downloadImportTemplate'])->name('templates.import');
+        Route::get('/templates/import/{module}', [App\Http\Controllers\Document\DocumentController::class, 'downloadImportTemplate'])->name('templates.import');
     });
 });

@@ -19,7 +19,7 @@
         'lg' => 'px-5 py-2.5 text-base',
     ];
 
-    $base = 'inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none';
+    $base = 'inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none no-underline';
     $cls  = $base . ' ' . ($variantClasses[$variant] ?? $variantClasses['primary']) . ' ' . ($sizeClasses[$size] ?? $sizeClasses['sm']);
     $tag  = $href ? 'a' : 'button';
     // Atribut di luar props wajib diteruskan: @click, title, x-bind:disabled,

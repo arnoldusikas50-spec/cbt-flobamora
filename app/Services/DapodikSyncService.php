@@ -31,6 +31,16 @@ class DapodikSyncService
     ];
 
     /**
+     * Batas baris per endpoint Web Service (safety untuk data besar).
+     */
+    private const MAX_SYNC_ROWS = 5000;
+
+    /**
+     * Apakah fetchRows terakhir menghasilkan baris di bawah kap (truncated).
+     */
+    private bool $lastTruncated = false;
+
+    /**
      * Cache respons per endpoint selama satu proses sync, agar "all" tidak
      * menarik getRombonganBelajar dua kali (rombel + pembelajaran).
      *
@@ -71,11 +81,17 @@ class DapodikSyncService
                 ->get("{$cleanUrl}/WebService/getSekolah", ['npsn' => $npsn]);
 
             if ($response->successful()) {
-                return [
-                    'status' => true,
-                    'message' => 'Koneksi ke server Web Service Dapodik berhasil (HTTP 200 OK).',
-                    'data' => $response->json(),
-                ];
+                try {
+                    $payload = $this->decodePayload($response, 'getSekolah');
+
+                    return [
+                        'status' => true,
+                        'message' => 'Koneksi ke server Web Service Dapodik berhasil (HTTP 200 OK).',
+                        'data' => $payload,
+                    ];
+                } catch (Throwable $e) {
+                    return ['status' => false, 'message' => $e->getMessage()];
+                }
             }
 
             return [
@@ -120,6 +136,7 @@ class DapodikSyncService
     public function sync(string $entity, DapodikSetting $setting, ?int $userId = null): array
     {
         $this->rowCache = [];
+        $this->lastTruncated = false;
         $entities = $this->resolveEntities($entity);
 
         if ($entities === []) {
@@ -213,6 +230,10 @@ class DapodikSyncService
             }
         }
 
+        if ($this->lastTruncated) {
+            $message .= ' — Batas tepi baris Dapodik pada '.self::MAX_SYNC_ROWS.' baris, sebagian baris tak terproses.';
+        }
+
         return [
             'status' => $status,
             'message' => $message,
@@ -220,6 +241,165 @@ class DapodikSyncService
             'added' => $added,
             'updated' => $updated,
             'skipped' => $skipped,
+        ];
+    }
+
+    /**
+     * Apakah respons endpoint terakhir di-truncate karena batas MAX_SYNC_ROWS.
+     */
+    public function lastTruncatedRows(): bool
+    {
+        return $this->lastTruncated;
+    }
+
+    /**
+     * Sinkron guru tertentu (ptk_id) — per-ID dari layar guru/direktori guru.
+     *
+     * guru dicari di baris fetchRows('gtk'); baris lokal dicocokkan, diperbarui
+     * bila sama, dibuat bila belum ada — tanpa sinkronisasi seluruh entitas.
+     */
+    public function syncGuruById(string $dapodikId, DapodikSetting $setting, ?int $userId = null): array
+    {
+        $dapodikId = trim($dapodikId);
+
+        if ($dapodikId === '') {
+            return $this->failedRun('gtk', 'ID guru tidak boleh kosong.', $userId);
+        }
+
+        if (! $setting->is_active) {
+            return $this->failedRun('gtk', 'Integrasi Dapodik masih nonaktif — aktifkan modul sebelum menjalankan sinkronisasi.', $userId);
+        }
+
+        $configurationError = $this->configurationError($setting);
+        if ($configurationError !== null) {
+            return $this->failedRun('gtk', $configurationError, $userId);
+        }
+
+        $rows = $this->fetchRows($setting, 'gtk');
+        $match = $this->findRowByDapodikId($rows, $dapodikId, ['ptk_id', 'ptk_terdaftar_id']);
+
+        if ($match === null) {
+            return $this->failedRun('gtk', "Guru '{$dapodikId}' tidak ditemukan di Dapodik.", $userId);
+        }
+
+        $outcome = DB::transaction(fn () => $this->upsertTeacher($match));
+        $counts = $this->countsFromOutcome($outcome);
+
+        DapodikLog::create([
+            'entity' => 'gtk',
+            'method' => 'api',
+            'status' => 'sukses',
+            'processed_count' => $counts['processed'],
+            'added_count' => $counts['added'],
+            'updated_count' => $counts['updated'],
+            'note' => $this->syncNote('GTK', $setting, $counts),
+            'user_id' => $userId,
+        ]);
+
+        return [
+            'status' => $outcome !== 'skipped',
+            'message' => "Sinkronisasi guru '{$dapodikId}' selesai.",
+            ...$counts,
+        ];
+    }
+
+    /**
+     * Sinkron peserta didik tertentu (peserta_didik_id) — per-ID dari layar siswa.
+     *
+     * peserta didik dicari di baris fetchRows('pesertadidik'); baris lokal
+     * dicocokkan, diperbarui bila sama, dibuat bila belum ada.
+     */
+    public function syncSiswaById(string $dapodikId, DapodikSetting $setting, ?int $userId = null): array
+    {
+        $dapodikId = trim($dapodikId);
+
+        if ($dapodikId === '') {
+            return $this->failedRun('pesertadidik', 'ID peserta didik tidak boleh kosong.', $userId);
+        }
+
+        if (! $setting->is_active) {
+            return $this->failedRun('pesertadidik', 'Integrasi Dapodik masih nonaktif — aktifkan modul sebelum menjalankan sinkronisasi.', $userId);
+        }
+
+        $configurationError = $this->configurationError($setting);
+        if ($configurationError !== null) {
+            return $this->failedRun('pesertadidik', $configurationError, $userId);
+        }
+
+        $rows = $this->fetchRows($setting, 'pesertadidik');
+        $match = $this->findRowByDapodikId($rows, $dapodikId, ['peserta_didik_id']);
+
+        if ($match === null) {
+            return $this->failedRun('pesertadidik', "Peserta didik '{$dapodikId}' tidak ditemukan di Dapodik.", $userId);
+        }
+
+        $outcome = DB::transaction(fn () => $this->upsertStudent($match));
+        $counts = $this->countsFromOutcome($outcome);
+
+        DapodikLog::create([
+            'entity' => 'pesertadidik',
+            'method' => 'api',
+            'status' => 'sukses',
+            'processed_count' => $counts['processed'],
+            'added_count' => $counts['added'],
+            'updated_count' => $counts['updated'],
+            'note' => $this->syncNote('Peserta Didik', $setting, $counts),
+            'user_id' => $userId,
+        ]);
+
+        return [
+            'status' => $outcome !== 'skipped',
+            'message' => "Sinkronisasi peserta didik '{$dapodikId}' selesai.",
+            ...$counts,
+        ];
+    }
+
+    /**
+     * Cari baris dalam respons Web Service berdasarkan ID Dapodik.
+     *
+     * Cocokkan pada kunci identitas (<$fields>, mis. ptk_id) lalu kunci alternatif
+     * sync_uuid. Baris tidak-array diabaikan (miris fetchRows di-upsert).
+     *
+     * @param  array<int, array<string, mixed>>  $rows     Baris dari fetchRows.
+     * @param  string  $dapodikId                          ID Dapodik yang dicari.
+     * @param  array<int, string>  $fields                  Kunci identitas baris.
+     * @return ?array<string, mixed>                        Baris cocok bila ada.
+     */
+    private function findRowByDapodikId(array $rows, string $dapodikId, array $fields): ?array
+    {
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $normalized = $this->normalizeRow($row);
+
+            foreach ($fields as $field) {
+                if ($this->pick($normalized, [$field]) === $dapodikId) {
+                    return $row;
+                }
+            }
+
+            if ($this->pick($normalized, ['sync_uuid']) === $dapodikId) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Konversi outcome upsert ('added'/'updated'/'skipped') menjadi counts sync.
+     *
+     * @return array{processed: int, added: int, updated: int, skipped: int}
+     */
+    private function countsFromOutcome(string $outcome): array
+    {
+        return [
+            'processed' => 1,
+            'added' => $outcome === 'added' ? 1 : 0,
+            'updated' => $outcome === 'updated' ? 1 : 0,
+            'skipped' => $outcome === 'skipped' ? 1 : 0,
         ];
     }
 
@@ -331,11 +511,7 @@ class DapodikSyncService
             );
         }
 
-        $payload = $response->json();
-
-        if (! is_array($payload)) {
-            throw new RuntimeException("Respons {$endpoint} dari Dapodik bukan JSON yang dapat dibaca.");
-        }
+        $payload = $this->decodePayload($response, $endpoint);
 
         $rows = $payload['rows'] ?? $payload['data'] ?? (array_is_list($payload) ? $payload : []);
 
@@ -343,7 +519,77 @@ class DapodikSyncService
             throw new RuntimeException("Respons {$endpoint} dari Dapodik tidak memuat daftar baris (rows).");
         }
 
-        return $this->rowCache[$key] = array_values($rows);
+        $rows = array_values($rows);
+
+        if (count($rows) > self::MAX_SYNC_ROWS) {
+            $this->lastTruncated = true;
+            $rows = array_slice($rows, 0, self::MAX_SYNC_ROWS);
+        } else {
+            $this->lastTruncated = false;
+        }
+
+        return $this->rowCache[$key] = $rows;
+    }
+
+    /**
+     * Dekode payload dari respons WS Dapodik, toleran terhadap body yang
+     * berisi header-text HTTP error sebelum JSON (WS Dapodik kadang menjawab
+     * HTTP 200 dengan body "HTTP/1.0 403 Forbidden..." + JSON di dalamnya).
+     *
+     * @return array<string, mixed>
+     */
+    private function decodePayload($response, string $endpoint): array
+    {
+        $payload = $response->json();
+
+        if ($payload === null) {
+            $payload = $this->decodeEmbeddedJson((string) $response->body());
+        }
+
+        if (! is_array($payload)) {
+            throw new RuntimeException(
+                "Respons {$endpoint} dari Dapodik bukan JSON yang dapat dibaca"
+                .' (HTTP '.$response->status().': '.$this->shortMessage((string) $response->body()).').'
+            );
+        }
+
+        // WS Dapodik mungkin mengembalikan {success:false,...} bahkan di HTTP 200.
+        if (($payload['success'] ?? null) === false || ($payload['status'] ?? null) === false) {
+            throw new RuntimeException($this->errorMessage($payload));
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Coba dekode JSON dari awal body; jika gagal, cari `{` pertama lalu decode
+     * sampai objek JSON (handles body yang di-prefix header text HTTP).
+     */
+    private function decodeEmbeddedJson(string $body): ?array
+    {
+        $payload = json_decode($body, true);
+        if (is_array($payload)) {
+            return $payload;
+        }
+
+        $idx = strpos($body, '{');
+        if ($idx === false) {
+            return null;
+        }
+
+        $candidate = json_decode(substr($body, $idx), true);
+
+        return is_array($candidate) ? $candidate : null;
+    }
+
+    /**
+     * Pesan error dari payload WS: ambil `message`, fallback pesan generik.
+     */
+    private function errorMessage(array $payload): string
+    {
+        $message = trim((string) ($payload['message'] ?? ''));
+
+        return $message !== '' ? $message : 'Respons dari Web Service Dapodik GAGAL.';
     }
 
     /**

@@ -7,13 +7,11 @@
 @section('content')
 <div x-data="gradeManager({{ $selectedSchedule?->id ?? 'null' }})">
 
-@php $overlayStyle="position:fixed;inset:0;z-index:1055;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);"; @endphp
-
 {{-- ── Toolbar ──────────────────────────────────────────────────────────────── --}}
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
-    <form method="GET" action="{{ route('cbt.admin.nilai') }}" class="flex items-center gap-2">
-        <label for="schedule_id" class="form-label mb-0 font-bold text-slate-700" style="font-size:.8rem;white-space:nowrap;">Pilih Jadwal:</label>
-        <select id="schedule_id" name="schedule_id" onchange="this.form.submit()" class="form-select form-select-sm" style="min-width:220px;">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+    <form method="GET" action="{{ route('cbt.admin.nilai') }}" class="flex items-center gap-2.5">
+        <label for="schedule_id" class="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Pilih Jadwal:</label>
+        <select id="schedule_id" name="schedule_id" onchange="this.form.submit()" class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-default focus:border-primary focus:ring-1 focus:ring-primary min-w-[220px]">
             @forelse ($schedules as $sch)
                 <option value="{{ $sch->id }}" {{ $selectedSchedule?->id == $sch->id ? 'selected' : '' }}>{{ $sch->title }}</option>
             @empty
@@ -23,7 +21,7 @@
     </form>
 
     @if ($selectedSchedule)
-    <div class="flex gap-2">
+    <div class="flex items-center gap-2">
         <x-admin::button variant="outline" size="sm" icon="bi bi-arrow-repeat" @click="recalculate()" x-bind:disabled="calculating"><span x-text="calculating ? 'Menghitung…' : 'Hitung Ulang Nilai'"></span></x-admin::button>
         <x-admin::button variant="success" size="sm" icon="bi bi-download" href="{{ route('cbt.grades.export_csv', $selectedSchedule->id) }}">Ekspor CSV</x-admin::button>
     </div>
@@ -32,9 +30,9 @@
 
 @if (! $selectedSchedule)
     <x-admin::card padding="p-0">
-        <div class="empty-state py-5">
-            <i class="bi bi-file-earmark-text"></i>
-            <p>Pilih jadwal ujian di atas untuk meninjau rekapitulasi nilai peserta.</p>
+        <div class="empty-state py-12 text-center">
+            <i class="bi bi-file-earmark-text text-4xl text-slate-300 mb-2 block"></i>
+            <p class="text-sm text-slate-500">Pilih jadwal ujian di atas untuk meninjau rekapitulasi nilai peserta.</p>
         </div>
     </x-admin::card>
 @else
@@ -48,7 +46,7 @@
     @endphp
 
     {{-- ── Stat cards ──────────────────────────────────────────────────────── --}}
-    <div class="grid grid-cols-12 gap-4 mb-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
         <x-admin::stat-card
             label="Peserta Terdata"
             :value="$count"
@@ -80,193 +78,202 @@
     </div>
 
     {{-- ── Grade table ──────────────────────────────────────────────────────── --}}
-    <x-admin::card class="border-primary" padding="p-0">
-        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-            <h4 class="card-title"><i class="bi bi-file-earmark-text"></i> Daftar Hasil Nilai Siswa</h4>
-            <span class="text-slate-500" style="font-size:.8rem;">KKM: <strong class="text-slate-700">{{ $kkm }}</strong></span>
-        </div>
-        <div class="p-4 p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th class="ps-4" style="width:20%">Nama Peserta</th>
-                            <th style="width:11%">NIS</th>
-                            <th class="text-center" style="width:13%">PG / Objektif</th>
-                            <th class="text-center" style="width:10%">Esai</th>
-                            <th class="text-center" style="width:12%">Nilai Akhir</th>
-                            <th class="text-center" style="width:12%">Status</th>
-                            <th class="text-center pe-4" style="width:22%">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($results as $res)
-                            <tr>
-                                <td class="ps-4 font-bold text-slate-800">
-                                    {{ $res->student?->name ?? 'Peserta #'.$res->student_id }}
-                                </td>
-                                <td class="font-mono text-slate-500">{{ $res->student?->nis ?? '—' }}</td>
-                                <td class="text-center font-mono font-semibold text-slate-700">
-                                    {{ round($res->breakdown['multiple_choice_score'] ?? $res->final_score, 1) }}
-                                </td>
-                                <td class="text-center font-mono font-semibold text-slate-700">
-                                    {{ round($res->breakdown['essay_score'] ?? 0, 1) }}
-                                </td>
-                                <td class="text-center font-mono font-black" style="font-size:.95rem;color:{{ $res->final_score >= $kkm ? '#15803d' : '#b91c1c' }};">
-                                    {{ round($res->final_score, 1) }}
-                                </td>
-                                <td class="text-center">
-                                    @if ($res->final_score >= $kkm)
-                                        <x-admin::badge variant="success"><i class="bi bi-check-circle-fill"></i> LULUS</x-admin::badge>
-                                    @else
-                                        <x-admin::badge variant="danger"><i class="bi bi-x-circle-fill"></i> REMIDI</x-admin::badge>
-                                    @endif
-                                </td>
-                                <td class="text-center pe-4">
-                                    <button @click="openEssayModal({{ $res->exam_attempt_id }}, '{{ addslashes($res->student?->name ?? 'Peserta') }}')"
-                                            class="btn btn-sm btn-outline-primary inline-flex items-center gap-1">
-                                        <i class="bi bi-pencil-square"></i> Jawaban Siswa
-                                    </button>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="7">
-                                <div class="empty-state"><i class="bi bi-file-earmark-text"></i><p>Belum ada hasil nilai untuk jadwal ini.</p></div>
-                            </td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
+    <x-admin::card padding="p-0">
+        <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+            <div class="flex items-center gap-2">
+                <i class="bi bi-file-earmark-text text-primary"></i>
+                <h4 class="font-semibold text-sm text-default">Daftar Hasil Nilai Siswa</h4>
             </div>
+            <span class="text-xs text-slate-500 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">KKM: <strong class="text-slate-700 dark:text-slate-300">{{ $kkm }}</strong></span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        <th class="ps-5 py-3 w-1/4">Nama Peserta</th>
+                        <th class="px-4 py-3 w-28">NIS</th>
+                        <th class="px-4 py-3 text-center w-28">PG / Objektif</th>
+                        <th class="px-4 py-3 text-center w-24">Esai</th>
+                        <th class="px-4 py-3 text-center w-28">Nilai Akhir</th>
+                        <th class="px-4 py-3 text-center w-28">Status</th>
+                        <th class="pe-5 py-3 text-center w-36">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    @forelse ($results as $res)
+                        <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                            <td class="ps-5 py-3 font-semibold text-slate-800 dark:text-slate-200">
+                                {{ $res->student?->name ?? 'Peserta #'.$res->student_id }}
+                            </td>
+                            <td class="px-4 py-3 font-mono text-xs text-slate-500">{{ $res->student?->nis ?? '—' }}</td>
+                            <td class="px-4 py-3 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">
+                                {{ round($res->breakdown['multiple_choice_score'] ?? $res->final_score, 1) }}
+                            </td>
+                            <td class="px-4 py-3 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">
+                                {{ round($res->breakdown['essay_score'] ?? 0, 1) }}
+                            </td>
+                            <td class="px-4 py-3 text-center font-mono font-bold text-sm {{ $res->final_score >= $kkm ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                {{ round($res->final_score, 1) }}
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                @if ($res->final_score >= $kkm)
+                                    <x-admin::badge variant="success"><i class="bi bi-check-circle-fill"></i> LULUS</x-admin::badge>
+                                @else
+                                    <x-admin::badge variant="danger"><i class="bi bi-x-circle-fill"></i> REMIDI</x-admin::badge>
+                                @endif
+                            </td>
+                            <td class="pe-5 py-3 text-center">
+                                <button @click="openEssayModal({{ $res->exam_attempt_id }}, '{{ addslashes($res->student?->name ?? 'Peserta') }}')"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-primary border border-primary/30 hover:bg-primary/10 transition-colors">
+                                    <i class="bi bi-pencil-square"></i> Jawaban Siswa
+                                </button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="py-10 text-center">
+                                <i class="bi bi-file-earmark-text text-3xl text-slate-300 mb-2 block"></i>
+                                <p class="text-sm text-slate-500">Belum ada hasil nilai untuk jadwal ini.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
         @if (method_exists($results, 'links') && $results->hasPages())
-            <div class="border-t border-line px-4 py-3">{{ $results->links() }}</div>
+            <div class="border-t border-line px-5 py-3.5">{{ $results->links() }}</div>
         @endif
     </x-admin::card>
 
     {{-- ── Essay correction modal ───────────────────────────────────────────── --}}
-    <div x-show="modalOpen" x-cloak style="{{ $overlayStyle }}">
-        <x-admin::card @click.away="modalOpen=false" padding="p-0" style="width:100%;max-width:680px;max-height:90vh;overflow-y:auto;">
-            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold sticky-top bg-white">
+    <div x-show="modalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div @click.away="modalOpen=false" class="w-full max-w-2xl max-h-[90vh] flex flex-col bg-surface border border-line rounded-xl shadow-xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-line bg-surface">
                 <div>
-                    <h4 class="card-title"><i class="bi bi-pencil-square" style="color:var(--cbt-blue-light);"></i> Jawaban Siswa</h4>
-                    <p class="text-slate-500 mb-0" style="font-size:.75rem;">Siswa: <strong x-text="currentStudentName" style="color:var(--cbt-blue-light);"></strong></p>
+                    <h4 class="font-semibold text-sm text-default flex items-center gap-2">
+                        <i class="bi bi-pencil-square text-primary"></i> Jawaban Siswa
+                    </h4>
+                    <p class="text-xs text-slate-500 mt-0.5">Siswa: <strong x-text="currentStudentName" class="text-primary font-semibold"></strong></p>
                 </div>
-                <button type="button" @click="modalOpen=false" class="btn-close" aria-label="Tutup"></button>
+                <button type="button" @click="modalOpen=false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors" aria-label="Tutup">
+                    <i class="bi bi-x-lg text-sm"></i>
+                </button>
             </div>
-            <div class="p-4">
+            <div class="p-5 overflow-y-auto space-y-4">
 
-                <div x-show="loadingAnswers" class="empty-state py-4">
-                    <i class="bi bi-hourglass-split"></i><p>Memuat jawaban siswa…</p>
+                <div x-show="loadingAnswers" class="py-8 text-center text-slate-500">
+                    <i class="bi bi-hourglass-split text-2xl animate-spin inline-block mb-2"></i>
+                    <p class="text-xs">Memuat jawaban siswa…</p>
                 </div>
 
-                <div x-show="!loadingAnswers">
+                <div x-show="!loadingAnswers" class="space-y-4">
                     <template x-for="(ans, idx) in jodohAnswers" :key="'jd-'+ans.answer_id">
-                        <x-admin::card class="mb-3" padding="p-0">
-                            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold py-2">
-                                <span class="font-bold text-slate-700" style="font-size:.82rem;"
+                        <div class="border border-line rounded-lg overflow-hidden bg-surface">
+                            <div class="flex items-center justify-between border-b border-line px-4 py-2.5 bg-slate-50/50 dark:bg-slate-850/50">
+                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300"
                                       x-text="'Soal Menjodohkan No. ' + (ans.question_number ?? (idx+1))"></span>
-                                <x-admin::badge variant="secondary" class="font-mono"
+                                <x-admin::badge variant="secondary" class="font-mono text-xs"
                                       x-text="ans.menjodohkan.total_benar + '/' + ans.menjodohkan.total + ' baris benar'"></x-admin::badge>
                             </div>
-                            <div class="p-4">
-                                <div class="prose prose-sm p-2 rounded mb-2 text-slate-800" style="background:#f8fafc;border:1px solid #e2e8f0;font-size:.82rem;line-height:1.6;" x-html="ans.question_content"></div>
-                                <table class="w-full" style="font-size:.78rem;border-collapse:collapse;">
+                            <div class="p-4 space-y-3">
+                                <div class="p-2.5 rounded-lg text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-850 border border-line" x-html="ans.question_content"></div>
+                                <table class="w-full text-xs border-collapse">
                                     <thead>
-                                        <tr style="color:#64748b;text-align:left;">
-                                            <th style="padding:4px 6px;width:34%;">Pernyataan</th>
-                                            <th style="padding:4px 6px;width:33%;">Jawaban Siswa</th>
-                                            <th style="padding:4px 6px;width:33%;">Kunci</th>
+                                        <tr class="text-slate-500 text-left border-b border-line">
+                                            <th class="py-1.5 px-2 w-1/3">Pernyataan</th>
+                                            <th class="py-1.5 px-2 w-1/3">Jawaban Siswa</th>
+                                            <th class="py-1.5 px-2 w-1/3">Kunci</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody class="divide-y divide-line">
                                         <template x-for="baris in ans.menjodohkan.rows" :key="'jd-'+ans.answer_id+'-'+baris.no">
-                                            <tr style="border-top:1px solid #e2e8f0;">
-                                                <td style="padding:4px 6px;" x-text="baris.no + '. ' + baris.text"></td>
-                                                <td style="padding:4px 6px;">
-                                                    <span class="font-bold" :style="baris.benar ? 'color:#15803d;' : 'color:#b91c1c;'"
+                                            <tr>
+                                                <td class="py-1.5 px-2" x-text="baris.no + '. ' + baris.text"></td>
+                                                <td class="py-1.5 px-2">
+                                                    <span class="font-semibold" :class="baris.benar ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"
                                                           x-text="gabung(baris.dipilih) || '(kosong)'"></span>
                                                 </td>
-                                                <td style="padding:4px 6px;color:#334155;" x-text="gabung(baris.kunci) || '—'"></td>
+                                                <td class="py-1.5 px-2 text-slate-600 dark:text-slate-400" x-text="gabung(baris.kunci) || '—'"></td>
                                             </tr>
                                         </template>
                                     </tbody>
                                 </table>
                             </div>
-                        </x-admin::card>
+                        </div>
                     </template>
 
                     <template x-for="(ans, idx) in pgkkAnswers" :key="'pk-'+ans.answer_id">
-                        <x-admin::card class="mb-3" padding="p-0">
-                            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold py-2">
-                                <span class="font-bold text-slate-700" style="font-size:.82rem;"
+                        <div class="border border-line rounded-lg overflow-hidden bg-surface">
+                            <div class="flex items-center justify-between border-b border-line px-4 py-2.5 bg-slate-50/50 dark:bg-slate-850/50">
+                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300"
                                       x-text="'Soal Benar/Salah No. ' + (ans.question_number ?? (idx+1))"></span>
-                                <x-admin::badge variant="secondary" class="font-mono"
+                                <x-admin::badge variant="secondary" class="font-mono text-xs"
                                       x-text="ans.pgkk.total_benar + '/' + ans.pgkk.total + ' pernyataan benar'"></x-admin::badge>
                             </div>
-                            <div class="p-4">
-                                <div class="prose prose-sm p-2 rounded mb-2 text-slate-800" style="background:#f8fafc;border:1px solid #e2e8f0;font-size:.82rem;line-height:1.6;" x-html="ans.question_content"></div>
-                                <table class="w-full" style="font-size:.78rem;border-collapse:collapse;">
+                            <div class="p-4 space-y-3">
+                                <div class="p-2.5 rounded-lg text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-850 border border-line" x-html="ans.question_content"></div>
+                                <table class="w-full text-xs border-collapse">
                                     <thead>
-                                        <tr style="color:#64748b;text-align:left;">
-                                            <th style="padding:4px 6px;width:52%;">Pernyataan</th>
-                                            <th style="padding:4px 6px;width:24%;">Jawaban Siswa</th>
-                                            <th style="padding:4px 6px;width:24%;">Kunci</th>
+                                        <tr class="text-slate-500 text-left border-b border-line">
+                                            <th class="py-1.5 px-2 w-1/2">Pernyataan</th>
+                                            <th class="py-1.5 px-2 w-1/4">Jawaban Siswa</th>
+                                            <th class="py-1.5 px-2 w-1/4">Kunci</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody class="divide-y divide-line">
                                         <template x-for="nyata in ans.pgkk.pernyataan" :key="'pk-'+ans.answer_id+'-'+nyata.kode">
-                                            <tr style="border-top:1px solid #e2e8f0;">
-                                                <td style="padding:4px 6px;" x-text="nyata.kode + '. ' + nyata.teks"></td>
-                                                <td style="padding:4px 6px;">
-                                                    <span class="font-bold" :style="nyata.benar ? 'color:#15803d;' : 'color:#b91c1c;'"
+                                            <tr>
+                                                <td class="py-1.5 px-2" x-text="nyata.kode + '. ' + nyata.teks"></td>
+                                                <td class="py-1.5 px-2">
+                                                    <span class="font-semibold" :class="nyata.benar ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"
                                                           x-text="labelBs(nyata.dinilai)"></span>
                                                 </td>
-                                                <td style="padding:4px 6px;color:#334155;" x-text="nyata.kunci ? labelBs(nyata.kunci) : '—'"></td>
+                                                <td class="py-1.5 px-2 text-slate-600 dark:text-slate-400" x-text="nyata.kunci ? labelBs(nyata.kunci) : '—'"></td>
                                             </tr>
                                         </template>
                                     </tbody>
                                 </table>
                             </div>
-                        </x-admin::card>
+                        </div>
                     </template>
 
                     <template x-for="(ans, idx) in essayAnswers" :key="ans.answer_id">
-                        <x-admin::card class="mb-3" padding="p-0">
-                            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold py-2">
-                                <span class="font-bold text-slate-700" style="font-size:.82rem;"
+                        <div class="border border-line rounded-lg overflow-hidden bg-surface">
+                            <div class="flex items-center justify-between border-b border-line px-4 py-2.5 bg-slate-50/50 dark:bg-slate-850/50">
+                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300"
                                       x-text="'Soal Esai No. ' + (ans.question_number ?? (idx+1))"></span>
-                                <x-admin::badge variant="secondary" class="font-mono">Skor 0–100</x-admin::badge>
+                                <x-admin::badge variant="secondary" class="font-mono text-xs">Skor 0–100</x-admin::badge>
                             </div>
-                            <div class="p-4">
-                                <div class="prose prose-sm p-2 rounded mb-2 text-slate-800" style="background:#f8fafc;border:1px solid #e2e8f0;font-size:.82rem;line-height:1.6;" x-html="ans.question_content"></div>
-                                <div class="mb-3">
-                                    <p class="form-label mb-1" style="font-size:.72rem;">Jawaban Siswa:</p>
-                                    <div class="p-2 rounded text-slate-900" style="background:#fff;border:1px solid #e2e8f0;font-size:.82rem;white-space:pre-wrap;" x-text="teksJawaban(ans.student_answer) || '(Tidak dijawab)'"></div>
+                            <div class="p-4 space-y-3">
+                                <div class="p-2.5 rounded-lg text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-850 border border-line" x-html="ans.question_content"></div>
+                                <div>
+                                    <p class="text-xs font-medium text-slate-500 mb-1">Jawaban Siswa:</p>
+                                    <div class="p-2.5 rounded-lg text-xs leading-relaxed text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-850 border border-line whitespace-pre-wrap" x-text="teksJawaban(ans.student_answer) || '(Tidak dijawab)'"></div>
                                 </div>
-                                <div class="flex items-center gap-3">
-                                    <label class="form-label mb-0 font-bold" :for="'essay-score-' + idx">Skor:</label>
+                                <div class="flex items-center gap-3 pt-1">
+                                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-300" :for="'essay-score-' + idx">Skor:</label>
                                     <input type="number" step="0.5" min="0" max="100"
                                            :id="'essay-score-' + idx"
                                            x-model="ans.skor_manual"
-                                           class="form-control form-control-sm font-mono font-bold text-center"
-                                           style="width:80px;color:var(--cbt-blue);">
+                                           class="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-mono font-bold text-center text-primary focus:border-primary focus:ring-1 focus:ring-primary w-20">
                                     <button @click="saveEssayScore(ans.answer_id, ans.skor_manual)"
-                                            class="btn btn-sm btn-primary inline-flex items-center gap-1">
+                                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-primary text-white hover:bg-primary-dark transition-colors">
                                         <i class="bi bi-save"></i> Simpan
                                     </button>
                                 </div>
                             </div>
-                        </x-admin::card>
+                        </div>
                     </template>
-                    <div x-show="essayAnswers.length===0" class="empty-state py-3">
-                        <i class="bi bi-journal-x"></i><p>Tidak ada soal esai yang memerlukan penilaian manual.</p>
+                    <div x-show="essayAnswers.length===0" class="py-6 text-center text-slate-500">
+                        <i class="bi bi-journal-x text-2xl text-slate-400 mb-1 block"></i>
+                        <p class="text-xs">Tidak ada soal esai yang memerlukan penilaian manual.</p>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" @click="modalOpen=false" class="btn btn-sm btn-outline-secondary">Tutup</button>
+            <div class="px-5 py-3 border-t border-line bg-slate-50 dark:bg-slate-850/50 flex justify-end">
+                <button type="button" @click="modalOpen=false" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-line hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Tutup</button>
             </div>
-        </x-admin::card>
+        </div>
     </div>
 @endif
 

@@ -29,6 +29,34 @@ test('evaluates PG (Single Choice) correctly', function () {
         ->and($result['is_correct'])->toBeFalse();
 });
 
+test('evaluates hotspot (interaktif) correctly', function () {
+    $data = ['correct_region' => 'r2'];
+
+    $result = $this->scoring->skorSoal('pg', 'r2', null, 'hotspot', $data);
+    expect($result['skor'])->toBe(1.0)
+        ->and($result['is_correct'])->toBeTrue();
+
+    $result = $this->scoring->skorSoal('pg', 'r1', null, 'hotspot', $data);
+    expect($result['skor'])->toBe(0.0)
+        ->and($result['is_correct'])->toBeFalse();
+});
+
+test('evaluates number line (interaktif) correctly', function () {
+    $data = ['correct_value' => 5, 'tolerance' => 0.5];
+
+    $result = $this->scoring->skorSoal('isian', '5', null, 'numberline', $data);
+    expect($result['skor'])->toBe(1.0)
+        ->and($result['is_correct'])->toBeTrue();
+
+    $result = $this->scoring->skorSoal('isian', '4.6', null, 'numberline', $data);
+    expect($result['skor'])->toBe(1.0)
+        ->and($result['is_correct'])->toBeTrue();
+
+    $result = $this->scoring->skorSoal('isian', '7', null, 'numberline', $data);
+    expect($result['skor'])->toBe(0.0)
+        ->and($result['is_correct'])->toBeFalse();
+});
+
 test('evaluates PGK (Multiple Choice with penalty) correctly', function () {
     $kunci = json_encode(['A', 'C']);
 

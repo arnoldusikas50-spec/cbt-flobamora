@@ -18,16 +18,16 @@
     // ── Kosakata tombol & kendali — utility Tailwind apa adanya ─────────────
     // Bukan .btn/.form-control milik backend.css, supaya warna & bentuk tidak
     // bergantung pada stylesheet kompatibilitas Bootstrap.
-    $btnUtama = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500';
-    $kendali  = 'rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $selGrid  = 'border border-slate-200 px-2 py-2 align-middle';
+    $btnUtama = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-xs transition no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 bg-primary text-white hover:opacity-90 focus-visible:ring-primary';
+    $kendali  = 'rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $selGrid  = 'border border-line px-2 py-2 align-middle';
 @endphp
 
 {{-- ── Toolbar ──────────────────────────────────────────────────────────────── --}}
 <form method="GET" action="{{ route('cbt.admin.exam.alokasi.index') }}" x-data
       class="mb-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
     <div class="flex items-center gap-2">
-        <label for="tanggal" class="mb-0 block text-[0.8rem] font-bold whitespace-nowrap text-slate-700">Tanggal:</label>
+        <label for="tanggal" class="mb-0 block text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-400">Tanggal:</label>
         <select id="tanggal" name="tanggal" @change="$el.form.submit()" class="{{ $kendali }} w-[200px]">
             <option value="">— Semua Tanggal —</option>
             @foreach ($tanggalList as $tgl)
@@ -48,20 +48,20 @@
      yang sama muncul dua kali. --}}
 
 @if ($groups->isEmpty())
-    <x-admin::card class="mb-4 border-primary" padding="p-0">
+    <x-admin::card class="mb-5" padding="p-0">
         <div class="p-4">
-            <div class="empty-state">
-                <i class="bi bi-clock-history"></i>
-                <p>Belum ada jadwal ujian untuk dialokasikan waktunya.</p>
+            <div class="py-8 text-center text-slate-400">
+                <i class="bi bi-clock-history text-3xl block mb-2"></i>
+                <p class="text-sm">Belum ada jadwal ujian untuk dialokasikan waktunya.</p>
             </div>
         </div>
     </x-admin::card>
 @elseif ($sessions->isEmpty())
-    <x-admin::card class="mb-4 border-primary" padding="p-0">
+    <x-admin::card class="mb-5" padding="p-0">
         <div class="p-4">
-            <div class="empty-state">
-                <i class="bi bi-clock"></i>
-                <p>Belum ada sesi ujian. Buat sesi dulu agar perkiraan waktu bisa dihitung.</p>
+            <div class="py-8 text-center text-slate-400">
+                <i class="bi bi-clock text-3xl block mb-2"></i>
+                <p class="text-sm">Belum ada sesi ujian. Buat sesi dulu agar perkiraan waktu bisa dihitung.</p>
             </div>
         </div>
     </x-admin::card>
@@ -69,16 +69,16 @@
 <form method="POST" action="{{ route('cbt.admin.exam.alokasi.save') }}" id="form-alokasi" data-sessions="{{ $sessionsJson->toJson() }}">
     @csrf
 
-    <x-admin::card class="mb-4 border-primary" padding="p-0">
-        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-            <h4 class="card-title"><i class="bi bi-clock"></i> Perkiraan Waktu Pelaksanaan</h4>
+    <x-admin::card padding="p-0" class="mb-5">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold justify-between">
+            <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><i class="bi bi-clock text-primary"></i> Perkiraan Waktu Pelaksanaan</h4>
             <x-admin::badge variant="info">Maks. slot: <span id="badge-max">{{ $maxJamKe }}</span></x-admin::badge>
         </div>
-        <div class="p-4 p-0">
+        <div class="p-0">
 
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse align-middle text-xs" id="tbl-alokasi">
-                    <thead class="bg-slate-100 text-slate-700">
+                    <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                         <tr>
                             <th class="{{ $selGrid }} w-[16%] text-center font-bold">Hari &amp; Tanggal</th>
                             <th class="{{ $selGrid }} w-[20%] text-center font-bold">Mapel / Ujian</th>
@@ -94,23 +94,23 @@
                             @endforeach
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="divide-y divide-line">
                         @foreach ($groups as $tgl => $rows)
                             @php $rowSpan = count($rows); @endphp
                             @foreach ($rows as $i => $row)
-                                <tr data-id="{{ $row['schedule']->id }}" class="transition hover:bg-slate-50">
+                                <tr data-id="{{ $row['schedule']->id }}" class="transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                                     @if ($i === 0)
-                                        <td class="{{ $selGrid }} text-center font-bold text-slate-700" rowspan="{{ $rowSpan }}">
+                                        <td class="{{ $selGrid }} text-center font-bold text-slate-700 dark:text-slate-300" rowspan="{{ $rowSpan }}">
                                             {{ \Carbon\Carbon::parse($tgl)->translatedFormat('D, d M Y') }}
                                         </td>
                                     @endif
                                     <td class="{{ $selGrid }}">
-                                        <span class="font-bold text-primary-600">{{ $row['mapel'] }}</span>
+                                        <span class="font-bold text-primary">{{ $row['mapel'] }}</span>
                                         <div class="text-[0.74rem] text-slate-500">{{ $row['bank'] }} · {{ $row['jenis'] }}</div>
                                     </td>
                                     <td class="{{ $selGrid }} text-center text-[0.8rem]">{{ $row['kelas'] }}</td>
                                     <td class="jam-ke {{ $selGrid }} text-center">
-                                        <input class="input-jam mx-auto block w-16 rounded-lg border border-slate-300 py-1 text-center text-xs font-semibold text-slate-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25"
+                                        <input class="input-jam mx-auto block w-16 rounded-lg border border-line bg-surface py-1 text-center text-xs font-semibold text-default shadow-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                                                type="number" min="1" max="24" step="1"
                                                name="jam_ke[{{ $row['schedule']->id }}]"
                                                value="{{ $row['jam_ke'] }}"

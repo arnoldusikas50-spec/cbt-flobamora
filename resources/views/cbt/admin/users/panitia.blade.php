@@ -16,34 +16,32 @@
 }">
 
 @php
-    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600';
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $btnPrimary = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
-    $btnGhost = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
+    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $btnPrimary = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+    $btnGhost = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
     $iconBtn = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2';
-    $overlay = 'fixed inset-0 z-[1055] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm';
-    $panel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
+    $overlay = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm';
+    $panel = 'w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl';
 @endphp
 
 {{-- ── Stat mini cards ──────────────────────────────────────────────────────── --}}
-<div class="mb-3 grid grid-cols-12 gap-4">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
     @foreach ([
         ['icon'=>'bi-shield-shaded', 'bg'=>'#dbeafe','color'=>'#1d4ed8','label'=>'Total Panitia',   'val'=>$totalPanitia],
         ['icon'=>'bi-person-video2', 'bg'=>'#ede9fe','color'=>'#7c3aed','label'=>'Total Pengawas',  'val'=>$totalPengawas],
         ['icon'=>'bi-shield-check',  'bg'=>'#dcfce7','color'=>'#15803d','label'=>'Akun Aktif',      'val'=>$totalActive],
     ] as $stat)
-    <div class="col-span-12 sm:col-span-4">
-        <x-admin::card class="flex items-center gap-3" padding="p-3">
-            <div class="flex shrink-0 items-center justify-center rounded-lg"
-                 style="width:40px;height:40px;background:{{ $stat['bg'] }};color:{{ $stat['color'] }};font-size:1.1rem;">
-                <i class="bi {{ $stat['icon'] }}" aria-hidden="true"></i>
-            </div>
-            <div>
-                <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">{{ $stat['label'] }}</p>
-                <p class="text-xl font-black" style="color:{{ $stat['color'] }};">{{ $stat['val'] }}</p>
-            </div>
-        </x-admin::card>
-    </div>
+    <x-admin::card class="flex items-center gap-3" padding="p-3">
+        <div class="flex shrink-0 items-center justify-center rounded-lg"
+             style="width:40px;height:40px;background:{{ $stat['bg'] }};color:{{ $stat['color'] }};font-size:1.1rem;">
+            <i class="bi {{ $stat['icon'] }}" aria-hidden="true"></i>
+        </div>
+        <div>
+            <p class="text-[0.68rem] font-bold uppercase tracking-wide text-slate-500">{{ $stat['label'] }}</p>
+            <p class="text-xl font-black" style="color:{{ $stat['color'] }};">{{ $stat['val'] }}</p>
+        </div>
+    </x-admin::card>
     @endforeach
 </div>
 
@@ -58,10 +56,10 @@
             <option value="panitia"  {{ $roleFilter === 'panitia'  ? 'selected' : '' }}>Panitia</option>
             <option value="pengawas" {{ $roleFilter === 'pengawas' ? 'selected' : '' }}>Pengawas</option>
         </select>
-        <div class="flex w-[230px] items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25">
+        <div class="flex w-[230px] items-stretch overflow-hidden rounded-lg border border-line bg-surface shadow-xs focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
             <span class="flex items-center px-2.5 text-slate-400"><i class="bi bi-search" aria-hidden="true"></i></span>
             <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama / username…"
-                   class="w-full border-0 bg-transparent px-1 py-2 text-sm text-slate-700 focus:outline-none">
+                   class="w-full border-0 bg-transparent px-1 py-1.5 text-xs text-default focus:outline-none">
         </div>
         <button type="submit" class="{{ $btnPrimary }}">Filter</button>
         @if ($search || $roleFilter)
@@ -71,29 +69,29 @@
 </div>
 
 {{-- ── Table card ───────────────────────────────────────────────────────────── --}}
-<x-admin::card class="mb-4 border border-primary-500" padding="p-0">
-    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold flex items-center justify-between gap-2">
-        <h4 class="text-sm font-bold text-slate-800"><i class="bi bi-shield-lock-fill mr-1" aria-hidden="true"></i> Daftar Panitia &amp; Pengawas</h4>
+<x-admin::card padding="p-0" class="mb-5">
+    <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-3 font-semibold">
+        <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100"><i class="bi bi-shield-lock-fill mr-1" aria-hidden="true"></i> Daftar Panitia &amp; Pengawas</h4>
         <span class="text-xs text-slate-500">{{ $users->total() }} akun</span>
     </div>
     <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-[0.68rem] uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th class="w-[46px] px-4 py-2.5 text-center font-bold">#</th>
-                        <th class="w-[20%] px-4 py-2.5 text-left font-bold">Nama Lengkap</th>
-                        <th class="w-[14%] px-4 py-2.5 text-left font-bold">Username</th>
-                        <th class="w-[18%] px-4 py-2.5 text-left font-bold">Email</th>
-                        <th class="w-[12%] px-4 py-2.5 text-center font-bold">Peran</th>
-                        <th class="w-[11%] px-4 py-2.5 text-center font-bold">Status</th>
-                        <th class="w-[10%] px-4 py-2.5 text-center font-bold">Sesi</th>
-                        <th class="w-[15%] px-4 py-2.5 text-center font-bold">Aksi</th>
+                        <th class="w-[46px] px-4 py-2.5 text-center font-semibold">#</th>
+                        <th class="w-[20%] px-4 py-2.5 text-left font-semibold">Nama Lengkap</th>
+                        <th class="w-[14%] px-4 py-2.5 text-left font-semibold">Username</th>
+                        <th class="w-[18%] px-4 py-2.5 text-left font-semibold">Email</th>
+                        <th class="w-[12%] px-4 py-2.5 text-center font-semibold">Peran</th>
+                        <th class="w-[11%] px-4 py-2.5 text-center font-semibold">Status</th>
+                        <th class="w-[10%] px-4 py-2.5 text-center font-semibold">Sesi</th>
+                        <th class="w-[15%] px-4 py-2.5 text-center font-semibold">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-line">
                     @forelse ($users as $i => $u)
-                        <tr class="align-middle transition hover:bg-slate-50/70">
+                        <tr class="align-middle transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                             <td class="px-4 py-2.5 text-center font-mono text-slate-500">{{ $users->firstItem() + $i }}</td>
                             <td class="px-4 py-2.5 font-bold text-slate-800">{{ $u->name }}</td>
                             <td class="px-4 py-2.5 font-mono text-slate-600">{{ $u->username }}</td>
@@ -122,11 +120,11 @@
                             <td class="px-4 py-2.5 text-center">
                                 <div class="inline-flex flex-wrap items-center justify-center gap-1">
                                     <button type="button" @click="openEdit({{ $u->toJson() }})"
-                                            class="{{ $iconBtn }} border-primary-300 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" title="Edit">
+                                            class="{{ $iconBtn }} border-primary/30 text-primary hover:bg-primary/10 focus-visible:ring-primary" title="Edit">
                                         <i class="bi bi-pencil" aria-hidden="true"></i>
                                     </button>
                                     <button type="button" @click="openPassword({{ $u->toJson() }})"
-                                            class="{{ $iconBtn }} border-amber-300 text-amber-600 hover:bg-amber-50 focus-visible:ring-amber-400" title="Reset Password">
+                                            class="{{ $iconBtn }} border-amber-300 dark:border-amber-900/40 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 focus-visible:ring-amber-400" title="Reset Password">
                                         <i class="bi bi-key-fill" aria-hidden="true"></i>
                                     </button>
                                     @if ($u->id !== auth()->id())

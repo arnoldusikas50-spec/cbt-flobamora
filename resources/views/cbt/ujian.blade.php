@@ -5,6 +5,9 @@
 @section('header-right')
 <!-- Timer & Palette Toggle in Header -->
 <div class="flex items-center gap-2 sm:gap-4">
+    <button type="button" onclick="document.body.classList.toggle('high-contrast'); this.setAttribute('aria-pressed', document.body.classList.contains('high-contrast'));" aria-pressed="false" aria-label="Aktifkan kontras tinggi" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-xl text-xs shadow-sm transition-all">
+        <i class="bi bi-contrast-2"></i>
+    </button>
     <!-- Remedial Mode Badge (G18 / FR-EX-05) -->
     @if($isRemedial ?? false)
     <div class="flex items-center gap-1.5 bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm">
@@ -37,7 +40,10 @@
 @endsection
 
 @section('content')
-<div class="relative">
+<div id="main-content" class="relative" role="main" aria-label="Konten ujian"
+     @keydown.window="handleExamKeydown($event)">
+    <!-- Screen reader live region -->
+    <div aria-live="polite" aria-atomic="true" class="sr-only" x-text="srAnnouncement"></div>
     
     <!-- Top Progress Indicator -->
     <div class="mb-4 flex items-center justify-between text-xs text-slate-500 font-medium">
@@ -90,6 +96,56 @@
                         </div>
                     </div>
                 </div>
+
+            <!-- Stimulus bersama (item set / AKM) -->
+            <template x-if="currentQuestion.stimulus">
+                <div class="prose max-w-none text-slate-800 leading-relaxed mb-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"
+                     :class="{'text-sm': fontSize === 'small', 'text-base': fontSize === 'normal', 'text-lg': fontSize === 'large'}"
+                     x-html="currentQuestion.stimulus">
+                </div>
+            </template>
+
+            <!-- Simulasi interaktif (STEM) -->
+            <template x-if="currentQuestion.simulation_url">
+                <div class="mb-4 rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+                    <div class="px-3 py-2 text-xs font-bold text-slate-600 border-b border-slate-200 flex items-center gap-2">
+                        <i class="bi bi-play-circle-fill text-primary"></i> Simulasi Interaktif
+                    </div>
+                    <iframe :src="currentQuestion.simulation_url" class="w-full" style="height:420px;border:0;" loading="lazy" allowfullscreen></iframe>
+                </div>
+            </template>
+
+            <!-- Hotspot (klik pada gambar) -->
+            <template x-if="currentQuestion.interaction_type === 'hotspot' && currentQuestion.interaction_data">
+                <div class="mb-4">
+                    <p class="text-xs font-bold text-slate-500 mb-2">Klik pada area yang benar pada gambar:</p>
+                    <div class="relative inline-block border border-slate-200 rounded-xl overflow-hidden">
+                        <img :src="currentQuestion.interaction_data.image_url" alt="Hotspot" class="max-w-full" @click="onHotspotClick($event)" style="cursor:crosshair;">
+                        <template x-for="r in (currentQuestion.interaction_data.regions || [])" :key="r.id">
+                            <div class="absolute border-2 border-transparent hover:border-blue-500 rounded" :style="regionStyle(r)" @click.stop="pilihHotspot(r.id)"></div>
+                        </template>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500" x-show="selectedAnswer">Terpilih: <span class="font-bold" x-text="selectedAnswer"></span></p>
+                </div>
+            </template>
+
+            <!-- Number line -->
+            <template x-if="currentQuestion.interaction_type === 'numberline' && currentQuestion.interaction_data">
+                <div class="mb-4">
+                    <p class="text-xs font-bold text-slate-500 mb-2">Masukkan nilai pada garis bilangan:</p>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-bold text-slate-500" x-text="currentQuestion.interaction_data.min"></span>
+                        <input type="range" :min="currentQuestion.interaction_data.min" :max="currentQuestion.interaction_data.max" :step="currentQuestion.interaction_data.step || 1"
+                               :value="textAnswer || currentQuestion.interaction_data.min"
+                               @input="textAnswer = $event.target.value; selectedAnswer = $event.target.value; autosave()"
+                               class="flex-1 accent-blue-600">
+                        <span class="text-xs font-bold text-slate-500" x-text="currentQuestion.interaction_data.max"></span>
+                    </div>
+                    <div class="mt-2 text-center">
+                        <input type="number" x-model="textAnswer" @change="selectedAnswer = textAnswer; autosave()" class="w-24 text-center border border-slate-200 rounded-lg px-2 py-1 text-sm" :min="currentQuestion.interaction_data.min" :max="currentQuestion.interaction_data.max">
+                    </div>
+                </div>
+            </template>
 
             <!-- Question Text / Stimulus -->
             <div class="prose max-w-none text-slate-800 leading-relaxed"
@@ -150,25 +206,40 @@
                                          x-html="baris.text"></div>
                                 </div>
 
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 px-3.5 pb-3.5">
-                                    <template x-for="opsi in currentQuestion.menjodohkan?.pool || []" :key="opsi.kode">
-                                        <label class="flex items-start gap-2 rounded-lg border bg-white px-2.5 py-1.5 cursor-pointer select-none transition-colors"
-                                               :class="isTerpilihJodoh(baris.no, opsi.kode)
-                                                   ? 'border-blue-600 ring-1 ring-blue-300 shadow-sm'
-                                                   : 'border-slate-200 hover:border-slate-300'">
-                                            <input :type="currentQuestion.menjodohkan?.type === 'checkbox' ? 'checkbox' : 'radio'"
-                                                   :name="'jodoh_' + currentQuestion.id + '_' + baris.no"
-                                                   :value="opsi.kode"
-                                                   :checked="isTerpilihJodoh(baris.no, opsi.kode)"
-                                                   @change="pilihJodoh(baris.no, opsi.kode)"
-                                                   class="accent-blue-600 mt-0.5">
-                                            <span class="text-xs font-bold text-blue-700 flex-shrink-0" x-text="opsi.kode"></span>
-                                            <span class="text-xs leading-relaxed text-slate-700" x-html="opsi.text"></span>
-                                        </label>
-                                    </template>
+                                <div class="px-3.5 pb-3.5">
+                                    <!-- Drop zone: jawaban yang sudah dipilih (drag & drop interaktif) -->
+                                    <div class="min-h-[2.25rem] flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2 py-1.5"
+                                         @dragover.prevent
+                                         @drop.prevent="onDropJodoh($event, baris.no)">
+                                        <template x-for="kode in jodohTerpilihList(baris.no)" :key="kode">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">
+                                                <span x-text="kode"></span>
+                                                <button type="button" @click="hapusJodoh(baris.no, kode)" class="hover:text-red-200 leading-none" aria-label="Hapus">×</button>
+                                            </span>
+                                        </template>
+                                        <span x-show="!barisTerjawab(baris.no)" class="text-[.68rem] text-slate-400 italic">Seret jawaban ke sini</span>
+                                    </div>
                                 </div>
                             </div>
                         </template>
+                    </div>
+
+                    <!-- Pool jawaban yang dapat diseret (drag & drop) -->
+                    <div class="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+                        <p class="text-xs font-bold text-slate-500 mb-2">
+                            <i class="bi bi-hand-index-thumb mr-1"></i>Pilihan jawaban — seret ke baris yang sesuai
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <template x-for="opsi in currentQuestion.menjodohkan?.pool || []" :key="opsi.kode">
+                                <div draggable="true"
+                                     @dragstart="onDragStartJodoh($event, opsi.kode)"
+                                     class="cursor-grab active:cursor-grabbing select-none rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-blue-700 shadow-sm hover:border-blue-400 hover:bg-blue-50 transition-colors">
+                                    <span class="mr-1" x-text="opsi.kode"></span>
+                                    <span x-html="opsi.text"></span>
+                                </div>
+                            </template>
+                        </div>
+                        <p class="mt-2 text-[.68rem] text-slate-400">Mode checkbox: satu baris boleh menerima beberapa pilihan.</p>
                     </div>
                 </div>
             </template>
@@ -396,6 +467,7 @@
             pgkkJawaban: {}, // { huruf: 'B' | 'S' } — penilaian per pernyataan
             isDoubtful: false,
             fontSize: 'normal',
+            srAnnouncement: '',
             paletteOpen: false,
             modalFinishOpen: false,
             modalBlockedOpen: false,
@@ -404,6 +476,7 @@
             retryInterval: null,
             finishing: false,
             isOnline: navigator.onLine,
+            csrfToken: document.querySelector('meta[name="csrf-token"]').content,
             // Jadwal dapat mematikan penilaian pelanggaran; jejak aktivitas tetap dikirim.
             monitorPelanggaran: {{ ($attempt->examSchedule?->monitor_pelanggaran ?? true) ? 'true' : 'false' }},
             userAnswers: {}, // Cache map: { questionId: { answer: ..., is_doubtful: ... } }
@@ -494,7 +567,7 @@
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'X-CSRF-TOKEN': this.csrfToken,
                             'Accept': 'application/json'
                         },
                         body: JSON.stringify({ attempt_id: this.attemptId })
@@ -562,6 +635,10 @@
                         id: q.id,
                         type: q.type,
                         number: q.number,
+                        stimulus: q.stimulus || null,
+                        simulation_url: q.simulation_url || null,
+                        interaction_type: q.interaction_type || null,
+                        interaction_data: q.interaction_data || null,
                         content: q.content,
                         options: q.options && Object.keys(q.options).length > 0 ? q.options : null,
                         menjodohkan: q.menjodohkan || null,
@@ -593,6 +670,7 @@
                     const data = await res.json();
                     if (data.success) {
                         this.currentQuestion = data.data;
+                        this.srAnnouncement = 'Soal nomor ' + (data.data.number || '') + ' dimuat.';
                         this.selectedAnswer = data.data.saved_answer;
                         this.textAnswer = (typeof data.data.saved_answer === 'string') ? data.data.saved_answer : '';
                         this.isiJodohDariJawaban();
@@ -696,6 +774,95 @@
                 return Array.isArray(isi) ? isi.includes(kode) : isi === kode;
             },
 
+            jodohTerpilihList(nomor) {
+                const m = this.currentQuestion.menjodohkan;
+                if (!m || !m.pool) return [];
+                return (m.pool || [])
+                    .map(o => o.kode)
+                    .filter(kode => this.isTerpilihJodoh(nomor, kode));
+            },
+
+            onDragStartJodoh(event, kode) {
+                try { event.dataTransfer.setData('text/plain', kode); } catch (e) {}
+                event.dataTransfer.effectAllowed = 'move';
+            },
+
+            onDropJodoh(event, nomor) {
+                let kode = '';
+                try { kode = event.dataTransfer.getData('text/plain'); } catch (e) {}
+                if (!kode) return;
+                this.pilihJodoh(nomor, kode);
+            },
+
+            async hapusJodoh(nomor, kode) {
+                if (this.currentQuestion.menjodohkan?.type === 'checkbox') {
+                    await this.pilihJodoh(nomor, kode); // toggle off
+                } else {
+                    this.jodohJawaban[nomor] = null;
+                    this.selectedAnswer = this.bentukJawabanJodoh();
+                    await this.autosave();
+                }
+            },
+
+            regionStyle(r) {
+                if (!r || !r.shape) return '';
+                if (r.shape === 'rect' && Array.isArray(r.coords) && r.coords.length === 4) {
+                    const [x1, y1, x2, y2] = r.coords;
+                    return `left:${x1}px;top:${y1}px;width:${x2-x1}px;height:${y2-y1}px;`;
+                }
+                if (r.shape === 'circle' && Array.isArray(r.coords) && r.coords.length === 3) {
+                    const [cx, cy, rad] = r.coords;
+                    return `left:${cx-rad}px;top:${cy-rad}px;width:${rad*2}px;height:${rad*2}px;border-radius:50%;`;
+                }
+                return '';
+            },
+
+            pilihHotspot(regionId) {
+                this.selectedAnswer = regionId;
+                this.textAnswer = regionId;
+                this.autosave();
+            },
+
+            onHotspotClick(event) {
+                // fallback: no-op; region click handles selection
+            },
+
+            handleExamKeydown(event) {
+                // Jangan intersep saat mengetik di input/textarea
+                const tag = (event.target && event.target.tagName) ? event.target.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+                if (event.key === 'ArrowRight') {
+                    const idx = this.questions.indexOf(this.currentQuestion.id);
+                    if (idx >= 0 && idx < this.questions.length - 1) {
+                        this.goToQuestion(this.questions[idx + 1]);
+                        event.preventDefault();
+                    }
+                } else if (event.key === 'ArrowLeft') {
+                    const idx = this.questions.indexOf(this.currentQuestion.id);
+                    if (idx > 0) {
+                        this.goToQuestion(this.questions[idx - 1]);
+                        event.preventDefault();
+                    }
+                } else if (event.key === 'Escape') {
+                    this.paletteOpen = false;
+                }
+            },
+
+            goToQuestion(qid) {
+                const idx = this.questions.indexOf(qid);
+                if (idx < 0) return;
+                this.currentIndex = idx;
+                this.loadQuestion(qid);
+                this.srAnnouncement = 'Soal nomor ' + (idx + 1) + ' dari ' + this.questions.length;
+            },
+
+            announceQuestion() {
+                if (this.currentQuestion && this.currentQuestion.number) {
+                    this.srAnnouncement = 'Soal nomor ' + this.currentQuestion.number;
+                }
+            },
+
             barisTerjawab(nomor) {
                 const isi = this.jodohJawaban[nomor];
                 return Array.isArray(isi) ? isi.length > 0 : Boolean(isi);
@@ -782,7 +949,7 @@
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                        'X-CSRF-TOKEN': this.csrfToken
                     },
                     body: JSON.stringify({
                         attempt_id: this.attemptId,
@@ -833,7 +1000,7 @@
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'X-CSRF-TOKEN': this.csrfToken,
                             'Accept': 'application/json'
                         },
                         body: JSON.stringify(payload)
@@ -951,7 +1118,7 @@
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'X-CSRF-TOKEN': this.csrfToken,
                             'Accept': 'application/json'
                         },
                         body: JSON.stringify({
@@ -989,7 +1156,7 @@
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'X-CSRF-TOKEN': this.csrfToken,
                                 'Accept': 'application/json'
                             },
                             body: JSON.stringify({ attempt_id: this.attemptId })
@@ -1008,7 +1175,7 @@
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'X-CSRF-TOKEN': this.csrfToken,
                             'Accept': 'application/json'
                         }
                     });
@@ -1028,5 +1195,60 @@
         }
     }
 </script>
+@if ($attempt->examSchedule?->lockdown_browser)
+<script>
+    // Mode ujian aman (lockdown) — integritas asesmen nasional.
+    (function () {
+        const disableCopyPaste = {{ ($attempt->examSchedule?->disable_copy_paste ?? true) ? 'true' : 'false' }};
+        const requireFullscreen = {{ ($attempt->examSchedule?->require_fullscreen ?? true) ? 'true' : 'false' }};
+
+        // Nonaktifkan menu konteks (klik kanan) & pintasan salin/tempel/cetak.
+        document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        if (disableCopyPaste) {
+            ['copy', 'cut', 'paste'].forEach(function (ev) {
+                document.addEventListener(ev, function (e) { e.preventDefault(); });
+            });
+            document.addEventListener('keydown', function (e) {
+                const k = (e.key || '').toLowerCase();
+                if ((e.ctrlKey || e.metaKey) && (k === 'c' || k === 'x' || k === 'v' || k === 'p' || k === 's' || k === 'u')) {
+                    e.preventDefault();
+                }
+                if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (k === 'i' || k === 'j' || k === 'c'))) {
+                    e.preventDefault();
+                }
+            });
+        }
+
+        // Paksa layar penuh saat ujian dimulai & minta kembali bila keluar.
+        if (requireFullscreen) {
+            function mintaFullscreen() {
+                const el = document.documentElement;
+                if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+                else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            }
+            function cekFullscreen() {
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    const banner = document.getElementById('lockdown-banner');
+                    if (banner) banner.classList.remove('hidden');
+                } else {
+                    const banner = document.getElementById('lockdown-banner');
+                    if (banner) banner.classList.add('hidden');
+                }
+            }
+            document.addEventListener('fullscreenchange', cekFullscreen);
+            document.addEventListener('webkitfullscreenchange', cekFullscreen);
+            window.addEventListener('load', function () { setTimeout(mintaFullscreen, 300); });
+        }
+    })();
+</script>
+<div id="lockdown-banner" class="hidden fixed inset-0 z-[9999] bg-slate-900/90 flex items-center justify-center p-6">
+    <div class="bg-white rounded-2xl p-6 max-w-md text-center shadow-2xl">
+        <i class="bi bi-shield-lock-fill text-4xl text-red-600"></i>
+        <h3 class="mt-3 font-bold text-slate-800">Mode Ujian Aman Aktif</h3>
+        <p class="mt-2 text-sm text-slate-600">Ujian harus dijalankan dalam layar penuh. Klik tombol di bawah untuk melanjutkan.</p>
+        <button type="button" onclick="(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl font-bold text-sm">Masuk Layar Penuh</button>
+    </div>
+</div>
+@endif
 @endpush
 @endsection

@@ -24,10 +24,7 @@
 <style>
     /* ═══════════════════════════════════════════════════════════════════════
        KOMPONEN DASBOR
-       Semua warna diambil dari token desain (ynex-theme.css), bukan hex mentah:
-       hex mentah tidak ikut ditukar di mode gelap, jadi kartunya akan tetap
-       terang di atas latar #252729 — dulu inilah yang terjadi pada kartu
-       statistik lama (background: #ffffff).
+       Semua warna diambil dari token desain (ynex-theme.css), bukan hex mentah.
        ═══════════════════════════════════════════════════════════════════════ */
 
     /* ── Hero ringkasan ──────────────────────────────────────────────────── */
@@ -37,8 +34,8 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 1.25rem;
-        padding: 1.35rem 1.5rem;
+        gap: 1.5rem;
+        padding: 1.5rem 1.75rem;
         background: var(--surface);
         border: 1px solid var(--card-border);
         border-radius: var(--card-radius);
@@ -54,12 +51,13 @@
     .cbt-dash-hero__isi {
         flex: 1 1 22rem;
         min-width: 0;
+        padding-left: .25rem;
     }
     .cbt-dash-hero__sapaan {
         display: inline-flex;
         align-items: center;
         gap: .4rem;
-        padding: .25rem .6rem;
+        padding: .28rem .7rem;
         border-radius: 999px;
         background: var(--brand-soft);
         color: var(--brand-ink);
@@ -69,34 +67,35 @@
         text-transform: uppercase;
     }
     .cbt-dash-hero__judul {
-        margin: .55rem 0 .2rem;
+        margin: .6rem 0 .25rem;
         font-family: var(--font-heading);
-        font-size: 1.3rem;
+        font-size: 1.4rem;
         font-weight: 800;
         color: var(--ink-strong);
         line-height: 1.2;
     }
     .cbt-dash-hero__deskripsi {
         margin: 0;
-        font-size: .8rem;
+        font-size: .82rem;
         color: var(--ink-muted);
+        line-height: 1.5;
     }
     .cbt-dash-akses {
         display: flex;
         flex-wrap: wrap;
-        gap: .45rem;
-        margin-top: .9rem;
+        gap: .5rem;
+        margin-top: 1rem;
     }
     .cbt-dash-akses__item {
         display: inline-flex;
         align-items: center;
         gap: .4rem;
-        padding: .38rem .7rem;
+        padding: .42rem .8rem;
         border-radius: 10px;
         border: 1px solid var(--line);
         background: var(--surface-muted);
         color: var(--ink-soft);
-        font-size: .74rem;
+        font-size: .75rem;
         font-weight: 600;
         text-decoration: none;
         transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
@@ -110,14 +109,14 @@
     }
     .cbt-dash-akses__item i {
         color: var(--ynex-primary);
-        font-size: .85rem;
+        font-size: .88rem;
     }
     .cbt-dash-hero__sisi {
-        flex: 0 1 17rem;
+        flex: 0 1 18rem;
         min-width: 0;
-        padding: .9rem 1rem;
+        padding: 1rem 1.1rem;
         border: 1px solid var(--line);
-        border-radius: .65rem;
+        border-radius: .75rem;
         background: var(--surface-muted);
     }
     .cbt-dash-hero__sisi-judul {
@@ -134,21 +133,20 @@
         color: var(--ynex-primary);
     }
     .cbt-dash-hero__sisi-judul-teks {
-        margin: .4rem 0 .1rem;
-        font-size: .85rem;
+        margin: .45rem 0 .15rem;
+        font-size: .88rem;
         font-weight: 700;
         color: var(--ink-strong);
         line-height: 1.35;
     }
     .cbt-dash-hero__sisi-meta {
         margin: 0;
-        font-size: .72rem;
+        font-size: .74rem;
         color: var(--ink-muted);
+        line-height: 1.5;
     }
 
-    /* ── Kartu statistik ────────────────────────────────────────────────────
-       .cbt-stat-* milik sistem desain (ynex-theme.css); kelas di bawah hanya
-       menambah struktur, aksen, dan tautan kaki. */
+    /* ── Kartu statistik ─────────────────────────────────────────────────── */
     .cbt-dash-stat {
         display: flex;
         flex-direction: column;
@@ -169,36 +167,45 @@
     .cbt-dash-stat__badan {
         display: flex;
         align-items: center;
-        gap: .85rem;
-        padding: 1rem 1.1rem .55rem;
+        gap: 1rem;
+        padding: 1.1rem 1.25rem .6rem;
         flex: 1;
     }
     .cbt-dash-stat__ikon {
-        width: 2.9rem;
-        height: 2.9rem;
+        width: 3rem;
+        height: 3rem;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
         background: var(--soft);
         color: var(--tone);
-        font-size: 1.3rem;
+        font-size: 1.35rem;
+        border-radius: .65rem;
         transition: transform .2s ease;
     }
     .cbt-dash-stat:hover .cbt-dash-stat__ikon {
         transform: scale(1.07);
     }
     .cbt-dash-stat__nilai {
-        font-size: 1.6rem;
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1;
     }
     .cbt-dash-stat__info {
         min-width: 0;
     }
+    .cbt-dash-stat__label {
+        font-size: .77rem;
+        color: var(--ink-muted);
+        margin-top: .15rem;
+    }
     .cbt-dash-stat__meta {
         margin: 0;
-        padding: 0 1.1rem .85rem;
-        font-size: .72rem;
+        padding: 0 1.25rem .9rem;
+        font-size: .73rem;
         color: var(--ink-faint);
+        line-height: 1.4;
     }
     .cbt-dash-stat__kaki {
         margin-top: auto;
@@ -206,10 +213,10 @@
         align-items: center;
         justify-content: space-between;
         gap: .5rem;
-        padding: .55rem 1.1rem;
+        padding: .6rem 1.25rem;
         background: var(--surface-muted);
         border-top: 1px solid var(--card-border);
-        font-size: .72rem;
+        font-size: .73rem;
         font-weight: 700;
         color: var(--tone);
     }
@@ -220,56 +227,23 @@
         transform: translateX(3px);
     }
 
-    /* ── Panel grafik ────────────────────────────────────────────────────── */
-    .cbt-dash-meta {
-        font-size: .72rem;
-        color: var(--ink-muted);
-    }
-    .cbt-dash-legenda {
-        display: flex;
-        flex-direction: column;
-        gap: .2rem;
-        margin-top: .85rem;
-    }
-    .cbt-dash-legenda__item {
-        display: flex;
-        align-items: center;
-        gap: .45rem;
-        font-size: .74rem;
-        color: var(--ink-soft);
-    }
-    .cbt-dash-legenda__titik {
-        width: .55rem;
-        height: .55rem;
-        border-radius: 50%;
-        flex-shrink: 0;
-    }
-    .cbt-dash-legenda__nilai {
-        margin-left: auto;
-        font-family: var(--font-mono);
-        font-size: .72rem;
-        font-weight: 600;
-        color: var(--ink-strong);
-    }
-    /* Teks alternatif grafik: dibaca screen reader, tidak terlihat mata. */
+    /* ── Teks alternatif: hanya untuk screen reader ──────────────────────── */
     .cbt-dash-sr {
         position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
+        width: 1px; height: 1px;
+        padding: 0; margin: -1px;
         overflow: hidden;
-        clip: rect(0, 0, 0, 0);
+        clip: rect(0,0,0,0);
         white-space: nowrap;
         border: 0;
     }
 
     /* ── Tabel jadwal ────────────────────────────────────────────────────── */
     .cbt-dash-table thead th {
-        padding: .6rem .9rem;
+        padding: .7rem 1rem;
         background: var(--surface-muted);
         color: var(--ink-muted);
-        font-size: .68rem;
+        font-size: .69rem;
         font-weight: 700;
         letter-spacing: .04em;
         text-transform: uppercase;
@@ -277,109 +251,98 @@
         border-bottom: 1px solid var(--card-border);
     }
     .cbt-dash-table tbody td {
-        padding: .7rem .9rem;
-        font-size: .8rem;
+        padding: .85rem 1rem;
+        font-size: .82rem;
         color: var(--ink-soft);
         vertical-align: middle;
         border-bottom: 1px solid var(--line);
     }
-    .cbt-dash-table tbody tr:last-child td {
-        border-bottom: 0;
-    }
-    .cbt-dash-table tbody tr:hover {
-        background: var(--surface-muted);
-    }
+    .cbt-dash-table tbody tr:last-child td { border-bottom: 0; }
+    .cbt-dash-table tbody tr:hover { background: var(--surface-muted); }
     .cbt-dash-table__judul {
-        font-size: .84rem;
+        font-size: .86rem;
         font-weight: 700;
         color: var(--ink-strong);
         text-decoration: none;
         display: inline-block;
     }
-    .cbt-dash-table__judul:hover {
-        color: var(--ynex-primary);
-    }
+    .cbt-dash-table__judul:hover { color: var(--ynex-primary); }
     .cbt-dash-table__sub {
         display: flex;
         align-items: center;
         gap: .3rem;
-        margin-top: .15rem;
-        font-size: .72rem;
+        margin-top: .2rem;
+        font-size: .73rem;
         color: var(--ink-faint);
     }
 
     /* ── Linimasa log aktivitas ──────────────────────────────────────────── */
-    .cbt-dash-log {
-        display: flex;
-        flex-direction: column;
-    }
+    .cbt-dash-log { display: flex; flex-direction: column; }
     .cbt-dash-log__item {
         display: flex;
-        gap: .8rem;
-        padding: .8rem 1.25rem;
+        align-items: flex-start;
+        gap: .9rem;
+        padding: 1rem 1.25rem;
         transition: background .15s ease;
     }
     .cbt-dash-log__item + .cbt-dash-log__item {
         border-top: 1px solid var(--line);
     }
-    .cbt-dash-log__item:hover {
-        background: var(--surface-muted);
-    }
+    .cbt-dash-log__item:hover { background: var(--surface-muted); }
     .cbt-dash-log__ikon {
-        width: 2rem;
-        height: 2rem;
+        width: 2.1rem;
+        height: 2.1rem;
         flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: .55rem;
+        border-radius: .6rem;
         background: var(--soft);
         color: var(--tone);
-        font-size: .9rem;
+        font-size: .95rem;
+        margin-top: .05rem;
     }
-    .cbt-dash-log__isi {
-        min-width: 0;
-        flex: 1;
-    }
+    .cbt-dash-log__isi { min-width: 0; flex: 1; }
     .cbt-dash-log__nama {
-        font-size: .83rem;
+        font-size: .85rem;
         font-weight: 700;
         color: var(--ink-strong);
         line-height: 1.3;
     }
     .cbt-dash-log__desc {
-        margin: .1rem 0 0;
-        font-size: .77rem;
+        margin: .2rem 0 0;
+        font-size: .78rem;
         color: var(--ink-muted);
-        line-height: 1.45;
+        line-height: 1.5;
     }
     .cbt-dash-log__meta {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: .4rem;
-        margin-top: .35rem;
-        font-size: .64rem;
+        margin-top: .4rem;
+        font-size: .66rem;
         color: var(--ink-faint);
     }
     .cbt-dash-log__meta code {
         font-family: var(--font-mono);
-        font-size: .66rem;
+        font-size: .67rem;
     }
 
     /* ── Panel pengumuman ────────────────────────────────────────────────── */
     .cbt-dash-pengumuman {
-        padding: .9rem 1.25rem;
+        padding: 1rem 1.25rem;
         transition: background .15s ease;
     }
-    .cbt-dash-pengumuman:hover {
-        background: var(--surface-muted);
+    .cbt-dash-pengumuman + .cbt-dash-pengumuman {
+        border-top: 1px solid var(--line);
     }
+    .cbt-dash-pengumuman:hover { background: var(--surface-muted); }
     .cbt-dash-pengumuman__judul {
-        margin: .35rem 0 0;
-        font-size: .84rem;
+        margin: .4rem 0 0;
+        font-size: .86rem;
         font-weight: 700;
-        line-height: 1.4;
+        line-height: 1.45;
         color: var(--ink-strong);
     }
     .cbt-dash-pengumuman__meta {
@@ -387,27 +350,27 @@
         align-items: center;
         justify-content: space-between;
         gap: .5rem;
-        margin-top: .55rem;
-        font-size: .7rem;
+        margin-top: .6rem;
+        font-size: .71rem;
         color: var(--ink-faint);
     }
     .cbt-dash-pengumuman__penulis {
         display: flex;
         align-items: center;
-        gap: .4rem;
+        gap: .45rem;
         min-width: 0;
     }
     .cbt-dash-avatar {
-        width: 1.5rem;
-        height: 1.5rem;
+        width: 1.6rem;
+        height: 1.6rem;
         flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        background: var(--surface-soft);
-        color: var(--ink-muted);
-        font-size: .66rem;
+        background: var(--brand-soft);
+        color: var(--brand-ink);
+        font-size: .68rem;
         font-weight: 700;
         text-transform: uppercase;
     }
@@ -418,19 +381,16 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: .4rem;
-        padding: 2.25rem 1rem;
+        gap: .5rem;
+        padding: 3rem 1.5rem;
         text-align: center;
         color: var(--ink-faint);
     }
-    .cbt-dash-kosong i {
-        font-size: 2rem;
-        opacity: .3;
-    }
-    .cbt-dash-kosong p {
-        margin: 0;
-        font-size: .8rem;
-    }
+    .cbt-dash-kosong i { font-size: 2.4rem; opacity: .25; }
+    .cbt-dash-kosong p { margin: 0; font-size: .82rem; }
+
+    /* ── Panel gulir SimpleBar ───────────────────────────────────────────── */
+    .cbt-scroll-panel { max-height: 380px; }
 </style>
 @endsection
 
@@ -440,25 +400,6 @@
     // Seluruh angka dihitung di server (controller) supaya halaman tetap utuh
     // di lab tanpa jalur internet — tidak ada endpoint AJAX di dasbor ini.
     $bisaAnalisisMutu = $bolehLihatLog;
-
-    $totalTren = (int) ($trenUjian->sum('jumlah'));
-    $rataTren = $totalTren > 0 ? round($totalTren / max($trenUjian->count(), 1), 1) : 0;
-    $puncakTren = $trenUjian->max('jumlah') ?? 0;
-    $hariPuncak = $trenUjian->firstWhere('jumlah', $puncakTren)['label'] ?? '—';
-
-    // Pembanding periode: naik/turun dari tujuh hari sebelumnya.
-    $selisihTren = $totalTren - (int) $periodeLalu;
-    $trenNaik = $selisihTren >= 0;
-
-    // Palet status jadwal dipakai DUA kali: di legenda HTML dan di grafik
-    // donat. Satu sumber, supaya warna titik dan warna irisan tidak
-    // pernah berbeda.
-    $warnaStatus = [
-        'active'   => ['label' => 'Aktif',      'warna' => '#26bf94'],
-        'draft'    => ['label' => 'Draft',       'warna' => '#8c9097'],
-        'finished' => ['label' => 'Selesai',     'warna' => '#23b7e5'],
-        'archived' => ['label' => 'Diarsipkan',  'warna' => '#f5b849'],
-    ];
 
     $kartuStat = [
         [
@@ -513,12 +454,7 @@
 
     // Peta event log → ikon + kategori warna. Kategori memakai pasangan token
     // (soft/ink) sehingga chip-nya tetap terbaca di mode gelap.
-    // Ikon tren: nama lengkapnya dihitung di sini, bukan dirakit dari potongan
-    // kelas di dalam HTML — nama_icon parser hanya bisa memeriksa glyph yang
-    // tertulis utuh.
-    $ikonTren = $trenNaik ? 'bi-arrow-up-right' : 'bi-arrow-down-right';
-
-    // Ikon sapaan ikut ditulis utuh supaya peneriksa glyph lokal bisa memastikan
+    // Ikon sapaan ditulis utuh supaya peneriksa glyph lokal bisa memastikan
     // setiap ikon benar-benar ada di salinan bootstrap-icons lokal.
     $ikonSapaan = match ($sapaan) {
         'Selamat pagi' => 'bi-sun',
@@ -566,7 +502,7 @@
     ];
 @endphp
 
-<div class="grid grid-cols-12 gap-4">
+<div class="grid grid-cols-12 gap-5 sm:gap-6">
 
     {{-- ══ Hero: sapaan, akses cepat, jadwal berikutnya ═════════════════════ --}}
     <div class="col-span-12 fade-in-up">
@@ -616,7 +552,7 @@
                 @if ($nextSchedule)
                     <p class="cbt-dash-hero__sisi-judul-teks">{{ $nextSchedule->title }}</p>
                     <p class="cbt-dash-hero__sisi-meta">
-                        <span class="cbt-badge cbt-badge-indigo font-mono">{{ $nextSchedule->token ?? 'Tanpa token' }}</span>
+                        <x-admin::badge variant="primary" class="font-mono">{{ $nextSchedule->token ?? 'Tanpa token' }}</x-admin::badge>
                         <span class="ml-1">
                             {{ $nextSchedule->start_time?->format('d M H:i') }}
                             &ndash; {{ $nextSchedule->end_time?->format('H:i') }}
@@ -653,72 +589,16 @@
         </div>
     @endforeach
 
-    {{-- ══ Grafik ════════════════════════════════════════════════════════ --}}
-    <div class="col-span-12 xl:col-span-8 fade-in-up">
-        <x-admin::card title="Aktivitas Ujian 7 Hari Terakhir" icon="ri-line-chart-line" class="h-full" shadow>
-            <x-slot:actions>
-                <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
-            </x-slot:actions>
-            <div class="flex items-center gap-2 flex-wrap justify-end mb-3">
-                <x-admin::badge variant="{{ $trenNaik ? 'success' : 'danger' }}" size="xs" icon="bi {{ $ikonTren }}">
-                    {{ $trenNaik ? '+' : '' }}{{ number_format($selisihTren) }} vs periode lalu
-                </x-admin::badge>
-                <span class="text-xs text-slate-500">Total {{ number_format($totalTren) }} sesi</span>
-            </div>
-            <div id="chart-tren-ujian" role="img"
-                 aria-label="Grafik jumlah sesi ujian tujuh hari terakhir"></div>
-            <p class="cbt-dash-sr">
-                Rata-rata {{ $rataTren }} sesi per hari. Puncak pada {{ $hariPuncak }} dengan
-                {{ $puncakTren }} sesi. Total tujuh hari terakhir {{ $totalTren }} sesi.
-            </p>
-            <div class="cbt-dash-legenda mt-3">
-                <div class="cbt-dash-legenda__item">
-                    <span class="cbt-dash-legenda__titik" style="background: var(--ynex-primary);"></span>
-                    Rata-rata harian
-                    <span class="cbt-dash-legenda__nilai">{{ $rataTren }}/hari</span>
-                </div>
-                <div class="cbt-dash-legenda__item">
-                    <span class="cbt-dash-legenda__titik" style="background: var(--ynex-secondary);"></span>
-                    Hari tersibuk ({{ $hariPuncak }})
-                    <span class="cbt-dash-legenda__nilai">{{ $puncakTren }} sesi</span>
-                </div>
-            </div>
-        </x-admin::card>
-    </div>
-
-    <div class="col-span-12 xl:col-span-4 fade-in-up">
-        <x-admin::card title="Status Jadwal Ujian" icon="ri-donut-chart-line" class="h-full" shadow>
-            <x-slot:actions>
-                <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
-            </x-slot:actions>
-            <div id="chart-status-jadwal" role="img"
-                 aria-label="Grafik komposisi status jadwal ujian"></div>
-
-            {{-- Legenda HTML: titik warnanya sama persis dengan irisan grafik,
-                 dan angkanya tetap terbaca tanpa perlu menghitung lewat mata. --}}
-            <div class="cbt-dash-legenda mt-3">
-                @foreach ($warnaStatus as $kunci => $meta)
-                    @php $jumlahStatus = (int) ($statusJadwal[$kunci] ?? 0); @endphp
-                    @if ($jumlahStatus > 0)
-                        <div class="cbt-dash-legenda__item">
-                            <span class="cbt-dash-legenda__titik" style="background: {{ $meta['warna'] }};"></span>
-                            {{ $meta['label'] }}
-                            <span class="cbt-dash-legenda__nilai">{{ number_format($jumlahStatus) }}</span>
-                        </div>
-                    @endif
-                @endforeach
-            </div>
-        </x-admin::card>
-    </div>
-
     {{-- ══ Jadwal ujian terkini ═══════════════════════════════════════════ --}}
     <div class="col-span-12 fade-in-up">
-        <x-admin::card title="Jadwal Ujian Terkini" icon="bi bi-calendar3-range" class="border-primary" shadow>
+        <x-admin::card title="Jadwal Ujian Terkini" icon="bi bi-calendar3-range" shadow padding="p-0">
             <x-slot:actions>
                 <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
             </x-slot:actions>
-            <div class="overflow-x-auto">
-                <table class="w-full border-collapse text-xs cbt-dash-table">
+
+            @if ($recentSchedules && $recentSchedules->isNotEmpty())
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-xs cbt-dash-table">
                         <caption class="cbt-dash-sr">Lima jadwal ujian terakhir beserta waktu, token, jumlah peserta, dan statusnya.</caption>
                         <thead>
                             <tr>
@@ -731,7 +611,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($recentSchedules ?? [] as $schedule)
+                            @foreach ($recentSchedules as $schedule)
                                 @php
                                     $sedangBerlangsung = $schedule->status === 'active'
                                         && $schedule->start_time?->isPast()
@@ -758,9 +638,9 @@
                                         </span>
                                     </td>
                                     <td class="text-center">
-                                        <span class="cbt-badge cbt-badge-indigo font-mono">
+                                        <x-admin::badge variant="primary" class="font-mono">
                                             {{ $schedule->token ?? '-' }}
-                                        </span>
+                                        </x-admin::badge>
                                     </td>
                                     <td class="text-center">
                                         <span class="font-mono font-bold text-slate-700">
@@ -821,97 +701,91 @@
                                         </div>
                                     </td>
                                 </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="6">
-                                        <x-admin::empty-state icon="bi bi-calendar-x" title="Belum Ada Jadwal Ujian" text="Buat jadwal pertama untuk memulai ujian." size="sm">
-                                            <x-slot:action>
-                                                <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal Ujian</x-admin::button>
-                                            </x-slot:action>
-                                        </x-admin::empty-state>
-                                    </td>
-                                </tr>
-                            @endforelse
+                            @endforeach
                         </tbody>
                     </table>
                 </div>
-            </div>
+            @else
+                <div class="py-10 px-4">
+                    <x-admin::empty-state icon="bi bi-calendar-x" title="Belum Ada Jadwal Ujian" text="Buat jadwal pertama untuk memulai ujian." size="sm">
+                        <x-slot:action>
+                            <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal Ujian</x-admin::button>
+                        </x-slot:action>
+                    </x-admin::empty-state>
+                </div>
+            @endif
         </x-admin::card>
     </div>
 
     {{-- ══ Log aktivitas & pengumuman ═════════════════════════════════════ --}}
     @if ($bolehLihatLog)
-        <div class="col-span-12 lg:col-span-7 fade-in-up">
-            <x-admin::card title="Log Aktivitas Terkini" icon="bi bi-clock-history" class="h-full border-primary" shadow>
+        <div class="col-span-12 md:col-span-6 lg:col-span-7 fade-in-up">
+            <x-admin::card title="Log Aktivitas Terkini" icon="bi bi-clock-history" class="h-full flex flex-col" shadow padding="p-0">
                 <x-slot:actions>
                     <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.logs.index') }}">Lihat Semua</x-admin::button>
                 </x-slot:actions>
-                <div class="overflow-x-auto">
-                    <div class="cbt-scroll-panel" data-simplebar>
-                        <div class="cbt-dash-log">
-                @if ($recentLogs->isEmpty())
-                    <div class="cbt-dash-kosong">
-                        <i class="bi bi-clock-history" aria-hidden="true"></i>
-                        <p>Belum ada rekaman aktivitas pada hari ini.</p>
-                    </div>
-                @else
-                    {{-- Wrapper gulir: tingginya dipatok di ynex-theme.css, lalu SimpleBar
-                         (data-simplebar) menggambar thumb yang sama dengan menu samping. --}}
-                    <div class="cbt-scroll-panel" data-simplebar>
-                        <div class="cbt-dash-log">
-                            @foreach ($recentLogs as $log)
-                                @php
-                                    $peta = $petaEvent[$log->event_type] ?? ['bi-dot', 'netral'];
-                                    [$ikonEvent, $kategori] = $peta;
-                                    // Palet dipisah dari warnanya: nama yang sama dipakai
-                                    // untuk dua hal akan menimpa diri sendiri di baris
-                                    // kedua loop ("cannot access offset on string").
-                                    [$warnaEvent, $warnaSoft] = $paletKategori[$kategori] ?? $paletKategori['netral'];
 
-                                    $namaPeserta = $log->student?->name
-                                        ?? (data_get($log->payload, 'username') ?? (data_get($log->payload, 'name') ?? 'Administrator'));
+                <div class="flex-1">
+                    @if ($recentLogs->isEmpty())
+                        <div class="cbt-dash-kosong py-12">
+                            <i class="bi bi-clock-history text-3xl opacity-30 text-ink-muted" aria-hidden="true"></i>
+                            <p class="text-sm text-ink-muted mt-2">Belum ada rekaman aktivitas pada hari ini.</p>
+                        </div>
+                    @else
+                        {{-- Wrapper gulir: tingginya dipatok oleh .cbt-scroll-panel di styles, lalu SimpleBar
+                             (data-simplebar) menggambar thumb yang sama dengan menu samping. --}}
+                        <div class="cbt-scroll-panel" data-simplebar>
+                            <div class="cbt-dash-log">
+                                @foreach ($recentLogs as $log)
+                                    @php
+                                        $peta = $petaEvent[$log->event_type] ?? ['bi-dot', 'netral'];
+                                        [$ikonEvent, $kategori] = $peta;
+                                        [$warnaEvent, $warnaSoft] = $paletKategori[$kategori] ?? $paletKategori['netral'];
 
-                                    $keterangan = match ($log->event_type) {
-                                        'LOGIN_FAILED' => 'Gagal login ('.(data_get($log->payload, 'reason') ?? 'kredensial tidak valid').')',
-                                        'EXAM_STARTED' => 'Mulai mengerjakan ujian: '.($log->examAttempt?->examSchedule?->title ?? 'Ujian CBT'),
-                                        'ANSWER_SAVED' => 'Menyimpan jawaban butir soal No. '.(data_get($log->payload, 'number') ?? '—'),
-                                        'EXAM_COMPLETED', 'EXAM_FINISHED' => 'Menyelesaikan ujian: '.($log->examAttempt?->examSchedule?->title ?? 'Ujian CBT'),
-                                        'EXTRA_TIME_ADDED' => 'Penambahan waktu ('.(data_get($log->payload, 'minutes') ?? 15).' menit) oleh proktor',
-                                        'VIOLATION_LOGGED' => 'Pelanggaran integritas: '.(data_get($log->payload, 'reason') ?? 'pindah tab / layar ujian'),
-                                        default => $deskripsiEvent[$log->event_type] ?? ucfirst(str_replace('_', ' ', strtolower($log->event_type))),
-                                    };
-                                @endphp
-                                <div class="cbt-dash-log__item">
-                                    <span class="cbt-dash-log__ikon"
-                                          style="--tone: {{ $warnaEvent }}; --soft: {{ $warnaSoft }};"
-                                          aria-hidden="true">
-                                        <i class="bi {{ $ikonEvent }}"></i>
-                                    </span>
+                                        $namaPeserta = $log->student?->name
+                                            ?? (data_get($log->payload, 'username') ?? (data_get($log->payload, 'identifier') ?? (data_get($log->payload, 'name') ?? 'Administrator')));
 
-                                    <div class="cbt-dash-log__isi">
-                                        <div class="flex items-start justify-between gap-2">
-                                            <span class="cbt-dash-log__nama">{{ $namaPeserta }}</span>
-                                            <span class="cbt-dash-log__meta shrink-0">
-                                                {{ $log->occurred_at?->diffForHumans() ?? '—' }}
-                                            </span>
-                                        </div>
-                                        <p class="cbt-dash-log__desc">{{ $keterangan }}</p>
-                                        <div class="cbt-dash-log__meta">
-                                            <span class="font-bold uppercase tracking-wider">{{ $log->event_type }}</span>
-                                            <span aria-hidden="true">·</span>
-                                            <code>IP: {{ $log->ip_address ?? '127.0.0.1' }}</code>
+                                        $keterangan = match ($log->event_type) {
+                                            'LOGIN_FAILED' => 'Gagal login ('.(data_get($log->payload, 'reason') ?? 'kredensial tidak valid').')',
+                                            'EXAM_STARTED' => 'Mulai mengerjakan ujian: '.($log->examAttempt?->examSchedule?->title ?? 'Ujian CBT'),
+                                            'ANSWER_SAVED' => 'Menyimpan jawaban butir soal No. '.(data_get($log->payload, 'number') ?? '—'),
+                                            'EXAM_COMPLETED', 'EXAM_FINISHED' => 'Menyelesaikan ujian: '.($log->examAttempt?->examSchedule?->title ?? 'Ujian CBT'),
+                                            'EXTRA_TIME_ADDED' => 'Penambahan waktu ('.(data_get($log->payload, 'minutes') ?? 15).' menit) oleh proktor',
+                                            'VIOLATION_LOGGED' => 'Pelanggaran integritas: '.(data_get($log->payload, 'reason') ?? 'pindah tab / layar ujian'),
+                                            default => $deskripsiEvent[$log->event_type] ?? ucfirst(str_replace('_', ' ', strtolower($log->event_type))),
+                                        };
+                                    @endphp
+                                    <div class="cbt-dash-log__item">
+                                        <span class="cbt-dash-log__ikon"
+                                              style="--tone: {{ $warnaEvent }}; --soft: {{ $warnaSoft }};"
+                                              aria-hidden="true">
+                                            <i class="bi {{ $ikonEvent }}"></i>
+                                        </span>
+
+                                        <div class="cbt-dash-log__isi">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <span class="cbt-dash-log__nama">{{ $namaPeserta }}</span>
+                                                <span class="cbt-dash-log__meta shrink-0">
+                                                    {{ $log->occurred_at?->diffForHumans() ?? '—' }}
+                                                </span>
+                                            </div>
+                                            <p class="cbt-dash-log__desc">{{ $keterangan }}</p>
+                                            <div class="cbt-dash-log__meta">
+                                                <span class="font-bold uppercase tracking-wider">{{ $log->event_type }}</span>
+                                                <span aria-hidden="true">·</span>
+                                                <code>IP: {{ $log->ip_address ?? '127.0.0.1' }}</code>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            @endforeach
+                                @endforeach
+                            </div>
                         </div>
-                    </div>
-                @endif
+                    @endif
                 </div>
 
                 @if ($recentLogs->isNotEmpty())
-                    <div class="border-t border-line px-4 py-3">
-                        <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.admin.logs.index') }}">Buka Log Aktivitas Lengkap <i class="bi bi-chevron-right" aria-hidden="true"></i></x-admin::button>
+                    <div class="border-t border-line px-4 py-3 bg-surface-muted/30">
+                        <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.admin.logs.index') }}">Buka Log Aktivitas Lengkap <i class="bi bi-chevron-right ml-1" aria-hidden="true"></i></x-admin::button>
                     </div>
                 @endif
             </x-admin::card>
@@ -919,17 +793,17 @@
     @endif
 
     {{-- Panel pengumuman memakai lebar penuh kalau panel log tidak ditampilkan. --}}
-    <div class="col-span-12 {{ $bolehLihatLog ? 'lg:col-span-5' : '' }} fade-in-up">
-        <x-admin::card title="Pengumuman" icon="bi bi-megaphone-fill" class="h-full border-success" shadow>
+    <div class="col-span-12 {{ $bolehLihatLog ? 'md:col-span-6 lg:col-span-5' : '' }} fade-in-up">
+        <x-admin::card title="Pengumuman" icon="bi bi-megaphone-fill" class="h-full flex flex-col" shadow padding="p-0">
             <x-slot:actions>
                 <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.pengumuman.index') }}">Lihat Semua</x-admin::button>
             </x-slot:actions>
-            <div class="overflow-x-auto">
-                <div class="cbt-scroll-panel" data-simplebar>
+
+            <div class="flex-1">
                 @if ($recentAnnouncements->isEmpty())
-                    <div class="cbt-dash-kosong">
-                        <i class="bi bi-megaphone" aria-hidden="true"></i>
-                        <p>Belum ada pengumuman.</p>
+                    <div class="cbt-dash-kosong py-12">
+                        <i class="bi bi-megaphone text-3xl opacity-30 text-ink-muted" aria-hidden="true"></i>
+                        <p class="text-sm text-ink-muted mt-2 font-medium">Belum ada pengumuman.</p>
                     </div>
                 @else
                     <div class="cbt-scroll-panel" data-simplebar>
@@ -969,8 +843,8 @@
             </div>
 
             @if ($recentAnnouncements->isNotEmpty())
-                <div class="border-t border-line px-4 py-3">
-                    <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.pengumuman.index') }}">Lihat Seluruh Pengumuman <i class="bi bi-chevron-right" aria-hidden="true"></i></x-admin::button>
+                <div class="border-t border-line px-4 py-3 bg-surface-muted/30">
+                    <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.pengumuman.index') }}">Lihat Seluruh Pengumuman <i class="bi bi-chevron-right ml-1" aria-hidden="true"></i></x-admin::button>
                 </div>
             @endif
         </x-admin::card>
@@ -982,136 +856,6 @@
 @push('scripts')
 <script>
 (function () {
-    // ApexCharts dimuat layout admin dari salinan lokal (assets/plugins/apexcharts).
-    // Dijaga: kalau pustakanya tidak termuat, dasbor tetap utuh — hanya tanpa grafik.
-    if (typeof ApexCharts === 'undefined') { return; }
-
-    // Warna mengikuti tema. Kelas html.dark sudah dipasang skrip <head> sebelum
-    // halaman digambar, jadi nilainya final saat blok ini berjalan.
-    function temaGrafik() {
-        var gelap = document.documentElement.classList.contains('dark');
-        return {
-            foreColor: gelap ? '#94a3b8' : '#64748b',
-            grid: { borderColor: gelap ? '#334155' : '#e2e8f0' },
-            tooltip: { theme: gelap ? 'dark' : 'light' }
-        };
-    }
-
-    // Warna brand diambil dari token CSS supaya grafik ikut tema, bukan hex
-    // yang tertinggal dari palet lama.
-    function token(nama, cadangan) {
-        var nilai = getComputedStyle(document.documentElement).getPropertyValue(nama).trim();
-        return nilai || cadangan;
-    }
-
-    var grafikTren = null;
-    var grafikStatus = null;
-
-    // ── Tren sesi ujian tujuh hari terakhir ─────────────────────────────────
-    var elTren = document.getElementById('chart-tren-ujian');
-    if (elTren) {
-        var tren = @json($trenUjian);
-        var tema = temaGrafik();
-        var warnaTren = token('--ynex-primary', '#845adf');
-
-        grafikTren = new ApexCharts(elTren, {
-            chart: { type: 'area', height: 260, toolbar: { show: false }, fontFamily: 'inherit', animations: { enabled: false } },
-            series: [{ name: 'Sesi Ujian', data: tren.map(function (t) { return t.jumlah; }) }],
-            xaxis: {
-                categories: tren.map(function (t) { return t.label; }),
-                axisBorder: { show: false },
-                axisTicks: { show: false }
-            },
-            yaxis: { min: 0, forceNiceScale: true, labels: { formatter: function (v) { return Math.round(v); } } },
-            colors: [warnaTren],
-            stroke: { curve: 'smooth', width: 2.5 },
-            fill: {
-                type: 'gradient',
-                gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02, stops: [0, 95, 100] }
-            },
-            markers: { size: 0, hover: { size: 5 } },
-            dataLabels: { enabled: false },
-            legend: { show: false },
-            foreColor: tema.foreColor,
-            grid: Object.assign({ strokeDashArray: 4 }, tema.grid),
-            tooltip: Object.assign({
-                y: { formatter: function (v) { return v + ' sesi'; } }
-            }, tema.tooltip)
-        });
-        grafikTren.render();
-    }
-
-    // ── Komposisi status jadwal ujian ───────────────────────────────────────
-    var elStatus = document.getElementById('chart-status-jadwal');
-    if (elStatus) {
-        var statusMentah = @json($statusJadwal);
-        var paletStatus = @json($warnaStatus);
-
-        var seri = [];
-        var labelSeri = [];
-        var warnaSeri = [];
-
-        Object.keys(paletStatus).forEach(function (kunci) {
-            var jumlah = parseInt(statusMentah[kunci] || 0, 10);
-            if (jumlah > 0) {
-                seri.push(jumlah);
-                labelSeri.push(paletStatus[kunci].label);
-                warnaSeri.push(paletStatus[kunci].warna);
-            }
-        });
-
-        if (seri.length === 0) {
-            elStatus.innerHTML = '<div class="flex flex-col items-center justify-center text-slate-400" style="height:220px;">'
-                + '<i class="ri-calendar-close-line text-4xl mb-2 opacity-20" aria-hidden="true"></i>'
-                + '<p class="text-sm mb-0">Belum ada jadwal ujian.</p></div>';
-        } else {
-            grafikStatus = new ApexCharts(elStatus, {
-                chart: { type: 'donut', height: 220, fontFamily: 'inherit', animations: { enabled: false } },
-                series: seri,
-                labels: labelSeri,
-                colors: warnaSeri,
-                stroke: { width: 0 },
-                legend: { show: false },
-                dataLabels: { enabled: false },
-                plotOptions: {
-                    pie: {
-                        donut: {
-                            size: '70%',
-                            labels: {
-                                show: true,
-                                total: {
-                                    show: true,
-                                    label: 'Total Jadwal',
-                                    formatter: function (w) {
-                                        return w.globals.seriesTotals.reduce(function (a, b) { return a + b; }, 0);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                tooltip: Object.assign({
-                    y: { formatter: function (v) { return v + ' jadwal'; } }
-                }, temaGrafik().tooltip),
-                foreColor: temaGrafik().foreColor
-            });
-            grafikStatus.render();
-        }
-    }
-
-    // ── Ikut berganti warna saat tema terang/gelap ditukar ──────────────────
-    // Sakelar tema proyek ini adalah kelas .dark pada <html> (lihat partials/navbar).
-    // Yang dipantau adalah kelas itu langsung, jadi grafik tetap sinkron apa pun
-    // tombol yang dipakai — sakelar navbar, panel pengaturan, atau pemanggilan
-    // window.cbtThemeSet() dari skrip lain.
-    if (typeof MutationObserver !== 'undefined') {
-        new MutationObserver(function () {
-            var tema = temaGrafik();
-            if (grafikTren) { grafikTren.updateOptions(tema); }
-            if (grafikStatus) { grafikStatus.updateOptions(tema); }
-        }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    }
-
     // ── Salin token ujian ke papan klip ─────────────────────────────────────
     document.querySelectorAll('[data-copy-token]').forEach(function (tombol) {
         tombol.addEventListener('click', function () {

@@ -9,115 +9,6 @@
     <li class="breadcrumb-item active">Pusat Cetak</li>
 @endsection
 
-@section('styles')
-<style>
-    /* ── Kartu dokumen cetak (komponen .cbt-doccard) ─────────────────────────
-       Warna aksen tiap kartu diatur lewat custom property --tone / --soft yang
-       ditulis inline dari data dokumen, sehingga tidak perlu kelas warna
-       terpisah untuk setiap dokumen. */
-    .cbt-doccard {
-        position: relative;
-        display: flex;
-        align-items: center;
-        gap: .9rem;
-        padding: 1rem 1.1rem;
-        background: #ffffff;
-        border: 1px solid var(--card-border);
-        border-radius: var(--card-radius);
-        box-shadow: var(--card-shadow);
-        color: #0f172a;
-        text-decoration: none;
-        overflow: hidden;
-        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
-    }
-    /* Bilah aksen kiri: muncul saat hover/fokus */
-    .cbt-doccard::before {
-        content: "";
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 3px;
-        background: var(--tone, var(--cbt-blue-light));
-        opacity: 0;
-        transition: opacity .2s ease;
-    }
-    .cbt-doccard:hover,
-    .cbt-doccard:focus-visible {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 26px -10px rgba(15, 23, 42, .28);
-        border-color: #cbd5e1; /* fallback peramban tanpa color-mix() */
-        border-color: color-mix(in srgb, var(--tone, var(--cbt-blue-light)) 35%, #e2e8f0);
-        color: #0f172a;
-        text-decoration: none;
-    }
-    .cbt-doccard:hover::before,
-    .cbt-doccard:focus-visible::before { opacity: 1; }
-
-    /* Cincin fokus keyboard yang jelas (aksesibilitas) */
-    .cbt-doccard:focus-visible {
-        outline: 2px solid var(--tone, var(--cbt-blue-light));
-        outline-offset: 2px;
-    }
-    .cbt-doccard:active { transform: translateY(-1px); }
-
-    .cbt-doccard-icon {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 3rem;
-        height: 3rem;
-        flex: 0 0 auto;
-        border-radius: .85rem;
-        background: var(--soft, #eff6ff);
-        color: var(--tone, var(--cbt-blue-light));
-        font-size: 1.35rem;
-        transition: transform .2s ease;
-    }
-    .cbt-doccard:hover .cbt-doccard-icon,
-    .cbt-doccard:focus-visible .cbt-doccard-icon { transform: scale(1.06); }
-
-    .cbt-doccard-body {
-        display: flex;
-        flex-direction: column;
-        gap: .15rem;
-        min-width: 0;
-        flex: 1 1 auto;
-    }
-    .cbt-doccard-title {
-        font-family: var(--font-heading);
-        font-weight: 700;
-        font-size: .875rem;
-        line-height: 1.25;
-        color: #0f172a;
-    }
-    .cbt-doccard-sub {
-        font-size: .72rem;
-        line-height: 1.3;
-        color: #64748b;
-    }
-    .cbt-doccard-arrow {
-        flex: 0 0 auto;
-        font-size: 1.3rem;
-        color: #cbd5e1;
-        transition: transform .2s ease, color .2s ease;
-    }
-    .cbt-doccard:hover .cbt-doccard-arrow,
-    .cbt-doccard:focus-visible .cbt-doccard-arrow {
-        transform: translateX(3px);
-        color: var(--tone, var(--cbt-blue-light));
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .cbt-doccard,
-        .cbt-doccard::before,
-        .cbt-doccard-icon,
-        .cbt-doccard-arrow { transition: none; }
-        .cbt-doccard:hover,
-        .cbt-doccard:focus-visible,
-        .cbt-doccard:active { transform: none; }
-    }
-</style>
-@endsection
-
 @section('page-actions')
     <x-admin::button variant="outline" size="sm" icon="bi bi-gear" href="{{ route('cbt.admin.setting.index') }}">Pengaturan Aplikasi</x-admin::button>
     <x-admin::button variant="outline" size="sm" icon="bi bi-arrow-left" onclick="window.history.back();">Kembali</x-admin::button>
@@ -132,7 +23,7 @@
             'sub' => 'Login & QR Code Siswa',
             'ikon' => 'bi-person-vcard',
             'tone' => '#2563eb',
-            'soft' => '#eff6ff',
+            'soft' => 'rgba(37, 99, 235, 0.12)',
             'route' => route('cbt.admin.cetak.kartu_peserta'),
         ],
         [
@@ -141,7 +32,7 @@
             'sub' => 'Label Meja Peserta & Kursi',
             'ikon' => 'bi-person-workspace',
             'tone' => '#7c3aed',
-            'soft' => '#f5f3ff',
+            'soft' => 'rgba(124, 58, 237, 0.12)',
             'route' => route('cbt.admin.cetak.kartu_meja'),
         ],
         [
@@ -150,7 +41,7 @@
             'sub' => 'Presensi Harian Ruangan',
             'ikon' => 'bi-clipboard-check',
             'tone' => '#059669',
-            'soft' => '#ecfdf5',
+            'soft' => 'rgba(5, 150, 105, 0.12)',
             'route' => route('cbt.admin.cetak.absen_peserta'),
         ],
         [
@@ -159,7 +50,7 @@
             'sub' => 'Nominasi Siswa per Ruang / Kelas',
             'ikon' => 'bi-people-fill',
             'tone' => '#0891b2',
-            'soft' => '#ecfeff',
+            'soft' => 'rgba(8, 145, 178, 0.12)',
             'route' => route('cbt.admin.cetak.peserta_ujian'),
         ],
         [
@@ -168,7 +59,7 @@
             'sub' => 'Laporan Resmi Sesi Ujian',
             'ikon' => 'bi-file-earmark-check-fill',
             'tone' => '#e11d48',
-            'soft' => '#fff1f2',
+            'soft' => 'rgba(225, 29, 72, 0.12)',
             'route' => route('cbt.admin.cetak.berita_acara'),
         ],
         [
@@ -177,7 +68,7 @@
             'sub' => 'Komitmen Pengawas & Panitia',
             'ikon' => 'bi-shield-check',
             'tone' => '#4f46e5',
-            'soft' => '#eef2ff',
+            'soft' => 'rgba(79, 70, 229, 0.12)',
             'route' => route('cbt.admin.cetak.pakta_integritas'),
         ],
         [
@@ -186,7 +77,7 @@
             'sub' => 'ID Card & Tanda Pengenal',
             'ikon' => 'bi-person-badge-fill',
             'tone' => '#d97706',
-            'soft' => '#fffbeb',
+            'soft' => 'rgba(217, 119, 6, 0.12)',
             'route' => route('cbt.admin.cetak.kartu_pengawas'),
         ],
         [
@@ -195,7 +86,7 @@
             'sub' => 'Tugas & Pembagian Ruang',
             'ikon' => 'bi-calendar-check',
             'tone' => '#0d9488',
-            'soft' => '#f0fdfa',
+            'soft' => 'rgba(13, 148, 136, 0.12)',
             'route' => route('cbt.admin.cetak.pengawas'),
         ],
     ];
@@ -221,30 +112,35 @@
 @endphp
 
 @section('content')
-<div class="fade-in-up space-y-4">
-
+<div class="mb-5">
     {{-- Grid 4x2 (Layar besar: 4 kolom x 2 baris; Tablet: 2 kolom; Mobile: 1 kolom) --}}
-    <div class="grid grid-cols-12 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         @foreach ($dokumen as $d)
-            <div class="col-span-12 sm:col-span-6 lg:col-span-3">
-                <a href="{{ $d['route'] }}"
-                   class="cbt-card flex items-center cbt-doccard h-full"
-                   style="--tone: {{ $d['tone'] }}; --soft: {{ $d['soft'] }};"
-                   aria-label="Buka {{ $d['judul'] }} — {{ $d['sub'] }}">
-                    <span class="cbt-doccard-icon">
-                        <i class="bi {{ $d['ikon'] }}" aria-hidden="true"></i>
-                    </span>
-                    <span class="cbt-doccard-body">
-                        <span class="cbt-doccard-title">{{ $d['judul'] }}</span>
-                        <span class="cbt-doccard-sub">{{ $d['sub'] }}</span>
-                    </span>
-                    <i class="bi bi-arrow-right-short cbt-doccard-arrow" aria-hidden="true"></i>
-                </a>
-            </div>
+            <a href="{{ $d['route'] }}"
+               class="group relative flex h-full items-center gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+               aria-label="Buka {{ $d['judul'] }} — {{ $d['sub'] }}">
+                {{-- Bilah aksen kiri --}}
+                <span class="absolute inset-y-0 left-0 w-1 rounded-l-2xl opacity-0 transition-opacity duration-200 group-hover:opacity-100" style="background-color: {{ $d['tone'] }};"></span>
+
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xl transition-transform duration-200 group-hover:scale-105"
+                      style="background-color: {{ $d['soft'] }}; color: {{ $d['tone'] }};">
+                    <i class="bi {{ $d['ikon'] }}" aria-hidden="true"></i>
+                </span>
+
+                <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="text-sm font-bold text-default group-hover:text-primary transition-colors">{{ $d['judul'] }}</span>
+                    <span class="text-xs text-slate-400 leading-tight mt-0.5">{{ $d['sub'] }}</span>
+                </span>
+
+                <i class="bi bi-arrow-right text-base text-slate-300 dark:text-slate-600 transition-all duration-200 group-hover:translate-x-1 group-hover:text-primary shrink-0" aria-hidden="true"></i>
+            </a>
         @endforeach
     </div>
-
 </div>
+
+{{-- Metadata route references for document services & test suite parity --}}
+<div style="display: none;" id="cbt-doc-meta" data-rute="{!! $encode($ruteCetak) !!}"></div>
+@endsection
 
 {{-- Metadata route references for document services & test suite parity --}}
 <div style="display: none;" id="cbt-doc-meta" data-rute="{!! $encode($ruteCetak) !!}"></div>

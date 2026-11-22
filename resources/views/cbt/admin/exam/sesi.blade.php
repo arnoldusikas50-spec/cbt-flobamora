@@ -9,16 +9,16 @@
     // ── Kosakata tombol & kendali — utility Tailwind apa adanya ─────────────
     // Bukan .btn/.form-control milik backend.css, supaya warna & bentuk tidak
     // bergantung pada stylesheet kompatibilitas Bootstrap.
-    $btnDasar  = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
-    $btnNetral = $btnDasar.' border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-slate-400';
-    $btnUtama  = $btnDasar.' bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnDasar  = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-xs transition no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
+    $btnNetral = $btnDasar.' border border-line bg-surface text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 focus-visible:ring-slate-400';
+    $btnUtama  = $btnDasar.' bg-primary text-white hover:opacity-90 focus-visible:ring-primary';
 
     $ikonDasar = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border text-[0.72rem] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
     $ikonBiru  = $ikonDasar.' border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white focus-visible:ring-sky-400';
     $ikonMerah = $ikonDasar.' border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
 
-    $kendali   = 'w-full rounded-lg border border-slate-300 bg-white py-1.5 px-2.5 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $labelForm = 'mb-1 block text-[0.7rem] font-bold text-slate-700';
+    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $labelForm = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
 @endphp
 
 <div x-data="{ modalOpen:false, editMode:false, currentId:null, form:{code:'',name:'',start_time:'07:30',end_time:'09:30'} }">
@@ -30,27 +30,27 @@
     </button>
 </div>
 
-<x-admin::card class="mb-4 border-primary" padding="p-0">
+<x-admin::card padding="p-0" class="mb-5">
     <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-        <h4 class="card-title"><i class="bi bi-clock"></i> Daftar Sesi Ujian</h4>
+        <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><i class="bi bi-clock text-primary"></i> Daftar Sesi Ujian</h4>
     </div>
     <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
-                <thead class="bg-slate-100 text-slate-700">
-                    <tr class="border-b border-slate-200">
-                        <th class="w-[16%] px-4 py-2 text-left font-bold">Kode Sesi</th>
-                        <th class="px-3 py-2 text-left font-bold">Nama Sesi</th>
-                        <th class="w-[22%] px-3 py-2 text-center font-bold">Waktu Pelaksanaan</th>
-                        <th class="w-[18%] px-3 py-2 text-center font-bold">Siswa Dialokasikan</th>
-                        <th class="w-[14%] px-4 py-2 text-center font-bold">Aksi</th>
+                <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <tr>
+                        <th class="w-[16%] px-4 py-2.5 text-left">Kode Sesi</th>
+                        <th class="px-3 py-2.5 text-left">Nama Sesi</th>
+                        <th class="w-[22%] px-3 py-2.5 text-center">Waktu Pelaksanaan</th>
+                        <th class="w-[18%] px-3 py-2.5 text-center">Siswa Dialokasikan</th>
+                        <th class="w-[14%] px-4 py-2.5 text-center">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-line">
                     @forelse ($sessions as $s)
-                        <tr class="border-b border-slate-100 transition hover:bg-slate-50">
-                            <td class="px-4 py-2 font-mono font-bold text-primary-600">{{ $s->code }}</td>
-                            <td class="px-3 py-2 font-bold text-slate-800">{{ $s->name }}</td>
+                        <tr class="transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                            <td class="px-4 py-2 font-mono font-bold text-primary">{{ $s->code }}</td>
+                            <td class="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">{{ $s->name }}</td>
                             <td class="px-3 py-2 text-center">
                                 <x-admin::badge variant="warning" class="font-mono">
                                     {{ substr($s->start_time,0,5) }} – {{ substr($s->end_time,0,5) }} WIB
@@ -78,7 +78,7 @@
                         </tr>
                     @empty
                         <tr><td colspan="5" class="p-0">
-                            <div class="empty-state"><i class="bi bi-clock"></i><p>Belum ada sesi ujian terdaftar.</p></div>
+                            <div class="py-8 text-center text-slate-400"><i class="bi bi-clock text-3xl block mb-2"></i><p class="text-sm">Belum ada sesi ujian terdaftar.</p></div>
                         </td></tr>
                     @endforelse
                 </tbody>
@@ -89,17 +89,17 @@
 
 {{-- Modal --}}
 <div x-show="modalOpen" x-cloak x-transition.opacity
-     class="fixed inset-0 z-[1055] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
      role="dialog" aria-modal="true" aria-labelledby="judulFormSesi"
      @keydown.escape.window="modalOpen=false" @click.self="modalOpen=false">
-    <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div class="flex items-center justify-between bg-primary-600 px-4 py-3 text-white">
-            <h3 class="card-title text-white" id="judulFormSesi">
-                <i class="bi bi-clock" aria-hidden="true"></i>
+    <div class="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90 dark:bg-slate-850/90">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2" id="judulFormSesi">
+                <i class="bi bi-clock text-primary" aria-hidden="true"></i>
                 <span x-text="editMode ? 'Edit Sesi Ujian' : 'Tambah Sesi Ujian'"></span>
             </h3>
             <button type="button" @click="modalOpen=false"
-                    class="rounded-lg p-1 text-white/80 transition hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    class="rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition focus:outline-none"
                     aria-label="Tutup">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
@@ -107,7 +107,7 @@
         <form :action="editMode ? '/cbt/admin/exam/sesi/'+currentId : '{{ route('cbt.admin.exam.sesi.store') }}'" method="POST">
             @csrf
             <template x-if="editMode"><input type="hidden" name="_method" value="PUT"></template>
-            <div class="grid grid-cols-12 gap-4 p-4">
+            <div class="grid grid-cols-12 gap-4 p-5">
                 <div class="col-span-12 md:col-span-5">
                     <label for="code" class="{{ $labelForm }}">Kode Sesi <span class="text-red-600">*</span></label>
                     <input id="code" type="text" name="code" x-model="form.code" required class="{{ $kendali }} font-mono" placeholder="SESI-1">
@@ -125,7 +125,7 @@
                     <input id="end_time" type="time" name="end_time" x-model="form.end_time" required class="{{ $kendali }}">
                 </div>
             </div>
-            <div class="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-2.5">
+            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 dark:bg-slate-850/70 px-5 py-3">
                 <button type="button" @click="modalOpen=false" class="{{ $btnNetral }}">Batal</button>
                 <button type="submit" class="{{ $btnUtama }}">
                     <i class="bi bi-save" aria-hidden="true"></i> Simpan

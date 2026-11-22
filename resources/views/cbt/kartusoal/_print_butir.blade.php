@@ -27,6 +27,12 @@
 @endphp
 
 @if ($soal && trim(strip_tags((string) $soal->content)) !== '')
+    @if (!empty($soal->stimulus) && trim(strip_tags((string) $soal->stimulus)) !== '')
+        <div style="margin-bottom:8px; padding:6px 8px; background:#f8fafc; border-left:3px solid #64748b; font-size:10pt;">
+            <strong>Stimulus:</strong>
+            {!! $soal->stimulus !!}
+        </div>
+    @endif
     @if (!empty($soal->audio_file))
         <div style="font-size:9pt; color:#555; margin-bottom:6px;">
             &#127911; Audio stimulus: <?= e(basename((string) $soal->audio_file)) ?>

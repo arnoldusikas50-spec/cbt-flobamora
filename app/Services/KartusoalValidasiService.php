@@ -73,6 +73,24 @@ class KartusoalValidasiService
 
         $pctTpCover = $tpTotal > 0 ? round($tpTercover / $tpTotal * 100, 1) : 0.0;
 
+        // Distribusi kognitif: HOTS (C4-C6) sebaiknya >= 30% (standar asesmen).
+        $hotsCount = $items->filter(function (KartusoalItem $item) {
+            $level = strtoupper(trim((string) ($item->level_kognitif ?: $item->soal?->bloom_level)));
+            return in_array($level, ['C4', 'C5', 'C6'], true);
+        })->count();
+        $hotsPct = $total > 0 ? round($hotsCount / $total * 100, 1) : 0.0;
+
+        // Kesesuaian fase/tingkat Kurikulum Merdeka: TP pada item sebaiknya sesuai tingkat kartu.
+        $faseMismatch = 0;
+        if ($kartu->level !== null && $kartu->level !== '') {
+            foreach ($items as $item) {
+                $tp = $item->tujuanPembelajaran;
+                if ($tp && $tp->tingkat !== null && (string) $tp->tingkat !== (string) $kartu->level) {
+                    $faseMismatch++;
+                }
+            }
+        }
+
         $warnings = [];
 
         if ($total === 0) {
@@ -117,6 +135,22 @@ class KartusoalValidasiService
             ];
         }
 
+        if ($total > 0 && $hotsPct < 30.0) {
+            $warnings[] = [
+                'level' => 'warning',
+                'pesan' => "Distribusi kognitif HOTS (C4-C6) hanya {$hotsPct}% "
+                    ."({$hotsCount} dari {$total} butir). Standar minimal asesmen adalah 30%.",
+            ];
+        }
+
+        if ($faseMismatch > 0) {
+            $warnings[] = [
+                'level' => 'warning',
+                'pesan' => "{$faseMismatch} butir memiliki TP dengan tingkat berbeda dari tingkat kartu ({$kartu->level}). "
+                    .'Pastikan TP selaras dengan fase Kurikulum Merdeka.',
+            ];
+        }
+
         return [
             'total_soal' => $total,
             'per_materi' => $perMateri,
@@ -124,6 +158,9 @@ class KartusoalValidasiService
             'tp_tercover' => $tpTercover,
             'tp_total' => $tpTotal,
             'pct_tp_cover' => $pctTpCover,
+            'hots_count' => $hotsCount,
+            'hots_pct' => $hotsPct,
+            'fase_mismatch' => $faseMismatch,
             'warnings' => $warnings,
             'valid' => $warnings === [],
         ];

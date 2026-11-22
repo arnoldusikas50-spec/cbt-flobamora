@@ -7,19 +7,19 @@
 
 @section('content')
 @php
-    $inpSm = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500';
+    $inpSm = 'rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $lbl = 'mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400';
     $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary-600 px-3 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnSoft = $btnBase.' border border-primary-500/40 bg-white px-3 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
+    $btnPrimary = $btnBase.' bg-primary px-3 py-1.5 text-white shadow-xs hover:opacity-90 focus-visible:ring-primary';
+    $btnSoft = $btnBase.' border border-primary/40 bg-surface px-3 py-1.5 text-primary hover:bg-primary/5 focus-visible:ring-primary';
     $badgePill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
     $badgeOk = $badgePill.' border-emerald-300 bg-emerald-50 text-emerald-700';
     $badgeWarn = $badgePill.' border-amber-300 bg-amber-50 text-amber-700';
     $badgeNeutral = $badgePill.' border-slate-300 bg-slate-100 text-slate-600';
-    $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3';
-    $cardTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
-    $th = 'px-3 py-2.5 text-left font-bold';
-    $thC = 'px-3 py-2.5 text-center font-bold';
+    $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3';
+    $cardTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100';
+    $th = 'px-3 py-2.5 text-left font-semibold';
+    $thC = 'px-3 py-2.5 text-center font-semibold';
     $emptyRow = 'py-3 text-center text-xs text-slate-500';
 @endphp
 
@@ -110,7 +110,7 @@
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-sm">
-                        <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                        <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-[0.68rem] uppercase tracking-wider text-slate-500">
                             <tr>
                                 <th class="{{ $th }} px-4">Mata Pelajaran</th>
                                 <th class="{{ $thC }}">Terdaftar</th>
@@ -120,9 +120,9 @@
                                 <th class="{{ $thC }} px-4">Sesi dilaporkan</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody class="divide-y divide-line">
                             <template x-for="m in data.per_mapel" :key="m.subject">
-                                <tr class="align-middle transition hover:bg-slate-50/70">
+                                <tr class="align-middle transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                                     <td class="px-4 py-2.5" x-text="m.subject"></td>
                                     <td class="px-3 py-2.5 text-center" x-text="m.peserta"></td>
                                     <td class="px-3 py-2.5 text-center" x-text="m.seharusnya"></td>
@@ -146,7 +146,7 @@
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-sm">
-                        <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                        <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-[0.68rem] uppercase tracking-wider text-slate-500">
                             <tr>
                                 <th class="{{ $th }} px-4">Mata Pelajaran</th>
                                 <th class="{{ $th }}">Ruang / Sesi</th>
@@ -158,9 +158,9 @@
                                 <th class="{{ $th }} px-4">Berita Acara</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody class="divide-y divide-line">
                             <template x-for="u in data.unit" :key="`${u.schedule_id}-${u.room_id}-${u.session_id}`">
-                                <tr class="align-middle transition hover:bg-slate-50/70">
+                                <tr class="align-middle transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                                     <td class="px-4 py-2.5 text-xs">
                                         <span x-text="u.subject"></span>
                                         <div class="text-xs text-slate-400" x-text="(u.kelas || []).join(', ')"></div>
@@ -207,7 +207,7 @@
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-sm">
-                        <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
+                        <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-[0.68rem] uppercase tracking-wider text-slate-500">
                             <tr>
                                 <th class="{{ $th }} px-4">No. Peserta</th>
                                 <th class="{{ $th }}">Nama</th>
@@ -216,9 +216,9 @@
                                 <th class="{{ $th }} px-4">Mata Pelajaran / Ruang / Sesi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody class="divide-y divide-line">
                             <template x-for="(a, i) in data.absen_rinci" :key="i">
-                                <tr class="align-middle transition hover:bg-slate-50/70">
+                                <tr class="align-middle transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                                     <td class="px-4 py-2.5 text-xs" x-text="a.participant_number || a.student_id"></td>
                                     <td class="px-3 py-2.5 text-xs" x-text="a.name"></td>
                                     <td class="px-3 py-2.5 text-xs" x-text="a.class_name || '-'"></td>

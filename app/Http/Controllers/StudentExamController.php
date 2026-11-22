@@ -8,6 +8,7 @@ use App\Actions\Exam\SelesaiUjianAction;
 use App\Actions\Exam\SimpanJawabanAction;
 use App\Actions\Exam\ToggleRaguAction;
 use App\Enums\QuestionType;
+use App\Events\ExamActivityChanged;
 use App\Http\Controllers\Concerns\ResolvesStudent;
 use App\Http\Requests\Exam\LeaveExamRequest;
 use App\Http\Requests\Exam\LogViolationRequest;
@@ -94,13 +95,13 @@ class StudentExamController extends Controller
         $perJadwal = $attempts->groupBy('exam_schedule_id');
 
         $jadwalSaya = ExamSchedule::with([
-                'examType',
-                // Hitungan butir yang benar-benar dikirim ujian, bukan kembali ke
-                // total_questions bank yang dihitung sebelum butir disembunyikan.
-                'questionBank' => fn ($q) => $q->with('subject')->withCount([
-                    'questions as jumlah_tampil' => fn ($qq) => $qq->ditampilkan(),
-                ]),
-            ])
+            'examType',
+            // Hitungan butir yang benar-benar dikirim ujian, bukan kembali ke
+            // total_questions bank yang dihitung sebelum butir disembunyikan.
+            'questionBank' => fn ($q) => $q->with('subject')->withCount([
+                'questions as jumlah_tampil' => fn ($qq) => $qq->ditampilkan(),
+            ]),
+        ])
             ->where('status', 'active')
             ->orderBy('start_time')
             ->get()
@@ -352,6 +353,10 @@ class StudentExamController extends Controller
                 'id' => $question->id,
                 'type' => $question->question_type->value,
                 'number' => $question->number,
+                'stimulus' => $question->stimulus ?: $question->parent?->stimulus,
+                'simulation_url' => $question->simulation_url ?: $question->parent?->simulation_url,
+                'interaction_type' => $question->interaction_type ?: $question->parent?->interaction_type,
+                'interaction_data' => $this->safeInteractionData($question),
                 'content' => $question->content,
                 'options' => $tampilanKhusus ? null : $question->options, // Options text only, answer_key is excluded
                 'menjodohkan' => $menjodohkan,
@@ -366,6 +371,36 @@ class StudentExamController extends Controller
     /**
      * Save/autosave an answer atomically with idempotency.
      */
+    /**
+     * Data interaktif yang aman dikirim ke siswa (tanpa kunci jawaban).
+     */
+    protected function safeInteractionData(Question $question): ?array
+    {
+        $type = $question->interaction_type ?: $question->parent?->interaction_type;
+        $data = $question->interaction_data ?: $question->parent?->interaction_data;
+        $data = is_array($data) ? $data : (json_decode((string) $data, true) ?: null);
+        if (! $type || ! is_array($data)) {
+            return null;
+        }
+
+        if ($type === 'hotspot') {
+            return [
+                'image_url' => $data['image_url'] ?? null,
+                'regions' => $data['regions'] ?? [],
+            ];
+        }
+
+        if ($type === 'numberline') {
+            return [
+                'min' => $data['min'] ?? 0,
+                'max' => $data['max'] ?? 10,
+                'step' => $data['step'] ?? 1,
+            ];
+        }
+
+        return $data;
+    }
+
     public function saveAnswer(SaveAnswerRequest $request, SimpanJawabanAction $action): JsonResponse
     {
         $attempt = ExamAttempt::findOrFail($request->input('attempt_id'));
@@ -382,7 +417,7 @@ class StudentExamController extends Controller
             // Penyelarasan S5: beri sinyal ke monitoring real-time (Reverb).
             // Kegagalan siaran tidak boleh menggagalkan penyimpanan jawaban.
             try {
-                \App\Events\ExamActivityChanged::dispatch(
+                ExamActivityChanged::dispatch(
                     (int) $attempt->exam_schedule_id,
                     'answered',
                     (int) $attempt->id,
@@ -485,7 +520,7 @@ class StudentExamController extends Controller
 
         // Penyelarasan S5: sinyal selesai ujian untuk monitoring real-time.
         try {
-            \App\Events\ExamActivityChanged::dispatch(
+            ExamActivityChanged::dispatch(
                 (int) $attempt->exam_schedule_id,
                 'finished',
                 (int) $attempt->id,

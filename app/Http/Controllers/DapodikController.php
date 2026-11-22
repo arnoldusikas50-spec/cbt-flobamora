@@ -58,14 +58,15 @@ class DapodikController extends Controller
      */
     public function testConnection(Request $request, DapodikSyncService $service): JsonResponse
     {
-        $serverUrl = $request->input('server_url') ?? 'http://localhost:5774';
-        $npsn = $request->input('npsn') ?? '';
+        $setting = DapodikSetting::instance();
+        $serverUrl = trim((string) $request->input('server_url', '')) ?: ($setting->server_url ?: 'http://localhost:5774');
+        $npsn = trim((string) $request->input('npsn', '')) ?: (string) $setting->npsn;
 
         // Form tidak lagi mengirim ulang token tersimpan; bila kolom dibiarkan
         // kosong, uji koneksi memakai token yang sudah tersimpan.
         $token = trim((string) $request->input('secret_token', ''));
         if ($token === '') {
-            $token = (string) DapodikSetting::instance()->secret_token;
+            $token = (string) $setting->secret_token;
         }
 
         $result = $service->testConnection($serverUrl, $npsn, $token);

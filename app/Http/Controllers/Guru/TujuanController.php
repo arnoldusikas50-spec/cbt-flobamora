@@ -102,12 +102,22 @@ class TujuanController extends Controller
 
         $input = $this->validasiTujuan($request);
 
-        return $this->jalankan(function () use ($request, $input) {
+        // Validasi KKO vs level kognitif (warning, tidak memblokir)
+        $levelWarning = null;
+        if (! empty($input['tujuan']) && ! empty($input['level_kognitif'])) {
+            $detected = \App\Models\CapaianPembelajaran::deteksiLevelKognitif((string) $input['tujuan']);
+            if ($detected !== strtoupper(trim((string) $input['level_kognitif']))) {
+                $levelWarning = "Level kognitif yang dipilih ({$input['level_kognitif']}) tidak sesuai dengan KKO (terdeteksi {$detected}).";
+            }
+        }
+
+        return $this->jalankan(function () use ($request, $input, $levelWarning) {
             $guru = $this->guruTulis($request);
 
             return [
                 'message' => 'Berhasil disimpan',
                 'data' => $this->simpan->execute($guru, $input)->load('subject'),
+                'level_warning' => $levelWarning,
             ];
         });
     }
@@ -116,12 +126,21 @@ class TujuanController extends Controller
     {
         $input = $this->validasiTujuan($request);
 
-        return $this->jalankan(function () use ($request, $input, $id) {
+        $levelWarning = null;
+        if (! empty($input['tujuan']) && ! empty($input['level_kognitif'])) {
+            $detected = \App\Models\CapaianPembelajaran::deteksiLevelKognitif((string) $input['tujuan']);
+            if ($detected !== strtoupper(trim((string) $input['level_kognitif']))) {
+                $levelWarning = "Level kognitif yang dipilih ({$input['level_kognitif']}) tidak sesuai dengan KKO (terdeteksi {$detected}).";
+            }
+        }
+
+        return $this->jalankan(function () use ($request, $input, $id, $levelWarning) {
             $guru = $this->guruTulis($request);
 
             return [
                 'message' => 'Berhasil diperbarui',
                 'data' => $this->simpan->execute($guru, $input, $id)->load('subject'),
+                'level_warning' => $levelWarning,
             ];
         });
     }
@@ -298,6 +317,91 @@ class TujuanController extends Controller
                 (string) ($input['level_kognitif'] ?? ''),
                 (string) ($input['materi_pokok'] ?? '')
             ),
+        ]);
+    }
+
+    /**
+     * Generate TP dari Capaian Pembelajaran (CP) / elemen via AI.
+     * Integrasi AI Tahap 1 (TP): gap terbesar sebelumnya.
+     */
+    public function generateTpFromCp(Request $request): JsonResponse
+    {
+        $input = $request->validate([
+            'mapel_id' => ['required', 'integer'],
+            'cp' => ['required', 'string'],
+            'tingkat' => ['nullable', 'string', 'max:5'],
+            'jumlah' => ['nullable', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $jumlah = (int) ($input['jumlah'] ?? 3);
+        $tingkat = (string) ($input['tingkat'] ?? '');
+        $fase = \App\Models\CapaianPembelajaran::faseDariTingkat($tingkat);
+
+        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+
+        $preview = [];
+        if ($apiKey !== '') {
+            try {
+                $mapel = \App\Models\Subject::find((int) $input['mapel_id']);
+                $mapelNama = $mapel?->name ?? 'Umum';
+                $prompt = "PERAN: Anda adalah Pakar Kurikulum Merdeka Indonesia.\n\n";
+                $prompt .= "TUGAS: Buat {$jumlah} Tujuan Pembelajaran (TP) dari Capaian Pembelajaran berikut.\n";
+                $prompt .= "- Mata Pelajaran: {$mapelNama}\n";
+                $prompt .= "- Tingkat: {$tingkat}\n";
+                $prompt .= "- Fase: " . ($fase ?? '-') . "\n";
+                $prompt .= "- CP/Elemen: {$input['cp']}\n\n";
+                $prompt .= "Setiap TP berisi: kode (singkat), tujuan (diawali KKO + materi), level_kognitif (C1-C6 sesuai KKO), materi_pokok.\n\n";
+                $prompt .= "ATURAN OUTPUT: Balas HANYA JSON array valid berisi {$jumlah} objek dengan properti: kode, tujuan, level_kognitif, materi_pokok. JANGAN sertakan teks pembuka.";
+
+                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+                $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.7],
+                ]);
+                if ($response->successful()) {
+                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                    $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text));
+                    $decoded = json_decode($text, true);
+                    if (! is_array($decoded)) {
+                        $start = strpos($text, '['); $end = strrpos($text, ']');
+                        if ($start !== false && $end !== false) {
+                            $decoded = json_decode(substr($text, $start, $end - $start + 1), true);
+                        }
+                    }
+                    if (is_array($decoded)) {
+                        $preview = array_values(array_filter($decoded, 'is_array'));
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gemini generateTpFromCp failed: ' . $e->getMessage());
+            }
+        }
+
+        if (empty($preview)) {
+            foreach (range(1, $jumlah) as $i) {
+                $preview[] = [
+                    'kode' => ($tingkat ?: '10') . '.' . $i,
+                    'tujuan' => 'Menganalisis materi pembelajaran ' . $i . ' melalui kegiatan belajar.',
+                    'level_kognitif' => 'C4',
+                    'materi_pokok' => 'Materi ' . $i,
+                ];
+            }
+        }
+
+        // Auto-detect level kognitif dari KKO bila kosong
+        foreach ($preview as &$p) {
+            if (empty($p['level_kognitif']) && ! empty($p['tujuan'])) {
+                $p['level_kognitif'] = \App\Models\CapaianPembelajaran::deteksiLevelKognitif((string) $p['tujuan']);
+            }
+        }
+        unset($p);
+
+        return response()->json([
+            'success' => true,
+            'data' => $preview,
+            'ai_used' => $apiKey !== '' && ! empty($preview),
         ]);
     }
 

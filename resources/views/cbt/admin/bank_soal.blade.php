@@ -143,34 +143,34 @@
 @endif
 
 {{-- ── 2. Bilah alat & legenda status ──────────────────────────────────────── --}}
-<div class="cbt-card mb-3">
-    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
+<div class="cbt-card mb-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span class="cbt-badge cbt-badge-danger uppercase">
                 <i class="bi bi-palette-fill" aria-hidden="true"></i> Kode Status
             </span>
             <span class="inline-flex items-center gap-1.5">
-                <i class="bi bi-square-fill text-slate-400" aria-hidden="true"></i> Tidak Digunakan (Bisa Dihapus)
+                <i class="bi bi-square-fill text-slate-400" aria-hidden="true"></i> Tidak Digunakan
             </span>
             <span class="inline-flex items-center gap-1.5">
-                <i class="bi bi-square-fill text-primary-600" aria-hidden="true"></i> Terjadwal
+                <i class="bi bi-square-fill text-primary" aria-hidden="true"></i> Terjadwal
             </span>
             <span class="inline-flex items-center gap-1.5">
-                <i class="bi bi-square-fill text-red-600" aria-hidden="true"></i> Ujian Aktif (Terkunci)
+                <i class="bi bi-square-fill text-rose-500" aria-hidden="true"></i> Ujian Aktif
             </span>
         </div>
 
         <div class="ms-auto flex flex-wrap items-center gap-2">
             {{-- Pengalih mode tampilan --}}
-            <div class="inline-flex overflow-hidden rounded-lg border border-slate-300 shadow-sm" role="group" aria-label="Mode tampilan daftar">
+            <div class="inline-flex overflow-hidden rounded-lg border border-line shadow-xs" role="group" aria-label="Mode tampilan daftar">
                 <button type="button" @click="setView('table')" title="Tampilan tabel" aria-label="Tampilan tabel"
                         class="px-2.5 py-1.5 text-xs transition"
-                        :class="viewMode === 'table' ? 'bg-primary-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50'">
+                        :class="viewMode === 'table' ? 'bg-primary text-white' : 'bg-surface text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'">
                     <i class="bi bi-table" aria-hidden="true"></i>
                 </button>
                 <button type="button" @click="setView('grid')" title="Tampilan kartu" aria-label="Tampilan kartu"
-                        class="border-s border-slate-300 px-2.5 py-1.5 text-xs transition"
-                        :class="viewMode === 'grid' ? 'bg-primary-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50'">
+                        class="border-s border-line px-2.5 py-1.5 text-xs transition"
+                        :class="viewMode === 'grid' ? 'bg-primary text-white' : 'bg-surface text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'">
                     <i class="bi bi-grid-fill" aria-hidden="true"></i>
                 </button>
             </div>
@@ -185,7 +185,7 @@
 </div>
 
 {{-- ── 3. Filter & aksi massal ─────────────────────────────────────────────── --}}
-<div class="cbt-card mb-4 border-primary">
+<div class="cbt-card mb-5">
     <div class="cbt-card-header flex-wrap gap-3">
         <form method="GET" action="{{ route('cbt.admin.bank_soal') }}" id="filterForm"
               class="flex w-full flex-wrap items-center justify-between gap-3">

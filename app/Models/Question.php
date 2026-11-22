@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Question extends Model
@@ -17,9 +18,16 @@ class Question extends Model
 
     protected $fillable = [
         'question_bank_id',
+        'parent_id',
         'question_type',
         'number',
+        'display_order',
         'tampilkan',
+        'status',
+        'stimulus',
+        'simulation_url',
+        'interaction_type',
+        'interaction_data',
         'content',
         'audio_file',
         'options',
@@ -29,6 +37,19 @@ class Question extends Model
         'bloom_level',
         'competency_target',
         'tujuan_pembelajaran_id',
+        'facility_index',
+        'discrimination_index',
+        'point_biserial',
+        'rasch_difficulty',
+        'irt_model',
+        'a_param',
+        'b_param',
+        'c_param',
+        'a_se',
+        'b_se',
+        'c_se',
+        'last_analyzed_at',
+        'analysis_schedule_id',
         'soal_hash',
         'sync_uuid',
     ];
@@ -36,17 +57,49 @@ class Question extends Model
     protected $casts = [
         'question_type' => QuestionType::class,
         'tampilkan' => 'boolean',
+        'status' => 'string',
         'options' => 'array',
         'answer_key' => 'array',
+        'interaction_data' => 'array',
         'weight' => 'decimal:2',
         'number' => 'integer',
+        'parent_id' => 'integer',
+        'display_order' => 'integer',
         'difficulty' => 'integer',
         'tujuan_pembelajaran_id' => 'integer',
+        'facility_index' => 'decimal:4',
+        'discrimination_index' => 'decimal:4',
+        'point_biserial' => 'decimal:4',
+        'rasch_difficulty' => 'decimal:4',
+        'irt_model' => 'string',
+        'a_param' => 'decimal:4',
+        'b_param' => 'decimal:4',
+        'c_param' => 'decimal:4',
+        'a_se' => 'decimal:4',
+        'b_se' => 'decimal:4',
+        'c_se' => 'decimal:4',
+        'last_analyzed_at' => 'datetime',
+        'analysis_schedule_id' => 'integer',
     ];
 
     public function questionBank(): BelongsTo
     {
         return $this->belongsTo(QuestionBank::class);
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('display_order')->orderBy('number');
+    }
+
+    public function isItemSetParent(): bool
+    {
+        return $this->parent_id === null && (trim((string) $this->stimulus) !== '' || $this->children()->exists());
     }
 
     public function tujuanPembelajaran(): BelongsTo

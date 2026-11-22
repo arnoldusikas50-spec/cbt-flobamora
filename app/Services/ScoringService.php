@@ -19,9 +19,36 @@ class ScoringService
      * @param  mixed  $kunci  Kunci jawaban (string raw, JSON, atau array)
      * @return array{skor: float, is_correct: bool}
      */
-    public function skorSoal(QuestionType|string|int|null $tipe, mixed $jawab, mixed $kunci): array
+    public function skorSoal(QuestionType|string|int|null $tipe, mixed $jawab, mixed $kunci, ?string $interactionType = null, mixed $interactionData = null): array
     {
         $enumTipe = $tipe instanceof QuestionType ? $tipe : QuestionType::fromLegacy($tipe);
+
+        if ($jawab === null || $jawab === '' || $enumTipe === null) {
+            // Interaktif (hotspot/numberline) boleh dinilai meski jawaban kosong? Tidak — kosong = 0.
+            if ($interactionType === null) {
+                return ['skor' => 0.0, 'is_correct' => false];
+            }
+        }
+
+        // Tipe butir interaktif AKM/STEM (hotspot, number line).
+        if ($interactionType === 'hotspot') {
+            $data = is_array($interactionData) ? $interactionData : (json_decode((string) $interactionData, true) ?: []);
+            $correct = $data['correct_region'] ?? null;
+            $selected = is_array($jawab) ? ($jawab['region'] ?? ($jawab[0] ?? null)) : $jawab;
+            $benar = ($correct !== null && (string) $selected === (string) $correct);
+
+            return ['skor' => $benar ? 1.0 : 0.0, 'is_correct' => $benar];
+        }
+
+        if ($interactionType === 'numberline') {
+            $data = is_array($interactionData) ? $interactionData : (json_decode((string) $interactionData, true) ?: []);
+            $correct = (float) ($data['correct_value'] ?? 0);
+            $tol = (float) ($data['tolerance'] ?? 0);
+            $val = is_numeric($jawab) ? (float) $jawab : (is_array($jawab) ? (float) ($jawab['value'] ?? ($jawab[0] ?? 0)) : 0.0);
+            $benar = abs($val - $correct) <= $tol;
+
+            return ['skor' => $benar ? 1.0 : 0.0, 'is_correct' => $benar];
+        }
 
         if ($jawab === null || $jawab === '' || $enumTipe === null) {
             return ['skor' => 0.0, 'is_correct' => false];

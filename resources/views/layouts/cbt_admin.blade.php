@@ -88,7 +88,7 @@
     <link rel="stylesheet" href="{{ asset('assets/plugins/pickr/themes/nano.min.css') }}">
 
     {{-- ── CBT design system ─────────────────────────────────────────────────── --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.22') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.24') }}">
 
     {{-- ── Ynex theme overlay (ports Ynex Tailwind admin visual language) ───────
          Loaded AFTER backend.css so Ynex color palette, sidebar treatment, card
@@ -97,7 +97,7 @@
          ?v dinaikkan tiap kali overlay disunting: lab ini memakai komputer yang
          sama berbulan-bulan, dan meta no-cache di atas tidak terbukti mengusir
          CSS yang sudah di-cache browser. --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.13') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.16') }}">
 
     {{-- ── jQuery (dipakai view untuk AJAX & plugin kecil) ───────────────────── --}}
     <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>
@@ -122,7 +122,7 @@
         }
     </script>
 
-    {{-- ── Alpine.js global stores (replaces Bootstrap JS: modal / collapse / tab) ── --}}
+    {{-- Toast notification system (modern UX) --}}    <div x-data="{ toasts: [] }"         @toast.window="toasts.push({ id: Date.now(), message: $event.detail.message, type: $event.detail.type || 'info' }); setTimeout(() => { toasts = toasts.filter(t => t.id !== toasts[0]?.id); }, 4000)"         class="fixed bottom-4 right-4 z-[9999] space-y-2 pointer-events-none">        <template x-for="t in toasts" :key="t.id">            <div class="pointer-events-auto flex items-center gap-2 rounded-xl px-4 py-3 shadow-lg text-sm font-semibold text-white transition-all"                 :class="{                    'bg-emerald-600': t.type === 'success',                    'bg-red-600': t.type === 'error',                    'bg-amber-500': t.type === 'warning',                    'bg-slate-700': t.type === 'info'                 }"                 x-transition:enter="transition ease-out duration-200"                 x-transition:enter-start="opacity-0 translate-y-2"                 x-transition:enter-end="opacity-100 translate-y-0">                <i class="bi" :class="{                    'bi-check-circle-fill': t.type === 'success',                    'bi-x-circle-fill': t.type === 'error',                    'bi-exclamation-triangle-fill': t.type === 'warning',                    'bi-info-circle-fill': t.type === 'info'                }"></i>                <span x-text="t.message"></span>            </div>        </template>    </div>    {{-- ── Alpine.js global stores (replaces Bootstrap JS: modal / collapse / tab) ── --}}
     <script>
         document.addEventListener('alpine:init', () => {
             // Modal: open by element id ('#modalFoo')
@@ -268,48 +268,35 @@
         <main class="app-main" id="main-content">
 
             @hasSection('page-title')
-            {{-- Page header / breadcrumb bar.
-                 Slot 'page-meta' dan 'page-actions' ditambahkan karena belasan halaman
-                 menggambar header <h3> keduanya sendiri di dalam @section('content') —
-                 hasilnya dua bar judul bertumpuk di setiap halaman itu. Header halaman
-                 sekarang hanya di sini; halaman tinggal mengisi slot. --}}
-            <div class="cbt-page-header fade-in-up flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                {{-- Judul + jejak halaman. `min-w-0` wajib: tanpa itu, judul panjang
-                     memaksa bar aksi terdorong keluar layar pada layar sempit. --}}
+            {{-- Page header bar (Tailwind v4 clean layout) --}}
+            <div class="cbt-page-header fade-in-up flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-4 sm:px-6 lg:px-8 pt-5 pb-3 mb-2">
+                {{-- Judul + subjudul halaman tanpa baris breadcrumb agar header bersih dan fokus --}}
                 <div class="min-w-0 flex-1">
-                    <nav aria-label="Jejak halaman">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item">
-                                <a href="{{ route('cbt.admin.dashboard') }}">
-                                    <i class="bi bi-house-door" aria-hidden="true"></i><span>Dashboard</span>
-                                </a>
-                            </li>
-                            @hasSection('breadcrumbs')
-                                @yield('breadcrumbs')
-                            @else
-                                <li class="breadcrumb-item active" aria-current="page">@yield('page-title')</li>
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary text-xl shrink-0">
+                            <i class="bi @yield('page-icon', 'bi-speedometer2')" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-xl font-extrabold font-heading text-slate-900 dark:text-white tracking-tight m-0 leading-tight">
+                                @yield('page-title')
+                            </h3>
+                            @hasSection('page-subtitle')
+                                <p class="page-subtitle text-xs text-slate-500 dark:text-slate-400 mt-1 m-0 leading-relaxed max-w-3xl">@yield('page-subtitle')</p>
                             @endif
-                        </ol>
-                    </nav>
-                    <h3>
-                        <i class="bi @yield('page-icon', 'bi-speedometer2')" aria-hidden="true"></i>
-                        @yield('page-title')
-                    </h3>
-                    @hasSection('page-subtitle')
-                        <p class="page-subtitle">@yield('page-subtitle')</p>
-                    @endif
+                        </div>
+                    </div>
                     @hasSection('page-meta')
-                        <div class="page-meta">@yield('page-meta')</div>
+                        <div class="page-meta mt-2 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 sm:ml-13">@yield('page-meta')</div>
                     @endif
                 </div>
                 @hasSection('page-actions')
-                    <div class="page-actions">@yield('page-actions')</div>
+                    <div class="page-actions flex items-center gap-2 flex-wrap shrink-0">@yield('page-actions')</div>
                 @endif
             </div>
             @endif
 
             {{-- Page body — div.app-content & div pembungkus konten ditutup oleh footer partial --}}
-            <div class="app-content">
+            <div class="app-content px-4 sm:px-6 lg:px-8 py-2 flex-1 w-full min-w-0">
                 <div class="w-full min-w-0">
                     {{-- Shared session flash messages — rendered once for every page --}}
                     @include('partials._flash')

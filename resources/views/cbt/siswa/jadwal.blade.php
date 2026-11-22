@@ -3,7 +3,7 @@
 @section('title')Daftar Ujian Siswa - {{ \App\Models\AppSetting::instance()->school_name ?? 'CBT' }}@endsection
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6" x-data="jadwalSiswa()">
 
     <!-- ══ TOP ACTION BAR (CI4 Parity: Kembali + Perbarui + Ujian Praktik) ══ -->
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
@@ -17,7 +17,7 @@
                 <i class="bi bi-braces-asterisk"></i>
                 <span class="hidden sm:inline">Ujian Praktik</span>
             </a>
-            <button type="button" onclick="window.location.reload()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition">
+            <button type="button" @click="reloadPage()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2">
                 <i class="bi bi-arrow-clockwise"></i>
                 <span>Perbarui</span>
             </button>
@@ -223,4 +223,16 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    function jadwalSiswa() {
+        return {
+            reloadPage() {
+                window.location.reload();
+            }
+        };
+    }
+</script>
+@endpush
 @endsection

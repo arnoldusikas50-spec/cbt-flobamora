@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ItemAnalysisExport;
 use App\Models\CapaianPembelajaran;
 use App\Models\ExamSchedule;
 use App\Models\Question;
@@ -14,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 
 class QualityDashboardController extends Controller
 {
@@ -118,6 +120,7 @@ class QualityDashboardController extends Controller
                 'total_students' => $result['total_students'],
                 'upper_lower_group_size' => $result['upper_lower_size'],
                 'items' => $result['items'],
+                'reliability' => $result['reliability'] ?? [],
                 'summary' => [
                     'avg_difficulty' => $result['items'] !== []
                         ? round(array_sum(array_map(fn ($i) => (float) ($i['tingkat_kesukaran']['index'] ?? 0), $result['items'])) / count($result['items']), 3)
@@ -125,9 +128,409 @@ class QualityDashboardController extends Controller
                     'avg_discrimination' => $result['items'] !== []
                         ? round(array_sum(array_map(fn ($i) => (float) ($i['daya_beda']['index'] ?? 0), $result['items'])) / count($result['items']), 3)
                         : 0,
+                    'avg_point_biserial' => $result['items'] !== []
+                        ? round(array_sum(array_map(fn ($i) => (float) ($i['point_biserial']['index'] ?? 0), $result['items'])) / count($result['items']), 3)
+                        : 0,
                     'difficulty_distribution' => $this->difficultyDistribution($result['items']),
                     'discrimination_distribution' => $this->discriminationDistribution($result['items']),
                 ],
+            ],
+        ]);
+    }
+
+    /* ------------------------------------------------------------------
+     | DIF - Differential Item Functioning (FR-AN-01, fairness asesmen nasional)
+     ------------------------------------------------------------------ */
+
+    public function difAnalysis(int $scheduleId, Request $request): JsonResponse
+    {
+        $schedule = ExamSchedule::with(['questionBank.questions', 'attempts.answers', 'attempts.student'])->findOrFail($scheduleId);
+
+        $groupField = (string) $request->input('group', 'gender');
+        if (! in_array($groupField, ['gender', 'classroom_id'], true)) {
+            $groupField = 'gender';
+        }
+        $threshold = (float) $request->input('threshold', 0.10);
+
+        $result = $this->itemAnalysis->analyzeDif($schedule, $groupField, $threshold);
+
+        if (! $result['success']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+                'data' => [
+                    'schedule_id' => $scheduleId,
+                    'schedule_title' => $schedule->title,
+                    'groups' => [],
+                    'items' => [],
+                ],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'schedule_id' => $scheduleId,
+                'schedule_title' => $schedule->title,
+                'bank_id' => $schedule->questionBank_id,
+                'bank_name' => $schedule->questionBank?->name,
+                'group_field' => $result['group_field'],
+                'threshold' => $result['threshold'],
+                'groups' => $result['groups'],
+                'total_students' => $result['total_students'],
+                'items' => $result['items'],
+                'flagged_question_ids' => $result['flagged_question_ids'],
+                'flagged_count' => $result['flagged_count'],
+            ],
+        ]);
+    }
+
+    /* ------------------------------------------------------------------
+     | Kalibrasi IRT Rasch (FR-AN-01, standar psikometri asesmen nasional)
+     ------------------------------------------------------------------ */
+
+    public function raschCalibration(int $scheduleId, Request $request): JsonResponse
+    {
+        $schedule = ExamSchedule::with(['questionBank.questions', 'attempts.answers'])->findOrFail($scheduleId);
+
+        $result = $this->itemAnalysis->raschCalibration($schedule);
+
+        if (! $result['success']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+                'data' => [
+                    'schedule_id' => $scheduleId,
+                    'schedule_title' => $schedule->title,
+                    'items' => [],
+                ],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'schedule_id' => $scheduleId,
+                'schedule_title' => $schedule->title,
+                'bank_id' => $schedule->questionBank_id,
+                'bank_name' => $schedule->questionBank?->name,
+                'iterations' => $result['iterations'],
+                'converged' => $result['converged'],
+                'items' => $result['items'],
+                'persons' => $result['persons'],
+            ],
+        ]);
+    }
+
+    /* ------------------------------------------------------------------
+     | IRT Kalibrasi (FR-AN-01 Phase 1B): model 2PL / 3PL + standar error
+     ------------------------------------------------------------------ */
+
+    public function irtCalibration(int $scheduleId, Request $request): JsonResponse
+    {
+        $schedule = ExamSchedule::with(['questionBank.questions', 'attempts.answers'])->findOrFail($scheduleId);
+
+        $model = strtolower((string) $request->input('model', '3pl'));
+        if (! in_array($model, ['2pl', '3pl'], true)) {
+            $model = '3pl';
+        }
+
+        $result = $this->itemAnalysis->irtCalibration($schedule, $model);
+
+        if (! $result['success']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+                'data' => [
+                    'schedule_id' => $scheduleId,
+                    'schedule_title' => $schedule->title,
+                    'model' => $model,
+                    'items' => [],
+                ],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'schedule_id' => $scheduleId,
+                'schedule_title' => $schedule->title,
+                'bank_id' => $schedule->questionBank_id,
+                'bank_name' => $schedule->questionBank?->name,
+                'model' => $result['model'],
+                'items' => $result['items'],
+                'persons' => $result['persons'],
+            ],
+        ]);
+    }
+
+    /* ------------------------------------------------------------------
+     | Kalibrasi bank soal (FR-AN-01, parameter empiris per butir)
+     ------------------------------------------------------------------ */
+
+    public function calibrateBank(int $scheduleId, Request $request): JsonResponse
+    {
+        $schedule = ExamSchedule::with(['questionBank.questions', 'attempts.answers'])->findOrFail($scheduleId);
+
+        $result = $this->itemAnalysis->calibrateBank($schedule);
+
+        if (! $result['success']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'] ?? 'Kalibrasi gagal.',
+                'data' => ['schedule_id' => $scheduleId],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Kalibrasi selesai: {$result['updated']} butir diperbarui.",
+            'data' => [
+                'schedule_id' => $scheduleId,
+                'schedule_title' => $schedule->title,
+                'bank_id' => $schedule->questionBank_id,
+                'bank_name' => $schedule->questionBank?->name,
+                'updated' => $result['updated'],
+                'reliability' => $result['reliability'],
+                'rasch_converged' => $result['rasch_converged'],
+            ],
+        ]);
+    }
+
+    /* ------------------------------------------------------------------
+     | Ekspor analisis butir ke Excel (FR-AN-01)
+     ------------------------------------------------------------------ */
+
+    public function exportItemAnalysis(int $scheduleId, Request $request)
+    {
+        $schedule = ExamSchedule::with(['questionBank.questions', 'attempts.answers'])->findOrFail($scheduleId);
+        $result = $this->itemAnalysis->analyzeSchedule($schedule);
+
+        if (! $result['success']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+            ], 422);
+        }
+
+        $headings = ['No', 'ID Butir', 'Tipe', 'TK (P)', 'Kategori TK', 'DB (D)', 'Kategori DB', 'Point-Biserial', 'Kunci'];
+
+        $rows = [];
+        foreach ($result['items'] as $item) {
+            $rows[] = [
+                $item['number'],
+                $item['question_id'],
+                $item['type'],
+                $item['tingkat_kesukaran']['index'],
+                $item['tingkat_kesukaran']['category'],
+                $item['daya_beda']['index'],
+                $item['daya_beda']['category'],
+                $item['point_biserial']['index'],
+                $item['distractors']['key'] ?? '-',
+            ];
+        }
+
+        $fileName = 'analisis-butir-jadwal-'.$scheduleId.'.xlsx';
+
+        return Excel::download(new ItemAnalysisExport($rows, $headings), $fileName);
+    }
+
+    /* ------------------------------------------------------------------
+     | Laporan standar (FR-AN-01/FR-AN-02): rekap bank soal + psikometri
+     ------------------------------------------------------------------ */
+
+    public function nationalReport(Request $request)
+    {
+        $banks = QuestionBank::with('subject')
+            ->dapatDilihat($request->user())
+            ->withCount('questions')
+            ->orderBy('code')
+            ->get();
+
+        $rows = [];
+        foreach ($banks as $bank) {
+            $qs = $bank->questions()->get();
+            $calibrated = $qs->whereNotNull('facility_index');
+            $rows[] = [
+                'code' => $bank->code,
+                'name' => $bank->name,
+                'subject' => $bank->subject?->name ?? '-',
+                'total' => $bank->questions_count,
+                'calibrated' => $calibrated->count(),
+                'avg_p' => $calibrated->count() > 0 ? round($calibrated->avg('facility_index'), 4) : null,
+                'avg_d' => $calibrated->count() > 0 ? round($calibrated->avg('discrimination_index'), 4) : null,
+                'avg_pbis' => $calibrated->count() > 0 ? round($calibrated->avg('point_biserial'), 4) : null,
+                'last' => $qs->max('last_analyzed_at'),
+            ];
+        }
+
+        if ($request->input('view') === 'html' || $request->header('X-Requested-View') === 'html') {
+            return view('cbt.quality.national_report', compact('rows'));
+        }
+
+        // Excel export (default)
+        $headings = ['Kode Bank', 'Nama Bank', 'Mata Pelajaran', 'Total Butir', 'Butir Terkalibrasi', 'Rata-rata TK (P)', 'Rata-rata DB (D)', 'Rata-rata Point-Biserial', 'Terakhir Dianalisis'];
+        $exportRows = [];
+        foreach ($rows as $r) {
+            $exportRows[] = [
+                $r['code'], $r['name'], $r['subject'], $r['total'], $r['calibrated'],
+                $r['avg_p'] ?? '-', $r['avg_d'] ?? '-', $r['avg_pbis'] ?? '-',
+                $r['last']?->format('Y-m-d H:i') ?? '-',
+            ];
+        }
+        $fileName = 'laporan-standar-bank-soal.xlsx';
+        return Excel::download(new NationalReportExport($exportRows, $headings, 'Laporan Standar'), $fileName);
+    }
+
+    /* ------------------------------------------------------------------
+     | Laporan naratif kualitas butir (AI)
+     ------------------------------------------------------------------ */
+
+    public function generateReport(Request $request): JsonResponse
+    {
+        $scheduleId = (int) $request->input('schedule_id', 0);
+        if ($scheduleId <= 0) {
+            return response()->json(['success' => false, 'message' => 'schedule_id wajib diisi.'], 422);
+        }
+
+        $schedule = ExamSchedule::with(['questionBank.questions', 'attempts.answers'])->findOrFail($scheduleId);
+        $result = $this->itemAnalysis->analyzeSchedule($schedule);
+
+        if (! $result['success']) {
+            return response()->json(['success' => false, 'message' => $result['message']], 422);
+        }
+
+        $itemsText = collect($result['items'])->map(fn ($it) => sprintf(
+            'Butir %d: TK=%.2f (%s), DB=%.2f (%s), r_pbis=%.2f',
+            $it['number'],
+            $it['tingkat_kesukaran']['index'],
+            $it['tingkat_kesukaran']['category'],
+            $it['daya_beda']['index'],
+            $it['daya_beda']['category'],
+            $it['point_biserial']['index']
+        ))->implode("\n");
+
+        $rel = $result['reliability'] ?? [];
+        $prompt = "PERAN: Anda adalah Ahli Psikometri & Asesmen Pendidikan.\n\n";
+        $prompt .= "TUGAS: Buat laporan naratif singkat (3-5 paragraf) tentang kualitas butir soal jadwal '{$schedule->title}'.\n";
+        $prompt .= "Data:\n- Jumlah peserta: {$result['total_students']}\n";
+        $prompt .= "- Cronbach alpha: " . ($rel['cronbach_alpha'] ?? '-') . " (" . ($rel['category'] ?? '-') . ")\n";
+        $prompt .= "- SEM: " . ($rel['sem'] ?? '-') . "\n";
+        $prompt .= "Butir:\n{$itemsText}\n\n";
+        $prompt .= "Sertakan: ringkasan kualitas, butir yang perlu direvisi, rekomendasi perbaikan, dan kesimpulan. Balas dalam bahasa Indonesia baku.";
+
+        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+        $report = null;
+        if ($apiKey !== '') {
+            try {
+                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+                $response = \Illuminate\Support\Facades\Http::timeout(45)->post($url, [
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['temperature' => 0.6],
+                ]);
+                if ($response->successful()) {
+                    $report = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gemini generateReport failed: ' . $e->getMessage());
+            }
+        }
+
+        if ($report === null || trim($report) === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'AI tidak tersedia atau gagal. Periksa kunci Gemini.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'schedule_id' => $scheduleId,
+                'schedule_title' => $schedule->title,
+                'report' => $report,
+                'reliability' => $rel,
+            ],
+        ]);
+    }
+
+    /* ------------------------------------------------------------------
+     | Saran revisi butir dari analisis (AI)
+     ------------------------------------------------------------------ */
+
+    public function suggestRevision(Request $request): JsonResponse
+    {
+        $scheduleId = (int) $request->input('schedule_id', 0);
+        if ($scheduleId <= 0) {
+            return response()->json(['success' => false, 'message' => 'schedule_id wajib diisi.'], 422);
+        }
+
+        $schedule = ExamSchedule::with(['questionBank.questions', 'attempts.answers'])->findOrFail($scheduleId);
+        $result = $this->itemAnalysis->analyzeSchedule($schedule);
+
+        if (! $result['success']) {
+            return response()->json(['success' => false, 'message' => $result['message']], 422);
+        }
+
+        $revisi = collect($result['items'])->filter(fn ($it) =>
+            $it['tingkat_kesukaran']['index'] < 0.3 || $it['daya_beda']['index'] < 0.2
+        );
+
+        if ($revisi->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Tidak ada butir yang perlu direvisi.',
+                'data' => ['saran' => 'Semua butir memiliki TK dan DB yang memadai.'],
+            ]);
+        }
+
+        $itemsText = $revisi->map(fn ($it) => sprintf(
+            'Butir %d (TK=%.2f %s, DB=%.2f %s): %s',
+            $it['number'],
+            $it['tingkat_kesukaran']['index'],
+            $it['tingkat_kesukaran']['category'],
+            $it['daya_beda']['index'],
+            $it['daya_beda']['category'],
+            mb_substr(strip_tags($it['content']), 0, 120)
+        ))->implode("\n");
+
+        $prompt = "PERAN: Anda adalah Ahli Psikometri & Asesmen Pendidikan.\n\n";
+        $prompt .= "TUGAS: Berikan saran perbaikan untuk butir soal berikut (TK rendah = terlalu sukar, DB rendah = tidak membedakan).\n";
+        $prompt .= "Jadwal: {$schedule->title}\n";
+        $prompt .= "Butir yang perlu direvisi:\n{$itemsText}\n\n";
+        $prompt .= "Saran: perbaikan konten, distraktor, atau tingkat kesulitan per butir. Balas dalam bahasa Indonesia baku, 3-5 poin.";
+
+        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+        $saran = null;
+        if ($apiKey !== '') {
+            try {
+                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+                $response = \Illuminate\Support\Facades\Http::timeout(45)->post($url, [
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['temperature' => 0.6],
+                ]);
+                if ($response->successful()) {
+                    $saran = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gemini suggestRevision failed: ' . $e->getMessage());
+            }
+        }
+
+        if ($saran === null || trim($saran) === '') {
+            return response()->json(['success' => false, 'message' => 'AI tidak tersedia atau gagal.'], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'schedule_id' => $scheduleId,
+                'revised_items' => $revisi->pluck('number')->values(),
+                'saran' => $saran,
             ],
         ]);
     }

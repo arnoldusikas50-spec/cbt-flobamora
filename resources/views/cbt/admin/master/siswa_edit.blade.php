@@ -6,50 +6,50 @@
 
 @section('content')
 @php
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $inpMono = $inp.' font-mono';
-    $inpFile = 'block w-full text-xs text-slate-600 file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200';
-    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500';
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary-600 px-3 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnGhost = $btnBase.' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $btnDanger = $btnBase.' border border-red-300 bg-white px-3 py-1.5 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
-    $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2';
-    $tabOn = 'border-primary-600 text-primary-700 focus-visible:ring-primary-500';
-    $tabOff = 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 focus-visible:ring-slate-400';
+    $inpFile = 'block w-full text-xs text-slate-500 file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-100 dark:file:bg-slate-800 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-default hover:file:bg-slate-200 dark:hover:file:bg-slate-700';
+    $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary px-3 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
+    $btnGhost = $btnBase.' border border-line bg-surface px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
+    $btnDanger = $btnBase.' border border-red-300 dark:border-red-900/40 bg-surface px-3 py-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 focus-visible:ring-red-400';
+    $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-1';
+    $tabOn = 'border-primary text-primary focus-visible:ring-primary';
+    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-default focus-visible:ring-primary';
     $badgePill = 'inline-flex items-center rounded-full border px-3 py-1 text-[0.7rem] font-semibold';
 
     $statusMap = ['1' => 'Aktif', '2' => 'Lulus', '3' => 'Pindah', '4' => 'Keluar'];
     $statusCol = [
-        '1' => 'border-emerald-300 bg-emerald-50 text-emerald-700',
-        '2' => 'border-primary-500/30 bg-primary-50 text-primary-700',
-        '3' => 'border-amber-300 bg-amber-50 text-amber-700',
-        '4' => 'border-red-300 bg-red-50 text-red-700',
+        '1' => 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300',
+        '2' => 'border-primary/30 bg-primary/10 text-primary',
+        '3' => 'border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300',
+        '4' => 'border-red-300 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300',
     ];
     $st = $statusMap[$siswa->status] ?? 'Aktif';
     $cl = $statusCol[$siswa->status] ?? $statusCol['1'];
 @endphp
 
-<div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+<div class="grid grid-cols-1 gap-4 md:grid-cols-12 mb-5">
     {{-- Sidebar Profile Card --}}
     <div class="md:col-span-5 xl:col-span-4">
-        <div class="cbt-card mb-4 p-4 text-center">
+        <x-admin::card class="text-center" padding="p-4">
             @php
                 $foto = $siswa->photo ? asset($siswa->photo) : asset('assets/img/siswa_sm.png');
             @endphp
             <div class="relative mx-auto mb-3" style="width:140px;">
                 <img id="avatar-siswa" src="{{ $foto }}"
-                     class="mx-auto rounded-full border-4 border-slate-100 shadow-sm"
+                     class="mx-auto rounded-full border-4 border-line shadow-xs"
                      alt="Avatar"
                      onerror="this.src='/assets/img/siswa_sm.png'"
                      style="width:130px;height:130px;object-fit:cover;">
             </div>
 
-            <h5 class="mb-1 text-base font-bold text-slate-800">{{ $siswa->name }}</h5>
-            <p class="mb-2 text-sm text-slate-400"><i class="bi bi-hash"></i> NIS: {{ $siswa->nis }} | NISN: {{ $siswa->nisn ?: '-' }}</p>
+            <h5 class="mb-1 text-base font-bold text-default">{{ $siswa->name }}</h5>
+            <p class="mb-2 text-xs text-slate-400"><i class="bi bi-hash"></i> NIS: {{ $siswa->nis }} | NISN: {{ $siswa->nisn ?: '-' }}</p>
 
             <div class="mb-3 flex justify-center gap-1">
-                <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
+                <span class="{{ $badgePill }} border-primary/30 bg-primary/10 text-primary">
                     {{ $siswa->classroom?->name ?? 'Tanpa Rombel' }}
                 </span>
                 <span class="{{ $badgePill }} {{ $cl }}">
@@ -57,7 +57,7 @@
                 </span>
             </div>
 
-            <div class="border-t border-slate-200 pt-3 text-start">
+            <div class="border-t border-line pt-3 text-start">
                 <label class="{{ $lbl }} mb-2">Unggah Foto Siswa</label>
                 <form id="formUploadFoto" enctype="multipart/form-data">
                     @csrf
@@ -72,13 +72,13 @@
                     </div>
                 </form>
             </div>
-        </div>
+        </x-admin::card>
     </div>
 
     {{-- Main Edit Tabs --}}
     <div class="md:col-span-7 xl:col-span-8">
-        <div class="cbt-card mb-4" x-data="{ tab: 'akademik' }">
-            <div class="border-b border-slate-200 px-4">
+        <x-admin::card padding="p-0" x-data="{ tab: 'akademik' }">
+            <div class="border-b border-line px-4">
                 <div class="flex flex-wrap items-center gap-1" id="editSiswaTabs" role="tablist">
                     <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
                             :class="tab === 'akademik' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
@@ -238,14 +238,14 @@
                                 <input type="number" class="{{ $inp }}" name="anak_ke" value="{{ $siswa->child_order }}">
                             </div>
 
-                            <div class="col-span-12"><hr class="my-2 border-t border-slate-200"></div>
+                            <div class="col-span-12"><hr class="my-2 border-t border-line"></div>
 
                             <div class="col-span-12 md:col-span-6">
-                                <label class="{{ $lbl }} text-blue-600">Nama Ayah</label>
+                                <label class="{{ $lbl }} text-primary">Nama Ayah</label>
                                 <input type="text" class="{{ $inp }}" name="nama_ayah" value="{{ $siswa->father_name }}">
                             </div>
                             <div class="col-span-12 md:col-span-6">
-                                <label class="{{ $lbl }} text-blue-600">No. HP Ayah</label>
+                                <label class="{{ $lbl }} text-primary">No. HP Ayah</label>
                                 <input type="text" class="{{ $inpMono }}" name="nohp_ayah" value="{{ $siswa->father_phone }}">
                             </div>
                             <div class="col-span-12 md:col-span-6">
@@ -257,14 +257,14 @@
                                 <input type="text" class="{{ $inp }}" name="alamat_ayah" value="{{ $siswa->father_address }}">
                             </div>
 
-                            <div class="col-span-12"><hr class="my-2 border-t border-slate-200"></div>
+                            <div class="col-span-12"><hr class="my-2 border-t border-line"></div>
 
                             <div class="col-span-12 md:col-span-6">
-                                <label class="{{ $lbl }} text-blue-600">Nama Ibu</label>
+                                <label class="{{ $lbl }} text-primary">Nama Ibu</label>
                                 <input type="text" class="{{ $inp }}" name="nama_ibu" value="{{ $siswa->mother_name }}">
                             </div>
                             <div class="col-span-12 md:col-span-6">
-                                <label class="{{ $lbl }} text-blue-600">No. HP Ibu</label>
+                                <label class="{{ $lbl }} text-primary">No. HP Ibu</label>
                                 <input type="text" class="{{ $inpMono }}" name="nohp_ibu" value="{{ $siswa->mother_phone }}">
                             </div>
                             <div class="col-span-12 md:col-span-6">
@@ -280,8 +280,8 @@
 
                     {{-- Tab 4: Akun & Login --}}
                     <div x-show="tab === 'akun'" x-cloak x-transition.opacity>
-                        <div class="mb-3 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm">
-                            <i class="bi bi-info-circle-fill text-blue-600"></i>
+                        <div class="mb-3 flex items-center gap-2.5 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-primary">
+                            <i class="bi bi-info-circle-fill text-base"></i>
                             <div>Username siswa otomatis terikat dengan NIS. Ubah kata sandi portal jika siswa lupa password.</div>
                         </div>
                         <div class="grid grid-cols-12 gap-3">
@@ -296,7 +296,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-4 flex items-center justify-between border-t border-slate-200 pt-3">
+                    <div class="mt-4 flex items-center justify-between border-t border-line pt-3">
                         <a href="{{ route('cbt.admin.master.siswa.index') }}" class="{{ $btnGhost }}">
                             <i class="bi bi-arrow-left"></i> Kembali ke Daftar Siswa
                         </a>
@@ -306,7 +306,7 @@
                     </div>
                 </div>
             </form>
-        </div>
+        </x-admin::card>
     </div>
 </div>
 

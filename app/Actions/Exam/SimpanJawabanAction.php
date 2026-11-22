@@ -50,7 +50,9 @@ class SimpanJawabanAction
         $evalResult = $this->scoring->skorSoal(
             $question->question_type,
             $rawAnswer,
-            $question->answer_key
+            $question->answer_key,
+            $question->interaction_type,
+            $question->interaction_data
         );
 
         $answerData = is_array($rawAnswer) ? $rawAnswer : (is_string($rawAnswer) ? trim($rawAnswer) : $rawAnswer);

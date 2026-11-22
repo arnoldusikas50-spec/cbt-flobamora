@@ -199,7 +199,9 @@ class ExamGradeController extends Controller
                         $eval = $this->scoring->skorSoal(
                             $question->question_type,
                             $answer->answer,
-                            $question->answer_key
+                            $question->answer_key,
+                            $question->interaction_type,
+                            $question->interaction_data
                         );
                         $answer->score = $eval['skor'];
                         $answer->is_correct = $eval['is_correct'];

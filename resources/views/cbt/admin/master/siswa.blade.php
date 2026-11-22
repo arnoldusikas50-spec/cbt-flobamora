@@ -103,30 +103,30 @@
     </div>
 
     {{-- ── Filter Toolbar ───────────────────────────────────────────────────── --}}
-    <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm mb-4">
+    <div class="mb-4 rounded-xl border border-line bg-surface p-3 shadow-xs">
         <div class="flex flex-wrap items-center justify-between gap-3">
             {{-- Left: bulk action + filters --}}
             <div class="flex flex-wrap items-center gap-2">
                 {{-- Bulk Action Dropdown --}}
                 <div class="relative" x-data="{ open: false }">
                     <button type="button"
-                            class="h-[34px] inline-flex items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-red-200 text-red-600 bg-white hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            class="h-[34px] inline-flex items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 bg-surface hover:bg-red-50 dark:hover:bg-red-950/30 transition disabled:opacity-50 disabled:cursor-not-allowed"
                             :disabled="selectedIds.length === 0"
                             @click="open = !open" @click.outside="open = false">
                         <i class="bi bi-check2-square"></i>
                         <span x-text="selectedIds.length > 0 ? `Aksi (${selectedIds.length})` : 'Aksi Massal'"></span>
                         <i class="bi bi-chevron-down ml-1 text-[0.65rem]"></i>
                     </button>
-                    <div class="absolute top-full mt-1 left-0 min-w-[200px] bg-white border border-slate-200 rounded-xl shadow-xl z-[100] p-1.5"
+                    <div class="absolute top-full mt-1 left-0 min-w-[200px] bg-surface border border-line rounded-xl shadow-xl z-[100] p-1.5"
                          x-show="open" x-cloak x-transition.opacity>
-                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer" @click.prevent="bulkAction('pindah'); open=false">
+                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-default hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer" @click.prevent="bulkAction('pindah'); open=false">
                             <i class="bi bi-box-arrow-right text-amber-500"></i> Set sebagai PINDAH
                         </a>
-                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer" @click.prevent="bulkAction('keluar'); open=false">
+                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-default hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer" @click.prevent="bulkAction('keluar'); open=false">
                             <i class="bi bi-person-x text-red-500"></i> Set sebagai KELUAR
                         </a>
-                        <div class="border-t border-slate-200 my-1"></div>
-                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition cursor-pointer" @click.prevent="bulkAction('hapus'); open=false">
+                        <div class="border-t border-line my-1"></div>
+                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition cursor-pointer" @click.prevent="bulkAction('hapus'); open=false">
                             <i class="bi bi-trash3-fill"></i> Hapus Data Terpilih
                         </a>
                     </div>
@@ -134,7 +134,7 @@
 
                 {{-- Status Filter --}}
                 <select id="users-filter"
-                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-slate-200 px-2.5 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition cursor-pointer"
+                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition cursor-pointer"
                         @change="onStatusChange($event.target.value)">
                     <option value="0" {{ $filter == '0' ? 'selected' : '' }}>Semua Status</option>
                     <option value="1" {{ $filter == '1' ? 'selected' : '' }}>Siswa Aktif</option>
@@ -145,7 +145,7 @@
                 {{-- Kelas Filter (conditional) --}}
                 <div id="kelas-filter-container" class="{{ $filter == '3' ? '' : 'hidden' }}">
                     <select id="kelas-filter"
-                            class="h-[34px] w-auto min-w-[130px] text-xs rounded-lg border border-slate-200 px-2.5 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition cursor-pointer"
+                            class="h-[34px] w-auto min-w-[130px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition cursor-pointer"
                             @change="muatFilter()">
                         <option value="">-- Pilih Kelas --</option>
                         @foreach ($classrooms as $c)
@@ -156,7 +156,7 @@
 
                 {{-- Dapodik Filter --}}
                 <select id="dapodik-filter"
-                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-slate-200 px-2.5 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition cursor-pointer"
+                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition cursor-pointer"
                         @change="muatFilter()">
                     <option value="all">Semua Data</option>
                     <option value="synced" {{ $dapodik == 'synced' ? 'selected' : '' }}>Terhubung Dapodik</option>
@@ -171,12 +171,12 @@
                 <div class="relative w-60">
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                     <input id="input-search" type="text"
-                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-slate-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition"
+                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface text-default focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
                            value="{{ $search }}"
                            placeholder="Cari nama / NIS / No. Peserta..."
                            @input.debounce.400ms="onSearch($event.target.value)">
                 </div>
-                <button type="button" class="h-[34px] w-9 inline-flex items-center justify-center text-xs font-semibold rounded-lg border border-slate-200 text-slate-600 bg-white hover:bg-slate-50 transition" @click="loadSiswa()" title="Refresh">
+                <button type="button" class="h-[34px] w-9 inline-flex items-center justify-center text-xs font-semibold rounded-lg border border-line bg-surface text-slate-500 hover:text-primary hover:bg-slate-50 dark:hover:bg-slate-800 transition" @click="loadSiswa()" title="Refresh">
                     <i class="bi bi-arrow-clockwise"></i>
                 </button>
             </div>
@@ -184,10 +184,10 @@
     </div>
 
     {{-- ── Table Card ────────────────────────────────────────────────────────── --}}
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-4">
-        <div class="bg-slate-50/80 border-b border-slate-200/80 px-4 py-3 flex items-center justify-between flex-wrap gap-2">
-            <div class="text-sm font-bold text-slate-700 flex items-center gap-2">
-                <i class="bi bi-people-fill text-blue-600 text-sm"></i>
+    <div class="mb-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+        <div class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+            <div class="text-sm font-bold text-default flex items-center gap-2">
+                <i class="bi bi-people-fill text-primary text-sm"></i>
                 Direktori Data Siswa
             </div>
             <div class="text-xs text-slate-400" id="total-entri">
@@ -206,7 +206,7 @@
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse mb-0" id="table-siswa">
                         <thead>
-                            <tr>
+                            <tr class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                                 <th style="width:44px; padding-left:16px;">
                                     <input type="checkbox" class="form-check-input-clean"
                                            @change="toggleSelectAll($event)">
@@ -217,7 +217,7 @@
                                 <th class="text-center" style="width:110px;">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="table-body">
+                        <tbody id="table-body" class="divide-y divide-line">
                             @forelse ($students as $idx => $s)
                                 @php
                                     $num    = $students->firstItem() + $idx;
@@ -327,9 +327,9 @@
             </form>
 
             {{-- Loading Overlay --}}
-            <div id="loading" class="absolute inset-0 bg-white/75 flex items-center justify-center hidden z-10" style="min-height:80px;">
+            <div id="loading" class="absolute inset-0 bg-surface/80 backdrop-blur-xs flex items-center justify-center hidden z-10" style="min-height:80px;">
                 <div class="text-center">
-                    <div class="spinner-border text-primary" style="width:28px;height:28px;" role="status">
+                    <div class="inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" role="status">
                         <span class="sr-only">Loading...</span>
                     </div>
                     <div class="text-xs text-slate-400 mt-2">Memuat data...</div>
@@ -337,8 +337,8 @@
             </div>
         </div>
 
-        {{-- Pagination Footer — kelas dan kontrak data-halaman identik dengan pager hasil AJAX. --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-200/60 bg-slate-50/50">
+        {{-- Pagination Footer --}}
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-line bg-slate-50/60 dark:bg-slate-850/60">
             <div class="text-xs text-slate-400 font-semibold" id="pagination-info">
                 @if ($students->total() === 0)
                     Tidak ada entri
@@ -348,9 +348,6 @@
                 @endif
             </div>
             <div id="pagination-wrapper">
-                {{-- Sama seperti layar guru: aturan jendela halaman hidup di view
-                     bawaan paginator resources/views/vendor/pagination/cbt.blade.php,
-                     bukan di sini. --}}
                 {{ $students->links() }}
             </div>
         </div>
@@ -388,7 +385,7 @@
 <x-admin::modal id="modalDetailSiswa" title="Detail Profil & Data Dapodik" subtitle="Informasi lengkap peserta didik" header-icon="bi bi-person-badge-fill">
     <x-slot:body>
         <div id="detailSiswaBody" class="text-center py-4">
-            <div class="spinner-border text-primary" role="status">
+            <div class="inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" role="status">
                 <span class="sr-only">Memuat...</span>
             </div>
         </div>
@@ -774,7 +771,7 @@ function tampilDetail(id) {
     const badan = document.getElementById('detailSiswaBody');
     badan.innerHTML = `
         <div class="text-center py-5">
-            <div class="spinner-border text-primary" role="status" style="width:28px;height:28px;">
+            <div class="inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" role="status">
                 <span class="sr-only">Memuat...</span>
             </div>
             <div class="text-xs text-slate-400 mt-2">Memuat profil siswa...</div>
@@ -783,67 +780,67 @@ function tampilDetail(id) {
 
     $.get(urlTautan(URL_SHOW, id), function (res) {
         if (!res.status || !res.data) {
-            badan.innerHTML = `<div class="alert alert-danger mb-0">Detail siswa tidak tersedia.</div>`;
+            badan.innerHTML = `<div class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 text-xs">Detail siswa tidak tersedia.</div>`;
             return;
         }
 
         const s = res.data;
         const dapoHtml = s.dapo_id
-            ? `<div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-green-50 border border-green-200">
-                   <i class="bi bi-cloud-check-fill text-green-600 text-xl"></i>
+            ? `<div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900/40">
+                   <i class="bi bi-cloud-check-fill text-green-600 dark:text-green-400 text-xl"></i>
                    <div>
-                       <strong class="text-green-600 block text-sm">Terhubung Web Service Dapodik</strong>
-                       <span class="text-xs text-slate-500">ID Dapodik: <code class="bg-white px-2 py-0.5 rounded border">${esc(s.dapo_id)}</code></span>
+                       <strong class="text-green-600 dark:text-green-400 block text-xs">Terhubung Web Service Dapodik</strong>
+                       <span class="text-xs text-slate-500">ID Dapodik: <code class="bg-surface px-1.5 py-0.5 rounded border border-line">${esc(s.dapo_id)}</code></span>
                    </div>
                </div>`
-            : `<div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-slate-50 border border-slate-200">
+            : `<div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-line">
                    <i class="bi bi-cloud-slash text-slate-400 text-xl"></i>
                    <div>
-                       <strong class="text-slate-500 block text-sm">Belum Terhubung Dapodik</strong>
+                       <strong class="text-slate-500 block text-xs">Belum Terhubung Dapodik</strong>
                        <span class="text-xs text-slate-400">Buka menu Sinkron Dapodik untuk menyelaraskan data siswa ini.</span>
                    </div>
                </div>`;
 
-        const isian = (label, nilai) => `<div class="col-6"><span class="text-slate-400">${label}:</span> ${esc(nilai || '—')}</div>`;
+        const isian = (label, nilai) => `<div><span class="text-slate-400">${label}:</span> <span class="font-medium text-default">${esc(nilai || '—')}</span></div>`;
 
         badan.innerHTML = `
             ${dapoHtml}
-            <div class="row g-4">
-                <div class="col-md-4 text-center border-r border-slate-200">
-                    <img src="${esc(s.foto)}" class="rounded-full shadow-sm border p-1 mb-3"
-                         alt="${esc(s.nama)}" style="width:110px;height:110px;object-fit:cover;">
-                    <h6 class="font-bold text-slate-800 mb-1">${esc(s.nama)}</h6>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 text-left">
+                <div class="md:col-span-4 text-center border-b md:border-b-0 md:border-r border-line pb-4 md:pb-0 md:pr-4">
+                    <img src="${esc(s.foto)}" class="w-24 h-24 object-cover rounded-full shadow-xs border border-line p-1 mx-auto mb-3"
+                         alt="${esc(s.nama)}">
+                    <h6 class="font-bold text-default mb-1 text-sm">${esc(s.nama)}</h6>
                     <span class="siswa-badge siswa-badge-info">${esc(s.nama_kelas || 'Tanpa Kelas')}</span>
                     <div class="mt-2">
                         <span class="siswa-badge siswa-badge-secondary">${s.jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan'}</span>
                     </div>
                 </div>
-                <div class="col-md-8">
-                    <h6 class="font-bold text-blue-600 pb-2 mb-3 border-b border-slate-200 text-sm">
-                        <i class="bi bi-person-lines-fill me-1"></i> Identitas Peserta Didik
+                <div class="md:col-span-8">
+                    <h6 class="font-bold text-primary pb-2 mb-3 border-b border-line text-xs uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="bi bi-person-lines-fill"></i> Identitas Peserta Didik
                     </h6>
-                    <div class="row g-2 text-sm">
-                        <div class="col-6"><span class="text-slate-400">NIS:</span> <strong>${esc(s.nis || '—')}</strong></div>
-                        <div class="col-6"><span class="text-slate-400">NISN:</span> <strong>${esc(s.nisn || '—')}</strong></div>
-                        <div class="col-6"><span class="text-slate-400">No. Peserta:</span> <strong>${esc(s.participant_number || '—')}</strong></div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div><span class="text-slate-400">NIS:</span> <strong class="text-default">${esc(s.nis || '—')}</strong></div>
+                        <div><span class="text-slate-400">NISN:</span> <strong class="text-default">${esc(s.nisn || '—')}</strong></div>
+                        <div><span class="text-slate-400">No. Peserta:</span> <strong class="text-primary">${esc(s.participant_number || '—')}</strong></div>
                         ${isian('Agama', s.agama)}
                         ${isian('Tempat Lahir', s.tempat_lahir)}
                         ${isian('Tgl Lahir', s.tanggal_lahir)}
                         ${isian('No. HP', s.hp)}
-                        <div class="col-6"><span class="text-slate-400">Username:</span> <code>${esc(s.username || '—')}</code></div>
+                        <div><span class="text-slate-400">Username:</span> <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-default">${esc(s.username || '—')}</code></div>
                     </div>
-                    <h6 class="font-bold text-blue-600 pb-2 mt-3 mb-2 border-b border-slate-200 text-sm">
-                        <i class="bi bi-people me-1"></i> Data Orang Tua &amp; Alamat
+                    <h6 class="font-bold text-primary pb-2 mt-4 mb-2 border-b border-line text-xs uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="bi bi-people"></i> Data Orang Tua &amp; Alamat
                     </h6>
-                    <div class="row g-2 text-sm">
+                    <div class="grid grid-cols-2 gap-2 text-xs">
                         ${isian('Nama Ayah', s.nama_ayah)}
                         ${isian('Nama Ibu', s.nama_ibu)}
-                        <div class="col-12"><span class="text-slate-400">Alamat:</span> ${esc(s.alamat || '—')}</div>
+                        <div class="col-span-2"><span class="text-slate-400">Alamat:</span> <span class="font-medium text-default">${esc(s.alamat || '—')}</span></div>
                     </div>
                 </div>
             </div>`;
     }).fail(() => {
-        badan.innerHTML = `<div class="alert alert-danger mb-0">Gagal memuat detail profil siswa.</div>`;
+        badan.innerHTML = `<div class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 text-xs">Gagal memuat detail profil siswa.</div>`;
     });
 }
 

@@ -64,7 +64,7 @@
                     <p class="text-red-700 font-semibold text-sm" x-text="blockedMessage"></p>
                 </div>
                 <p class="text-slate-500 text-xs mb-5"><i class="bi bi-info-circle mr-1"></i>Silakan hubungi pengawas untuk membuka blokir, lalu tekan tombol di bawah ini.</p>
-                <button onclick="location.reload()" class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-red-600 to-red-800 text-white font-bold shadow-lg hover:from-red-700 hover:to-red-900 transition">
+                <button @click="window.location.reload()" class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-red-600 to-red-800 text-white font-bold shadow-lg hover:from-red-700 hover:to-red-900 transition">
                     <i class="bi bi-arrow-clockwise mr-2"></i> Refresh Halaman
                 </button>
             </div>

@@ -12,25 +12,23 @@
 
 @section('content')
 @php
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $inpMono = $inp.' font-mono';
-    // px-3 sengaja diganti: utilitas .px-3 Bootstrap di backend.css memakai
-    // !important dan menimpa pl-9 sehingga ikon menabrak teks.
     $inpIcon = str_replace('px-3', 'pl-9 pr-3', $inp);
-    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500';
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary-600 px-4 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnGhost = $btnBase.' border border-slate-300 bg-white px-4 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $btnSoft = $btnBase.' border border-primary-500/40 bg-white px-2.5 py-2 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
-    $btnSuccess = $btnBase.' bg-emerald-600 px-4 py-1.5 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500';
-    $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2';
-    $tabOn = 'border-primary-600 text-primary-700 focus-visible:ring-primary-500';
-    $tabOff = 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 focus-visible:ring-slate-400';
+    $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
+    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary px-4 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
+    $btnGhost = $btnBase.' border border-line bg-surface px-4 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
+    $btnSoft = $btnBase.' border border-primary/40 bg-primary/5 px-2.5 py-2 text-primary hover:bg-primary/10 focus-visible:ring-primary';
+    $btnSuccess = $btnBase.' bg-emerald-600 px-4 py-1.5 text-white shadow-xs hover:bg-emerald-700 focus-visible:ring-emerald-500';
+    $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-1';
+    $tabOn = 'border-primary text-primary focus-visible:ring-primary';
+    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-default focus-visible:ring-primary';
     $iconWrap = 'pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400';
 @endphp
 
-<div class="cbt-card mb-4" x-data="{ tab: 'manual' }">
-    <div class="border-b border-slate-200 px-4">
+<x-admin::card class="mb-5" x-data="{ tab: 'manual' }" padding="p-0">
+    <div class="border-b border-line px-4">
         <div class="flex flex-wrap items-center gap-1" id="guruTabs" role="tablist">
             <button class="{{ $tabBase }} -mb-px" :class="tab === 'manual' ? '{{ $tabOn }}' : '{{ $tabOff }}'" @click="tab = 'manual'" id="manual-tab" type="button">
                 <i class="bi bi-pencil-square"></i> Tambah Manual
@@ -47,9 +45,9 @@
             <div x-show="tab === 'manual'" id="manual" role="tabpanel">
                 <form id="formManual" action="{{ route('cbt.admin.master.guru.store') }}" method="POST" autocomplete="off">
                     @csrf
-                    <div class="cbt-alert cbt-alert-info mb-4" role="alert">
-                        <i class="bi bi-info-circle-fill text-lg text-primary-600"></i>
-                        <div class="text-sm">Data guru yang ditambahkan akan otomatis dibuatkan akun login dengan peran <b>Guru</b> jika username dan password diisi.</div>
+                    <div class="mb-4 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-primary" role="alert">
+                        <i class="bi bi-info-circle-fill text-base"></i>
+                        <div>Data guru yang ditambahkan akan otomatis dibuatkan akun login dengan peran <b>Guru</b> jika username dan password diisi.</div>
                     </div>
 
                     <div class="grid grid-cols-12 gap-4">
@@ -121,7 +119,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-4 flex justify-end gap-2 border-t border-slate-200 pt-3">
+                    <div class="mt-4 flex justify-end gap-2 border-t border-line pt-3">
                         <a href="{{ route('cbt.admin.master.guru.index') }}" class="{{ $btnGhost }}">
                             <i class="bi bi-arrow-left"></i> Batal
                         </a>
@@ -136,9 +134,9 @@
             <div x-show="tab === 'import'" id="import" role="tabpanel">
                 <div class="grid grid-cols-12 gap-4">
                     <div class="col-span-12 lg:col-span-5">
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                            <h6 class="mb-3 flex items-center font-bold text-slate-800"><i class="bi bi-info-circle-fill mr-2 text-primary-600"></i>Petunjuk Impor Massal</h6>
-                            <ol class="mb-4 list-decimal space-y-2 pl-3 text-sm text-slate-500">
+                        <div class="rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-4">
+                            <h6 class="mb-3 flex items-center font-bold text-default text-xs"><i class="bi bi-info-circle-fill mr-2 text-primary"></i>Petunjuk Impor Massal</h6>
+                            <ol class="mb-4 list-decimal space-y-2 pl-3 text-xs text-slate-500">
                                 <li>Gunakan format file CSV / Excel yang disediakan oleh sistem.</li>
                                 <li>Pastikan kolom <b>Nama Lengkap</b> terisi dengan benar.</li>
                                 <li>Kolom <b>Username</b> dan <b>Password</b> opsional, namun disarankan agar akun guru otomatis aktif.</li>
@@ -156,29 +154,29 @@
                     <div class="col-span-12 lg:col-span-7">
                         <form id="formImport" action="{{ route('cbt.admin.master.guru.import') }}" method="POST">
                             @csrf
-                            <div class="rounded-xl border border-slate-200 bg-white p-4">
+                            <div class="rounded-xl border border-line bg-surface p-4">
                                 <label class="{{ $lbl }} mb-2">Unggah File CSV / Excel Guru</label>
                                 <input type="file" id="fileImportGuru" class="{{ $inp }} mb-3" accept=".csv, .xlsx, .xls">
 
-                                <div class="cbt-alert cbt-alert-warning mb-3" role="alert">
-                                    <i class="bi bi-lightning-charge-fill text-lg text-amber-500"></i>
-                                    <div class="text-sm">File akan diproses di peramban dan dipratinjau pada tabel di bawah sebelum disimpan ke database.</div>
+                                <div class="mb-3 flex items-center gap-3 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs text-amber-700 dark:text-amber-400" role="alert">
+                                    <i class="bi bi-lightning-charge-fill text-base text-amber-500"></i>
+                                    <div>File akan diproses di peramban dan dipratinjau pada tabel di bawah sebelum disimpan ke database.</div>
                                 </div>
 
                                 <div id="previewContainer" class="hidden">
-                                    <h6 class="mb-2 text-sm font-bold text-slate-800">Pratinjau Data Guru (<span id="previewCount">0</span> baris)</h6>
-                                    <div class="mb-3 overflow-auto rounded-xl border border-slate-200" style="max-height: 250px;">
-                                        <table class="w-full border-collapse text-sm" id="previewTable">
-                                            <thead class="sticky top-0 z-10 bg-slate-50">
-                                                <tr class="text-xs text-slate-500">
-                                                    <th class="px-3 py-2 text-left font-semibold">#</th>
-                                                    <th class="px-3 py-2 text-left font-semibold">Nama Guru</th>
-                                                    <th class="px-3 py-2 text-left font-semibold">NIP</th>
-                                                    <th class="px-3 py-2 text-left font-semibold">Kode</th>
-                                                    <th class="px-3 py-2 text-left font-semibold">Username</th>
+                                    <h6 class="mb-2 text-xs font-bold text-default">Pratinjau Data Guru (<span id="previewCount">0</span> baris)</h6>
+                                    <div class="mb-3 overflow-auto rounded-xl border border-line" style="max-height: 250px;">
+                                        <table class="w-full border-collapse text-xs" id="previewTable">
+                                            <thead class="sticky top-0 z-10 border-b border-line bg-slate-50/80 dark:bg-slate-850/80">
+                                                <tr class="text-xs font-semibold text-slate-500">
+                                                    <th class="px-3 py-2 text-left">#</th>
+                                                    <th class="px-3 py-2 text-left">Nama Guru</th>
+                                                    <th class="px-3 py-2 text-left">NIP</th>
+                                                    <th class="px-3 py-2 text-left">Kode</th>
+                                                    <th class="px-3 py-2 text-left">Username</th>
                                                 </tr>
                                             </thead>
-                                            <tbody id="previewBody"></tbody>
+                                            <tbody id="previewBody" class="divide-y divide-line"></tbody>
                                         </table>
                                     </div>
                                     <div class="flex justify-end">
@@ -194,7 +192,7 @@
             </div>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 @endsection
 
@@ -240,12 +238,12 @@
                 let tbody = '';
                 previewRows.forEach((r, idx) => {
                     tbody += `
-                        <tr>
+                        <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                             <td class="px-3 py-2">${idx + 1}</td>
-                            <td class="px-3 py-2 font-semibold text-slate-800">${r.nama}</td>
-                            <td class="px-3 py-2 font-mono text-slate-500">${r.nip || '-'}</td>
-                            <td class="px-3 py-2">${r.kode || '-'}</td>
-                            <td class="px-3 py-2 font-mono">${r.username || '-'}</td>
+                            <td class="px-3 py-2 font-semibold text-default">${r.nama}</td>
+                            <td class="px-3 py-2 font-mono text-slate-400">${r.nip || '-'}</td>
+                            <td class="px-3 py-2 text-default">${r.kode || '-'}</td>
+                            <td class="px-3 py-2 font-mono text-default">${r.username || '-'}</td>
                         </tr>
                     `;
                 });

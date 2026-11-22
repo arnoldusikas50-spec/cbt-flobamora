@@ -4,21 +4,30 @@
                 </div>{{-- /pembungkus konten --}}
             </div>{{-- /.app-content --}}
 
-            <footer class="app-footer" role="contentinfo">
-                <div class="flex flex-col sm:flex-row items-center justify-between gap-1">
-                    <span>
-                        <strong class="text-slate-700">CBT Portal</strong>
-                        <span class="text-slate-400 mx-1">·</span>
-                        v{{ config('cbt.version') }}
-                        <span class="text-slate-400 mx-1">·</span>
-                        by <a href="https://ikasmedia.com" target="_blank" rel="noopener"
-                              class="font-semibold" style="color:var(--ynex-link);text-decoration:none;">Ikasmedia</a>
-                    </span>
-                    <span class="hidden sm:inline text-slate-400" style="font-size:.72rem;">
-                        PHP&nbsp;<strong class="text-slate-600">{{ PHP_VERSION }}</strong>
-                        <span class="mx-1">·</span>
-                        Laravel&nbsp;<strong class="text-slate-600">{{ app()->version() }}</strong>
-                    </span>
+            <footer class="app-footer mt-auto px-4 sm:px-6 lg:px-8 py-4 border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md transition-colors" role="contentinfo">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2 flex-wrap text-xs">
+                        <strong class="font-bold text-slate-800 dark:text-slate-100 font-heading tracking-tight">CBT Portal</strong>
+                        <span class="text-slate-300 dark:text-slate-700">·</span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                            v{{ config('cbt.version') }}
+                        </span>
+                        <span class="text-slate-300 dark:text-slate-700">·</span>
+                        <span class="text-slate-500 dark:text-slate-400">
+                            by <a href="https://ikasmedia.com" target="_blank" rel="noopener"
+                                  class="font-semibold text-primary-600 dark:text-primary-400 hover:underline">Ikasmedia</a>
+                        </span>
+                    </div>
+                    <div class="hidden sm:flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500">
+                        <span class="inline-flex items-center gap-1.5 font-medium">
+                            <i class="bi bi-cpu text-slate-400" aria-hidden="true"></i>
+                            PHP <strong class="text-slate-600 dark:text-slate-300 font-mono">{{ PHP_VERSION }}</strong>
+                        </span>
+                        <span class="text-slate-300 dark:text-slate-700">·</span>
+                        <span class="inline-flex items-center gap-1.5 font-medium">
+                            Laravel <strong class="text-slate-600 dark:text-slate-300 font-mono">{{ app()->version() }}</strong>
+                        </span>
+                    </div>
                 </div>
             </footer>
 
