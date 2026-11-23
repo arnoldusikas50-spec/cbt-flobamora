@@ -19,13 +19,13 @@
                 <i class="bi bi-shield-exclamation"></i>
             </div>
             <div>
-                <h5 class="text-sm font-bold text-default">Pembersihan Media Yatim (Orphaned Assets)</h5>
+                <h5 class="text-sm font-bold text-ink-strong">Pembersihan Media Yatim (Orphaned Assets)</h5>
                 <p class="text-xs text-slate-400 mt-0.5">Membuang berkas media yang tidak lagi ditautkan pada butir soal, opsi jawaban, atau kartu soal.</p>
             </div>
         </div>
         <div class="flex items-center gap-2">
             <a href="{{ route('cbt.admin.bank_soal') }}"
-               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-line bg-surface hover:bg-slate-50 dark:hover:bg-slate-800 text-default transition shadow-xs">
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-line bg-surface hover:bg-slate-50 dark:hover:bg-slate-800 text-ink-strong transition shadow-xs">
                 <i class="bi bi-arrow-left"></i> Kembali ke Bank Soal
             </a>
         </div>
@@ -41,7 +41,7 @@
                     <i class="bi bi-file-earmark-x"></i>
                 </span>
             </div>
-            <div class="text-xl font-bold text-default font-heading tracking-tight">
+            <div class="text-xl font-bold text-ink-strong font-heading tracking-tight">
                 {{ count($orphanedFiles ?? []) }} <span class="text-xs font-normal text-slate-400">berkas</span>
             </div>
             <p class="text-[0.7rem] text-slate-400 mt-1">Ditemukan di direktori penyimpanan media</p>
@@ -55,7 +55,7 @@
                     <i class="bi bi-pie-chart-fill"></i>
                 </span>
             </div>
-            <div class="text-xl font-bold text-default font-heading tracking-tight">
+            <div class="text-xl font-bold text-ink-strong font-heading tracking-tight">
                 @php
                     $bytes = $totalOrphanSize ?? 0;
                     $kb = round($bytes / 1024, 2);
@@ -75,7 +75,7 @@
                     <i class="bi bi-check-circle-fill"></i>
                 </span>
             </div>
-            <div class="text-xl font-bold text-default font-heading tracking-tight">
+            <div class="text-xl font-bold text-ink-strong font-heading tracking-tight">
                 {{ $jumlahTerpakai ?? 0 }} <span class="text-xs font-normal text-slate-400">berkas aman</span>
             </div>
             <p class="text-[0.7rem] text-emerald-600 dark:text-emerald-400 mt-1">Terikat aktif pada butir soal di database</p>
@@ -85,7 +85,7 @@
     {{-- ── Main Table Card with Alpine Controls ────────────────────────────────── --}}
     <div class="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
         {{-- Card Header & Filter Toolbar --}}
-        <div class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 p-4">
+        <div class="border-b border-line bg-surface-muted/60 p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 {{-- Left: Bulk Actions --}}
                 <div class="flex items-center gap-2 flex-wrap">
@@ -112,7 +112,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                     {{-- Tipe Media Filter --}}
                     <select x-model="typeFilter"
-                            class="h-[34px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition cursor-pointer">
+                            class="h-[34px] text-xs rounded-lg border border-line bg-surface text-ink-strong px-2.5 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition cursor-pointer">
                         <option value="all">Semua Jenis Media</option>
                         <option value="image">Gambar Saja</option>
                         <option value="audio">Audio Saja</option>
@@ -123,7 +123,7 @@
                         <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                         <input type="text" x-model="searchQuery"
                                placeholder="Cari nama berkas..."
-                               class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface text-default focus:border-primary focus:ring-1 focus:ring-primary outline-none transition">
+                               class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface text-ink-strong focus:border-primary focus:ring-1 focus:ring-primary outline-none transition">
                     </div>
                 </div>
             </div>
@@ -133,7 +133,7 @@
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-xs">
                 <thead>
-                    <tr class="border-b border-line bg-slate-50/80 dark:bg-slate-850/80 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <tr class="border-b border-line bg-surface-muted/80 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                         <th class="w-12 px-4 py-3 text-center">
                             <input type="checkbox"
                                    @change="toggleSelectAll($event)"
@@ -182,7 +182,7 @@
                             {{-- Path File --}}
                             <td class="px-4 py-2.5">
                                 <div class="flex items-center gap-2">
-                                    <span class="font-mono text-default font-semibold text-xs truncate max-w-md block" :title="f.path" x-text="f.path"></span>
+                                    <span class="font-mono text-ink-strong font-semibold text-xs truncate max-w-md block" :title="f.path" x-text="f.path"></span>
                                     <button type="button" @click="copyPath(f.path)"
                                             class="text-slate-400 hover:text-primary transition shrink-0" title="Salin Path">
                                         <i class="bi bi-clipboard text-xs"></i>
@@ -191,7 +191,7 @@
                             </td>
 
                             {{-- Ukuran --}}
-                            <td class="px-4 py-2.5 font-mono text-default text-xs" x-text="formatBytes(f.size)"></td>
+                            <td class="px-4 py-2.5 font-mono text-ink-strong text-xs" x-text="formatBytes(f.size)"></td>
 
                             {{-- Waktu Modifikasi --}}
                             <td class="px-4 py-2.5 text-slate-400 text-xs" x-text="f.last_modified"></td>
@@ -214,7 +214,7 @@
                                 <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 text-2xl mb-2">
                                     <i class="bi bi-shield-check"></i>
                                 </span>
-                                <div class="text-sm font-bold text-default mb-0.5" x-text="searchQuery ? 'Tidak Ada Berkas yang Cocok' : 'Direktori Bersih!'"></div>
+                                <div class="text-sm font-bold text-ink-strong mb-0.5" x-text="searchQuery ? 'Tidak Ada Berkas yang Cocok' : 'Direktori Bersih!'"></div>
                                 <p class="text-xs text-slate-400 max-w-sm mb-0"
                                    x-text="searchQuery ? 'Coba ubah kata kunci pencarian Anda.' : 'Semua berkas media pada direktori soal saat ini terikat aktif dalam butir soal.'"></p>
                             </div>
@@ -225,9 +225,9 @@
         </div>
 
         {{-- Footer Info --}}
-        <div class="px-4 py-3 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 flex items-center justify-between text-xs text-slate-400">
+        <div class="px-4 py-3 border-t border-line bg-surface-muted/60 flex items-center justify-between text-xs text-slate-400">
             <div>
-                Menampilkan <strong class="text-default" x-text="filteredFiles.length"></strong> dari <strong class="text-default" x-text="files.length"></strong> berkas
+                Menampilkan <strong class="text-ink-strong" x-text="filteredFiles.length"></strong> dari <strong class="text-ink-strong" x-text="files.length"></strong> berkas
             </div>
             <div x-show="selectedPaths.length > 0" x-cloak class="text-primary font-semibold">
                 <span x-text="selectedPaths.length"></span> berkas dipilih
@@ -243,13 +243,13 @@
         <div class="w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl transition-all"
              @click.outside="closePreview()">
 
-            <div class="flex items-center justify-between border-b border-line px-5 py-3.5 bg-slate-50/80 dark:bg-slate-850/80">
+            <div class="flex items-center justify-between border-b border-line px-5 py-3.5 bg-surface-muted/80">
                 <div class="flex items-center gap-2">
                     <i class="bi" :class="previewIsAudio ? 'bi-music-note-beamed text-primary' : 'bi-image text-primary'"></i>
-                    <h5 class="text-xs font-bold text-default truncate max-w-md" x-text="previewPath"></h5>
+                    <h5 class="text-xs font-bold text-ink-strong truncate max-w-md" x-text="previewPath"></h5>
                 </div>
                 <button type="button" @click="closePreview()"
-                        class="h-7 w-7 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-default hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        class="h-7 w-7 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-ink-strong hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                     <i class="bi bi-x-lg text-xs"></i>
                 </button>
             </div>
@@ -262,7 +262,7 @@
 
                 {{-- Preview Audio Player --}}
                 <template x-if="previewIsAudio && previewUrl">
-                    <div class="w-full max-w-md p-4 rounded-xl border border-line bg-slate-50 dark:bg-slate-850 text-center">
+                    <div class="w-full max-w-md p-4 rounded-xl border border-line bg-surface-muted text-center">
                         <i class="bi bi-soundwave text-4xl text-primary mb-2 block"></i>
                         <audio controls class="w-full mt-2" :src="previewUrl">
                             Browser Anda tidak mendukung audio player.

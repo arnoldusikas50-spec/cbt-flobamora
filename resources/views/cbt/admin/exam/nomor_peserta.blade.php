@@ -14,7 +14,7 @@
     $btnUtama  = $btnDasar.' bg-primary text-white hover:opacity-90 focus-visible:ring-primary';
     $btnBiru   = $btnDasar.' border border-primary/40 bg-surface text-primary hover:bg-primary/10 focus-visible:ring-primary';
 
-    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $labelForm = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
 @endphp
 
@@ -44,7 +44,7 @@
     <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
-                <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <thead class="border-b border-line bg-surface-muted/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     <tr>
                         <th class="w-[22%] px-4 py-2.5 text-left">Nama Siswa</th>
                         <th class="w-[13%] px-3 py-2.5 text-left">NIS</th>
@@ -98,7 +98,7 @@
      role="dialog" aria-modal="true" aria-labelledby="judulGenerateNomor"
      @keydown.escape.window="generateModalOpen=false" @click.self="generateModalOpen=false">
     <div class="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
-        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90 dark:bg-slate-850/90">
+        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90">
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2" id="judulGenerateNomor">
                 <i class="bi bi-hash text-primary" aria-hidden="true"></i> Generate Nomor Peserta Massal
             </h3>
@@ -134,7 +134,7 @@
                     </label>
                 </div>
             </div>
-            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 dark:bg-slate-850/70 px-5 py-3">
+            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-5 py-3">
                 <button type="button" @click="generateModalOpen=false" class="{{ $btnNetral }}">Batal</button>
                 <button type="submit" class="{{ $btnUtama }}">
                     <i class="bi bi-lightning-fill" aria-hidden="true"></i> Generate Sekarang
@@ -150,7 +150,7 @@
      role="dialog" aria-modal="true" aria-labelledby="judulEditNomor"
      @keydown.escape.window="editModalOpen=false" @click.self="editModalOpen=false">
     <div class="w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
-        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90 dark:bg-slate-850/90">
+        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90">
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2" id="judulEditNomor">
                 <i class="bi bi-pencil text-primary" aria-hidden="true"></i> Edit Nomor Peserta
             </h3>
@@ -173,7 +173,7 @@
                            required class="{{ $kendali }} font-mono font-bold">
                 </div>
             </div>
-            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 dark:bg-slate-850/70 px-5 py-3">
+            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-5 py-3">
                 <button type="button" @click="editModalOpen=false" class="{{ $btnNetral }}">Batal</button>
                 <button type="submit" class="{{ $btnUtama }}">
                     <i class="bi bi-save" aria-hidden="true"></i> Simpan

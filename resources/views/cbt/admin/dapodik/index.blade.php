@@ -546,17 +546,12 @@ function dapodikManager(config) {
         },
 
         confirmSync(event, label) {
-            Swal.fire({
+            cbtConfirm(`Anda akan menjalankan ${label} dari server Dapodik. Data lokal yang sudah ada akan diselaraskan dengan data Dapodik.`, {
                 title: 'Mulai Sinkronisasi?',
-                html: `Anda akan menjalankan <strong>${label}</strong> dari server Dapodik.<br><small class="text-muted">Data lokal yang sudah ada akan diselaraskan dengan data Dapodik.</small>`,
                 icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#2563eb',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: '<i class="bi bi-cloud-arrow-down-fill me-1"></i> Ya, Jalankan Sinkron',
-                cancelButtonText: 'Batal',
-            }).then((result) => {
-                if (result.isConfirmed) {
+                okText: 'Ya, Jalankan Sinkron'
+            }).then((ok) => {
+                if (ok) {
                     event.target.submit();
                 }
             });

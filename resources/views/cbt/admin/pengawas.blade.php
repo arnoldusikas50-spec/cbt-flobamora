@@ -15,7 +15,7 @@
             <input type="hidden" name="room_id" :value="roomId">
             <input type="hidden" name="session_id" :value="sessionId">
             <label for="schedule_id" class="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Pilih Jadwal:</label>
-            <select id="schedule_id" name="schedule_id" onchange="this.form.submit()" class="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-default focus:border-primary focus:ring-1 focus:ring-primary min-w-[220px]">
+            <select id="schedule_id" name="schedule_id" onchange="this.form.submit()" class="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink-strong focus:border-primary focus:ring-1 focus:ring-primary min-w-[220px]">
                 @forelse ($schedules as $sch)
                     <option value="{{ $sch->id }}" {{ $selectedSchedule?->id == $sch->id ? 'selected' : '' }}>
                         {{ $sch->title }} ({{ $sch->status }})
@@ -26,14 +26,14 @@
             </select>
         </form>
 
-        <select x-model="roomId" @change="fetchMonitorData()" class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-line bg-surface py-1.5 px-3 text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" aria-label="Filter ruang">
+        <select x-model="roomId" @change="fetchMonitorData()" class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-line bg-surface py-1.5 px-3 text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" aria-label="Filter ruang">
             <option value="">Semua Ruang</option>
             @foreach ($rooms as $r)
                 <option value="{{ $r->id }}">{{ $r->code }} — {{ $r->name }}</option>
             @endforeach
         </select>
 
-        <select x-model="sessionId" @change="fetchMonitorData()" class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-line bg-surface py-1.5 px-3 text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" aria-label="Filter sesi">
+        <select x-model="sessionId" @change="fetchMonitorData()" class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-line bg-surface py-1.5 px-3 text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" aria-label="Filter sesi">
             <option value="">Semua Sesi</option>
             @foreach ($sessions as $ss)
                 <option value="{{ $ss->id }}">{{ $ss->code }} — {{ $ss->name }}</option>
@@ -101,12 +101,12 @@
         <div class="flex items-center gap-2 mb-3">
             <div class="relative w-[240px]">
                 <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
-                <input type="text" x-model="searchQuery" placeholder="Cari nama / NIS…" class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-line bg-surface text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                <input type="text" x-model="searchQuery" placeholder="Cari nama / NIS…" class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-line bg-surface text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
             </div>
         </div>
         <div class="overflow-x-auto -mx-4 mt-4">
             <table class="w-full border-collapse mb-0 text-xs">
-                    <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <thead class="border-b border-line bg-surface-muted/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                         <tr>
                             <th class="px-4 py-2.5 text-left w-[18%]">Peserta</th>
                             <th class="px-4 py-2.5 text-left w-[14%]">Status & Waktu</th>
@@ -226,7 +226,7 @@
                 x-text="showBelumUjian ? 'Sembunyikan' : 'Tampilkan'"></button>
         <div class="overflow-x-auto mt-3" x-show="showBelumUjian">
             <table class="w-full border-collapse mb-0 text-xs">
-                    <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <thead class="border-b border-line bg-surface-muted/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                         <tr>
                             <th class="px-4 py-2.5 text-left">No. Peserta</th>
                             <th class="px-4 py-2.5 text-left">Nama</th>
@@ -271,12 +271,12 @@
     <div class="flex items-center gap-2 mb-3">
         <span class="text-xs text-slate-600 dark:text-slate-400">Tanggal:</span>
         <input type="date" x-model="liveTanggal" @change="liveEtag=null; fetchLiveStats()"
-               class="w-auto rounded-lg border border-line bg-surface py-1 px-2 text-xs text-default focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" aria-label="Tanggal ringkasan">
+               class="w-auto rounded-lg border border-line bg-surface py-1 px-2 text-xs text-ink-strong focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" aria-label="Tanggal ringkasan">
         <x-admin::button variant="outline" size="sm" @click="fetchLiveStats()" x-text="livePolling ? 'Pantau: ON' : 'Pantau: OFF'" />
     </div>
     <div class="overflow-x-auto -mx-4">
         <table class="w-full border-collapse mb-0 text-xs">
-                <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <thead class="border-b border-line bg-surface-muted/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     <tr>
                         <th class="px-4 py-2.5 text-left">Jadwal</th>
                         <th class="px-4 py-2.5 text-center">Terdaftar</th>
@@ -333,7 +333,7 @@
                 Jawaban yang sudah tersimpan tidak dihapus. Timer memakai durasi penuh jadwal dari sekarang.
             </p>
             <label class="text-xs font-semibold text-slate-600 mb-1 block">Alasan (wajib)</label>
-            <textarea x-model="timerAlasan" rows="2" class="w-full rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-3 text-xs text-default transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Contoh: server mati 40 menit."></textarea>
+            <textarea x-model="timerAlasan" rows="2" class="w-full rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-3 text-xs text-ink-strong transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Contoh: server mati 40 menit."></textarea>
             <div class="flex items-center gap-2 mt-2">
                 <input type="checkbox" id="timerResetPelanggaran" x-model="timerResetPelanggaran" class="w-4 h-4 rounded border-line text-primary focus:ring-primary">
                 <label for="timerResetPelanggaran" class="text-sm text-slate-600">Sekaligus nolkan hitungan pelanggaran</label>

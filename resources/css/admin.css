@@ -67,6 +67,13 @@ button,
     --color-teal-600: #0d9488;
     --color-teal-700: #0f766e;
 
+    /* Jenjang slate antara: view memang memakai dark:bg-slate-850 /
+       dark:border-slate-750, tapi Tailwind tidak punya langkah 750/850 —
+       tanpa kunci di sini utilitasnya tidak pernah dihasilkan, dan kelasnya
+       mati walau blok html.dark sudah menukar nilainya. */
+    --color-slate-750: #293548;
+    --color-slate-850: #172033;
+
     /* Permukaan, garis, dan tinta — mengikuti tema, bukan latar tetap. */
     --color-surface:        var(--surface, #ffffff);
     --color-surface-muted:  var(--surface-muted, #f8fafc);

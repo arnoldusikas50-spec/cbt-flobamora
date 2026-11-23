@@ -26,7 +26,7 @@
                 @csrf
                 <input type="hidden" name="format" value="zip">
                 <button type="submit" :disabled="isBackingUp"
-                        class="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-primary text-white shadow-xs hover:bg-primary-hover transition focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60 disabled:cursor-not-allowed">
+                        class="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-primary text-white shadow-xs hover:bg-primary-600 transition focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60 disabled:cursor-not-allowed">
                     <i class="bi" :class="isBackingUp ? 'bi-arrow-repeat animate-spin' : 'bi-cloud-arrow-down-fill'"></i>
                     <span x-text="isBackingUp ? 'Sedang Mencadangkan…' : 'Cadangkan Sekarang (ZIP)'"></span>
                 </button>
@@ -104,7 +104,7 @@
 
     {{-- ── Backup List Table ────────────────────────────────────────────────────── --}}
     <x-admin::card title="Daftar Berkas Cadangan Database" icon="bi bi-archive-fill" padding="p-0">
-        <div class="px-5 py-3 text-slate-500 dark:text-slate-400 text-xs border-b border-line bg-slate-50/60 dark:bg-slate-850/60 flex flex-wrap items-center justify-between gap-2">
+        <div class="px-5 py-3 text-slate-500 dark:text-slate-400 text-xs border-b border-line bg-surface-muted/60 flex flex-wrap items-center justify-between gap-2">
             <div>
                 <i class="bi bi-folder2-open mr-1 text-primary"></i>
                 Lokasi berkas server: <code class="font-mono text-ink-strong bg-surface px-1.5 py-0.5 rounded border border-line">storage/app/backups/</code>
@@ -117,7 +117,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                    <tr class="border-b border-line bg-slate-50/80 dark:bg-slate-850/80 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <tr class="border-b border-line bg-surface-muted/80 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                         <th class="ps-5 py-3">Nama Berkas Cadangan</th>
                         <th class="px-4 py-3 w-32">Ukuran</th>
                         <th class="px-4 py-3 w-44">Waktu Dibuat</th>
@@ -127,7 +127,7 @@
                 </thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($backups as $b)
-                        <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-850/50 transition">
+                        <tr class="hover:bg-surface-muted/50 transition">
                             <td class="ps-5 py-3">
                                 <div class="flex items-center gap-2.5">
                                     <span class="flex h-8 w-8 items-center justify-center rounded-lg {{ $b['extension'] === 'zip' ? 'bg-primary/10 text-primary' : 'bg-amber-500/10 text-amber-600' }} text-base shrink-0">
@@ -206,7 +206,7 @@
              @click.outside="restoreModalOpen = false">
 
             {{-- Modal Header --}}
-            <div class="flex items-center justify-between border-b border-line bg-slate-50/80 dark:bg-slate-850/80 px-5 py-4">
+            <div class="flex items-center justify-between border-b border-line bg-surface-muted/80 px-5 py-4">
                 <div class="flex items-center gap-2.5">
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-lg shrink-0">
                         <i class="bi bi-exclamation-octagon-fill"></i>
@@ -240,7 +240,7 @@
                     {{-- Mode Tab Selection --}}
                     <div>
                         <label class="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 block">Sumber Berkas Cadangan</label>
-                        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl border border-line bg-slate-50 dark:bg-slate-850">
+                        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl border border-line bg-surface-muted">
                             <button type="button" @click="restoreMode = 'existing'"
                                     class="py-1.5 text-xs font-semibold rounded-lg transition"
                                     :class="restoreMode === 'existing' ? 'bg-surface text-ink-strong shadow-xs border border-line' : 'text-slate-500 hover:text-ink-strong'">
@@ -293,7 +293,7 @@
                 </div>
 
                 {{-- Modal Footer --}}
-                <div class="flex items-center justify-between border-t border-line bg-slate-50/60 dark:bg-slate-850/60 px-5 py-3.5">
+                <div class="flex items-center justify-between border-t border-line bg-surface-muted/60 px-5 py-3.5">
                     <button type="button" @click="restoreModalOpen = false"
                             class="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-line bg-surface text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                         Batal
@@ -336,17 +336,12 @@ function backupManager(config) {
         },
 
         confirmDelete(event, filename) {
-            Swal.fire({
+            cbtConfirm(`Berkas "${filename}" akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`, {
                 title: 'Hapus Berkas Cadangan?',
-                html: `Apakah Anda yakin ingin menghapus berkas <br><code class="text-xs bg-slate-100 px-1 py-0.5 rounded font-mono">${filename}</code>?<br><small class="text-slate-400">Tindakan ini tidak dapat dibatalkan.</small>`,
                 icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc2626',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Ya, Hapus Berkas!',
-                cancelButtonText: 'Batal',
-            }).then((result) => {
-                if (result.isConfirmed) {
+                okText: 'Ya, Hapus Berkas!'
+            }).then((ok) => {
+                if (ok) {
                     event.target.submit();
                 }
             });

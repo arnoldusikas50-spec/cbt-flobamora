@@ -6,7 +6,7 @@
 
 @section('content')
 @php
-    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $inpMono = $inp.' font-mono';
     $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
     $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
@@ -16,7 +16,7 @@
     $btnSuccess = $btnBase.' bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-xs hover:bg-emerald-700 focus-visible:ring-emerald-500';
     $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-1';
     $tabOn = 'border-primary text-primary focus-visible:ring-primary';
-    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-default focus-visible:ring-primary';
+    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-ink-strong focus-visible:ring-primary';
 @endphp
 
 <x-admin::card class="mb-5" x-data="{ tab: 'manual' }" x-init="tab = new URLSearchParams(window.location.search).get('tab') === 'import' ? 'import' : 'manual'" padding="p-0">
@@ -119,12 +119,12 @@
             <div class="grid grid-cols-12 gap-4">
                 <div class="col-span-12 lg:col-span-5">
                     <div class="rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-4">
-                        <h6 class="mb-3 flex items-center font-bold text-default text-xs"><i class="bi bi-info-circle-fill mr-2 text-primary"></i>Panduan Impor Massal</h6>
+                        <h6 class="mb-3 flex items-center font-bold text-ink-strong text-xs"><i class="bi bi-info-circle-fill mr-2 text-primary"></i>Panduan Impor Massal</h6>
                         <ol class="mb-4 list-decimal space-y-2 pl-3 text-xs text-slate-500">
                             <li>Gunakan format file CSV / Excel yang disediakan oleh sistem.</li>
                             <li>Kolom <b>Nama Lengkap</b> dan <b>NIS</b> wajib diisi dan NIS tidak boleh duplikat.</li>
                             <li>Pilih kelas tujuan agar seluruh siswa yang diimpor otomatis terdaftar di rombel tersebut.</li>
-                            <li>Akun login peserta ujian akan otomatis dibuat dengan password default <code class="rounded bg-surface border border-line px-1.5 py-0.5 text-xs text-default">siswa123</code> jika dikosongkan.</li>
+                            <li>Akun login peserta ujian akan otomatis dibuat dengan password default <code class="rounded bg-surface border border-line px-1.5 py-0.5 text-xs text-ink-strong">siswa123</code> jika dikosongkan.</li>
                         </ol>
                         <div class="grid">
                             <a href="{{ route('cbt.admin.master.siswa.template') }}" class="{{ $btnSoft }}">

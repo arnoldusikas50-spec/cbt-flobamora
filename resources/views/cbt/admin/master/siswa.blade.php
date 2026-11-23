@@ -11,61 +11,12 @@
 </div>
 @endsection
 
-@section('styles')
-<style>
-    /* ── Badge, avatar, icon-button, checkbox, empty-state, table ──
-       Shared between the Blade template below and the JS renderTable()
-       so both server-rendered and AJAX-rendered rows stay in sync.   */
-    .siswa-badge {
-        display: inline-flex; align-items: center; gap: 4px;
-        padding: 2px 8px; border-radius: 9999px;
-        font-size: .7rem; font-weight: 600; border: 1px solid;
-        white-space: nowrap;
-    }
-    .siswa-badge-success   { background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; }
-    .siswa-badge-primary   { background:#eff6ff; color:#2563eb; border-color:#bfdbfe; }
-    .siswa-badge-warning   { background:#fffbeb; color:#d97706; border-color:#fde68a; }
-    .siswa-badge-danger    { background:#fef2f2; color:#dc2626; border-color:#fecaca; }
-    .siswa-badge-info      { background:#f0f9ff; color:#0284c7; border-color:#bae6fd; }
-    .siswa-badge-secondary { background:#f8fafc; color:#64748b; border-color:#e2e8f0; }
-
-    .form-check-input-clean {
-        width:16px; height:16px; margin:0; cursor:pointer;
-        accent-color:#2563eb; border:1.5px solid #cbd5e1; border-radius:4px;
-        display:inline-block; vertical-align:middle;
-    }
-
-    .avatar-img { width:38px; height:38px; object-fit:cover; flex-shrink:0; }
-    .avatar-initials {
-        width:38px; height:38px; border-radius:9999px;
-        display:inline-flex; align-items:center; justify-content:center;
-        font-weight:700; font-size:.85rem; color:#fff; flex-shrink:0; background:#3b82f6;
-    }
-
-    .btn-icon-subtle {
-        width:29px; height:29px; border-radius:7px;
-        display:inline-flex; align-items:center; justify-content:center;
-        font-size:.82rem; transition:all .15s ease;
-        background:#fff; cursor:pointer; border:1px solid #e2e8f0; color:#64748b;
-    }
-    .btn-icon-subtle:hover { transform:translateY(-1px); box-shadow:0 2px 6px rgba(0,0,0,.08); }
-
-    .empty-state { padding:48px 24px; text-align:center; color:#94a3b8; }
-    .empty-state-icon { font-size:2.5rem; margin-bottom:12px; display:block; opacity:.4; }
-    .empty-state-title { font-weight:700; color:#374151; font-size:.95rem; margin-bottom:4px; }
-    .empty-state-text { font-size:.82rem; color:#94a3b8; }
-
-    #table-siswa thead th {
-        font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em;
-        color:#94a3b8; background:rgba(248,250,252,.6);
-        border-bottom:1px solid rgba(226,232,240,.8); padding:10px 12px;
-    }
-    #table-siswa tbody tr { border-bottom:1px solid rgba(226,232,240,.5); transition:background .1s; }
-    #table-siswa tbody tr:hover { background:rgba(248,250,252,.6); }
-    #table-siswa tbody tr:last-child { border-bottom:none; }
-    #table-siswa tbody td { padding:10px 12px; vertical-align:middle; }
-</style>
-@endsection
+@php
+    // Kelas centang dipakai dua kali — baris hasil render Blade dan baris hasil AJAX —
+    // supaya keduanya tidak pernah berbeda rupa.
+    $centang = 'h-4 w-4 shrink-0 cursor-pointer rounded border-line accent-primary';
+    $sel = 'px-3 py-2.5 align-middle';
+@endphp
 
 @section('content')
 <div x-data="siswaManager()">
@@ -119,10 +70,10 @@
                     </button>
                     <div class="absolute top-full mt-1 left-0 min-w-[200px] bg-surface border border-line rounded-xl shadow-xl z-[100] p-1.5"
                          x-show="open" x-cloak x-transition.opacity>
-                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-default hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer" @click.prevent="bulkAction('pindah'); open=false">
+                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-ink-strong hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer" @click.prevent="bulkAction('pindah'); open=false">
                             <i class="bi bi-box-arrow-right text-amber-500"></i> Set sebagai PINDAH
                         </a>
-                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-default hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer" @click.prevent="bulkAction('keluar'); open=false">
+                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-ink-strong hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer" @click.prevent="bulkAction('keluar'); open=false">
                             <i class="bi bi-person-x text-red-500"></i> Set sebagai KELUAR
                         </a>
                         <div class="border-t border-line my-1"></div>
@@ -134,7 +85,7 @@
 
                 {{-- Status Filter --}}
                 <select id="users-filter"
-                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
+                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
                         @change="onStatusChange($event.target.value)">
                     <option value="0" {{ $filter == '0' ? 'selected' : '' }}>Semua Status</option>
                     <option value="1" {{ $filter == '1' ? 'selected' : '' }}>Siswa Aktif</option>
@@ -145,7 +96,7 @@
                 {{-- Kelas Filter (conditional) --}}
                 <div id="kelas-filter-container" class="{{ $filter == '3' ? '' : 'hidden' }}">
                     <select id="kelas-filter"
-                            class="h-[34px] w-auto min-w-[130px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
+                            class="h-[34px] w-auto min-w-[130px] text-xs rounded-lg border border-line bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
                             @change="muatFilter()">
                         <option value="">-- Pilih Kelas --</option>
                         @foreach ($classrooms as $c)
@@ -156,7 +107,7 @@
 
                 {{-- Dapodik Filter --}}
                 <select id="dapodik-filter"
-                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
+                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
                         @change="muatFilter()">
                     <option value="all">Semua Data</option>
                     <option value="synced" {{ $dapodik == 'synced' ? 'selected' : '' }}>Terhubung Dapodik</option>
@@ -171,7 +122,7 @@
                 <div class="relative w-60">
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                     <input id="input-search" type="text"
-                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface text-default focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition"
+                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface text-ink-strong focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition"
                            value="{{ $search }}"
                            placeholder="Cari nama / NIS / No. Peserta..."
                            @input.debounce.400ms="onSearch($event.target.value)">
@@ -186,7 +137,7 @@
     {{-- ── Table Card ────────────────────────────────────────────────────────── --}}
     <div class="mb-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
         <div class="border-b border-line bg-surface-muted px-4 py-3 flex items-center justify-between flex-wrap gap-2">
-            <div class="text-sm font-bold text-default flex items-center gap-2">
+            <div class="text-sm font-bold text-ink-strong flex items-center gap-2">
                 <i class="bi bi-people-fill text-primary text-sm"></i>
                 Direktori Data Siswa
             </div>
@@ -204,20 +155,21 @@
             <form id="formBulkSiswa">
                 @csrf
                 <div class="overflow-x-auto">
-                    <table class="w-full border-collapse mb-0" id="table-siswa">
+                    <table class="w-full border-collapse" id="table-siswa">
                         <thead>
                             <tr class="border-b border-line bg-surface-muted text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                <th style="width:44px; padding-left:16px;">
-                                    <input type="checkbox" class="form-check-input-clean"
+                                <th scope="col" class="w-11 pl-4 pr-3 py-2.5">
+                                    <input type="checkbox" class="{{ $centang }}"
+                                           aria-label="Pilih semua siswa"
                                            @change="toggleSelectAll($event)">
                                 </th>
-                                <th style="width:56px;">No.</th>
-                                <th>Profil Peserta Didik</th>
-                                <th>Identitas &amp; Nomor</th>
-                                <th class="text-center" style="width:110px;">Aksi</th>
+                                <th scope="col" class="w-14 px-3 py-2.5">No.</th>
+                                <th scope="col" class="px-3 py-2.5">Profil Peserta Didik</th>
+                                <th scope="col" class="px-3 py-2.5">Identitas &amp; Nomor</th>
+                                <th scope="col" class="w-[110px] px-3 py-2.5 text-center">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="table-body" class="divide-y divide-line">
+                        <tbody id="table-body">
                             @forelse ($students as $idx => $s)
                                 @php
                                     $num    = $students->firstItem() + $idx;
@@ -231,52 +183,47 @@
                                     ];
                                     $stInfo = $statusColors[$s->status] ?? ['label' => 'Aktif', 'cls' => 'success'];
                                 @endphp
-                                <tr>
-                                    <td style="padding-left:16px;">
+                                <tr class="border-b border-line last:border-b-0 transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                    <td class="pl-4 pr-3 py-2.5 align-middle">
                                         <input name="checked[]"
-                                               class="form-check-input-clean item-checkbox"
+                                               class="{{ $centang }} item-checkbox"
                                                value="{{ $s->id }}" type="checkbox"
-                                               @change="onCheckboxChange($event)">
+                                               aria-label="Pilih {{ $s->name }}">
                                     </td>
-                                    <td>
+                                    <td class="{{ $sel }}">
                                         <span class="font-mono text-slate-400 text-xs">#{{ str_pad($num, 2, '0', STR_PAD_LEFT) }}</span>
                                     </td>
-                                    <td>
+                                    <td class="{{ $sel }}">
                                         <div class="flex items-center gap-3">
                                             @if ($foto)
-                                                <img class="avatar-img rounded-full border shadow-sm"
+                                                <img class="avatar-img h-10 w-10 shrink-0 rounded-full border border-line object-cover"
                                                      src="{{ $foto }}" alt="{{ $s->name }}">
-                                                <span class="avatar-initials" style="display:none;">{{ $initials }}</span>
+                                                <span class="avatar-initials hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-bold text-white">{{ $initials }}</span>
                                             @else
-                                                <span class="avatar-initials">{{ $initials }}</span>
+                                                <span class="avatar-initials flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-bold text-white">{{ $initials }}</span>
                                             @endif
                                             <div>
-                                                <div class="font-semibold text-slate-800 text-sm mb-1">{{ $s->name }}</div>
+                                                <div class="font-semibold text-ink-strong text-sm mb-1">{{ $s->name }}</div>
                                                 <div class="flex flex-wrap gap-1">
                                                     @if ($s->classroom)
-                                                        <span class="siswa-badge siswa-badge-info">{{ $s->classroom->name }}</span>
+                                                        <x-admin::badge variant="info">{{ $s->classroom->name }}</x-admin::badge>
                                                     @endif
-                                                    <span class="siswa-badge siswa-badge-{{ $stInfo['cls'] }}">{{ $stInfo['label'] }}</span>
+                                                    <x-admin::badge :variant="$stInfo['cls']">{{ $stInfo['label'] }}</x-admin::badge>
                                                     @if ($s->gender)
-                                                        <span class="siswa-badge siswa-badge-secondary">
-                                                            <i class="bi bi-{{ $s->gender === 'L' ? 'gender-male' : 'gender-female' }}"></i>
+                                                        <x-admin::badge variant="secondary" :icon="'bi ' . ($s->gender === 'L' ? 'gender-male' : 'gender-female')">
                                                             {{ $s->gender === 'L' ? 'L' : 'P' }}
-                                                        </span>
+                                                        </x-admin::badge>
                                                     @endif
                                                     @if ($s->dapodik_id)
-                                                        <span class="siswa-badge siswa-badge-success" title="ID Dapodik: {{ $s->dapodik_id }}">
-                                                            <i class="bi bi-cloud-check-fill"></i> Dapodik
-                                                        </span>
+                                                        <x-admin::badge variant="success" icon="bi bi-cloud-check-fill" title="ID Dapodik: {{ $s->dapodik_id }}">Dapodik</x-admin::badge>
                                                     @else
-                                                        <span class="siswa-badge siswa-badge-secondary opacity-75">
-                                                            <i class="bi bi-cloud-slash"></i> Lokal
-                                                        </span>
+                                                        <x-admin::badge variant="secondary" icon="bi bi-cloud-slash" class="opacity-75">Lokal</x-admin::badge>
                                                     @endif
                                                 </div>
                                             </div>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td class="{{ $sel }}">
                                         <div class="font-mono text-xs text-slate-700 mb-0.5">
                                             <span class="text-slate-400 mr-1">NIS</span><strong>{{ $s->nis ?: '—' }}</strong>
                                             <span class="text-slate-300 mx-1">|</span>
@@ -287,7 +234,7 @@
                                             <span class="font-mono font-semibold text-blue-600">{{ $s->participant_number ?: '—' }}</span>
                                         </div>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="{{ $sel }} text-center">
                                         <div class="inline-flex items-center gap-1">
                                             <button type="button"
                                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
@@ -314,9 +261,11 @@
                                 <tr>
                                     <td colspan="5">
                                         <div class="empty-state">
-                                            <i class="bi bi-person-x empty-state-icon"></i>
-                                            <div class="empty-state-title">Database Siswa Kosong</div>
-                                            <p class="empty-state-text">Tidak ada record siswa yang sesuai dengan kriteria filter.</p>
+                                            <div class="flex flex-col items-center justify-center gap-1 text-center py-12">
+                                                <i class="bi bi-person-x text-5xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
+                                                <div class="text-sm font-semibold text-ink">Database Siswa Kosong</div>
+                                                <p class="max-w-md text-sm text-ink-muted">Tidak ada record siswa yang sesuai dengan kriteria filter.</p>
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>
@@ -367,17 +316,17 @@
     <form id="createSiswaForm" action="{{ route('cbt.admin.master.siswa.store') }}" method="POST">
         @csrf
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <x-admin::form-input name="nama_siswa" label="Nama Lengkap" required placeholder="Contoh: Achmad Rifai" icon="bi bi-person" />
-                        <x-admin::form-input name="nis" label="NIS" required placeholder="NIS Siswa" icon="bi bi-hash" />
-                        <x-admin::form-input name="nisn" label="NISN" placeholder="NISN Siswa" icon="bi bi-hash" />
-                        <x-admin::form-input name="username" label="Username Login" placeholder="Kosongkan = sama dengan NIS" icon="bi bi-person" />
-                        <x-admin::form-input name="password" label="Password Login" type="password" placeholder="Default: password123" icon="bi bi-key" />
-                        <x-admin::form-input name="classroom_id" type="select" label="Kelas / Rombel" :options="[0 => '-- Pilih Kelas --'] + $classrooms->pluck('name', 'id')->toArray()" />
-                        <x-admin::form-input name="jenis_kelamin" type="select" label="Jenis Kelamin" :options="['L' => 'Laki-laki (L)', 'P' => 'Perempuan (P)']" />
-                        <x-admin::form-input name="agama" type="select" label="Agama" :options="['Islam' => 'Islam', 'Kristen' => 'Kristen', 'Katolik' => 'Katolik', 'Hindu' => 'Hindu', 'Buddha' => 'Buddha', 'Khonghucu' => 'Khonghucu', 'Lainnya' => 'Lainnya']" />
-                    </div>
-                </form>
-            </x-admin::modal>
+            <x-admin::form-input name="nama_siswa" label="Nama Lengkap" required placeholder="Contoh: Achmad Rifai" icon="bi bi-person" />
+            <x-admin::form-input name="nis" label="NIS" required placeholder="NIS Siswa" icon="bi bi-hash" />
+            <x-admin::form-input name="nisn" label="NISN" placeholder="NISN Siswa" icon="bi bi-hash" />
+            <x-admin::form-input name="username" label="Username Login" placeholder="Kosongkan = sama dengan NIS" icon="bi bi-person" />
+            <x-admin::form-input name="password" label="Password Login" type="password" placeholder="Default: password123" icon="bi bi-key" />
+            <x-admin::form-input name="classroom_id" type="select" label="Kelas / Rombel" :options="[0 => '-- Pilih Kelas --'] + $classrooms->pluck('name', 'id')->toArray()" />
+            <x-admin::form-input name="jenis_kelamin" type="select" label="Jenis Kelamin" :options="['L' => 'Laki-laki (L)', 'P' => 'Perempuan (P)']" />
+            <x-admin::form-input name="agama" type="select" label="Agama" :options="['Islam' => 'Islam', 'Kristen' => 'Kristen', 'Katolik' => 'Katolik', 'Hindu' => 'Hindu', 'Buddha' => 'Buddha', 'Khonghucu' => 'Khonghucu', 'Lainnya' => 'Lainnya']" />
+        </div>
+    </form>
+</x-admin::modal>
 
 {{-- ════════════════════════════════════════════════════════════════════════════
      Modal: Detail Profil & Dapodik Siswa
@@ -408,6 +357,8 @@ const URL_EDIT     = @json(route('cbt.admin.master.siswa.edit',     ['siswa' => 
 const URL_DELETE   = @json(route('cbt.admin.master.siswa.destroy',  ['siswa' => '__ID__']));
 const TOKEN_CSRF   = @json(csrf_token());
 const FOTO_CADANGAN = @json(asset('assets/img/siswa_sm.png'));
+const KELAS_CENTANG = 'h-4 w-4 shrink-0 cursor-pointer rounded border-line accent-primary';
+const SEL = 'px-3 py-2.5 align-middle';
 
 // Baris dibangun dengan innerHTML dan isinya datang dari server (Dapodik / impor Excel),
 // jadi nama, alamat, dan ID Dapodik adalah teks yang tidak boleh disisipkan mentah.
@@ -421,12 +372,31 @@ function urlTautan(templat, id) {
     return templat.replace('__ID__', encodeURIComponent(id));
 }
 
+// Lencana Tailwind — sengaja sama persis dengan komponen badge admin (admin::badge) supaya
+// baris hasil AJAX tidak berbeda rupa dengan baris hasil render Blade.
+const BADGE_VARIAN = {
+    primary:   'bg-primary-500/15 text-primary-500',
+    secondary: 'bg-ink/10 text-ink-muted',
+    success:   'bg-success-500/15 text-success-500',
+    danger:    'bg-danger-500/15 text-danger-500',
+    warning:   'bg-warning-500/20 text-warning-500',
+    info:      'bg-info-500/15 text-info-500',
+};
+
+function badge(variant, isi) {
+    return `<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full font-semibold leading-tight px-2 py-0.5 text-[0.7rem] ${BADGE_VARIAN[variant] || BADGE_VARIAN.secondary}">${isi}</span>`;
+}
+
+// Sama dengan baris kosong versi Blade supaya baris pesan hasil AJAX serupa:
+// keduanya memakai satu komponen rumah `.empty-state`.
 function barisPesan(ikon, judul, isi) {
     return `<tr><td colspan="5">
-                <div class="empty-state" style="padding: 3rem 1rem;">
-                    <i class="bi ${ikon} empty-state-icon" style="font-size: 2.5rem; opacity: 0.4; margin-bottom: 0.5rem;"></i>
-                    <div class="empty-state-title" style="font-weight: 700; color: var(--ink-strong, #111c43); font-size: 0.95rem; margin-bottom: 0.25rem;">${esc(judul)}</div>
-                    <p class="empty-state-text" style="font-size: 0.82rem; color: var(--ink-muted, #8c9097); margin: 0; max-width: 320px;">${esc(isi)}</p>
+                <div class="empty-state">
+                    <div class="flex flex-col items-center justify-center gap-1 text-center py-12">
+                        <i class="bi ${esc(ikon)} text-5xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
+                        <div class="text-sm font-semibold text-ink">${esc(judul)}</div>
+                        <p class="max-w-md text-sm text-ink-muted">${esc(isi)}</p>
+                    </div>
                 </div>
             </td></tr>`;
 }
@@ -440,7 +410,7 @@ function tautanHalaman(nomor) {
     const param = new URLSearchParams(window.location.search || '');
     param.set('page', String(Number(nomor) || 1));
 
-    return window.location.pathname + '?' + esc(param.toString());
+    return window.location.pathname + '?' + param.toString();
 }
 
 function tombolHalaman(nomor, label, kelas, aria) {
@@ -497,7 +467,7 @@ function siswaManager() {
         limit: {{ (int) $students->perPage() }},
         halamanTerakhir: {{ max(1, $students->lastPage()) }},
 
-        // Jembatan dari listener klik dokumen (di luar cakupan Alpine) ke state halaman.
+        // Jembatan dari listener dokumen (di luar cakupan Alpine) ke state halaman.
         init() { siswaKomponen = this; },
 
         toggleSelectAll(e) {
@@ -552,30 +522,34 @@ function siswaManager() {
             };
         },
 
-        loadSiswa() {
+        async loadSiswa() {
             const loading = document.getElementById('loading');
             loading.classList.remove('hidden');
 
-            $.ajax({
-                url: URL_LIST,
-                type: 'GET',
-                data: Object.assign({ search: this.searchQuery, page: this.page, limit: this.limit }, this.filterDitampilkan()),
-                dataType: 'json',
-                success: (data) => {
-                    this.halamanTerakhir = Math.max(1, Number(data.pages) || 1);
-                    this.renderTable(data);
-                    renderPaginasi(data);
-                    loading.classList.add('hidden');
-                },
-                error: () => {
-                    loading.classList.add('hidden');
-                    // Tanpa pesan, layar hanya berhenti berputar dan admin tidak tahu
-                    // filternya gagal atau memang kosong.
-                    const tbody = document.getElementById('table-body');
-                    if (tbody) tbody.innerHTML = barisPesan('bi-wifi-off', 'Daftar siswa tidak bisa dimuat', 'Koneksi ke server terputus — coba muat ulang.');
-                    renderPaginasi({}, 'Jumlah entri tidak diketahui — muat ulang.');
-                }
-            });
+            // Dua angka yang dibaca dari jawaban (page & limit) ikut dikirim kembali, kalau
+            // tidak halaman 2 tidak akan pernah bisa diminta; filter yang sedang tampil
+            // ditimpa di atasnya supaya pager tidak membuang filter dari state.
+            const param = new URLSearchParams(Object.assign({ search: this.searchQuery, page: this.page, limit: this.limit }, this.filterDitampilkan()));
+
+            try {
+                const res = await fetch(URL_LIST + '?' + param.toString(), {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                const data = await res.json();
+
+                this.halamanTerakhir = Math.max(1, Number(data.pages) || 1);
+                this.renderTable(data);
+                renderPaginasi(data);
+            } catch (e) {
+                // Tanpa pesan, layar hanya berhenti berputar dan admin tidak tahu
+                // filternya gagal atau memang kosong.
+                const tbody = document.getElementById('table-body');
+                if (tbody) tbody.innerHTML = barisPesan('bi-wifi-off', 'Daftar siswa tidak bisa dimuat', 'Koneksi ke server terputus — coba muat ulang.');
+                renderPaginasi({}, 'Jumlah entri tidak diketahui — muat ulang.');
+            } finally {
+                loading.classList.add('hidden');
+            }
         },
 
         renderTable(data) {
@@ -605,46 +579,42 @@ function siswaManager() {
             let html = '';
             data.lists.forEach((s, idx) => {
                 const st = statusMap[s.status] || { label: 'Aktif', cls: 'success' };
-                const klsBadge = s.nama_kelas
-                    ? `<span class="siswa-badge siswa-badge-info">${esc(s.nama_kelas)}</span>`
-                    : '';
-                const stBadge = `<span class="siswa-badge siswa-badge-${st.cls}">${esc(st.label)}</span>`;
+                const klsBadge = s.nama_kelas ? badge('info', esc(s.nama_kelas)) : '';
+                const stBadge = badge(st.cls, esc(st.label));
                 const genderBadge = s.jenis_kelamin
-                    ? `<span class="siswa-badge siswa-badge-secondary">
-                           <i class="bi bi-${s.jenis_kelamin === 'L' ? 'gender-male' : 'gender-female'}"></i>
-                           ${esc(s.jenis_kelamin)}
-                       </span>`
+                    ? badge('secondary', `<i class="bi bi-${s.jenis_kelamin === 'L' ? 'gender-male' : 'gender-female'}" aria-hidden="true"></i>${esc(s.jenis_kelamin)}`)
                     : '';
                 const dapoBadge = s.dapo_id
-                    ? `<span class="siswa-badge siswa-badge-success" title="ID Dapodik: ${esc(s.dapo_id)}"><i class="bi bi-cloud-check-fill"></i> Dapodik</span>`
-                    : `<span class="siswa-badge siswa-badge-secondary opacity-75"><i class="bi bi-cloud-slash"></i> Lokal</span>`;
+                    ? badge('success', `<i class="bi bi-cloud-check-fill" aria-hidden="true"></i>Dapodik`)
+                    : `<span class="opacity-75">${badge('secondary', '<i class="bi bi-cloud-slash" aria-hidden="true"></i>Lokal')}</span>`;
 
                 const nama = esc(s.nama);
                 const initials = s.nama ? String(s.nama).charAt(0).toUpperCase() : '?';
                 const avatarHtml = s.foto && !String(s.foto).includes('siswa_sm.png')
-                    ? `<img class="avatar-img rounded-full border shadow-sm" src="${esc(s.foto)}" alt="${nama}">
-                       <span class="avatar-initials" style="display:none;">${esc(initials)}</span>`
-                    : `<span class="avatar-initials">${esc(initials)}</span>`;
+                    ? `<img class="avatar-img h-10 w-10 shrink-0 rounded-full border border-line object-cover" src="${esc(s.foto)}" alt="${nama}">
+                       <span class="avatar-initials hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-bold text-white">${esc(initials)}</span>`
+                    : `<span class="avatar-initials flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-bold text-white">${esc(initials)}</span>`;
 
                 const numPad = String(mulai + idx + 1).padStart(2, '0');
 
                 html += `
-                <tr>
-                    <td style="padding-left:16px;">
-                        <input name="checked[]" class="form-check-input-clean item-checkbox"
-                               value="${esc(s.id_siswa)}" type="checkbox" @change="onCheckboxChange($event)">
+                <tr class="border-b border-line last:border-b-0 transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                    <td class="pl-4 pr-3 py-2.5 align-middle">
+                        <input name="checked[]" class="${KELAS_CENTANG} item-checkbox"
+                               value="${esc(s.id_siswa)}" type="checkbox"
+                               aria-label="Pilih ${nama}">
                     </td>
-                    <td><span class="font-mono text-slate-400 text-xs">#${esc(numPad)}</span></td>
-                    <td>
+                    <td class="${SEL}"><span class="font-mono text-slate-400 text-xs">#${esc(numPad)}</span></td>
+                    <td class="${SEL}">
                         <div class="flex items-center gap-3">
                             ${avatarHtml}
                             <div>
-                                <div class="font-semibold text-slate-800 text-sm mb-1">${nama}</div>
+                                <div class="font-semibold text-ink-strong text-sm mb-1">${nama}</div>
                                 <div class="flex flex-wrap gap-1">${klsBadge}${stBadge}${genderBadge}${dapoBadge}</div>
                             </div>
                         </div>
                     </td>
-                    <td>
+                    <td class="${SEL}">
                         <div class="font-mono text-xs text-slate-700 mb-0.5">
                             <span class="text-slate-400 mr-1">NIS</span><strong>${esc(s.nis || '—')}</strong>
                             <span class="text-slate-300 mx-1">|</span>
@@ -655,7 +625,7 @@ function siswaManager() {
                             <span class="font-mono font-semibold text-blue-600">${esc(s.participant_number || '—')}</span>
                         </div>
                     </td>
-                    <td class="text-center">
+                    <td class="${SEL} text-center">
                         <div class="inline-flex items-center gap-1">
                             <button type="button"
                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
@@ -687,45 +657,55 @@ function siswaManager() {
             this.selectedIds = [];
         },
 
-        bulkAction(actionId) {
+        async bulkAction(actionId) {
             if (this.selectedIds.length === 0) return;
             const count = this.selectedIds.length;
             const textMap = {
-                hapus:  `menghapus <strong>${count}</strong> siswa terpilih`,
-                pindah: `mengubah status menjadi <strong>PINDAH</strong> untuk ${count} siswa`,
-                keluar: `mengubah status menjadi <strong>KELUAR</strong> untuk ${count} siswa`,
+                hapus:  `menghapus ${count} siswa terpilih`,
+                pindah: `mengubah status menjadi PINDAH untuk ${count} siswa`,
+                keluar: `mengubah status menjadi KELUAR untuk ${count} siswa`,
             };
-            Swal.fire({
+
+            const lanjut = await cbtConfirm(`Apakah Anda yakin ingin ${textMap[actionId]}?`, {
                 title: 'Konfirmasi Aksi Massal',
-                html: `Apakah Anda yakin ingin ${textMap[actionId]}?`,
                 icon: actionId === 'hapus' ? 'warning' : 'question',
-                showCancelButton: true,
-                confirmButtonColor: actionId === 'hapus' ? '#dc3545' : '#1877F2',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Ya, Lanjutkan!',
-                cancelButtonText: 'Batal'
-            }).then(res => {
-                if (!res.isConfirmed) return;
-                $.ajax({
-                    url: URL_BULK,
-                    type: 'POST',
-                    data: { _token: TOKEN_CSRF, checked: this.selectedIds, aksi: actionId },
-                    dataType: 'json',
-                    success: (res) => {
-                        if (res.status) {
-                            Swal.fire('Berhasil!', res.message || 'Aksi massal berhasil.', 'success').then(() => location.reload());
-                        } else {
-                            Swal.fire('Gagal!', res.message || 'Gagal memproses aksi.', 'error');
-                        }
-                    },
-                    // 422 (tidak ada siswa terpilih / aksi ditolak server) lewat error, bukan
-                    // success — tanpa cabang ini pesannya berubah jadi "Terjadi kesalahan sistem."
-                    error: (xhr) => {
-                        const pesan = (xhr.responseJSON && xhr.responseJSON.message) || 'Gagal memproses aksi.';
-                        Swal.fire('Gagal!', pesan, 'error');
-                    }
-                });
+                okText: 'Ya, Lanjutkan!',
             });
+            if (!lanjut) return;
+
+            const body = new FormData();
+            body.set('_token', TOKEN_CSRF);
+            body.set('aksi', actionId);
+            this.selectedIds.forEach((id) => body.append('checked[]', id));
+
+            try {
+                const res = await fetch(URL_BULK, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    body,
+                });
+                const jawab = await res.json().catch(() => ({}));
+
+                // 422 (tidak ada siswa terpilih / aksi ditolak server) bukan sukses —
+                // tanpa cabang ini pesannya berubah jadi "Terjadi kesalahan sistem."
+                if (!res.ok) {
+                    cbtToast('error', (jawab && jawab.message) || (res.status === 422 ? 'Gagal memproses aksi.' : 'Terjadi kesalahan sistem.'));
+
+                    return;
+                }
+
+                if (jawab.status) {
+                    cbtToast('success', jawab.message || 'Aksi massal berhasil.');
+                    location.reload();
+
+                    return;
+                }
+
+                cbtToast('error', jawab.message || 'Gagal memproses aksi.');
+            } catch (e) {
+                cbtToast('error', 'Koneksi ke server terputus.');
+            }
         },
     };
 }
@@ -752,6 +732,14 @@ document.addEventListener('click', function (e) {
     if (tombol.dataset.aksi === 'hapus') hapusSiswa(id, nama);
 });
 
+// Baris AJAX disisipkan setelah Alpine init, jadi atribut @change-nya tidak pernah
+// terikat. Satu listener dokumen menutup itu untuk baris Blade maupun baris AJAX.
+document.addEventListener('change', function (e) {
+    if (e.target.classList && e.target.classList.contains('item-checkbox') && siswaKomponen) {
+        siswaKomponen.onCheckboxChange();
+    }
+});
+
 // Foto gagal → ganti dengan inisial (baris daftar) atau foto cadangan (modal detail).
 document.addEventListener('error', function (e) {
     const img = e.target;
@@ -759,15 +747,18 @@ document.addEventListener('error', function (e) {
 
     if (img.classList.contains('avatar-img')) {
         img.style.display = 'none';
-        const cadangan = img.nextElementSibling;
-        if (cadangan) cadangan.style.display = 'inline-flex';
+        const awal = img.parentElement ? img.parentElement.querySelector('.avatar-initials') : null;
+        if (awal) {
+            awal.classList.remove('hidden');
+            awal.classList.add('flex');
+        }
     } else if (!img.dataset.cadangan) {
         img.dataset.cadangan = '1';
         img.src = FOTO_CADANGAN;
     }
 }, true);
 
-function tampilDetail(id) {
+async function tampilDetail(id) {
     const badan = document.getElementById('detailSiswaBody');
     badan.innerHTML = `
         <div class="text-center py-5">
@@ -778,13 +769,20 @@ function tampilDetail(id) {
         </div>`;
     Alpine.store('modals').show('#modalDetailSiswa');
 
-    $.get(urlTautan(URL_SHOW, id), function (res) {
-        if (!res.status || !res.data) {
+    try {
+        const res = await fetch(urlTautan(URL_SHOW, id), {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        });
+        const jawab = await res.json();
+
+        if (!jawab.status || !jawab.data) {
             badan.innerHTML = `<div class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 text-xs">Detail siswa tidak tersedia.</div>`;
+
             return;
         }
 
-        const s = res.data;
+        const s = jawab.data;
         const dapoHtml = s.dapo_id
             ? `<div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900/40">
                    <i class="bi bi-cloud-check-fill text-green-600 dark:text-green-400 text-xl"></i>
@@ -801,7 +799,7 @@ function tampilDetail(id) {
                    </div>
                </div>`;
 
-        const isian = (label, nilai) => `<div><span class="text-slate-400">${label}:</span> <span class="font-medium text-default">${esc(nilai || '—')}</span></div>`;
+        const isian = (label, nilai) => `<div><span class="text-slate-400">${label}:</span> <span class="font-medium text-ink-strong">${esc(nilai || '—')}</span></div>`;
 
         badan.innerHTML = `
             ${dapoHtml}
@@ -809,10 +807,10 @@ function tampilDetail(id) {
                 <div class="md:col-span-4 text-center border-b md:border-b-0 md:border-r border-line pb-4 md:pb-0 md:pr-4">
                     <img src="${esc(s.foto)}" class="w-24 h-24 object-cover rounded-full shadow-xs border border-line p-1 mx-auto mb-3"
                          alt="${esc(s.nama)}">
-                    <h6 class="font-bold text-default mb-1 text-sm">${esc(s.nama)}</h6>
-                    <span class="siswa-badge siswa-badge-info">${esc(s.nama_kelas || 'Tanpa Kelas')}</span>
-                    <div class="mt-2">
-                        <span class="siswa-badge siswa-badge-secondary">${s.jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan'}</span>
+                    <h6 class="font-bold text-ink-strong mb-1 text-sm">${esc(s.nama)}</h6>
+                    <div class="flex flex-wrap justify-center gap-1">
+                        ${badge('info', esc(s.nama_kelas || 'Tanpa Kelas'))}
+                        ${badge('secondary', s.jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan')}
                     </div>
                 </div>
                 <div class="md:col-span-8">
@@ -820,14 +818,14 @@ function tampilDetail(id) {
                         <i class="bi bi-person-lines-fill"></i> Identitas Peserta Didik
                     </h6>
                     <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div><span class="text-slate-400">NIS:</span> <strong class="text-default">${esc(s.nis || '—')}</strong></div>
-                        <div><span class="text-slate-400">NISN:</span> <strong class="text-default">${esc(s.nisn || '—')}</strong></div>
+                        <div><span class="text-slate-400">NIS:</span> <strong class="text-ink-strong">${esc(s.nis || '—')}</strong></div>
+                        <div><span class="text-slate-400">NISN:</span> <strong class="text-ink-strong">${esc(s.nisn || '—')}</strong></div>
                         <div><span class="text-slate-400">No. Peserta:</span> <strong class="text-primary">${esc(s.participant_number || '—')}</strong></div>
                         ${isian('Agama', s.agama)}
                         ${isian('Tempat Lahir', s.tempat_lahir)}
                         ${isian('Tgl Lahir', s.tanggal_lahir)}
                         ${isian('No. HP', s.hp)}
-                        <div><span class="text-slate-400">Username:</span> <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-default">${esc(s.username || '—')}</code></div>
+                        <div><span class="text-slate-400">Username:</span> <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-ink-strong">${esc(s.username || '—')}</code></div>
                     </div>
                     <h6 class="font-bold text-primary pb-2 mt-4 mb-2 border-b border-line text-xs uppercase tracking-wider flex items-center gap-1.5">
                         <i class="bi bi-people"></i> Data Orang Tua &amp; Alamat
@@ -835,43 +833,47 @@ function tampilDetail(id) {
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         ${isian('Nama Ayah', s.nama_ayah)}
                         ${isian('Nama Ibu', s.nama_ibu)}
-                        <div class="col-span-2"><span class="text-slate-400">Alamat:</span> <span class="font-medium text-default">${esc(s.alamat || '—')}</span></div>
+                        <div class="col-span-2"><span class="text-slate-400">Alamat:</span> <span class="font-medium text-ink-strong">${esc(s.alamat || '—')}</span></div>
                     </div>
                 </div>
             </div>`;
-    }).fail(() => {
+    } catch (e) {
         badan.innerHTML = `<div class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 text-xs">Gagal memuat detail profil siswa.</div>`;
-    });
+    }
 }
 
-function hapusSiswa(id, nama) {
-    Swal.fire({
+async function hapusSiswa(id, nama) {
+    const lanjut = await cbtConfirm(`Apakah Anda yakin ingin menghapus data siswa ${nama}? Tindakan ini tidak dapat dibatalkan.`, {
         title: 'Hapus Data Siswa?',
-        html: `Apakah Anda yakin ingin menghapus data siswa <strong>${esc(nama)}</strong>?<br><small class="text-muted">Tindakan ini tidak dapat dibatalkan.</small>`,
         icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc3545',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Ya, Hapus!',
-        cancelButtonText: 'Batal'
-    }).then(result => {
-        if (!result.isConfirmed) return;
-        $.ajax({
-            url: urlTautan(URL_DELETE, id),
-            type: 'POST',
-            data: { _token: TOKEN_CSRF, _method: 'delete' },
-            dataType: 'json',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            success: (res) => {
-                Swal.fire('Berhasil!', res.message || 'Data siswa berhasil dihapus.', 'success')
-                    .then(() => location.reload());
-            },
-            error: (xhr) => {
-                const pesan = (xhr.responseJSON && xhr.responseJSON.message) || 'Gagal menghapus siswa.';
-                Swal.fire('Gagal!', pesan, 'error');
-            }
-        });
+        okText: 'Ya, Hapus!',
     });
+    if (!lanjut) return;
+
+    const body = new FormData();
+    body.set('_token', TOKEN_CSRF);
+    body.set('_method', 'delete');
+
+    try {
+        const res = await fetch(urlTautan(URL_DELETE, id), {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            body,
+        });
+        const jawab = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+            cbtToast('error', (jawab && jawab.message) || 'Gagal menghapus siswa.');
+
+            return;
+        }
+
+        cbtToast('success', jawab.message || 'Data siswa berhasil dihapus.');
+        location.reload();
+    } catch (e) {
+        cbtToast('error', 'Koneksi ke server terputus.');
+    }
 }
 </script>
 @endpush

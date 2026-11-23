@@ -567,7 +567,9 @@ test('pusat cetak menaruh judulnya satu kali dan aksinya di bar header', functio
         ->and($aksi)->toBeInt('Tombol Pusat Cetak tidak lagi masuk slot page-actions layout.')
         ->and($aksi)->toBeLessThan((int) $badan, 'Bar aksi halaman ada di bawah judul, bukan di badan konten.')
         // Delapan dokumen, satu kartu per dokumen, dan tidak ada judul kedua.
-        ->and(preg_match_all('/class="cbt-card flex items-center/', $html))->toBe(8)
+        // Kartunya kini grid Tailwind (bukan .cbt-card seperti versi Bootstrap),
+        // jadi yang dihitung penanda strukturalnya: satu <a aria-label="Buka …"> per dokumen.
+        ->and(preg_match_all('/aria-label="Buka /', $html))->toBe(8)
         ->and(preg_match_all('/<h[1-6]\b[^>]*>(?:(?!<\/h[1-6]>).)*Pusat Cetak/is', $html))->toBe(1);
 });
 

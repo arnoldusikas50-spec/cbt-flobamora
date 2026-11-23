@@ -12,7 +12,7 @@
 
 @section('content')
 @php
-    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $inpMono = $inp.' font-mono';
     $inpIcon = str_replace('px-3', 'pl-9 pr-3', $inp);
     $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
@@ -23,7 +23,7 @@
     $btnSuccess = $btnBase.' bg-emerald-600 px-4 py-1.5 text-white shadow-xs hover:bg-emerald-700 focus-visible:ring-emerald-500';
     $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-1';
     $tabOn = 'border-primary text-primary focus-visible:ring-primary';
-    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-default focus-visible:ring-primary';
+    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-ink-strong focus-visible:ring-primary';
     $iconWrap = 'pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400';
 @endphp
 
@@ -42,7 +42,7 @@
     <div class="p-4">
         <div id="guruTabsContent">
             <!-- Tab Manual -->
-            <div x-show="tab === 'manual'" id="manual" role="tabpanel">
+            <div x-show="tab === 'manual'" x-cloak id="manual" role="tabpanel">
                 <form id="formManual" action="{{ route('cbt.admin.master.guru.store') }}" method="POST" autocomplete="off">
                     @csrf
                     <div class="mb-4 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-primary" role="alert">
@@ -131,11 +131,11 @@
             </div>
 
             <!-- Tab Import Excel -->
-            <div x-show="tab === 'import'" id="import" role="tabpanel">
+            <div x-show="tab === 'import'" x-cloak id="import" role="tabpanel" x-data="importGuru()">
                 <div class="grid grid-cols-12 gap-4">
                     <div class="col-span-12 lg:col-span-5">
                         <div class="rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-4">
-                            <h6 class="mb-3 flex items-center font-bold text-default text-xs"><i class="bi bi-info-circle-fill mr-2 text-primary"></i>Petunjuk Impor Massal</h6>
+                            <h6 class="mb-3 flex items-center font-bold text-ink-strong text-xs"><i class="bi bi-info-circle-fill mr-2 text-primary"></i>Petunjuk Impor Massal</h6>
                             <ol class="mb-4 list-decimal space-y-2 pl-3 text-xs text-slate-500">
                                 <li>Gunakan format file CSV / Excel yang disediakan oleh sistem.</li>
                                 <li>Pastikan kolom <b>Nama Lengkap</b> terisi dengan benar.</li>
@@ -156,15 +156,15 @@
                             @csrf
                             <div class="rounded-xl border border-line bg-surface p-4">
                                 <label class="{{ $lbl }} mb-2">Unggah File CSV / Excel Guru</label>
-                                <input type="file" id="fileImportGuru" class="{{ $inp }} mb-3" accept=".csv, .xlsx, .xls">
+                                <input type="file" id="fileImportGuru" class="{{ $inp }} mb-3" accept=".csv, .xlsx, .xls" @change="bacaBerkas($event)">
 
                                 <div class="mb-3 flex items-center gap-3 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs text-amber-700 dark:text-amber-400" role="alert">
                                     <i class="bi bi-lightning-charge-fill text-base text-amber-500"></i>
                                     <div>File akan diproses di peramban dan dipratinjau pada tabel di bawah sebelum disimpan ke database.</div>
                                 </div>
 
-                                <div id="previewContainer" class="hidden">
-                                    <h6 class="mb-2 text-xs font-bold text-default">Pratinjau Data Guru (<span id="previewCount">0</span> baris)</h6>
+                                <div id="previewContainer" x-show="baris.length > 0" x-cloak>
+                                    <h6 class="mb-2 text-xs font-bold text-ink-strong">Pratinjau Data Guru (<span x-text="baris.length">0</span> baris)</h6>
                                     <div class="mb-3 overflow-auto rounded-xl border border-line" style="max-height: 250px;">
                                         <table class="w-full border-collapse text-xs" id="previewTable">
                                             <thead class="sticky top-0 z-10 border-b border-line bg-slate-50/80 dark:bg-slate-850/80">
@@ -176,9 +176,28 @@
                                                     <th class="px-3 py-2 text-left">Username</th>
                                                 </tr>
                                             </thead>
-                                            <tbody id="previewBody" class="divide-y divide-line"></tbody>
+                                            <tbody id="previewBody" class="divide-y divide-line">
+                                                <template x-for="(r, idx) in baris" :key="idx">
+                                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                                        <td class="px-3 py-2" x-text="idx + 1"></td>
+                                                        <td class="px-3 py-2 font-semibold text-ink-strong" x-text="r.nama"></td>
+                                                        <td class="px-3 py-2 font-mono text-slate-400" x-text="r.nip || '-'"></td>
+                                                        <td class="px-3 py-2 text-ink-strong" x-text="r.kode || '-'"></td>
+                                                        <td class="px-3 py-2 font-mono text-ink-strong" x-text="r.username || '-'"></td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
                                         </table>
                                     </div>
+                                    <template x-for="(r, idx) in baris" :key="'h-' + idx">
+                                        <span>
+                                            <input type="hidden" :name="`guru[${idx}][2]`" :value="r.nama">
+                                            <input type="hidden" :name="`guru[${idx}][3]`" :value="r.nip">
+                                            <input type="hidden" :name="`guru[${idx}][4]`" :value="r.kode">
+                                            <input type="hidden" :name="`guru[${idx}][5]`" :value="r.username">
+                                            <input type="hidden" :name="`guru[${idx}][6]`" :value="r.password">
+                                        </span>
+                                    </template>
                                     <div class="flex justify-end">
                                         <button type="submit" class="{{ $btnSuccess }}" id="btnSubmitImport">
                                             <i class="bi bi-cloud-arrow-up-fill"></i> Impor Sekarang ke Database
@@ -198,65 +217,47 @@
 
 @push('scripts')
 <script>
-    $('#fileImportGuru').on('change', function (e) {
-        const file = e.target.files[0];
-        if (!file) return;
+    // Pratinjau impor guru: baca berkas di peramban, tampilkan tabel, dan siapkan
+    // input tersembunyi `guru[idx][kolom]` supaya form POST mengirim baris apa adanya
+    // tanpa bergantung pada manipulasi DOM ala jQuery.
+    function importGuru() {
+        return {
+            baris: [],
 
-        const reader = new FileReader();
-        reader.onload = function (evt) {
-            const text = evt.target.result;
-            const lines = text.split(/\r\n|\n/);
-            const previewRows = [];
-            let hiddenInputs = '';
+            async bacaBerkas(e) {
+                const file = e.target.files && e.target.files[0];
+                this.baris = [];
+                if (!file) return;
 
-            for (let i = 1; i < lines.length; i++) {
-                const line = lines[i].trim();
-                if (!line) continue;
-                const cols = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
-                if (cols.length >= 3) {
+                const teks = await file.text();
+                const lines = teks.split(/\r\n|\n/);
+                const hasil = [];
+
+                for (let i = 1; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) continue;
+                    const cols = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                    if (cols.length < 3) continue;
+
                     const nama = (cols[2] || '').replace(/"/g, '').trim();
-                    const nip = (cols[3] || '').replace(/"/g, '').trim();
-                    const kode = (cols[4] || '').replace(/"/g, '').trim();
-                    const username = (cols[5] || '').replace(/"/g, '').trim();
-                    const password = (cols[6] || '').replace(/"/g, '').trim();
+                    if (!nama) continue;
 
-                    if (nama) {
-                        previewRows.push({ nama, nip, kode, username, password });
-                        const idx = previewRows.length - 1;
-                        hiddenInputs += `
-                            <input type="hidden" name="guru[${idx}][2]" value="${nama}">
-                            <input type="hidden" name="guru[${idx}][3]" value="${nip}">
-                            <input type="hidden" name="guru[${idx}][4]" value="${kode}">
-                            <input type="hidden" name="guru[${idx}][5]" value="${username}">
-                            <input type="hidden" name="guru[${idx}][6]" value="${password}">
-                        `;
-                    }
+                    hasil.push({
+                        nama,
+                        nip: (cols[3] || '').replace(/"/g, '').trim(),
+                        kode: (cols[4] || '').replace(/"/g, '').trim(),
+                        username: (cols[5] || '').replace(/"/g, '').trim(),
+                        password: (cols[6] || '').replace(/"/g, '').trim(),
+                    });
                 }
-            }
 
-            if (previewRows.length > 0) {
-                let tbody = '';
-                previewRows.forEach((r, idx) => {
-                    tbody += `
-                        <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                            <td class="px-3 py-2">${idx + 1}</td>
-                            <td class="px-3 py-2 font-semibold text-default">${r.nama}</td>
-                            <td class="px-3 py-2 font-mono text-slate-400">${r.nip || '-'}</td>
-                            <td class="px-3 py-2 text-default">${r.kode || '-'}</td>
-                            <td class="px-3 py-2 font-mono text-default">${r.username || '-'}</td>
-                        </tr>
-                    `;
-                });
-                $('#previewBody').html(tbody);
-                $('#previewCount').text(previewRows.length);
-                $('#formImport').find('.import-hidden-fields').remove();
-                $('#formImport').append(`<div class="import-hidden-fields">${hiddenInputs}</div>`);
-                $('#previewContainer').removeClass('hidden');
-            } else {
-                Swal.fire('Format Tidak Sesuai', 'Pastikan berkas CSV memuat kolom data sesuai format template.', 'warning');
-            }
+                if (hasil.length > 0) {
+                    this.baris = hasil;
+                } else {
+                    cbtToast('warning', 'Pastikan berkas CSV memuat kolom data sesuai format template.', 'Format Tidak Sesuai');
+                }
+            },
         };
-        reader.readAsText(file);
-    });
+    }
 </script>
 @endpush

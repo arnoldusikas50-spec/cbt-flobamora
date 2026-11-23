@@ -17,7 +17,7 @@
     $ikonBiru  = $ikonDasar.' border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white focus-visible:ring-sky-400';
     $ikonMerah = $ikonDasar.' border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
 
-    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $labelForm = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
 @endphp
 
@@ -37,7 +37,7 @@
     <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
-                <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <thead class="border-b border-line bg-surface-muted/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     <tr>
                         <th class="w-[15%] px-4 py-2.5 text-left">Kode Ruang</th>
                         <th class="px-3 py-2.5 text-left">Nama Ruangan</th>
@@ -89,7 +89,7 @@
      role="dialog" aria-modal="true" aria-labelledby="judulFormRuang"
      @keydown.escape.window="modalOpen=false" @click.self="modalOpen=false">
     <div class="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
-        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90 dark:bg-slate-850/90">
+        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90">
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2" id="judulFormRuang">
                 <i class="bi bi-door-open-fill text-primary" aria-hidden="true"></i>
                 <span x-text="editMode ? 'Edit Ruang Ujian' : 'Tambah Ruang Ujian'"></span>
@@ -117,7 +117,7 @@
                     <input id="capacity" type="number" name="capacity" x-model="form.capacity" min="1" required class="{{ $kendali }}">
                 </div>
             </div>
-            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 dark:bg-slate-850/70 px-5 py-3">
+            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-5 py-3">
                 <button type="button" @click="modalOpen=false" class="{{ $btnNetral }}">Batal</button>
                 <button type="submit" class="{{ $btnUtama }}">
                     <i class="bi bi-save" aria-hidden="true"></i> Simpan

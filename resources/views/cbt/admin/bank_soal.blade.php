@@ -15,7 +15,7 @@
     $btnCyan   = $btnDasar.' bg-cyan-600 text-white hover:bg-cyan-700 focus-visible:ring-cyan-500';
     $btnMerah  = $btnDasar.' bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500';
 
-    $kendali = 'rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-default shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
+    $kendali = 'rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
 @endphp
 
 @section('content')
@@ -87,7 +87,7 @@
         <i class="bi bi-alarm pointer-events-none text-3xl opacity-20 sm:text-4xl" aria-hidden="true"></i>
     </div>
 
-    <div class="bg-surface p-4 dark:bg-slate-850">
+    <div class="bg-surface p-4">
         <div id="countdown-container" @class(['hidden' => $isExpired])>
             <div class="flex items-stretch justify-center gap-2 sm:gap-3">
                 <div class="min-w-[3.8rem] rounded-xl border border-line bg-slate-50/80 px-2 py-2 text-center shadow-xs dark:border-slate-700/80 dark:bg-slate-800">
@@ -144,7 +144,7 @@
 
 {{-- ── 2. Bilah alat & legenda status ──────────────────────────────────────── --}}
 <div class="cbt-card mb-4 border border-line shadow-xs dark:border-slate-800">
-    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-surface dark:bg-slate-850">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-surface">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span class="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
                 <i class="bi bi-palette-fill" aria-hidden="true"></i> Kode Status
@@ -186,7 +186,7 @@
 
 {{-- ── 3. Filter & aksi massal ─────────────────────────────────────────────── --}}
 <div class="cbt-card mb-5 border border-line shadow-xs dark:border-slate-800">
-    <div class="cbt-card-header flex-wrap gap-3 border-b border-line bg-surface px-4 py-3 dark:border-slate-800 dark:bg-slate-850">
+    <div class="cbt-card-header flex-wrap gap-3 border-b border-line bg-surface px-4 py-3 dark:border-slate-800">
         <form method="GET" action="{{ route('cbt.admin.bank_soal') }}" id="filterForm"
               class="flex w-full flex-wrap items-center justify-between gap-3">
 
@@ -256,7 +256,7 @@
                     <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>
                     <input type="text" name="search" id="filter_search" value="{{ request('search') }}"
                            placeholder="Cari kode atau nama..."
-                           class="w-52 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-2.5 text-xs text-default shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                           class="w-52 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-2.5 text-xs text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 </div>
 
                 <x-admin::button variant="primary" size="sm" icon="bi bi-funnel" type="submit">Terapkan</x-admin::button>
@@ -278,7 +278,7 @@
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-xs">
                 <thead>
-                    <tr class="border-b border-line bg-slate-50/80 text-[0.68rem] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-750 dark:bg-slate-800 dark:text-slate-400">
+                    <tr class="border-b border-line bg-slate-50/80 text-[0.68rem] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                         <th scope="col" class="w-10 px-3 py-3 text-center">No.</th>
                         <th scope="col" class="w-[22%] px-3 py-3 text-left">Kode &amp; Nama Bank</th>
                         <th scope="col" class="w-[20%] px-3 py-3 text-left">Mata Pelajaran / Guru</th>
@@ -444,7 +444,7 @@
     </div>
 
     {{-- B. Mode kartu --}}
-    <div x-show="viewMode === 'grid'" x-cloak class="p-4 bg-surface dark:bg-slate-850">
+    <div x-show="viewMode === 'grid'" x-cloak class="p-4 bg-surface">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             @forelse ($banks as $bank)
                 @php
@@ -454,7 +454,7 @@
                     $targetButir = $bank->getTotalTargetCount();
                     $butirNyata  = $bank->questions_count;
                 @endphp
-                <div class="cbt-card flex h-full flex-col overflow-hidden rounded-xl border border-line shadow-xs transition-shadow hover:shadow-md dark:border-slate-750 dark:bg-slate-800">
+                <div class="cbt-card flex h-full flex-col overflow-hidden rounded-xl border border-line shadow-xs transition-shadow hover:shadow-md dark:bg-slate-800">
                     <div class="{{ $warnaKepala }} flex items-center justify-between gap-2 px-3.5 py-2.5 text-white">
                         <span class="truncate font-mono text-sm font-bold" title="{{ $bank->code }}">
                             <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> {{ $bank->code }}
@@ -494,7 +494,7 @@
                         </dl>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-center gap-1.5 border-t border-line bg-slate-50/80 p-2.5 dark:border-slate-750 dark:bg-slate-850">
+                    <div class="flex flex-wrap items-center justify-center gap-1.5 border-t border-line bg-slate-50/80 p-2.5">
                         <a href="{{ route('cbt.question_banks.edit', $bank->id) }}"
                            class="btn-action btn-action-edit {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                            title="{{ $adaAktif ? 'Tidak bisa diubah: dipakai jadwal ujian aktif' : 'Edit bank' }}" aria-label="Edit bank soal">
@@ -531,7 +531,7 @@
     </div>
 
     @if ($banks->hasPages())
-        <div class="cbt-card-footer flex flex-wrap items-center justify-between gap-3 border-t border-line bg-slate-50/80 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-850 dark:text-slate-400">
+        <div class="cbt-card-footer flex flex-wrap items-center justify-between gap-3 border-t border-line bg-slate-50/80 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
             <span>Menampilkan {{ $banks->firstItem() }} s/d {{ $banks->lastItem() }} dari {{ $banks->total() }} bank soal</span>
             <div>{{ $banks->withQueryString()->links() }}</div>
         </div>
@@ -582,7 +582,7 @@
                     </p>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-4 py-3 dark:border-slate-700 dark:bg-slate-850">
+                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-4 py-3 dark:border-slate-700">
                     <x-admin::button variant="secondary" size="sm" @click="copyModalOpen = false">Batal</x-admin::button>
                     <x-admin::button variant="success" size="sm" icon="bi bi-copy" type="submit" id="btnSubmitCopy">Duplikasi Sekarang</x-admin::button>
                 </div>
@@ -620,7 +620,7 @@
             <form id="formRestoreBank" @submit.prevent="submitRestoreBank()">
                 <div class="p-4 text-xs">
                     <label for="restore_file_input" class="mb-2 block text-xs font-bold text-slate-700 dark:text-slate-200">File Backup (.json) <span class="text-rose-600">*</span></label>
-                    <div class="rounded-xl border-2 border-dashed border-line bg-slate-50/50 p-6 text-center transition-colors hover:border-cyan-500 hover:bg-cyan-50/20 dark:border-slate-700 dark:bg-slate-850/50 dark:hover:border-cyan-400">
+                    <div class="rounded-xl border-2 border-dashed border-line bg-slate-50/50 p-6 text-center transition-colors hover:border-cyan-500 hover:bg-cyan-50/20 dark:border-slate-700 dark:hover:border-cyan-400">
                         <i class="bi bi-cloud-arrow-up text-4xl text-cyan-600 dark:text-cyan-400" aria-hidden="true"></i>
                         <p class="mb-1 mt-2 font-semibold text-slate-700 dark:text-slate-200">Pilih file backup hasil ekspor bank soal</p>
                         <p class="mb-3 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">
@@ -631,7 +631,7 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-4 py-3 dark:border-slate-700 dark:bg-slate-850">
+                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-4 py-3 dark:border-slate-700">
                     <x-admin::button variant="secondary" size="sm" @click="restoreModalOpen = false">Batal</x-admin::button>
                     <x-admin::button variant="info" size="sm" icon="bi bi-upload" type="submit" id="btnSubmitRestore">Restore Paket</x-admin::button>
                 </div>

@@ -287,11 +287,11 @@
                         </div>
                     </div>
                     @hasSection('page-meta')
-                        <div class="page-meta mt-2 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 sm:ml-13">@yield('page-meta')</div>
+                        <div class="page-meta">@yield('page-meta')</div>
                     @endif
                 </div>
                 @hasSection('page-actions')
-                    <div class="page-actions flex items-center gap-2 flex-wrap shrink-0">@yield('page-actions')</div>
+                    <div class="page-actions">@yield('page-actions')</div>
                 @endif
             </div>
             @endif

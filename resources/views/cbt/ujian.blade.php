@@ -6,7 +6,7 @@
 <!-- Timer & Palette Toggle in Header -->
 <div class="flex items-center gap-2 sm:gap-4">
     <button type="button" onclick="document.body.classList.toggle('high-contrast'); this.setAttribute('aria-pressed', document.body.classList.contains('high-contrast'));" aria-pressed="false" aria-label="Aktifkan kontras tinggi" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-xl text-xs shadow-sm transition-all">
-        <i class="bi bi-contrast-2"></i>
+        <i class="bi bi-circle-half"></i>
     </button>
     <!-- Remedial Mode Badge (G18 / FR-EX-05) -->
     @if($isRemedial ?? false)

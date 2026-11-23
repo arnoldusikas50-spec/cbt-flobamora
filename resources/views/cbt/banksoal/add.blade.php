@@ -28,9 +28,9 @@
     $btnUtama  = $btnDasar.' bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500';
     $btnAksen  = $btnDasar.' border border-primary-500 bg-surface text-primary-700 hover:bg-primary-600 hover:text-white dark:bg-slate-800 dark:text-primary-400 dark:hover:bg-primary-600 dark:hover:text-white focus-visible:ring-primary-500';
 
-    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-sm text-default shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
-    $masukan   = 'w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-default shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
-    $kotak     = 'mx-auto w-28 rounded-lg border border-line bg-surface px-2 py-1 text-center text-xs font-bold tabular-nums text-default shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
+    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-sm text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
+    $masukan   = 'w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
+    $kotak     = 'mx-auto w-28 rounded-lg border border-line bg-surface px-2 py-1 text-center text-xs font-bold tabular-nums text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
 
     $labelForm = 'mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200';
     $wajib     = 'font-bold text-rose-600 dark:text-rose-400';
@@ -303,7 +303,7 @@
             </p>
             <div class="grid grid-cols-12 gap-2" id="classroom-checkbox-list">
                 @foreach ($classrooms ?? [] as $cls)
-                    <label class="classroom-item col-span-6 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50 has-[:checked]:text-primary-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-750 dark:has-[:checked]:border-primary-500 dark:has-[:checked]:bg-primary-950/40 dark:has-[:checked]:text-primary-300 sm:col-span-4 md:col-span-3 lg:col-span-2" data-level="{{ $cls->level }}">
+                    <label class="classroom-item col-span-6 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50 has-[:checked]:text-primary-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:has-[:checked]:border-primary-500 dark:has-[:checked]:bg-primary-950/40 dark:has-[:checked]:text-primary-300 sm:col-span-4 md:col-span-3 lg:col-span-2" data-level="{{ $cls->level }}">
                         <input type="checkbox" name="classrooms_scope[]" value="{{ $cls->id }}"
                                class="h-4 w-4 shrink-0 rounded border-line accent-primary-600 dark:border-slate-600" {{ in_array((int) $cls->id, $selectedClassrooms, true) ? 'checked' : '' }}>
                         <span class="truncate">{{ $cls->name }}</span>

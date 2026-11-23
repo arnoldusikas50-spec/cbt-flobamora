@@ -14,7 +14,7 @@
     $btnUtama  = $btnDasar.' bg-primary text-white hover:opacity-90 focus-visible:ring-primary';
     $btnSukses = $btnDasar.' bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500';
 
-    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $labelForm = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
     $cek       = 'h-4 w-4 cursor-pointer rounded border-line text-primary focus:ring-1 focus:ring-primary';
 @endphp
@@ -53,7 +53,7 @@
     <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
-                <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <thead class="border-b border-line bg-surface-muted/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     <tr>
                         <th class="w-[46px] px-4 py-2.5 text-center font-semibold">
                             <input type="checkbox" class="{{ $cek }}"
@@ -112,7 +112,7 @@
      role="dialog" aria-modal="true" aria-labelledby="judulAutoAlokasi"
      @keydown.escape.window="autoModalOpen=false" @click.self="autoModalOpen=false">
     <div class="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
-        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90 dark:bg-slate-850/90">
+        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90">
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2" id="judulAutoAlokasi">
                 <i class="bi bi-magic text-primary" aria-hidden="true"></i> Otomatisasi Alokasi 1 Rombel
             </h3>
@@ -149,7 +149,7 @@
                     </div>
                 </div>
             </div>
-            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 dark:bg-slate-850/70 px-5 py-3">
+            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-5 py-3">
                 <button type="button" @click="autoModalOpen=false" class="{{ $btnNetral }}">Batal</button>
                 <button type="submit" class="{{ $btnSukses }}">
                     <i class="bi bi-check2-all" aria-hidden="true"></i> Proses Alokasi
@@ -165,7 +165,7 @@
      role="dialog" aria-modal="true" aria-labelledby="judulTetapkanSiswa"
      @keydown.escape.window="manualModalOpen=false" @click.self="manualModalOpen=false">
     <div class="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
-        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90 dark:bg-slate-850/90">
+        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90">
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2" id="judulTetapkanSiswa">
                 <i class="bi bi-box-arrow-in-right text-primary" aria-hidden="true"></i> Tetapkan Siswa Terpilih
             </h3>
@@ -198,7 +198,7 @@
                     </select>
                 </div>
             </div>
-            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 dark:bg-slate-850/70 px-5 py-3">
+            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-5 py-3">
                 <button type="button" @click="manualModalOpen=false" class="{{ $btnNetral }}">Batal</button>
                 <button type="submit" class="{{ $btnUtama }}">
                     <i class="bi bi-check2" aria-hidden="true"></i> Terapkan

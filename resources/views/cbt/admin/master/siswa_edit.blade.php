@@ -6,9 +6,9 @@
 
 @section('content')
 @php
-    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $inpMono = $inp.' font-mono';
-    $inpFile = 'block w-full text-xs text-slate-500 file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-100 dark:file:bg-slate-800 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-default hover:file:bg-slate-200 dark:hover:file:bg-slate-700';
+    $inpFile = 'block w-full text-xs text-slate-500 file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-100 dark:file:bg-slate-800 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-ink-strong hover:file:bg-slate-200 dark:hover:file:bg-slate-700';
     $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
     $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
     $btnPrimary = $btnBase.' bg-primary px-3 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
@@ -16,7 +16,7 @@
     $btnDanger = $btnBase.' border border-red-300 dark:border-red-900/40 bg-surface px-3 py-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 focus-visible:ring-red-400';
     $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-1';
     $tabOn = 'border-primary text-primary focus-visible:ring-primary';
-    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-default focus-visible:ring-primary';
+    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-ink-strong focus-visible:ring-primary';
     $badgePill = 'inline-flex items-center rounded-full border px-3 py-1 text-[0.7rem] font-semibold';
 
     $statusMap = ['1' => 'Aktif', '2' => 'Lulus', '3' => 'Pindah', '4' => 'Keluar'];
@@ -45,7 +45,7 @@
                      style="width:130px;height:130px;object-fit:cover;">
             </div>
 
-            <h5 class="mb-1 text-base font-bold text-default">{{ $siswa->name }}</h5>
+            <h5 class="mb-1 text-base font-bold text-ink-strong">{{ $siswa->name }}</h5>
             <p class="mb-2 text-xs text-slate-400"><i class="bi bi-hash"></i> NIS: {{ $siswa->nis }} | NISN: {{ $siswa->nisn ?: '-' }}</p>
 
             <div class="mb-3 flex justify-center gap-1">
@@ -314,62 +314,107 @@
 
 @push('scripts')
 <script>
-    $('#formUploadFoto').on('submit', function (e) {
-        e.preventDefault();
-        const formData = new FormData(this);
+    document.addEventListener('DOMContentLoaded', function () {
+        const TOKEN = '{{ csrf_token() }}';
+        const URL_UPLOAD = '{{ route('cbt.admin.master.siswa.upload_foto', $siswa->id) }}';
+        const URL_SIMPAN = '{{ route('cbt.admin.master.siswa.update', $siswa->id) }}';
+        const FOTO_CADANGAN = '{{ asset('assets/img/siswa_sm.png') }}';
+        const avatar = document.getElementById('avatar-siswa');
+        const formUpload = document.getElementById('formUploadFoto');
+        const btnHapus = document.getElementById('btnHapusFoto');
+        const inputFoto = document.getElementById('inputFotoSiswa');
 
-        $.ajax({
-            url: '{{ route('cbt.admin.master.siswa.upload_foto', $siswa->id) }}',
-            type: 'POST',
-            data: formData,
-            contentType: false,
-            processData: false,
-            success: function (res) {
-                if (res.status) {
-                    Swal.fire('Berhasil!', res.message || 'Foto siswa berhasil diperbarui.', 'success');
-                    if (res.src) {
-                        $('#avatar-siswa').attr('src', res.src);
+        if (!formUpload) {
+            return;
+        }
+
+        formUpload.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const berkas = inputFoto && inputFoto.files ? inputFoto.files[0] : null;
+            if (!berkas) {
+                cbtToast('warning', 'Pilih berkas foto terlebih dahulu.');
+                return;
+            }
+
+            const tombol = formUpload.querySelector('button[type="submit"]');
+            if (tombol) {
+                tombol.disabled = true;
+            }
+
+            try {
+                const body = new FormData();
+                body.append('_token', TOKEN);
+                body.append('foto', berkas);
+
+                const res = await fetch(URL_UPLOAD, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin',
+                    body: body
+                });
+                const jawab = await res.json().catch(function () { return {}; });
+
+                if (res.ok && jawab.status) {
+                    cbtToast('success', jawab.message || 'Foto siswa berhasil diperbarui.');
+                    if (jawab.src && avatar) {
+                        avatar.src = jawab.src;
                     }
                 } else {
-                    Swal.fire('Gagal!', res.message || 'Gagal mengunggah foto.', 'error');
+                    cbtToast('error', jawab.message || 'Gagal mengunggah foto.');
                 }
-            },
-            error: function () {
-                Swal.fire('Error!', 'Terjadi kesalahan sistem saat mengunggah foto.', 'error');
+            } catch (err) {
+                cbtToast('error', 'Terjadi kesalahan sistem saat mengunggah foto.');
+            } finally {
+                if (tombol) {
+                    tombol.disabled = false;
+                }
             }
         });
-    });
 
-    $('#btnHapusFoto').on('click', function () {
-        Swal.fire({
-            title: 'Hapus Foto Siswa?',
-            text: 'Foto profil siswa akan dihapus dan kembali ke foto default.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#dc3545',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Ya, Hapus!',
-            cancelButtonText: 'Batal'
-        }).then((res) => {
-            if (res.isConfirmed) {
-                $.ajax({
-                    url: '{{ route('cbt.admin.master.siswa.update', $siswa->id) }}',
-                    type: 'POST',
-                    data: {
-                        _token: '{{ csrf_token() }}',
-                        _method: 'PUT',
-                        foto: ''
-                    },
-                    dataType: 'json',
-                    success: function (r) {
-                        if (r.status || r.insert) {
-                            Swal.fire('Berhasil!', 'Foto siswa berhasil dihapus.', 'success');
-                            $('#avatar-siswa').attr('src', '/assets/img/siswa_sm.png');
+        if (btnHapus) {
+            btnHapus.addEventListener('click', async function () {
+                const ya = await cbtConfirm(
+                    'Foto profil siswa akan dihapus dan kembali ke foto default.',
+                    { title: 'Hapus Foto Siswa?', icon: 'warning', okText: 'Ya, Hapus!' }
+                );
+                if (!ya) {
+                    return;
+                }
+
+                try {
+                    const body = new FormData();
+                    body.append('_token', TOKEN);
+                    body.append('_method', 'PUT');
+                    body.append('foto', '');
+
+                    const res = await fetch(URL_SIMPAN, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        credentials: 'same-origin',
+                        body: body
+                    });
+                    const jawab = await res.json().catch(function () { return {}; });
+
+                    if (res.ok && (jawab.status || jawab.insert)) {
+                        cbtToast('success', 'Foto siswa berhasil dihapus.');
+                        if (avatar) {
+                            avatar.src = FOTO_CADANGAN;
                         }
+                    } else {
+                        cbtToast('error', jawab.message || 'Gagal menghapus foto.');
                     }
-                });
-            }
-        });
+                } catch (err) {
+                    cbtToast('error', 'Terjadi kesalahan sistem saat menghapus foto.');
+                }
+            });
+        }
     });
 </script>
 @endpush

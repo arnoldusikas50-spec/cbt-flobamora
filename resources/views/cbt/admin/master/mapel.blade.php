@@ -21,7 +21,7 @@
     $iconDelete = $iconBtn.' border-red-200 bg-red-50 text-red-600 hover:bg-red-100 focus-visible:ring-red-400';
 
     $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
-    $inp = 'rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $inp = 'rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
 
     $modalOverlay = 'fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm sm:items-center';
     $modalPanel = 'w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl';

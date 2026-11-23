@@ -12,7 +12,7 @@
 
 @section('content')
 @php
-    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $inpMono = $inp.' font-mono';
     $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
     $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
@@ -22,7 +22,7 @@
     $btnGhostSm = $btnBase.' border border-line bg-surface px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
     $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-1';
     $tabOn = 'border-primary text-primary focus-visible:ring-primary';
-    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-default focus-visible:ring-primary';
+    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-ink-strong focus-visible:ring-primary';
     $badgePill = 'inline-flex items-center rounded-full border px-3 py-1 text-[0.7rem] font-semibold';
 @endphp
 
@@ -37,7 +37,7 @@
                 <img id="foto-guru" src="{{ $foto }}" class="mx-auto rounded-full border-4 border-line shadow-xs" alt="Avatar" onerror="this.src='/assets/img/guru.png'" style="width: 130px; height: 130px; object-fit: cover;">
             </div>
 
-            <h5 class="mb-1 text-base font-bold text-default" id="display-nama">{{ $guru->name }}</h5>
+            <h5 class="mb-1 text-base font-bold text-ink-strong" id="display-nama">{{ $guru->name }}</h5>
             <p class="mb-2 text-xs text-slate-400"><i class="bi bi-hash"></i> NIP: {{ $guru->nip ?: '-' }}</p>
 
             <div class="mb-3 flex flex-wrap justify-center gap-1">
@@ -52,10 +52,10 @@
             </div>
 
             <!-- Signature Box -->
-            <div class="border-t border-line pt-3 text-start">
+            <div class="border-t border-line pt-3 text-start" x-data="ttdGuru({{ $guru->id }})" x-init="init()">
                 <label class="{{ $lbl }} mb-2">Tanda Tangan Digital</label>
                 <div class="mb-2 rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-2 text-center">
-                    <canvas id="sig-canvas" height="150" style="width: 100%; border: 1px dashed rgba(148,163,184,0.5); border-radius: 8px; background: #fff; cursor: crosshair;"></canvas>
+                    <canvas id="sig-canvas" x-ref="canvas" height="150" style="width: 100%; border: 1px dashed rgba(148,163,184,0.5); border-radius: 8px; background: #fff; cursor: crosshair;"></canvas>
                     @if ($guru->signature)
                         <div class="mt-2 text-center" id="saved-sig-preview">
                             <span class="mb-1 block text-xs text-slate-500">Tanda tangan saat ini:</span>
@@ -64,10 +64,10 @@
                     @endif
                 </div>
                 <div class="flex justify-between gap-1">
-                    <button type="button" class="{{ $btnGhostSm }}" id="btn-clear-sig">
+                    <button type="button" class="{{ $btnGhostSm }}" id="btn-clear-sig" @click="bersihkan()">
                         <i class="bi bi-eraser"></i> Bersihkan
                     </button>
-                    <button type="button" class="{{ $btnPrimarySm }}" id="btn-save-sig">
+                    <button type="button" class="{{ $btnPrimarySm }}" id="btn-save-sig" @click="simpan()" :disabled="menyimpan">
                         <i class="bi bi-check2-circle"></i> Simpan TTD
                     </button>
                 </div>
@@ -248,66 +248,88 @@
 
 @push('scripts')
 <script>
-    // Signature Pad simple implementation
-    const canvas = document.getElementById('sig-canvas');
-    if (canvas) {
-        const ctx = canvas.getContext('2d');
-        let isDrawing = false;
-        let lastX = 0, lastY = 0;
+    // Tanda tangan digital: gambar kanvas ditangani native, sedangkan aksi tombol
+    // (bersihkan/simpan) lewat komponen Alpine supaya tidak perlu jQuery.
+    const URL_TTD = @json(route('cbt.admin.master.guru.save_signature'));
+    const TOKEN_CSRF = @json(csrf_token());
 
-        function resizeCanvas() {
-            const rect = canvas.getBoundingClientRect();
-            canvas.width = rect.width;
-            canvas.height = 150;
-            ctx.lineWidth = 2;
-            ctx.lineCap = 'round';
-            ctx.strokeStyle = '#000000';
-        }
-        resizeCanvas();
-        window.addEventListener('resize', resizeCanvas);
+    function ttdGuru(idGuru) {
+        return {
+            ctx: null,
+            isDrawing: false,
+            lastX: 0,
+            lastY: 0,
+            menyimpan: false,
 
-        canvas.addEventListener('mousedown', (e) => {
-            isDrawing = true;
-            [lastX, lastY] = [e.offsetX, e.offsetY];
-        });
-        canvas.addEventListener('mousemove', (e) => {
-            if (!isDrawing) return;
-            ctx.beginPath();
-            ctx.moveTo(lastX, lastY);
-            ctx.lineTo(e.offsetX, e.offsetY);
-            ctx.stroke();
-            [lastX, lastY] = [e.offsetX, e.offsetY];
-        });
-        canvas.addEventListener('mouseup', () => isDrawing = false);
-        canvas.addEventListener('mouseout', () => isDrawing = false);
+            init() {
+                const canvas = this.$refs.canvas;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                this.ctx = ctx;
 
-        $('#btn-clear-sig').on('click', function () {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        });
+                const aturUkuran = () => {
+                    const rect = canvas.getBoundingClientRect();
+                    canvas.width = rect.width || 300;
+                    canvas.height = 150;
+                    ctx.lineWidth = 2;
+                    ctx.lineCap = 'round';
+                    ctx.strokeStyle = '#000000';
+                };
+                aturUkuran();
+                window.addEventListener('resize', aturUkuran);
 
-        $('#btn-save-sig').on('click', function () {
-            const dataUrl = canvas.toDataURL('image/png');
-            $.ajax({
-                url: '{{ route('cbt.admin.master.guru.save_signature') }}',
-                type: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    id_guru: {{ $guru->id }},
-                    image: dataUrl
-                },
-                dataType: 'json',
-                success: function (res) {
-                    if (res.status) {
-                        Swal.fire('Berhasil!', res.message || 'Tanda tangan digital berhasil disimpan.', 'success');
+                canvas.addEventListener('mousedown', (e) => {
+                    this.isDrawing = true;
+                    [this.lastX, this.lastY] = [e.offsetX, e.offsetY];
+                });
+                canvas.addEventListener('mousemove', (e) => {
+                    if (!this.isDrawing) return;
+                    ctx.beginPath();
+                    ctx.moveTo(this.lastX, this.lastY);
+                    ctx.lineTo(e.offsetX, e.offsetY);
+                    ctx.stroke();
+                    [this.lastX, this.lastY] = [e.offsetX, e.offsetY];
+                });
+                canvas.addEventListener('mouseup', () => (this.isDrawing = false));
+                canvas.addEventListener('mouseout', () => (this.isDrawing = false));
+            },
+
+            bersihkan() {
+                const canvas = this.$refs.canvas;
+                if (!canvas) return;
+                this.ctx.clearRect(0, 0, canvas.width, canvas.height);
+            },
+
+            async simpan() {
+                const canvas = this.$refs.canvas;
+                if (!canvas) return;
+
+                const body = new FormData();
+                body.set('_token', TOKEN_CSRF);
+                body.set('id_guru', idGuru);
+                body.set('image', canvas.toDataURL('image/png'));
+
+                this.menyimpan = true;
+                try {
+                    const res = await fetch(URL_TTD, {
+                        method: 'POST',
+                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin',
+                        body,
+                    });
+                    const jawab = await res.json();
+                    if (jawab.status) {
+                        cbtToast('success', jawab.message || 'Tanda tangan digital berhasil disimpan.');
                     } else {
-                        Swal.fire('Gagal!', res.message || 'Gagal menyimpan tanda tangan.', 'error');
+                        cbtToast('error', jawab.message || 'Gagal menyimpan tanda tangan.');
                     }
-                },
-                error: function () {
-                    Swal.fire('Error!', 'Terjadi kesalahan sistem.', 'error');
+                } catch (e) {
+                    cbtToast('error', 'Terjadi kesalahan sistem.');
+                } finally {
+                    this.menyimpan = false;
                 }
-            });
-        });
+            },
+        };
     }
 </script>
 @endpush

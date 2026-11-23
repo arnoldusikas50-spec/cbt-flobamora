@@ -271,7 +271,7 @@
 </div>
 
 {{-- ── Bilah pilihan butir yang dikirim ke ujian (port cbt_soal.tampilkan) ─── --}}
-<div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-slate-50/90 px-4 py-3 dark:border-slate-800 dark:bg-slate-850"
+<div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-slate-50/90 px-4 py-3 dark:border-slate-800"
      id="tampil-bar-{{ $jenis }}">
     <div class="text-xs text-slate-600 dark:text-slate-300">
         <i class="bi bi-send-check mr-1 text-primary-600 dark:text-primary-400"></i>

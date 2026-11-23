@@ -31,7 +31,7 @@
 </div>
 
 <x-admin::card class="border-primary mb-4" padding="p-0">
-    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold flex-wrap justify-between bg-surface dark:bg-slate-850">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold flex-wrap justify-between bg-surface">
         <div class="flex items-center gap-2.5">
             <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 font-bold text-blue-700 dark:bg-blue-950/40 dark:text-blue-400">
                 <i class="bi bi-file-earmark-word text-lg"></i>
@@ -85,7 +85,7 @@
         </div>
 
         <!-- Wadah Preview File Word yang Diparse Mammoth JS -->
-        <div id="file-preview" class="relative mt-1 min-h-[380px] max-h-[650px] overflow-y-auto rounded-xl border border-dashed border-line bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-850/60 [&>table]:my-3 [&>table]:w-full [&>table]:border-collapse [&>table]:bg-surface dark:[&>table]:bg-slate-800 [&>table]:text-[0.82rem] [&_th]:border [&_th]:border-line dark:[&_th]:border-slate-700 [&_th]:bg-slate-100 dark:[&_th]:bg-slate-750 [&_th]:px-2.5 [&_th]:py-1.5 [&_td]:border [&_td]:border-line dark:[&_td]:border-slate-700 [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_img]:my-1.5 [&_img]:inline-block [&_img]:h-auto [&_img]:max-h-[250px] [&_img]:max-w-full [&_img]:rounded-md">
+        <div id="file-preview" class="relative mt-1 min-h-[380px] max-h-[650px] overflow-y-auto rounded-xl border border-dashed border-line bg-slate-50/60 p-4 dark:border-slate-700 [&>table]:my-3 [&>table]:w-full [&>table]:border-collapse [&>table]:bg-surface dark:[&>table]:bg-slate-800 [&>table]:text-[0.82rem] [&_th]:border [&_th]:border-line dark:[&_th]:border-slate-700 [&_th]:bg-slate-100 [&_th]:px-2.5 [&_th]:py-1.5 [&_td]:border [&_td]:border-line dark:[&_td]:border-slate-700 [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_img]:my-1.5 [&_img]:inline-block [&_img]:h-auto [&_img]:max-h-[250px] [&_img]:max-w-full [&_img]:rounded-md">
             <div class="flex flex-col items-center justify-center py-12 text-slate-400 dark:text-slate-500" id="preview-placeholder">
                 <i class="bi bi-file-earmark-text text-5xl mb-2 opacity-30"></i>
                 <p class="mb-0 font-medium text-sm text-slate-600 dark:text-slate-300">Belum ada file yang dipilih untuk dipreview.</p>

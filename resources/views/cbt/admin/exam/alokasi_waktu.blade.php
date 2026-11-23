@@ -19,7 +19,7 @@
     // Bukan .btn/.form-control milik backend.css, supaya warna & bentuk tidak
     // bergantung pada stylesheet kompatibilitas Bootstrap.
     $btnUtama = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-xs transition no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 bg-primary text-white hover:opacity-90 focus-visible:ring-primary';
-    $kendali  = 'rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $kendali  = 'rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $selGrid  = 'border border-line px-2 py-2 align-middle';
 @endphp
 
@@ -78,7 +78,7 @@
 
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse align-middle text-xs" id="tbl-alokasi">
-                    <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <thead class="border-b border-line bg-surface-muted/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                         <tr>
                             <th class="{{ $selGrid }} w-[16%] text-center font-bold">Hari &amp; Tanggal</th>
                             <th class="{{ $selGrid }} w-[20%] text-center font-bold">Mapel / Ujian</th>
@@ -110,7 +110,7 @@
                                     </td>
                                     <td class="{{ $selGrid }} text-center text-[0.8rem]">{{ $row['kelas'] }}</td>
                                     <td class="jam-ke {{ $selGrid }} text-center">
-                                        <input class="input-jam mx-auto block w-16 rounded-lg border border-line bg-surface py-1 text-center text-xs font-semibold text-default shadow-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                        <input class="input-jam mx-auto block w-16 rounded-lg border border-line bg-surface py-1 text-center text-xs font-semibold text-ink-strong shadow-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                                                type="number" min="1" max="24" step="1"
                                                name="jam_ke[{{ $row['schedule']->id }}]"
                                                value="{{ $row['jam_ke'] }}"

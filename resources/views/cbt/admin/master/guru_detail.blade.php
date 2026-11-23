@@ -19,7 +19,7 @@
         $pillAmber = $pill.' border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 font-semibold text-amber-700 dark:text-amber-300';
         $pillEmerald = $pill.' border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 px-3 py-1.5 font-semibold text-emerald-700 dark:text-emerald-300';
         $btnBase = 'inline-flex items-center justify-center gap-2 rounded-lg border text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-50';
-        $btnSecondary = $btnBase.' border-line bg-surface px-3 py-2 text-default hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary disabled:hover:bg-surface';
+        $btnSecondary = $btnBase.' border-line bg-surface px-3 py-2 text-ink-strong hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary disabled:hover:bg-surface';
         $btnDanger = $btnBase.' border-red-600 bg-red-600 px-4 py-2 text-white shadow-xs hover:bg-red-700 focus-visible:ring-red-500 disabled:hover:bg-red-600';
     @endphp
 
@@ -30,7 +30,7 @@
                         <i class="bi bi-shield-lock-fill text-xl"></i>
                     </div>
                     <div>
-                        <h6 class="m-0 font-bold text-default text-sm">Konfirmasi Keterkaitan Data Guru</h6>
+                        <h6 class="m-0 font-bold text-ink-strong text-sm">Konfirmasi Keterkaitan Data Guru</h6>
                         <span class="text-xs text-slate-500">Rincian penggunaan entitas guru pada modul sistem</span>
                     </div>
                 </div>
@@ -44,14 +44,14 @@
                     <div class="flex items-start gap-3">
                         <i class="bi bi-exclamation-triangle-fill mt-1 shrink-0 text-3xl text-red-600 dark:text-red-400"></i>
                         <div class="min-w-0">
-                            <h5 class="mb-2 text-base font-bold text-red-700 dark:text-red-300">Tindakan Destruktif &amp; Keterkaitan Sistem</h5>
+                            <h5 class="mb-2 text-base font-bold text-red-700! dark:text-red-300!">Tindakan Destruktif &amp; Keterkaitan Sistem</h5>
                             <p class="mb-3 text-xs leading-relaxed">
                                 Anda sedang memeriksa entitas guru <b>{{ $guru->name }}</b> (NIP: {{ $guru->nip ?: '-' }}).
                                 Jika data ini dihapus permanen, relasi pada beberapa modul terkait akan terdampak.
                             </p>
                             <div class="grid gap-4 md:grid-cols-2">
                                 <div class="border-red-200 dark:border-red-900/40 md:border-r md:pr-4">
-                                    <h6 class="mb-2 text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-300">Dampak Modul Terkait:</h6>
+                                    <h6 class="mb-2 text-xs font-bold uppercase tracking-wider text-red-700! dark:text-red-300!">Dampak Modul Terkait:</h6>
                                     <ul class="mb-0 list-disc pl-4 text-xs space-y-1">
                                         <li>Total Bank Soal terkait: <b>{{ $bankCount }}</b> paket bank soal.</li>
                                         <li>Total Buku Nilai Guru terkait: <b>{{ $nilaiCount }}</b> baris nilai siswa.</li>
@@ -61,7 +61,7 @@
                                     </ul>
                                 </div>
                                 <div>
-                                    <h6 class="mb-2 text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-300">Rekomendasi Alternatif:</h6>
+                                    <h6 class="mb-2 text-xs font-bold uppercase tracking-wider text-red-700! dark:text-red-300!">Rekomendasi Alternatif:</h6>
                                     <ul class="mb-0 list-disc pl-4 text-xs space-y-1">
                                         <li>Gunakan menu <b>Edit Profil</b> jika hanya ingin mengoreksi nama atau gelar guru.</li>
                                         <li>Ubah status menjadi <b>Nonaktif</b> jika guru sudah pindah tugas tanpa menghapus riwayat ujian.</li>
@@ -73,11 +73,11 @@
                 </div>
 
                 <div class="mb-4 overflow-x-auto rounded-xl border border-line">
-                    <table class="w-full border-collapse text-xs text-default">
+                    <table class="w-full border-collapse text-xs text-ink-strong">
                         <tbody class="divide-y divide-line">
                             <tr>
                                 <th scope="row" class="w-1/4 bg-slate-50/60 dark:bg-slate-850/60 px-4 py-3 text-left align-middle font-semibold text-slate-500">Nama Lengkap Pendidik</th>
-                                <td class="px-4 py-3 align-middle"><h6 class="m-0 font-bold text-default text-xs">{{ $guru->name }}</h6></td>
+                                <td class="px-4 py-3 align-middle"><h6 class="m-0 font-bold text-ink-strong text-xs">{{ $guru->name }}</h6></td>
                             </tr>
                             <tr>
                                 <th scope="row" class="bg-slate-50/60 dark:bg-slate-850/60 px-4 py-3 text-left align-middle font-semibold text-slate-500">NIP / NUPTK</th>
@@ -146,10 +146,10 @@
                     <a href="{{ route('cbt.admin.master.guru.index') }}" class="{{ $btnSecondary }}">
                         <i class="bi bi-arrow-left"></i> Batal &amp; Kembali
                     </a>
-                    <form id="formForceDelete" action="{{ route('cbt.admin.master.guru.force_delete', $guru->id) }}" method="POST">
+                    <form id="formForceDelete" action="{{ route('cbt.admin.master.guru.force_delete', $guru->id) }}" method="POST" x-data="forceDeleteGuru()">
                         @csrf
                         <input type="hidden" name="id_guru" value="{{ $guru->id }}">
-                        <button type="button" class="{{ $btnDanger }}" id="btnConfirmForceDelete" @disabled($nilaiCount > 0)>
+                        <button type="button" class="{{ $btnDanger }}" id="btnConfirmForceDelete" @click="konfirmasi()" @disabled($nilaiCount > 0)>
                             <i class="bi bi-trash-fill"></i> Hapus Permanen Sekarang
                         </button>
                         @if ($nilaiCount > 0)
@@ -164,21 +164,22 @@
 
 @push('scripts')
 <script>
-    $('#btnConfirmForceDelete').on('click', function () {
-        Swal.fire({
-            title: 'Hapus Permanen Data Guru?',
-            text: 'Tindakan ini tidak dapat dibatalkan. Seluruh relasi bank soal akan dilepaskan.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#dc3545',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Ya, Hapus Permanen!',
-            cancelButtonText: 'Batal'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $('#formForceDelete').submit();
-            }
-        });
-    });
+    // Konfirmasi hapus permanen: cbtConfirm (SweetAlert2) lalu kirim form apa adanya.
+    // Form-nya sendiri jadi akar komponen, jadi $root adalah <form> yang dikirim.
+    function forceDeleteGuru() {
+        return {
+            async konfirmasi() {
+                const lanjut = await cbtConfirm('Tindakan ini tidak dapat dibatalkan. Seluruh relasi bank soal akan dilepaskan.', {
+                    title: 'Hapus Permanen Data Guru?',
+                    icon: 'warning',
+                    okText: 'Ya, Hapus Permanen!',
+                });
+
+                if (lanjut) {
+                    this.$root.submit();
+                }
+            },
+        };
+    }
 </script>
 @endpush
