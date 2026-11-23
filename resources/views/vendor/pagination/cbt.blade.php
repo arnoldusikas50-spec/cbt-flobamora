@@ -7,6 +7,10 @@
     di layar master guru & siswa: paint pertama harus menghasilkan markup yang sama
     dengan paint AJAX. Perubahan di sini dilihat oleh penjaga kedua layar itu.
 
+    Rupa pager adalah komponen Tailwind v4 (.cbt-pager / .cbt-pager-link, didefinisikan
+    di resources/css/admin.css). Kelas keadaan is-active / is-disabled ditulis literal
+    di sini dan di salinan JS supaya perbandingan kosakata kedua paint tetap jujur.
+
     href selalu dari $paginator->url(): angka halaman saja yang ditambahkan, parameter
     yang menempel lewat withQueryString() di controller ikut terbawa apa adanya.
     Hasil nol tidak menawarkan halaman — sama seperti if (entri <= 0) di renderPager()
@@ -17,9 +21,10 @@
         $halamanAktif = min(max(1, $paginator->currentPage()), max(1, $paginator->lastPage()));
         $halamanTerakhir = max(1, $paginator->lastPage());
     @endphp
-    <ul class="pagination pagination-sm mb-0">
-        <li class="page-item {{ $halamanAktif <= 1 ? 'disabled' : '' }}">
-            <a class="page-link" href="{{ $paginator->url(max(1, $halamanAktif - 1)) }}"
+    <ul class="cbt-pager">
+        <li>
+            <a class="cbt-pager-link {{ $halamanAktif <= 1 ? 'is-disabled' : '' }}"
+               href="{{ $paginator->url(max(1, $halamanAktif - 1)) }}"
                data-halaman="{{ max(1, $halamanAktif - 1) }}" aria-label="Halaman sebelumnya">
                 <i class="bi bi-chevron-left"></i>
             </a>
@@ -27,17 +32,19 @@
         @for ($i = 1; $i <= $halamanTerakhir; $i++)
             @if ($halamanTerakhir > 7 && $i > 2 && $i < $halamanTerakhir - 1 && abs($i - $halamanAktif) > 1)
                 @if ($i === 3 || $i === $halamanTerakhir - 2)
-                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                    <li><span class="cbt-pager-link is-disabled">&hellip;</span></li>
                 @endif
             @else
-                <li class="page-item {{ $i === $halamanAktif ? 'active' : '' }}">
-                    <a class="page-link" href="{{ $paginator->url($i) }}"
+                <li>
+                    <a class="cbt-pager-link {{ $i === $halamanAktif ? 'is-active' : '' }}"
+                       href="{{ $paginator->url($i) }}"
                        data-halaman="{{ $i }}" aria-label="Halaman {{ $i }}">{{ $i }}</a>
                 </li>
             @endif
         @endfor
-        <li class="page-item {{ $halamanAktif >= $halamanTerakhir ? 'disabled' : '' }}">
-            <a class="page-link" href="{{ $paginator->url(min($halamanTerakhir, $halamanAktif + 1)) }}"
+        <li>
+            <a class="cbt-pager-link {{ $halamanAktif >= $halamanTerakhir ? 'is-disabled' : '' }}"
+               href="{{ $paginator->url(min($halamanTerakhir, $halamanAktif + 1)) }}"
                data-halaman="{{ min($halamanTerakhir, $halamanAktif + 1) }}" aria-label="Halaman berikutnya">
                 <i class="bi bi-chevron-right"></i>
             </a>

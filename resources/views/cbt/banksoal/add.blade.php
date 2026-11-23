@@ -35,8 +35,8 @@
     $labelForm = 'mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200';
     $wajib     = 'font-bold text-rose-600 dark:text-rose-400';
     $bantu     = 'mt-1.5 block text-[0.7rem] leading-snug text-slate-400 dark:text-slate-400';
-    // Kelas "text-danger font-semibold mt-0.5" dipertahankan: kontrak QuestionBankUiUxTest.
-    $galat     = 'text-danger font-semibold mt-0.5 text-[0.7rem]';
+    // Kelas "text-danger-500 font-semibold mt-0.5" dipertahankan: kontrak QuestionBankUiUxTest.
+    $galat     = 'text-danger-500 font-semibold mt-0.5 text-[0.7rem]';
 @endphp
 
 @section('title'){{ $pageTitle }}@endsection

@@ -11,35 +11,48 @@
 @endsection
 
 @section('content')
-<div class="container-fluid px-0">
-    <!-- Filter Card -->
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
-            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
-                <i class="bi bi-funnel text-primary me-2"></i>Filter Data Nominasi Peserta
+<div x-data="{
+    mode: '{{ $mode ?? '1' }}',
+    setMode(m) {
+        this.mode = m;
+        window.triggerPesertaMode(m);
+    }
+}" class="space-y-4">
+    {{-- Filter Card --}}
+    <div class="rounded-xl border border-line bg-surface shadow-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
+                <i class="bi bi-funnel text-primary-600"></i>Filter Data Nominasi Peserta
             </h5>
-            <div class="d-flex align-items-center gap-2">
-                <div class="btn-group shadow-sm me-2" role="group" id="selector">
-                    <button type="button" class="btn btn-sm {{ $mode === '1' ? 'btn-primary active' : 'btn-outline-primary' }}" id="btn-by-ruang">
-                        <i class="bi bi-door-open me-1"></i> By Ruang
+            <div class="flex items-center gap-2">
+                <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 shadow-xs" role="group">
+                    <button type="button" @click="setMode('1')"
+                            :class="mode === '1' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition">
+                        <i class="bi bi-door-open"></i> By Ruang
                     </button>
-                    <button type="button" class="btn btn-sm {{ $mode === '2' ? 'btn-primary active' : 'btn-outline-primary' }}" id="btn-by-kelas">
-                        <i class="bi bi-collection me-1"></i> By Kelas
+                    <button type="button" @click="setMode('2')"
+                            :class="mode === '2' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition">
+                        <i class="bi bi-collection"></i> By Kelas
                     </button>
                 </div>
-                <button type="button" class="btn btn-sm btn-success px-3 shadow fw-bold text-white" id="btn-print" disabled>
-                    <i class="bi bi-printer-fill me-1"></i> Cetak Dokumen
+                <button type="button" id="btn-print" disabled
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    <i class="bi bi-printer-fill"></i> Cetak Dokumen
                 </button>
-                <a href="{{ route('cbt.admin.cetak') }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-arrow-left me-1"></i> Kembali
+                <a href="{{ route('cbt.admin.cetak') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
+                    <i class="bi bi-arrow-left"></i> Kembali
                 </a>
             </div>
         </div>
-        <div class="card-body p-4">
-            <div class="row g-3">
-                <div class="col-md-6" id="filter-ruang-col">
-                    <label class="form-label fw-bold small text-muted">Filter Ruang Ujian</label>
-                    <select id="select-ruang" class="form-select border-primary shadow-sm">
+        <div class="p-4">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div x-show="mode === '1'" id="filter-ruang-col">
+                    <label class="mb-1 block text-xs font-semibold text-slate-500">Filter Ruang Ujian</label>
+                    <select id="select-ruang"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                         <option value="">— Semua Ruang —</option>
                         @foreach ($rooms as $r)
                             <option value="{{ $r->id }}">{{ $r->name }}</option>
@@ -47,9 +60,10 @@
                     </select>
                 </div>
 
-                <div class="col-md-6 d-none" id="filter-kelas-col">
-                    <label class="form-label fw-bold small text-muted">Filter Kelas</label>
-                    <select id="select-kelas" class="form-select border-primary shadow-sm">
+                <div x-show="mode === '2'" id="filter-kelas-col">
+                    <label class="mb-1 block text-xs font-semibold text-slate-500">Filter Kelas</label>
+                    <select id="select-kelas"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                         <option value="">— Semua Kelas —</option>
                         @foreach ($classes as $c)
                             <option value="{{ $c->id }}">{{ $c->name }}</option>
@@ -57,9 +71,10 @@
                     </select>
                 </div>
 
-                <div class="col-md-6">
-                    <label class="form-label fw-bold small text-muted">Jadwal Ujian (Opsional)</label>
-                    <select id="select-jadwal" class="form-select border-primary shadow-sm">
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-slate-500">Jadwal Ujian (Opsional)</label>
+                    <select id="select-jadwal"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                         <option value="">— Semua Jadwal / Umum —</option>
                         @foreach ($schedules as $sch)
                             <option value="{{ $sch->id }}">{{ $sch->title }} ({{ $sch->questionBank?->subject?->name ?? 'Mapel' }})</option>
@@ -70,21 +85,24 @@
         </div>
     </div>
 
-    <!-- Preview Card -->
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between border-bottom">
-            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
-                <i class="bi bi-eye-fill text-info me-2"></i>Live Print Preview (Standar A4)
+    {{-- Preview Card --}}
+    <div class="rounded-xl border border-line bg-surface shadow-card">
+        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+            <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
+                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
-            <span class="badge bg-light text-muted border px-2 py-1" id="preview-status">Menunggu pilihan filter</span>
+            <span id="preview-status"
+                  class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500">
+                Menunggu pilihan filter
+            </span>
         </div>
-        <div class="card-body bg-light p-4 overflow-auto">
-            <div class="d-flex justify-content-center">
-                <div id="print-preview" class="bg-white shadow p-5" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
-                    <div class="text-center text-muted py-5 my-5">
-                        <i class="bi bi-arrow-up-circle text-4xl text-primary d-block mb-3 animate-bounce"></i>
-                        <h6 class="fw-bold text-dark">Pilih Ruang atau Kelas Ujian</h6>
-                        <p class="small text-muted mb-0">Daftar nominasi peserta ujian lengkap akan otomatis dirender di lembar ini.</p>
+        <div class="overflow-auto bg-slate-100 p-4">
+            <div class="flex justify-center">
+                <div id="print-preview" class="bg-white p-5 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
+                    <div class="my-5 py-5 text-center text-slate-400">
+                        <i class="bi bi-arrow-up-circle mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                        <h6 class="font-bold text-slate-700">Pilih Ruang atau Kelas Ujian</h6>
+                        <p class="mb-0 text-sm text-slate-400">Daftar nominasi peserta ujian lengkap akan otomatis dirender di lembar ini.</p>
                     </div>
                 </div>
             </div>
@@ -182,10 +200,6 @@
     document.addEventListener('DOMContentLoaded', function () {
         let currentMode = @json($mode ?? '1'); // '1' = ruang, '2' = kelas
 
-        const btnByRuang = document.getElementById('btn-by-ruang');
-        const btnByKelas = document.getElementById('btn-by-kelas');
-        const filterRuangCol = document.getElementById('filter-ruang-col');
-        const filterKelasCol = document.getElementById('filter-kelas-col');
         const selectRuang = document.getElementById('select-ruang');
         const selectKelas = document.getElementById('select-kelas');
         const selectJadwal = document.getElementById('select-jadwal');
@@ -200,32 +214,15 @@
         const kota = @json($app->city ?? $app->district ?? 'Kota');
         const npsn = @json($app->npsn ?? '-');
 
-        function setMode(mode) {
+        window.triggerPesertaMode = function (mode) {
             currentMode = mode;
             if (mode === '1') {
-                btnByRuang.classList.add('btn-primary', 'active');
-                btnByRuang.classList.remove('btn-outline-primary');
-                btnByKelas.classList.remove('btn-primary', 'active');
-                btnByKelas.classList.add('btn-outline-primary');
-
-                filterRuangCol.classList.remove('d-none');
-                filterKelasCol.classList.add('d-none');
                 selectKelas.value = '';
             } else {
-                btnByKelas.classList.add('btn-primary', 'active');
-                btnByKelas.classList.remove('btn-outline-primary');
-                btnByRuang.classList.remove('btn-primary', 'active');
-                btnByRuang.classList.add('btn-outline-primary');
-
-                filterKelasCol.classList.remove('d-none');
-                filterRuangCol.classList.add('d-none');
                 selectRuang.value = '';
             }
             triggerLoad();
-        }
-
-        btnByRuang.addEventListener('click', () => setMode('1'));
-        btnByKelas.addEventListener('click', () => setMode('2'));
+        };
 
         [selectRuang, selectKelas, selectJadwal].forEach(el => {
             el.addEventListener('change', triggerLoad);
@@ -246,7 +243,7 @@
 
         function loadStudents(params) {
             previewStatus.textContent = 'Memuat nominasi...';
-            previewContainer.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><div class="small text-muted mt-2">Menyiapkan daftar peserta...</div></div>';
+            previewContainer.innerHTML = '<div class="flex flex-col items-center justify-center py-10 text-slate-400"><svg class="animate-spin h-8 w-8 text-primary-600 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg><div class="text-sm">Menyiapkan daftar peserta...</div></div>';
 
             const url = new URL('{{ route("cbt.admin.cetak.siswa_data") }}', window.location.origin);
             Object.keys(params).forEach(k => { if (params[k]) url.searchParams.append(k, params[k]); });
@@ -262,7 +259,7 @@
                 })
                 .catch(err => {
                     console.error('Error fetching nominasi:', err);
-                    previewContainer.innerHTML = '<div class="alert alert-danger m-4 text-center">Gagal memuat nominasi peserta.</div>';
+                    previewContainer.innerHTML = '<div class="m-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3 text-center">Gagal memuat nominasi peserta.</div>';
                     btnPrint.disabled = true;
                 });
         }

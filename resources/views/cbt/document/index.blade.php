@@ -7,11 +7,11 @@
 
 @section('page-actions')
 <div class="inline-flex items-center gap-2">
-    <button type="button" class="btn btn-sm btn-primary text-xs font-bold inline-flex items-center gap-1.5 shadow-sm rounded-lg" @click="$store.modals.show('#importModal')">
+    <button type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700" @click="$store.modals.show('#importModal')">
         <i class="bi bi-cloud-arrow-up-fill"></i>
         <span>Impor Data</span>
     </button>
-    <button type="button" class="btn btn-sm btn-outline-primary text-xs font-bold inline-flex items-center gap-1.5 shadow-sm rounded-lg" @click="$store.modals.show('#exportModal')">
+    <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-primary-600 bg-white px-3 py-1.5 text-xs font-bold text-primary-600 shadow-sm transition hover:bg-primary-50" @click="$store.modals.show('#exportModal')">
         <i class="bi bi-cloud-arrow-down-fill"></i>
         <span>Ekspor Data</span>
     </button>
@@ -47,277 +47,247 @@
 
 @section('content')
 
-<div class="row g-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     <!-- Import Statistics Cards -->
-    <div class="col-lg-3 col-md-6">
-        <div class="card border-0 shadow-sm h-100 bg-blue-50">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <h6 class="text-blue-600 font-bold mb-1">Total Impor</h6>
-                        <p class="text-muted small mb-0">{{ $imports->total() }} berkas</p>
-                    </div>
-                    <div class="opacity-50"><i class="bi bi-cloud-arrow-up fs-4"></i></div>
-                </div>
+    <div class="rounded-xl border border-blue-200 bg-blue-50/70 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+            <div>
+                <h6 class="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">Total Impor</h6>
+                <p class="text-2xl font-bold text-slate-800 mb-0">{{ $imports->total() }} <span class="text-xs font-normal text-slate-500">berkas</span></p>
             </div>
+            <div class="text-blue-500 opacity-60"><i class="bi bi-cloud-arrow-up text-3xl"></i></div>
         </div>
     </div>
 
-    <div class="col-lg-3 col-md-6">
-        <div class="card border-0 shadow-sm h-100 bg-emerald-50">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <h6 class="text-emerald-600 font-bold mb-1">Berhasil</h6>
-                        <p class="text-muted small mb-0">{{ $imports->sum('success_rows') }} baris</p>
-                    </div>
-                    <div class="opacity-50"><i class="bi bi-check-circle fs-4"></i></div>
-                </div>
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+            <div>
+                <h6 class="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">Berhasil</h6>
+                <p class="text-2xl font-bold text-emerald-700 mb-0">{{ $imports->sum('success_rows') }} <span class="text-xs font-normal text-slate-500">baris</span></p>
             </div>
+            <div class="text-emerald-500 opacity-60"><i class="bi bi-check-circle text-3xl"></i></div>
         </div>
     </div>
 
-    <div class="col-lg-3 col-md-6">
-        <div class="card border-0 shadow-sm h-100 bg-orange-50">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <h6 class="text-orange-600 font-bold mb-1">Total Ekspor</h6>
-                        <p class="text-muted small mb-0">{{ $exports->total() }} berkas</p>
-                    </div>
-                    <div class="opacity-50"><i class="bi bi-cloud-arrow-down fs-4"></i></div>
-                </div>
+    <div class="rounded-xl border border-orange-200 bg-orange-50/70 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+            <div>
+                <h6 class="text-xs font-bold uppercase tracking-wider text-orange-600 mb-1">Total Ekspor</h6>
+                <p class="text-2xl font-bold text-slate-800 mb-0">{{ $exports->total() }} <span class="text-xs font-normal text-slate-500">berkas</span></p>
             </div>
+            <div class="text-orange-500 opacity-60"><i class="bi bi-cloud-arrow-down text-3xl"></i></div>
         </div>
     </div>
 
-    <div class="col-lg-3 col-md-6">
-        <div class="card border-0 shadow-sm h-100 bg-purple-50">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <h6 class="text-purple-600 font-bold mb-1">Template</h6>
-                        <p class="text-muted small mb-0">{{ count($templates) }} file</p>
-                    </div>
-                    <div class="opacity-50"><i class="bi bi-file-earmark-word fs-4"></i></div>
-                </div>
+    <div class="rounded-xl border border-purple-200 bg-purple-50/70 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+            <div>
+                <h6 class="text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">Template</h6>
+                <p class="text-2xl font-bold text-slate-800 mb-0">{{ count($templates) }} <span class="text-xs font-normal text-slate-500">file</span></p>
             </div>
+            <div class="text-purple-500 opacity-60"><i class="bi bi-file-earmark-word text-3xl"></i></div>
         </div>
     </div>
 </div>
 
-<div class="row g-4 mt-4">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
     <!-- Import History -->
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white border-bottom py-3">
-                <h6 class="font-bold text-slate-800 mb-0"><i class="bi bi-clock-history me-2"></i>Riwayat Impor</h6>
-            </div>
-            <div class="card-body p-0">
-                @if ($imports->count() > 0)
-                    <div class="table-responsive">
-                        <table class="table table-hover doc-table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th style="width:20%;">Tanggal</th>
-                                    <th style="width:18%;">Modul</th>
-                                    <th style="width:22%;">Berkas</th>
-                                    <th style="width:12%;">Status</th>
-                                    <th style="width:14%;">Hasil</th>
-                                    <th style="width:14%;">Aksi</th>
+    <div class="rounded-xl border border-line bg-surface shadow-card overflow-hidden">
+        <div class="border-b border-line px-4 py-3 bg-surface">
+            <h6 class="font-bold text-sm text-ink-strong flex items-center gap-2">
+                <i class="bi bi-clock-history text-primary-600"></i> Riwayat Impor
+            </h6>
+        </div>
+        <div>
+            @if ($imports->count() > 0)
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-700 divide-y divide-slate-200">
+                        <thead class="bg-slate-50 font-semibold uppercase text-slate-500">
+                            <tr>
+                                <th class="px-3 py-2.5" style="width:20%;">Tanggal</th>
+                                <th class="px-3 py-2.5" style="width:18%;">Modul</th>
+                                <th class="px-3 py-2.5" style="width:22%;">Berkas</th>
+                                <th class="px-3 py-2.5" style="width:12%;">Status</th>
+                                <th class="px-3 py-2.5" style="width:14%;">Hasil</th>
+                                <th class="px-3 py-2.5" style="width:14%;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @foreach ($imports as $imp)
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="px-3 py-2 text-slate-500">{{ $imp->created_at->format('d/m/Y H:i') }}</td>
+                                    <td class="px-3 py-2">
+                                        <span class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                                            {{ ucfirst($imp->module) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2 font-medium text-slate-800 truncate max-w-[140px]" title="{{ $imp->file_name }}">
+                                        {{ $imp->file_name }}
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <span class="status-badge status-{{ str_replace('_', '-', $imp->status) }}">
+                                            {{ ucfirst(str_replace('_', ' ', $imp->status)) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <span class="text-emerald-600 font-semibold">{{ $imp->success_rows }}</span> /
+                                        <span class="text-slate-500">{{ $imp->total_rows }}</span>
+                                        @if ($imp->failed_rows > 0)
+                                            <br><span class="text-rose-600 font-semibold">{{ $imp->failed_rows }} gagal</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <a href="{{ route('cbt.documents.import_detail', $imp) }}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white p-1 text-slate-600 hover:bg-slate-50 transition" title="Lihat detail">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($imports as $imp)
-                                    <tr>
-                                        <td class="text-muted small">{{ $imp->created_at->format('d/m/Y H:i') }}</td>
-                                        <td>
-                                            <span class="doc-badge" style="background:#6366f1;">
-                                                {{ ucfirst($imp->module) }}
-                                            </span>
-                                        </td>
-                                        <td class="text-truncate" style="max-width:160px;">
-                                            {{ $imp->file_name }}
-                                        </td>
-                                        <td>
-                                            <span class="status-badge status-{{ str_replace('_', '-', $imp->status) }}">
-                                                {{ ucfirst(str_replace('_', ' ', $imp->status)) }}
-                                            </span>
-                                        </td>
-                                        <td class="small">
-                                            <span class="text-success">{{ $imp->success_rows }}</span> /
-                                            <span class="text-muted">{{ $imp->total_rows }}</span>
-                                            @if ($imp->failed_rows > 0)
-                                                <br><span class="text-danger">{{ $imp->failed_rows }} gagal</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <a href="{{ route('cbt.documents.import_detail', $import) }}" class="btn btn-sm btn-outline-secondary px-2">
-                                                <i class="bi bi-eye"></i>
-                                            </a>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-3 border-t border-slate-100">
                     {{ $imports->links() }}
-                @else
-                    <div class="empty-state p-4">
-                        <i class="bi bi-inbox fs-1 opacity-25"></i>
-                        <p class="mt-2 mb-0">Belum ada riwayat impor.</p>
-                    </div>
-                @endif
-            </div>
+                </div>
+            @else
+                <div class="empty-state p-8 text-center text-slate-400">
+                    <i class="bi bi-inbox text-4xl opacity-40 mb-2 block"></i>
+                    <p class="mb-0 text-sm">Belum ada riwayat impor.</p>
+                </div>
+            @endif
         </div>
     </div>
 
     <!-- Export History -->
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white border-bottom py-3">
-                <h6 class="font-bold text-slate-800 mb-0"><i class="bi bi-download me-2"></i>Riwayat Ekspor</h6>
-            </div>
-            <div class="card-body p-0">
-                @if ($exports->count() > 0)
-                    <div class="table-responsive">
-                        <table class="table table-hover doc-table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th style="width:20%;">Tanggal</th>
-                                    <th style="width:18%;">Modul</th>
-                                    <th style="width:12%;">Format</th>
-                                    <th style="width:12%;">Status</th>
-                                    <th style="width:26%;">Aksi</th>
+    <div class="rounded-xl border border-line bg-surface shadow-card overflow-hidden">
+        <div class="border-b border-line px-4 py-3 bg-surface">
+            <h6 class="font-bold text-sm text-ink-strong flex items-center gap-2">
+                <i class="bi bi-download text-primary-600"></i> Riwayat Ekspor
+            </h6>
+        </div>
+        <div>
+            @if ($exports->count() > 0)
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-700 divide-y divide-slate-200">
+                        <thead class="bg-slate-50 font-semibold uppercase text-slate-500">
+                            <tr>
+                                <th class="px-3 py-2.5" style="width:20%;">Tanggal</th>
+                                <th class="px-3 py-2.5" style="width:18%;">Modul</th>
+                                <th class="px-3 py-2.5" style="width:12%;">Format</th>
+                                <th class="px-3 py-2.5" style="width:12%;">Status</th>
+                                <th class="px-3 py-2.5" style="width:26%;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @foreach ($exports as $exp)
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="px-3 py-2 text-slate-500">{{ $exp->created_at->format('d/m/Y H:i') }}</td>
+                                    <td class="px-3 py-2">
+                                        <span class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                                            {{ ucfirst(str_replace('_', ' ', $exp->module)) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <span class="doc-badge format-{{ $exp->format }}">
+                                            {{ strtoupper($exp->format) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <span class="status-badge status-{{ str_replace('_', '-', $exp->status) }}">
+                                            {{ ucfirst(str_replace('_', ' ', $exp->status)) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        @if ($exp->status === 'completed' && $exp->file_path)
+                                            <a href="{{ route('cbt.documents.download', $exp) }}" class="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition">
+                                                <i class="bi bi-download"></i> Unduh
+                                            </a>
+                                        @else
+                                            <button class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-400 cursor-not-allowed" disabled>
+                                                <i class="bi bi-hourglass"></i>
+                                            </button>
+                                        @endif
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($exports as $exp)
-                                    <tr>
-                                        <td class="text-muted small">{{ $exp->created_at->format('d/m/Y H:i') }}</td>
-                                        <td>
-                                            <span class="doc-badge" style="background:#6366f1;">
-                                                {{ ucfirst(str_replace('_', ' ', $exp->module)) }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span class="doc-badge format-{{ $exp->format }}">
-                                                {{ strtoupper($exp->format) }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span class="status-badge status-{{ str_replace('_', '-', $exp->status) }}">
-                                                {{ ucfirst(str_replace('_', ' ', $exp->status)) }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            @if ($exp->status === 'completed' && $exp->file_path)
-                                                <a href="{{ route('cbt.documents.download', $exp) }}" class="btn btn-sm btn-success px-3">
-                                                    <i class="bi bi-download me-1"></i> Unduh
-                                                </a>
-                                            @else
-                                                <button class="btn btn-sm btn-outline-secondary px-2" disabled>
-                                                    <i class="bi bi-hourglass"></i>
-                                                </button>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-3 border-t border-slate-100">
                     {{ $exports->links() }}
-                @else
-                    <div class="empty-state p-4">
-                        <i class="bi bi-download fs-1 opacity-25"></i>
-                        <p class="mt-2 mb-0">Belum ada riwayat ekspor.</p>
-                    </div>
-                @endif
-            </div>
+                </div>
+            @else
+                <div class="empty-state p-8 text-center text-slate-400">
+                    <i class="bi bi-download text-4xl opacity-40 mb-2 block"></i>
+                    <p class="mb-0 text-sm">Belum ada riwayat ekspor.</p>
+                </div>
+            @endif
         </div>
     </div>
 </div>
 
-<!-- Import Modal -->
-<div class="modal" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle" tabindex="-1" x-show="$store.modals.open === '#importModal'" x-cloak x-transition.opacity :class="$store.modals.open === '#importModal' ? 'show' : ''" @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow">
-            <div class="modal-header border-bottom-0 pb-0">
-                <h5 class="modal-title fw-bold" id="importModalTitle"><i class="bi bi-cloud-arrow-up text-primary me-2"></i>Impor Data dari Excel</h5>
-                <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4">
-                <form action="{{ route('cbt.documents.import') }}" method="POST" enctype="multipart/form-data">
-                    @csrf
-                    <div class="mb-3">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Modul Impor</label>
-                        <select name="module" class="form-select" required>
-                            @foreach ($importModules as $key => $label)
-                                <option value="{{ $key }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Pilih Berkas (.csv, .xls, .xlsx)</label>
-                        <input type="file" name="file" class="form-control" accept=".csv,.xls,.xlsx" required>
-                    </div>
-                    <div class="form-text small text-slate-500">
-                        Unduh template terlebih dahulu untuk memastikan format kolom sesuai.
-                    </div>
-                    <div class="modal-footer border-top-0 pt-3">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" @click="$store.modals.hide()">Batal</button>
-                        <button type="submit" class="btn btn-sm btn-primary fw-bold">
-                            <i class="bi bi-cloud-arrow-up-fill me-1"></i> Proses Impor
-                        </button>
-                    </div>
-                </form>
-            </div>
+<!-- Import Modal using Admin Modal Component -->
+<x-admin::modal id="importModal" title="Impor Data dari Excel" headerIcon="bi-cloud-arrow-up" size="modal-lg">
+    <form action="{{ route('cbt.documents.import') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
+        @csrf
+        <div>
+            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Modul Impor</label>
+            <select name="module" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" required>
+                @foreach ($importModules as $key => $label)
+                    <option value="{{ $key }}">{{ $label }}</option>
+                @endforeach
+            </select>
         </div>
-    </div>
-</div>
+        <div>
+            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Pilih Berkas (.csv, .xls, .xlsx)</label>
+            <input type="file" name="file" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm shadow-sm transition file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100" accept=".csv,.xls,.xlsx" required>
+        </div>
+        <div class="text-xs text-slate-500">
+            Unduh template terlebih dahulu untuk memastikan format kolom sesuai.
+        </div>
 
-<!-- Export Modal -->
-<div class="modal" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle" tabindex="-1" x-show="$store.modals.open === '#exportModal'" x-cloak x-transition.opacity :class="$store.modals.open === '#exportModal' ? 'show' : ''" @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow">
-            <div class="modal-header border-bottom-0 pb-0">
-                <h5 class="modal-title fw-bold" id="exportModalTitle"><i class="bi bi-cloud-arrow-down text-primary me-2"></i>Ekspor Data</h5>
-                <button type="button" class="btn-close" @click="$store.modals.hide()" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4">
-                <form action="{{ route('cbt.documents.export') }}" method="POST">
-                    @csrf
-                    <div class="mb-3">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Modul Ekspor</label>
-                        <select name="module" class="form-select" required>
-                            @foreach ($exportModules as $key => $label)
-                                <option value="{{ $key }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Format File</label>
-                        <select name="format" class="form-select" required>
-                            @foreach ($exportFormats as $fmt)
-                                <option value="{{ $fmt }}">{{ strtoupper($fmt) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Filter (JSON opsional)</label>
-                        <textarea name="filters" class="form-control" rows="3" placeholder='{"classroom_id": 1}'></textarea>
-                        <div class="form-text small text-slate-500">Filter dalam format JSON, contoh: {"classroom_id": 1, "jenis": "akhir"}</div>
-                    </div>
-                    <div class="modal-footer border-top-0 pt-3">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" @click="$store.modals.hide()">Batal</button>
-                        <button type="submit" class="btn btn-sm btn-primary fw-bold">
-                            <i class="bi bi-cloud-arrow-down-fill me-1"></i> Proses Ekspor
-                        </button>
-                    </div>
-                </form>
-            </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" @click="$store.modals.hide()">Batal</button>
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700">
+                <i class="bi bi-cloud-arrow-up-fill"></i> Proses Impor
+            </button>
         </div>
-    </div>
-</div>
+    </form>
+</x-admin::modal>
+
+<!-- Export Modal using Admin Modal Component -->
+<x-admin::modal id="exportModal" title="Ekspor Data" headerIcon="bi-cloud-arrow-down" size="modal-lg">
+    <form action="{{ route('cbt.documents.export') }}" method="POST" class="space-y-3">
+        @csrf
+        <div>
+            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Modul Ekspor</label>
+            <select name="module" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" required>
+                @foreach ($exportModules as $key => $label)
+                    <option value="{{ $key }}">{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Format File</label>
+            <select name="format" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" required>
+                @foreach ($exportFormats as $fmt)
+                    <option value="{{ $fmt }}">{{ strtoupper($fmt) }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Filter (JSON opsional)</label>
+            <textarea name="filters" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" rows="3" placeholder='{"classroom_id": 1}'></textarea>
+            <div class="text-xs text-slate-400 mt-1">Filter dalam format JSON, contoh: {"classroom_id": 1, "jenis": "akhir"}</div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" @click="$store.modals.hide()">Batal</button>
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700">
+                <i class="bi bi-cloud-arrow-down-fill"></i> Proses Ekspor
+            </button>
+        </div>
+    </form>
+</x-admin::modal>
 
 @endsection

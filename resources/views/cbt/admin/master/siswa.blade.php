@@ -403,7 +403,7 @@ function barisPesan(ikon, judul, isi) {
 
 // ── Pager ────────────────────────────────────────────────────────────────────
 // Blade (footer) dan salinan ini harus menghasilkan markup yang sama persis:
-// .pagination.pagination-sm + .page-item/.page-link + kontrak data-halaman.
+// komponen Tailwind .cbt-pager / .cbt-pager-link + kontrak data-halaman.
 let siswaKomponen = null;
 
 function tautanHalaman(nomor) {
@@ -416,7 +416,7 @@ function tautanHalaman(nomor) {
 function tombolHalaman(nomor, label, kelas, aria) {
     const n = Number(nomor) || 1;
 
-    return `<li class="page-item ${kelas}"><a class="page-link" href="${tautanHalaman(n)}" data-halaman="${n}" aria-label="${esc(aria || 'Halaman ' + n)}">${label}</a></li>`;
+    return `<li><a class="cbt-pager-link ${kelas}" href="${tautanHalaman(n)}" data-halaman="${n}" aria-label="${esc(aria || 'Halaman ' + n)}">${label}</a></li>`;
 }
 
 function renderPaginasi(data, pesan) {
@@ -441,22 +441,22 @@ function renderPaginasi(data, pesan) {
     }
 
     let item = tombolHalaman(Math.max(1, halaman - 1), '<i class="bi bi-chevron-left"></i>',
-        halaman <= 1 ? 'disabled' : '', 'Halaman sebelumnya');
+        halaman <= 1 ? 'is-disabled' : '', 'Halaman sebelumnya');
 
     for (let i = 1; i <= terakhir; i++) {
         if (terakhir > 7 && i > 2 && i < terakhir - 1 && Math.abs(i - halaman) > 1) {
             if (i === 3 || i === terakhir - 2) {
-                item += '<li class="page-item disabled"><span class="page-link">&hellip;</span></li>';
+                item += '<li><span class="cbt-pager-link is-disabled">&hellip;</span></li>';
             }
             continue;
         }
-        item += tombolHalaman(i, String(i), i === halaman ? 'active' : '');
+        item += tombolHalaman(i, String(i), i === halaman ? 'is-active' : '');
     }
 
     item += tombolHalaman(Math.min(terakhir, halaman + 1), '<i class="bi bi-chevron-right"></i>',
-        halaman >= terakhir ? 'disabled' : '', 'Halaman berikutnya');
+        halaman >= terakhir ? 'is-disabled' : '', 'Halaman berikutnya');
 
-    wadah.innerHTML = `<ul class="pagination pagination-sm mb-0">${item}</ul>`;
+    wadah.innerHTML = `<ul class="cbt-pager">${item}</ul>`;
 }
 
 function siswaManager() {

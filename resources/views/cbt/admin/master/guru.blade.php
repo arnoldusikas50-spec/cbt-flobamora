@@ -417,7 +417,7 @@
                 const nomor = Number(halaman) || 1;
                 const labelAria = aria || `Halaman ${nomor}`;
 
-                return `<li class="page-item ${kelas}"><a class="page-link" href="${esc(this.tautanHalaman(nomor))}" data-halaman="${nomor}" aria-label="${esc(labelAria)}">${label}</a></li>`;
+                return `<li><a class="cbt-pager-link ${kelas}" href="${esc(this.tautanHalaman(nomor))}" data-halaman="${nomor}" aria-label="${esc(labelAria)}">${label}</a></li>`;
             },
 
             renderPager(pagination) {
@@ -434,21 +434,21 @@
                 const total = Math.max(1, Number(pagination.total_pages) || 1);
                 const halaman = Math.min(Math.max(1, Number(pagination.page) || 1), total);
 
-                let item = this.tombolHalaman(Math.max(1, halaman - 1), '<i class="bi bi-chevron-left"></i>', halaman <= 1 ? 'disabled' : '', 'Halaman sebelumnya');
+                let item = this.tombolHalaman(Math.max(1, halaman - 1), '<i class="bi bi-chevron-left"></i>', halaman <= 1 ? 'is-disabled' : '', 'Halaman sebelumnya');
 
                 for (let i = 1; i <= total; i++) {
                     if (total > 7 && i > 2 && i < total - 1 && Math.abs(i - halaman) > 1) {
                         if (i === 3 || i === total - 2) {
-                            item += '<li class="page-item disabled"><span class="page-link">&hellip;</span></li>';
+                            item += '<li><span class="cbt-pager-link is-disabled">&hellip;</span></li>';
                         }
                         continue;
                     }
-                    item += this.tombolHalaman(i, String(i), i === halaman ? 'active' : '');
+                    item += this.tombolHalaman(i, String(i), i === halaman ? 'is-active' : '');
                 }
 
-                item += this.tombolHalaman(Math.min(total, halaman + 1), '<i class="bi bi-chevron-right"></i>', halaman >= total ? 'disabled' : '', 'Halaman berikutnya');
+                item += this.tombolHalaman(Math.min(total, halaman + 1), '<i class="bi bi-chevron-right"></i>', halaman >= total ? 'is-disabled' : '', 'Halaman berikutnya');
 
-                wadah.innerHTML = `<ul class="pagination pagination-sm mb-0">${item}</ul>`;
+                wadah.innerHTML = `<ul class="cbt-pager">${item}</ul>`;
             },
 
             async fetchGuruData(page) {

@@ -69,10 +69,20 @@ function guru_kelas(string $isi): array
 /** Isi <tbody> versi server: baris yang dilihat user sebelum menyentuh pencarian. */
 function guru_baris_server(string $isi): string
 {
-    $mulai = strpos($isi, '<tbody id="guruTableBody">');
-    $akhir = strpos($isi, '</tbody>');
+    $mulai = strpos($isi, '<tbody id="guruTableBody"');
+    if ($mulai === false) {
+        return '';
+    }
+    // Lewati atribut kelas milik <tbody> itu sendiri (wadah, bukan baris): paint AJAX
+    // hanya mengganti isi baris, jadi kelas wadah tidak ikut dibandingkan.
+    $mulai = strpos($isi, '>', $mulai);
+    if ($mulai === false) {
+        return '';
+    }
+    $mulai += 1;
+    $akhir = strpos($isi, '</tbody>', $mulai);
 
-    return $mulai === false || $akhir === false ? '' : substr($isi, $mulai, $akhir - $mulai);
+    return $akhir === false ? '' : substr($isi, $mulai, $akhir - $mulai);
 }
 
 test('baris AJAX memakai kosakata kelas yang sama dengan baris Blade', function () {
@@ -139,9 +149,9 @@ test('esc mengamankan kedua kutip untuk atribut template AJAX', function () {
     preg_match('/function esc\(nilai\) \{(.*?)\n    \}/s', guru_skrip($this->guruIsi), $helper);
 
     expect($helper[1] ?? '')->toContain(<<<'JS'
-        return $('<div>').text(nilai ?? '').html()
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+        return String(nilai ?? '').replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
 JS);
 });
 
@@ -279,11 +289,11 @@ function guru_pager_view(): string
     return (string) file_get_contents(base_path('resources/views/vendor/pagination/cbt.blade.php'));
 }
 
-/** Dua fungsi pager yang dijalankan browser: tombolHalaman() + renderPager(). */
+/** Dua metode pager yang dijalankan browser: tombolHalaman() + renderPager(). */
 function guru_pager_js(string $skrip): string
 {
-    $awal = strpos($skrip, 'function tombolHalaman(');
-    $akhir = strpos($skrip, 'function fetchGuruData(', (int) $awal);
+    $awal = strpos($skrip, 'tombolHalaman(halaman');
+    $akhir = strpos($skrip, 'async fetchGuruData(', (int) $awal);
 
     return $awal === false || $akhir === false ? '' : substr($skrip, $awal, $akhir - $awal);
 }
@@ -314,7 +324,7 @@ function guru_nomor_server(string $html): array
 /** Tombol halaman mana yang berpendar pada paint pertama. */
 function guru_halaman_aktif(string $html): ?string
 {
-    return preg_match('/class="page-item active"[^>]*>\s*<a[^>]*data-halaman="(\d+)"/', $html, $pasang) === 1
+    return preg_match('/class="cbt-pager-link is-active"[^>]*data-halaman="(\d+)"/', $html, $pasang) === 1
         ? $pasang[1]
         : null;
 }
@@ -443,12 +453,12 @@ test('pager hasil Blade dan pager hasil AJAX memakai kosakata dan kontrak yang s
 
     // Layar tidak boleh menulis own pager: aturan jendela hidup satu kali di view bawaan
     // paginator. Yang dicek hanya bagian Blade-nya — bagian <script> memang menulis
-    // <ul class="pagination ..."> sebagai paint AJAX.
+    // <ul class="cbt-pager"> sebagai paint AJAX.
     $hanyaBlade = explode("@push('scripts')", $this->guruIsi)[0];
 
     expect(str_contains($this->guruIsi, '{{ $teachers->links() }}'))->toBeTrue(
         'Pager guru tidak didelegasikan ke view bawaan paginator.')
-        ->and(str_contains($hanyaBlade, '<ul class="pagination'))->toBeFalse(
+        ->and(str_contains($hanyaBlade, '<ul class="cbt-pager'))->toBeFalse(
             'Bagian Blade layar guru masih menulis pager sendiri di samping view bawaan: dua sumber aturan.')
         ->and(substr_count($blade, 'data-halaman'))->toBe(3)
         ->and(substr_count($ajax, 'data-halaman'))->toBe(1)
@@ -461,8 +471,8 @@ test('pager hasil Blade dan pager hasil AJAX memakai kosakata dan kontrak yang s
         ->and($ajax)->toContain('total > 7 && i > 2 && i < total - 1 && Math.abs(i - halaman) > 1')
         ->and($blade)->toContain('@if ($i === 3 || $i === $halamanTerakhir - 2)')
         ->and($ajax)->toContain('if (i === 3 || i === total - 2)')
-        ->and($blade)->toContain('<ul class="pagination pagination-sm mb-0">')
-        ->and($ajax)->toContain('<ul class="pagination pagination-sm mb-0">');
+        ->and($blade)->toContain('<ul class="cbt-pager">')
+        ->and($ajax)->toContain('<ul class="cbt-pager">');
 });
 
 test('jendela halaman delapan halaman ke atas memakai elipsis yang sama di kedua paint', function () {
@@ -497,7 +507,7 @@ test('hasil kosong tidak menawarkan halaman di kedua paint', function () {
     // Sisi JS harus punya jalan keluar yang sama; tanpa ini AJAX paint menawarkan "1"
     // padahal data kosong, dan paint pertama tidak.
     expect(guru_pager_js(guru_skrip($this->guruIsi)))->toContain('if (entri <= 0) {')
-        ->and(guru_pager_js(guru_skrip($this->guruIsi)))->toContain("$('#pagination-wrapper').html('');");
+        ->and(guru_pager_js(guru_skrip($this->guruIsi)))->toContain("wadah.innerHTML = '';");
 });
 
 test('tautan pager pada paint pertama membawa filter yang sedang aktif', function () {
@@ -551,16 +561,20 @@ test('kunci paginasi yang dibaca skrip benar-benar dikirim endpoint list', funct
 });
 
 test('mengganti kata kunci atau filter mengembalikan halaman aktif ke satu', function () {
-    $skrip = guru_skrip($this->guruIsi);
-    $siap = substr($skrip, (int) strpos($skrip, '$(document).ready'));
+    $isi = $this->guruIsi;
 
-    expect(substr_count($siap, 'fetchGuruData(1)'))->toBe(3,
+    // Ketiga jalur filter (ketikan, Enter, ganti penyaring) meminta halaman 1 lewat
+    // atribut Alpine di Blade, bukan halaman yang sedang aktif.
+    expect(substr_count($isi, 'fetchGuruData(1)'))->toBe(3,
         'Ketiga jalur filter (ketikan, Enter, ganti penyaring) harus meminta halaman 1, bukan halaman yang sedang aktif.')
-        ->and($siap)->toContain("$('#dapodik-filter-guru').on('change', () => fetchGuruData(1));")
-        ->and($siap)->not->toContain("$('#dapodik-filter-guru').on('change', () => fetchGuruData(currentPage))");
+        ->and($isi)->toContain('@change="fetchGuruData(1)"')
+        ->and($isi)->toContain('@input.debounce.350ms="fetchGuruData(1)"')
+        ->and($isi)->toContain('@keydown.enter.prevent="fetchGuruData(1)"');
 
-    // Klik pager adalah satu-satunya jalur yang boleh meminta halaman lain.
-    expect($siap)->toContain("$('#pagination-wrapper').on('click', '[data-halaman]'")
-        ->and($siap)->toContain('e.preventDefault();')
-        ->and($siap)->toContain("fetchGuruData(Number($(this).data('halaman')) || 1);");
+    // Klik pager adalah satu-satunya jalur yang boleh meminta halaman lain; delegasi
+    // membaca data-halaman dan menahan navigasi bawaan tautan.
+    $skrip = guru_skrip($isi);
+    expect($skrip)->toContain("e.target.closest('[data-halaman]')")
+        ->and($skrip)->toContain('e.preventDefault();')
+        ->and($skrip)->toContain('this.fetchGuruData(Number(tautan.dataset.halaman) || 1);');
 });

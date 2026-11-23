@@ -788,8 +788,8 @@ html.sidebar-mini .app-sidebar .sidebar-group:not(:hover):not(:focus-within) .si
 }
 
 .avatar-img {
-    width: 38px;
-    height: 38px;
+    /* Ukuran datang dari utilitas Tailwind (h-10 w-10 / h-[110px] w-[110px]) di markup,
+       bukan dari sini — supaya satu kelas bisa melayani beberapa ukuran. */
     border-radius: 50%;
     background: var(--cbt-surface-muted);
     object-fit: cover;

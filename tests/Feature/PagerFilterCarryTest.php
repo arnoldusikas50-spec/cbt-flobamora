@@ -38,8 +38,8 @@ function pager_href(string $html): array
     $href = [];
 
     // Sejak ronde 10 pager rumah tidak lagi dibungkus <nav role="navigation">:
-    // potongannya adalah <ul class="pagination ..."> sampai </ul>.
-    foreach (explode('<ul class="pagination', $html) as $nomor => $potong) {
+    // potongannya adalah <ul class="cbt-pager"> sampai </ul>.
+    foreach (explode('<ul class="cbt-pager', $html) as $nomor => $potong) {
         if ($nomor === 0) {
             continue;
         }

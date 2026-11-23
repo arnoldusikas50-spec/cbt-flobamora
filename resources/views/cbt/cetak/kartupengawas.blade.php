@@ -11,62 +11,77 @@
 @endsection
 
 @section('content')
-<div class="container-fluid px-0">
-    <!-- Filter & Action Card -->
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
-            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
-                <i class="bi bi-funnel text-primary me-2"></i>Filter &amp; Pengaturan ID Card Pengawas
+<div class="space-y-4">
+    {{-- Filter & Action Card --}}
+    <div class="rounded-xl border border-line bg-surface shadow-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
+                <i class="bi bi-funnel text-primary-600"></i>Filter &amp; Pengaturan ID Card Pengawas
             </h5>
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-semibold" @click="$store.modals.show('#settingModal')">
-                    <i class="bi bi-gear-fill me-1 text-warning"></i> Setting Kartu
+            <div class="flex items-center gap-2">
+                <button type="button" @click="$store.modals.show('#settingModal')"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                    <i class="bi bi-gear-fill text-amber-600"></i> Setting Kartu
                 </button>
-                <a href="{{ route('cbt.admin.cetak') }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-arrow-left me-1"></i> Kembali ke Pusat Cetak
+                <a href="{{ route('cbt.admin.cetak') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
+                    <i class="bi bi-arrow-left"></i> Kembali ke Pusat Cetak
                 </a>
             </div>
         </div>
-        <div class="card-body p-4">
-            <div class="row g-3 justify-content-center">
-                <div class="col-md-6 text-center">
-                    <button type="button" class="btn btn-primary px-4 py-2 shadow-sm fw-bold" id="btn-load">
-                        <i class="bi bi-arrow-clockwise me-1"></i> Muat Seluruh Guru &amp; Pengawas
+        <div class="p-4">
+            <div class="flex justify-center">
+                <div class="text-center">
+                    <button type="button" id="btn-load"
+                            class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700">
+                        <i class="bi bi-arrow-clockwise text-base"></i> Muat Seluruh Guru &amp; Pengawas
                     </button>
-                    <button type="button" class="btn btn-success px-4 py-2 shadow fw-bold text-white d-none" id="btn-print">
-                        <i class="bi bi-printer-fill me-1"></i> Cetak Kartu Pengawas
+                    <button type="button" id="btn-print"
+                            class="hidden inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">
+                        <i class="bi bi-printer-fill text-base"></i> Cetak Kartu Pengawas
                     </button>
                 </div>
             </div>
 
-            <div class="border-t border-slate-200 mt-4 pt-3 d-none" id="selector-container">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <h6 class="fw-bold mb-0 text-dark small"><i class="bi bi-people me-1 text-primary"></i>Pilih Pengawas yang Dicetak:</h6>
-                    <div class="btn-group btn-group-sm">
-                        <button type="button" class="btn btn-outline-primary py-0 px-2" id="btn-select-all">Pilih Semua</button>
-                        <button type="button" class="btn btn-outline-secondary py-0 px-2" id="btn-deselect-all">Kosongkan</button>
+            <div class="hidden mt-4 border-t border-slate-200 pt-3" id="selector-container">
+                <div class="flex items-center justify-between mb-2">
+                    <h6 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i class="bi bi-people text-primary-600"></i> Pilih Pengawas yang Dicetak:
+                    </h6>
+                    <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group">
+                        <button type="button" id="btn-select-all"
+                                class="rounded-md px-2.5 py-1 text-xs font-semibold text-primary-600 hover:bg-white transition">
+                            Pilih Semua
+                        </button>
+                        <button type="button" id="btn-deselect-all"
+                                class="rounded-md px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-white transition">
+                            Kosongkan
+                        </button>
                     </div>
                 </div>
-                <div class="row gap-2 overflow-auto p-1" style="max-height: 140px;" id="proctor-selector-list"></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 overflow-auto max-h-36 p-1" id="proctor-selector-list"></div>
             </div>
         </div>
     </div>
 
-    <!-- Preview Card -->
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between border-bottom">
-            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
-                <i class="bi bi-eye-fill text-info me-2"></i>Live Print Preview (Standar A4)
+    {{-- Preview Card --}}
+    <div class="rounded-xl border border-line bg-surface shadow-card">
+        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+            <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
+                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
-            <span class="badge bg-light text-muted border px-2 py-1" id="preview-status">Menunggu data dimuat</span>
+            <span id="preview-status"
+                  class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500">
+                Menunggu data dimuat
+            </span>
         </div>
-        <div class="card-body bg-light p-4 overflow-auto">
-            <div class="d-flex justify-content-center">
-                <div id="print-preview" class="bg-white shadow p-3" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
-                    <div class="text-center text-muted py-5 my-5">
-                        <i class="bi bi-person-badge text-4xl text-primary d-block mb-3 animate-bounce"></i>
-                        <h6 class="fw-bold text-dark">Klik Tombol "Muat Guru &amp; Pengawas"</h6>
-                        <p class="small text-muted mb-0">Tanda pengenal resmi pengawas ruang akan otomatis disusun di lembar A4 ini.</p>
+        <div class="overflow-auto bg-slate-100 p-4">
+            <div class="flex justify-center">
+                <div id="print-preview" class="bg-white p-3 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
+                    <div class="my-5 py-5 text-center text-slate-400">
+                        <i class="bi bi-person-badge mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                        <h6 class="font-bold text-slate-700">Klik Tombol "Muat Guru &amp; Pengawas"</h6>
+                        <p class="mb-0 text-sm text-slate-400">Tanda pengenal resmi pengawas ruang akan otomatis disusun di lembar A4 ini.</p>
                     </div>
                 </div>
             </div>
@@ -74,51 +89,39 @@
     </div>
 </div>
 
-<!-- Setting Modal -->
-<div class="modal" id="settingModal" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="settingModalLabel"
-     x-show="$store.modals.open === '#settingModal'" x-cloak x-transition.opacity
-     :class="$store.modals.open === '#settingModal' ? 'show' : ''"
-     @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title fw-bold" id="settingModalLabel"><i class="bi bi-gear-fill me-2"></i>Pengaturan Kartu Pengawas</h5>
-                <button type="button" class="btn-close btn-close-white" @click="$store.modals.hide()" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4">
-                <form id="form-setting-pengawas">
-                    @csrf
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Header 1 (Judul)</label>
-                        <input type="text" class="form-control" id="header_1" name="header_1" value="{{ $kop['header_1'] ?? 'KARTU PENGAWAS RUANG' }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Header 2 (Jenis Asesmen)</label>
-                        <input type="text" class="form-control" id="header_2" name="header_2" value="{{ $kop['header_2'] ?? strtoupper($app->app_name ?? 'SUMATIF AKHIR SEMESTER') }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Header 3 (Tahun Pelajaran)</label>
-                        <input type="text" class="form-control" id="header_3" name="header_3" value="{{ $kop['header_3'] ?? 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1) }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Header 4 (Nama Sekolah)</label>
-                        <input type="text" class="form-control" id="header_4" name="header_4" value="{{ $kop['header_4'] ?? $app->namaSekolah() }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Tanggal Kartu</label>
-                        <input type="text" class="form-control" id="tanggal" name="tanggal" value="{{ $kop['tanggal'] ?? now()->translatedFormat('d F Y') }}" required>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary px-3" @click="$store.modals.hide()">Batal</button>
-                <button type="button" class="btn btn-primary px-4 fw-bold" id="btn-save-setting">
-                    <i class="bi bi-save me-1"></i> Simpan
-                </button>
-            </div>
+{{-- Setting Modal using Admin Modal Component --}}
+<x-admin::modal id="settingModal" title="Pengaturan Kartu Pengawas" headerIcon="bi-gear-fill" size="modal-lg">
+    <form id="form-setting-pengawas" class="space-y-3">
+        @csrf
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Header 1 (Judul)</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="header_1" name="header_1" value="{{ $kop['header_1'] ?? 'KARTU PENGAWAS RUANG' }}" required>
         </div>
-    </div>
-</div>
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Header 2 (Jenis Asesmen)</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="header_2" name="header_2" value="{{ $kop['header_2'] ?? strtoupper($app->app_name ?? 'SUMATIF AKHIR SEMESTER') }}" required>
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Header 3 (Tahun Pelajaran)</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="header_3" name="header_3" value="{{ $kop['header_3'] ?? 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1) }}" required>
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Header 4 (Nama Sekolah)</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="header_4" name="header_4" value="{{ $kop['header_4'] ?? $app->namaSekolah() }}" required>
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Tanggal Kartu</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="tanggal" name="tanggal" value="{{ $kop['tanggal'] ?? now()->translatedFormat('d F Y') }}" required>
+        </div>
+    </form>
+
+    <x-slot:footer>
+        <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" @click="$store.modals.hide()">Batal</button>
+        <button type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700" id="btn-save-setting">
+            <i class="bi bi-save"></i> Simpan
+        </button>
+    </x-slot:footer>
+</x-admin::modal>
 @endsection
 
 @section('styles')
@@ -290,9 +293,9 @@
                         selectedIds = new Set(allProctors.map(p => p.id));
                         renderSelector();
                         renderCards();
-                        btnLoad.classList.add('d-none');
-                        btnPrint.classList.remove('d-none');
-                        selectorContainer.classList.remove('d-none');
+                        btnLoad.classList.add('hidden');
+                        btnPrint.classList.remove('hidden');
+                        selectorContainer.classList.remove('hidden');
                         previewStatus.textContent = `${allProctors.length} pengawas siap dicetak`;
                     }
                 });
@@ -302,14 +305,10 @@
             let html = '';
             allProctors.forEach(p => {
                 html += `
-                    <div class="col-sm-6 col-md-4 col-lg-3">
-                        <div class="form-check">
-                            <input class="form-check-input proctor-chk" type="checkbox" value="${p.id}" id="pchk-${p.id}" checked>
-                            <label class="form-check-label truncate small" for="pchk-${p.id}" title="${p.name}">
-                                ${p.name}
-                            </label>
-                        </div>
-                    </div>
+                    <label class="inline-flex items-center gap-2 p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700">
+                        <input class="proctor-chk h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" type="checkbox" value="${p.id}" id="pchk-${p.id}" checked>
+                        <span class="truncate" title="${p.name}">${p.name}</span>
+                    </label>
                 `;
             });
             proctorSelectorList.innerHTML = html;
@@ -346,7 +345,7 @@
             const list = allProctors.filter(p => selectedIds.has(p.id));
 
             if (list.length === 0) {
-                previewContainer.innerHTML = '<div class="alert alert-warning m-4 text-center">Silahkan pilih minimal satu pengawas untuk dicetak.</div>';
+                previewContainer.innerHTML = '<div class="m-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 text-center">Silahkan pilih minimal satu pengawas untuk dicetak.</div>';
                 btnPrint.disabled = true;
                 return;
             }

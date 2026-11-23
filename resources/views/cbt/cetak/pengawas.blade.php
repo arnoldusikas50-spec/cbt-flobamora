@@ -11,36 +11,40 @@
 @endsection
 
 @section('content')
-<div class="container-fluid px-0">
-    <!-- Filter Card -->
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
-            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
-                <i class="bi bi-funnel text-primary me-2"></i>Filter Jadwal Penugasan Pengawas
+<div class="space-y-4">
+    {{-- Filter Card --}}
+    <div class="rounded-xl border border-line bg-surface shadow-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
+                <i class="bi bi-funnel text-primary-600"></i>Filter Jadwal Penugasan Pengawas
             </h5>
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-info text-white fw-bold shadow-sm" id="btn-print">
-                    <i class="bi bi-printer-fill me-1"></i> Cetak / PDF
+            <div class="flex items-center gap-2">
+                <button type="button" id="btn-print"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-sky-700">
+                    <i class="bi bi-printer-fill"></i> Cetak / PDF
                 </button>
-                <a href="{{ route('cbt.admin.cetak') }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-arrow-left me-1"></i> Kembali ke Pusat Cetak
+                <a href="{{ route('cbt.admin.cetak') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
+                    <i class="bi bi-arrow-left"></i> Kembali ke Pusat Cetak
                 </a>
             </div>
         </div>
-        <div class="card-body p-4">
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-bold small text-muted">Jadwal Asesmen</label>
-                    <select id="select-jadwal" class="form-select border-primary shadow-sm">
+        <div class="p-4">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-slate-500">Jadwal Asesmen</label>
+                    <select id="select-jadwal"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                         <option value="">— Seluruh Jadwal Ujian —</option>
                         @foreach ($schedules as $sch)
                             <option value="{{ $sch->id }}">{{ $sch->title }} ({{ $sch->questionBank?->subject?->name ?? 'Mapel' }})</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-bold small text-muted">Ruang Ujian</label>
-                    <select id="select-ruang" class="form-select border-primary shadow-sm">
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-slate-500">Ruang Ujian</label>
+                    <select id="select-ruang"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                         <option value="">— Seluruh Ruang Ujian —</option>
                         @foreach ($rooms as $r)
                             <option value="{{ $r->id }}">{{ $r->name }}</option>
@@ -51,17 +55,17 @@
         </div>
     </div>
 
-    <!-- Preview Card -->
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between border-bottom">
-            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
-                <i class="bi bi-eye-fill text-info me-2"></i>Live Print Preview (Standar A4)
+    {{-- Preview Card --}}
+    <div class="rounded-xl border border-line bg-surface shadow-card">
+        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+            <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
+                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
             <x-admin::badge variant="success">Siap Cetak</x-admin::badge>
         </div>
-        <div class="card-body bg-light p-4 overflow-auto">
-            <div class="d-flex justify-content-center">
-                <div id="print-preview" class="bg-white shadow p-5" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
+        <div class="overflow-auto bg-slate-100 p-4">
+            <div class="flex justify-center">
+                <div id="print-preview" class="bg-white p-5 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
                     <table class="jp-header-table">
                         <tr>
                             <td style="width: 15%; text-align: center;">

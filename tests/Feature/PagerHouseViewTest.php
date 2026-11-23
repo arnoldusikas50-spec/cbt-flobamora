@@ -14,7 +14,7 @@ uses(RefreshDatabase::class);
  * `->links()` tanpa mendaftarkan view apa pun, sehingga yang keluar adalah view bawaan
  * framework: label "&laquo; Previous" / "Next »", "Showing 11 to 15 of 100 results",
  * dan palet gray/blue di halaman yang seluruh sisanya memakai kosakata rumah
- * (`pagination pagination-sm mb-0`, "Halaman sebelumnya/berikutnya"). Kelas cacatnya
+ * (komponen Tailwind `cbt-pager`, "Halaman sebelumnya/berikutnya"). Kelas cacatnya
  * bukan satu layar, jadi perbaikannya juga bukan satu layar: satu view rumah
  * didaftarkan sebagai bawaan dan seluruh pemanggilan links() ikut berpindah.
  *
@@ -30,8 +30,8 @@ const PVIEW_BAWAAN = 'vendor/laravel/framework/src/Illuminate/Pagination/resourc
 
 /** Kosakata pager rumah, terukur dari render pager guru sebelum ronde 10. */
 const PVIEW_RUMAH_TOKEN = [
-    '<ul class="pagination pagination-sm mb-0">',
-    'class="page-link"',
+    '<ul class="cbt-pager">',
+    'cbt-pager-link',
     'aria-label="Halaman sebelumnya',
     'aria-label="Halaman berikutnya',
     'bi bi-chevron-left',
@@ -67,10 +67,10 @@ function pview_kelas(int $jumlah, string $prefiks = 'X-RPL'): void
     }
 }
 
-/** Blok pager di hasil render: <ul class="pagination ..."> sampai </ul> pertama. */
+/** Blok pager di hasil render: <ul class="cbt-pager"> sampai </ul> pertama. */
 function pview_pager(string $html): string
 {
-    $awal = strpos($html, '<ul class="pagination');
+    $awal = strpos($html, '<ul class="cbt-pager');
     if ($awal === false) {
         return '';
     }
@@ -96,8 +96,8 @@ function pview_halaman(string $html): array
 }
 
 /**
- * Berkas view yang menulis markup pager server sendiri — `<li class="page-item` di
- * bagian yang digambar Blade, bukan di dalam <script> (paint AJAX) dan bukan di
+ * Berkas view yang menulis markup pager server sendiri — kontrak `data-halaman="`
+ * di bagian yang digambar Blade, bukan di dalam <script> (paint AJAX) dan bukan di
  * dalam <style> (selektor CSS rumah).
  *
  * @return array<int, string>
@@ -113,7 +113,7 @@ function pview_salinan_manual(): array
         $isi = (string) file_get_contents($f->getPathname());
         $naskah = strpos($isi, '<script');
         $blade = $naskah === false ? $isi : substr($isi, 0, $naskah);
-        if (str_contains($blade, '<li class="page-item')) {
+        if (str_contains($blade, 'data-halaman="')) {
             $hasil[] = str_replace('\\', '/', substr($f->getPathname(), strlen($akar) + 1));
         }
     }
@@ -125,7 +125,7 @@ function pview_salinan_manual(): array
 /**
  * Kemunculan `->links()` yang menyimpang: diberi view eksplisit, atau disisipkan ke
  * dalam <ul> yang belum ditutup — bentuk yang membuat <nav> bawaan framework jadi
- * anak <ul class="pagination"> dan tidak lagi diatur kelasnya.
+ * anak <ul class="cbt-pager"> dan tidak lagi diatur kelasnya.
  *
  * @return array<int, string>
  */
@@ -169,7 +169,7 @@ test('view pager rumah adalah view bawaan paginator', function () {
     expect(Paginator::$defaultView)->toBe('pagination::cbt',
         'Pager masih memakai view bawaan framework: label dan paletnya ikut bawaan.')
         ->and(view()->exists('pagination::cbt'))->toBeTrue()
-        ->and($isi)->toContain('<ul class="pagination pagination-sm mb-0">')
+        ->and($isi)->toContain('<ul class="cbt-pager">')
         ->and($isi)->not->toBe('');
 
     // Berkas rujukan harus nyata-nyata ada; kalau tidak, penjaga ini hijau di atas
@@ -221,7 +221,7 @@ test('halaman aktif pager mengikuti halaman yang diminta', function () {
 
     expect(pview_halaman($isi))->toBe(['1', '1', '2', '2'],
         'Pager paint pertama menawarkan nomor halaman lain dari yang sedang tampil.')
-        ->and(preg_match('/class="page-item active"[^>]*>\s*<a[^>]*data-halaman="(\d+)"/', pview_pager($isi), $p) === 1
+        ->and(preg_match('/class="cbt-pager-link is-active"[^>]*data-halaman="(\d+)"/', pview_pager($isi), $p) === 1
             ? $p[1] : null)->toBe('2');
 });
 
@@ -248,7 +248,7 @@ test('halaman di luar rentang dipotong oleh view rumah, bukan oleh controller la
 
     expect(pview_halaman($isi))->toBe(['1', '1', '2', '2'],
         'Pager menawarkan halaman yang tidak ada karena halaman aktif tidak dipotong ke rentang yang terisi.')
-        ->and(preg_match('/class="page-item active"[^>]*>\s*<a[^>]*data-halaman="(\d+)"/', pview_pager($isi), $p) === 1
+        ->and(preg_match('/class="cbt-pager-link is-active"[^>]*data-halaman="(\d+)"/', pview_pager($isi), $p) === 1
             ? $p[1] : null)->toBe('2')
         ->and(array_values(array_filter(pview_href($isi), static function (string $h): bool {
             parse_str((string) parse_url($h, PHP_URL_QUERY), $q);
@@ -259,9 +259,8 @@ test('halaman di luar rentang dipotong oleh view rumah, bukan oleh controller la
 
 // ─── Satu sumber aturan ──────────────────────────────────────────────────────
 
-test('hanya view rumah dan satu layar lama yang menulis pager server sendiri', function () {
+test('hanya view rumah yang menulis pager server sendiri', function () {
     expect(pview_salinan_manual())->toBe([
-        'cbt/kartusoal/index.blade.php',
         'vendor/pagination/cbt.blade.php',
     ], 'Salinan aturan jendela halaman bertambah: tiap salinan bisa menyimpang tanpa ada yang sadar.')
         ->and(file_exists(base_path(PVIEW_RUMAH)))->toBeTrue();

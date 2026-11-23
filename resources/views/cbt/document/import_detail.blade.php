@@ -9,63 +9,63 @@
 
 @section('content')
 
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+<div class="rounded-xl border border-line bg-surface shadow-card mb-4">
+    <div class="border-b border-line px-4 py-3 flex justify-between items-center">
         <div>
             <h6 class="font-bold text-slate-800 mb-0">{{ $import->file_name }}</h6>
-            <p class="text-muted small mb-0">{{ ucfirst($import->module) }} · {{ $import->created_at->format('d/m/Y H:i') }}</p>
+            <p class="text-xs text-slate-500 mb-0">{{ ucfirst($import->module) }} · {{ $import->created_at->format('d/m/Y H:i') }}</p>
         </div>
-        <span class="status-badge status-{{ str_replace('_', '-', $import->status) }}">
+        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $import->status === 'completed' ? 'bg-emerald-100 text-emerald-800' : ($import->status === 'failed' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-800') }}">
             {{ ucfirst(str_replace('_', ' ', $import->status)) }}
         </span>
     </div>
 
-    <div class="card-body p-4">
-        <div class="row g-4">
-            <div class="col-md-3">
+    <div class="p-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
-                    <div class="text-muted small uppercase font-bold">Total Baris</div>
-                    <div class="h4 font-bold text-slate-800">{{ $import->total_rows }}</div>
+                    <div class="text-xs uppercase font-bold text-slate-500">Total Baris</div>
+                    <div class="text-2xl font-bold text-slate-800 mt-1">{{ $import->total_rows }}</div>
                 </div>
             </div>
-            <div class="col-md-3">
+            <div>
                 <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-center">
-                    <div class="text-emerald-600 small uppercase font-bold">Berhasil</div>
-                    <div class="h4 font-bold text-emerald-600">{{ $import->success_rows }}</div>
+                    <div class="text-xs uppercase font-bold text-emerald-600">Berhasil</div>
+                    <div class="text-2xl font-bold text-emerald-600 mt-1">{{ $import->success_rows }}</div>
                 </div>
             </div>
-            <div class="col-md-3">
+            <div>
                 <div class="p-3 bg-orange-50 rounded-xl border border-orange-200 text-center">
-                    <div class="text-orange-600 small uppercase font-bold">Gagal</div>
-                    <div class="h4 font-bold text-orange-600">{{ $import->failed_rows }}</div>
+                    <div class="text-xs uppercase font-bold text-orange-600">Gagal</div>
+                    <div class="text-2xl font-bold text-orange-600 mt-1">{{ $import->failed_rows }}</div>
                 </div>
             </div>
-            <div class="col-md-3">
+            <div>
                 <div class="p-3 bg-blue-50 rounded-xl border border-blue-200 text-center">
-                    <div class="text-blue-600 small uppercase font-bold">Success Rate</div>
-                    <div class="h4 font-bold text-blue-600">{{ $import->success_rate }}%</div>
+                    <div class="text-xs uppercase font-bold text-blue-600">Success Rate</div>
+                    <div class="text-2xl font-bold text-blue-600 mt-1">{{ $import->success_rate }}%</div>
                 </div>
             </div>
         </div>
 
         @if ($import->error_summary && count($import->error_summary) > 0)
             <div class="mt-4">
-                <h6 class="font-bold text-slate-800 mb-3">Rincian Kesalahan</h6>
-                <div class="table-responsive">
-                    <table class="table table-sm doc-table align-middle">
-                        <thead>
+                <h6 class="font-bold text-slate-800 mb-3 text-sm">Rincian Kesalahan</h6>
+                <div class="overflow-x-auto rounded-lg border border-slate-200">
+                    <table class="w-full text-left text-sm text-slate-700 divide-y divide-slate-200">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
                             <tr>
-                                <th style="width:10%;">Baris</th>
-                                <th style="width:25%;">Kolom</th>
-                                <th>Pesan Kesalahan</th>
+                                <th class="px-4 py-2.5" style="width:10%;">Baris</th>
+                                <th class="px-4 py-2.5" style="width:25%;">Kolom</th>
+                                <th class="px-4 py-2.5">Pesan Kesalahan</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-slate-200 bg-white">
                             @foreach ($import->error_summary as $error)
-                                <tr>
-                                    <td class="font-monospace text-muted">{{ $error['row'] ?? '-' }}</td>
-                                    <td class="text-muted small">{{ $error['field'] ?? '-' }}</td>
-                                    <td class="text-danger small">{{ $error['message'] }}</td>
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="px-4 py-2 font-mono text-slate-500 text-xs">{{ $error['row'] ?? '-' }}</td>
+                                    <td class="px-4 py-2 text-slate-500 text-xs">{{ $error['field'] ?? '-' }}</td>
+                                    <td class="px-4 py-2 text-rose-600 text-xs font-medium">{{ $error['message'] }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -75,8 +75,8 @@
         @endif
 
         <div class="mt-4">
-            <a href="{{ route('cbt.documents.index') }}" class="btn btn-sm btn-outline-secondary px-4">
-                <i class="bi bi-arrow-left me-1"></i> Kembali
+            <a href="{{ route('cbt.documents.index') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
+                <i class="bi bi-arrow-left"></i> Kembali
             </a>
         </div>
     </div>

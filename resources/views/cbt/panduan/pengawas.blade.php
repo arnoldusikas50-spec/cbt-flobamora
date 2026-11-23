@@ -48,36 +48,41 @@
     ];
 @endphp
 
-<div class="row g-3">
-    <div class="col-lg-3">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-3">
         <x-admin::card class="mb-3" padding="p-0">
             <div class="p-4">
-                <h6 class="fw-semibold small mb-2">Pintasan</h6>
-                @foreach ($tautan as $t)
-                    <a href="{{ $t['url'] }}" class="d-flex align-items-center gap-2 text-decoration-none border rounded-3 p-2 mb-2 small">
-                        <i class="bi {{ $t['icon'] }} text-primary"></i>{{ $t['label'] }}
-                    </a>
-                @endforeach
+                <h6 class="font-semibold text-xs text-slate-500 uppercase tracking-wider mb-3">Pintasan</h6>
+                <div class="space-y-2">
+                    @foreach ($tautan as $t)
+                        <a href="{{ $t['url'] }}" class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-primary-600 transition no-underline shadow-2xs">
+                            <i class="bi {{ $t['icon'] }} text-primary-600 text-sm"></i>
+                            <span>{{ $t['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
             </div>
         </x-admin::card>
     </div>
 
-    <div class="col-lg-9">
-        <x-admin::card class="mb-3" padding="p-0">
-            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-                <h4 class="card-title"><i class="bi bi-clock-history"></i> Timeline Pengawasan</h4>
+    <div class="lg:col-span-9 space-y-4">
+        <x-admin::card padding="p-0">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold text-sm text-ink-strong">
+                <h4 class="card-title text-sm font-bold flex items-center gap-2 mb-0"><i class="bi bi-clock-history text-primary-600"></i> Timeline Pengawasan</h4>
             </div>
-            <div class="p-4">
+            <div class="p-4 space-y-3">
                 @foreach ($tahap as $t)
-                    <div class="border rounded-3 p-3 mb-3">
-                        <div class="d-flex align-items-center mb-2 gap-2">
-                            <span class="badge bg-{{ $t['warna'] }}">{{ $t['nomor'] }}</span>
-                            <h6 class="fw-semibold mb-0">{{ $t['judul'] }}</h6>
-                            <span class="badge bg-{{ $t['warna'] }} bg-opacity-10 text-{{ $t['warna'] }} ms-auto">{{ $t['label'] }}</span>
+                    <div class="rounded-xl border border-slate-200 bg-white p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-{{ $t['warna'] === 'success' ? 'emerald' : ($t['warna'] === 'warning' ? 'amber' : 'primary') }}-600 text-xs font-bold text-white">{{ $t['nomor'] }}</span>
+                                <h6 class="font-bold text-slate-800 text-sm mb-0">{{ $t['judul'] }}</h6>
+                            </div>
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $t['warna'] === 'success' ? 'bg-emerald-50 text-emerald-700' : ($t['warna'] === 'warning' ? 'bg-amber-50 text-amber-700' : 'bg-primary-50 text-primary-700') }}">{{ $t['label'] }}</span>
                         </div>
-                        <ul class="small text-muted mb-0 ps-4">
+                        <ul class="text-xs text-slate-600 list-disc pl-5 space-y-1 mb-0">
                             @foreach ($t['items'] as $item)
-                                <li class="mb-1">{!! $item !!}</li>
+                                <li>{!! $item !!}</li>
                             @endforeach
                         </ul>
                     </div>
@@ -85,32 +90,34 @@
             </div>
         </x-admin::card>
 
-        <x-admin::card class="mb-3" padding="p-0">
-            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-                <h4 class="card-title"><i class="bi bi-person-badge"></i> Identitas &amp; Tanda Tangan</h4>
+        <x-admin::card padding="p-0">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold text-sm text-ink-strong">
+                <h4 class="card-title text-sm font-bold flex items-center gap-2 mb-0"><i class="bi bi-person-badge text-primary-600"></i> Identitas &amp; Tanda Tangan</h4>
             </div>
             <div class="p-4">
-                <div class="cbt-alert cbt-alert-info mb-3" role="alert">
-                    <i class="bi bi-lightbulb"></i>
-                    <strong>Tips:</strong> gunakan tanda tangan digital yang presisi — berkasnya disimpan sebagai PNG
-                    dan dipakai pada dokumen resmi pelaksanaan ujian.
+                <div class="rounded-lg bg-sky-50 border border-sky-200 p-3 text-sky-800 text-xs flex items-center gap-2 mb-4" role="alert">
+                    <i class="bi bi-lightbulb text-base text-sky-600 shrink-0"></i>
+                    <div>
+                        <strong>Tips:</strong> gunakan tanda tangan digital yang presisi — berkasnya disimpan sebagai PNG
+                        dan dipakai pada dokumen resmi pelaksanaan ujian.
+                    </div>
                 </div>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <h6 class="fw-semibold small"><i class="bi bi-pencil-square"></i> Mengisi Profil</h6>
-                        <ol class="small text-muted ps-4 mb-0">
-                            <li class="mb-1">Buka menu <strong>Profil Saya</strong>.</li>
-                            <li class="mb-1">Lengkapi nama, email, HP, dan alamat.</li>
-                            <li class="mb-1">Unggah foto pada tab <strong>Foto, TTD &amp; Dokumen</strong>.</li>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="rounded-lg border border-slate-200 p-3 bg-slate-50/50">
+                        <h6 class="font-bold text-xs text-slate-700 flex items-center gap-1.5 mb-2"><i class="bi bi-pencil-square text-primary-600"></i> Mengisi Profil</h6>
+                        <ol class="text-xs text-slate-600 list-decimal pl-4 space-y-1 mb-0">
+                            <li>Buka menu <strong>Profil Saya</strong>.</li>
+                            <li>Lengkapi nama, email, HP, dan alamat.</li>
+                            <li>Unggah foto pada tab <strong>Foto, TTD &amp; Dokumen</strong>.</li>
                             <li>Klik <strong>Simpan Perubahan</strong>.</li>
                         </ol>
                     </div>
-                    <div class="col-md-6">
-                        <h6 class="fw-semibold small"><i class="bi bi-vector-pen"></i> Membuat TTD</h6>
-                        <ol class="small text-muted ps-4 mb-0">
-                            <li class="mb-1">Navigasi ke tab <strong>Foto, TTD &amp; Dokumen</strong>.</li>
-                            <li class="mb-1">Goreskan tanda tangan pada kanvas.</li>
-                            <li class="mb-1">Kanvas menyimpan goresan terakhir saat tombol dilepas.</li>
+                    <div class="rounded-lg border border-slate-200 p-3 bg-slate-50/50">
+                        <h6 class="font-bold text-xs text-slate-700 flex items-center gap-1.5 mb-2"><i class="bi bi-vector-pen text-primary-600"></i> Membuat TTD</h6>
+                        <ol class="text-xs text-slate-600 list-decimal pl-4 space-y-1 mb-0">
+                            <li>Navigasi ke tab <strong>Foto, TTD &amp; Dokumen</strong>.</li>
+                            <li>Goreskan tanda tangan pada kanvas.</li>
+                            <li>Kanvas menyimpan goresan terakhir saat tombol dilepas.</li>
                             <li>Klik <strong>Simpan TTD</strong>.</li>
                         </ol>
                     </div>
@@ -118,41 +125,48 @@
             </div>
         </x-admin::card>
 
-        <x-admin::card class="mb-3" padding="p-0">
-            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-                <h4 class="card-title"><i class="bi bi-display"></i> Aksi Monitoring</h4>
+        <x-admin::card padding="p-0">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold text-sm text-ink-strong">
+                <h4 class="card-title text-sm font-bold flex items-center gap-2 mb-0"><i class="bi bi-display text-primary-600"></i> Aksi Monitoring</h4>
             </div>
             <div class="p-4">
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-3">
-                        <thead>
+                <div class="overflow-x-auto rounded-lg border border-slate-200 mb-4">
+                    <table class="w-full text-left text-xs text-slate-700 divide-y divide-slate-200">
+                        <thead class="bg-slate-50 font-semibold uppercase text-slate-500">
                             <tr>
-                                <th>Aksi</th>
-                                <th>Skenario Penggunaan</th>
-                                <th class="text-center">Resiko</th>
+                                <th class="px-3 py-2.5">Aksi</th>
+                                <th class="px-3 py-2.5">Skenario Penggunaan</th>
+                                <th class="px-3 py-2.5 text-center">Resiko</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-slate-100 bg-white">
                             @foreach ($aksi as $a)
-                                <tr>
-                                    <td><span class="badge bg-{{ $a['varian'] }} bg-opacity-10 text-{{ $a['varian'] }}"><i class="bi {{ $a['icon'] }}"></i> {{ $a['label'] }}</span></td>
-                                    <td class="small text-muted">{{ $a['skenario'] }}</td>
-                                    <td class="text-center"><span class="badge bg-{{ $a['badge'] }}">{{ $a['resiko'] }}</span></td>
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="px-3 py-2">
+                                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold {{ $a['varian'] === 'success' ? 'bg-emerald-50 text-emerald-700' : ($a['varian'] === 'warning' ? 'bg-amber-50 text-amber-700' : ($a['varian'] === 'danger' ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-700')) }}">
+                                            <i class="bi {{ $a['icon'] }}"></i> {{ $a['label'] }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2 text-slate-600">{{ $a['skenario'] }}</td>
+                                    <td class="px-3 py-2 text-center">
+                                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold {{ str_contains($a['badge'], 'success') ? 'bg-emerald-100 text-emerald-800' : (str_contains($a['badge'], 'warning') ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
+                                            {{ $a['resiko'] }}
+                                        </span>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <h6 class="fw-semibold small mb-2">Indikator status peserta</h6>
-                <div class="row g-2">
+
+                <h6 class="font-bold text-xs text-slate-700 uppercase tracking-wider mb-2">Indikator status peserta</h6>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     @foreach ($status as $s)
-                        <div class="col-md-4">
-                            <div class="d-flex align-items-center p-2 border rounded-3">
-                                <i class="bi bi-circle-fill text-{{ $s['warna'] }} me-2 small"></i>
-                                <div>
-                                    <span class="small fw-medium">{{ $s['judul'] }}</span>
-                                    <p class="small text-muted mb-0">{{ $s['ket'] }}</p>
-                                </div>
+                        <div class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/50">
+                            <span class="h-3 w-3 rounded-full shrink-0 {{ $s['warna'] === 'success' ? 'bg-emerald-500' : ($s['warna'] === 'warning' ? 'bg-amber-500' : 'bg-primary-600') }}"></span>
+                            <div>
+                                <span class="text-xs font-bold text-slate-800 block">{{ $s['judul'] }}</span>
+                                <p class="text-[11px] text-slate-500 mb-0 leading-tight">{{ $s['ket'] }}</p>
                             </div>
                         </div>
                     @endforeach
@@ -161,53 +175,52 @@
         </x-admin::card>
 
         <x-admin::card padding="p-0">
-            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-                <h4 class="card-title"><i class="bi bi-file-earmark-text"></i> Administrasi Pelaporan</h4>
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold text-sm text-ink-strong">
+                <h4 class="card-title text-sm font-bold flex items-center gap-2 mb-0"><i class="bi bi-file-earmark-text text-primary-600"></i> Administrasi Pelaporan</h4>
             </div>
             <div class="p-4">
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <div class="border rounded-3 p-3 h-100">
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <span class="badge bg-primary"><i class="bi bi-shield-lock"></i></span>
-                                <h6 class="fw-semibold mb-0">Pakta Integritas</h6>
-                                <span class="badge bg-primary bg-opacity-10 text-primary ms-auto">1&times; per periode</span>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div class="rounded-xl border border-slate-200 p-4 bg-white">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-primary-100 text-primary-700 text-xs"><i class="bi bi-shield-lock"></i></span>
+                                <h6 class="font-bold text-sm text-slate-800 mb-0">Pakta Integritas</h6>
                             </div>
-                            <p class="small text-muted mb-2">Pernyataan pengawas untuk menjaga kejujuran ujian; tanda tangan digital tersemat otomatis.</p>
-                            <ol class="small text-muted ps-4 mb-0">
-                                <li class="mb-1">Buka <strong>Administrasi Ujian</strong>.</li>
-                                <li class="mb-1">Pilih jadwal dan sesi yang diawasi.</li>
-                                <li>Cetak atau arsipkan berkas.</li>
-                            </ol>
+                            <span class="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-semibold text-primary-700">1&times; per periode</span>
                         </div>
+                        <p class="text-xs text-slate-600 mb-2">Pernyataan pengawas untuk menjaga kejujuran ujian; tanda tangan digital tersemat otomatis.</p>
+                        <ol class="text-xs text-slate-500 list-decimal pl-4 space-y-1 mb-0">
+                            <li>Buka <strong>Administrasi Ujian</strong>.</li>
+                            <li>Pilih jadwal dan sesi yang diawasi.</li>
+                            <li>Cetak atau arsipkan berkas.</li>
+                        </ol>
                     </div>
-                    <div class="col-md-6">
-                        <div class="border rounded-3 p-3 h-100">
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <span class="badge bg-success"><i class="bi bi-file-earmark-check"></i></span>
-                                <h6 class="fw-semibold mb-0">Berita Acara</h6>
-                                <span class="badge bg-success bg-opacity-10 text-success ms-auto">Setiap sesi</span>
+
+                    <div class="rounded-xl border border-slate-200 p-4 bg-white">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 text-xs"><i class="bi bi-file-earmark-check"></i></span>
+                                <h6 class="font-bold text-sm text-slate-800 mb-0">Berita Acara</h6>
                             </div>
-                            <p class="small text-muted mb-2">Laporan aktivitas ruangan. Wajib diisi setelah ujian selesai dan diverifikasi panitia.</p>
-                            <ul class="small text-muted ps-4 mb-0">
-                                <li class="mb-1">Jumlah siswa hadir</li>
-                                <li class="mb-1">Siswa tidak hadir</li>
-                                <li class="mb-1">Hambatan teknis</li>
-                                <li>Unggah foto bukti</li>
-                            </ul>
+                            <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Setiap sesi</span>
                         </div>
+                        <p class="text-xs text-slate-600 mb-2">Laporan aktivitas ruangan. Wajib diisi setelah ujian selesai dan diverifikasi panitia.</p>
+                        <ul class="text-xs text-slate-500 list-disc pl-4 space-y-1 mb-0">
+                            <li>Jumlah siswa hadir</li>
+                            <li>Siswa tidak hadir</li>
+                            <li>Hambatan teknis</li>
+                            <li>Unggah foto bukti</li>
+                        </ul>
                     </div>
                 </div>
 
-                <h6 class="fw-semibold small mb-2">Ketentuan foto laporan</h6>
-                <div class="row g-2">
+                <h6 class="font-bold text-xs text-slate-700 uppercase tracking-wider mb-2">Ketentuan foto laporan</h6>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     @foreach ($foto as $f)
-                        <div class="col-md-4">
-                            <div class="border rounded-3 p-3 text-center h-100">
-                                <i class="bi {{ $f['icon'] }} text-muted d-block mb-2" style="font-size:1.5rem;"></i>
-                                <h6 class="fw-semibold small mb-1">{{ $f['judul'] }}</h6>
-                                <p class="small text-muted mb-0">{{ $f['ket'] }}</p>
-                            </div>
+                        <div class="rounded-xl border border-slate-200 p-3 text-center bg-slate-50/50">
+                            <i class="bi {{ $f['icon'] }} text-slate-400 text-2xl block mb-1"></i>
+                            <h6 class="font-bold text-xs text-slate-800 mb-0.5">{{ $f['judul'] }}</h6>
+                            <p class="text-[11px] text-slate-500 mb-0">{{ $f['ket'] }}</p>
                         </div>
                     @endforeach
                 </div>

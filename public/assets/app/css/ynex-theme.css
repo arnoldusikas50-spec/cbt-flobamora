@@ -54,9 +54,7 @@ html.dark {
     --color-slate-500: #6b7075;
     --color-slate-600: #9aa0a6;
     --color-slate-700: #c3c7cb;
-    --color-slate-750: #3a3d40;   /* jenjang antara yang dipakai view sebagai dark:border-slate-750 / dark:hover:bg-slate-750 (permukaan terangkat) */
     --color-slate-800: #e2e4e6;
-    --color-slate-850: #2b2e31;   /* dark:bg-slate-850 dipakai 58× sebagai panel/head tabel di atas --surface */
     --color-slate-900: #f7f8f9;
     --color-blue-500: #845adf;
     --color-blue-600: #6e3fd1;
@@ -89,6 +87,7 @@ button,
 }
 
 .btn,
+.cbt-stat-card,
 .breadcrumb-item a,
 .navbar a,
 .sidebar a,
@@ -138,6 +137,10 @@ pre,
 
 .text-primary {
     color: var(--ynex-primary) !important;
+}
+
+.bg-danger {
+    background-color: var(--ynex-danger) !important;
 }
 
 .text-danger {
@@ -194,6 +197,51 @@ pre,
     border-bottom-color: var(--line);
 }
 
+.border-start {
+    border-left-color: var(--line-strong) !important;
+}
+
+.border-end {
+    border-right-color: var(--line-strong) !important;
+}
+
+.border-primary-subtle {
+    border-left-color: var(--ynex-primary) !important;
+}
+
+.border-secondary-subtle {
+    border-left-color: var(--ink-muted) !important;
+}
+
+.border-warning-subtle {
+    border-left-color: var(--ynex-warning) !important;
+}
+
+.text-warning-emphasis {
+    color: color-mix(in srgb, var(--ynex-warning) 72%, #000000) !important;
+}
+
+.text-bg-light {
+    color: var(--ink) !important;
+    background-color: var(--surface-muted) !important;
+}
+
+.alert-primary {
+    color: var(--ynex-primary-700);
+    background: var(--ynex-primary-light);
+    border-color: color-mix(in srgb, var(--ynex-primary) 28%, transparent);
+}
+
+.alert-light {
+    color: var(--ink);
+    background: var(--surface-muted);
+    border-color: var(--line-strong);
+}
+
+.dropdown-header {
+    color: var(--ink-muted);
+}
+
 html.dark :where(.bg-white) {
     background-color: var(--surface);
 }
@@ -205,6 +253,7 @@ html.dark body {
 
 html.dark .card,
 html.dark .cbt-card,
+html.dark .dropdown-menu,
 html.dark .modal-content {
     background-color: var(--surface);
     border-color: var(--line-strong);

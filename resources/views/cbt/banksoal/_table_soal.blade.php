@@ -84,12 +84,12 @@
             <tr class="draggable-row cursor-move transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50" draggable="true" data-id="{{ $s->id }}" data-number="{{ $s->number }}">
                 <td class="pt-3 text-center align-top">
                     {{--
-                        Kelas `form-check-input mt-0 tampil-soal` dipertahankan apa adanya:
-                        QuestionBankUiUxTest menghitung kemunculan string ini tepat empat kali.
-                        Selektor JS juga bergantung pada `tampil-soal`.
+                        Kotak centang Tailwind (sama dengan kotak "pilih semua" di kepala
+                        kolom). Kelas `tampil-soal` dipertahankan sebagai hook JS;
+                        QuestionBankUiUxTest menghitung kemunculan string kelas ini empat kali.
                     --}}
                     <input type="checkbox"
-                           class="form-check-input mt-0 tampil-soal"
+                           class="tampil-soal h-4 w-4 cursor-pointer rounded border-line accent-primary-600 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-600"
                            data-jenis="{{ $jenis }}"
                            value="{{ $s->id }}"
                            @change="hitungTampilTerpilih({{ $jenis }})"

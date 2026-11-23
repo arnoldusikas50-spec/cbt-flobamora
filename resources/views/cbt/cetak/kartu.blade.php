@@ -11,39 +11,66 @@
 @endsection
 
 @section('content')
-<div class="container-fluid px-0">
-    <!-- Filter & Action Card -->
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
-            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
-                <i class="bi bi-funnel text-primary me-2"></i>Filter &amp; Pengaturan Cetak
+<div x-data="{
+    printBy: 'kelas',
+    filterKelasVisible: true,
+    filterRuangVisible: false,
+    switchTo(mode) {
+        this.printBy = mode;
+        this.filterKelasVisible = (mode === 'kelas');
+        this.filterRuangVisible = (mode === 'ruang');
+        if (mode === 'kelas') {
+            document.getElementById('select-ruang').value = '';
+            const val = document.getElementById('select-kelas').value;
+            if (val) window.triggerKartuLoad({ kelas_id: val });
+            else window.resetKartuPreview();
+        } else {
+            document.getElementById('select-kelas').value = '';
+            const val = document.getElementById('select-ruang').value;
+            if (val) window.triggerKartuLoad({ room_id: val });
+            else window.resetKartuPreview();
+        }
+    }
+}" class="space-y-4">
+    {{-- Filter & Action Card --}}
+    <div class="rounded-xl border border-line bg-surface shadow-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
+                <i class="bi bi-funnel text-primary-600"></i>Filter &amp; Pengaturan Cetak
             </h5>
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-semibold" @click="$store.modals.show('#settingModal')">
-                    <i class="bi bi-gear-fill me-1 text-warning"></i> Setting Kartu
+            <div class="flex items-center gap-2">
+                <button type="button" @click="$store.modals.show('#settingModal')"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                    <i class="bi bi-gear-fill text-amber-600"></i> Setting Kartu
                 </button>
-                <a href="{{ route('cbt.admin.cetak') }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-arrow-left me-1"></i> Kembali ke Pusat Cetak
+                <a href="{{ route('cbt.admin.cetak') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
+                    <i class="bi bi-arrow-left"></i> Kembali ke Pusat Cetak
                 </a>
             </div>
         </div>
-        <div class="card-body p-4">
-            <div class="row g-3 justify-content-center">
-                <div class="col-12 text-center mb-2">
-                    <div class="btn-group shadow-sm" role="group" id="selector">
-                        <button type="button" class="btn btn-primary active px-4" id="btn-by-kelas">
-                            <i class="bi bi-collection me-1"></i> By Kelas
+        <div class="p-4">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 justify-center">
+                <div class="col-span-full flex justify-center mb-1">
+                    <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 shadow-xs" role="group">
+                        <button type="button" @click="switchTo('kelas')"
+                                :class="printBy === 'kelas' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                                class="inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-semibold transition">
+                            <i class="bi bi-collection"></i> By Kelas
                         </button>
-                        <button type="button" class="btn btn-outline-primary px-4" id="btn-by-ruang">
-                            <i class="bi bi-door-open me-1"></i> By Ruang
+                        <button type="button" @click="switchTo('ruang')"
+                                :class="printBy === 'ruang' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                                class="inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-semibold transition">
+                            <i class="bi bi-door-open"></i> By Ruang
                         </button>
                     </div>
                 </div>
 
-                <div class="col-md-6 col-lg-4">
-                    <div id="filter-kelas-group">
-                        <label class="form-label fw-bold small text-muted">Pilih Kelas</label>
-                        <select id="select-kelas" class="form-select form-select-lg shadow-sm border-primary">
+                <div class="col-span-full sm:col-span-2 sm:col-start-2 lg:col-span-4 lg:col-start-2">
+                    <div x-show="filterKelasVisible" id="filter-kelas-group">
+                        <label class="mb-1 block text-xs font-semibold text-slate-500">Pilih Kelas</label>
+                        <select id="select-kelas"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                             <option value="">— Pilih Kelas —</option>
                             @foreach ($classes as $c)
                                 <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->students()->count() }} siswa)</option>
@@ -51,9 +78,10 @@
                         </select>
                     </div>
 
-                    <div id="filter-ruang-group" class="d-none">
-                        <label class="form-label fw-bold small text-muted">Pilih Ruang</label>
-                        <select id="select-ruang" class="form-select form-select-lg shadow-sm border-primary">
+                    <div x-show="filterRuangVisible" id="filter-ruang-group">
+                        <label class="mb-1 block text-xs font-semibold text-slate-500">Pilih Ruang</label>
+                        <select id="select-ruang"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                             <option value="">— Pilih Ruang —</option>
                             @foreach ($rooms as $r)
                                 <option value="{{ $r->id }}">{{ $r->name }}</option>
@@ -62,30 +90,34 @@
                     </div>
                 </div>
 
-                <div class="col-12 text-center mt-3">
-                    <button type="button" class="btn btn-success px-5 py-2 shadow fw-bold text-white" id="btn-print" disabled>
-                        <i class="bi bi-printer-fill me-2 fs-5 align-middle"></i> Cetak Kartu Peserta
+                <div class="col-span-full text-center mt-2">
+                    <button type="button" id="btn-print" disabled
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+                        <i class="bi bi-printer-fill text-lg"></i> Cetak Kartu Peserta
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Preview Card -->
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between border-bottom">
-            <h5 class="card-title mb-0 fw-bold text-dark d-flex align-items-center">
-                <i class="bi bi-eye-fill text-info me-2"></i>Live Print Preview (Standar A4)
+    {{-- Preview Card --}}
+    <div class="rounded-xl border border-line bg-surface shadow-card">
+        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+            <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
+                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
-            <span class="badge bg-light text-muted border px-2 py-1" id="preview-status">Menunggu pilihan filter</span>
+            <span id="preview-status"
+                  class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500">
+                Menunggu pilihan filter
+            </span>
         </div>
-        <div class="card-body bg-light p-4 overflow-auto">
-            <div class="d-flex justify-content-center">
-                <div id="print-preview" class="bg-white shadow" style="min-width: 210mm; min-height: 297mm; padding: 2mm;">
-                    <div class="text-center text-muted py-5 my-5">
-                        <i class="bi bi-arrow-up-circle text-4xl text-primary d-block mb-3 animate-bounce"></i>
-                        <h6 class="fw-bold text-dark">Pilih Kelas atau Ruang Ujian</h6>
-                        <p class="small text-muted mb-0">Kartu peserta akan dirender di lembar A4 ini lengkap dengan foto, QR code, dan tanda tangan.</p>
+        <div class="overflow-auto bg-slate-100 p-4">
+            <div class="flex justify-center">
+                <div id="print-preview" class="bg-white p-2 shadow-md" style="min-width: 210mm; min-height: 297mm; box-sizing: border-box;">
+                    <div class="my-5 py-5 text-center text-slate-400">
+                        <i class="bi bi-arrow-up-circle mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                        <h6 class="font-bold text-slate-700">Pilih Kelas atau Ruang Ujian</h6>
+                        <p class="mb-0 text-sm text-slate-400">Kartu peserta akan dirender di lembar A4 ini lengkap dengan foto, QR code, dan tanda tangan.</p>
                     </div>
                 </div>
             </div>
@@ -93,54 +125,40 @@
     </div>
 </div>
 
-<!-- Setting Modal -->
-<div class="modal" id="settingModal" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="settingModalLabel"
-     x-show="$store.modals.open === '#settingModal'" x-cloak x-transition.opacity
-     :class="$store.modals.open === '#settingModal' ? 'show' : ''"
-     @click.self="$store.modals.hide()">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title fw-bold" id="settingModalLabel">
-                    <i class="bi bi-gear-fill me-2"></i>Pengaturan Kop Kartu Peserta
-                </h5>
-                <button type="button" class="btn-close btn-close-white" @click="$store.modals.hide()" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4">
-                <form id="form-setting-kartu">
-                    @csrf
-                    <input type="hidden" name="type" value="kartu">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Header Baris 1 (Judul)</label>
-                        <input type="text" class="form-control" id="header_1" name="header_1" value="{{ $kop['header_1'] ?? 'KARTU PESERTA ASESMEN' }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Header Baris 2 (Jenis Ujian)</label>
-                        <input type="text" class="form-control" id="header_2" name="header_2" value="{{ $kop['header_2'] ?? strtoupper($app->app_name ?? 'SUMATIF AKHIR SEMESTER') }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Header Baris 3 (Tahun Pelajaran)</label>
-                        <input type="text" class="form-control" id="header_3" name="header_3" value="{{ $kop['header_3'] ?? 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1) }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Header Baris 4 (Identitas Sekolah)</label>
-                        <input type="text" class="form-control" id="header_4" name="header_4" value="{{ $kop['header_4'] ?? $app->namaSekolah() }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Tanggal Cetak Dokumen</label>
-                        <input type="text" class="form-control" id="tanggal" name="tanggal" value="{{ $kop['tanggal'] ?? now()->translatedFormat('d F Y') }}" required>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary px-3" @click="$store.modals.hide()">Batal</button>
-                <button type="button" class="btn btn-primary px-4 fw-bold" id="btn-save-setting">
-                    <i class="bi bi-save me-1"></i> Simpan Pengaturan
-                </button>
-            </div>
+{{-- Setting Modal using Admin Modal Component --}}
+<x-admin::modal id="settingModal" title="Pengaturan Kop Kartu Peserta" headerIcon="bi-gear-fill" size="modal-lg">
+    <form id="form-setting-kartu" class="space-y-3">
+        @csrf
+        <input type="hidden" name="type" value="kartu">
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Header Baris 1 (Judul)</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="header_1" name="header_1" value="{{ $kop['header_1'] ?? 'KARTU PESERTA ASESMEN' }}" required>
         </div>
-    </div>
-</div>
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Header Baris 2 (Jenis Ujian)</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="header_2" name="header_2" value="{{ $kop['header_2'] ?? strtoupper($app->app_name ?? 'SUMATIF AKHIR SEMESTER') }}" required>
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Header Baris 3 (Tahun Pelajaran)</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="header_3" name="header_3" value="{{ $kop['header_3'] ?? 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1) }}" required>
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Header Baris 4 (Identitas Sekolah)</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="header_4" name="header_4" value="{{ $kop['header_4'] ?? $app->namaSekolah() }}" required>
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-500">Tanggal Cetak Dokumen</label>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="tanggal" name="tanggal" value="{{ $kop['tanggal'] ?? now()->translatedFormat('d F Y') }}" required>
+        </div>
+    </form>
+
+    <x-slot:footer>
+        <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" @click="$store.modals.hide()">Batal</button>
+        <button type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700" id="btn-save-setting">
+            <i class="bi bi-save"></i> Simpan Pengaturan
+        </button>
+    </x-slot:footer>
+</x-admin::modal>
 @endsection
 
 @section('styles')
@@ -398,10 +416,6 @@
         let printBy = 'kelas'; // 'kelas' or 'ruang'
         let currentStudents = [];
 
-        const btnByKelas = document.getElementById('btn-by-kelas');
-        const btnByRuang = document.getElementById('btn-by-ruang');
-        const filterKelasGroup = document.getElementById('filter-kelas-group');
-        const filterRuangGroup = document.getElementById('filter-ruang-group');
         const selectKelas = document.getElementById('select-kelas');
         const selectRuang = document.getElementById('select-ruang');
         const btnPrint = document.getElementById('btn-print');
@@ -423,37 +437,6 @@
         const nipKepsek = @json($app->headmaster_nip ?? '-');
         const kota = @json($app->city ?? $app->district ?? 'Kota');
 
-        // Toggle selector
-        btnByKelas.addEventListener('click', function () {
-            printBy = 'kelas';
-            btnByKelas.classList.add('btn-primary', 'active');
-            btnByKelas.classList.remove('btn-outline-primary');
-            btnByRuang.classList.remove('btn-primary', 'active');
-            btnByRuang.classList.add('btn-outline-primary');
-
-            filterKelasGroup.classList.remove('d-none');
-            filterRuangGroup.classList.add('d-none');
-            selectRuang.value = '';
-            if (selectKelas.value) {
-                loadStudents({ kelas_id: selectKelas.value });
-            }
-        });
-
-        btnByRuang.addEventListener('click', function () {
-            printBy = 'ruang';
-            btnByRuang.classList.add('btn-primary', 'active');
-            btnByRuang.classList.remove('btn-outline-primary');
-            btnByKelas.classList.remove('btn-primary', 'active');
-            btnByKelas.classList.add('btn-outline-primary');
-
-            filterRuangGroup.classList.remove('d-none');
-            filterKelasGroup.classList.add('d-none');
-            selectKelas.value = '';
-            if (selectRuang.value) {
-                loadStudents({ room_id: selectRuang.value });
-            }
-        });
-
         selectKelas.addEventListener('change', function () {
             if (this.value) {
                 loadStudents({ kelas_id: this.value });
@@ -470,12 +453,15 @@
             }
         });
 
+        window.triggerKartuLoad = loadStudents;
+        window.resetKartuPreview = resetPreview;
+
         function resetPreview() {
             previewContainer.innerHTML = `
-                <div class="text-center text-muted py-5 my-5">
-                    <i class="bi bi-arrow-up-circle text-4xl text-primary d-block mb-3"></i>
-                    <h6 class="fw-bold text-dark">Pilih Kelas atau Ruang Ujian</h6>
-                    <p class="small text-muted mb-0">Kartu peserta akan dirender di lembar A4 ini lengkap dengan foto, QR code, dan tanda tangan.</p>
+                <div class="my-5 py-5 text-center text-slate-400">
+                    <i class="bi bi-arrow-up-circle mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                    <h6 class="font-bold text-slate-700">Pilih Kelas atau Ruang Ujian</h6>
+                    <p class="mb-0 text-sm text-slate-400">Kartu peserta akan dirender di lembar A4 ini lengkap dengan foto, QR code, dan tanda tangan.</p>
                 </div>
             `;
             btnPrint.disabled = true;
@@ -485,7 +471,7 @@
 
         function loadStudents(params) {
             previewStatus.textContent = 'Memuat data peserta...';
-            previewContainer.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><div class="small text-muted mt-2">Memuat daftar peserta ujian...</div></div>';
+            previewContainer.innerHTML = '<div class="flex flex-col items-center justify-center py-10 text-slate-400"><svg class="animate-spin h-8 w-8 text-primary-600 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg><div class="text-sm">Memuat daftar peserta ujian...</div></div>';
 
             const url = new URL('{{ route("cbt.admin.cetak.siswa_data") }}', window.location.origin);
             Object.keys(params).forEach(key => url.searchParams.append(key, params[key]));
@@ -499,14 +485,14 @@
                         btnPrint.disabled = false;
                         previewStatus.textContent = `${currentStudents.length} siswa siap dicetak`;
                     } else {
-                        previewContainer.innerHTML = '<div class="alert alert-warning m-4 text-center">Tidak ada data siswa ditemukan untuk filter ini.</div>';
+                        previewContainer.innerHTML = '<div class="m-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 text-center">Tidak ada data siswa ditemukan untuk filter ini.</div>';
                         btnPrint.disabled = true;
                         previewStatus.textContent = '0 siswa ditemukan';
                     }
                 })
                 .catch(err => {
                     console.error('Error fetching students:', err);
-                    previewContainer.innerHTML = '<div class="alert alert-danger m-4 text-center">Gagal memuat data siswa. Silahkan coba lagi.</div>';
+                    previewContainer.innerHTML = '<div class="m-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3 text-center">Gagal memuat data siswa. Silahkan coba lagi.</div>';
                     btnPrint.disabled = true;
                     previewStatus.textContent = 'Gagal memuat';
                 });
