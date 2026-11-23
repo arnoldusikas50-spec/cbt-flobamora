@@ -38,12 +38,13 @@ class AcademicYearController extends Controller
         $validated = $request->validate([
             'year' => ['required', 'string', 'max:20', 'unique:academic_years,year'],
             'name' => ['nullable', 'string', 'max:100'],
+            'is_active' => ['nullable', 'boolean'],
         ], [
             'year.required' => 'Format tahun pelajaran wajib diisi (contoh: 2026/2027).',
             'year.unique' => 'Tahun pelajaran ini sudah terdaftar.',
         ]);
 
-        $yearName = $validated['name'] ?: 'Tahun Pelajaran '.$validated['year'];
+        $yearName = ($validated['name'] ?? '') ?: 'Tahun Pelajaran '.$validated['year'];
 
         $academicYear = AcademicYear::create([
             'year' => trim($validated['year']),
@@ -64,6 +65,13 @@ class AcademicYearController extends Controller
             'is_active' => false,
         ]);
 
+        // Opsi "Tetapkan sebagai Tahun Pelajaran Aktif" pada form — aktifkan
+        // tahun baru beserta semester ganjilnya supat bendera is_active ditaburi
+        // seluruh modul dengan pasangannya (semester aktif mengikuti tahun).
+        if ($request->boolean('is_active')) {
+            return $this->setActive($academicYear);
+        }
+
         return redirect()->route('cbt.admin.master.tahun.index')
             ->with('success', "Tahun pelajaran {$academicYear->year} beserta Semester Ganjil & Genap berhasil ditambahkan.");
     }
@@ -76,6 +84,7 @@ class AcademicYearController extends Controller
         $validated = $request->validate([
             'year' => ['required', 'string', 'max:20', 'unique:academic_years,year,'.$tahun->id],
             'name' => ['nullable', 'string', 'max:100'],
+            'is_active' => ['nullable', 'boolean'],
         ], [
             'year.required' => 'Format tahun pelajaran wajib diisi.',
             'year.unique' => 'Tahun pelajaran ini sudah digunakan.',
@@ -85,6 +94,12 @@ class AcademicYearController extends Controller
             'year' => trim($validated['year']),
             'name' => trim($validated['name'] ?: 'Tahun Pelajaran '.$validated['year']),
         ]);
+
+        // Opsi "Tetapkan sebagai Tahun Pelajaran Aktif" pada form saat edit —
+        // sama konsepnya: aktifkan tahun beserta semester ganjilnya.
+        if ($request->boolean('is_active')) {
+            return $this->setActive($tahun);
+        }
 
         return redirect()->route('cbt.admin.master.tahun.index')
             ->with('success', "Tahun pelajaran {$tahun->year} berhasil diperbarui.");

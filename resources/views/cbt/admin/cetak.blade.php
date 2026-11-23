@@ -117,7 +117,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         @foreach ($dokumen as $d)
             <a href="{{ $d['route'] }}"
-               class="group relative flex h-full items-center gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+               class="group relative flex h-full items-center gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                aria-label="Buka {{ $d['judul'] }} — {{ $d['sub'] }}">
                 {{-- Bilah aksen kiri --}}
                 <span class="absolute inset-y-0 left-0 w-1 rounded-l-2xl opacity-0 transition-opacity duration-200 group-hover:opacity-100" style="background-color: {{ $d['tone'] }};"></span>
@@ -128,19 +128,15 @@
                 </span>
 
                 <span class="flex min-w-0 flex-1 flex-col">
-                    <span class="text-sm font-bold text-default group-hover:text-primary transition-colors">{{ $d['judul'] }}</span>
+                    <span class="text-sm font-bold text-ink-strong transition-colors group-hover:text-primary-600">{{ $d['judul'] }}</span>
                     <span class="text-xs text-slate-400 leading-tight mt-0.5">{{ $d['sub'] }}</span>
                 </span>
 
-                <i class="bi bi-arrow-right text-base text-slate-300 dark:text-slate-600 transition-all duration-200 group-hover:translate-x-1 group-hover:text-primary shrink-0" aria-hidden="true"></i>
+                <i class="bi bi-arrow-right shrink-0 text-base text-slate-300 transition-all duration-200 group-hover:translate-x-1 group-hover:text-primary-600 dark:text-slate-600" aria-hidden="true"></i>
             </a>
         @endforeach
     </div>
 </div>
-
-{{-- Metadata route references for document services & test suite parity --}}
-<div style="display: none;" id="cbt-doc-meta" data-rute="{!! $encode($ruteCetak) !!}"></div>
-@endsection
 
 {{-- Metadata route references for document services & test suite parity --}}
 <div style="display: none;" id="cbt-doc-meta" data-rute="{!! $encode($ruteCetak) !!}"></div>

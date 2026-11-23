@@ -119,7 +119,7 @@
             <p class="text-xs text-slate-500 dark:text-slate-400">Pengisian butir soal ditutup otomatis. Hubungi panitia untuk perpanjangan.</p>
         </div>
 
-        <div class="mt-3 flex items-start gap-2.5 rounded-xl border border-primary-200/80 bg-primary-50/70 px-3.5 py-2.5 text-xs text-primary-800 shadow-xs dark:border-primary-900/60 dark:bg-primary-950/30 dark:text-primary-300"
+        <div class="mt-3 flex items-start gap-2.5 rounded-xl border border-primary-200/80 bg-primary-50/70 px-3.5 py-2.5 text-xs text-primary-700 shadow-xs dark:border-primary-900/60 dark:bg-primary-950/30 dark:text-primary-300"
              id="deadline-alert-msg" role="status">
             <i class="bi {{ $isExpired ? 'bi-lock-fill text-rose-600 dark:text-rose-400' : 'bi-info-circle-fill text-primary-600 dark:text-primary-400' }} mt-0.5 text-sm" aria-hidden="true"></i>
             <span class="font-medium leading-relaxed" id="deadline-alert-text">

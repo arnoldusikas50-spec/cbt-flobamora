@@ -16,7 +16,7 @@
                 <i class="bi bi-shield-check"></i>
             </div>
             <div>
-                <h5 class="text-sm font-bold text-default">Pemeliharaan &amp; Cadangan Data CBT</h5>
+                <h5 class="text-sm font-bold text-ink-strong">Pemeliharaan &amp; Cadangan Data CBT</h5>
                 <p class="text-xs text-slate-400 mt-0.5">Disarankan mencadangkan basis data sebelum dan sesudah pelaksanaan sesi ujian.</p>
             </div>
         </div>
@@ -50,7 +50,7 @@
                     <i class="bi bi-database"></i>
                 </span>
             </div>
-            <div class="text-lg font-bold text-default font-mono tracking-tight truncate" title="{{ $databaseName }}">
+            <div class="text-lg font-bold text-ink-strong font-mono tracking-tight truncate" title="{{ $databaseName }}">
                 {{ $databaseName }}
             </div>
             <p class="text-[0.7rem] text-slate-400 mt-1">Target database aktif sistem</p>
@@ -63,7 +63,7 @@
                     <i class="bi bi-hdd-network"></i>
                 </span>
             </div>
-            <div class="text-lg font-bold text-default tracking-tight uppercase">
+            <div class="text-lg font-bold text-ink-strong tracking-tight uppercase">
                 {{ $dbDriver }}
             </div>
             <p class="text-[0.7rem] text-slate-400 mt-1">Engine database server</p>
@@ -76,7 +76,7 @@
                     <i class="bi bi-files"></i>
                 </span>
             </div>
-            <div class="text-lg font-bold text-default font-heading tracking-tight">
+            <div class="text-lg font-bold text-ink-strong font-heading tracking-tight">
                 {{ count($backups) }} <span class="text-xs font-normal text-slate-400">berkas</span>
             </div>
             <p class="text-[0.7rem] text-slate-400 mt-1">Cadangan tersimpan di server</p>
@@ -89,7 +89,7 @@
                     <i class="bi bi-pie-chart"></i>
                 </span>
             </div>
-            <div class="text-lg font-bold text-default font-heading tracking-tight">
+            <div class="text-lg font-bold text-ink-strong font-heading tracking-tight">
                 {{ $totalSize }}
             </div>
             <p class="text-[0.7rem] text-slate-400 mt-1">
@@ -107,7 +107,7 @@
         <div class="px-5 py-3 text-slate-500 dark:text-slate-400 text-xs border-b border-line bg-slate-50/60 dark:bg-slate-850/60 flex flex-wrap items-center justify-between gap-2">
             <div>
                 <i class="bi bi-folder2-open mr-1 text-primary"></i>
-                Lokasi berkas server: <code class="font-mono text-default bg-surface px-1.5 py-0.5 rounded border border-line">storage/app/backups/</code>
+                Lokasi berkas server: <code class="font-mono text-ink-strong bg-surface px-1.5 py-0.5 rounded border border-line">storage/app/backups/</code>
             </div>
             <div class="text-slate-400 text-[0.7rem]">
                 Format kompresi ZIP menghemat ruang penyimpanan hingga 80%
@@ -134,12 +134,12 @@
                                         <i class="bi {{ $b['extension'] === 'zip' ? 'bi-file-earmark-zip-fill' : 'bi-filetype-sql' }}"></i>
                                     </span>
                                     <div>
-                                        <span class="font-mono font-bold text-default text-xs block leading-tight">{{ $b['filename'] }}</span>
+                                        <span class="font-mono font-bold text-ink-strong text-xs block leading-tight">{{ $b['filename'] }}</span>
                                         <span class="text-[0.68rem] text-slate-400">{{ $b['diff_for_humans'] }}</span>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-4 py-3 font-mono text-default font-medium">
+                            <td class="px-4 py-3 font-mono text-ink-strong font-medium">
                                 {{ $b['size'] }}
                             </td>
                             <td class="px-4 py-3 text-slate-500 dark:text-slate-400">
@@ -186,7 +186,7 @@
                                     <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 text-2xl mb-2">
                                         <i class="bi bi-database-slash"></i>
                                     </span>
-                                    <div class="text-sm font-bold text-default mb-0.5">Belum Ada Berkas Cadangan</div>
+                                    <div class="text-sm font-bold text-ink-strong mb-0.5">Belum Ada Berkas Cadangan</div>
                                     <p class="text-xs text-slate-400 max-w-sm mb-3">Klik tombol "Cadangkan Sekarang" di atas untuk membuat arsip database CBT pertama Anda.</p>
                                 </div>
                             </td>
@@ -212,12 +212,12 @@
                         <i class="bi bi-exclamation-octagon-fill"></i>
                     </span>
                     <div>
-                        <h4 class="text-sm font-bold text-default">Pemulihan (Restore) Database CBT</h4>
+                        <h4 class="text-sm font-bold text-ink-strong">Pemulihan (Restore) Database CBT</h4>
                         <p class="text-xs text-slate-400">Kembalikan data dan skema sistem dari berkas cadangan</p>
                     </div>
                 </div>
                 <button type="button" @click="restoreModalOpen = false"
-                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-default hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-ink-strong hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                     <i class="bi bi-x-lg text-xs"></i>
                 </button>
             </div>
@@ -243,12 +243,12 @@
                         <div class="grid grid-cols-2 gap-2 p-1 rounded-xl border border-line bg-slate-50 dark:bg-slate-850">
                             <button type="button" @click="restoreMode = 'existing'"
                                     class="py-1.5 text-xs font-semibold rounded-lg transition"
-                                    :class="restoreMode === 'existing' ? 'bg-surface text-default shadow-xs border border-line' : 'text-slate-500 hover:text-default'">
+                                    :class="restoreMode === 'existing' ? 'bg-surface text-ink-strong shadow-xs border border-line' : 'text-slate-500 hover:text-ink-strong'">
                                 <i class="bi bi-hdd mr-1"></i> Dari Server ({{ count($backups) }})
                             </button>
                             <button type="button" @click="restoreMode = 'upload'"
                                     class="py-1.5 text-xs font-semibold rounded-lg transition"
-                                    :class="restoreMode === 'upload' ? 'bg-surface text-default shadow-xs border border-line' : 'text-slate-500 hover:text-default'">
+                                    :class="restoreMode === 'upload' ? 'bg-surface text-ink-strong shadow-xs border border-line' : 'text-slate-500 hover:text-ink-strong'">
                                 <i class="bi bi-upload mr-1"></i> Unggah Berkas Baru
                             </button>
                         </div>
@@ -261,7 +261,7 @@
                             Pilih Berkas Cadangan Server <span class="text-rose-500">*</span>
                         </label>
                         <select name="existing_filename" id="existing_filename" x-model="selectedExistingFile"
-                                class="w-full text-xs rounded-lg border border-line bg-surface py-2 px-3 text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary font-mono">
+                                class="w-full text-xs rounded-lg border border-line bg-surface py-2 px-3 text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary font-mono">
                             <option value="">-- Pilih Berkas Cadangan --</option>
                             @foreach ($backups as $b)
                                 <option value="{{ $b['filename'] }}">{{ $b['filename'] }} ({{ $b['size'] }} - {{ $b['created_at'] }})</option>
@@ -276,7 +276,7 @@
                             Pilih Berkas Komputer (.sql atau .zip) <span class="text-rose-500">*</span>
                         </label>
                         <input id="backup_file" type="file" name="backup_file" accept=".sql,.zip,.gz,.txt"
-                               class="w-full text-xs rounded-lg border border-line bg-surface file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 text-default">
+                               class="w-full text-xs rounded-lg border border-line bg-surface file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 text-ink-strong">
                         <p class="text-[0.7rem] text-slate-400 mt-1">Maksimal ukuran file: 100 MB (.sql atau .sql.zip).</p>
                     </div>
 
@@ -288,7 +288,7 @@
                         <input id="confirm_restore" type="text" name="confirm_restore" x-model="confirmKeyword"
                                @input="confirmKeyword = $event.target.value.toUpperCase()"
                                required placeholder="Ketik: RESTORE"
-                               class="w-full text-xs font-mono font-bold tracking-wider rounded-lg border border-line bg-surface px-3 py-2 text-default shadow-xs transition focus:border-rose-500 focus:outline-none focus:ring-1 focus:ring-rose-500">
+                               class="w-full text-xs font-mono font-bold tracking-wider rounded-lg border border-line bg-surface px-3 py-2 text-ink-strong shadow-xs transition focus:border-rose-500 focus:outline-none focus:ring-1 focus:ring-rose-500">
                     </div>
                 </div>
 

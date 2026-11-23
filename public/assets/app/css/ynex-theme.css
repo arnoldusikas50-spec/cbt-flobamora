@@ -139,6 +139,10 @@ pre,
     color: var(--ynex-primary) !important;
 }
 
+.border-primary {
+    border-color: var(--ynex-primary) !important;
+}
+
 .bg-danger {
     background-color: var(--ynex-danger) !important;
 }

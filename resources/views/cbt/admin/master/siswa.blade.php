@@ -134,7 +134,7 @@
 
                 {{-- Status Filter --}}
                 <select id="users-filter"
-                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition cursor-pointer"
+                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
                         @change="onStatusChange($event.target.value)">
                     <option value="0" {{ $filter == '0' ? 'selected' : '' }}>Semua Status</option>
                     <option value="1" {{ $filter == '1' ? 'selected' : '' }}>Siswa Aktif</option>
@@ -145,7 +145,7 @@
                 {{-- Kelas Filter (conditional) --}}
                 <div id="kelas-filter-container" class="{{ $filter == '3' ? '' : 'hidden' }}">
                     <select id="kelas-filter"
-                            class="h-[34px] w-auto min-w-[130px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition cursor-pointer"
+                            class="h-[34px] w-auto min-w-[130px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
                             @change="muatFilter()">
                         <option value="">-- Pilih Kelas --</option>
                         @foreach ($classrooms as $c)
@@ -156,7 +156,7 @@
 
                 {{-- Dapodik Filter --}}
                 <select id="dapodik-filter"
-                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition cursor-pointer"
+                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-default px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
                         @change="muatFilter()">
                     <option value="all">Semua Data</option>
                     <option value="synced" {{ $dapodik == 'synced' ? 'selected' : '' }}>Terhubung Dapodik</option>
@@ -171,12 +171,12 @@
                 <div class="relative w-60">
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                     <input id="input-search" type="text"
-                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface text-default focus:border-primary focus:ring-1 focus:ring-primary outline-none transition"
+                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface text-default focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition"
                            value="{{ $search }}"
                            placeholder="Cari nama / NIS / No. Peserta..."
                            @input.debounce.400ms="onSearch($event.target.value)">
                 </div>
-                <button type="button" class="h-[34px] w-9 inline-flex items-center justify-center text-xs font-semibold rounded-lg border border-line bg-surface text-slate-500 hover:text-primary hover:bg-slate-50 dark:hover:bg-slate-800 transition" @click="loadSiswa()" title="Refresh">
+                <button type="button" class="h-[34px] w-9 inline-flex items-center justify-center text-xs font-semibold rounded-lg border border-line bg-surface text-slate-500 hover:text-primary-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition" @click="loadSiswa()" title="Refresh">
                     <i class="bi bi-arrow-clockwise"></i>
                 </button>
             </div>
@@ -185,7 +185,7 @@
 
     {{-- ── Table Card ────────────────────────────────────────────────────────── --}}
     <div class="mb-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
-        <div class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+        <div class="border-b border-line bg-surface-muted px-4 py-3 flex items-center justify-between flex-wrap gap-2">
             <div class="text-sm font-bold text-default flex items-center gap-2">
                 <i class="bi bi-people-fill text-primary text-sm"></i>
                 Direktori Data Siswa
@@ -206,7 +206,7 @@
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse mb-0" id="table-siswa">
                         <thead>
-                            <tr class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <tr class="border-b border-line bg-surface-muted text-xs font-semibold text-slate-500 uppercase tracking-wider">
                                 <th style="width:44px; padding-left:16px;">
                                     <input type="checkbox" class="form-check-input-clean"
                                            @change="toggleSelectAll($event)">
@@ -338,7 +338,7 @@
         </div>
 
         {{-- Pagination Footer --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-line bg-slate-50/60 dark:bg-slate-850/60">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-line bg-surface-muted">
             <div class="text-xs text-slate-400 font-semibold" id="pagination-info">
                 @if ($students->total() === 0)
                     Tidak ada entri

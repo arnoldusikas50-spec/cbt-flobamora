@@ -2,7 +2,15 @@
 
 @php
     $baseInput = 'w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-7 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $hasError = ! empty($error);
+
+    // Kesalahan validasi Laravel ditampilkan otomatis, supaya setelah halaman dimuat
+    // ulang pengguna tidak perlu menebak kolom mana yang ditolak server.
+    $pesanError = $error;
+    if (! $pesanError && $name && isset($errors) && $errors->has($name)) {
+        $pesanError = $errors->first($name);
+    }
+
+    $hasError = ! empty($pesanError);
     if ($hasError) {
         $baseInput .= ' border-red-500 focus:ring-red-500/25';
     }
@@ -10,6 +18,11 @@
     // Halaman memanggil field berdasarkan id (mis. edit_admin_name) untuk mengisi
     // form lewat JS; id bawaan dari name tetap dipakai bila tidak diberikan.
     $fieldId = $id ?: $name;
+
+    // old() tetap menang, tetapi prop `value` kini ikut dihormati. Sebelumnya select
+    // mengabaikannya sehingga pilihan selalu tampil pada opsi pertama, bukan pada nilai
+    // yang tersimpan di basis data.
+    $terpilih = old($name) ?? $value;
 @endphp
 
 <div class="mb-3 {{ $class }}">
@@ -18,13 +31,13 @@
     @endif
 
     <div class="relative {{ $hasError ? 'mb-1' : '' }}">
-        {{ $iconLeft }}
+        {!! $iconLeft !!}
 
         @if($options && $type === 'select')
             <select id="{{ $fieldId }}" name="{{ $name }}" class="{{ $baseInput }} pl-8" @if($required) required @endif>
                 @foreach($options as $val => $txt)
                     {{-- Perbandingan longgar membuat null == 0 memilih placeholder "0"; bandingkan sebagai string. --}}
-                    <option value="{{ $val }}" {{ old($name) !== null && (string) old($name) === (string) $val ? 'selected' : '' }}>{{ $txt }}</option>
+                    <option value="{{ $val }}" {{ $terpilih !== null && (string) $terpilih === (string) $val ? 'selected' : '' }}>{{ $txt }}</option>
                 @endforeach
             </select>
         @elseif($type === 'textarea')
@@ -35,7 +48,7 @@
     </div>
 
     @if($hasError)
-        <p class="mt-1 text-xs text-red-600 font-medium">{{ $error }}</p>
+        <p class="mt-1 text-xs text-red-600 font-medium">{{ $pesanError }}</p>
     @endif
 
     @if($helper)

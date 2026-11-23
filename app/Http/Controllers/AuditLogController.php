@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\ExamActivityLog;
+use App\Models\ExamAttempt;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,40 +17,39 @@ use Illuminate\View\View;
 class AuditLogController extends Controller
 {
     /**
+     * Kategori filter dropdown halaman log, dipetakan ke event_type yang BENAR-BENAR
+     * ditulis aplikasi (ExamActivityLog::create / CatatPelanggaranAction). Kategori
+     * wajib sinkron dengan sisi penulis log; kalau tidak, memilih satu opsi di
+     * dropdown hanya menghasilkan tabel kosong.
+     */
+    private const KATEGORI_EVENT = [
+        'auth' => ['LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT'],
+        'exam' => [
+            'EXAM_AUTO_CLOSED',
+            'SIGNATURE_SAVED',
+            'LEAVE_CBT',
+            'REMEDIAL_STARTED',
+            'REMEDIAL_ANSWER_SAVED',
+            'REMEDIAL_FINISHED',
+            'REMEDIAL_AUTO_CLOSED',
+        ],
+        'nilai' => ['BATCH_GRADE_UPDATED', 'BATCH_VIOLATION_UPDATED'],
+    ];
+
+    /**
      * Tampilkan riwayat log aktivitas sistem dan audit trail ujian (CI4 Parity: Datalogs::index).
      */
     public function index(Request $request): View
     {
         $eventType = $request->query('event_type');
-        $userGroup = $request->query('user_group'); // 1=admin, 2=guru, 3=siswa
+        $userGroup = $request->query('user_group'); // 1=admin/staf, 2=guru, 3=siswa
         $search = $request->query('search');
         $date = $request->query('date');
 
         $query = ExamActivityLog::with(['student.classroom', 'examAttempt.examSchedule'])->latest('id');
 
-        if ($eventType) {
-            if ($eventType === 'auth') {
-                $query->whereIn('event_type', ['LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT']);
-            } elseif ($eventType === 'exam') {
-                $query->whereIn('event_type', ['EXAM_STARTED', 'ANSWER_SAVED', 'EXAM_COMPLETED', 'EXAM_FINISHED']);
-            } elseif ($eventType === 'proctor') {
-                $query->whereIn('event_type', ['SESSION_RESET', 'EXTRA_TIME_ADDED', 'STUDENT_UNBLOCKED', 'FORCE_COMPLETED']);
-            } elseif ($eventType === 'violation') {
-                $query->where('event_type', 'VIOLATION_LOGGED');
-            } else {
-                $query->where('event_type', $eventType);
-            }
-        }
-
-        if ($userGroup) {
-            if ($userGroup === '3' || $userGroup === 'siswa') {
-                $query->whereNotNull('student_id');
-            } elseif ($userGroup === '2' || $userGroup === 'guru') {
-                $query->whereNull('student_id')->where('payload->role', 'guru');
-            } elseif ($userGroup === '1' || $userGroup === 'admin') {
-                $query->whereNull('student_id')->where('payload->role', 'admin');
-            }
-        }
+        $this->terapkanKategori($query, $eventType);
+        $this->terapkanPeran($query, $userGroup);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -69,37 +70,73 @@ class AuditLogController extends Controller
 
         $logs = $query->paginate(20)->withQueryString();
 
-        $totalLogs = ExamActivityLog::count();
-        $authLogs = ExamActivityLog::whereIn('event_type', ['LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT'])->count();
-        $examLogs = ExamActivityLog::whereIn('event_type', ['EXAM_STARTED', 'ANSWER_SAVED', 'EXAM_COMPLETED', 'EXAM_FINISHED'])->count();
-        $proctorLogs = ExamActivityLog::whereIn('event_type', ['SESSION_RESET', 'EXTRA_TIME_ADDED', 'STUDENT_UNBLOCKED', 'FORCE_COMPLETED'])->count();
-        $violationLogs = ExamActivityLog::where('event_type', 'VIOLATION_LOGGED')->count();
-
-        // User group counts (CI4 Datalogs parity)
-        $siswaLogs = ExamActivityLog::whereNotNull('student_id')->count();
-        $guruLogs = ExamActivityLog::whereNull('student_id')->where('payload->role', 'guru')->count();
-        $adminLogs = ExamActivityLog::whereNull('student_id')->where('payload->role', 'admin')->count();
-
-        $counts = [
-            'total' => $totalLogs,
-            'admin' => $adminLogs,
-            'guru' => $guruLogs,
-            'siswa' => $siswaLogs,
-        ];
-
         return view('cbt.admin.logs.index', compact(
             'logs',
-            'totalLogs',
-            'authLogs',
-            'examLogs',
-            'proctorLogs',
-            'violationLogs',
-            'counts',
             'eventType',
             'userGroup',
             'search',
             'date'
         ));
+    }
+
+    /**
+     * Batasi query pada kategori event yang dipilih. Kategori tak dikenal diperlakukan
+     * sebagai kode event_type tunggal supaya tautan langsung tetap berfungsi.
+     */
+    private function terapkanKategori(Builder $query, ?string $eventType): void
+    {
+        if (! $eventType) {
+            return;
+        }
+
+        if ($eventType === 'violation') {
+            $query->whereIn('event_type', $this->kodePelanggaran());
+
+            return;
+        }
+
+        $query->whereIn('event_type', self::KATEGORI_EVENT[$eventType] ?? [$eventType]);
+    }
+
+    /**
+     * Filter peran. Siswa dikenali dari student_id; sisanya dikelompokkan dari payload role.
+     * Ember "Administrator & Staf" sengaja menampung panitia/pengawas dan jejak otentikasi
+     * staf yang tidak menyimpan role (LOGOUT / LOGIN_FAILED). Tanpa itu baris-baris tersebut
+     * hilang dari semua pilihan filter peran walaupun tetap terhitung di total.
+     */
+    private function terapkanPeran(Builder $query, ?string $userGroup): void
+    {
+        if (! $userGroup) {
+            return;
+        }
+
+        if ($userGroup === '3' || $userGroup === 'siswa') {
+            $query->whereNotNull('student_id');
+
+            return;
+        }
+
+        if ($userGroup === '2' || $userGroup === 'guru') {
+            $query->whereNull('student_id')->where('payload->role', 'guru');
+
+            return;
+        }
+
+        if ($userGroup === '1' || $userGroup === 'admin') {
+            $query->whereNull('student_id')->where(function ($q) {
+                $q->whereIn('payload->role', ['admin', 'panitia', 'pengawas'])
+                    ->orWhereNull('payload->role');
+            });
+        }
+    }
+
+    /**
+     * Pelanggaran = event VIOLATION_LOGGED ditambah seluruh tier anti-kecurangan klien
+     * (window_blur, tab_switch, dst.) yang dicatat lewat CatatPelanggaranAction.
+     */
+    private function kodePelanggaran(): array
+    {
+        return array_merge(['VIOLATION_LOGGED'], array_keys(ExamAttempt::VIOLATION_EVENTS));
     }
 
     /**
@@ -137,7 +174,12 @@ class AuditLogController extends Controller
                     }
                     if (in_array('1', $filter, true)) {
                         $q->orWhere(function ($sq) {
-                            $sq->whereNull('student_id')->where('payload->role', 'admin');
+                            // Samakan dengan filter halaman: panitia/pengawas dan jejak
+                            // otentikasi staf tanpa payload role ikut masuk ember staf.
+                            $sq->whereNull('student_id')->where(function ($r) {
+                                $r->whereIn('payload->role', ['admin', 'panitia', 'pengawas'])
+                                    ->orWhereNull('payload->role');
+                            });
                         });
                         $hasCondition = true;
                     }
@@ -197,23 +239,25 @@ class AuditLogController extends Controller
                     'LOGIN_SUCCESS' => 'Berhasil login ke aplikasi CBT',
                     'LOGIN_FAILED' => 'Gagal login ('.($payload['reason'] ?? 'Kredensial tidak valid').')',
                     'LOGOUT' => 'Keluar / Logout dari aplikasi CBT',
-                    'EXAM_STARTED' => 'Mulai mengerjakan ujian: '.($item->examAttempt?->examSchedule?->title ?? 'Ujian CBT'),
-                    'ANSWER_SAVED' => 'Menyimpan jawaban butir soal No. '.($payload['number'] ?? '—'),
-                    'EXAM_COMPLETED', 'EXAM_FINISHED' => 'Menyelesaikan ujian: '.($item->examAttempt?->examSchedule?->title ?? 'Ujian CBT'),
-                    'SESSION_RESET' => 'Reset sesi login oleh Pengawas / Proktor',
-                    'EXTRA_TIME_ADDED' => 'Penambahan waktu pengerjaan ('.($payload['minutes'] ?? '15').' menit) oleh Proktor',
-                    'STUDENT_UNBLOCKED' => 'Buka blokir ujian peserta oleh Proktor',
-                    'FORCE_COMPLETED' => 'Paksa selesai ujian oleh Proktor',
+                    'SIGNATURE_SAVED' => 'Tanda tangan peserta disimpan',
+                    'LEAVE_CBT' => 'Peserta keluar dari aplikasi CBT',
+                    'EXAM_AUTO_CLOSED' => 'Ujian ditutup otomatis oleh sistem',
+                    'REMEDIAL_STARTED' => 'Remedial dimulai',
+                    'REMEDIAL_ANSWER_SAVED' => 'Jawaban remedial disimpan',
+                    'REMEDIAL_FINISHED' => 'Remedial selesai',
+                    'REMEDIAL_AUTO_CLOSED' => 'Remedial ditutup otomatis oleh sistem',
+                    'BATCH_GRADE_UPDATED' => 'Nilai massal diperbarui',
+                    'BATCH_VIOLATION_UPDATED' => 'Pelanggaran massal diperbarui',
                     'VIOLATION_LOGGED' => 'Pelanggaran integritas: '.($payload['reason'] ?? 'Pindah tab / layar ujian'),
                     default => ucfirst(str_replace('_', ' ', strtolower($item->event_type))),
                 };
 
                 // Map log type index to match CI4 colorBg palette
                 $logTypeIndex = match ($item->event_type) {
-                    'LOGIN_SUCCESS', 'EXAM_COMPLETED', 'EXAM_FINISHED' => 0, // success
-                    'EXAM_STARTED', 'ANSWER_SAVED' => 3, // primary
-                    'SESSION_RESET', 'EXTRA_TIME_ADDED' => 4, // warning
-                    'LOGIN_FAILED', 'VIOLATION_LOGGED', 'FORCE_COMPLETED' => 5, // danger
+                    'LOGIN_SUCCESS', 'REMEDIAL_FINISHED' => 0, // success
+                    'SIGNATURE_SAVED', 'REMEDIAL_ANSWER_SAVED', 'REMEDIAL_STARTED' => 3, // primary
+                    'BATCH_GRADE_UPDATED', 'BATCH_VIOLATION_UPDATED' => 4, // warning
+                    'LOGIN_FAILED', 'VIOLATION_LOGGED', 'tab_switch', 'app_blur' => 5, // danger
                     default => 2, // secondary
                 };
 
@@ -330,6 +374,16 @@ class AuditLogController extends Controller
     public function clear(Request $request): RedirectResponse
     {
         $this->gateKelola();
+
+        // Modal di view sudah meminta kata sandi konfirmasi, tetapi sebelumnya controller
+        // mengabaikannya sehingga sesi admin/panitia mana pun bisa mengosongkan seluruh
+        // jejak audit hanya dengan satu request. Validasi ini menutup celah tersebut.
+        $request->validate([
+            'password' => ['required', 'current_password'],
+        ], [
+            'password.required' => 'Kata sandi konfirmasi wajib diisi.',
+            'password.current_password' => 'Kata sandi konfirmasi tidak sesuai dengan akun Anda.',
+        ]);
 
         $days = (int) $request->input('days', 30);
 

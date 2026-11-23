@@ -57,6 +57,11 @@ button,
     --color-primary-600: #6e3fd1;
     --color-primary-700: #5a32b0;
 
+    /* Alias tanpa jenjang. Markup lama memakai varian seperti `focus:ring-primary`,
+       `hover:text-primary`, atau `bg-primary/10`; tanpa token ini Tailwind tidak
+       pernah menghasilkan varian tersebut sehingga cincin fokus dan hover hilang. */
+    --color-primary:      var(--ynex-primary, #845adf);
+
     /* Teal */
     --color-teal-500: #14b8a6;
     --color-teal-600: #0d9488;

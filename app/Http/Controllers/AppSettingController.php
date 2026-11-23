@@ -24,7 +24,15 @@ class AppSettingController extends Controller
         $academicYears = AcademicYear::orderBy('year', 'desc')->get();
         $academicSemesters = AcademicSemester::with('academicYear')->get();
 
-        return view('cbt.admin.setting.index', compact('setting', 'academicYears', 'academicSemesters'));
+        // Operasi default kedua kolom periode: tahun yang tersimpan di setting,
+        // atau tahun terbaru di daftar — dan semester ganjilnya (konvensi
+        // pasangan aktif), supay kedua pilihan tertampil selaras saat admin
+        // menyimpan tanpa mengubah keduanya.
+        $periodeYear = $setting->academic_year_id ?: $academicYears->first()?->id;
+        $periodeSemester = $setting->academic_semester_id
+            ?: AcademicSemester::where('academic_year_id', $periodeYear)->where('semester', 'ganjil')->value('id');
+
+        return view('cbt.admin.setting.index', compact('setting', 'academicYears', 'academicSemesters', 'periodeYear', 'periodeSemester'));
     }
 
     /**
