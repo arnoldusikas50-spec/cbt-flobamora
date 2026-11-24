@@ -77,12 +77,16 @@ class DapodikController extends Controller
     /**
      * Trigger synchronization.
      */
-    public function sync(Request $request, DapodikSyncService $service): RedirectResponse
+    public function sync(Request $request, DapodikSyncService $service): RedirectResponse|JsonResponse
     {
         $entity = $request->input('entity', 'all');
         $setting = DapodikSetting::instance();
 
         $result = $service->sync($entity, $setting, $request->user()?->id);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($result);
+        }
 
         if ($result['status']) {
             return redirect()->back()->with('success', $result['message']);

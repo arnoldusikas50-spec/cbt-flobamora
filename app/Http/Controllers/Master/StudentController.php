@@ -23,7 +23,10 @@ class StudentController extends Controller
      */
     public function index(Request $request): View|JsonResponse
     {
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search', ''));
+        if ($search === 'null' || $search === 'undefined') {
+            $search = '';
+        }
         $classId = $request->input('classroom_id') ?? $request->input('kelas');
         $filter = $request->input('filter', '0');
         $dapodik = $request->input('dapodik', 'all');
@@ -96,12 +99,15 @@ class StudentController extends Controller
      */
     public function list(Request $request): JsonResponse
     {
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search', ''));
+        if ($search === 'null' || $search === 'undefined') {
+            $search = '';
+        }
         $classId = $request->input('kelas') ?? $request->input('classroom_id');
         $filter = $request->input('filter', '0');
         $dapodik = $request->input('dapodik', 'all');
-        $page = (int) $request->input('page', 1);
-        $limit = (int) $request->input('limit', 10);
+        $page = max(1, (int) $request->input('page', 1));
+        $limit = max(1, (int) $request->input('limit', 15));
 
         $query = Student::with(['classroom', 'user'])->latest('id');
 
@@ -114,7 +120,8 @@ class StudentController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('nis', 'like', "%{$search}%")
                     ->orWhere('nisn', 'like', "%{$search}%")
-                    ->orWhere('participant_number', 'like', "%{$search}%");
+                    ->orWhere('participant_number', 'like', "%{$search}%")
+                    ->orWhere('nik', 'like', "%{$search}%");
             });
         }
 

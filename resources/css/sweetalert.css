@@ -1,0 +1,313 @@
+/* =============================================================================
+   SWEETALERT2 CUSTOM THEME — CBT FLOBAMORA
+   Modern, cohesive design system styling for SweetAlert2 popups, toasts & dialogs.
+   Compatible with Ynex design tokens, light mode, and dark mode.
+   ============================================================================= */
+
+/* ── Container & Backdrop Overlay ─────────────────────────────────────────── */
+.swal2-container {
+    background-color: rgba(15, 23, 42, 0.45) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    z-index: 99999 !important;
+}
+
+/* ── Popup Card ───────────────────────────────────────────────────────────── */
+.swal2-popup {
+    font-family: var(--font-sans, 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif) !important;
+    background: var(--surface, #ffffff) !important;
+    color: var(--ink, #333335) !important;
+    border: 1px solid var(--line-strong, #e2e8f0) !important;
+    border-radius: 1.25rem !important; /* 20px modern rounded */
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.03) !important;
+    padding: 1.75rem 1.5rem !important;
+    max-width: 28rem !important;
+    width: 92% !important;
+}
+
+/* Dark mode popup */
+:is(html.dark, .dark) .swal2-popup {
+    background: var(--surface, #172033) !important;
+    color: #f1f5f9 !important;
+    border-color: #334155 !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+}
+
+/* ── Title & Content ──────────────────────────────────────────────────────── */
+.swal2-title {
+    font-family: var(--font-heading, var(--font-sans, 'Inter', sans-serif)) !important;
+    font-size: 1.15rem !important;
+    font-weight: 700 !important;
+    color: var(--ink-strong, #111c43) !important;
+    line-height: 1.35 !important;
+    padding: 0 !important;
+    margin-top: 0.75rem !important;
+    margin-bottom: 0.5rem !important;
+}
+
+:is(html.dark, .dark) .swal2-title {
+    color: #f8fafc !important;
+}
+
+.swal2-html-container {
+    font-family: var(--font-sans, 'Inter', sans-serif) !important;
+    font-size: 0.875rem !important; /* 14px */
+    line-height: 1.6 !important;
+    color: var(--ink-muted, #64748b) !important;
+    margin: 0 !important;
+    padding: 0 0.5rem !important;
+}
+
+:is(html.dark, .dark) .swal2-html-container {
+    color: #94a3b8 !important;
+}
+
+/* ── Icons ────────────────────────────────────────────────────────────────── */
+.swal2-icon {
+    width: 3.75rem !important;
+    height: 3.75rem !important;
+    margin: 0.5rem auto 0.75rem !important;
+    border-width: 2.5px !important;
+}
+
+/* Warning icon */
+.swal2-icon.swal2-warning {
+    border-color: #f5b849 !important;
+    color: #f5b849 !important;
+}
+
+/* Question icon */
+.swal2-icon.swal2-question {
+    border-color: var(--ynex-primary, #845adf) !important;
+    color: var(--ynex-primary, #845adf) !important;
+}
+
+/* Success icon */
+.swal2-icon.swal2-success {
+    border-color: #26bf94 !important;
+    color: #26bf94 !important;
+}
+.swal2-icon.swal2-success [class^='swal2-success-line'] {
+    background-color: #26bf94 !important;
+}
+.swal2-icon.swal2-success .swal2-success-ring {
+    border-color: rgba(38, 191, 148, 0.25) !important;
+}
+.swal2-icon.swal2-success .swal2-success-fix,
+.swal2-icon.swal2-success [class^='swal2-success-circular-line'] {
+    background: transparent !important;
+}
+
+/* Error icon */
+.swal2-icon.swal2-error {
+    border-color: #e6533c !important;
+    color: #e6533c !important;
+}
+.swal2-icon.swal2-error [class^='swal2-x-mark-line'] {
+    background-color: #e6533c !important;
+}
+
+/* Info icon */
+.swal2-icon.swal2-info {
+    border-color: #49b6f5 !important;
+    color: #49b6f5 !important;
+}
+
+/* ── Actions & Buttons ────────────────────────────────────────────────────── */
+.swal2-actions {
+    margin-top: 1.5rem !important;
+    gap: 0.625rem !important;
+    width: 100% !important;
+    padding: 0 !important;
+    justify-content: center !important;
+}
+
+/* Confirm Button Base */
+.swal2-confirm {
+    background-color: var(--ynex-primary, #845adf);
+    color: #ffffff !important;
+    font-family: inherit !important;
+    font-size: 0.8125rem !important; /* 13px */
+    font-weight: 600 !important;
+    padding: 0.55rem 1.25rem !important;
+    border-radius: 0.5rem !important; /* 8px */
+    border: none !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 6px 0 rgba(132, 90, 223, 0.25) !important;
+    transition: all 0.15s ease-in-out !important;
+    cursor: pointer !important;
+}
+.swal2-confirm:hover {
+    filter: brightness(0.92) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 10px -1px rgba(132, 90, 223, 0.35) !important;
+}
+.swal2-confirm:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(132, 90, 223, 0.3) !important;
+}
+
+/* Map default legacy primary colors to Ynex brand violet */
+.swal2-confirm[style*="#4f5bd5"],
+.swal2-confirm[style*="#4f46e5"],
+.swal2-confirm[style*="rgb(79, 91, 213)"],
+.swal2-confirm[style*="rgb(79, 70, 229)"] {
+    background-color: var(--ynex-primary, #845adf) !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 6px 0 rgba(132, 90, 223, 0.25) !important;
+}
+
+/* Map delete/destructive button colors to CBT coral red */
+.swal2-confirm[style*="#ef4444"],
+.swal2-confirm[style*="#dc2626"],
+.swal2-confirm[style*="#d33"],
+.swal2-confirm[style*="rgb(239, 68, 68)"],
+.swal2-confirm[style*="rgb(220, 38, 38)"],
+.swal2-confirm[style*="rgb(221, 51, 51)"] {
+    background-color: #e6533c !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 6px 0 rgba(230, 83, 60, 0.3) !important;
+}
+.swal2-confirm[style*="#ef4444"]:hover,
+.swal2-confirm[style*="#dc2626"]:hover,
+.swal2-confirm[style*="#d33"]:hover,
+.swal2-confirm[style*="rgb(239, 68, 68)"]:hover,
+.swal2-confirm[style*="rgb(220, 38, 38)"]:hover,
+.swal2-confirm[style*="rgb(221, 51, 51)"]:hover {
+    background-color: #cc422d !important;
+    box-shadow: 0 4px 10px -1px rgba(230, 83, 60, 0.4) !important;
+}
+
+/* Cancel Button */
+.swal2-cancel {
+    background-color: var(--surface-muted, #f8fafc) !important;
+    color: var(--ink, #475569) !important;
+    font-family: inherit !important;
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+    padding: 0.55rem 1.15rem !important;
+    border-radius: 0.5rem !important;
+    border: 1px solid var(--line-strong, #e2e8f0) !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03) !important;
+    transition: all 0.15s ease-in-out !important;
+    cursor: pointer !important;
+}
+.swal2-cancel:hover {
+    background-color: #e2e8f0 !important;
+    color: #1e293b !important;
+    border-color: #cbd5e1 !important;
+    transform: translateY(-1px) !important;
+}
+.swal2-cancel:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.25) !important;
+}
+
+:is(html.dark, .dark) .swal2-cancel {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+:is(html.dark, .dark) .swal2-cancel:hover {
+    background-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+/* Deny Button */
+.swal2-deny {
+    background-color: #e6533c !important;
+    color: #ffffff !important;
+    font-family: inherit !important;
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+    padding: 0.55rem 1.15rem !important;
+    border-radius: 0.5rem !important;
+    border: none !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    transition: all 0.15s ease-in-out !important;
+    cursor: pointer !important;
+}
+.swal2-deny:hover {
+    background-color: #cc422d !important;
+    transform: translateY(-1px) !important;
+}
+
+/* ── Close Button ─────────────────────────────────────────────────────────── */
+.swal2-close {
+    font-family: inherit !important;
+    color: var(--ink-muted, #94a3b8) !important;
+    border-radius: 0.5rem !important;
+    transition: all 0.15s ease !important;
+    top: 0.75rem !important;
+    right: 0.75rem !important;
+    width: 2rem !important;
+    height: 2rem !important;
+}
+.swal2-close:hover {
+    color: var(--ink-strong, #111c43) !important;
+    background-color: var(--surface-muted, #f1f5f9) !important;
+}
+:is(html.dark, .dark) .swal2-close:hover {
+    color: #f8fafc !important;
+    background-color: #334155 !important;
+}
+
+/* ── Loading State Spinner ────────────────────────────────────────────────── */
+.swal2-loader {
+    border-color: var(--ynex-primary, #845adf) transparent var(--ynex-primary, #845adf) transparent !important;
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    border-width: 3px !important;
+}
+
+/* ── Inputs (if used inside Swal) ─────────────────────────────────────────── */
+.swal2-input,
+.swal2-textarea,
+.swal2-select {
+    border-radius: 0.5rem !important;
+    border: 1px solid var(--line-strong, #e2e8f0) !important;
+    background-color: var(--surface, #ffffff) !important;
+    color: var(--ink, #333335) !important;
+    font-size: 0.8125rem !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    transition: border-color 0.15s, box-shadow 0.15s !important;
+}
+.swal2-input:focus,
+.swal2-textarea:focus,
+.swal2-select:focus {
+    outline: none !important;
+    border-color: var(--ynex-primary, #845adf) !important;
+    box-shadow: 0 0 0 3px rgba(132, 90, 223, 0.2) !important;
+}
+:is(html.dark, .dark) .swal2-input,
+:is(html.dark, .dark) .swal2-textarea,
+:is(html.dark, .dark) .swal2-select {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+/* ── Toast Mode (when toast: true) ────────────────────────────────────────── */
+.swal2-popup.swal2-toast {
+    border-radius: 0.75rem !important;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.05) !important;
+    padding: 0.75rem 1rem !important;
+    background: var(--surface, #ffffff) !important;
+    border: 1px solid var(--line-strong, #e2e8f0) !important;
+}
+:is(html.dark, .dark) .swal2-popup.swal2-toast {
+    background: #172033 !important;
+    border-color: #334155 !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+}
+.swal2-popup.swal2-toast .swal2-title {
+    font-size: 0.8125rem !important;
+    margin: 0 !important;
+    color: var(--ink-strong, #111c43) !important;
+}
+:is(html.dark, .dark) .swal2-popup.swal2-toast .swal2-title {
+    color: #f8fafc !important;
+}
+.swal2-popup.swal2-toast .swal2-icon {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+    margin: 0 0.5rem 0 0 !important;
+    border-width: 2px !important;
+}

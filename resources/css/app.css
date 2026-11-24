@@ -10,6 +10,9 @@
    melihat isi yang sama. */
 @import "./prose.css";
 
+/* Tema visual global SweetAlert2 — modern & selaras dengan sistem desain CBT */
+@import "./sweetalert.css";
+
 /* Panel Alpine (dropdown, modal) ber-atribut x-cloak sempat tampil sekejap
    sebelum app.js dieksekusi; Alpine menghapus atribut itu setelah init. */
 [x-cloak] {

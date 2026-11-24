@@ -354,8 +354,8 @@
                 icon              : opts.icon || 'warning',
                 showCancelButton  : true,
                 confirmButtonText : opts.okText || 'Ya, lanjutkan',
-                cancelButtonText  : 'Batal',
-                confirmButtonColor: '#4f5bd5',
+                cancelButtonText  : opts.cancelText || 'Batal',
+                confirmButtonColor: '#845adf',
                 cancelButtonColor : '#64748b',
                 reverseButtons    : true,
                 focusCancel       : true
@@ -387,7 +387,7 @@
                     showCancelButton  : true,
                     confirmButtonText : form.getAttribute('data-confirm-ok') || 'Ya, lanjutkan',
                     cancelButtonText  : 'Batal',
-                    confirmButtonColor: '#4f5bd5',
+                    confirmButtonColor: '#845adf',
                     cancelButtonColor : '#64748b',
                     reverseButtons    : true,
                     focusCancel       : true

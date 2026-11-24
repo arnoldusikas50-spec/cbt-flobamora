@@ -10,6 +10,7 @@
     serverUrl: @js($setting->server_url ?? ''),
     npsn: @js($setting->npsn ?? ''),
     checkUrl: @js(route('cbt.admin.dapodik.test_connection')),
+    syncUrl: @js(route('cbt.admin.dapodik.sync')),
     csrfToken: @js(csrf_token()),
 })" x-init="initAutoCheck()">
 
@@ -346,21 +347,36 @@
                 <div class="space-y-2">
                     {{-- Full Sync Button --}}
                     <form method="POST" action="{{ route('cbt.admin.dapodik.sync') }}"
-                          @submit.prevent="confirmSync($event, 'Tarik Semua Data (Full Sync)')">
+                          @submit.prevent="startSync('all', 'Tarik Semua Data (Full Sync)')">
                         @csrf
                         <input type="hidden" name="entity" value="all">
                         <button type="submit"
-                                class="group flex w-full items-center justify-between rounded-xl border border-primary-500/30 bg-primary-500/10 p-3 text-left text-primary-600 shadow-xs transition hover:border-primary-500/50 hover:bg-primary-500/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                                :disabled="isSyncing"
+                                :class="isSyncing ? 'cursor-not-allowed opacity-60' : 'hover:border-primary-500/50 hover:bg-primary-500/15'"
+                                class="group flex w-full items-center justify-between rounded-xl border border-primary-500/30 bg-primary-500/10 p-3 text-left text-primary-600 shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                             <div class="flex items-center gap-2.5">
                                 <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-600 text-base text-white shadow-xs transition-transform group-hover:scale-105">
-                                    <i class="bi bi-cloud-download-fill" aria-hidden="true"></i>
+                                    <template x-if="isSyncing && activeSyncEntity === 'all'">
+                                        <div class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                                    </template>
+                                    <template x-if="!(isSyncing && activeSyncEntity === 'all')">
+                                        <i class="bi bi-cloud-download-fill" aria-hidden="true"></i>
+                                    </template>
                                 </span>
                                 <div>
-                                    <div class="text-xs font-bold leading-tight">Tarik Semua Data (Full Sync)</div>
+                                    <div class="text-xs font-bold leading-tight flex items-center gap-1.5">
+                                        <span x-text="(isSyncing && activeSyncEntity === 'all') ? 'Menyinkronkan Semua Data...' : 'Tarik Semua Data (Full Sync)'"></span>
+                                        <span x-show="isSyncing && activeSyncEntity === 'all'" x-cloak class="font-mono text-[0.65rem] text-primary-700 font-semibold" x-text="'(' + syncElapsedTime + ')'"></span>
+                                    </div>
                                     <div class="mt-0.5 text-[0.65rem] text-ink-muted">GTK, Siswa, Rombel, &amp; Mapel</div>
                                 </div>
                             </div>
-                            <i class="bi bi-chevron-right text-xs opacity-60 transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
+                            <template x-if="isSyncing && activeSyncEntity === 'all'">
+                                <span class="h-2 w-2 animate-ping rounded-full bg-primary-600"></span>
+                            </template>
+                            <template x-if="!(isSyncing && activeSyncEntity === 'all')">
+                                <i class="bi bi-chevron-right text-xs opacity-60 transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
+                            </template>
                         </button>
                     </form>
 
@@ -378,17 +394,27 @@
 
                     @foreach ($syncItems as $item)
                         <form method="POST" action="{{ route('cbt.admin.dapodik.sync') }}"
-                              @submit.prevent="confirmSync($event, '{{ $item['label'] }}')">
+                              @submit.prevent="startSync('{{ $item['entity'] }}', '{{ $item['label'] }}')">
                             @csrf
                             <input type="hidden" name="entity" value="{{ $item['entity'] }}">
                             <button type="submit"
-                                    class="group flex w-full items-center justify-between rounded-xl border border-line bg-surface p-2.5 text-left text-ink shadow-xs transition hover:border-line-strong hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                                    :disabled="isSyncing"
+                                    :class="isSyncing ? 'cursor-not-allowed opacity-60' : 'hover:border-line-strong hover:bg-surface-muted'"
+                                    class="group flex w-full items-center justify-between rounded-xl border border-line bg-surface p-2.5 text-left text-ink shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                                 <div class="flex items-center gap-2.5">
                                     <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-muted text-xs text-primary-600">
-                                        <i class="bi {{ $item['icon'] }}" aria-hidden="true"></i>
+                                        <template x-if="isSyncing && activeSyncEntity === '{{ $item['entity'] }}'">
+                                            <div class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary-600 border-t-transparent"></div>
+                                        </template>
+                                        <template x-if="!(isSyncing && activeSyncEntity === '{{ $item['entity'] }}')">
+                                            <i class="bi {{ $item['icon'] }}" aria-hidden="true"></i>
+                                        </template>
                                     </span>
                                     <div>
-                                        <div class="text-xs font-semibold leading-tight text-ink-strong">{{ $item['label'] }}</div>
+                                        <div class="text-xs font-semibold leading-tight text-ink-strong flex items-center gap-1.5">
+                                            <span x-text="(isSyncing && activeSyncEntity === '{{ $item['entity'] }}') ? 'Menyinkronkan...' : '{{ $item['label'] }}'"></span>
+                                            <span x-show="isSyncing && activeSyncEntity === '{{ $item['entity'] }}'" x-cloak class="font-mono text-[0.65rem] text-primary-600 font-semibold" x-text="'(' + syncElapsedTime + ')'"></span>
+                                        </div>
                                         <div class="mt-0.5 text-[0.65rem] text-ink-muted">{{ $item['desc'] }}</div>
                                     </div>
                                 </div>
@@ -468,6 +494,109 @@
         </div>
     </x-admin::card>
 
+    {{-- ── Full-Screen Loading Overlay during Sync ─────────────────────────────── --}}
+    <div x-show="isSyncing" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 transition-opacity"
+         role="dialog" aria-modal="true" aria-labelledby="sync-loading-title">
+        <div class="relative w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-2xl text-center">
+            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-500/10 text-primary-600 ring-8 ring-primary-500/5">
+                <div class="h-8 w-8 animate-spin rounded-full border-3 border-primary-500 border-t-transparent"></div>
+            </div>
+            <h4 id="sync-loading-title" class="text-base font-bold text-ink-strong" x-text="'Sedang Menyinkronkan ' + activeSyncLabel"></h4>
+            <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                Sistem sedang berkomunikasi dengan Web Service Dapodik, mengunduh data, dan memperbarui database CBT.
+            </p>
+            <div class="my-5 rounded-xl border border-line bg-surface-muted p-3">
+                <div class="h-2 w-full overflow-hidden rounded-full bg-line-strong">
+                    <div class="h-full w-full animate-pulse bg-gradient-to-r from-primary-600 via-primary-400 to-primary-600"></div>
+                </div>
+                <div class="mt-2.5 flex items-center justify-between text-xs text-ink-muted">
+                    <span class="flex items-center gap-1.5">
+                        <i class="bi bi-clock-history"></i> Waktu: <strong class="font-mono text-ink-strong" x-text="syncElapsedTime">0s</strong>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-semibold text-primary-600">
+                        <span class="h-2 w-2 animate-ping rounded-full bg-primary-600"></span> Memproses data...
+                    </span>
+                </div>
+            </div>
+            <div class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-left">
+                <div class="flex items-start gap-2.5">
+                    <i class="bi bi-exclamation-triangle-fill text-amber-500 text-sm mt-0.5 shrink-0"></i>
+                    <p class="text-[0.72rem] text-ink-muted leading-relaxed">
+                        Harap <strong>jangan menutup atau me-refresh tab peramban</strong> ini agar proses penyimpanan transaksi database tidak terputus.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── Sync Result Modal ───────────────────────────────────────────────────── --}}
+    <div x-show="syncResultModal" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+         role="dialog" aria-modal="true">
+        <div class="relative w-full max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-2xl">
+            <div class="flex items-start gap-3.5">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl"
+                     :class="syncResultData.isPartial ? 'bg-amber-500/15 text-amber-500' : (syncResultData.status ? 'bg-success-500/15 text-success-500' : 'bg-danger-500/15 text-danger-500')">
+                    <i class="bi" :class="syncResultData.isPartial ? 'bi-exclamation-triangle-fill' : (syncResultData.status ? 'bi-check-circle-fill' : 'bi-x-circle-fill')"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-base font-bold text-ink-strong" x-text="syncResultData.title"></h4>
+                        <span class="rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold"
+                              :class="syncResultData.isPartial ? 'bg-amber-500/10 text-amber-600' : (syncResultData.status ? 'bg-success-500/10 text-success-600' : 'bg-danger-500/10 text-danger-600')"
+                              x-text="syncResultData.isPartial ? 'SEBAGIAN' : (syncResultData.status ? 'SUKSES' : 'GAGAL')"></span>
+                    </div>
+
+                    <p class="mt-2 text-xs leading-relaxed text-ink" x-text="syncResultData.message"></p>
+
+                    {{-- Metrics pill when any data was processed --}}
+                    <template x-if="syncResultData.processed > 0">
+                        <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                            <span class="inline-flex items-center gap-1 rounded-md border border-line bg-surface-muted px-2.5 py-1 text-ink-strong font-mono">
+                                <strong>Diproses:</strong> <span x-text="syncResultData.processed"></span>
+                            </span>
+                            <span class="inline-flex items-center gap-1 rounded-md border border-success-500/30 bg-success-500/10 px-2.5 py-1 text-success-600 font-mono">
+                                <strong>Baru:</strong> +<span x-text="syncResultData.added"></span>
+                            </span>
+                            <span class="inline-flex items-center gap-1 rounded-md border border-info-500/30 bg-info-500/10 px-2.5 py-1 text-info-600 font-mono">
+                                <strong>Diperbarui:</strong> ~<span x-text="syncResultData.updated"></span>
+                            </span>
+                        </div>
+                    </template>
+
+                    {{-- Contextual Tips for Rombel 403 error --}}
+                    <template x-if="syncResultData.hasRombelError">
+                        <div class="mt-3.5 rounded-xl border border-primary-500/25 bg-primary-500/5 p-3.5 text-xs">
+                            <div class="font-bold text-primary-600 flex items-center gap-1.5">
+                                <i class="bi bi-lightbulb-fill"></i> Solusi Permasalahan Rombel &amp; Mapel:
+                            </div>
+                            <ul class="mt-2 list-disc pl-4 space-y-1.5 text-[0.75rem] leading-relaxed text-ink-muted">
+                                <li>
+                                    <strong>Periksa Semester ID Dapodik</strong>: Pastikan isian <code class="rounded bg-surface px-1 py-0.5 font-mono text-[0.7rem] border border-line">Semester ID</code> pada konfigurasi cocok dengan semester aktif rombel di Dapodik sekolah (contoh: <code>20241</code>, <code>20242</code>, atau <code>20251</code>).
+                                </li>
+                                <li>
+                                    <strong>Cek Rombongan Belajar di Aplikasi Dapodik</strong>: Buka menu <em>Rombongan Belajar &gt; Reguler</em> di aplikasi Dapodik lokal dan pastikan rombel sudah dibuat serta memiliki anggota dan pembelajaran.
+                                </li>
+                            </ul>
+                        </div>
+                    </template>
+
+                    <div class="mt-5 flex items-center justify-end gap-2.5">
+                        <button type="button" @click="syncResultModal = false"
+                                class="rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                            Tutup
+                        </button>
+                        <button type="button" @click="window.location.reload()"
+                                class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-700 shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                            <i class="bi bi-arrow-clockwise"></i> Muat Ulang Halaman
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -479,12 +608,32 @@ function dapodikManager(config) {
         serverUrl: config.serverUrl,
         npsn: config.npsn,
         checkUrl: config.checkUrl,
+        syncUrl: config.syncUrl,
         csrfToken: config.csrfToken,
 
         connStatus: 'idle', // 'idle' | 'checking' | 'connected' | 'disconnected' | 'unconfigured'
         connMessage: '',
         schoolName: '',
         lastCheckedTime: '',
+
+        // Sync state
+        isSyncing: false,
+        activeSyncEntity: null,
+        activeSyncLabel: '',
+        syncElapsedTime: '0s',
+        syncStartTime: null,
+        syncTimer: null,
+        syncResultModal: false,
+        syncResultData: {
+            status: true,
+            isPartial: false,
+            title: '',
+            message: '',
+            processed: 0,
+            added: 0,
+            updated: 0,
+            hasRombelError: false,
+        },
 
         initAutoCheck() {
             if (!this.configured || !this.serverUrl || !this.npsn) {
@@ -545,16 +694,101 @@ function dapodikManager(config) {
             });
         },
 
-        confirmSync(event, label) {
+        startSync(entity, label) {
+            if (this.isSyncing) return;
             cbtConfirm(`Anda akan menjalankan ${label} dari server Dapodik. Data lokal yang sudah ada akan diselaraskan dengan data Dapodik.`, {
                 title: 'Mulai Sinkronisasi?',
                 icon: 'question',
                 okText: 'Ya, Jalankan Sinkron'
             }).then((ok) => {
-                if (ok) {
-                    event.target.submit();
-                }
+                if (!ok) return;
+                this.executeSync(entity, label);
             });
+        },
+
+        executeSync(entity, label) {
+            this.isSyncing = true;
+            this.activeSyncEntity = entity;
+            this.activeSyncLabel = label;
+            this.syncStartTime = Date.now();
+            this.syncElapsedTime = '0s';
+
+            if (this.syncTimer) clearInterval(this.syncTimer);
+            this.syncTimer = setInterval(() => {
+                const s = Math.floor((Date.now() - this.syncStartTime) / 1000);
+                this.syncElapsedTime = s + 's';
+            }, 1000);
+
+            fetch(this.syncUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': this.csrfToken,
+                },
+                body: JSON.stringify({ entity: entity }),
+            })
+            .then(async (res) => {
+                const data = await res.json().catch(() => null);
+                if (!res.ok && !data) {
+                    throw new Error('Server mengembalikan kode status HTTP ' + res.status);
+                }
+                return data || { status: false, message: 'Respon tidak valid dari server.' };
+            })
+            .then((data) => {
+                clearInterval(this.syncTimer);
+                this.isSyncing = false;
+                this.activeSyncEntity = null;
+
+                const msg = data.message || (data.status ? 'Sinkronisasi berhasil diselesaikan.' : 'Gagal menyinkronkan data.');
+                const isPartial = typeof msg === 'string' && msg.includes('Sebagian gagal');
+                const hasRombelErr = typeof msg === 'string' && (msg.includes('getRombonganBelajar') || msg.includes('Rombongan Belajar tidak ditemukan'));
+
+                this.syncResultData = {
+                    status: !!data.status,
+                    isPartial: isPartial,
+                    title: isPartial ? 'Sinkronisasi Selesai Sebagian' : (data.status ? 'Sinkronisasi Berhasil' : 'Sinkronisasi Gagal'),
+                    message: msg,
+                    processed: data.processed || 0,
+                    added: data.added || 0,
+                    updated: data.updated || 0,
+                    hasRombelError: hasRombelErr,
+                };
+                this.syncResultModal = true;
+
+                if (data.status) {
+                    cbtToast('success', msg);
+                } else if (isPartial) {
+                    cbtToast('warning', msg, 'Selesai Sebagian');
+                } else {
+                    cbtToast('error', msg, 'Sinkronisasi Gagal');
+                }
+            })
+            .catch((err) => {
+                clearInterval(this.syncTimer);
+                this.isSyncing = false;
+                this.activeSyncEntity = null;
+                const errMessage = (err && err.message) ? err.message : 'Koneksi terputus atau batas waktu habis.';
+
+                this.syncResultData = {
+                    status: false,
+                    isPartial: false,
+                    title: 'Gagal Menyambung ke Server',
+                    message: errMessage,
+                    processed: 0,
+                    added: 0,
+                    updated: 0,
+                    hasRombelError: false,
+                };
+                this.syncResultModal = true;
+                cbtToast('error', errMessage, 'Koneksi Gagal');
+            });
+        },
+
+        // Fallback untuk standard form submit jika diperlukan
+        confirmSync(event, label) {
+            this.startSync(event.target.querySelector('input[name="entity"]')?.value || 'all', label);
         }
     };
 }

@@ -407,8 +407,17 @@ function barisPesan(ikon, judul, isi) {
 let siswaKomponen = null;
 
 function tautanHalaman(nomor) {
+    const filter = (window.siswaKomponen && typeof window.siswaKomponen.filterDitampilkan === 'function')
+        ? window.siswaKomponen.filterDitampilkan()
+        : { filter: '', kelas: '', dapodik: 'all' };
+    const searchVal = (document.getElementById('input-search')?.value || '').trim();
+
     const param = new URLSearchParams(window.location.search || '');
     param.set('page', String(Number(nomor) || 1));
+    if (searchVal && searchVal !== 'null') param.set('search', searchVal); else param.delete('search');
+    if (filter.filter && filter.filter !== '0') param.set('filter', filter.filter); else param.delete('filter');
+    if (filter.kelas) param.set('kelas', filter.kelas); else param.delete('kelas');
+    if (filter.dapodik && filter.dapodik !== 'all') param.set('dapodik', filter.dapodik); else param.delete('dapodik');
 
     return window.location.pathname + '?' + param.toString();
 }
@@ -462,13 +471,26 @@ function renderPaginasi(data, pesan) {
 function siswaManager() {
     return {
         selectedIds: [],
-        searchQuery: @json($search),
+        searchQuery: @json($search ?? ''),
         page: {{ (int) $students->currentPage() }},
         limit: {{ (int) $students->perPage() }},
         halamanTerakhir: {{ max(1, $students->lastPage()) }},
 
-        // Jembatan dari listener dokumen (di luar cakupan Alpine) ke state halaman.
-        init() { siswaKomponen = this; },
+        init() {
+            window.siswaKomponen = this;
+            siswaKomponen = this;
+            this.pasangDelegasi();
+        },
+
+        pasangDelegasi() {
+            document.getElementById('pagination-wrapper')?.addEventListener('click', (e) => {
+                const tautan = e.target.closest('[data-halaman]');
+                if (!tautan) return;
+                e.preventDefault();
+                if (tautan.classList.contains('is-disabled') || tautan.classList.contains('is-active')) return;
+                this.gantiHalaman(tautan.dataset.halaman);
+            });
+        },
 
         toggleSelectAll(e) {
             const checked = e.target.checked;
@@ -524,12 +546,30 @@ function siswaManager() {
 
         async loadSiswa() {
             const loading = document.getElementById('loading');
-            loading.classList.remove('hidden');
+            if (loading) loading.classList.remove('hidden');
 
-            // Dua angka yang dibaca dari jawaban (page & limit) ikut dikirim kembali, kalau
-            // tidak halaman 2 tidak akan pernah bisa diminta; filter yang sedang tampil
-            // ditimpa di atasnya supaya pager tidak membuang filter dari state.
-            const param = new URLSearchParams(Object.assign({ search: this.searchQuery, page: this.page, limit: this.limit }, this.filterDitampilkan()));
+            const searchVal = (document.getElementById('input-search')?.value || this.searchQuery || '').trim();
+            const filterObj = this.filterDitampilkan();
+
+            const param = new URLSearchParams();
+            param.set('page', String(this.page));
+            param.set('limit', String(this.limit));
+            if (searchVal && searchVal !== 'null' && searchVal !== 'undefined') {
+                param.set('search', searchVal);
+            }
+            if (filterObj.filter && filterObj.filter !== '0') {
+                param.set('filter', filterObj.filter);
+            }
+            if (filterObj.kelas) {
+                param.set('kelas', filterObj.kelas);
+            }
+            if (filterObj.dapodik && filterObj.dapodik !== 'all') {
+                param.set('dapodik', filterObj.dapodik);
+            }
+
+            // Selaraskan URL browser tanpa reload penuh agar filter & nomor halaman tersimpan
+            const newUrl = `${window.location.pathname}?${param.toString()}`;
+            window.history.replaceState({ page: this.page }, '', newUrl);
 
             try {
                 const res = await fetch(URL_LIST + '?' + param.toString(), {
@@ -548,7 +588,7 @@ function siswaManager() {
                 if (tbody) tbody.innerHTML = barisPesan('bi-wifi-off', 'Daftar siswa tidak bisa dimuat', 'Koneksi ke server terputus — coba muat ulang.');
                 renderPaginasi({}, 'Jumlah entri tidak diketahui — muat ulang.');
             } finally {
-                loading.classList.add('hidden');
+                if (loading) loading.classList.add('hidden');
             }
         },
 
@@ -717,7 +757,11 @@ document.addEventListener('click', function (e) {
         // href tetap utuh untuk admin tanpa JS; dengan JS kami yang menentukan halaman mana
         // yang diminta, supaya filter di state tidak hilang oleh muat ulang penuh.
         e.preventDefault();
-        if (siswaKomponen) siswaKomponen.gantiHalaman(halaman.dataset.halaman);
+        if (halaman.classList.contains('is-disabled') || halaman.classList.contains('is-active')) {
+            return;
+        }
+        const inst = window.siswaKomponen || siswaKomponen;
+        if (inst) inst.gantiHalaman(halaman.dataset.halaman);
 
         return;
     }

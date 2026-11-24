@@ -74,12 +74,12 @@
     $linkBtn = 'inline-flex items-center gap-1 font-bold text-primary-600 transition hover:text-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
     $linkMuted = 'inline-flex items-center gap-1 text-slate-500 transition hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
     $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
-    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
-    $modalHead = 'flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-4 py-3';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl';
+    $modalHead = 'flex items-start justify-between gap-3 border-b border-line bg-surface-muted/90 px-4 py-3';
     $modalTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
     $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-slate-200/70 focus:outline-none focus-visible:ring-2';
     $modalBody = 'p-4';
-    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-3';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted/70 px-4 py-3';
 @endphp
 
 <div class="fade-in-up">
@@ -97,11 +97,11 @@
             @php
                 $labels = $p->audienceLabels();
             @endphp
-            <div class="post-card fade-in-up mb-4 bg-white shadow-sm" id="card-{{ $p->id }}">
+            <div class="post-card fade-in-up mb-4 bg-surface shadow-sm" id="card-{{ $p->id }}">
                 <div id="parent{{ $p->id }}">
 
                     {{-- Header post --}}
-                    <div class="flex items-center gap-2 border-b border-slate-200 bg-slate-50 p-3">
+                    <div class="flex items-center gap-2 border-b border-line bg-surface-muted p-3">
                         <div class="flex min-w-0 flex-1 items-center">
                             <div class="post-author-avatar mr-3">
                                 {{ strtoupper(substr($p->author?->name ?? 'A', 0, 1)) }}
@@ -145,7 +145,7 @@
                     <div class="whitespace-pre-wrap p-4 text-justify">{{ $p->body }}</div>
 
                     {{-- Footer: komentar --}}
-                    <div class="border-t border-slate-200 bg-white p-2">
+                    <div class="border-t border-line bg-surface p-2">
                         <div class="flex items-center justify-between">
                             @if(!$isPengawas)
                             <button type="button" class="{{ $linkBtn }}"
@@ -169,7 +169,7 @@
                     </div>
 
                     {{-- Collapse komentar --}}
-                    <div id="collapse-{{ $p->id }}" class="bg-slate-50"
+                    <div id="collapse-{{ $p->id }}" class="bg-surface-muted"
                          x-show="$store.collapse.isOpen('{{ $p->id }}')" x-cloak x-transition
                          data-id="{{ $p->id }}">
                         <div id="loading{{ $p->id }}" class="hidden p-3 text-center">
@@ -422,7 +422,7 @@ function renderComment(c) {
     '<div class="flex mb-2" id="comment-' + c.id_comment + '">' +
         avatar +
         '<div class="min-w-0 flex-1">' +
-            '<div class="rounded-xl border border-slate-200 bg-white p-2">' +
+            '<div class="rounded-xl border border-line bg-surface p-2">' +
                 '<span class="font-bold text-[0.875em] comment-text">' + esc(c.nama_guru || 'Admin') + '</span>' +
                 '<p class="mb-0 text-[0.875em] comment-text">' + esc(c.text) + '</p>' +
             '</div>' +
@@ -442,7 +442,7 @@ function renderReply(r) {
     '<div class="mt-1 mb-1 flex" id="reply-' + (r.id_balasan || r.id) + '">' +
         avatar +
         '<div class="min-w-0 flex-1">' +
-            '<div class="rounded-xl border border-slate-200 bg-white p-2">' +
+            '<div class="rounded-xl border border-line bg-surface p-2">' +
                 '<span class="font-bold text-[0.875em]">' + esc(r.nama_guru || 'Admin') + '</span>' +
                 '<p class="mb-0 text-[0.875em]">' + esc(r.text) + '</p>' +
             '</div>' +
