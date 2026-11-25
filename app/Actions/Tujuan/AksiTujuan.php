@@ -73,6 +73,14 @@ abstract class AksiTujuan
         }
 
         $periode = $this->tujuan->periode();
+
+        // Semester tanpa baris master membuat pasangan (tahun, semester) yang tidak pernah
+        // bisa dipertemukan kembali oleh scope CocokUntuk — kolom periode di tabel TP
+        // memang tidak memakai FK, jadi gerbangnya harus di sini.
+        if ($semesterId > 0 && ! AcademicSemester::query()->whereKey($semesterId)->exists()) {
+            throw new InvalidArgumentException('Semester yang dipilih tidak terdaftar. Muat ulang halaman lalu pilih semester aktif.');
+        }
+
         // Semester dipilih klien, tahun tadinya selalu diambil dari periode aktif: memilih
         // semester tahun lain menulis pasangan yang tidak pernah ada di master.
         $tahunId = AcademicSemester::tahunDariSemester($semesterId) ?? $periode['tahun'];

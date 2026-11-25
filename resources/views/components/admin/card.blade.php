@@ -27,9 +27,9 @@
         <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <div class="flex min-w-0 items-center gap-2">
                 @if($title)
-                    <h6 class="truncate text-sm font-bold text-ink-strong">
-                        @if($icon)<i class="{{ str_starts_with($icon, 'bi ') ? $icon : 'bi ' . $icon }}" aria-hidden="true"></i>@endif
-                        {{ $title }}
+                    <h6 class="flex items-center gap-2 truncate text-sm font-bold text-ink-strong">
+                        @if($icon)<i class="{{ str_starts_with($icon, 'bi ') ? $icon : 'bi ' . $icon }} text-primary-500" aria-hidden="true"></i>@endif
+                        <span class="truncate">{{ $title }}</span>
                     </h6>
                 @endif
                 @if($subtitle)

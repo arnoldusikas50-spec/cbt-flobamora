@@ -17,19 +17,18 @@
     @if($bolehKelola)
         <div class="inline-flex items-center gap-2">
             {{-- ── Hapus baris terpilih ── --}}
-            <button type="button" @click="$store.logManager.hapusTerpilih()" x-show="$store.logManager.selectedIds.length > 0" x-cloak
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
-                <i class="bi bi-trash-fill" aria-hidden="true"></i>
+            <x-admin::button variant="danger" size="sm" icon="bi bi-trash-fill"
+                             @click="$store.logManager.hapusTerpilih()"
+                             x-show="$store.logManager.selectedIds.length > 0" x-cloak>
                 Hapus (<span x-text="$store.logManager.selectedIds.length"></span>) Terpilih
-            </button>
+            </x-admin::button>
 
             {{-- ── Kosongkan seluruh log ── --}}
-            <button type="button" @click="$store.modals.show('#modalClearLogs')"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
-                    title="Kosongkan seluruh log aktivitas">
-                <i class="bi bi-trash3" aria-hidden="true"></i>
-                <span>Kosongkan Log</span>
-            </button>
+            <x-admin::button variant="secondary" size="sm" icon="bi bi-trash3"
+                             @click="$store.modals.show('#modalClearLogs')"
+                             title="Kosongkan seluruh log aktivitas">
+                Kosongkan Log
+            </x-admin::button>
         </div>
     @endif
 @endsection
@@ -92,18 +91,20 @@
     <div class="overflow-x-auto">
         <table class="mb-0 w-full border-collapse text-xs">
             <thead>
-                <tr class="border-b border-line bg-surface-muted text-[0.7rem] font-semibold tracking-wider text-slate-500 uppercase">
+                <tr class="border-b border-line bg-surface-muted text-[0.68rem] font-bold tracking-wider text-ink-muted uppercase">
                     @if($bolehKelola)
-                        <th class="w-11 ps-4 text-center">
-                            <input type="checkbox" @change="$store.logManager.toggleSelectAll($event)"
-                                   class="h-4 w-4 cursor-pointer rounded border-slate-300 accent-primary-600" aria-label="Pilih semua baris">
+                        <th scope="col" class="w-11 py-3 pl-4 pr-2 text-center">
+                            <input type="checkbox"
+                                   :checked="$store.logManager.isAllSelected()"
+                                   @change="$store.logManager.toggleSelectAll($event)"
+                                   class="h-4 w-4 cursor-pointer rounded border-line-strong align-middle accent-primary-600" aria-label="Pilih semua baris">
                         </th>
                     @endif
-                    <th class="{{ $bolehKelola ? '' : 'ps-4' }} min-w-[230px]">Pengguna &amp; Peran</th>
-                    <th>Aktivitas &amp; Keterangan</th>
-                    <th class="w-[13%] text-center">IP Address</th>
-                    <th class="w-[18%] text-center">Waktu Kejadian</th>
-                    <th class="w-[85px] pe-4 text-center">Aksi</th>
+                    <th scope="col" class="{{ $bolehKelola ? 'pl-2 pr-3' : 'pl-4 pr-3' }} py-3 min-w-[230px] text-left">Pengguna &amp; Peran</th>
+                    <th scope="col" class="px-3 py-3 text-left">Aktivitas &amp; Keterangan</th>
+                    <th scope="col" class="w-[13%] px-3 py-3 text-center">IP Address</th>
+                    <th scope="col" class="w-[18%] px-3 py-3 text-center">Waktu Kejadian</th>
+                    <th scope="col" class="w-[80px] pl-3 pr-4 py-3 text-center">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-line">
@@ -167,31 +168,31 @@
                             'payload' => $log->payload,
                         ];
                     @endphp
-                    <tr class="transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                    <tr class="transition-colors hover:bg-surface-muted/70">
                         @if($bolehKelola)
-                            <td class="ps-4 text-center">
+                            <td class="py-3 pl-4 pr-2 text-center align-middle">
                                 <input type="checkbox" value="{{ $log->id }}"
                                        @change="$store.logManager.toggleItem({{ $log->id }}, $event)"
                                        :checked="$store.logManager.selectedIds.includes({{ $log->id }})"
-                                       class="item-checkbox h-4 w-4 cursor-pointer rounded border-slate-300 accent-primary-600"
+                                       class="item-checkbox h-4 w-4 cursor-pointer rounded border-line-strong align-middle accent-primary-600"
                                        aria-label="Pilih baris log {{ $log->id }}">
                             </td>
                         @endif
 
                         {{-- Profil & Pengguna ── --}}
-                        <td class="{{ $bolehKelola ? '' : 'ps-4' }}">
+                        <td class="{{ $bolehKelola ? 'pl-2 pr-3' : 'pl-4 pr-3' }} py-3 align-middle">
                             <div class="flex items-center gap-3">
-                                <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-primary-600 text-[0.82rem] font-bold text-white shadow-sm">
+                                <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-600 text-[0.82rem] font-bold text-white shadow-xs ring-2 ring-surface">
                                     <span>{{ $initial }}</span>
                                 </div>
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="text-[0.82rem] leading-tight font-bold text-slate-800 dark:text-slate-100">{{ $userName }}</span>
+                                        <span class="text-[0.82rem] leading-tight font-bold text-ink-strong">{{ $userName }}</span>
                                         <x-admin::badge variant="{{ $roleBadge[0] }}" size="xs">{{ $roleBadge[1] }}</x-admin::badge>
                                     </div>
-                                    <div class="mt-0.5 text-[0.7rem] text-slate-500">
+                                    <div class="mt-0.5 text-[0.7rem] text-ink-muted">
                                         @if ($log->student)
-                                            NIS: <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">{{ $log->student->nis }}</span> · <span class="text-slate-600 dark:text-slate-400">{{ $log->student->classroom?->name ?? '—' }}</span>
+                                            NIS: <span class="font-mono font-semibold text-ink">{{ $log->student->nis }}</span> · <span class="text-ink-muted">{{ $log->student->classroom?->name ?? '—' }}</span>
                                         @elseif (!empty($log->payload['user_id']))
                                             ID User: #{{ $log->payload['user_id'] }}
                                         @else
@@ -203,35 +204,45 @@
                         </td>
 
                         {{-- Aktivitas & Keterangan ── --}}
-                        <td>
-                            <div class="mb-1 flex flex-wrap items-center gap-1.5">
+                        @php
+                            $logDesc = $log->payload['description'] ?? $log->payload['reason'] ?? '';
+                            $logKet  = data_get($log->payload, 'detail') ?? data_get($log->payload, 'keterangan') ?? '';
+                        @endphp
+                        <td class="px-3 py-3 align-middle">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 <x-admin::badge :variant="$eventConfig[0]" size="xs" icon="bi {{ $eventConfig[1] }}">
                                     {{ $eventConfig[2] }}
                                 </x-admin::badge>
-                                <span class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[0.62rem] text-slate-400">
-                                    {{ $log->payload['number'] ?? '' }}
-                                </span>
+                                @if (!empty($log->payload['number']))
+                                    <span class="rounded border border-line-strong bg-surface-muted px-1.5 py-0.5 font-mono text-[0.62rem] text-ink-muted">
+                                        {{ $log->payload['number'] }}
+                                    </span>
+                                @endif
                             </div>
-                            <p class="mb-1 text-[0.75rem] text-slate-600 dark:text-slate-300">{{ $log->payload['description'] ?? $log->payload['reason'] ?? '' }}</p>
-                            <div class="font-mono text-[0.68rem] text-slate-400">
-                                {{ data_get($log->payload, 'detail') ?? data_get($log->payload, 'keterangan') ?? '-' }}
-                            </div>
+                            @if ($logDesc !== '')
+                                <p class="mt-1 mb-0 text-[0.75rem] text-ink">{{ $logDesc }}</p>
+                            @endif
+                            @if ($logKet !== '')
+                                <div class="mt-0.5 font-mono text-[0.68rem] text-ink-muted">
+                                    {{ $logKet }}
+                                </div>
+                            @endif
                         </td>
 
                         {{-- IP Address ── --}}
-                        <td class="text-center">
-                            <span class="font-mono text-slate-500">{{ $log->ip_address ?? '—' }}</span>
+                        <td class="px-3 py-3 text-center align-middle">
+                            <span class="font-mono text-ink-muted">{{ $log->ip_address ?? '—' }}</span>
                         </td>
 
                         {{-- Waktu ── --}}
-                        <td class="text-center">
-                            <span class="font-mono text-slate-700 dark:text-slate-300">{{ $log->occurred_at?->format('d/m/Y H:i:s') ?? '—' }}</span>
+                        <td class="px-3 py-3 text-center align-middle">
+                            <span class="font-mono text-ink">{{ $log->occurred_at?->format('d/m/Y H:i:s') ?? '—' }}</span>
                         </td>
 
                         {{-- Aksi ── --}}
-                        <td class="pe-4 text-center">
+                        <td class="pl-3 pr-4 py-3 text-center align-middle">
                             <button type="button" @click="$store.logManager.bukaDetail(@js($detail))"
-                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                                    class="btn-action btn-action-view"
                                     title="Lihat detail" aria-label="Lihat detail log {{ $log->id }}">
                                 <i class="bi bi-eye-fill" aria-hidden="true"></i>
                             </button>
@@ -313,17 +324,17 @@
 {{-- ── Modal Kosongkan Log ── --}}
 <x-admin::modal id="modalClearLogs" title="Kosongkan Log Aktivitas" header-icon="bi bi-trash3">
     <x-slot:body>
-        <div class="mb-3 rounded-lg border border-red-200 bg-red-50 p-3">
-            <i class="bi bi-exclamation-triangle-fill text-red-600" aria-hidden="true"></i>
-            <span class="ml-1 text-sm text-red-700">
+        <div class="mb-3 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-200">
+            <i class="bi bi-exclamation-triangle-fill mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
+            <span class="text-xs leading-relaxed">
                 Aksi ini <strong class="font-semibold">menghapus seluruh isi tabel audit trail</strong>, bukan hanya
                 hasil filter yang tampil. Tindakan ini <strong class="font-semibold">tidak dapat dikembalikan</strong>.
             </span>
         </div>
-        <label for="clear_password" class="mb-1 block text-xs font-semibold text-slate-600">Masukkan kata sandi konfirmasi</label>
+        <label for="clear_password" class="mb-1 block text-xs font-semibold text-ink">Masukkan kata sandi konfirmasi</label>
         <input type="password" id="clear_password" name="clear_password" required autocomplete="current-password"
                placeholder="Kata sandi akun Anda"
-               class="w-full rounded-lg border border-line bg-surface py-1.5 pr-3 pl-2.5 text-xs text-slate-800 transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+               class="w-full rounded-lg border border-line-strong bg-surface py-1.5 pr-3 pl-3 text-xs text-ink-strong transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
     </x-slot:body>
     <x-slot:footer>
         <x-admin::button variant="outline" size="sm" @click="$store.modals.hide()">Batal</x-admin::button>
@@ -370,6 +381,11 @@
                     : [];
             },
 
+            isAllSelected() {
+                const total = document.querySelectorAll('.item-checkbox').length;
+                return total > 0 && this.selectedIds.length === total;
+            },
+
             bukaDetail(baris) {
                 this.detail = baris;
                 Alpine.store('modals').show('#modalDetailLog');
@@ -379,9 +395,7 @@
                 if (!this.selectedIds.length) return;
 
                 const tanya = 'Hapus ' + this.selectedIds.length + ' log terpilih? Tindakan ini tidak dapat dibatalkan.';
-                const setuju = window.cbtConfirm
-                    ? await window.cbtConfirm(tanya, { title: 'Hapus log terpilih', okText: 'Ya, hapus' })
-                    : window.confirm(tanya);
+                const setuju = await window.cbtConfirm(tanya, { title: 'Hapus log terpilih', okText: 'Ya, hapus' });
                 if (!setuju) return;
 
                 const res = await fetch('{{ route('cbt.admin.logs.hapus_log', 'selected') }}', {

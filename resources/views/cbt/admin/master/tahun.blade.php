@@ -4,182 +4,195 @@
 @section('page-icon', 'bi-calendar-check')
 @section('page-subtitle', 'Kelola tahun ajaran aktif dan periode semester')
 
+@section('page-actions')
+    <x-admin::button variant="primary" size="sm" icon="bi bi-calendar-plus"
+                     @click="window.dispatchEvent(new CustomEvent('tahun-create'))">
+        Tambah Tahun Pelajaran
+    </x-admin::button>
+@endsection
+
 @section('content')
-@php
-    $pill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
-    $pillNeutral = $pill.' border-slate-200 bg-slate-100 text-slate-600';
-    $pillOk = $pill.' border-emerald-300 bg-emerald-50 text-emerald-700';
+<div x-data="tahunPage()" @tahun-create.window="openCreate()">
 
-    $cardHead = 'flex flex-wrap items-center justify-between gap-2 border-b border-line bg-slate-50/60 dark:bg-slate-850/60 px-4 py-3';
-    $cardHeadTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100';
+    <x-admin::card title="Daftar Tahun Pelajaran" icon="bi-calendar-check" padding="p-0" class="mb-5">
+        <x-slot:actions>
+            <x-admin::badge variant="secondary" size="sm">{{ $academicYears->count() }} tahun</x-admin::badge>
+        </x-slot:actions>
 
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary px-4 py-1.5 font-bold text-white shadow-xs hover:opacity-90 focus-visible:ring-primary';
-    $btnGhost = $btnBase.' border border-line bg-surface px-3 py-1.5 text-slate-600 dark:text-slate-300 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-slate-400';
-    $iconBtn = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs transition focus:outline-none focus-visible:ring-2';
-    $iconEdit = $iconBtn.' border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 focus-visible:ring-primary';
-    $iconDelete = $iconBtn.' border-red-200 bg-red-50 text-red-600 hover:bg-red-100 focus-visible:ring-red-400';
-
-    $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
-    $inp = 'rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
-
-    $modalOverlay = 'fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm sm:items-center';
-    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl';
-    $modalHead = 'flex items-start justify-between gap-3 border-b border-line bg-slate-50/90 dark:bg-slate-850/90 px-5 py-3';
-    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-line bg-slate-50/70 dark:bg-slate-850/70 px-5 py-3';
-    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition focus:outline-none';
-    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100';
-@endphp
-
-<div class="mb-3 flex justify-end">
-    <button type="button" class="{{ $btnPrimary }}" id="btnTambahTahun"
-            @click="$store.modals.open = '#modalTahun'">
-        <i class="bi bi-calendar-plus"></i> Tambah Tahun Pelajaran
-    </button>
-</div>
-
-<x-admin::card class="mb-5" padding="p-0">
-    <div class="{{ $cardHead }}">
-        <h4 class="{{ $cardHeadTitle }}"><i class="bi bi-calendar-check text-primary"></i>Daftar Tahun Pelajaran</h4>
-        <span class="{{ $pillNeutral }}">{{ $academicYears->count() }} tahun</span>
-    </div>
-    <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-sm">
-            <thead class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 text-[0.68rem] uppercase tracking-wider text-slate-500">
-                <tr>
-                    <th class="w-[22%] px-4 py-2.5 text-left font-semibold">Tahun Pelajaran</th>
-                    <th class="w-[22%] px-4 py-2.5 text-left font-semibold">Nama</th>
-                    <th class="w-[28%] px-4 py-2.5 text-left font-semibold">Semester</th>
-                    <th class="w-[14%] px-4 py-2.5 text-center font-semibold">Status</th>
-                    <th class="w-[14%] px-4 py-2.5 text-center font-semibold">Aksi</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-line">
-                @forelse ($academicYears as $y)
-                    <tr class="transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                        <td class="px-4 py-2.5 font-semibold text-slate-800 dark:text-slate-100">{{ $y->year }}</td>
-                        <td class="px-4 py-2.5 text-slate-600 dark:text-slate-400">{{ $y->name ?? '—' }}</td>
-                        <td class="px-4 py-2.5">
-                            <div class="flex flex-wrap items-center gap-1">
-                                @forelse ($y->semesters as $sem)
-                                    <span class="{{ $sem->is_active ? $pillOk : $pillNeutral }}">
-                                        @if ($sem->is_active)<i class="bi bi-check-circle-fill"></i>@endif
-                                        Sem {{ ucfirst($sem->semester) }}
-                                    </span>
-                                @empty
-                                    <span class="text-[0.78rem] text-slate-400">Belum ada semester</span>
-                                @endforelse
-                            </div>
-                        </td>
-                        <td class="px-4 py-2.5 text-center">
-                            @if ($y->is_active)
-                                <span class="{{ $pillOk }}"><i class="bi bi-circle-fill text-[0.45rem]"></i> Aktif</span>
-                            @else
-                                <span class="{{ $pillNeutral }}">Tidak Aktif</span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-2.5 text-center">
-                            <div class="flex items-center justify-center gap-1">
-                                <button type="button" class="{{ $iconEdit }} btn-edit-tahun"
-                                        data-id="{{ $y->id }}"
-                                        data-year="{{ $y->year }}"
-                                        data-name="{{ addslashes($y->name) }}"
-                                        title="Edit">
-                                    <i class="bi bi-pencil"></i>
-                                </button>
-                                <form method="POST" action="{{ route('cbt.admin.master.tahun.destroy', $y->id) }}"
-                                      class="inline-flex" data-confirm="Hapus tahun pelajaran ini?">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="{{ $iconDelete }}" title="Hapus">
-                                        <i class="bi bi-trash"></i>
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-xs">
+                <thead>
+                    <tr class="border-b border-line bg-surface-muted text-[0.68rem] font-bold uppercase tracking-wider text-ink-muted">
+                        <th scope="col" class="w-[22%] px-4 py-3 text-left">Tahun Pelajaran</th>
+                        <th scope="col" class="w-[22%] px-4 py-3 text-left">Nama</th>
+                        <th scope="col" class="w-[28%] px-4 py-3 text-left">Semester</th>
+                        <th scope="col" class="w-[14%] px-4 py-3 text-center">Status</th>
+                        <th scope="col" class="w-[14%] px-4 py-3 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    @forelse ($academicYears as $y)
+                        <tr class="transition-colors hover:bg-surface-muted/70">
+                            <td class="px-4 py-3 align-middle font-mono text-sm font-bold text-ink-strong">
+                                {{ $y->year }}
+                            </td>
+                            <td class="px-4 py-3 align-middle text-ink">
+                                {{ $y->name ?: '—' }}
+                            </td>
+                            <td class="px-4 py-3 align-middle">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    @forelse ($y->semesters as $sem)
+                                        <x-admin::badge :variant="$sem->is_active ? 'success' : 'secondary'"
+                                                        size="xs"
+                                                        :icon="$sem->is_active ? 'bi-check-circle-fill' : null">
+                                            Sem {{ ucfirst($sem->semester) }}
+                                        </x-admin::badge>
+                                    @empty
+                                        <span class="text-xs text-ink-muted">Belum ada semester</span>
+                                    @endforelse
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-center align-middle">
+                                @if ($y->is_active)
+                                    <x-admin::badge variant="success" size="sm" icon="bi-circle-fill">Aktif</x-admin::badge>
+                                @else
+                                    <x-admin::badge variant="secondary" size="sm">Tidak Aktif</x-admin::badge>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-center align-middle">
+                                <div class="btn-action-group justify-center">
+                                    <button type="button"
+                                            @click="openEdit(@js([
+                                                'id' => $y->id,
+                                                'year' => $y->year,
+                                                'name' => $y->name ?? '',
+                                                'is_active' => (bool) $y->is_active,
+                                            ]))"
+                                            class="btn-action btn-action-edit"
+                                            title="Edit tahun pelajaran" aria-label="Edit tahun pelajaran {{ $y->year }}">
+                                        <i class="bi bi-pencil-fill" aria-hidden="true"></i>
                                     </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="5" class="px-4 py-10 text-center text-slate-400">
-                            <i class="bi bi-calendar-check mb-2 block text-3xl"></i>
-                            Belum ada data tahun pelajaran.
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</x-admin::card>
+                                    <form method="POST" action="{{ route('cbt.admin.master.tahun.destroy', $y->id) }}"
+                                          class="inline-flex" data-confirm="Hapus tahun pelajaran {{ $y->year }}?">
+                                        @csrf @method('DELETE')
+                                        <button type="submit"
+                                                class="btn-action btn-action-delete"
+                                                title="Hapus tahun pelajaran" aria-label="Hapus tahun pelajaran {{ $y->year }}">
+                                            <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5">
+                                <x-admin::empty-state icon="bi-calendar-check"
+                                                      title="Belum Ada Tahun Pelajaran"
+                                                      text="Tambahkan tahun pelajaran baru untuk mulai mengatur periode semester."
+                                                      size="sm" />
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-admin::card>
 
-{{-- Modal --}}
-<div id="modalTahun" role="dialog" aria-modal="true" aria-labelledby="modalTahunTitle" tabindex="-1"
-     x-show="$store.modals.open === '#modalTahun'" x-cloak x-transition.opacity
-     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
-     class="{{ $modalOverlay }}">
-    <div class="{{ $modalPanel }} max-w-2xl">
-        <form id="formEditTahun" method="POST" action="{{ route('cbt.admin.master.tahun.store') }}">
-            @csrf
-            <input type="hidden" name="_method" id="tahun_method" value="POST">
-            <input type="hidden" id="edit_tahun_id" name="id">
-            <div class="{{ $modalHead }}">
-                <h5 class="{{ $modalTitle }}">
-                    <i class="bi bi-calendar-check text-primary-600"></i>
-                    <span id="modalTahunTitle">Tambah Tahun Pelajaran</span>
-                </h5>
-                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
-            </div>
-            <div class="p-5">
-                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+    {{-- Modal Tambah / Edit Tahun Pelajaran --}}
+    <x-admin::modal id="modalTahun" title="Form Tahun Pelajaran" header-icon="bi-calendar-check" size="modal-lg">
+        <x-slot:body>
+            <form id="formEditTahun" method="POST" :action="formAction">
+                @csrf
+                <input type="hidden" name="_method" :value="formMethod">
+                <input type="hidden" name="id" :value="form.id">
+
+                <div class="mb-3 flex items-center gap-2 border-b border-line pb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400"
+                          x-text="isEdit ? 'Edit Tahun Pelajaran' : 'Tambah Tahun Pelajaran Baru'"></span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                     <div>
-                        <label for="edit_tahun_year" class="{{ $lbl }}">Tahun Pelajaran <span class="text-red-600">*</span></label>
-                        <input type="text" name="year" id="edit_tahun_year" class="{{ $inp }} w-full font-mono"
+                        <label for="edit_tahun_year" class="mb-1 block text-xs font-bold uppercase tracking-wider text-ink">
+                            Tahun Pelajaran <span class="text-danger-500">*</span>
+                        </label>
+                        <input type="text" name="year" id="edit_tahun_year" x-model="form.year"
+                               class="w-full rounded-lg border border-line-strong bg-surface px-3 py-1.5 font-mono text-xs font-medium text-ink-strong placeholder:text-ink-muted/70 shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                                placeholder="Contoh: 2025/2026" required>
                     </div>
                     <div>
-                        <label for="edit_tahun_name" class="{{ $lbl }}">Nama <span class="text-slate-400">(opsional)</span></label>
-                        <input type="text" name="name" id="edit_tahun_name" class="{{ $inp }} w-full"
+                        <label for="edit_tahun_name" class="mb-1 block text-xs font-bold uppercase tracking-wider text-ink">
+                            Nama <span class="font-normal normal-case text-ink-muted">(opsional)</span>
+                        </label>
+                        <input type="text" name="name" id="edit_tahun_name" x-model="form.name"
+                               class="w-full rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-strong placeholder:text-ink-muted/70 shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                                placeholder="Contoh: Tahun Pelajaran 2025/2026">
                     </div>
                     <div class="md:col-span-2">
-                        <label for="edit_tahun_is_active" class="inline-flex items-center gap-2 text-[0.82rem] text-slate-600">
-                            <input class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                                   type="checkbox" name="is_active" id="edit_tahun_is_active" value="1">
-                            Tetapkan sebagai Tahun Pelajaran Aktif
+                        <label for="edit_tahun_is_active" class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-medium text-ink transition hover:border-primary-500/40">
+                            <input class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary-600"
+                                   type="checkbox" name="is_active" id="edit_tahun_is_active" value="1" x-model="form.is_active">
+                            <span>Tetapkan sebagai Tahun Pelajaran Aktif</span>
                         </label>
                     </div>
                 </div>
-            </div>
-            <div class="{{ $modalFoot }}">
-                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
-                <button type="submit" class="{{ $btnPrimary }}">
-                    <i class="bi bi-save"></i> Simpan
-                </button>
-            </div>
-        </form>
-    </div>
+            </form>
+        </x-slot:body>
+
+        <x-slot:footer>
+            <x-admin::button variant="secondary" size="sm" @click="$store.modals.hide()">Batal</x-admin::button>
+            <x-admin::button variant="primary" size="sm" icon="bi bi-save" type="submit" form="formEditTahun">Simpan</x-admin::button>
+        </x-slot:footer>
+    </x-admin::modal>
+
 </div>
 @endsection
 
 @push('scripts')
 <script>
-document.querySelectorAll('.btn-edit-tahun').forEach(btn => {
-    btn.addEventListener('click', function () {
-        const id = this.dataset.id;
-        document.getElementById('edit_tahun_id').value   = id;
-        document.getElementById('edit_tahun_year').value = this.dataset.year;
-        document.getElementById('edit_tahun_name').value = this.dataset.name;
-        const form = document.getElementById('formEditTahun');
-        form.action = "{{ route('cbt.admin.master.tahun.update', 0) }}".replace('/0', '/' + id);
-        document.getElementById('tahun_method').value = 'PUT';
-        document.getElementById('modalTahunTitle').textContent = 'Edit Tahun Pelajaran';
-        Alpine.store('modals').open = '#modalTahun';
-    });
-});
-document.getElementById('btnTambahTahun').addEventListener('click', function () {
-    document.getElementById('formEditTahun').reset();
-    document.getElementById('formEditTahun').action = "{{ route('cbt.admin.master.tahun.store') }}";
-    document.getElementById('tahun_method').value = 'POST';
-    document.getElementById('edit_tahun_id').value = '';
-    document.getElementById('modalTahunTitle').textContent = 'Tambah Tahun Pelajaran';
-});
+    function daftarkanTahunPage() {
+        const storeUrl = @js(route('cbt.admin.master.tahun.store'));
+        const updateTpl = @js(route('cbt.admin.master.tahun.update', ['tahun' => '__ID__']));
+
+        Alpine.data('tahunPage', () => ({
+            isEdit: false,
+            formAction: storeUrl,
+            formMethod: 'POST',
+            form: {
+                id: '',
+                year: '',
+                name: '',
+                is_active: false,
+            },
+
+            openCreate() {
+                this.isEdit = false;
+                this.formAction = storeUrl;
+                this.formMethod = 'POST';
+                this.form = { id: '', year: '', name: '', is_active: false };
+                Alpine.store('modals').show('#modalTahun');
+            },
+
+            openEdit(item) {
+                this.isEdit = true;
+                this.formAction = updateTpl.replace('__ID__', item.id);
+                this.formMethod = 'PUT';
+                this.form = {
+                    id: item.id,
+                    year: item.year || '',
+                    name: item.name || '',
+                    is_active: !!item.is_active,
+                };
+                Alpine.store('modals').show('#modalTahun');
+            },
+        }));
+    }
+
+    if (window.Alpine) {
+        daftarkanTahunPage();
+    } else {
+        document.addEventListener('alpine:init', daftarkanTahunPage);
+    }
 </script>
 @endpush

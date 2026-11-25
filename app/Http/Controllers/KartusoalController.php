@@ -489,7 +489,14 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'message' => $error], 422);
         }
 
-        $nomor = $request->input('nomor') ?? ($kartu->items()->max('nomor') ?? 0) + 1;
+        $nomor = (int) ($request->input('nomor') ?? ($kartu->items()->max('nomor') ?? 0) + 1);
+
+        if ($nomor < 1 || $this->nomorTerpakai((int) $kartu->id, $nomor)) {
+            return response()->json([
+                'success' => false,
+                'message' => "Nomor butir {$nomor} sudah dipakai pada kartu ini. Gunakan nomor lain atau urutkan ulang butir.",
+            ], 409);
+        }
 
         $item = KartusoalItem::create([
             'kartu_soal_id' => $kartu->id,
@@ -539,6 +546,20 @@ class KartusoalController extends Controller
         $decoded = json_decode((string) $value, true);
 
         return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * Nomor butir harus tunggal dalam satu kartu: unique index tabel memakai
+     * (kartu, bank, soal) yang tidak menyentuh baris blueprint murni (NULL ≠ NULL),
+     * jadi duplikasi nomor dicegah di sini.
+     */
+    private function nomorTerpakai(int $kartuId, int $nomor, ?int $abaikanId = null): bool
+    {
+        return KartusoalItem::query()
+            ->where('kartu_soal_id', $kartuId)
+            ->where('nomor', $nomor)
+            ->when($abaikanId, fn ($q) => $q->whereKeyNot($abaikanId))
+            ->exists();
     }
 
     /**
@@ -657,7 +678,16 @@ class KartusoalController extends Controller
         }
 
         if ($request->has('nomor')) {
-            $item->nomor = $validated['nomor'];
+            $nomorBaru = (int) $validated['nomor'];
+
+            if ($nomorBaru < 1 || $this->nomorTerpakai((int) $kartu->id, $nomorBaru, (int) $item->id)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Nomor butir {$nomorBaru} sudah dipakai butir lain pada kartu ini. Gunakan nomor lain atau urutkan ulang butir.",
+                ], 409);
+            }
+
+            $item->nomor = $nomorBaru;
         }
 
         foreach (['question_type', 'tujuan_pembelajaran_id', 'materi', 'indikator_soal', 'level_kognitif', 'tingkat_kesulitan', 'estimated_minutes', 'catatan', 'butir_soal', 'pembahasan'] as $field) {
@@ -1326,11 +1356,25 @@ class KartusoalController extends Controller
 
         DB::beginTransaction();
         try {
+            // Guru tanpa baris teacher (atau kartu yang tidak menaut guru) akan melahirkan
+            // bank tanpa teacher_id — bank seperti itu tak terlihat oleh guru mana pun di
+            // scopeDapatDilihat, jadi tolak dulu sebelum transaksi jalan.
+            $bankTeacherId = $kartu->teacher_id ?: $kartu->creator?->teacher?->id;
+
+            if (! $bankTeacherId && ! auth()->user()?->hasRole(['admin', 'panitia'])) {
+                DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Kartu soal ini tidak terhubung ke guru manapun, sehingga bank hasilnya tidak akan terlihat di daftar bank Anda. Lengkapi data guru pada kartu soal dulu.',
+                ], 422);
+            }
+
             $bank = QuestionBank::create([
                 'code' => $code,
                 'name' => $name,
                 'subject_id' => $kartu->subject_id,
-                'teacher_id' => $kartu->teacher_id ?: $kartu->creator?->teacher?->id,
+                'teacher_id' => $bankTeacherId,
                 'academic_year_id' => $kartu->academic_year_id,
                 'academic_semester_id' => $kartu->academic_semester_id,
                 'exam_type_id' => $kartu->exam_type_id,
@@ -1522,9 +1566,9 @@ class KartusoalController extends Controller
         }
 
         if (empty($preview)) {
-            // Fallback template
+            // Fallback template — TP dipakai bergilir agar tidak semua butir menempel ke TP pertama.
             foreach (range(1, $jumlah) as $i) {
-                $tp = $tps->first();
+                $tp = $tps[($i - 1) % $tps->count()] ?? $tps->first();
                 $preview[] = [
                     'materi' => $tp?->materi_pokok ?? 'Materi',
                     'indikator_soal' => 'Indikator soal ' . $i,
@@ -1541,7 +1585,11 @@ class KartusoalController extends Controller
         }
 
         $created = 0;
-        foreach ($preview as $item) {
+        // TP dipakai bergilir: seluruh TP terpilih sebelumnya hanya masuk prompt, sedangkan
+        // relasi data butir selalu jatuh ke TP pertama — sisanya jadi TP yang tidak tercakup.
+        $tpIds = $tps->pluck('id')->values()->all();
+
+        foreach ($preview as $idx => $item) {
             if (! is_array($item)) continue;
             $nomor = (int) ($kartu->items()->max('nomor') ?? 0) + 1;
             $opsi = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
@@ -1551,7 +1599,7 @@ class KartusoalController extends Controller
             KartusoalItem::create([
                 'kartu_soal_id' => $kartu->id,
                 'question_type' => $item['question_type'] ?? 'pg',
-                'tujuan_pembelajaran_id' => $tps->first()?->id,
+                'tujuan_pembelajaran_id' => $tpIds[$idx % count($tpIds)] ?? null,
                 'nomor' => $nomor,
                 'materi' => $item['materi'] ?? null,
                 'indikator_soal' => $item['indikator_soal'] ?? null,

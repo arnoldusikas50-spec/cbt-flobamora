@@ -96,7 +96,7 @@
     {{-- ── Participant table ───────────────────────────────────────────────────── --}}
     <x-admin::card title="Daftar Status Peserta — {{ $selectedSchedule?->title }}" icon="bi bi-briefcase-fill" padding="p-4" class="mb-5">
         <x-slot:actions>
-            <span class="cbt-badge cbt-badge-primary font-mono">Token: {{ $selectedSchedule->token ?? 'NONE' }}</span>
+            <x-admin::badge variant="primary" class="font-mono">Token: {{ $selectedSchedule->token ?? 'NONE' }}</x-admin::badge>
         </x-slot:actions>
         <div class="flex items-center gap-2 mb-3">
             <div class="relative w-[240px]">
@@ -125,15 +125,8 @@
                                     <div class="text-slate-500 text-[0.68rem]" x-text="p.class_name||''"></div>
                                 </td>
                                 <td class="px-4 py-2.5">
-                                    <span class="cbt-badge"
-                                          :class="{
-                                              'cbt-badge-primary': p.status==='in_progress',
-                                              'cbt-badge-success': p.status==='completed',
-                                              'cbt-badge-danger':  p.status==='blocked'
-                                          }"
-                                          x-text="p.status">
-                                    </span>
-                                    <span class="cbt-badge cbt-badge-secondary" x-show="p.is_online">online</span>
+                                    <x-admin::badge :variant="p.status === 'in_progress' ? 'primary' : p.status === 'completed' ? 'success' : 'danger'" x-text="p.status"></x-admin::badge>
+                                    <x-admin::badge variant="secondary" x-show="p.is_online">online</x-admin::badge>
                                     <div class="text-slate-500 mt-1 text-[0.7rem]" x-show="p.remaining_minutes!==null">
                                         Sisa: <strong x-text="p.remaining_minutes+' mnt'"></strong>
                                     </div>
@@ -152,9 +145,7 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-2.5 text-center">
-                                    <span class="cbt-badge"
-                                          :class="p.violations_count>0 ? 'cbt-badge-danger' : 'cbt-badge-secondary'"
-                                          x-text="p.violations_count+'x'"></span>
+                                    <x-admin::badge :variant="p.violations_count>0 ? 'danger' : 'secondary'" x-text="p.violations_count+'x'"></x-admin::badge>
                                     <div class="font-mono mt-1 text-[0.66rem]" x-show="p.violations_count>0"
                                          :title="'ringan / sedang / berat'">
                                         <span class="text-lime-600" x-text="p.violations_ringan+'r'"></span>
@@ -266,7 +257,7 @@
 {{-- ── Ringkasan live lintas jadwal (port CI4 getLiveStats) ────────────────── --}}
 <x-admin::card title="Ringkasan Pelaksanaan" icon="bi bi-graph-up-arrow" class="mt-3">
     <x-slot:actions>
-        <span class="cbt-badge cbt-badge-secondary" x-show="liveEtag">cache 304</span>
+        <x-admin::badge variant="secondary" x-show="liveEtag">cache 304</x-admin::badge>
     </x-slot:actions>
     <div class="flex items-center gap-2 mb-3">
         <span class="text-xs text-slate-600 dark:text-slate-400">Tanggal:</span>

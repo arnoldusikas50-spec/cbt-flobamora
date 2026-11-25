@@ -575,7 +575,7 @@
                     const data = await res.json();
 
                     if (!data.success) {
-                        alert(data.message || 'Sesi remedial tidak aktif.');
+                        await cbtAlert(data.message || 'Sesi remedial tidak aktif.', { title: 'Sesi Remedial', icon: 'warning' });
                         window.location.href = `/cbt/hasil/${this.attemptId}`;
                         return;
                     }
@@ -590,12 +590,12 @@
                     if (this.questions.length > 0) {
                         await this.loadQuestion(this.questions[0]);
                     } else {
-                        alert('Tidak ada soal yang perlu dikerjakan pada remedial ini.');
+                        await cbtAlert('Tidak ada soal yang perlu dikerjakan pada remedial ini.', { title: 'Info Remedial', icon: 'info' });
                         window.location.href = `/cbt/hasil/${this.attemptId}`;
                     }
                 } catch (e) {
                     console.error('Gagal memuat soal remedial:', e);
-                    alert('Gagal memuat soal remedial. Periksa koneksi internet Anda.');
+                    await cbtAlert('Gagal memuat soal remedial. Periksa koneksi internet Anda.', { title: 'Koneksi Terputus', icon: 'error' });
                     window.location.href = `/cbt/hasil/${this.attemptId}`;
                 }
             },
@@ -607,11 +607,13 @@
                     } else {
                         clearInterval(this.timerInterval);
                         if (this.isRemedial) {
-                            alert('Waktu remedial telah habis! Sistem akan menutup sesi remedial Anda.');
-                            window.location.href = `/cbt/hasil/${this.attemptId}`;
+                            cbtAlert('Waktu remedial telah habis! Sistem akan menutup sesi remedial Anda.', { title: 'Waktu Habis', icon: 'warning' }).then(() => {
+                                window.location.href = `/cbt/hasil/${this.attemptId}`;
+                            });
                         } else {
-                            alert('Waktu ujian telah habis! Sistem akan menyelesaikan pengerjaan Anda.');
-                            this.selesaiUjian();
+                            cbtAlert('Waktu ujian telah habis! Sistem akan menyelesaikan pengerjaan Anda.', { title: 'Waktu Habis', icon: 'warning' }).then(() => {
+                                this.selesaiUjian();
+                            });
                         }
                     }
                 }, 1000);
@@ -1146,7 +1148,7 @@
                     // server toh akan menolak finalisasi dan siswa diberi tahu.
                     await this.flushAntrean();
                     if (this.antreanJumlah > 0) {
-                        alert('Masih ada ' + this.antreanJumlah + ' jawaban yang belum terkirim. Sambungkan internet lalu coba selesaikan lagi.');
+                        await cbtAlert('Masih ada ' + this.antreanJumlah + ' jawaban yang belum terkirim. Sambungkan internet lalu coba selesaikan lagi.', { title: 'Jawaban Belum Terkirim', icon: 'warning' });
                         return;
                     }
 
@@ -1166,7 +1168,7 @@
                             this.hapusAntreanLokal();
                             window.location.href = data.data.redirect || `/cbt/hasil/${this.attemptId}`;
                         } else {
-                            alert(data.message || 'Gagal menyelesaikan remedial.');
+                            await cbtAlert(data.message || 'Gagal menyelesaikan remedial.', { title: 'Gagal', icon: 'error' });
                         }
                         return;
                     }
@@ -1184,10 +1186,10 @@
                         this.hapusAntreanLokal();
                         window.location.href = `/cbt/hasil/${this.attemptId}`;
                     } else {
-                        alert(data.message || 'Gagal menyelesaikan ujian.');
+                        await cbtAlert(data.message || 'Gagal menyelesaikan ujian.', { title: 'Gagal', icon: 'error' });
                     }
                 } catch (err) {
-                    alert('Gagal menghubungi server. Periksa koneksi internet Anda.');
+                    await cbtAlert('Gagal menghubungi server. Periksa koneksi internet Anda.', { title: 'Koneksi Terputus', icon: 'error' });
                 } finally {
                     this.finishing = false;
                 }

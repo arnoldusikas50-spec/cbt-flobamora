@@ -332,6 +332,8 @@ html.sidebar-mini .navbar-logo-link {
 }
 
 .app-main {
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
     margin-left: var(--sidebar-width, 240px);
     padding-top: var(--navbar-height, 60px);
@@ -1583,46 +1585,56 @@ html.sidebar-mini .app-sidebar .sidebar-group:not(:hover):not(:focus-within) .si
 /* ── Tombol aksi tabel ──────────────────────────────────────────────────────── */
 .btn-action-group {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.375rem;
 }
 
 .btn-action {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.2rem;
-    height: 2.2rem;
+    width: 2rem;
+    height: 2rem;
     border-radius: 0.5rem;
-    border: 0;
-    font-size: 0.85rem;
-    transition: all 0.15s ease;
+    border: 1px solid transparent;
+    font-size: 0.82rem;
+    transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     cursor: pointer;
     text-decoration: none;
 }
 
 .btn-action:hover {
     transform: translateY(-1px);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.btn-action:active {
+    transform: scale(0.96);
 }
 
 .btn-action:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+    transform: none;
 }
 
-.btn-action-edit   { background: #f0f4ff; color: #6d28d9; }
-.btn-action-edit:hover   { background: #6d28d9; color: #ffffff; }
-.btn-action-delete { background: #fef2f2; color: #dc2626; }
-.btn-action-delete:hover { background: #dc2626; color: #ffffff; }
-.btn-action-view   { background: #eff6ff; color: #2563eb; }
-.btn-action-view:hover   { background: #2563eb; color: #ffffff; }
-.btn-action-warning{ background: #fffbeb; color: #d97706; }
-.btn-action-warning:hover{ background: #d97706; color: #ffffff; }
-.btn-action-info   { background: #f0f9ff; color: #0284c7; }
-.btn-action-info:hover   { background: #0284c7; color: #ffffff; }
-.btn-action-success{ background: #f0fdf4; color: #16a34a; }
-.btn-action-success:hover{ background: #16a34a; color: #ffffff; }
+.btn-action-edit    { background: color-mix(in srgb, #6d28d9 12%, transparent); color: #6d28d9; border-color: color-mix(in srgb, #6d28d9 22%, transparent); }
+.btn-action-edit:hover    { background: #6d28d9; color: #ffffff; border-color: #6d28d9; }
+.btn-action-delete  { background: color-mix(in srgb, #dc2626 12%, transparent); color: #dc2626; border-color: color-mix(in srgb, #dc2626 22%, transparent); }
+.btn-action-delete:hover  { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+.btn-action-view    { background: color-mix(in srgb, #2563eb 12%, transparent); color: #2563eb; border-color: color-mix(in srgb, #2563eb 22%, transparent); }
+.btn-action-view:hover    { background: #2563eb; color: #ffffff; border-color: #2563eb; }
+.btn-action-warning { background: color-mix(in srgb, #d97706 14%, transparent); color: #d97706; border-color: color-mix(in srgb, #d97706 24%, transparent); }
+.btn-action-warning:hover { background: #d97706; color: #ffffff; border-color: #d97706; }
+.btn-action-info    { background: color-mix(in srgb, #0284c7 12%, transparent); color: #0284c7; border-color: color-mix(in srgb, #0284c7 22%, transparent); }
+.btn-action-info:hover    { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+.btn-action-success { background: color-mix(in srgb, #16a34a 12%, transparent); color: #16a34a; border-color: color-mix(in srgb, #16a34a 22%, transparent); }
+.btn-action-success:hover { background: #16a34a; color: #ffffff; border-color: #16a34a; }
+.btn-action-magic   { background: color-mix(in srgb, #845adf 14%, transparent); color: #7c3aed; border-color: color-mix(in srgb, #845adf 24%, transparent); }
+.btn-action-magic:hover   { background: #7c3aed; color: #ffffff; border-color: #7c3aed; }
+.btn-action-status  { background: color-mix(in srgb, #0d9488 12%, transparent); color: #0d9488; border-color: color-mix(in srgb, #0d9488 22%, transparent); }
+.btn-action-status:hover  { background: #0d9488; color: #ffffff; border-color: #0d9488; }
 
 /* ── Empty state ────────────────────────────────────────────────────────────── */
 .empty-state {

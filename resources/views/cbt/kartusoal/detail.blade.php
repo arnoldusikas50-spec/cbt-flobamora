@@ -89,7 +89,7 @@
 
 @section('content')
         <!-- Info Kartu & Toolbar Aksi -->
-        <div class="cbt-card mb-3 overflow-hidden">
+        <x-admin::card class="mb-3 overflow-hidden" padding="p-3">
             <div class="p-3">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="min-w-0">
@@ -172,7 +172,7 @@
 
         <!-- Ringkasan mutu kisi-kisi: proporsionalitas materi + cakupan TP (CI4 apiValidasiMateri) -->
         @if(! empty($validasi))
-            <div class="cbt-card mb-3 overflow-hidden">
+            <x-admin::card class="mb-3 overflow-hidden" padding="p-3">
                 <div class="p-3">
                     <div class="flex flex-wrap items-center gap-2 text-xs">
                         <span class="{{ $badgePill }} {{ $validasi['pct_tp_cover'] >= 70 ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-amber-300 bg-amber-50 text-amber-700' }}">
@@ -203,7 +203,7 @@
         @endif
 
         <!-- Tabel Daftar Butir Soal -->
-        <div class="cbt-card mb-4 overflow-hidden">
+        <x-admin::card class="mb-4 overflow-hidden" padding="p-0">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
                 <div class="flex flex-wrap items-center gap-2">
                     <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
@@ -302,7 +302,7 @@
                                     {{ $itemSoal?->number ? '#'.$itemSoal->number : '-' }}
                                 </td>
                                 <td class="text-center">
-                                    <span class="cbt-badge cbt-badge-secondary text-[0.68rem] font-bold uppercase">{{ $qType }}</span>
+                                    <x-admin::badge variant="secondary" class="text-[0.68rem] font-bold uppercase">{{ $qType }}</x-admin::badge>
                                 </td>
                                 <td class="py-2.5 leading-relaxed text-slate-700">
                                     <div class="line-clamp-2 font-semibold text-slate-800">
@@ -330,7 +330,7 @@
                                 </td>
                                 <td class="text-center font-semibold text-slate-700">
                                     <div>{{ $itemSoal?->weight ?? 1.0 }}</div>
-                                    <span class="cbt-badge cbt-badge-info mt-0.5 text-[0.65rem]">{{ $bloom }}</span>
+                                    <x-admin::badge variant="info" class="mt-0.5 text-[0.65rem]">{{ $bloom }}</x-admin::badge>
                                 </td>
                                 <td class="px-3 text-center">
                                     <div class="btn-action-group justify-center">
@@ -693,7 +693,7 @@
                 html += `<li class="p-2 rounded-lg flex items-start gap-2.5 ${isCorrect ? 'bg-emerald-50 border border-emerald-300 font-bold text-emerald-800' : 'bg-slate-50 border border-slate-200 text-slate-700'}">
                     <span class="inline-flex items-center justify-center w-5 h-5 rounded-full ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'} font-bold text-xs shrink-0">${key.toUpperCase()}</span>
                     <div class="flex-1 text-xs">${val}</div>
-                    ${isCorrect ? '<span class="cbt-badge cbt-badge-success text-[0.65rem] ml-auto">Kunci Benar</span>' : ''}
+                    ${isCorrect ? '<x-admin::badge variant="success" class="text-[0.65rem] ml-auto">Kunci Benar</x-admin::badge>' : ''}
                 </li>`;
             }
             html += `</ul>`;

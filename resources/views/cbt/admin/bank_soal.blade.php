@@ -6,38 +6,12 @@
 @section('page-subtitle', 'Kelola paket bank soal, distribusi butir soal, dan komposisi kisi-kisi')
 
 @php
-    // ── Kosakata tombol & kendali form ──────────────────────────────────────
-    $btnDasar  = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
-    $btnNetral = $btnDasar.' border border-line bg-surface text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 focus-visible:ring-slate-400';
-    $btnUtama  = $btnDasar.' bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnKuning = $btnDasar.' bg-amber-500 text-amber-950 hover:bg-amber-600 focus-visible:ring-amber-400';
-    $btnHijau  = $btnDasar.' bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500';
-    $btnCyan   = $btnDasar.' bg-cyan-600 text-white hover:bg-cyan-700 focus-visible:ring-cyan-500';
-    $btnMerah  = $btnDasar.' bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500';
-
+    // ── Kosakata kendali form ───────────────────────────────────────────────
     $kendali = 'rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
 @endphp
 
 @section('content')
-<div class="fade-in-up" x-data="{
-    viewMode: localStorage.getItem('cbt_bank_view_mode') || 'table',
-    selectedBanks: [],
-    selectAll: false,
-    copyModalOpen: false,
-    copyBankId: null,
-    restoreModalOpen: false,
-    filterType: @js(request('filter_type', 'all')),
-    setView(mode) {
-        this.viewMode = mode;
-        localStorage.setItem('cbt_bank_view_mode', mode);
-    },
-    toggleSelectAll(checked) {
-        this.selectAll = checked;
-        this.selectedBanks = checked
-            ? Array.from(document.querySelectorAll('.check-bank-item')).map(el => el.value)
-            : [];
-    }
-}">
+<div class="fade-in-up" x-data="bankSoalPage()">
 
 {{-- ── 1. Kartu hitung mundur batas pengisian soal ─────────────────────────── --}}
 @php
@@ -68,7 +42,7 @@
     ];
 @endphp
 @if($hasDeadline)
-<div class="cbt-card mb-4 overflow-hidden border border-line shadow-xs dark:border-slate-800" id="card-countdown" data-deadline="{{ $setting->deadlineBankSoal()?->utc()->toIso8601String() }}">
+<x-admin::card class="mb-4 overflow-hidden" id="card-countdown" data-deadline="{{ $setting->deadlineBankSoal()?->utc()->toIso8601String() }}" padding="p-0">
     <div class="deadline-header {{ $levelKepala }} {{ $kelasNada[$nadaKepala] }} relative flex items-center justify-between gap-3 px-4 py-3"
          id="deadline-header-bar">
         <div class="flex items-center gap-3">
@@ -139,11 +113,11 @@
     <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-800">
         <div id="deadline-progress" class="h-1.5 transition-all duration-300 {{ $isExpired ? 'bg-rose-600' : 'bg-primary-600' }}" style="width: 100%"></div>
     </div>
-</div>
+</x-admin::card>
 @endif
 
 {{-- ── 2. Bilah alat & legenda status ──────────────────────────────────────── --}}
-<div class="cbt-card mb-4 border border-line shadow-xs dark:border-slate-800">
+<x-admin::card class="mb-4" padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-surface">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span class="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
@@ -161,32 +135,17 @@
         </div>
 
         <div class="ms-auto flex flex-wrap items-center gap-2">
-            {{-- Pengalih mode tampilan --}}
-            <div class="inline-flex overflow-hidden rounded-lg border border-line shadow-xs dark:border-slate-700" role="group" aria-label="Mode tampilan daftar">
-                <button type="button" @click="setView('table')" title="Tampilan tabel" aria-label="Tampilan tabel"
-                        class="px-2.5 py-1.5 text-xs transition"
-                        :class="viewMode === 'table' ? 'bg-primary-600 text-white font-semibold' : 'bg-surface text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'">
-                    <i class="bi bi-table" aria-hidden="true"></i>
-                </button>
-                <button type="button" @click="setView('grid')" title="Tampilan kartu" aria-label="Tampilan kartu"
-                        class="border-s border-line px-2.5 py-1.5 text-xs transition dark:border-slate-700"
-                        :class="viewMode === 'grid' ? 'bg-primary-600 text-white font-semibold' : 'bg-surface text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'">
-                    <i class="bi bi-grid-fill" aria-hidden="true"></i>
-                </button>
-            </div>
-
             <x-admin::button variant="ghost" size="sm" icon="bi bi-arrow-repeat" onclick="location.reload()">Reload</x-admin::button>
             <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.question_banks.create') }}">Tambah Bank</x-admin::button>
             <x-admin::button variant="success" size="sm" icon="bi bi-copy" @click="copyModalOpen = true">Copy</x-admin::button>
             <x-admin::button variant="info" size="sm" icon="bi bi-file-earmark-zip" @click="restoreModalOpen = true">Restore</x-admin::button>
-            <x-admin::button variant="secondary" size="sm" icon="bi bi-trash3" href="{{ route('cbt.question_banks.cleanup') }}" title="Bersihkan gambar yatim yang tidak terpakai">Cleanup Gambar</x-admin::button>
         </div>
     </div>
-</div>
+</x-admin::card>
 
 {{-- ── 3. Filter & aksi massal ─────────────────────────────────────────────── --}}
-<div class="cbt-card mb-5 border border-line shadow-xs dark:border-slate-800">
-    <div class="cbt-card-header flex-wrap gap-3 border-b border-line bg-surface px-4 py-3 dark:border-slate-800">
+<x-admin::card class="mb-5" padding="p-0">
+    <div class="flex items-center gap-2 border-b border-line bg-surface px-4 py-3 font-semibold flex-wrap gap-3 dark:border-slate-800">
         <form method="GET" action="{{ route('cbt.admin.bank_soal') }}" id="filterForm"
               class="flex w-full flex-wrap items-center justify-between gap-3">
 
@@ -271,10 +230,8 @@
         </form>
     </div>
 
-    {{-- ── 4. Area isi: mode tabel vs mode kartu ───────────────────────────── --}}
-
-    {{-- A. Mode tabel --}}
-    <div x-show="viewMode === 'table'">
+    {{-- ── 4. Daftar bank soal (tabel) ─────────────────────────────────────── --}}
+    <div>
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-xs">
                 <thead>
@@ -286,10 +243,11 @@
                         <th scope="col" class="w-[7%] px-3 py-3 text-center">KKM</th>
                         <th scope="col" class="w-[10%] px-3 py-3 text-center">Status</th>
                         <th scope="col" class="w-[20%] px-3 py-3 text-center">Aksi</th>
-                        <th scope="col" class="w-10 px-3 py-3 text-center">
-                            <input type="checkbox" class="check-all h-[17px] w-[17px] cursor-pointer rounded border-line align-middle accent-primary-600 dark:border-slate-600"
-                                   @change="toggleSelectAll($event.target.checked)" aria-label="Pilih semua bank soal">
-                        </th>
+                            <th scope="col" class="w-10 px-3 py-3 text-center">
+                                <input type="checkbox" class="check-all h-[17px] w-[17px] cursor-pointer rounded border-line align-middle accent-primary-600 dark:border-slate-600"
+                                       :checked="selectAll"
+                                       @change="toggleSelectAll($event.target.checked)" aria-label="Pilih semua bank soal">
+                            </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line dark:divide-slate-800">
@@ -330,23 +288,17 @@
                             </td>
 
                             <td class="px-3 py-3">
-                                <span class="cbt-badge cbt-badge-warning">
-                                    <i class="bi bi-journal-bookmark" aria-hidden="true"></i> {{ $bank->subject?->name ?? '—' }}
-                                </span>
+                                <x-admin::badge variant="warning"><i class="bi bi-journal-bookmark" aria-hidden="true"></i> {{ $bank->subject?->name ?? '—' }}</x-admin::badge>
                                 <div class="mt-1 text-[0.72rem] font-medium text-slate-600 dark:text-slate-300">
                                     <i class="bi bi-person me-1 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>{{ $bank->teacher?->name ?? 'Admin / Umum' }}
                                 </div>
                                 <div class="mt-1 flex flex-wrap gap-1">
-                                    <span class="cbt-badge cbt-badge-success">{{ $bank->soal_agama ?: 'Umum' }}</span>
+                                    <x-admin::badge variant="success">{{ $bank->soal_agama ?: 'Umum' }}</x-admin::badge>
                                     @if ($bank->kartuSoal)
-                                        <span class="cbt-badge cbt-badge-danger" title="Kisi-kisi Kartu Soal">
-                                            <i class="bi bi-credit-card" aria-hidden="true"></i> {{ $bank->kartuSoal->judul }}
-                                        </span>
+                                        <x-admin::badge variant="danger" title="Kisi-kisi Kartu Soal"><i class="bi bi-credit-card" aria-hidden="true"></i> {{ $bank->kartuSoal->judul }}</x-admin::badge>
                                     @endif
                                     @if ($bank->subtes_code && $bank->subtes_code !== 'GENERAL')
-                                        <span class="cbt-badge cbt-badge-primary">
-                                            <i class="bi bi-diagram-2" aria-hidden="true"></i> {{ $bank->subtes_code }}
-                                        </span>
+                                        <x-admin::badge variant="primary"><i class="bi bi-diagram-2" aria-hidden="true"></i> {{ $bank->subtes_code }}</x-admin::badge>
                                     @endif
                                 </div>
                             </td>
@@ -355,20 +307,20 @@
                                 @if (!empty($kelasTerpilih))
                                     <div class="flex flex-wrap gap-1">
                                         @foreach ($classrooms->whereIn('id', $kelasTerpilih) as $cls)
-                                            <span class="cbt-badge cbt-badge-primary">{{ $cls->name }}</span>
+                                            <x-admin::badge variant="primary">{{ $cls->name }}</x-admin::badge>
                                         @endforeach
                                     </div>
                                 @else
-                                    <span class="cbt-badge cbt-badge-secondary">Level {{ $bank->level ?? 'Semua' }}</span>
+                                    <x-admin::badge variant="secondary">Level {{ $bank->level ?? 'Semua' }}</x-admin::badge>
                                 @endif
                             </td>
 
                             <td class="px-3 py-3 text-center text-sm font-bold text-slate-800 dark:text-slate-200">{{ $bank->kkm ?? 75 }}</td>
 
                             <td class="px-3 py-3 text-center">
-                                <span class="cbt-badge {{ $bank->status_soal == 1 ? 'cbt-badge-success' : 'cbt-badge-secondary' }}">
+                                <x-admin::badge :variant="$bank->status_soal == 1 ? 'success' : 'secondary'">
                                     {{ $bank->status_soal == 1 ? 'Selesai' : 'Belum Selesai' }}
-                                </span>
+                                </x-admin::badge>
                             </td>
 
                             <td class="px-3 py-3">
@@ -410,7 +362,7 @@
                                     </button>
 
                                     <button type="button"
-                                            onclick="deleteSingleBank({{ $bank->id }}, this)"
+                                            @click="deleteSingleBank({{ $bank->id }}, $el.dataset.name)"
                                             data-name="{{ $bank->name }}"
                                             class="btn-action btn-action-delete {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                                             title="Hapus bank soal" aria-label="Hapus bank soal">
@@ -443,202 +395,61 @@
         </div>
     </div>
 
-    {{-- B. Mode kartu --}}
-    <div x-show="viewMode === 'grid'" x-cloak class="p-4 bg-surface">
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            @forelse ($banks as $bank)
-                @php
-                    $adaAktif    = $bank->examSchedules->where('status', 'active')->count() > 0;
-                    $adaJadwal   = $bank->examSchedules->count() > 0;
-                    $warnaKepala = $adaAktif ? 'bg-rose-600' : ($adaJadwal ? 'bg-primary-600' : 'bg-slate-600');
-                    $targetButir = $bank->getTotalTargetCount();
-                    $butirNyata  = $bank->questions_count;
-                @endphp
-                <div class="cbt-card flex h-full flex-col overflow-hidden rounded-xl border border-line shadow-xs transition-shadow hover:shadow-md dark:bg-slate-800">
-                    <div class="{{ $warnaKepala }} flex items-center justify-between gap-2 px-3.5 py-2.5 text-white">
-                        <span class="truncate font-mono text-sm font-bold" title="{{ $bank->code }}">
-                            <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> {{ $bank->code }}
-                        </span>
-                        <input type="checkbox" value="{{ $bank->id }}"
-                               class="check-bank-item h-4 w-4 shrink-0 cursor-pointer rounded border-white/40 accent-white"
-                               x-model="selectedBanks" aria-label="Pilih bank soal {{ $bank->code }}">
-                    </div>
-
-                    <div class="flex-1 p-3.5 text-xs">
-                        <div class="mb-2.5 truncate text-sm font-bold text-slate-800 dark:text-slate-100">{{ $bank->name }}</div>
-                        <dl class="divide-y divide-line dark:divide-slate-700/60">
-                            <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500 dark:text-slate-400">Mata Pelajaran</dt>
-                                <dd class="font-semibold text-slate-800 dark:text-slate-200">{{ $bank->subject?->name ?? '—' }}</dd>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500 dark:text-slate-400">Guru Pengampu</dt>
-                                <dd class="font-semibold text-slate-800 dark:text-slate-200">{{ $bank->teacher?->name ?? 'Admin / Umum' }}</dd>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500 dark:text-slate-400">Tingkat / KKM</dt>
-                                <dd class="font-bold text-slate-800 dark:text-slate-200">Kelas {{ $bank->level ?? '-' }} / KKM {{ $bank->kkm ?? 75 }}</dd>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500 dark:text-slate-400">Total Soal</dt>
-                                <dd class="font-bold text-primary-700 dark:text-primary-400">{{ $butirNyata }} / {{ $targetButir }} Butir</dd>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 py-1.5">
-                                <dt class="text-slate-500 dark:text-slate-400">Status</dt>
-                                <dd>
-                                    <span class="cbt-badge {{ $bank->status_soal == 1 ? 'cbt-badge-success' : 'cbt-badge-secondary' }}">
-                                        {{ $bank->status_soal == 1 ? 'Selesai' : 'Belum Selesai' }}
-                                    </span>
-                                </dd>
-                            </div>
-                        </dl>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-center gap-1.5 border-t border-line bg-slate-50/80 p-2.5">
-                        <a href="{{ route('cbt.question_banks.edit', $bank->id) }}"
-                           class="btn-action btn-action-edit {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
-                           title="{{ $adaAktif ? 'Tidak bisa diubah: dipakai jadwal ujian aktif' : 'Edit bank' }}" aria-label="Edit bank soal">
-                            <i class="bi bi-pencil-fill" aria-hidden="true"></i>
-                        </a>
-                        <a href="{{ route('cbt.question_banks.questions.import', $bank->id) }}"
-                           class="btn-action btn-action-warning {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
-                           title="{{ $adaAktif ? 'Tidak bisa diimpor: dipakai jadwal ujian aktif' : 'Import Word' }}" aria-label="Import soal Word">
-                            <i class="bi bi-upload" aria-hidden="true"></i>
-                        </a>
-                        <a href="{{ route('cbt.question_banks.editor', $bank->id) }}" class="btn-action btn-action-magic"
-                           title="Buka editor soal" aria-label="Buka editor soal">
-                            <i class="bi bi-magic" aria-hidden="true"></i>
-                        </a>
-                        <a href="{{ route('cbt.question_banks.export_backup', $bank->id) }}" class="btn-action btn-action-info"
-                           title="Backup bank soal (JSON)" aria-label="Backup bank soal">
-                            <i class="bi bi-file-earmark-zip" aria-hidden="true"></i>
-                        </a>
-                        <button type="button" onclick="exportBankSoalToWord({{ $bank->id }})" class="btn-action btn-action-status"
-                                title="Download Word (.docx)" aria-label="Download naskah Word">
-                            <i class="bi bi-download" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-            @empty
-                <div class="col-span-12 flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
-                        <i class="bi bi-folder-x text-2xl" aria-hidden="true"></i>
-                    </div>
-                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Belum ada paket bank soal.</p>
-                </div>
-            @endforelse
-        </div>
-    </div>
-
     @if ($banks->hasPages())
-        <div class="cbt-card-footer flex flex-wrap items-center justify-between gap-3 border-t border-line bg-slate-50/80 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+        <div class="border-t border-line bg-slate-50/80 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400 flex flex-wrap items-center justify-between gap-3">
             <span>Menampilkan {{ $banks->firstItem() }} s/d {{ $banks->lastItem() }} dari {{ $banks->total() }} bank soal</span>
             <div>{{ $banks->withQueryString()->links() }}</div>
         </div>
     @endif
-</div>
+</x-admin::card>
 
 {{-- ── 5. Modal duplikasi bank soal ────────────────────────────────────────── --}}
-<div x-show="copyModalOpen" x-cloak class="fixed inset-0 z-[1050]"
-     @keydown.escape.window="copyModalOpen = false">
-    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" x-show="copyModalOpen" x-transition.opacity
-         @click="copyModalOpen = false" aria-hidden="true"></div>
+<x-admin::modal id="modalCopyBank" open="copyModalOpen" title="Salin / Duplikasi Bank Soal" headerIcon="bi-copy" size="modal-lg">
+    <form id="formCopyBank" @submit.prevent="submitCopyBank()" class="text-xs">
+        <label for="copy_source_bank" class="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-200">
+            Pilih Paket Bank Soal Asal <span class="text-rose-600">*</span>
+        </label>
+        <select name="source_bank_id" id="copy_source_bank" required x-model="copyBankId"
+                class="{{ $kendali }} w-full">
+            <option value="">— Pilih Paket yang Akan Disalin —</option>
+            @foreach ($banks as $b)
+                <option value="{{ $b->id }}">{{ $b->code }} - {{ $b->name }} ({{ $b->questions_count }} Soal)</option>
+            @endforeach
+        </select>
+        <p class="mt-2.5 flex items-start gap-1.5 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">
+            <i class="bi bi-info-circle mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
+            <span>Semua butir soal, opsi jawaban, gambar, dan bobot akan disalin secara otomatis ke paket baru dengan kode unik.</span>
+        </p>
+    </form>
 
-    <div class="flex min-h-full items-center justify-center p-4">
-        <div id="modalCopyBank" role="dialog" aria-modal="true" aria-labelledby="judulModalCopy"
-             class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl dark:border-slate-700 dark:bg-slate-800"
-             x-show="copyModalOpen"
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 translate-y-3"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 translate-y-0"
-             x-transition:leave-end="opacity-0 translate-y-3">
-            <div class="flex items-center justify-between gap-3 bg-emerald-600 px-4 py-3 text-white">
-                <h2 class="text-sm font-bold flex items-center" id="judulModalCopy">
-                    <i class="bi bi-copy me-2" aria-hidden="true"></i> Salin / Duplikasi Bank Soal
-                </h2>
-                <button type="button" class="text-lg leading-none text-white/80 transition hover:text-white"
-                        @click="copyModalOpen = false" aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
-                </button>
-            </div>
-
-            <form id="formCopyBank" @submit.prevent="submitCopyBank()">
-                <div class="p-4 text-xs">
-                    <label for="copy_source_bank" class="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-200">
-                        Pilih Paket Bank Soal Asal <span class="text-rose-600">*</span>
-                    </label>
-                    <select name="source_bank_id" id="copy_source_bank" required x-model="copyBankId"
-                            class="{{ $kendali }} w-full">
-                        <option value="">— Pilih Paket yang Akan Disalin —</option>
-                        @foreach ($banks as $b)
-                            <option value="{{ $b->id }}">{{ $b->code }} - {{ $b->name }} ({{ $b->questions_count }} Soal)</option>
-                        @endforeach
-                    </select>
-                    <p class="mt-2.5 flex items-start gap-1.5 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">
-                        <i class="bi bi-info-circle mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
-                        <span>Semua butir soal, opsi jawaban, gambar, dan bobot akan disalin secara otomatis ke paket baru dengan kode unik.</span>
-                    </p>
-                </div>
-
-                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-4 py-3 dark:border-slate-700">
-                    <x-admin::button variant="secondary" size="sm" @click="copyModalOpen = false">Batal</x-admin::button>
-                    <x-admin::button variant="success" size="sm" icon="bi bi-copy" type="submit" id="btnSubmitCopy">Duplikasi Sekarang</x-admin::button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+    <x-slot:footer>
+        <x-admin::button variant="secondary" size="sm" @click="copyModalOpen = false">Batal</x-admin::button>
+        <x-admin::button variant="success" size="sm" icon="bi bi-copy" type="submit" form="formCopyBank" id="btnSubmitCopy" x-bind:disabled="isCopying">Duplikasi Sekarang</x-admin::button>
+    </x-slot:footer>
+</x-admin::modal>
 
 {{-- ── 6. Modal restore bank soal ──────────────────────────────────────────── --}}
-<div x-show="restoreModalOpen" x-cloak class="fixed inset-0 z-[1050]"
-     @keydown.escape.window="restoreModalOpen = false">
-    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" x-show="restoreModalOpen" x-transition.opacity
-         @click="restoreModalOpen = false" aria-hidden="true"></div>
-
-    <div class="flex min-h-full items-center justify-center p-4">
-        <div id="modalRestoreBank" role="dialog" aria-modal="true" aria-labelledby="judulModalRestore"
-             class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl dark:border-slate-700 dark:bg-slate-800"
-             x-show="restoreModalOpen"
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 translate-y-3"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 translate-y-0"
-             x-transition:leave-end="opacity-0 translate-y-3">
-            <div class="flex items-center justify-between gap-3 bg-cyan-600 px-4 py-3 text-white">
-                <h2 class="text-sm font-bold flex items-center" id="judulModalRestore">
-                    <i class="bi bi-file-earmark-zip me-2" aria-hidden="true"></i> Restore Bank Soal (JSON)
-                </h2>
-                <button type="button" class="text-lg leading-none text-white/80 transition hover:text-white"
-                        @click="restoreModalOpen = false" aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
-                </button>
-            </div>
-
-            <form id="formRestoreBank" @submit.prevent="submitRestoreBank()">
-                <div class="p-4 text-xs">
-                    <label for="restore_file_input" class="mb-2 block text-xs font-bold text-slate-700 dark:text-slate-200">File Backup (.json) <span class="text-rose-600">*</span></label>
-                    <div class="rounded-xl border-2 border-dashed border-line bg-slate-50/50 p-6 text-center transition-colors hover:border-cyan-500 hover:bg-cyan-50/20 dark:border-slate-700 dark:hover:border-cyan-400">
-                        <i class="bi bi-cloud-arrow-up text-4xl text-cyan-600 dark:text-cyan-400" aria-hidden="true"></i>
-                        <p class="mb-1 mt-2 font-semibold text-slate-700 dark:text-slate-200">Pilih file backup hasil ekspor bank soal</p>
-                        <p class="mb-3 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">
-                            Bank beserta seluruh butir soalnya ikut dipulihkan dengan kode unik baru.
-                        </p>
-                        <input type="file" name="backup_file" id="restore_file_input" accept=".json,application/json"
-                               required class="{{ $kendali }} mx-auto w-full max-w-xs">
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-4 py-3 dark:border-slate-700">
-                    <x-admin::button variant="secondary" size="sm" @click="restoreModalOpen = false">Batal</x-admin::button>
-                    <x-admin::button variant="info" size="sm" icon="bi bi-upload" type="submit" id="btnSubmitRestore">Restore Paket</x-admin::button>
-                </div>
-            </form>
+<x-admin::modal id="modalRestoreBank" open="restoreModalOpen" title="Restore Bank Soal (JSON)" headerIcon="bi-file-earmark-zip" size="modal-lg">
+    <form id="formRestoreBank" @submit.prevent="submitRestoreBank()" class="text-xs">
+        <label for="restore_file_input" class="mb-2 block text-xs font-bold text-slate-700 dark:text-slate-200">
+            File Backup (.json) <span class="text-rose-600">*</span>
+        </label>
+        <div class="rounded-xl border-2 border-dashed border-line bg-slate-50/50 p-6 text-center transition-colors hover:border-cyan-500 hover:bg-cyan-50/20 dark:border-slate-700 dark:hover:border-cyan-400">
+            <i class="bi bi-cloud-arrow-up text-4xl text-cyan-600 dark:text-cyan-400" aria-hidden="true"></i>
+            <p class="mb-1 mt-2 font-semibold text-slate-700 dark:text-slate-200">Pilih file backup hasil ekspor bank soal</p>
+            <p class="mb-3 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">
+                Bank beserta seluruh butir soalnya ikut dipulihkan dengan kode unik baru.
+            </p>
+            <input type="file" name="backup_file" id="restore_file_input" accept=".json,application/json"
+                   required class="{{ $kendali }} mx-auto w-full max-w-xs">
         </div>
-    </div>
-</div>
+    </form>
+
+    <x-slot:footer>
+        <x-admin::button variant="secondary" size="sm" @click="restoreModalOpen = false">Batal</x-admin::button>
+        <x-admin::button variant="info" size="sm" icon="bi bi-upload" type="submit" form="formRestoreBank" id="btnSubmitRestore" x-bind:disabled="isRestoring">Restore Paket</x-admin::button>
+    </x-slot:footer>
+</x-admin::modal>
 
 </div>{{-- /x-data --}}
 @endsection
@@ -759,185 +570,200 @@
     })();
     @endif
 
-    // ── Duplikasi bank soal ─────────────────────────────────────────────────
-    function quickCopy(bankId) {
-        cbtConfirm('Seluruh butir soal dan konfigurasi bank akan disalin menjadi paket baru.', {
-            title: 'Duplikasi Bank Soal?', okText: 'Ya, Duplikasi', icon: 'question'
-        }).then((setuju) => {
-            if (setuju) doCopy(bankId);
-        });
-    }
+    // ── Komponen Alpine.js halaman Bank Soal ────────────────────────────────
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('bankSoalPage', () => ({
+            selectedBanks: [],
+            selectAll: false,
+            copyModalOpen: false,
+            copyBankId: '',
+            restoreModalOpen: false,
+            filterType: @js(request('filter_type', 'all')),
+            isCopying: false,
+            isRestoring: false,
 
-    function doCopy(bankId) {
-        const tombol = document.getElementById('btnSubmitCopy');
-        if (tombol) tombol.disabled = true;
-        cbtToast('info', 'Menyalin bank soal, mohon tunggu...');
+            init() {
+                this.$watch('selectedBanks', (val) => {
+                    const total = document.querySelectorAll('.check-bank-item').length;
+                    this.selectAll = total > 0 && val.length === total;
+                });
+            },
 
-        fetch(bankUrl('copyBank', bankId), {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                'Accept': 'application/json'
-            }
-        })
-        .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-        .then(({ ok, data }) => {
-            if (tombol) tombol.disabled = false;
+            toggleSelectAll(checked) {
+                this.selectAll = checked;
+                this.selectedBanks = checked
+                    ? Array.from(document.querySelectorAll('.check-bank-item')).map((el) => el.value)
+                    : [];
+            },
 
-            if (ok && data.success) {
-                cbtToast('success', data.message || 'Bank soal berhasil diduplikasi.');
-                setTimeout(() => location.reload(), 900);
-            } else {
-                cbtToast('error', data.message || 'Terjadi kesalahan saat menyalin bank soal.');
-            }
-        })
-        .catch(() => {
-            if (tombol) tombol.disabled = false;
-            cbtToast('error', 'Gagal berkomunikasi dengan server.');
-        });
-    }
+            quickCopy(bankId) {
+                cbtConfirm('Seluruh butir soal dan konfigurasi bank akan disalin menjadi paket baru.', {
+                    title: 'Duplikasi Bank Soal?', okText: 'Ya, Duplikasi', icon: 'question'
+                }).then((setuju) => {
+                    if (setuju) this.doCopy(bankId);
+                });
+            },
 
-    function submitCopyBank() {
-        const pilihan = document.getElementById('copy_source_bank');
-        if (!pilihan.value) {
-            cbtToast('warning', 'Silakan pilih paket bank soal yang ingin disalin.');
-            return;
-        }
-        doCopy(pilihan.value);
-    }
+            doCopy(bankId) {
+                this.isCopying = true;
+                cbtToast('info', 'Menyalin bank soal, mohon tunggu...');
 
-    // ── Hapus satu bank soal ────────────────────────────────────────────────
-    // Nama paket dibaca dari data-name, bukan dari argumen onclick: nilai berisi
-    // kutipan merusak markup atribut kalau hanya di-addslashes().
-    function deleteSingleBank(id, tombolEl) {
-        const nama = tombolEl && tombolEl.dataset ? tombolEl.dataset.name : '';
-
-        cbtConfirm('Paket "' + nama + '" beserta seluruh butir soal di dalamnya akan dihapus permanen.', {
-            title: 'Hapus Bank Soal?', okText: 'Ya, Hapus', icon: 'warning'
-        }).then((setuju) => {
-            if (!setuju) return;
-
-            fetch(bankUrl('destroyBank', id), {
-                method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
-                }
-            })
-            .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
-            .then(({ ok, data }) => {
-                if (ok && data.success) {
-                    cbtToast('success', data.message || 'Bank soal berhasil dihapus.');
-                    setTimeout(() => location.reload(), 900);
-                } else {
-                    cbtToast('error', data.message || 'Gagal menghapus bank soal.');
-                }
-            })
-            .catch(() => cbtToast('error', 'Gagal berkomunikasi dengan server.'));
-        });
-    }
-
-    // ── Hapus massal ────────────────────────────────────────────────────────
-    function bulkDeleteAction() {
-        const terpilih = Array.from(document.querySelectorAll('.check-bank-item:checked')).map((el) => el.value);
-        if (terpilih.length === 0) return;
-
-        cbtConfirm(terpilih.length + ' bank soal terpilih akan dihapus. Paket yang sedang dipakai ujian aktif otomatis dilewati.', {
-            title: 'Hapus Bank Soal Terpilih?', okText: 'Ya, Hapus Terpilih', icon: 'warning'
-        }).then((setuju) => {
-            if (!setuju) return;
-
-            fetch(BANK_EP.bulkDelete, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({ ids: terpilih })
-            })
-            .then((r) => r.json())
-            .then((data) => {
-                if (data.success) {
-                    cbtToast('success', data.message || 'Penghapusan massal selesai.');
-                    setTimeout(() => location.reload(), 900);
-                } else {
-                    cbtToast('error', data.message || 'Gagal memproses penghapusan massal.');
-                }
-            })
-            .catch(() => cbtToast('error', 'Gagal memproses penghapusan massal.'));
-        });
-    }
-
-    // ── Restore dari berkas backup ──────────────────────────────────────────
-    function submitRestoreBank() {
-        const inputBerkas = document.getElementById('restore_file_input');
-        if (!inputBerkas.files.length) {
-            cbtToast('warning', 'Silakan pilih file backup terlebih dahulu.');
-            return;
-        }
-
-        const tombol = document.getElementById('btnSubmitRestore');
-        const berkas = inputBerkas.files[0];
-        const pembaca = new FileReader();
-
-        pembaca.onload = function (e) {
-            let json;
-            try {
-                json = JSON.parse(e.target.result);
-                if (!json.bank || !json.bank.code) {
-                    throw new Error('Format file backup tidak valid.');
-                }
-            } catch (err) {
-                cbtToast('error', 'File backup tidak dapat diproses: ' + err.message);
-                return;
-            }
-
-            // Seluruh isi berkas dikirim: endpoint restore membuat bank BESERTA butirnya.
-            // Dulu hanya header yang dikirim, jadi setiap butir hilang diam-diam
-            // sementara UI menjanjikan "Restore Berhasil".
-            const butir = Array.isArray(json.questions) ? json.questions : [];
-            const kode = (json.bank.code + '-RS-' + Math.floor(1000 + Math.random() * 9000)).slice(0, 100);
-
-            if (tombol) tombol.disabled = true;
-            cbtToast('info', 'Memulihkan bank soal, mohon tunggu...');
-
-            fetch(BANK_EP.restore, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    bank: Object.assign({}, json.bank, {
-                        code: kode,
-                        name: (json.bank.name || json.bank.code) + ' (Restored)'
-                    }),
-                    questions: butir
+                fetch(bankUrl('copyBank', bankId), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
                 })
-            })
-            .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
-            .then(({ ok, data }) => {
-                if (tombol) tombol.disabled = false;
+                .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+                .then(({ ok, data }) => {
+                    this.isCopying = false;
+                    if (ok && data.success) {
+                        cbtToast('success', data.message || 'Bank soal berhasil diduplikasi.');
+                        setTimeout(() => location.reload(), 900);
+                    } else {
+                        cbtToast('error', data.message || 'Terjadi kesalahan saat menyalin bank soal.');
+                    }
+                })
+                .catch(() => {
+                    this.isCopying = false;
+                    cbtToast('error', 'Gagal berkomunikasi dengan server.');
+                });
+            },
 
-                if (!ok || !data.success) {
-                    const pesan = data.message
-                        || (data.errors ? Object.values(data.errors).flat().join(' ') : 'Gagal restore data.');
-                    cbtToast('error', pesan);
+            submitCopyBank() {
+                if (!this.copyBankId) {
+                    cbtToast('warning', 'Silakan pilih paket bank soal yang ingin disalin.');
+                    return;
+                }
+                this.doCopy(this.copyBankId);
+            },
+
+            deleteSingleBank(id, nama = '') {
+                cbtConfirm('Paket "' + nama + '" beserta seluruh butir soal di dalamnya akan dihapus permanen.', {
+                    title: 'Hapus Bank Soal?', okText: 'Ya, Hapus', icon: 'warning'
+                }).then((setuju) => {
+                    if (!setuju) return;
+
+                    fetch(bankUrl('destroyBank', id), {
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        }
+                    })
+                    .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+                    .then(({ ok, data }) => {
+                        if (ok && data.success) {
+                            cbtToast('success', data.message || 'Bank soal berhasil dihapus.');
+                            setTimeout(() => location.reload(), 900);
+                        } else {
+                            cbtToast('error', data.message || 'Gagal menghapus bank soal.');
+                        }
+                    })
+                    .catch(() => cbtToast('error', 'Gagal berkomunikasi dengan server.'));
+                });
+            },
+
+            bulkDeleteAction() {
+                if (this.selectedBanks.length === 0) return;
+
+                cbtConfirm(this.selectedBanks.length + ' bank soal terpilih akan dihapus. Paket yang sedang dipakai ujian aktif otomatis dilewati.', {
+                    title: 'Hapus Bank Soal Terpilih?', okText: 'Ya, Hapus Terpilih', icon: 'warning'
+                }).then((setuju) => {
+                    if (!setuju) return;
+
+                    fetch(BANK_EP.bulkDelete, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ ids: this.selectedBanks })
+                    })
+                    .then((r) => r.json())
+                    .then((data) => {
+                        if (data.success) {
+                            cbtToast('success', data.message || 'Penghapusan massal selesai.');
+                            setTimeout(() => location.reload(), 900);
+                        } else {
+                            cbtToast('error', data.message || 'Gagal memproses penghapusan massal.');
+                        }
+                    })
+                    .catch(() => cbtToast('error', 'Gagal memproses penghapusan massal.'));
+                });
+            },
+
+            submitRestoreBank() {
+                const inputBerkas = document.getElementById('restore_file_input');
+                if (!inputBerkas || !inputBerkas.files.length) {
+                    cbtToast('warning', 'Silakan pilih file backup terlebih dahulu.');
                     return;
                 }
 
-                cbtToast('success', data.message || 'Bank soal berhasil dipulihkan.');
-                setTimeout(() => location.reload(), 900);
-            })
-            .catch(() => {
-                if (tombol) tombol.disabled = false;
-                cbtToast('error', 'Gagal memproses restore ke server.');
-            });
-        };
+                const berkas = inputBerkas.files[0];
+                const pembaca = new FileReader();
 
-        pembaca.readAsText(berkas);
-    }
+                pembaca.onload = (e) => {
+                    let json;
+                    try {
+                        json = JSON.parse(e.target.result);
+                        if (!json.bank || !json.bank.code) {
+                            throw new Error('Format file backup tidak valid.');
+                        }
+                    } catch (err) {
+                        cbtToast('error', 'File backup tidak dapat diproses: ' + err.message);
+                        return;
+                    }
+
+                    // Seluruh isi berkas dikirim: endpoint restore membuat bank BESERTA butirnya.
+                    // Dulu hanya header yang dikirim, jadi setiap butir hilang diam-diam
+                    // sementara UI menjanjikan "Restore Berhasil".
+                    const butir = Array.isArray(json.questions) ? json.questions : [];
+                    const kode = (json.bank.code + '-RS-' + Math.floor(1000 + Math.random() * 9000)).slice(0, 100);
+
+                    this.isRestoring = true;
+                    cbtToast('info', 'Memulihkan bank soal, mohon tunggu...');
+
+                    fetch(BANK_EP.restore, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            bank: Object.assign({}, json.bank, {
+                                code: kode,
+                                name: (json.bank.name || json.bank.code) + ' (Restored)'
+                            }),
+                            questions: butir
+                        })
+                    })
+                    .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+                    .then(({ ok, data }) => {
+                        this.isRestoring = false;
+
+                        if (!ok || !data.success) {
+                            const pesan = data.message
+                                || (data.errors ? Object.values(data.errors).flat().join(' ') : 'Gagal restore data.');
+                            cbtToast('error', pesan);
+                            return;
+                        }
+
+                        cbtToast('success', data.message || 'Bank soal berhasil dipulihkan.');
+                        setTimeout(() => location.reload(), 900);
+                    })
+                    .catch(() => {
+                        this.isRestoring = false;
+                        cbtToast('error', 'Gagal memproses restore ke server.');
+                    });
+                };
+
+                pembaca.readAsText(berkas);
+            }
+        }));
+    });
 </script>
 @endpush

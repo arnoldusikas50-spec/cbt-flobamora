@@ -207,23 +207,19 @@
         </button>
     </nav>
 
+    @include('partials._notifications')
+
     <script>
         function isExamActivePage() {
             return window.location.pathname.includes('/cbt/ujian');
         }
 
         function BlokirKeluar() {
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({
-                    title: 'Peringatan Ujian Aktif!',
-                    text: 'Anda sedang berada dalam sesi pengerjaan ujian. Selesaikan ujian terlebih dahulu sebelum keluar.',
-                    icon: 'warning',
-                    confirmButtonColor: '#4f5bd5',
-                    confirmButtonText: 'Kembali Mengerjakan'
-                });
-            } else {
-                alert('Anda sedang berada dalam sesi ujian. Selesaikan ujian terlebih dahulu.');
-            }
+            window.cbtAlert('Anda sedang berada dalam sesi pengerjaan ujian. Selesaikan ujian terlebih dahulu sebelum keluar.', {
+                title : 'Peringatan Ujian Aktif!',
+                icon  : 'warning',
+                okText: 'Kembali Mengerjakan'
+            });
         }
 
         function handleLogoutAction() {
@@ -235,27 +231,16 @@
         }
 
         function confirmLogout() {
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({
-                    title: 'Keluar Aplikasi?',
-                    text: 'Anda akan keluar dari sesi ujian peserta.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#4f5bd5',
-                    cancelButtonColor: '#94a3b8',
-                    confirmButtonText: 'Ya, Keluar!',
-                    cancelButtonText: 'Batal',
-                    reverseButtons: true
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        document.getElementById('form-logout')?.submit();
-                    }
-                });
-            } else {
-                if (confirm('Keluar dari aplikasi?')) {
+            window.cbtConfirm('Anda akan keluar dari sesi ujian peserta.', {
+                title     : 'Keluar Aplikasi?',
+                icon      : 'warning',
+                okText    : 'Ya, Keluar!',
+                cancelText: 'Batal'
+            }).then((confirmed) => {
+                if (confirmed) {
                     document.getElementById('form-logout')?.submit();
                 }
-            }
+            });
         }
 
     </script>

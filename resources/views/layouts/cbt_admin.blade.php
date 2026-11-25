@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -9,14 +9,14 @@
     <meta http-equiv="Expires" content="0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('layouts.session_guard', ['authRedirect' => route('login.admin')])
-    {{-- Izinkan pinch-zoom (WCAG 1.4.4) — dulu maximum-scale=1/user-scalable=no memblokir zoom --}}
+    {{-- Izinkan pinch-zoom (WCAG 1.4.4) â€” dulu maximum-scale=1/user-scalable=no memblokir zoom --}}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Admin CBT') | CBT Portal</title>
 
-    {{-- ── Tema: pasang kelas .dark SEBELUM stylesheet pertama ────────────────
+    {{-- â”€â”€ Tema: pasang kelas .dark SEBELUM stylesheet pertama â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
          Sengaja di sini, bukan di script akhir: kalau tertunda, pengguna gelap
          melihat kedip putih (FOUC) di setiap navigasi. Sumber kebenarannya satu
-         kunci localStorage, dibaca sinkron — tanpa fetch dan tanpa CDN, jadi
+         kunci localStorage, dibaca sinkron â€” tanpa fetch dan tanpa CDN, jadi
          berjalan juga di lab yang tidak punya jalur internet. Default-nya TERANG:
          `prefers-color-scheme` sengaja tidak dipakai sebagai default karena ruang
          ujian berbagi komputer dan jam dinding siswa tidak boleh mengubah wajah
@@ -31,9 +31,9 @@
         })();
     </script>
 
-    {{-- ── Tata letak konten: penuh atau kotak (Ynex "boxed") ──────────────────
+    {{-- â”€â”€ Tata letak konten: penuh atau kotak (Ynex "boxed") â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
          Sama seperti tema, kelasnya dipasang di <html> SEBELUM stylesheet pertama
-         supaya lebar terkunci sejak bingkai pertama — kalau ditunda ke footer,
+         supaya lebar terkunci sejak bingkai pertama â€” kalau ditunda ke footer,
          konten melompat dari penuh ke kotak di setiap navigasi. Default PENUH. --}}
     <script>
         (function () {
@@ -53,44 +53,43 @@
     @endphp
     <link rel="shortcut icon" href="{{ $logo_app }}" type="image/x-icon">
 
-    {{-- ── Font (Inter / Outfit / Fira Code) — salinan lokal ───────────────────
+    {{-- â”€â”€ Font (Inter / Outfit / Fira Code) â€” salinan lokal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
          Tidak ada preconnect dan tidak ada tautan fonts.googleapis.com: seluruh
          wajah @font-face-nya ada di google-fonts.css dengan berkas woff2/ttf di
          assets/fonts/google, jadi layar admin tetap bertipografi benar saat
          server tidak punya jalur ke internet. --}}
     <link rel="stylesheet" href="{{ asset('assets/app/css/google-fonts.css') }}">
 
-    {{-- ── Tailwind CSS (local Vite build, preflight ON) ─────────────────────── --}}
+    {{-- â”€â”€ Tailwind CSS (local Vite build, preflight ON) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     @vite(['resources/css/admin.css'])
 
-    {{-- ── Alpine.js + Echo/Reverb (bundel Vite lokal — Penyelarasan S5/S6;
-         sebelumnya dari CDN, bertentangan dengan prinsip lokal di atas) ── --}}
+    {{-- â”€â”€ Alpine.js + Echo/Reverb (bundel Vite lokal â€” Penyelarasan S5/S6;
+         sebelumnya dari CDN, bertentangan dengan prinsip lokal di atas) â”€â”€ --}}
     @vite(['resources/js/app.js'])
 
-    {{-- ── Bootstrap Icons (local only) ──────────────────────────────────────── --}}
+    {{-- â”€â”€ Bootstrap Icons (local only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <link rel="stylesheet" href="{{ asset('assets/plugins/bootstrap-icon/bootstrap-icons.css') }}">
 
-    {{-- ── Ynex icon fonts (local copies from the Ynex build) ──────────────────
+    {{-- â”€â”€ Ynex icon fonts (local copies from the Ynex build) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
          Melengkapi bootstrap-icons supaya markup ikon demo Ynex bisa dipakai
          apa adanya: RemixIcon (ri-), Tabler (ti-), Boxicons (bx-), Line Awesome
-         (la-). Semua berkas font-nya ikut di-vendor lokal — tidak ada rujukan
+         (la-). Semua berkas font-nya ikut di-vendor lokal â€” tidak ada rujukan
          CDN, jadi ikon tetap tampil di lab tanpa jalur internet. --}}
     <link rel="stylesheet" href="{{ asset('assets/plugins/remixicon/remixicon.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/tabler-icons/css/tabler-icons.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/boxicons/css/boxicons.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/line-awesome/css/line-awesome.css') }}">
 
-    {{-- ── Plugins CSS ────────────────────────────────────────────────────────── --}}
-    <link rel="stylesheet" href="{{ asset('assets/plugins/toastr/toastr.min.css') }}">
+    {{-- â”€â”€ Plugins CSS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <link rel="stylesheet" href="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/katex/katex.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/simplebar/simplebar.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/pickr/themes/nano.min.css') }}">
 
-    {{-- ── CBT design system ─────────────────────────────────────────────────── --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.24') }}">
+    {{-- â”€â”€ CBT design system â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
+    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.26') }}">
 
-    {{-- ── Ynex theme overlay (ports Ynex Tailwind admin visual language) ───────
+    {{-- â”€â”€ Ynex theme overlay (ports Ynex Tailwind admin visual language) â”€â”€â”€â”€â”€â”€â”€
          Loaded AFTER backend.css so Ynex color palette, sidebar treatment, card
          polish, button refinements, and the html.dark token swap take precedence
          without breaking the Bootstrap-compat class system used across all views.
@@ -99,20 +98,20 @@
          CSS yang sudah di-cache browser. --}}
     <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.16') }}">
 
-    {{-- ── jQuery (dipakai view untuk AJAX & plugin kecil) ───────────────────── --}}
+    {{-- â”€â”€ jQuery (dipakai view untuk AJAX & plugin kecil) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>
 
-    {{-- ── KaTeX auto-render ───────────────────────────────────────────────── --}}
+    {{-- â”€â”€ KaTeX auto-render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <script defer src="{{ asset('assets/plugins/katex/contrib/auto-render.min.js') }}"
         onload="renderMathInElement(document.body);"></script>
 
     <script>
-        // ── Globals ──────────────────────────────────────────────────────────
+        // â”€â”€ Globals â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         const base_url   = '{{ rtrim(url("/"), "/") }}/';
         const CSRF_NAME  = '{{ csrf_token() }}';
         const CSRF_HASH  = '{{ csrf_token() }}';
 
-        // ── Live clock ────────────────────────────────────────────────────────
+        // â”€â”€ Live clock â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         function _pad(n) { return n < 10 ? '0' + n : n; }
         function startTime() {
             const d = new Date();
@@ -122,7 +121,7 @@
         }
     </script>
 
-    {{-- Toast notification system (modern UX) --}}    <div x-data="{ toasts: [] }"         @toast.window="toasts.push({ id: Date.now(), message: $event.detail.message, type: $event.detail.type || 'info' }); setTimeout(() => { toasts = toasts.filter(t => t.id !== toasts[0]?.id); }, 4000)"         class="fixed bottom-4 right-4 z-[9999] space-y-2 pointer-events-none">        <template x-for="t in toasts" :key="t.id">            <div class="pointer-events-auto flex items-center gap-2 rounded-xl px-4 py-3 shadow-lg text-sm font-semibold text-white transition-all"                 :class="{                    'bg-emerald-600': t.type === 'success',                    'bg-red-600': t.type === 'error',                    'bg-amber-500': t.type === 'warning',                    'bg-slate-700': t.type === 'info'                 }"                 x-transition:enter="transition ease-out duration-200"                 x-transition:enter-start="opacity-0 translate-y-2"                 x-transition:enter-end="opacity-100 translate-y-0">                <i class="bi" :class="{                    'bi-check-circle-fill': t.type === 'success',                    'bi-x-circle-fill': t.type === 'error',                    'bi-exclamation-triangle-fill': t.type === 'warning',                    'bi-info-circle-fill': t.type === 'info'                }"></i>                <span x-text="t.message"></span>            </div>        </template>    </div>    {{-- ── Alpine.js global stores (replaces Bootstrap JS: modal / collapse / tab) ── --}}
+    {{-- ── Alpine.js global stores (replaces Bootstrap JS: modal / collapse / tab) ── --}}
     <script>
         document.addEventListener('alpine:init', () => {
             // Modal: open by element id ('#modalFoo')
@@ -193,12 +192,12 @@
         });
     </script>
 
-    {{-- ── Preferensi sidebar mini ────────────────────────────────────────── --}}
+    {{-- â”€â”€ Preferensi sidebar mini â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <script>
         // Kelas pengontrol mode 70px dipasang di <html> sebelum body digambar.
         // Dua hal yang ini perbaiki:
         //  1. Setiap klik menu adalah navigasi penuh, dan state Alpine selalu dimulai dari
-        //     false, jadi sidebar kembali melebar di halaman berikutnya — tombol perkecil
+        //     false, jadi sidebar kembali melebar di halaman berikutnya â€” tombol perkecil
         //     tampak tidak melakukan apa-apa bagi pengguna yang memakai banyak layar.
         //  2. Tanpa skrip awal ini, <aside> digambar pada lebar penuh lalu menyempit begitu
         //     Alpine selesai boot (Alpine di-load defer, lewat CDN): layout berkedip setiap
@@ -213,7 +212,7 @@
 
     @stack('styles')
 
-    {{-- ── CSS dari view yang memakai @section('styles') ─────────────────────── --}}
+    {{-- â”€â”€ CSS dari view yang memakai @section('styles') â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     @yield('styles')
 </head>
 
@@ -265,7 +264,7 @@
         @include('partials.navbar')
         @include('partials.sidebar')
 
-        {{-- ── Main area ──────────────────────────────────────────────────── --}}
+        {{-- â”€â”€ Main area â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
         <main class="app-main" id="main-content">
 
             @hasSection('page-title')
@@ -296,24 +295,21 @@
             </div>
             @endif
 
-            {{-- Page body — div.app-content & div pembungkus konten ditutup oleh footer partial --}}
+            {{-- Page body â€” div.app-content & div pembungkus konten ditutup oleh footer partial --}}
             <div class="app-content px-4 sm:px-6 lg:px-8 py-2 flex-1 w-full min-w-0">
                 <div class="w-full min-w-0">
-                    {{-- Shared session flash messages — rendered once for every page --}}
+                    {{-- Shared session flash messages â€” rendered once for every page --}}
                     @include('partials._flash')
 
                     @yield('content')
 
             @include('partials.footer')
 
-    {{-- ── Footer JS ──────────────────────────────────────────────────────── --}}
+    {{-- â”€â”€ Footer JS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     {{-- SweetAlert2 --}}
     <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
 
-    {{-- Toastr --}}
-    <script src="{{ asset('assets/plugins/toastr/toastr.min.js') }}"></script>
-
-    {{-- ── Ynex interactive libs (local copies from the Ynex build) ────────────
+    {{-- â”€â”€ Ynex interactive libs (local copies from the Ynex build) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
          Tersedia untuk halaman yang membutuhkannya, tanpa CDN. jsVectorMap wajib
          dimuat sebelum berkas peta-nya karena world-merc.js mendaftarkan peta ke
          objek global jsVectorMap. Preline memakai `defer` supaya auto-init-nya
@@ -325,74 +321,25 @@
     <script src="{{ asset('assets/plugins/pickr/pickr.es5.min.js') }}"></script>
     <script defer src="{{ asset('assets/plugins/preline/preline.js') }}"></script>
 
-    {{-- ── Global UI helpers: konfirmasi, umpan balik submit, toast ─────────── --}}
+    {{-- â”€â”€ Global UI helpers: konfirmasi & umpan balik submit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <script>
     (function () {
-        // Toast helper — dipakai view & JS inline: cbtToast('success'|'error'|'warning'|'info', pesan)
-        window.cbtToast = function (type, message, title) {
-            if (window.toastr && typeof toastr[type] === 'function') {
-                toastr.options = Object.assign({
-                    closeButton   : true,
-                    progressBar   : true,
-                    timeOut       : 3500,
-                    newestOnTop   : true,
-                    positionClass : 'toast-bottom-right'
-                }, toastr.options || {});
-                toastr[type](message, title || '');
-            } else {
-                console.log('[cbtToast:' + type + ']', message);
-            }
-        };
-
-        // Confirm helper (async) — pakai SweetAlert2 bila tersedia, fallback window.confirm.
-        window.cbtConfirm = function (message, opts) {
-            opts = opts || {};
-            if (!window.Swal) return Promise.resolve(window.confirm(message));
-            return Swal.fire({
-                title             : opts.title || 'Konfirmasi',
-                text              : message,
-                icon              : opts.icon || 'warning',
-                showCancelButton  : true,
-                confirmButtonText : opts.okText || 'Ya, lanjutkan',
-                cancelButtonText  : opts.cancelText || 'Batal',
-                confirmButtonColor: '#845adf',
-                cancelButtonColor : '#64748b',
-                reverseButtons    : true,
-                focusCancel       : true
-            }).then(function (r) { return !!r.isConfirmed; });
-        };
-
         document.addEventListener('submit', function (e) {
             var form = e.target;
             if (!(form instanceof HTMLFormElement)) return;
-            // Form yang sudah ditangani JS sendiri (mis. Alpine @submit.prevent) — jangan diusik.
+            // Form yang sudah ditangani JS sendiri (mis. Alpine @submit.prevent) â€” jangan diusik.
             if (e.defaultPrevented) return;
 
             var message = form.getAttribute('data-confirm');
             if (message && form.dataset.cbtConfirmed !== '1') {
                 e.preventDefault();
 
-                if (!window.Swal) {
-                    if (window.confirm(message)) {
-                        form.dataset.cbtConfirmed = '1';
-                        form.submit();
-                    }
-                    return;
-                }
-
-                Swal.fire({
-                    title             : form.getAttribute('data-confirm-title') || 'Konfirmasi',
-                    text              : message,
-                    icon              : 'warning',
-                    showCancelButton  : true,
-                    confirmButtonText : form.getAttribute('data-confirm-ok') || 'Ya, lanjutkan',
-                    cancelButtonText  : 'Batal',
-                    confirmButtonColor: '#845adf',
-                    cancelButtonColor : '#64748b',
-                    reverseButtons    : true,
-                    focusCancel       : true
-                }).then(function (result) {
-                    if (!result.isConfirmed) return;
+                window.cbtConfirm(message, {
+                    title : form.getAttribute('data-confirm-title') || 'Konfirmasi',
+                    okText: form.getAttribute('data-confirm-ok') || 'Ya, lanjutkan',
+                    icon  : 'warning'
+                }).then(function (confirmed) {
+                    if (!confirmed) return;
                     form.dataset.cbtConfirmed = '1';
                     if (typeof form.requestSubmit === 'function') {
                         form.requestSubmit();
@@ -427,9 +374,11 @@
     })();
     </script>
 
+    @include('partials._notifications')
+
     @stack('scripts')
 
-    {{-- ── JS dari view yang memakai @section('scripts') ─────────────────────── --}}
+    {{-- â”€â”€ JS dari view yang memakai @section('scripts') â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     @yield('scripts')
 </body>
 
