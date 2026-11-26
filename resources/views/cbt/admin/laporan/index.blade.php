@@ -20,46 +20,74 @@
         \App\Models\ExamOfficialReport::STATUS_CORRECTION => 'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300',
     ];
     $badgeDefault = 'border-line bg-surface-muted text-ink-muted';
-    $field = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
-    $fieldSm = 'w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    $field = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $fieldSm = 'w-full rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
     $labelCls = 'mb-1 block text-xs font-semibold text-ink-muted';
+
+    $jmlTotal = $reports->count();
+    $jmlChecking = $reports->where('status', \App\Models\ExamOfficialReport::STATUS_CHECKING)->count();
+    $jmlApproved = $reports->where('status', \App\Models\ExamOfficialReport::STATUS_APPROVED)->count();
+    $jmlCorrection = $reports->where('status', \App\Models\ExamOfficialReport::STATUS_CORRECTION)->count();
 @endphp
 
-<div x-data="laporanArsip()">
+<div x-data="laporanArsip()" class="space-y-4">
 
-{{-- ── Toolbar ──────────────────────────────────────────────────────────────── --}}
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <div class="text-xs text-ink-muted">
-        <i class="bi bi-info-circle mr-1"></i>
-        Periode aktif: <strong class="text-ink-strong">{{ $periode }}</strong>.
-        @unless($actor->hasRole(['admin', 'panitia']))
-            Anda melihat laporan milik sendiri.
-        @else
-            Anda melihat seluruh laporan yang diarsipkan.
-        @endunless
+{{-- ── Toolbar & Ringkasan ─────────────────────────────────────────────────── --}}
+<x-admin::card padding="p-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-ink-muted">
+            <i class="bi bi-info-circle mr-1 text-primary-500"></i>
+            Periode aktif: <strong class="text-ink-strong">{{ $periode }}</strong> ·
+            @unless($actor->hasRole(['admin', 'panitia']))
+                Menampilkan laporan milik Anda.
+            @else
+                Menampilkan seluruh laporan yang diarsipkan.
+            @endunless
+        </div>
+        <div class="flex flex-wrap gap-2">
+            @if($canApprove)
+            <x-admin::button variant="outline" size="sm" icon="bi bi-calendar-day" href="{{ route('cbt.laporan.harian') }}">
+                Laporan Harian
+            </x-admin::button>
+            @endif
+            <x-admin::button type="button" variant="secondary" size="sm" icon="bi bi-file-person" @click="paktaOpen = true">
+                Pakta Integritas
+            </x-admin::button>
+            <x-admin::button type="button" variant="primary" size="sm" icon="bi bi-clipboard2-pulse" @click="baOpen = true; loadJadwal()">
+                Berita Acara
+            </x-admin::button>
+            <x-admin::button type="button" variant="secondary" size="sm" icon="bi bi-upload" @click="uploadOpen = true">
+                Unggah Laporan
+            </x-admin::button>
+        </div>
     </div>
-    <div class="flex flex-wrap gap-2">
-        <x-admin::button variant="outline" size="sm" icon="bi bi-calendar-day" href="{{ route('cbt.laporan.harian') }}">
-            Laporan Harian
-        </x-admin::button>
-        <x-admin::button type="button" variant="secondary" size="sm" icon="bi bi-file-person" @click="paktaOpen = true">
-            Pakta Integritas
-        </x-admin::button>
-        <x-admin::button type="button" variant="primary" size="sm" icon="bi bi-clipboard2-pulse" @click="baOpen = true; loadJadwal()">
-            Berita Acara
-        </x-admin::button>
-        <x-admin::button type="button" variant="secondary" size="sm" icon="bi bi-upload" @click="uploadOpen = true">
-            Unggah Laporan
-        </x-admin::button>
+
+    <div class="mt-3 grid grid-cols-2 gap-2.5 border-t border-line pt-3 sm:grid-cols-4">
+        <a href="{{ route('cbt.laporan.index') }}" class="rounded-xl border border-line bg-surface-muted/50 px-3 py-2 no-underline transition hover:border-primary-300">
+            <div class="text-[11px] font-medium text-ink-muted">Total Arsip</div>
+            <div class="mt-0.5 text-lg font-bold text-ink-strong">{{ $jmlTotal }}</div>
+        </a>
+        <a href="{{ route('cbt.laporan.index', ['status' => \App\Models\ExamOfficialReport::STATUS_CHECKING]) }}" class="rounded-xl border border-line bg-amber-50/40 px-3 py-2 no-underline transition hover:border-amber-300 dark:bg-amber-950/20">
+            <div class="text-[11px] font-medium text-amber-700 dark:text-amber-300">Penelaahan</div>
+            <div class="mt-0.5 text-lg font-bold text-amber-700 dark:text-amber-300">{{ $jmlChecking }}</div>
+        </a>
+        <a href="{{ route('cbt.laporan.index', ['status' => \App\Models\ExamOfficialReport::STATUS_APPROVED]) }}" class="rounded-xl border border-line bg-emerald-50/40 px-3 py-2 no-underline transition hover:border-emerald-300 dark:bg-emerald-950/20">
+            <div class="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Disetujui</div>
+            <div class="mt-0.5 text-lg font-bold text-emerald-700 dark:text-emerald-300">{{ $jmlApproved }}</div>
+        </a>
+        <a href="{{ route('cbt.laporan.index', ['status' => \App\Models\ExamOfficialReport::STATUS_CORRECTION]) }}" class="rounded-xl border border-line bg-rose-50/40 px-3 py-2 no-underline transition hover:border-rose-300 dark:bg-rose-950/20">
+            <div class="text-[11px] font-medium text-rose-700 dark:text-rose-300">Perlu Perbaikan</div>
+            <div class="mt-0.5 text-lg font-bold text-rose-700 dark:text-rose-300">{{ $jmlCorrection }}</div>
+        </a>
     </div>
-</div>
+</x-admin::card>
 
 @if($pakta)
-    <div class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-800 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+    <div class="flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-800 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
         <i class="bi bi-shield-check text-sky-600 dark:text-sky-400"></i>
         <span>
             Pakta Integritas Anda pada periode ini sudah tercatat
-            (<a href="{{ route('cbt.laporan.cetak', $pakta->id) }}" class="font-bold underline">#{{ $pakta->id }}</a>)
+            (<a href="{{ route('cbt.laporan.cetak', $pakta->id) }}" target="_blank" rel="noopener" class="font-bold underline">#{{ $pakta->id }}</a>)
             dengan status
             <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.7rem] font-semibold {{ $statusClass[$pakta->status] ?? $badgeDefault }}">{{ $statusLabel[$pakta->status] ?? '-' }}</span>
         </span>
@@ -67,40 +95,49 @@
 @endif
 
 {{-- ── Filter ───────────────────────────────────────────────────────────────── --}}
-<x-admin::card title="Filter Arsip Laporan" icon="bi bi-funnel" class="mb-5 overflow-hidden" padding="p-0">
+<x-admin::card title="Filter Arsip Laporan" icon="bi bi-funnel" class="overflow-hidden" padding="p-0">
     <form method="GET" action="{{ route('cbt.laporan.index') }}">
         <div class="bg-surface-muted/40 p-4">
-            <div class="flex flex-wrap items-end gap-2.5">
-                <div class="min-w-[220px] flex-1">
-                    <label class="{{ $labelCls }}" for="filter_q">Cari judul</label>
-                    <input type="search" id="filter_q" name="q" class="{{ $field }}"
-                           value="{{ request('q') }}" placeholder="judul laporan">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 items-end">
+                <div class="lg:col-span-4">
+                    <label class="{{ $labelCls }}" for="filter_q">Cari Judul</label>
+                    <div class="relative">
+                        <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
+                        <input type="search" id="filter_q" name="q" class="{{ $field }} pl-8"
+                               value="{{ request('q') }}" placeholder="Ketik judul laporan...">
+                    </div>
                 </div>
-                <div class="w-[190px]">
-                    <label class="{{ $labelCls }}" for="filter_type">Jenis laporan</label>
-                    <select id="filter_type" name="document_type" class="{{ $field }}">
+                <div class="lg:col-span-3">
+                    <label class="{{ $labelCls }}" for="filter_type">Jenis Laporan</label>
+                    <select id="filter_type" name="document_type" class="{{ $field }}" onchange="this.form.submit()">
                         <option value="">Semua jenis</option>
                         @foreach ($types as $t)
                             <option value="{{ $t }}" @selected(request('document_type') === $t)>{{ $t }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="w-[160px]">
+                <div class="lg:col-span-2">
                     <label class="{{ $labelCls }}" for="filter_status">Status</label>
-                    <select id="filter_status" name="status" class="{{ $field }}">
+                    <select id="filter_status" name="status" class="{{ $field }}" onchange="this.form.submit()">
                         <option value="">Semua status</option>
                         @foreach ($statusLabel as $value => $label)
                             <option value="{{ $value }}" @selected((string) request('status') === (string) $value)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="w-[170px]">
-                    <label class="{{ $labelCls }}" for="filter_date">Tanggal ujian</label>
-                    <input type="date" id="filter_date" name="tanggal" class="{{ $field }}" value="{{ request('tanggal') }}">
+                <div class="lg:col-span-2">
+                    <label class="{{ $labelCls }}" for="filter_date">Tanggal Ujian</label>
+                    <input type="date" id="filter_date" name="tanggal" class="{{ $field }}" value="{{ request('tanggal') }}" onchange="this.form.submit()">
                 </div>
-                <div class="flex items-center gap-2">
-                    <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-funnel">Terapkan</x-admin::button>
-                    <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.laporan.index') }}">Bersihkan</x-admin::button>
+                <div class="lg:col-span-1 flex items-center gap-1.5">
+                    <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-search" class="w-full" title="Cari">
+                        <span class="sr-only">Terapkan</span>
+                    </x-admin::button>
+                    @if(request()->hasAny(['q', 'document_type', 'status', 'tanggal']))
+                    <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.laporan.index') }}" icon="bi bi-x-lg" title="Reset filter">
+                        <span class="sr-only">Bersihkan</span>
+                    </x-admin::button>
+                    @endif
                 </div>
             </div>
         </div>
@@ -174,39 +211,46 @@
                                 @if($r->content)
                                     <a class="btn-action btn-action-view" target="_blank" rel="noopener"
                                        href="{{ route('cbt.laporan.cetak', $r->id) }}" title="Cetak laporan">
-                                        <i class="bi bi-printer"></i>
+                                        <i class="bi bi-printer" aria-hidden="true"></i>
+                                        <span class="sr-only">Cetak laporan</span>
                                     </a>
                                 @endif
-                                <a class="btn-action btn-action-view" target="_blank" rel="noopener"
-                                   href="{{ route('cbt.laporan.show', $r->id) }}" title="Detail laporan">
-                                    <i class="bi bi-eye"></i>
-                                </a>
+                                <button type="button" class="btn-action btn-action-view"
+                                        @click="openDetail({{ $r->id }})" title="Detail laporan">
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                    <span class="sr-only">Detail laporan</span>
+                                </button>
                                 @if($r->document_type === \App\Models\ExamOfficialReport::TYPE_BERITA_ACARA && $r->isEditableBy($actor))
                                     <button type="button" class="btn-action btn-action-edit" title="Ubah berita acara"
                                             @click="editBeritaAcara({{ $r->id }})">
-                                        <i class="bi bi-pencil-square"></i>
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                        <span class="sr-only">Ubah berita acara</span>
                                     </button>
                                 @endif
                                 @if($r->document_type === \App\Models\ExamOfficialReport::TYPE_PAKTA_INTEGRITAS && $r->isEditableBy($actor))
                                     <button type="button" class="btn-action btn-action-edit" title="Ubah pakta integritas"
                                             @click="editPakta({{ $r->id }})">
-                                        <i class="bi bi-pencil-square"></i>
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                        <span class="sr-only">Ubah pakta integritas</span>
                                     </button>
                                 @endif
                                 @if($canApprove && $r->status !== \App\Models\ExamOfficialReport::STATUS_APPROVED)
                                     <button type="button" class="btn-action btn-action-status" title="Setujui laporan"
                                             @click="approve({{ $r->id }})">
-                                        <i class="bi bi-check2-circle"></i>
+                                        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                                        <span class="sr-only">Setujui laporan</span>
                                     </button>
                                     <button type="button" class="btn-action btn-action-delete" title="Kembalikan untuk perbaikan"
                                             @click="openReject({{ $r->id }}, @js($r->title))">
-                                        <i class="bi bi-x-circle"></i>
+                                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                        <span class="sr-only">Kembalikan untuk perbaikan</span>
                                     </button>
                                 @endif
                                 @if($r->isDeletableBy($actor))
                                     <button type="button" class="btn-action btn-action-delete" title="Hapus laporan"
                                             @click="hapus({{ $r->id }}, @js($r->title))">
-                                        <i class="bi bi-trash"></i>
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                        <span class="sr-only">Hapus laporan</span>
                                     </button>
                                 @endif
                             </div>
@@ -558,6 +602,132 @@
     </div>
 </div>
 
+{{-- ── Modal Detail Laporan ─────────────────────────────────────────────────── --}}
+<div x-show="detailOpen" x-cloak x-transition.opacity
+     class="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-xs"
+     @keydown.escape.window="detailOpen = false" @click.self="detailOpen = false">
+    <div class="w-full max-h-[90vh] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl"
+         x-show="detailOpen"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+         x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+         x-transition:leave-end="opacity-0 scale-95 translate-y-2">
+        <div class="flex items-center justify-between gap-3 border-b border-line bg-surface-muted px-5 py-3">
+            <h4 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
+                <i class="bi bi-file-earmark-text text-primary"></i>
+                <span x-text="detail?.title || 'Detail Laporan'"></span>
+            </h4>
+            <button type="button" @click="detailOpen = false" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink-strong transition" aria-label="Tutup">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="p-5 space-y-4 text-xs" x-show="detail">
+            <div class="grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface-muted/40 p-3.5 sm:grid-cols-3">
+                <div>
+                    <div class="text-ink-muted">Jenis Dokumen</div>
+                    <div class="mt-0.5 font-bold text-ink-strong" x-text="detail?.document_type || '-'"></div>
+                </div>
+                <div>
+                    <div class="text-ink-muted">Status</div>
+                    <div class="mt-0.5 font-bold text-ink-strong" x-text="detail?.status_label || '-'"></div>
+                </div>
+                <div>
+                    <div class="text-ink-muted">Tanggal Ujian</div>
+                    <div class="mt-0.5 font-mono font-semibold text-ink-strong" x-text="detail?.exam_date || '-'"></div>
+                </div>
+                <div>
+                    <div class="text-ink-muted">Pengunggah</div>
+                    <div class="mt-0.5 font-semibold text-ink-strong" x-text="detail?.uploader || '-'"></div>
+                </div>
+                <div>
+                    <div class="text-ink-muted">Ruang / Sesi</div>
+                    <div class="mt-0.5 font-semibold text-ink-strong" x-text="(detail?.room_name || '-') + ' / ' + (detail?.session_name || '-')"></div>
+                </div>
+                <div>
+                    <div class="text-ink-muted">Verifikator</div>
+                    <div class="mt-0.5 font-semibold text-ink-strong" x-text="detail?.approver || '-'"></div>
+                </div>
+            </div>
+
+            <template x-if="detail?.correction_reason">
+                <div class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-200">
+                    <div class="font-bold mb-0.5"><i class="bi bi-exclamation-triangle-fill mr-1"></i>Catatan Perbaikan:</div>
+                    <div x-text="detail.correction_reason"></div>
+                </div>
+            </template>
+
+            <template x-if="detail?.description">
+                <div>
+                    <div class="mb-1 font-semibold text-ink-muted">Keterangan</div>
+                    <div class="rounded-xl border border-line bg-surface p-3 text-ink" x-text="detail.description"></div>
+                </div>
+            </template>
+
+            <template x-if="detail?.content && detail?.document_type === 'Berita Acara'">
+                <div class="space-y-2">
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="rounded-lg border border-line bg-surface-muted/40 p-2">
+                            <div class="text-ink-muted">Seharusnya</div>
+                            <div class="text-base font-bold text-ink-strong" x-text="detail.content.expected ?? 0"></div>
+                        </div>
+                        <div class="rounded-lg border border-line bg-emerald-50/40 p-2">
+                            <div class="text-emerald-700">Hadir</div>
+                            <div class="text-base font-bold text-emerald-700" x-text="detail.content.present ?? 0"></div>
+                        </div>
+                        <div class="rounded-lg border border-line bg-rose-50/40 p-2">
+                            <div class="text-rose-700">Tidak Hadir</div>
+                            <div class="text-base font-bold text-rose-700" x-text="detail.content.absent ?? 0"></div>
+                        </div>
+                    </div>
+                    <template x-if="detail.content.obstacles">
+                        <div class="rounded-lg border border-line p-2.5">
+                            <span class="font-semibold text-ink-strong">Kendala:</span> <span x-text="detail.content.obstacles"></span>
+                        </div>
+                    </template>
+                    <template x-if="detail.content.solutions">
+                        <div class="rounded-lg border border-line p-2.5">
+                            <span class="font-semibold text-ink-strong">Solusi:</span> <span x-text="detail.content.solutions"></span>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <template x-if="detail?.attachment_path">
+                <div>
+                    <a :href="'{{ asset('') }}' + detail.attachment_path" target="_blank" rel="noopener"
+                       class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-muted px-3 py-1.5 font-semibold text-ink-strong no-underline hover:bg-surface">
+                        <i class="bi bi-file-earmark-pdf text-rose-600"></i> Buka Berkas Lampiran
+                    </a>
+                </div>
+            </template>
+
+            <template x-if="(detail?.photos || []).length > 0">
+                <div>
+                    <div class="mb-1.5 font-semibold text-ink-muted">Dokumentasi Foto</div>
+                    <div class="flex flex-wrap gap-2">
+                        <template x-for="(foto, i) in detail.photos" :key="i">
+                            <a :href="'{{ asset('') }}' + foto" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg border border-line">
+                                <img :src="'{{ asset('') }}' + foto" class="h-20 w-28 object-cover" alt="Dokumentasi">
+                            </a>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted px-4 py-3">
+            <template x-if="detail?.content">
+                <a :href="'{{ route('cbt.laporan.cetak', '__ID__') }}'.replace('__ID__', detail.id)" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white no-underline hover:bg-primary-700">
+                    <i class="bi bi-printer"></i> Cetak
+                </a>
+            </template>
+            <x-admin::button type="button" variant="secondary" @click="detailOpen = false">Tutup</x-admin::button>
+        </div>
+    </div>
+</div>
+
 </div>{{-- /x-data --}}
 @endsection
 
@@ -590,6 +760,8 @@ function laporanArsip() {
         baOpen: false,
         paktaOpen: false,
         rejectOpen: false,
+        detailOpen: false,
+        detail: null,
 
         upload: { judul: '', document_type: 'Laporan Pelaksanaan', keterangan: '', file: null },
 
@@ -853,6 +1025,16 @@ function laporanArsip() {
         openReject(id, title) {
             this.reject = { id, title, alasan: '' };
             this.rejectOpen = true;
+        },
+
+        async openDetail(id) {
+            const d = await this.getJson(laporanUrl('show', id));
+            if (r_ok(d)) {
+                this.detail = d.data;
+                this.detailOpen = true;
+            } else {
+                cbtToast('error', d?.message || 'Gagal memuat detail laporan.');
+            }
         },
 
         async submitReject() {

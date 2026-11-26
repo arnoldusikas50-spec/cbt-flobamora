@@ -16,7 +16,10 @@ class ExamSessionController extends Controller
      */
     public function index(Request $request): View|JsonResponse
     {
-        $sessions = ExamSession::withCount('studentAllocations')->latest()->get();
+        $sessions = ExamSession::withCount('studentAllocations')
+            ->orderBy('start_time')
+            ->orderBy('code')
+            ->get();
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -36,9 +39,17 @@ class ExamSessionController extends Controller
         $validated = $request->validate([
             'code' => 'required|string|max:50|unique:exam_sessions,code',
             'name' => 'required|string|max:100',
-            'start_time' => 'required',
-            'end_time' => 'required',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'required|date_format:H:i|after:start_time',
+        ], [
+            'code.unique' => 'Kode sesi sudah digunakan.',
+            'start_time.date_format' => 'Format jam mulai harus JJ:MM.',
+            'end_time.date_format' => 'Format jam selesai harus JJ:MM.',
+            'end_time.after' => 'Jam selesai harus lebih lambat dari jam mulai.',
         ]);
+
+        $validated['code'] = strtoupper(trim($validated['code']));
+        $validated['name'] = trim($validated['name']);
 
         $session = ExamSession::create($validated);
 
@@ -63,9 +74,17 @@ class ExamSessionController extends Controller
         $validated = $request->validate([
             'code' => 'required|string|max:50|unique:exam_sessions,code,'.$session->id,
             'name' => 'required|string|max:100',
-            'start_time' => 'required',
-            'end_time' => 'required',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'required|date_format:H:i|after:start_time',
+        ], [
+            'code.unique' => 'Kode sesi sudah digunakan.',
+            'start_time.date_format' => 'Format jam mulai harus JJ:MM.',
+            'end_time.date_format' => 'Format jam selesai harus JJ:MM.',
+            'end_time.after' => 'Jam selesai harus lebih lambat dari jam mulai.',
         ]);
+
+        $validated['code'] = strtoupper(trim($validated['code']));
+        $validated['name'] = trim($validated['name']);
 
         $session->update($validated);
 

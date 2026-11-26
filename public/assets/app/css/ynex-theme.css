@@ -1,10 +1,4 @@
-/*
- * Ynex theme overlay.
- *
- * Angka di :root diukur dari computed style demo. Deklarasi di luar blok token
- * memakai var() supaya html.dark cukup menukar nilai, bukan menulis ulang
- * setiap komponen.
- */
+
 
 :root {
     --ynex-primary: #845adf;
@@ -85,13 +79,11 @@ button,
 [type="submit"] {
     text-decoration: none;
 }
-
 .btn,
-.cbt-stat-card,
 .breadcrumb-item a,
 .navbar a,
 .sidebar a,
-.sidebar summary {
+.sidebar summary{
     text-decoration: none !important;
 }
 
@@ -122,9 +114,7 @@ pre,
     background: var(--nav-surface);
     border-bottom: 1px solid var(--line);
 }
-
-.card,
-.cbt-card {
+.card{
     border-color: var(--card-border);
     border-radius: var(--card-radius);
     box-shadow: var(--card-shadow);
@@ -139,16 +129,8 @@ pre,
     color: var(--ynex-primary) !important;
 }
 
-.bg-danger {
-    background-color: var(--ynex-danger) !important;
-}
-
 .text-danger {
     color: var(--ynex-danger) !important;
-}
-
-.bg-success {
-    background-color: var(--ynex-success) !important;
 }
 
 .text-success {
@@ -171,75 +153,8 @@ pre,
     color: var(--ynex-info) !important;
 }
 
-.btn-primary {
-    --bs-btn-bg: var(--ynex-primary);
-    --bs-btn-border-color: var(--ynex-primary);
-    --bs-btn-hover-bg: var(--ynex-primary-600);
-    --bs-btn-hover-border-color: var(--ynex-primary-600);
-    --bs-btn-active-bg: var(--ynex-primary-700);
-    --bs-btn-active-border-color: var(--ynex-primary-700);
-}
-
-.btn-outline-primary {
-    --bs-btn-color: var(--ynex-primary);
-    --bs-btn-border-color: var(--ynex-primary);
-    --bs-btn-hover-bg: var(--ynex-primary);
-    --bs-btn-hover-border-color: var(--ynex-primary);
-}
-
-.form-control:focus,
-.form-select:focus {
-    border-color: var(--ynex-primary);
-    box-shadow: 0 0 0 0.2rem rgba(132, 90, 223, 0.2);
-}
-
 .table > :not(caption) > * > * {
     border-bottom-color: var(--line);
-}
-
-.border-start {
-    border-left-color: var(--line-strong) !important;
-}
-
-.border-end {
-    border-right-color: var(--line-strong) !important;
-}
-
-.border-primary-subtle {
-    border-left-color: var(--ynex-primary) !important;
-}
-
-.border-secondary-subtle {
-    border-left-color: var(--ink-muted) !important;
-}
-
-.border-warning-subtle {
-    border-left-color: var(--ynex-warning) !important;
-}
-
-.text-warning-emphasis {
-    color: color-mix(in srgb, var(--ynex-warning) 72%, #000000) !important;
-}
-
-.text-bg-light {
-    color: var(--ink) !important;
-    background-color: var(--surface-muted) !important;
-}
-
-.alert-primary {
-    color: var(--ynex-primary-700);
-    background: var(--ynex-primary-light);
-    border-color: color-mix(in srgb, var(--ynex-primary) 28%, transparent);
-}
-
-.alert-light {
-    color: var(--ink);
-    background: var(--surface-muted);
-    border-color: var(--line-strong);
-}
-
-.dropdown-header {
-    color: var(--ink-muted);
 }
 
 html.dark :where(.bg-white) {
@@ -250,11 +165,7 @@ html.dark body {
     background-color: var(--page-bg);
     color: var(--ink);
 }
-
-html.dark .card,
-html.dark .cbt-card,
-html.dark .dropdown-menu,
-html.dark .modal-content {
+html.dark .card{
     background-color: var(--surface);
     border-color: var(--line-strong);
     color: var(--ink);
@@ -266,18 +177,9 @@ html.dark .table {
     --bs-table-border-color: var(--line-strong);
 }
 
-html.dark .form-control,
-html.dark .form-select {
-    background-color: var(--surface-muted);
-    border-color: var(--line-strong);
-    color: var(--ink);
-}
-
 html.dark .text-dark {
     color: var(--ink) !important;
 }
-
-/* ── Navbar & Header Layout ────────────────────────────────────────────── */
 .navbar-leading {
     display: flex;
     align-items: center;
@@ -294,8 +196,7 @@ html.dark .text-dark {
     .navbar-logo-link {
         display: flex;
         margin-right: 0.25rem;
-    }
-}
+    }}
 
 html.sidebar-mini .navbar-logo-link {
     display: flex;
@@ -474,8 +375,6 @@ html.sidebar-mini .navbar-logo-link {
     font-size: 0.62rem;
     text-transform: capitalize;
 }
-
-/* ── Dark Mode Adjustments ─────────────────────────────────────────────── */
 html.dark .app-header {
     background: var(--surface);
     border-bottom-color: var(--line-strong);
@@ -511,8 +410,6 @@ html.dark .app-footer {
     background: var(--surface);
     border-top-color: var(--line-strong);
 }
-
-/* ── Responsive adjustments ────────────────────────────────────────────── */
 @media (max-width: 768px) {
     .navbar-leading {
         gap: 0.5rem;
@@ -545,5 +442,4 @@ html.dark .app-footer {
     .user-avatar {
         width: 30px;
         height: 30px;
-    }
-}
+    }}

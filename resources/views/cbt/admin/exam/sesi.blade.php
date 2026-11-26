@@ -12,11 +12,27 @@
 @endsection
 
 @section('content')
+@php
+    $inp = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink-strong placeholder:text-ink-muted/70 shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
+@endphp
 <div x-data="{
     modalOpen: false,
     editMode: false,
     currentId: null,
+    updateUrlTemplate: @js(route('cbt.admin.exam.sesi.update', '__ID__')),
+    storeUrl: @js(route('cbt.admin.exam.sesi.store')),
     form: { code: '', name: '', start_time: '07:30', end_time: '09:30' },
+    get durasiMenit() {
+        if (!this.form.start_time || !this.form.end_time) return null;
+        const [sh, sm] = this.form.start_time.split(':').map(Number);
+        const [eh, em] = this.form.end_time.split(':').map(Number);
+        if (Number.isNaN(sh) || Number.isNaN(eh)) return null;
+        return (eh * 60 + em) - (sh * 60 + sm);
+    },
+    get waktuValid() {
+        return this.durasiMenit !== null && this.durasiMenit > 0;
+    },
     openCreate() {
         this.editMode = false;
         this.currentId = null;
@@ -26,10 +42,28 @@
     openEdit(id, data) {
         this.editMode = true;
         this.currentId = id;
-        this.form = data;
+        this.form = {
+            code: data.code || '',
+            name: data.name || '',
+            start_time: data.start_time || '07:30',
+            end_time: data.end_time || '09:30',
+        };
         this.modalOpen = true;
     }
 }" @sesi-open-create.window="openCreate()">
+
+    @if ($errors->any())
+        <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+            <div class="font-bold mb-1 flex items-center gap-1.5">
+                <i class="bi bi-exclamation-triangle-fill"></i> Gagal menyimpan sesi ujian:
+            </div>
+            <ul class="list-disc pl-5 space-y-0.5 mb-0">
+                @foreach ($errors->all() as $err)
+                    <li>{{ $err }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     {{-- ── Daftar Sesi Ujian ────────────────────────────────────────────────── --}}
     <x-admin::card title="Daftar Sesi Ujian" icon="bi bi-clock" padding="p-0" class="mb-5">
@@ -41,22 +75,37 @@
             <table class="w-full border-collapse align-middle text-xs">
                 <thead class="border-b border-line bg-surface-muted text-xs font-semibold text-ink-muted uppercase tracking-wider">
                     <tr>
-                        <th scope="col" class="w-[16%] px-4 py-2.5 text-left">Kode Sesi</th>
+                        <th scope="col" class="w-[15%] px-4 py-2.5 text-left">Kode Sesi</th>
                         <th scope="col" class="px-3 py-2.5 text-left">Nama Sesi</th>
-                        <th scope="col" class="w-[22%] px-3 py-2.5 text-center">Waktu Pelaksanaan</th>
-                        <th scope="col" class="w-[18%] px-3 py-2.5 text-center">Siswa Dialokasikan</th>
+                        <th scope="col" class="w-[24%] px-3 py-2.5 text-center">Waktu Pelaksanaan</th>
+                        <th scope="col" class="w-[16%] px-3 py-2.5 text-center">Siswa Dialokasikan</th>
                         <th scope="col" class="w-[14%] px-4 py-2.5 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($sessions as $s)
+                        @php
+                            $startStr = substr($s->start_time, 0, 5);
+                            $endStr = substr($s->end_time, 0, 5);
+                            $menit = null;
+                            if (strlen($startStr) === 5 && strlen($endStr) === 5) {
+                                [$sh, $sm] = array_map('intval', explode(':', $startStr));
+                                [$eh, $em] = array_map('intval', explode(':', $endStr));
+                                $menit = ($eh * 60 + $em) - ($sh * 60 + $sm);
+                            }
+                        @endphp
                         <tr class="transition hover:bg-surface-muted">
                             <td class="px-4 py-2.5 font-mono font-bold text-primary">{{ $s->code }}</td>
                             <td class="px-3 py-2.5 font-bold text-ink-strong">{{ $s->name }}</td>
                             <td class="px-3 py-2.5 text-center">
-                                <x-admin::badge variant="warning" class="font-mono">
-                                    {{ substr($s->start_time, 0, 5) }} – {{ substr($s->end_time, 0, 5) }} WIB
-                                </x-admin::badge>
+                                <div class="inline-flex items-center gap-1.5">
+                                    <x-admin::badge variant="warning" class="font-mono">
+                                        {{ $startStr }} – {{ $endStr }} WIB
+                                    </x-admin::badge>
+                                    @if ($menit && $menit > 0)
+                                        <span class="text-[11px] font-medium text-ink-muted">({{ $menit }} mnt)</span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-3 py-2.5 text-center">
                                 <x-admin::badge variant="secondary">{{ $s->student_allocations_count }} siswa</x-admin::badge>
@@ -64,7 +113,7 @@
                             <td class="px-4 py-2.5 text-center">
                                 <div class="btn-action-group justify-center">
                                     <button type="button"
-                                            @click="openEdit({{ $s->id }}, { code: @js($s->code), name: @js($s->name), start_time: '{{ substr($s->start_time, 0, 5) }}', end_time: '{{ substr($s->end_time, 0, 5) }}' })"
+                                            @click="openEdit({{ $s->id }}, { code: @js($s->code), name: @js($s->name), start_time: '{{ $startStr }}', end_time: '{{ $endStr }}' })"
                                             class="btn-action btn-action-edit" title="Edit" aria-label="Edit sesi ujian">
                                         <i class="bi bi-pencil" aria-hidden="true"></i>
                                     </button>
@@ -114,30 +163,43 @@
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
-            <form :action="editMode ? '/cbt/admin/exam/sesi/' + currentId : '{{ route('cbt.admin.exam.sesi.store') }}'" method="POST">
+            <form :action="editMode ? updateUrlTemplate.replace('__ID__', currentId) : storeUrl" method="POST">
                 @csrf
                 <template x-if="editMode"><input type="hidden" name="_method" value="PUT"></template>
-                <div class="grid grid-cols-12 gap-4 p-5">
-                    <div class="col-span-12 md:col-span-5">
-                        <label for="code" class="mb-1 block text-xs font-semibold text-ink-muted">Kode Sesi <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="code" name="code" x-model="form.code" required class="font-mono" placeholder="SESI-1" />
+                <div class="grid grid-cols-12 gap-3.5 p-5">
+                    <div class="col-span-12 sm:col-span-5">
+                        <label for="sesi_code" class="{{ $lbl }}">Kode Sesi <span class="text-red-500">*</span></label>
+                        <input type="text" id="sesi_code" name="code" x-model="form.code" required
+                               class="{{ $inp }} font-mono uppercase" placeholder="SESI-1">
                     </div>
-                    <div class="col-span-12">
-                        <label for="name" class="mb-1 block text-xs font-semibold text-ink-muted">Nama Sesi <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="name" name="name" x-model="form.name" required placeholder="Sesi 1 (Pagi)" />
+                    <div class="col-span-12 sm:col-span-7">
+                        <label for="sesi_name" class="{{ $lbl }}">Nama Sesi <span class="text-red-500">*</span></label>
+                        <input type="text" id="sesi_name" name="name" x-model="form.name" required
+                               class="{{ $inp }}" placeholder="Sesi 1 (Pagi)">
                     </div>
-                    <div class="col-span-12 md:col-span-6">
-                        <label for="start_time" class="mb-1 block text-xs font-semibold text-ink-muted">Jam Mulai <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="start_time" type="time" name="start_time" x-model="form.start_time" required />
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="sesi_start_time" class="{{ $lbl }}">Jam Mulai <span class="text-red-500">*</span></label>
+                        <input type="time" id="sesi_start_time" name="start_time" x-model="form.start_time" required
+                               class="{{ $inp }} font-mono">
                     </div>
-                    <div class="col-span-12 md:col-span-6">
-                        <label for="end_time" class="mb-1 block text-xs font-semibold text-ink-muted">Jam Selesai <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="end_time" type="time" name="end_time" x-model="form.end_time" required />
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="sesi_end_time" class="{{ $lbl }}">Jam Selesai <span class="text-red-500">*</span></label>
+                        <input type="time" id="sesi_end_time" name="end_time" x-model="form.end_time" required
+                               class="{{ $inp }} font-mono">
+                    </div>
+                    <div class="col-span-12" x-show="durasiMenit !== null">
+                        <div class="rounded-lg border px-3 py-2 text-xs flex items-center justify-between"
+                             :class="waktuValid ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'">
+                            <span class="flex items-center gap-1.5 font-medium">
+                                <i class="bi" :class="waktuValid ? 'bi-hourglass-split' : 'bi-exclamation-circle-fill'"></i>
+                                <span x-text="waktuValid ? 'Durasi sesi: ' + durasiMenit + ' menit' : 'Jam selesai harus lebih lambat dari jam mulai.'"></span>
+                            </span>
+                        </div>
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="bi bi-save" x-bind:disabled="!waktuValid">Simpan</x-admin::button>
                 </div>
             </form>
         </div>

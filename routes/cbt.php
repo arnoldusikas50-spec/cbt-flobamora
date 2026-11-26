@@ -113,6 +113,8 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 Route::post('guru/{id}/save-mapel', [TeacherController::class, 'saveMapel'])->name('guru.save_mapel');
                 Route::post('guru/save-mapel', [TeacherController::class, 'saveMapel'])->name('guru.save_mapel_alt');
                 Route::post('guru/{id}/force-delete', [TeacherController::class, 'forceDelete'])->name('guru.force_delete');
+                Route::post('guru/{id}/upload-foto', [TeacherController::class, 'uploadFoto'])->name('guru.upload_foto');
+                Route::post('guru/{id}/delete-foto', [TeacherController::class, 'deleteFoto'])->name('guru.delete_foto');
                 Route::post('guru/save-signature', [TeacherController::class, 'saveSignature'])->name('guru.save_signature');
                 Route::post('guru/delete-signature', [TeacherController::class, 'deleteSignature'])->name('guru.delete_signature');
                 Route::get('guru/assignment-source', [TeacherController::class, 'getAssignmentSource'])->name('guru.assignment_source');

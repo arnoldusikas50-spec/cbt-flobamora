@@ -12,41 +12,120 @@
 @endsection
 
 @section('content')
+@php
+    $inp = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink-strong placeholder:text-ink-muted/70 shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
+    $totalRows = method_exists($students, 'total') ? $students->total() : $students->count();
+@endphp
 <div x-data="{
     generateModalOpen: false,
     editModalOpen: false,
-    currentStudent: { id: null, name: '', participant_number: '' }
-}" @nomor-open-generate.window="generateModalOpen = true">
+    updateUrlTemplate: @js(route('cbt.admin.exam.nomor_peserta.update', '__ID__')),
+    currentStudent: { id: null, name: '', participant_number: '' },
+    gen: { scope: 'kelas', prefix: '{{ date('y') }}-01-0045', start_number: 1, digit_length: 3 },
+    get previewNomor() {
+        const p = (this.gen.prefix || '24-01-0045').trim();
+        const s = Math.max(1, parseInt(this.gen.start_number, 10) || 1);
+        const d = Math.min(6, Math.max(2, parseInt(this.gen.digit_length, 10) || 3));
+        const fmt = (n) => `${p}-${String(n).padStart(d, '0')}`;
+        return `${fmt(s)}, ${fmt(s + 1)}, ${fmt(s + 2)}`;
+    }
+}" @nomor-open-generate.window="generateModalOpen = true" class="space-y-4">
 
-    {{-- ── Toolbar ──────────────────────────────────────────────────────────── --}}
-    <div class="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <form method="GET" action="{{ route('cbt.admin.exam.nomor_peserta.index') }}" class="flex items-center gap-2">
-            <label for="classroom_id" class="mb-0 block text-xs font-semibold whitespace-nowrap text-ink-muted">Pilih Kelas:</label>
-            <select id="classroom_id" name="classroom_id" @change="$el.form.submit()"
-                    class="w-[180px] rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                @foreach ($classrooms as $c)
-                    <option value="{{ $c->id }}" {{ $selectedClassId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
+    @if ($errors->any())
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+            <div class="font-bold mb-1 flex items-center gap-1.5">
+                <i class="bi bi-exclamation-triangle-fill"></i> Gagal memproses nomor peserta:
+            </div>
+            <ul class="list-disc pl-5 space-y-0.5 mb-0">
+                @foreach ($errors->all() as $err)
+                    <li>{{ $err }}</li>
                 @endforeach
-            </select>
-        </form>
+            </ul>
+        </div>
+    @endif
+
+    {{-- ── Ringkasan Kelas ──────────────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <x-admin::card padding="p-3.5">
+            <div class="flex items-center justify-between text-xs text-ink-muted">
+                <span>Total Siswa Rombel</span>
+                <i class="bi bi-people text-primary-500"></i>
+            </div>
+            <div class="mt-1 text-2xl font-bold text-ink-strong">{{ $totalSiswa ?? $totalRows }}</div>
+        </x-admin::card>
+        <x-admin::card padding="p-3.5">
+            <div class="flex items-center justify-between text-xs text-ink-muted">
+                <span>Sudah Punya Nomor</span>
+                <i class="bi bi-check-circle text-emerald-500"></i>
+            </div>
+            <div class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ $sudahAda ?? 0 }}</div>
+        </x-admin::card>
+        <x-admin::card padding="p-3.5">
+            <div class="flex items-center justify-between text-xs text-ink-muted">
+                <span>Belum Punya Nomor</span>
+                <i class="bi bi-exclamation-circle text-rose-500"></i>
+            </div>
+            <div class="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400">{{ $belumAda ?? 0 }}</div>
+        </x-admin::card>
     </div>
 
+    {{-- ── Filter Toolbar ───────────────────────────────────────────────────── --}}
+    <x-admin::card padding="p-4">
+        <form method="GET" action="{{ route('cbt.admin.exam.nomor_peserta.index') }}"
+              class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 items-end">
+            <div class="lg:col-span-3">
+                <label for="classroom_id" class="{{ $lbl }}">Pilih Kelas / Rombel</label>
+                <select id="classroom_id" name="classroom_id" onchange="this.form.submit()" class="{{ $inp }}">
+                    @foreach ($classrooms as $c)
+                        <option value="{{ $c->id }}" {{ $selectedClassId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="lg:col-span-4">
+                <label for="filter_q" class="{{ $lbl }}">Cari Siswa / Nomor</label>
+                <div class="relative">
+                    <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
+                    <input type="search" id="filter_q" name="q" value="{{ $search ?? '' }}"
+                           placeholder="Nama, NIS, atau nomor peserta..."
+                           class="{{ $inp }} pl-8">
+                </div>
+            </div>
+            <div class="lg:col-span-3">
+                <label for="filter_status" class="{{ $lbl }}">Status Nomor</label>
+                <select id="filter_status" name="status" onchange="this.form.submit()" class="{{ $inp }}">
+                    <option value="">Semua Status</option>
+                    <option value="tersedia" @selected(($status ?? '') === 'tersedia')>Sudah Tersedia</option>
+                    <option value="kosong" @selected(($status ?? '') === 'kosong')>Masih Kosong</option>
+                </select>
+            </div>
+            <div class="lg:col-span-2 flex items-center gap-1.5">
+                <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-search" class="flex-1">Cari</x-admin::button>
+                @if(($search ?? '') !== '' || ($status ?? '') !== '')
+                    <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.exam.nomor_peserta.index', ['classroom_id' => $selectedClassId]) }}" icon="bi bi-x-lg" title="Reset filter">
+                        <span class="sr-only">Reset</span>
+                    </x-admin::button>
+                @endif
+            </div>
+        </form>
+    </x-admin::card>
+
     {{-- ── Daftar Nomor Peserta ─────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Nomor Peserta" icon="bi bi-card-heading" padding="p-0" class="mb-5">
+    <x-admin::card title="Daftar Nomor Peserta" icon="bi bi-card-heading" padding="p-0">
         <x-slot:actions>
-            <x-admin::badge variant="secondary">{{ $students->count() }} siswa</x-admin::badge>
+            <x-admin::badge variant="secondary">{{ $totalRows }} siswa</x-admin::badge>
         </x-slot:actions>
 
         <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
                 <thead class="border-b border-line bg-surface-muted text-xs font-semibold text-ink-muted uppercase tracking-wider">
                     <tr>
-                        <th scope="col" class="w-[22%] px-4 py-2.5 text-left">Nama Siswa</th>
+                        <th scope="col" class="w-[24%] px-4 py-2.5 text-left">Nama Siswa</th>
                         <th scope="col" class="w-[13%] px-3 py-2.5 text-left">NIS</th>
                         <th scope="col" class="w-[13%] px-3 py-2.5 text-left">NISN</th>
-                        <th scope="col" class="w-[20%] px-3 py-2.5 text-left">Nomor Peserta Ujian</th>
-                        <th scope="col" class="w-[14%] px-3 py-2.5 text-center">Status</th>
-                        <th scope="col" class="w-[18%] px-4 py-2.5 text-center">Aksi</th>
+                        <th scope="col" class="w-[22%] px-3 py-2.5 text-left">Nomor Peserta Ujian</th>
+                        <th scope="col" class="w-[13%] px-3 py-2.5 text-center">Status</th>
+                        <th scope="col" class="w-[15%] px-4 py-2.5 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
@@ -56,7 +135,7 @@
                             <td class="px-3 py-2.5 font-mono text-ink-muted">{{ $st->nis }}</td>
                             <td class="px-3 py-2.5 font-mono text-ink-muted">{{ $st->nisn ?? '—' }}</td>
                             <td class="px-3 py-2.5 font-mono text-sm font-bold text-primary">
-                                {{ $st->participant_number ?? '—' }}
+                                {{ $st->participant_number ?: '—' }}
                             </td>
                             <td class="px-3 py-2.5 text-center">
                                 @if ($st->participant_number)
@@ -75,7 +154,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-people" message="Tidak ada siswa di rombel ini." />
+                                <x-admin::empty-state icon="bi-people" message="Tidak ada siswa yang sesuai pada rombel ini." />
                             </td>
                         </tr>
                     @endforelse
@@ -114,19 +193,43 @@
             <form action="{{ route('cbt.admin.exam.nomor_peserta.generate') }}" method="POST">
                 @csrf
                 <input type="hidden" name="classroom_id" value="{{ $selectedClassId }}">
-                <div class="grid grid-cols-12 gap-4 p-5">
+                <div class="grid grid-cols-12 gap-3.5 p-5">
                     <div class="col-span-12">
-                        <label for="prefix" class="mb-1 block text-xs font-semibold text-ink-muted">Prefix / Awalan Nomor <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="prefix" name="prefix" required value="24-01-0045" class="font-mono font-bold" placeholder="Contoh: 24-01-0045" />
-                        <div class="mt-1 text-[0.72rem] text-ink-muted">Format: {tahun}-{jenjang}-{kode_sekolah}</div>
+                        <label class="{{ $lbl }}">Target Penomoran</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition"
+                                   :class="gen.scope === 'kelas' ? 'border-primary-500 bg-primary-50/50 text-primary-700' : 'border-line bg-surface text-ink'">
+                                <input type="radio" name="scope" value="kelas" x-model="gen.scope" class="accent-primary">
+                                <span>Kelas Terpilih Saja</span>
+                            </label>
+                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition"
+                                   :class="gen.scope === 'semua' ? 'border-primary-500 bg-primary-50/50 text-primary-700' : 'border-line bg-surface text-ink'">
+                                <input type="radio" name="scope" value="semua" x-model="gen.scope" class="accent-primary">
+                                <span>Semua Kelas</span>
+                            </label>
+                        </div>
                     </div>
-                    <div class="col-span-12 md:col-span-6">
-                        <label for="start_number" class="mb-1 block text-xs font-semibold text-ink-muted">Mulai Dari Nomor <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="start_number" type="number" name="start_number" required value="1" min="1" />
+                    <div class="col-span-12">
+                        <label for="gen_prefix" class="{{ $lbl }}">Prefix / Awalan Nomor <span class="text-red-500">*</span></label>
+                        <input type="text" id="gen_prefix" name="prefix" x-model="gen.prefix" required maxlength="20"
+                               class="{{ $inp }} font-mono font-bold" placeholder="Contoh: 24-01-0045">
+                        <div class="mt-1 text-[0.72rem] text-ink-muted">Format umum: {tahun}-{jenjang}-{kode_sekolah}</div>
                     </div>
-                    <div class="col-span-12 md:col-span-6">
-                        <label for="digit_length" class="mb-1 block text-xs font-semibold text-ink-muted">Panjang Digit Urut <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="digit_length" type="number" name="digit_length" required value="3" min="2" max="5" />
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="gen_start" class="{{ $lbl }}">Mulai Dari Nomor <span class="text-red-500">*</span></label>
+                        <input type="number" id="gen_start" name="start_number" x-model="gen.start_number" required min="1"
+                               class="{{ $inp }} font-mono">
+                    </div>
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="gen_digit" class="{{ $lbl }}">Panjang Digit Urut <span class="text-red-500">*</span></label>
+                        <input type="number" id="gen_digit" name="digit_length" x-model="gen.digit_length" required min="2" max="6"
+                               class="{{ $inp }} font-mono">
+                    </div>
+                    <div class="col-span-12">
+                        <div class="rounded-lg border border-sky-200 bg-sky-50/60 px-3 py-2 text-xs text-sky-900 dark:border-sky-900/40 dark:bg-sky-950/30 dark:text-sky-200">
+                            <span class="font-semibold">Preview hasil:</span>
+                            <span class="ml-1 font-mono font-bold" x-text="previewNomor"></span>
+                        </div>
                     </div>
                     <div class="col-span-12">
                         <label for="overwrite_check" class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-muted">
@@ -167,16 +270,18 @@
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
-            <form :action="'/cbt/admin/exam/nomor-peserta/' + currentStudent.id" method="POST">
+            <form :action="updateUrlTemplate.replace('__ID__', currentStudent.id)" method="POST">
                 @csrf @method('PUT')
-                <div class="grid grid-cols-12 gap-4 p-5">
+                <div class="grid grid-cols-12 gap-3.5 p-5">
                     <div class="col-span-12">
-                        <p class="mb-1 text-xs text-ink-muted">Nama Siswa:</p>
-                        <p class="mb-0 font-bold text-ink-strong" x-text="currentStudent.name"></p>
+                        <p class="mb-0.5 text-xs text-ink-muted">Nama Siswa:</p>
+                        <p class="mb-0 text-sm font-bold text-ink-strong" x-text="currentStudent.name"></p>
                     </div>
                     <div class="col-span-12">
-                        <label for="participant_number" class="mb-1 block text-xs font-semibold text-ink-muted">Nomor Peserta Ujian <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="participant_number" name="participant_number" x-model="currentStudent.participant_number" required class="font-mono font-bold" />
+                        <label for="edit_participant_number" class="{{ $lbl }}">Nomor Peserta Ujian <span class="text-red-500">*</span></label>
+                        <input type="text" id="edit_participant_number" name="participant_number"
+                               x-model="currentStudent.participant_number" required maxlength="50"
+                               class="{{ $inp }} font-mono font-bold" placeholder="Masukkan nomor peserta">
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">

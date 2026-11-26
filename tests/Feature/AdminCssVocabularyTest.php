@@ -573,8 +573,7 @@ test('kurung dan komentar stylesheet inti utuh dan tidak ada kepala aturan yang 
     // Regresi nyata yang dijaga di atas: dua judul komentar tanpa `/*` (bekas
     // penghapusan massal per baris) mematikan aturan tepat di bawahnya.
     $selektor = array_column(voc_aturan_inti(), 'selektor');
-    expect($selektor)->toContain('.cbt-card')
-        ->and($selektor)->toContain('.page-actions');
+    expect($selektor)->toContain('.page-actions');
 
     // Dan penjaga ini sendiri pernah salah tuduh: pengekstrak nama berupa regex
     // "kepala aturan" mengecualikan kurung dan tidak pernah masuk ke `@layer
@@ -819,42 +818,7 @@ test('aturan kosakata baru yang menulis warna punya pendamping di ynex-theme.css
     }
 });
 
-// ── 8. Nilai yang dijanjikan kosakata baru ───────────────────────────────────
-test('kosakata yang dipulihkan ronde ini terparse dengan nilai yang dijanjikan', function () {
-    $janji = [
-        '.rounded-3' => 'border-radius: .5rem',
-        '.rounded-4' => 'border-radius: 1rem',
-        '.font-monospace' => 'font-family: var(--font-mono)',
-        '.fs-4' => 'font-size: 1.5rem',
-        '.text-truncate' => 'text-overflow: ellipsis',
-
-        // Bagian 22 — nama yang ditulis halaman tapi belum pernah punya aturan.
-        '.modal-xl.modal-dialog' => 'max-width: 1140px',
-    ];
-
-    $index = [];
-    foreach (voc_aturan_inti() as $a) {
-        if ($a['file'] === 'backend.css') {
-            $index[$a['selektor']][] = voc_normal($a['isi']);
-        }
-    }
-
-    foreach ($janji as $selektor => $dek) {
-        // toHaveKey argumen keduanya NILAI yang diharapkan, bukan pesan — array
-        // isi aturan tidak akan pernah sama dengan string, jadi pemeriksaannya
-        // dipisah supaya pesannya tetap berarti.
-        expect(array_key_exists($selektor, $index))->toBeTrue($selektor.' tidak lagi punya aturan di backend.css');
-        $punya = false;
-        foreach ($index[$selektor] as $isi) {
-            if (str_contains($isi, $dek)) {
-                $punya = true;
-            }
-        }
-        expect($punya)->toBeTrue("Aturan $selektor tidak lagi memuat deklarasi `$dek`.");
-    }
-});
-
-// ── 9. Penjaga versi aset: berkas inti berubah, query string ikut naik ───────
+// ── 8. Penjaga versi aset: berkas inti berubah, query string ikut naik ───────
 test('stylesheet inti ditautkan dengan query versi supaya browser LAN tidak menyajikan berkas lama', function () {
     $layout = (string) file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php'));
 

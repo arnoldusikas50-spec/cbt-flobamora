@@ -33,7 +33,7 @@
     }
 }" class="space-y-4">
     {{-- Filter & Action Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
+    <div class="no-print rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="bi bi-funnel text-primary-600"></i>Filter &amp; Pengaturan Cetak
@@ -101,8 +101,8 @@
     </div>
 
     {{-- Preview Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
-        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+    <div class="print-preview-card rounded-xl border border-line bg-surface shadow-card">
+        <div class="no-print flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
@@ -111,8 +111,8 @@
                 Menunggu pilihan filter
             </span>
         </div>
-        <div class="overflow-auto bg-slate-100 p-4">
-            <div class="flex justify-center">
+        <div class="print-preview-scroll overflow-auto bg-slate-100 p-4">
+            <div class="print-preview-center flex justify-center">
                 <div id="print-preview" class="bg-white p-2 shadow-md" style="min-width: 210mm; min-height: 297mm; box-sizing: border-box;">
                     <div class="my-5 py-5 text-center text-slate-400">
                         <i class="bi bi-arrow-up-circle mb-3 block animate-bounce text-4xl text-primary-600"></i>
@@ -164,8 +164,16 @@
 @section('styles')
 <style>
     /* Styling Kartu Peserta CI4 Parity */
+    .kp-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px;
+        align-items: start;
+        width: 100%;
+    }
+
     .kp-card {
-        width: 10.2cm;
+        width: 100%;
         height: 6.8cm;
         min-height: 6.8cm;
         border: 1px solid #334155;
@@ -173,12 +181,12 @@
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         position: relative;
         overflow: hidden;
-        margin: 4px;
         display: flex;
         flex-direction: column;
         color: #1e293b;
         box-sizing: border-box;
         border-radius: 8px;
+        break-inside: avoid;
     }
 
     .kp-header {
@@ -381,29 +389,61 @@
         color: #64748b;
     }
 
+    .kp-page {
+        width: 210mm;
+        min-height: 297mm;
+        box-sizing: border-box;
+        overflow: hidden;
+        page-break-after: always;
+        break-after: page;
+    }
+
+    .kp-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+    }
+
     /* Print Styles */
     @media print {
-        body * {
-            visibility: hidden;
+        @page {
+            size: A4 portrait;
+            margin: 6mm;
         }
-        #print-preview, #print-preview * {
-            visibility: visible;
+        .no-print, .app-sidebar, .app-header, header, aside, nav, footer, .cbt-page-header, .modal, .modal-backdrop {
+            display: none !important;
+        }
+        html, body, .app-wrapper, .app-main, .app-content, .print-preview-card, .print-preview-scroll, .print-preview-center {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            overflow: visible !important;
         }
         #print-preview {
-            position: absolute;
-            left: 0;
-            top: 0;
             width: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
             box-shadow: none !important;
         }
-        .app-wrapper, .app-sidebar, .app-header, .cbt-page-header, .card, .btn, .modal {
-            display: none !important;
+        .kp-page {
+            width: 100% !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            overflow: visible !important;
         }
-        .page-break {
-            page-break-after: always;
-            break-after: page;
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
     }
 </style>
@@ -513,8 +553,8 @@
                 const start = page * cardsPerPage;
                 const end = Math.min(start + cardsPerPage, students.length);
 
-                html += `<div class="bg-white mb-4 p-2 shadow-sm" style="width: 210mm; min-height: 297mm; box-sizing: border-box; overflow: hidden; page-break-after: always;">`;
-                html += `<div style="display: flex; flex-wrap: wrap; justify-content: space-between;">`;
+                html += `<div class="kp-page bg-white mb-4 p-2 shadow-sm">`;
+                html += `<div class="kp-grid">`;
 
                 for (let i = start; i < end; i++) {
                     const s = students[i];

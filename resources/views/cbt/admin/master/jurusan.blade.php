@@ -86,13 +86,13 @@
     </x-admin::card>
 
     {{-- ── Modal Tambah / Edit Jurusan ──────────────────────────────────────── --}}
-    <x-admin::modal id="modalJurusan" title="Tambah Jurusan Baru" icon="bi bi-diagram-3" size="max-w-2xl">
+    <x-admin::modal id="modalJurusan" title="Tambah Jurusan Baru" headerIcon="bi-diagram-3" size="modal-lg">
         <form id="formEditJurusan" method="POST" action="{{ route('cbt.admin.master.jurusan.store') }}">
             @csrf
             <input type="hidden" name="_method" id="jurusan_method" value="POST">
             <input type="hidden" id="edit_jurusan_id" name="id">
 
-            <div class="grid grid-cols-1 gap-3 p-5 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-3 p-2 md:grid-cols-2">
                 <div>
                     <label for="edit_jurusan_code" class="mb-1 block text-xs font-semibold text-ink-muted">
                         Kode Jurusan <span class="text-red-500">*</span>
@@ -115,12 +115,12 @@
                         class="font-mono" placeholder="mis. RPL" />
                 </div>
             </div>
-
-            <x-slot:footer>
-                <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
-                <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
-            </x-slot:footer>
         </form>
+
+        <x-slot:footer>
+            <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
+            <x-admin::button type="submit" form="formEditJurusan" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+        </x-slot:footer>
     </x-admin::modal>
 
 </div>
@@ -136,9 +136,9 @@ function jurusanPage() {
             form.action = @js(route('cbt.admin.master.jurusan.store'));
             document.getElementById('jurusan_method').value  = 'POST';
             document.getElementById('edit_jurusan_id').value = '';
-            document.querySelector('#modalJurusan [id$="-title"]')
-                && (document.querySelector('#modalJurusan [id$="-title"]').textContent = 'Tambah Jurusan Baru');
-            $store.modals.show('#modalJurusan');
+            const titleEl = document.getElementById('modalJurusan-title');
+            if (titleEl) titleEl.textContent = 'Tambah Jurusan Baru';
+            Alpine.store('modals').show('#modalJurusan');
         },
 
         openEdit(data) {
@@ -150,9 +150,9 @@ function jurusanPage() {
             document.getElementById('edit_jurusan_code').value       = data.code;
             document.getElementById('edit_jurusan_name').value       = data.name;
             document.getElementById('edit_jurusan_short_name').value = data.short_name;
-            document.querySelector('#modalJurusan [id$="-title"]')
-                && (document.querySelector('#modalJurusan [id$="-title"]').textContent = 'Edit Jurusan');
-            $store.modals.show('#modalJurusan');
+            const titleEl = document.getElementById('modalJurusan-title');
+            if (titleEl) titleEl.textContent = 'Edit Jurusan';
+            Alpine.store('modals').show('#modalJurusan');
         },
     };
 }

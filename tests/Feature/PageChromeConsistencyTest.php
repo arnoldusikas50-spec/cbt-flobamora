@@ -385,8 +385,9 @@ test('setiap kelas pesan flash ter-render tersedia di css yang dimuat halaman', 
 
     $hilang = [];
     foreach (array_keys($token) as $kelas) {
-        // Titik dan titik-dua di nama utilitas di-escape CSS (.py-2\.5, .hover\:opacity-100).
-        $jarum = '.'.str_replace(['.', ':'], ['\\.', '\\:'], $kelas);
+        // Titik, titik-dua, dan garis-miring di nama utilitas di-escape CSS
+        // (.py-2\.5, .hover\:opacity-100, .dark\:bg-emerald-950\/40).
+        $jarum = '.'.str_replace(['.', ':', '/'], ['\\.', '\\:', '\\/'], $kelas);
         if (! str_contains($this->css_layout, $jarum)) {
             $hilang[] = $kelas;
         }
@@ -416,7 +417,9 @@ test('slot header baru punya aturan css sendiri', function () {
     }
 
     // Kelas yang sudah tidak dipakai di mana pun tidak boleh dibiarkan sebagai umpan.
-    expect(str_contains($css, '.cbt-table'))->toBeFalse();
+    // Batas kata dipakai supaya `.cbt-table-admin` (kelas hidup) tidak terbaca
+    // sebagai kebangkitan `.cbt-table` yang sudah mati.
+    expect(preg_match('/\.cbt-table(?![\w-])/', $css))->toBe(0, 'backend.css kembali mendefinisikan .cbt-table yang sudah tidak dipakai halaman mana pun.');
     expect(glob_all_views())->not->toBeEmpty();
 });
 

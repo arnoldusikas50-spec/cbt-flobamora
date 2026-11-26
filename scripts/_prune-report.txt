@@ -1,264 +1,452 @@
-yatim=237 duplikat=11 blok-kosong=9
+yatim=441 duplikat=3
+backend-base   84183 -> 39822 byte
+backend-custom 47078 -> 30173 byte
+ynex-theme     11590 -> 8828 byte
 
 == YATIM ==
-.bg-danger
-.border-start
-.border-end
-.border-primary-subtle
-.border-secondary-subtle
-.border-warning-subtle
-.text-warning-emphasis
-.text-bg-light
-.alert-primary
-.alert-light
-.dropdown-header
-.col-auto
-.col-4
-.col-md-7
-.col-md-12
-.col-lg-5
-.col-lg-7
-.col-xl-3
-.col-xl-4
-.col-xl-8
-.table-bordered>:not(caption)>*
-.table-bordered>:not(caption)>*>*
-.table-striped>tbody>tr:nth-of-type(odd)>*
-.table-light
-.btn-check:disabled+.btn
-.btn-check[disabled]+.btn
-.input-group
-.input-group>.form-control
-.input-group>.form-select
-.input-group>.form-control:focus
-.input-group>.form-select:focus
-.input-group .btn
-.input-group .btn:focus
-.input-group-text
-.input-group-sm>.btn
-.input-group-sm>.form-control
-.input-group-sm>.form-select
-.input-group-sm>.input-group-text
-.btn-check+.btn:hover
-.btn-check:focus-visible+.btn
-.btn-check:checked+.btn
-:not(.btn-check)+.btn:active
-.btn-check:checked+.btn:focus-visible
-:not(.btn-check)+.btn:active:focus-visible
-.btn-check:checked:focus-visible+.btn
-.btn-warning
-.btn-danger
-.btn-light
-.btn-outline-info
-.btn-link
-.btn-link:focus-visible
-.btn-link:hover
-.dropdown-toggle
-.dropdown-toggle:empty::after
-.dropdown-menu
-.dropdown-menu[data-bs-popper]
-.dropdown-menu-end
-.dropdown-menu-end[data-bs-popper]
-.dropdown-divider
-.dropdown-item
-.dropdown-item:focus
-.dropdown-item:hover
-.dropdown-item.active
-.dropdown-item:active
-.dropdown-item.disabled
-.dropdown-item:disabled
-.dropdown-menu.show
-.btn-group>.btn-check:checked+.btn
-.btn-group>.btn-check:focus+.btn
-.btn-group>:not(.btn-check:first-child)+.btn
-.btn-group>.btn:not(:last-child):not(.dropdown-toggle)
-.btn-group>:not(.btn-check)+.btn
-.nav-link
-.nav-link
-.nav-link:focus
-.nav-link:hover
-.nav-link:focus-visible
-.nav-link.disabled
-.nav-link:disabled
-.nav-tabs
-.nav-tabs .nav-link
-.nav-tabs .nav-link:focus
-.nav-tabs .nav-link:hover
-.nav-tabs .nav-item.show .nav-link
-.nav-tabs .nav-link.active
-.nav-tabs .dropdown-menu
-.tab-content>.tab-pane
-.tab-content>.active
-.card-footer
-.card-footer:last-child
-.accordion-button
-.accordion-button
-.accordion-button:not(.collapsed)
-.accordion-button:not(.collapsed)::after
-.accordion-button::after
-.accordion-button::after
-.accordion-button:hover
-.accordion-button:focus
-.accordion-item
-.accordion-item:first-of-type
-.accordion-item:first-of-type>.accordion-header .accordion-button
-.accordion-item:not(:first-of-type)
-.accordion-item:last-of-type
-.accordion-item:last-of-type>.accordion-header .accordion-button.collapsed
-.accordion-item:last-of-type>.accordion-collapse
-.accordion-body
-[data-bs-theme=dark] .accordion-button::after
-.progress-bar
-.progress-bar
-.progress-bar-striped
-.progress-bar-animated
-.progress-bar-animated
-.list-group-item
-.list-group-item:first-child
-.list-group-item:last-child
-.list-group-item.disabled
-.list-group-item:disabled
-.list-group-item.active
-.list-group-item+.list-group-item
-.list-group-item+.list-group-item.active
-.modal-dialog-scrollable
-.modal-dialog-scrollable .modal-content
-.modal-dialog-scrollable .modal-body
-.spinner-border-sm
-.text-bg-secondary
-.text-bg-success
-.text-bg-warning
-.text-bg-danger
-.float-end
-.d-inline-block
-.d-inline-flex
-.shadow-none
-.position-relative
-.end-0
-.border-end-0
-.border-start-0
-.border-opacity-25
-.flex-grow-1
-.justify-content-end
-.align-items-start
-.align-self-start
-.me-auto
-.pt-5
-.pe-3
-.ps-2
-.fs-6
-.fw-normal
-.text-uppercase
-.text-body
-.text-body-secondary
-.bg-secondary
-.bg-danger
-.bg-dark
-.bg-opacity-25
-.bg-opacity-50
-.bg-opacity-75
-.bg-success-subtle
-.bg-warning-subtle
-.rounded-circle
-.rounded-pill
-.rounded-end-3
-.rounded-bottom-3
-.rounded-start-3
-.d-sm-block
-.ms-sm-3
-.cbt-card-flat
-.badge-action-status
-.badge-action-status.inactive
-.navbar-icon-dot
-.btn-check
-.btn-check:checked + .btn-outline-primary
-.pas-card
-.rounded-2
-.fs-2
-.display-4
-.d-grid
-.flex-fill
-.img-fluid
-.col-xl-2
-.accordion-header
-.alert-primary
-.alert-light
-.text-bg-light
-.dropdown-header
-.dropdown-toggle::after
-.hover-primary:hover
-.animate__animated
-.animate__fadeIn
-.border-start
-.border-end
-.border-primary-subtle
-.border-secondary-subtle
-.border-warning-subtle
-.text-warning-emphasis
-.ms-sm-2
-.ms-md-0
-.cbt-dash-stat__label
-.cbt-table-admin
-.cbt-table-admin thead th
-.cbt-table-admin tbody td
-.cbt-table-admin tbody tr:last-child td
-.cbt-table-admin tbody tr:hover
-.cbt-table-admin tbody tr.selected
-.cbt-badge-admin
-.cbt-badge-admin-success
-.cbt-badge-admin-danger
-.cbt-badge-admin-warning
-.cbt-badge-admin-info
-.cbt-badge-admin-secondary
-.cbt-badge-admin-primary
-.btn-action-view
-.btn-action-view:hover
-.admin-flash
-.admin-flash-success
-.admin-flash-danger
-.admin-flash-warning
-.admin-flash-info
-.admin-flash i
-.admin-flash .btn-close
-.admin-flash .btn-close:hover
-.skeleton-loader
-.skeleton-line
-.form-control-admin
-.form-control-admin:focus
-.form-control-admin::placeholder
-.form-label-admin
-.form-text-error
-.nav-item-admin
-html.dark .cbt-table-admin thead th
-html.dark .cbt-table-admin tbody td
-html.dark .cbt-table-admin tbody tr:hover
-html.dark .cbt-table-admin tbody tr.selected
-html.dark .form-control-admin
-html.dark .form-control-admin:focus
-html.dark .form-control-admin::placeholder
-html.dark .admin-flash
-.truncate-2
+backend  .container-fluid
+backend  .col-auto
+backend  .col-4
+backend  .col-6
+backend  .col-12
+backend  .g-2
+backend  .g-3
+backend  .g-4
+backend  .col-sm-6
+backend  .col-md-2
+backend  .col-md-3
+backend  .col-md-4
+backend  .col-md-5
+backend  .col-md-6
+backend  .col-md-7
+backend  .col-md-8
+backend  .col-md-12
+backend  .col-lg-3
+backend  .col-lg-4
+backend  .col-lg-5
+backend  .col-lg-6
+backend  .col-lg-7
+backend  .col-lg-9
+backend  .col-xl-3
+backend  .col-xl-4
+backend  .col-xl-8
+backend  .table-sm>:not(caption)>*>*
+backend  .table-bordered>:not(caption)>*
+backend  .table-bordered>:not(caption)>*>*
+backend  .table-striped>tbody>tr:nth-of-type(odd)>*
+backend  .table-hover>tbody>tr:hover>*
+backend  .table-light
+backend  .table-responsive
+backend  .form-label
+backend  .form-text
+backend  .form-control
+backend  .form-control
+backend  .form-control[type=file]
+backend  .form-control[type=file]:not(:disabled):not([readonly])
+backend  .form-control:focus
+backend  .form-control::-webkit-date-and-time-value
+backend  .form-control::-webkit-datetime-edit
+backend  .form-control::-moz-placeholder
+backend  .form-control::placeholder
+backend  .form-control:disabled
+backend  .form-control::-webkit-file-upload-button
+backend  .form-control::file-selector-button
+backend  .form-control::-webkit-file-upload-button
+backend  .form-control::file-selector-button
+backend  .form-control:hover:not(:disabled):not([readonly])::-webkit-file-upload-button
+backend  .form-control:hover:not(:disabled):not([readonly])::file-selector-button
+backend  .form-control-sm
+backend  .form-control-sm::-webkit-file-upload-button
+backend  .form-control-sm::file-selector-button
+backend  textarea.form-control
+backend  textarea.form-control-sm
+backend  .form-select
+backend  .form-select
+backend  .form-select:focus
+backend  .form-select[multiple]
+backend  .form-select[size]:not([size="1"])
+backend  .form-select:disabled
+backend  .form-select:-moz-focusring
+backend  .form-select-sm
+backend  .form-select-lg
+backend  [data-bs-theme=dark] .form-select
+backend  .form-check
+backend  .form-check .form-check-input
+backend  .form-check-input
+backend  .form-check-input[type=checkbox]
+backend  .form-check-input[type=radio]
+backend  .form-check-input:active
+backend  .form-check-input:focus
+backend  .form-check-input:checked
+backend  .form-check-input:checked[type=checkbox]
+backend  .form-check-input:checked[type=radio]
+backend  .form-check-input[type=checkbox]:indeterminate
+backend  .form-check-input:disabled
+backend  .form-check-input:disabled~.form-check-label
+backend  .form-check-input[disabled]~.form-check-label
+backend  .form-switch
+backend  .form-switch .form-check-input
+backend  .form-switch .form-check-input
+backend  .form-switch .form-check-input:focus
+backend  .form-switch .form-check-input:checked
+backend  .btn-check:disabled+.btn
+backend  .btn-check[disabled]+.btn
+backend  [data-bs-theme=dark] .form-switch .form-check-input:not(:checked):not(:focus)
+backend  .input-group
+backend  .input-group>.form-control
+backend  .input-group>.form-select
+backend  .input-group>.form-control:focus
+backend  .input-group>.form-select:focus
+backend  .input-group .btn
+backend  .input-group .btn:focus
+backend  .input-group-text
+backend  .input-group-sm>.btn
+backend  .input-group-sm>.form-control
+backend  .input-group-sm>.form-select
+backend  .input-group-sm>.input-group-text
+backend  .btn-check+.btn:hover
+backend  .btn-check:focus-visible+.btn
+backend  .btn-check:checked+.btn
+backend  :not(.btn-check)+.btn:active
+backend  .btn-check:checked+.btn:focus-visible
+backend  :not(.btn-check)+.btn:active:focus-visible
+backend  .btn-check:checked:focus-visible+.btn
+backend  .btn-primary
+backend  .btn-secondary
+backend  .btn-success
+backend  .btn-info
+backend  .btn-warning
+backend  .btn-danger
+backend  .btn-light
+backend  .btn-outline-primary
+backend  .btn-outline-secondary
+backend  .btn-outline-success
+backend  .btn-outline-info
+backend  .btn-outline-warning
+backend  .btn-outline-danger
+backend  .btn-outline-dark
+backend  .btn-link
+backend  .btn-link:focus-visible
+backend  .btn-link:hover
+backend  .btn-group-sm>.btn
+backend  .btn-sm
+backend  .dropdown-toggle
+backend  .dropdown-toggle:empty::after
+backend  .dropdown-menu
+backend  .dropdown-menu[data-bs-popper]
+backend  .dropdown-menu-end
+backend  .dropdown-menu-end[data-bs-popper]
+backend  .dropdown-divider
+backend  .dropdown-item
+backend  .dropdown-item:focus
+backend  .dropdown-item:hover
+backend  .dropdown-item.active
+backend  .dropdown-item:active
+backend  .dropdown-item.disabled
+backend  .dropdown-item:disabled
+backend  .dropdown-menu.show
+backend  .btn-group
+backend  .btn-group>.btn
+backend  .btn-group>.btn-check:checked+.btn
+backend  .btn-group>.btn-check:focus+.btn
+backend  .btn-group>.btn.active
+backend  .btn-group>.btn:active
+backend  .btn-group>.btn:focus
+backend  .btn-group>.btn:hover
+backend  .btn-group>.btn-group:not(:first-child)
+backend  .btn-group>:not(.btn-check:first-child)+.btn
+backend  .btn-group>.btn-group:not(:last-child)>.btn
+backend  .btn-group>.btn:not(:last-child):not(.dropdown-toggle)
+backend  .btn-group>.btn-group:not(:first-child)>.btn
+backend  .btn-group>.btn:nth-child(n+3)
+backend  .btn-group>:not(.btn-check)+.btn
+backend  .nav-link
+backend  .nav-link
+backend  .nav-link:focus
+backend  .nav-link:hover
+backend  .nav-link:focus-visible
+backend  .nav-link.disabled
+backend  .nav-link:disabled
+backend  .nav-tabs
+backend  .nav-tabs .nav-link
+backend  .nav-tabs .nav-link:focus
+backend  .nav-tabs .nav-link:hover
+backend  .nav-tabs .nav-item.show .nav-link
+backend  .nav-tabs .nav-link.active
+backend  .nav-tabs .dropdown-menu
+backend  .tab-content>.tab-pane
+backend  .tab-content>.active
+backend  .navbar>.container-fluid
+backend  .card-body
+backend  .card-header
+backend  .card-header:first-child
+backend  .card-footer
+backend  .card-footer:last-child
+backend  .accordion-button
+backend  .accordion-button
+backend  .accordion-button:not(.collapsed)
+backend  .accordion-button:not(.collapsed)::after
+backend  .accordion-button::after
+backend  .accordion-button::after
+backend  .accordion-button:hover
+backend  .accordion-button:focus
+backend  .accordion-item
+backend  .accordion-item:first-of-type
+backend  .accordion-item:first-of-type>.accordion-header .accordion-button
+backend  .accordion-item:not(:first-of-type)
+backend  .accordion-item:last-of-type
+backend  .accordion-item:last-of-type>.accordion-header .accordion-button.collapsed
+backend  .accordion-item:last-of-type>.accordion-collapse
+backend  .accordion-body
+backend  [data-bs-theme=dark] .accordion-button::after
+backend  .page-link
+backend  .page-link
+backend  .page-link:hover
+backend  .page-link:focus
+backend  .active>.page-link
+backend  .page-link.active
+backend  .disabled>.page-link
+backend  .page-link.disabled
+backend  .page-item:not(:first-child) .page-link
+backend  .page-item:first-child .page-link
+backend  .page-item:last-child .page-link
+backend  .pagination-sm
+backend  .alert-info
+backend  .alert-warning
+backend  .alert-danger
+backend  .progress-bar
+backend  .progress-bar
+backend  .progress-bar-striped
+backend  .progress-bar-animated
+backend  .progress-bar-animated
+backend  .list-group-item
+backend  .list-group-item:first-child
+backend  .list-group-item:last-child
+backend  .list-group-item.disabled
+backend  .list-group-item:disabled
+backend  .list-group-item.active
+backend  .list-group-item+.list-group-item
+backend  .list-group-item+.list-group-item.active
+backend  .btn-close
+backend  .btn-close:hover
+backend  .btn-close:focus
+backend  .btn-close.disabled
+backend  .btn-close:disabled
+backend  .btn-close-white
+backend  [data-bs-theme=dark] .btn-close
+backend  .modal-dialog
+backend  .modal.fade .modal-dialog
+backend  .modal.fade .modal-dialog
+backend  .modal.show .modal-dialog
+backend  .modal-dialog-scrollable
+backend  .modal-dialog-scrollable .modal-content
+backend  .modal-dialog-scrollable .modal-body
+backend  .modal-dialog-centered
+backend  .modal-content
+backend  .modal-header
+backend  .modal-header .btn-close
+backend  .modal-title
+backend  .modal-body
+backend  .modal-footer
+backend  .modal-footer>*
+backend  .modal-dialog
+backend  .spinner-border
+backend  .spinner-border-sm
+backend  .spinner-border
+backend  .text-bg-secondary
+backend  .text-bg-success
+backend  .text-bg-warning
+backend  .text-bg-danger
+backend  .sticky-top
+backend  .float-end
+backend  .d-inline-block
+backend  .d-block
+backend  .d-flex
+backend  .d-inline-flex
+backend  .d-none
+backend  .shadow-none
+backend  .position-relative
+backend  .end-0
+backend  .border-top-0
+backend  .border-end-0
+backend  .border-bottom-0
+backend  .border-start-0
+backend  .border-danger
+backend  .border-opacity-25
+backend  .w-100
+backend  .flex-column
+backend  .flex-grow-1
+backend  .justify-content-end
+backend  .justify-content-center
+backend  .justify-content-between
+backend  .align-items-start
+backend  .align-items-center
+backend  .align-self-start
+backend  .me-3
+backend  .me-auto
+backend  .ms-1
+backend  .ms-2
+backend  .px-0
+backend  .pe-3
+backend  .pe-4
+backend  .ps-2
+backend  .ps-3
+backend  .ps-4
+backend  .fs-1
+backend  .fs-5
+backend  .fs-6
+backend  .fw-normal
+backend  .fw-medium
+backend  .fw-semibold
+backend  .text-decoration-none
+backend  .text-uppercase
+backend  .text-body
+backend  .text-body-secondary
+backend  .bg-secondary
+backend  .bg-success
+backend  .bg-danger
+backend  .bg-light
+backend  .bg-dark
+backend  .bg-opacity-10
+backend  .bg-opacity-25
+backend  .bg-opacity-50
+backend  .bg-opacity-75
+backend  .bg-success-subtle
+backend  .bg-warning-subtle
+backend  .rounded-circle
+backend  .rounded-pill
+backend  .rounded-end-3
+backend  .rounded-bottom-3
+backend  .rounded-start-3
+backend  .d-sm-block
+backend  .ms-sm-3
+backend  .fs-1
+backend  .cbt-card
+backend  .cbt-card-header
+backend  .card-header
+backend  .cbt-card-body
+backend  .card-body
+backend  .cbt-card-footer
+backend  .card-footer
+backend  .cbt-card-flat
+backend  .cbt-stat-card
+backend  .cbt-badge
+backend  .cbt-badge-success
+backend  .cbt-badge-danger
+backend  .cbt-badge-warning
+backend  .cbt-badge-info
+backend  .badge-action-status
+backend  .badge-action-status.inactive
+backend  .navbar-icon-dot
+backend  .btn-check
+backend  .btn-check:checked + .btn-outline-primary
+backend  .pas-card
+backend  .rounded-2
+backend  .rounded-3
+backend  .rounded-4
+backend  .font-monospace
+backend  .fs-2
+backend  .fs-4
+backend  .display-4
+backend  .text-truncate
+backend  .d-grid
+backend  .flex-fill
+backend  .img-fluid
+backend  .col-xl-2
+backend  .accordion-header
+backend  .alert-primary
+backend  .alert-light
+backend  .text-bg-light
+backend  .dropdown-header
+backend  .modal-xl.modal-dialog
+backend  .dropdown-toggle::after
+backend  .hover-primary:hover
+backend  .animate__animated
+backend  .animate__fadeIn
+backend  .border-start
+backend  .border-end
+backend  .border-primary-subtle
+backend  .border-secondary-subtle
+backend  .border-warning-subtle
+backend  .text-warning-emphasis
+backend  .ms-sm-2
+backend  .ms-md-0
+backend  .cbt-stat-card
+backend  .cbt-stat-card:hover
+backend  .cbt-stat-card:focus-visible
+backend  .cbt-table-admin
+backend  .cbt-table-admin thead th
+backend  .cbt-table-admin tbody td
+backend  .cbt-table-admin tbody tr:last-child td
+backend  .cbt-table-admin tbody tr:hover
+backend  .cbt-table-admin tbody tr.selected
+backend  .cbt-badge-admin
+backend  .cbt-badge-admin-success
+backend  .cbt-badge-admin-danger
+backend  .cbt-badge-admin-warning
+backend  .cbt-badge-admin-info
+backend  .cbt-badge-admin-secondary
+backend  .cbt-badge-admin-primary
+backend  .empty-state-title
+backend  .empty-state-text
+backend  .admin-flash
+backend  .admin-flash-success
+backend  .admin-flash-danger
+backend  .admin-flash-warning
+backend  .admin-flash-info
+backend  .admin-flash i
+backend  .admin-flash .btn-close
+backend  .admin-flash .btn-close:hover
+backend  .skeleton-loader
+backend  .skeleton-line
+backend  .form-control-admin
+backend  .form-control-admin:focus
+backend  .form-control-admin::placeholder
+backend  .form-label-admin
+backend  .form-text-help
+backend  .form-text-error
+backend  .nav-item-admin
+backend  .nav-item-admin:hover
+backend  .nav-item-admin.is-active
+backend  html.dark .cbt-stat-card
+backend  html.dark .cbt-table-admin
+backend  html.dark .cbt-card
+backend  html.dark .cbt-table-admin thead th
+backend  html.dark .cbt-table-admin tbody td
+backend  html.dark .cbt-table-admin tbody tr:hover
+backend  html.dark .cbt-table-admin tbody tr.selected
+backend  html.dark .empty-state-title
+backend  html.dark .empty-state-text
+backend  html.dark .form-control-admin
+backend  html.dark .form-control-admin:focus
+backend  html.dark .form-control-admin::placeholder
+backend  html.dark .admin-flash
+backend  .truncate-2
+ynex  .cbt-stat-card
+ynex  .cbt-card
+ynex  .bg-danger
+ynex  .bg-success
+ynex  .btn-primary
+ynex  .btn-outline-primary
+ynex  .form-control:focus
+ynex  .form-select:focus
+ynex  .border-start
+ynex  .border-end
+ynex  .border-primary-subtle
+ynex  .border-secondary-subtle
+ynex  .border-warning-subtle
+ynex  .text-warning-emphasis
+ynex  .text-bg-light
+ynex  .alert-primary
+ynex  .alert-light
+ynex  .dropdown-header
+ynex  html.dark .cbt-card
+ynex  html.dark .dropdown-menu
+ynex  html.dark .modal-content
+ynex  html.dark .form-control
+ynex  html.dark .form-select
 
 == DUPLIKAT MATI ==
-|.container (duplikat mati)
-|.container (duplikat mati)
-|.container (duplikat mati)
-|.container (duplikat mati)
-|.fade (duplikat mati)
-|.progress-bar-animated (duplikat mati)
-|.fs-1 (duplikat mati)
-|.empty-state (duplikat mati)
-|.empty-state i (duplikat mati)
-|.sidebar-toggle-icon-mini (duplikat mati)
-|.sidebar-toggle-icon-drawer (duplikat mati)
-
-== BLOK KOSONG ==
-@media (min-width:1200px)
-@media (prefers-reduced-motion:reduce)
-@media (prefers-reduced-motion:reduce)
-@media (prefers-reduced-motion:reduce)
-@media (prefers-reduced-motion:reduce)
-@media (prefers-reduced-motion:reduce)
-@media (min-width:576px)
-@media (min-width: 576px)
-@media (min-width: 768px)
+backend  a|-
+backend  .empty-state|-
+backend  .empty-state i|-

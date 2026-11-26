@@ -3,16 +3,26 @@
 /*
  * SEKALI PAKAI — bukan bagian dari build rutin.
  *
- * Merapikan blok kompatibilitas warisan dan menuliskannya ke bagian bawah
- * resources/css/admin.css (setelah penanda /* @legacy:start *​/).
+ * Membuang aturan mati dari SUMBER stylesheet inti, BUKAN dari hasil buildnya:
+ *   public/assets/app/css/backend-base.css
+ *   public/assets/app/css/backend-custom.css
+ *   public/assets/app/css/ynex-theme.manual.css
  *
- * Yang dibuang:
- *   1. selektor yang terbukti tidak punya pemakai (logika identik dengan
- *      tests/Feature/AdminCssVocabularyTest.php);
- *   2. aturan yang seluruh propertinya kalah oleh salinan berikutnya dengan
+ * backend.css & ynex-theme.css adalah ARTEFAK. scripts/build-backend-css.mjs
+ * merakitnya dari tiga berkas di atas (plus stub `.token{}` untuk kelas yang
+ * hanya menjadi hook skrip), jadi memangkas artefaknya sia-sia: `npm run
+ * build:css` berikutnya menimpanya utuh. Yang dipangkas di sini sumbernya, lalu
+ * `npm run build:css` meregenerasi artefak yang sudah ramping.
+ *
+ * Aturan yang dibuang memakai logika yang sama dengan
+ * tests/Feature/AdminCssVocabularyTest.php:
+ *   1. selektor tanpa pemakai (Blade / resources/js / app / routes / JS yang
+ *      benar-benar ditautkan / aset vendor / prefix yang dirakit runtime);
+ *   2. selektor yang seluruh propertinya kalah oleh salinan berikutnya dengan
  *      selektor + konteks @media yang sama (duplikat mati);
  *   3. blok @media/@supports yang menjadi kosong setelah (1) dan (2).
  *
+ * Laporan ditulis ke scripts/_prune-report.txt.
  * Jalankan: php scripts/_prune-admin-css.php [--dry-run]
  */
 
@@ -21,32 +31,33 @@ $app = require __DIR__.'/../bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 $DRY = in_array('--dry-run', $argv, true);
-$MARKER = '/* @legacy:start */';
+$CSSDIR = base_path('public/assets/app/css');
 
-/* ── Pembaca berkas & kosakata ────────────────────────────────────────────── */
-function voc_css(string $berkas): string
+/* ── Baca, bersihkan, potong ──────────────────────────────────────────────── */
+function p_baca(string $p): string
 {
-    return (string) file_get_contents(base_path('public/assets/app/css/'.$berkas));
+    return (string) file_get_contents($p);
 }
 
-function voc_bersih(string $isi): string
+function p_bersih(string $s): string
 {
-    return preg_replace('#/\*.*?\*/#s', ' ', $isi) ?? '';
+    return preg_replace('#/\*.*?\*/#s', ' ', $s) ?? '';
 }
 
-function voc_bersih_baris_utuh(string $isi): string
+function p_bersih_baris(string $s): string
 {
-    return preg_replace_callback('#/\*.*?\*/#s', fn (array $m): string => str_repeat("\n", substr_count($m[0], "\n")), $isi) ?? '';
+    return preg_replace_callback('#/\*.*?\*/#s', fn (array $m): string => str_repeat("\n", substr_count($m[0], "\n")), $s) ?? '';
 }
 
-function voc_normal(string $s): string
+function p_normal(string $s): string
 {
-    $s = preg_replace('#/\*.*?\*/#s', ' ', $s) ?? '';
+    $s = p_bersih($s);
 
     return trim(preg_replace('/\s+/', ' ', $s) ?? '');
 }
 
-function voc_pecah(string $head): array
+/** Pecah kepala aturan pada koma yang tidak berada di dalam kurung. */
+function p_pecah(string $head): array
 {
     $bagian = [];
     $buf = '';
@@ -71,58 +82,73 @@ function voc_pecah(string $head): array
     return array_values(array_filter($bagian, fn (string $s): bool => $s !== ''));
 }
 
-function voc_token_kelas(string $selektor): array
+function p_token(string $selektor): array
 {
     preg_match_all('/\.(-?[a-zA-Z_][\w-]*)/', $selektor, $m);
 
     return array_values(array_unique($m[1] ?? []));
 }
 
-function voc_bundel_layout(): string
+function p_ada(string $korpus, string $token): bool
 {
-    $manifest = json_decode((string) @file_get_contents(base_path('public/build/manifest.json')), true) ?: [];
-    $isi = '';
-    foreach (['resources/views/layouts/cbt_admin.blade.php', 'resources/views/layouts/cbt_student.blade.php'] as $rel) {
-        $layout = voc_bersih((string) file_get_contents(base_path($rel)));
-        preg_match_all("/asset\(\s*'([^']+\.css)[^']*'\s*\)/", $layout, $m);
-        foreach (array_unique($m[1]) as $uri) {
-            $path = base_path('public/'.$uri);
-            if (is_file($path)) {
-                $isi .= "\n".voc_bersih((string) file_get_contents($path));
-            }
-        }
-        preg_match_all("/@vite\(\[(.*?)\]\)/s", $layout, $mv);
-        foreach ($mv[1] as $daftar) {
-            preg_match_all("/'([^']+)'/", $daftar, $satu);
-            foreach ($satu[1] as $entri) {
-                $file = $manifest[$entri]['file'] ?? null;
-                $path = $file ? base_path('public/build/'.$file) : null;
-                if ($path && is_file($path)) {
-                    $isi .= "\n".voc_bersih((string) file_get_contents($path));
-                }
-            }
-        }
-    }
-
-    return $isi;
+    return preg_match('/(?<![\w-])'.preg_quote($token, '/').'(?![\w-])/', $korpus) === 1;
 }
 
-function voc_blade_kasar(): string
+/** Indentasi selektor pertama di kepala mentah (untuk kepala gabungan yang disunting). */
+function p_indent(string $mentah): string
 {
+    if (preg_match('/\n([ \t]*)\S/', $mentah, $m)) {
+        return $m[1];
+    }
+    if (preg_match('/^([ \t]*)/', $mentah, $m)) {
+        return $m[1];
+    }
+
+    return '';
+}
+
+/** `prop => ['penting' => bool]` — cukup untuk memutus duplikat yang kalah total. */
+function p_deklarasi(string $isi): array
+{
+    $out = [];
+    foreach (explode(';', p_bersih($isi)) as $d) {
+        $d = trim($d);
+        if ($d === '' || ! str_contains($d, ':')) {
+            continue;
+        }
+        [$p, $v] = explode(':', $d, 2);
+        $out[p_normal($p)] = ['penting' => str_contains($v, '!important')];
+    }
+
+    return $out;
+}
+
+/* ── Korpus pemakai (cermin tests/Feature/AdminCssVocabularyTest.php) ─────── */
+function p_blade_kasar(): string
+{
+    static $isi = null;
+    if ($isi !== null) {
+        return $isi;
+    }
     $isi = '';
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('resources/views'), FilesystemIterator::SKIP_DOTS));
     foreach ($it as $f) {
         if ($f->isFile() && str_ends_with($f->getFilename(), '.blade.php')) {
-            $isi .= "\n".voc_bersih_baris_utuh((string) file_get_contents($f->getPathname()));
+            $isi .= "\n".p_bersih_baris((string) file_get_contents($f->getPathname()));
         }
     }
 
     return $isi;
 }
 
-function voc_korpus_pemakai(): array
+function p_korpus(): array
 {
-    $hidup = voc_blade_kasar();
+    static $k = null;
+    if ($k !== null) {
+        return $k;
+    }
+
+    $hidup = p_blade_kasar();
     foreach (['resources/js', 'app', 'routes'] as $rel) {
         $d = base_path($rel);
         if (! is_dir($d)) {
@@ -131,18 +157,20 @@ function voc_korpus_pemakai(): array
         $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d, FilesystemIterator::SKIP_DOTS));
         foreach ($it as $f) {
             if ($f->isFile() && preg_match('/\.(php|js)$/', $f->getFilename()) && $f->getSize() < 3_000_000) {
-                $hidup .= ' '.voc_bersih((string) file_get_contents($f->getPathname()));
+                $hidup .= ' '.p_bersih((string) file_get_contents($f->getPathname()));
             }
         }
     }
-    preg_match_all('#assets/app/js/[A-Za-z0-9._/-]+\.js#', voc_blade_kasar(), $m);
+
+    preg_match_all('#assets/app/js/[A-Za-z0-9._/-]+\.js#', p_blade_kasar(), $m);
     $tautan = array_unique($m[0]);
     foreach ($tautan as $rel) {
         $p = base_path('public/'.$rel);
         if (is_file($p)) {
-            $hidup .= ' '.voc_bersih((string) file_get_contents($p));
+            $hidup .= ' '.p_bersih((string) file_get_contents($p));
         }
     }
+
     $parkir = '';
     $dirJs = base_path('public/assets/app/js');
     if (is_dir($dirJs)) {
@@ -154,19 +182,21 @@ function voc_korpus_pemakai(): array
             $p = str_replace('\\', '/', $f->getPathname());
             $rel = substr($p, strlen(str_replace('\\', '/', base_path('public/'))));
             if (! in_array($rel, $tautan, true)) {
-                $parkir .= ' '.voc_bersih((string) file_get_contents($p));
+                $parkir .= ' '.p_bersih((string) file_get_contents($p));
             }
         }
     }
+
     $vendor = '';
-    $layout = voc_bersih((string) file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php')));
+    $layout = p_bersih((string) file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php')));
     preg_match_all("#asset\(\s*'(assets/plugins/[^']+)'#", $layout, $mv);
     foreach (array_unique($mv[1]) as $rel) {
         $p = base_path('public/'.$rel);
         if (is_file($p) && filesize($p) < 4_000_000) {
-            $vendor .= ' '.voc_bersih((string) file_get_contents($p));
+            $vendor .= ' '.p_bersih((string) file_get_contents($p));
         }
     }
+
     $stems = [];
     preg_match_all('/[\'"`]([a-z][a-z0-9]*(?:-[a-z0-9]+)*)-[\'"`]\s*\+/', $hidup, $s1);
     preg_match_all('/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)-\\$\{/', $hidup, $s2);
@@ -174,32 +204,57 @@ function voc_korpus_pemakai(): array
         $stems[$s] = true;
     }
 
-    return ['hidup' => $hidup, 'parkir' => $parkir, 'vendor' => $vendor, 'stems' => array_keys($stems)];
+    $k = ['hidup' => $hidup, 'parkir' => $parkir, 'vendor' => $vendor, 'stems' => array_keys($stems)];
+
+    return $k;
 }
 
-function voc_ada(string $korpus, string $token): bool
+/* ── Kategori satu selektor (seperti uji arah dua) ────────────────────────── */
+function p_kategori(string $selektor, array $k): string
 {
-    return preg_match('/(?<![\w-])'.preg_quote($token, '/').'(?![\w-])/', $korpus) === 1;
+    static $papan = ['hidup' => 0, 'parkir' => 1, 'dinamis' => 2, 'vendor' => 3, 'mati' => 4];
+
+    $tokens = p_token($selektor);
+    if ($tokens === []) {
+        return 'hidup';
+    }
+    $terburuk = 'hidup';
+    foreach ($tokens as $t) {
+        if (p_ada($k['hidup'], $t)) {
+            continue;
+        }
+        $s = 'mati';
+        foreach ($k['stems'] as $stem) {
+            if (str_starts_with($t, $stem.'-')) {
+                $s = 'dinamis';
+                break;
+            }
+        }
+        if ($s === 'mati' && p_ada($k['parkir'], $t)) {
+            $s = 'parkir';
+        }
+        if ($s === 'mati' && p_ada($k['vendor'], $t)) {
+            $s = 'vendor';
+        }
+        if ($papan[$s] > $papan[$terburuk]) {
+            $terburuk = $s;
+        }
+    }
+
+    return $terburuk;
 }
 
-/* ── Telusur aturan dengan rentang byte ───────────────────────────────────── */
-/**
- * Kembalikan daftar node JSON-able:
- *  - ['jenis'=>'blok','kepala'=>..,'dari'=>..,'isiDari'=>..,'sampai'=>..,'induk'=>..,'anak'=>[...]]
- *  - ['jenis'=>'aturan','selektor'=>[..],'dari'=>..,'sampai'=>..,'induk'=>..,'isi'=>..]
- * Rentang 'dari'..'sampai' mencakup kepala + blok, TANPA spasi menjelang kepala.
- */
-function pindai(string $css, int $base = 0): array
+/* ── Telusur CSS jadi pohon node ──────────────────────────────────────────── */
+function p_pindai(string $css, int $mulai, int $akhir): array
 {
     $nodes = [];
-    $i = 0;
-    $n = strlen($css);
-    $kepalaDari = 0;
+    $i = $mulai;
+    $kepalaDari = $mulai;
 
-    while ($i < $n) {
+    while ($i < $akhir) {
         if ($css[$i] === '/' && ($css[$i + 1] ?? '') === '*') {
             $t = strpos($css, '*/', $i + 2);
-            $i = $t === false ? $n : $t + 2;
+            $i = $t === false ? $akhir : $t + 2;
             $kepalaDari = $i;
 
             continue;
@@ -209,13 +264,14 @@ function pindai(string $css, int $base = 0): array
 
             continue;
         }
+
         $isiDari = $i + 1;
         $dalam = 1;
         $j = $isiDari;
-        while ($j < $n && $dalam > 0) {
+        while ($j < $akhir && $dalam > 0) {
             if ($css[$j] === '/' && ($css[$j + 1] ?? '') === '*') {
                 $t = strpos($css, '*/', $j + 2);
-                $j = $t === false ? $n : $t + 2;
+                $j = $t === false ? $akhir : $t + 2;
 
                 continue;
             }
@@ -229,112 +285,88 @@ function pindai(string $css, int $base = 0): array
             }
             $j++;
         }
-        $sampai = min($j + 1, $n);
-        $kepala = voc_normal(substr($css, $kepalaDari, $i - $kepalaDari));
+        $tutup = min($j, $akhir - 1);
+        $kepala = p_normal(substr($css, $kepalaDari, $i - $kepalaDari));
 
-        if ($kepala !== '' && ! str_starts_with($kepala, '@')) {
-            $nodes[] = [
-                'jenis' => 'aturan', 'dari' => $base + $kepalaDari, 'sampai' => $base + $sampai,
-                'selektor' => voc_pecah($kepala), 'isi' => substr($css, $isiDari, max(0, $j - $isiDari)),
-            ];
-        } elseif (preg_match('/^@(media|supports|layer|container|scope|utility)\b/', $kepala)) {
-            $nodes[] = [
-                'jenis' => 'blok', 'dari' => $base + $kepalaDari, 'sampai' => $base + $sampai,
-                'kepala' => $kepala, 'kepalaAkhir' => $base + $i,
-                'anak' => pindai(substr($css, $isiDari, $j - $isiDari), $base + $isiDari),
-            ];
+        if (preg_match('/^@(media|supports|layer|container|scope|utility)\b/', $kepala)) {
+            $nd = new stdClass;
+            $nd->jenis = 'blok';
+            $nd->dari = $kepalaDari;
+            $nd->buka = $i;
+            $nd->tutup = $tutup;
+            $nd->kepala = $kepala;
+            $nd->anak = p_pindai($css, $isiDari, $tutup);
+            $nodes[] = $nd;
+        } elseif ($kepala !== '' && ! str_starts_with($kepala, '@')) {
+            $nd = new stdClass;
+            $nd->jenis = 'aturan';
+            $nd->dari = $kepalaDari;
+            $nd->buka = $i;
+            $nd->tutup = $tutup;
+            $nd->mentah = substr($css, $kepalaDari, $i - $kepalaDari);
+            $nd->selektor = [];
+            foreach (p_pecah($kepala) as $s) {
+                $sel = new stdClass;
+                $sel->teks = $s;
+                $sel->mati = false;
+                $nd->selektor[] = $sel;
+            }
+            $nd->isi = substr($css, $isiDari, max(0, $tutup - $isiDari));
+            $nodes[] = $nd;
         }
-        $kepalaDari = $sampai;
-        $i = $sampai;
+        $kepalaDari = min($tutup + 1, $akhir);
+        $i = min($tutup + 1, $akhir);
     }
 
     return $nodes;
 }
 
-/* ── Aturan pembuangan ────────────────────────────────────────────────────── */
-$k = voc_korpus_pemakai();
-$papan = ['hidup' => 0, 'parkir' => 1, 'dinamis' => 2, 'vendor' => 3, 'mati' => 4];
-
-function selektor_yatim(string $selektor, array $k, array $papan): bool
+function p_ratakan(array $nodes, string $induk, array &$entri): void
 {
-    $tokens = voc_token_kelas($selektor);
-    if ($tokens === []) {
-        return false;
-    }
-    $terburuk = 'hidup';
-    foreach ($tokens as $t) {
-        if (voc_ada($k['hidup'], $t)) {
-            continue;
-        }
-        $s = 'mati';
-        foreach ($k['stems'] as $stem) {
-            if (str_starts_with($t, $stem.'-')) {
-                $s = 'dinamis';
-                break;
+    foreach ($nodes as $nd) {
+        if ($nd->jenis === 'aturan') {
+            foreach ($nd->selektor as $sel) {
+                $entri[] = ['sel' => $sel, 'isi' => $nd->isi, 'induk' => $induk];
             }
-        }
-        if ($s === 'mati' && voc_ada($k['parkir'], $t)) {
-            $s = 'parkir';
-        }
-        if ($s === 'mati' && voc_ada($k['vendor'], $t)) {
-            $s = 'vendor';
-        }
-        if ($papan[$s] > $papan[$terburuk]) {
-            $terburuk = $s;
+        } else {
+            p_ratakan($nd->anak, $nd->kepala, $entri);
         }
     }
-
-    return ! in_array($terburuk, ['hidup', 'dinamis', 'vendor'], true);
 }
 
-function deklarasi(string $isi): array
+/** Tandai selektor yatim (`mati`) + duplikat mati. */
+function p_tandai(array $nodes, string $berkas, array &$yatim, array &$duplikat): void
 {
-    $out = [];
-    foreach (explode(';', voc_bersih($isi)) as $d) {
-        $d = trim($d);
-        if ($d === '' || ! str_contains($d, ':')) {
-            continue;
+    $k = p_korpus();
+    $entri = [];
+    p_ratakan($nodes, '-', $entri);
+
+    foreach ($entri as $e) {
+        if (p_kategori($e['sel']->teks, $k) === 'mati') {
+            $e['sel']->mati = true;
+            $yatim[] = $berkas.'  '.$e['sel']->teks;
         }
-        [$p, $v] = explode(':', $d, 2);
-        $out[voc_normal($p)] = ['nilai' => trim($v), 'penting' => str_contains($v, '!important')];
     }
 
-    return $out;
-}
-
-/** Tandai aturan yang kalah total oleh salinan berikutnya (selektor+induk sama). */
-function tandai_bayangan(array &$nodes, ?string $induk, array &$temuan): void
-{
-    // kumpulkan aturan per (induk|selektor) dalam urutan dokumen
-    $urut = [];
-    $kumpul = function (array &$ns) use (&$kumpul, &$urut, $induk): void {
-        foreach ($ns as &$nd) {
-            if ($nd['jenis'] === 'aturan') {
-                foreach ($nd['selektor'] as $s) {
-                    $urut[$induk.'|'.$s][] = &$nd;
-                }
-            } else {
-                $kumpul($nd['anak']);
-            }
-        }
-    };
-    $kumpul($nodes);
-
-    foreach ($urut as $kunci => $anggota) {
+    $grup = [];
+    foreach ($entri as $i => $e) {
+        $grup[$e['sel']->teks.'|'.$e['induk']][] = $i;
+    }
+    foreach ($grup as $kunci => $anggota) {
         if (count($anggota) < 2) {
             continue;
         }
         $dek = [];
-        foreach ($anggota as $i => $nd) {
-            $dek[$i] = deklarasi($nd['isi']);
+        foreach ($anggota as $i) {
+            $dek[$i] = p_deklarasi($entri[$i]['isi']);
         }
-        foreach ($anggota as $i => $nd) {
-            if ($nd['jenis'] === 'aturan' && count($nd['selektor']) > 1) {
-                continue; // kepala gabungan: sisakan saja, pemisahan ditangani lain
+        foreach ($anggota as $i) {
+            if (count($dek[$i]) === 0) {
+                continue;
             }
             $kalah = 0;
             foreach ($dek[$i] as $p => $d) {
-                foreach ($anggota as $j => $lain) {
+                foreach ($anggota as $j) {
                     if ($j === $i || ! isset($dek[$j][$p])) {
                         continue;
                     }
@@ -345,93 +377,94 @@ function tandai_bayangan(array &$nodes, ?string $induk, array &$temuan): void
                     }
                 }
             }
-            if (count($dek[$i]) > 0 && $kalah === count($dek[$i])) {
-                $nd['bayangan'] = true;
-                $temuan[] = $kunci.' (duplikat mati)';
+            if ($kalah === count($dek[$i])) {
+                $entri[$i]['sel']->mati = true;
+                $duplikat[] = $berkas.'  '.$kunci;
             }
         }
     }
 }
 
-/** Bangun ulang CSS dari node, buang yatim + bayangan + blok kosong. */
-function rakit(array $nodes, string $css, ?string $induk, array $k, array $papan, array &$temuan): string
+/** Bangun ulang CSS; blok yang jadi kosong ikut dibuang. */
+function p_rakit(array $nodes, string $css, int $split, array &$outA, array &$outB): void
 {
-    $out = '';
     foreach ($nodes as $nd) {
-        if ($nd['jenis'] === 'aturan') {
-            if (! empty($nd['bayangan'])) {
+        if ($nd->jenis === 'aturan') {
+            $sisa = [];
+            foreach ($nd->selektor as $sel) {
+                if (! $sel->mati) {
+                    $sisa[] = $sel->teks;
+                }
+            }
+            if ($sisa === []) {
                 continue;
             }
-            if (count($nd['selektor']) === 1 && selektor_yatim($nd['selektor'][0], $k, $papan)) {
-                $temuan['yatim'][] = $nd['selektor'][0];
-                continue;
+            if (count($sisa) === count($nd->selektor)) {
+                $teks = substr($css, $nd->dari, $nd->tutup + 1 - $nd->dari);
+            } else {
+                $indent = p_indent($nd->mentah);
+                $teks = "\n".$indent.implode(",\n".$indent, $sisa)
+                    .substr($css, $nd->buka, $nd->tutup + 1 - $nd->buka);
             }
-            $out .= substr($css, $nd['dari'], $nd['sampai'] - $nd['dari']);
         } else {
-            $anak = rakit($nd['anak'], $css, $nd['kepala'], $k, $papan, $temuan);
-            if (trim(voc_bersih($anak)) === '') {
-                $temuan['blok'][] = $nd['kepala'];
+            $anakA = [];
+            $anakB = [];
+            p_rakit($nd->anak, $css, $split, $anakA, $anakB);
+            $gab = implode('', $anakA).implode('', $anakB);
+            if (trim(p_bersih($gab)) === '') {
                 continue;
             }
-            // kepala + '{' + isi + '}'  (posisi '{' = kepalaAkhir)
-            $out .= substr($css, $nd['dari'], $nd['kepalaAkhir'] + 1 - $nd['dari'])
-                .$anak.'}';
+            $teks = substr($css, $nd->dari, $nd->buka + 1 - $nd->dari).$gab.'}';
+        }
+
+        if ($nd->dari < $split) {
+            $outA[] = $teks;
+        } else {
+            $outB[] = $teks;
         }
     }
-
-    return $out;
 }
 
-/* ── Rakit blok warisan ───────────────────────────────────────────────────── */
-$temuan = ['yatim' => [], 'blok' => [], 'bayangan' => []];
-$potong = function (string $css) use (&$temuan, $k, $papan): string {
-    $nodes = pindai($css);
-    tandai_bayangan($nodes, null, $temuan['bayangan']);
+/* ── Jalan ────────────────────────────────────────────────────────────────── */
+$yatim = [];
+$duplikat = [];
 
-    return rakit($nodes, $css, null, $k, $papan, $temuan);
-};
+$base = p_baca($CSSDIR.'/backend-base.css');
+$custom = p_baca($CSSDIR.'/backend-custom.css');
+$gab = $base."\n".$custom;
+$split = strlen($base) + 1;
+$nodes = p_pindai($gab, 0, strlen($gab));
+p_tandai($nodes, 'backend', $yatim, $duplikat);
+$baseOut = [];
+$customOut = [];
+p_rakit($nodes, $gab, $split, $baseOut, $customOut);
+$baseBaru = implode('', $baseOut);
+$customBaru = implode('', $customOut);
 
-$ynexOut = $potong(voc_css('ynex-theme.manual.css'));
-$baseOut = $potong(voc_css('backend-base.css'));
-$customOut = $potong(voc_css('backend-custom.css'));
+$ynex = p_baca($CSSDIR.'/ynex-theme.manual.css');
+$nodesY = p_pindai($ynex, 0, strlen($ynex));
+p_tandai($nodesY, 'ynex', $yatim, $duplikat);
+$ynexOut = [];
+$kosong = [];
+p_rakit($nodesY, $ynex, PHP_INT_MAX, $ynexOut, $kosong);
+$ynexBaru = implode('', $ynexOut);
 
-$laporan = "yatim=".count($temuan['yatim'])." duplikat=".count($temuan['bayangan'])." blok-kosong=".count($temuan['blok'])."\n";
+$laporan = 'yatim='.count($yatim).' duplikat='.count($duplikat)."\n"
+    .'backend-base   '.strlen($base).' -> '.strlen($baseBaru)." byte\n"
+    .'backend-custom '.strlen($custom).' -> '.strlen($customBaru)." byte\n"
+    .'ynex-theme     '.strlen($ynex).' -> '.strlen($ynexBaru)." byte\n";
 file_put_contents(__DIR__.'/_prune-report.txt',
-    $laporan."\n== YATIM ==\n".implode("\n", $temuan['yatim'])
-    ."\n\n== DUPLIKAT MATI ==\n".implode("\n", $temuan['bayangan'])
-    ."\n\n== BLOK KOSONG ==\n".implode("\n", $temuan['blok'])."\n");
+    $laporan."\n== YATIM ==\n".implode("\n", $yatim)
+    ."\n\n== DUPLIKAT MATI ==\n".implode("\n", $duplikat)."\n");
 echo $laporan;
-foreach (array_slice($temuan['yatim'], 0, 20) as $d) {
-    echo "  - $d\n";
-}
-echo '  ... (lengkap: scripts/_prune-report.txt)'.PHP_EOL;
 
 if ($DRY) {
+    echo "\n(dry-run: tidak ada berkas yang ditulis)\n";
     exit(0);
 }
 
-$blok = "\n".$MARKER."\n"
-    ."/* =============================================================================\n"
-    ."   KOMPATIBILITAS WARISAN — di-port dari backend-base/backend-custom/ynex-theme\n"
-    ."   Aturan di sini SENGAJA tidak dibungkus @layer supaya tetap menang atas\n"
-    ."   utilitas Tailwind persis seperti urutan <link> lama (backend.css dimuat\n"
-    ."   setelah admin.css). Kelas .cbt-*/.btn/.col-* yang belum dimigrasikan tetap\n"
-    ."   dilayani agar halaman lama tidak rusak.\n"
-    ."   ============================================================================= */\n\n"
-    ."/* ── Token tema (dari ynex-theme.manual.css) ───────────────────────────────── */\n"
-    .$ynexOut."\n"
-    ."/* ── Reset & komponen shell (dari backend-base.css) ───────────────────────── */\n"
-    .$baseOut."\n"
-    ."/* ── Komponen CBT + hook skrip (dari backend-custom.css) ──────────────────── */\n"
-    .$customOut."\n";
-
-$adminPath = base_path('resources/css/admin.css');
-$admin = (string) file_get_contents($adminPath);
-$pos = strpos($admin, $MARKER);
-if ($pos === false) {
-    fwrite(STDERR, "Penanda $MARKER tidak ditemukan di resources/css/admin.css\n");
-    exit(1);
-}
-$baru = substr($admin, 0, $pos).$blok;
-file_put_contents($adminPath, $baru);
-echo 'ditulis: resources/css/admin.css ('.strlen($baru)." byte; blok warisan ".strlen($blok)." byte)\n";
+file_put_contents($CSSDIR.'/backend-base.css', $baseBaru);
+file_put_contents($CSSDIR.'/backend-custom.css', $customBaru);
+file_put_contents($CSSDIR.'/ynex-theme.manual.css', $ynexBaru);
+echo "\nditulis: backend-base.css, backend-custom.css, ynex-theme.manual.css\n"
+    ."lanjutkan dengan: npm run build:css\n";

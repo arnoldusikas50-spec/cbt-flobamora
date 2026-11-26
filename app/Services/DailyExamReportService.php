@@ -36,6 +36,17 @@ class DailyExamReportService
             ->whereDate('exam_date', $day)
             ->get();
 
+        $attemptCounts = $schedules->isEmpty()
+            ? collect()
+            : ExamAttempt::query()
+                ->selectRaw('exam_schedule_id, exam_room_id, exam_session_id, COUNT(*) as total')
+                ->whereIn('exam_schedule_id', $schedules->pluck('id'))
+                ->groupBy('exam_schedule_id', 'exam_room_id', 'exam_session_id')
+                ->get()
+                ->mapWithKeys(fn ($row) => [
+                    "{$row->exam_schedule_id}-{$row->exam_room_id}-{$row->exam_session_id}" => (int) $row->total,
+                ]);
+
         $units = collect();
 
         foreach ($schedules as $schedule) {
@@ -46,8 +57,9 @@ class DailyExamReportService
                         && $r->exam_room_id === $pair['room']
                         && $r->exam_session_id === $pair['session']
                 );
+                $started = $attemptCounts->get("{$schedule->id}-{$pair['room']}-{$pair['session']}", 0);
 
-                $units->push($this->unit($schedule, $pair, $roster, $report));
+                $units->push($this->unit($schedule, $pair, $roster, $report, $started));
             }
         }
 
@@ -58,7 +70,7 @@ class DailyExamReportService
             'unit' => $units->values()->all(),
             'per_mapel' => $this->perSubject($units),
             'total' => $this->totals($units),
-            'rentang_waktu' => $this->timeRange($units),
+            'rentang_waktu' => $this->timeRange($units, $schedules),
             'absen_rinci' => $this->absenceDetail($units),
             'pengawas' => $this->supervisors($units),
             'kendala' => $this->obstacles($units),
@@ -99,7 +111,7 @@ class DailyExamReportService
                 'session_code' => $a->examSession->code,
             ])
             ->unique(fn ($p) => "{$p['room']}-{$p['session']}")
-            ->sortBy([fn ($a, $b) => [$a['room_name'], $b['room_name']], fn ($a, $b) => [$a['session_name'], $b['session_name']]])
+            ->sortBy(fn (array $p) => [$p['room_name'], $p['session_name']])
             ->values()
             ->all();
     }
@@ -128,15 +140,10 @@ class DailyExamReportService
      * @param  array{room: int, session: int, room_name: string, session_name: string}  $pair
      * @param  Collection<int, Student>  $roster
      */
-    private function unit(ExamSchedule $schedule, array $pair, Collection $roster, ?ExamOfficialReport $report): array
+    private function unit(ExamSchedule $schedule, array $pair, Collection $roster, ?ExamOfficialReport $report, int $started = 0): array
     {
         $content = $report?->content ?? [];
         $absences = $content['absences'] ?? [];
-
-        $started = ExamAttempt::where('exam_schedule_id', $schedule->id)
-            ->where('exam_room_id', $pair['room'])
-            ->where('exam_session_id', $pair['session'])
-            ->count();
 
         $expected = $report ? (int) ($content['expected'] ?? $report->expected_count) : $roster->count();
         $present = $report ? (int) ($content['present'] ?? $report->present_count) : 0;
@@ -211,10 +218,12 @@ class DailyExamReportService
         ];
     }
 
-    private function timeRange(Collection $units): array
+    private function timeRange(Collection $units, Collection $schedules): array
     {
-        $mulai = $units->pluck('jam_mulai')->filter()->sort()->first();
-        $selesai = $units->pluck('jam_selesai')->filter()->sort()->reverse()->first();
+        $mulai = $units->pluck('jam_mulai')->filter()->sort()->first()
+            ?? $schedules->pluck('start_time')->filter()->map->format('H:i')->sort()->first();
+        $selesai = $units->pluck('jam_selesai')->filter()->sort()->reverse()->first()
+            ?? $schedules->pluck('end_time')->filter()->map->format('H:i')->sort()->reverse()->first();
 
         return [
             'jam_mulai' => $mulai,

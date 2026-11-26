@@ -906,6 +906,69 @@ class TeacherController extends Controller
     }
 
     /**
+     * Unggah / ganti foto profil guru.
+     */
+    public function uploadFoto(Request $request, int $id): JsonResponse
+    {
+        $teacher = Teacher::findOrFail($id);
+
+        $request->validate([
+            'foto' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'foto.required' => 'Pilih file foto terlebih dahulu.',
+            'foto.image' => 'File harus berupa gambar.',
+            'foto.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        if ($teacher->photo && str_starts_with($teacher->photo, 'storage/')) {
+            $oldPath = str_replace('storage/', '', $teacher->photo);
+            if (Storage::disk('public')->exists($oldPath)) {
+                Storage::disk('public')->delete($oldPath);
+            }
+        }
+
+        $file = $request->file('foto');
+        $filename = 'guru_'.$teacher->id.'_'.time().'.'.$file->getClientOriginalExtension();
+        $path = $file->storeAs('uploads/foto_guru', $filename, 'public');
+
+        $teacher->photo = 'storage/'.$path;
+        $teacher->save();
+
+        return response()->json([
+            'status' => true,
+            'success' => true,
+            'src' => asset($teacher->photo),
+            'message' => 'Foto guru berhasil diperbarui.',
+        ]);
+    }
+
+    /**
+     * Hapus foto profil guru.
+     */
+    public function deleteFoto(int $id): JsonResponse
+    {
+        $teacher = Teacher::findOrFail($id);
+
+        if ($teacher->photo && str_starts_with($teacher->photo, 'storage/')) {
+            $oldPath = str_replace('storage/', '', $teacher->photo);
+            if (Storage::disk('public')->exists($oldPath)) {
+                Storage::disk('public')->delete($oldPath);
+            }
+        }
+
+        $teacher->photo = null;
+        $teacher->save();
+
+        return response()->json([
+            'status' => true,
+            'success' => true,
+            'src' => asset('assets/img/guru.png'),
+            'message' => 'Foto guru berhasil dihapus.',
+        ]);
+    }
+
+    /**
      * Simpan tanda tangan digital guru (CI4 /dataguru/save_signature parity).
      */
     public function saveSignature(Request $request): JsonResponse

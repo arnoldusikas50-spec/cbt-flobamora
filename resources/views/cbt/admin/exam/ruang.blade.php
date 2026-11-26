@@ -12,10 +12,16 @@
 @endsection
 
 @section('content')
+@php
+    $inp = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink-strong placeholder:text-ink-muted/70 shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
+@endphp
 <div x-data="{
     modalOpen: false,
     editMode: false,
     currentId: null,
+    updateUrlTemplate: @js(route('cbt.admin.exam.ruang.update', '__ID__')),
+    storeUrl: @js(route('cbt.admin.exam.ruang.store')),
     form: { code: '', name: '', capacity: 36 },
     openCreate() {
         this.editMode = false;
@@ -26,10 +32,27 @@
     openEdit(id, data) {
         this.editMode = true;
         this.currentId = id;
-        this.form = data;
+        this.form = {
+            code: data.code || '',
+            name: data.name || '',
+            capacity: Number(data.capacity) || 36,
+        };
         this.modalOpen = true;
     }
 }" @ruang-open-create.window="openCreate()">
+
+    @if ($errors->any())
+        <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+            <div class="font-bold mb-1 flex items-center gap-1.5">
+                <i class="bi bi-exclamation-triangle-fill"></i> Gagal menyimpan ruang ujian:
+            </div>
+            <ul class="list-disc pl-5 space-y-0.5 mb-0">
+                @foreach ($errors->all() as $err)
+                    <li>{{ $err }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     {{-- ── Daftar Ruang Ujian ───────────────────────────────────────────────── --}}
     <x-admin::card title="Daftar Ruang Ujian" icon="bi bi-door-open-fill" padding="p-0" class="mb-5">
@@ -43,24 +66,27 @@
                     <tr>
                         <th scope="col" class="w-[15%] px-4 py-2.5 text-left">Kode Ruang</th>
                         <th scope="col" class="px-3 py-2.5 text-left">Nama Ruangan</th>
-                        <th scope="col" class="w-[18%] px-3 py-2.5 text-center">Kapasitas</th>
-                        <th scope="col" class="w-[18%] px-3 py-2.5 text-center">Siswa Dialokasikan</th>
+                        <th scope="col" class="w-[16%] px-3 py-2.5 text-center">Kapasitas</th>
+                        <th scope="col" class="w-[20%] px-3 py-2.5 text-center">Siswa Dialokasikan</th>
                         <th scope="col" class="w-[14%] px-4 py-2.5 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($rooms as $r)
+                        @php $penuh = $r->student_allocations_count >= $r->capacity; @endphp
                         <tr class="transition hover:bg-surface-muted">
                             <td class="px-4 py-2.5 font-mono font-bold text-primary">{{ $r->code }}</td>
                             <td class="px-3 py-2.5 font-bold text-ink-strong">{{ $r->name }}</td>
                             <td class="px-3 py-2.5 text-center font-bold text-ink">{{ $r->capacity }} peserta</td>
                             <td class="px-3 py-2.5 text-center">
-                                <x-admin::badge variant="secondary">{{ $r->student_allocations_count }} siswa</x-admin::badge>
+                                <x-admin::badge :variant="$penuh ? 'warning' : 'secondary'">
+                                    {{ $r->student_allocations_count }} / {{ $r->capacity }} siswa
+                                </x-admin::badge>
                             </td>
                             <td class="px-4 py-2.5 text-center">
                                 <div class="btn-action-group justify-center">
                                     <button type="button"
-                                            @click="openEdit({{ $r->id }}, { code: @js($r->code), name: @js($r->name), capacity: {{ $r->capacity }} })"
+                                            @click="openEdit({{ $r->id }}, { code: @js($r->code), name: @js($r->name), capacity: {{ (int) $r->capacity }} })"
                                             class="btn-action btn-action-edit" title="Edit" aria-label="Edit ruang ujian">
                                         <i class="bi bi-pencil" aria-hidden="true"></i>
                                     </button>
@@ -110,21 +136,24 @@
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
-            <form :action="editMode ? '/cbt/admin/exam/ruang/' + currentId : '{{ route('cbt.admin.exam.ruang.store') }}'" method="POST">
+            <form :action="editMode ? updateUrlTemplate.replace('__ID__', currentId) : storeUrl" method="POST">
                 @csrf
                 <template x-if="editMode"><input type="hidden" name="_method" value="PUT"></template>
-                <div class="grid grid-cols-12 gap-4 p-5">
-                    <div class="col-span-12 md:col-span-5">
-                        <label for="code" class="mb-1 block text-xs font-semibold text-ink-muted">Kode Ruang <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="code" name="code" x-model="form.code" required class="font-mono" placeholder="R-01, LAB-01" />
+                <div class="grid grid-cols-12 gap-3.5 p-5">
+                    <div class="col-span-12 sm:col-span-5">
+                        <label for="ruang_code" class="{{ $lbl }}">Kode Ruang <span class="text-red-500">*</span></label>
+                        <input type="text" id="ruang_code" name="code" x-model="form.code" required
+                               class="{{ $inp }} font-mono uppercase" placeholder="R-01, LAB-01">
+                    </div>
+                    <div class="col-span-12 sm:col-span-7">
+                        <label for="ruang_capacity" class="{{ $lbl }}">Kapasitas Maksimal <span class="text-red-500">*</span></label>
+                        <input type="number" id="ruang_capacity" name="capacity" x-model="form.capacity" min="1" required
+                               class="{{ $inp }} font-mono">
                     </div>
                     <div class="col-span-12">
-                        <label for="name" class="mb-1 block text-xs font-semibold text-ink-muted">Nama Ruangan <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="name" name="name" x-model="form.name" required placeholder="Laboratorium Multimedia 1" />
-                    </div>
-                    <div class="col-span-12 md:col-span-6">
-                        <label for="capacity" class="mb-1 block text-xs font-semibold text-ink-muted">Kapasitas Maksimal <span class="text-red-500">*</span></label>
-                        <x-admin::form-input id="capacity" type="number" name="capacity" x-model="form.capacity" min="1" required />
+                        <label for="ruang_name" class="{{ $lbl }}">Nama Ruangan <span class="text-red-500">*</span></label>
+                        <input type="text" id="ruang_name" name="name" x-model="form.name" required
+                               class="{{ $inp }}" placeholder="Laboratorium Multimedia 1">
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">

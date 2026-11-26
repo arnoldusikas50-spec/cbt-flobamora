@@ -20,13 +20,9 @@
 
 @section('styles')
 <style>
-    /* Tribute.js @Mention Styling — kulit penuh, jadi CSS bawaan CDN tidak dimuat.
-       max-width & .no-match dulu diwarisi dari tribute.css; tanpa keduanya daftar
-       mention bisa melebar tak tentu dan baris "tidak ada yang cocok" tetap terasa
-       seperti bisa diklik. */
     .tribute-container {
         position: absolute; top: 100%; left: 0; z-index: 9999;
-        background: #fff; border: 1px solid #ddd; border-radius: 12px;
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
         box-shadow: 0 8px 30px rgba(0,0,0,0.12); max-height: 280px;
         overflow-y: auto; min-width: 260px; max-width: 320px;
     }
@@ -36,103 +32,115 @@
         background: linear-gradient(135deg, #f0f8ff 0%, #e6f2ff 100%);
     }
     .tribute-container li.no-match { cursor: default; }
-    .comment-text .mention { color: #1877f2; font-weight: 600; }
+    .comment-text .mention { color: #2563eb; font-weight: 600; }
 
-    .post-card { border: 1px solid #ebedf2; border-radius: 12px; overflow: hidden; }
     .post-author-avatar {
-        width: 45px; height: 45px; border-radius: 50%;
-        background: #16a34a; color: #fff;
+        width: 42px; height: 42px; border-radius: 9999px;
+        background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+        color: #fff;
         display: flex; align-items: center; justify-content: center;
-        font-weight: 700; font-size: 1.2rem; flex-shrink: 0;
+        font-weight: 700; font-size: 1rem; flex-shrink: 0;
     }
     .comment-avatar {
-        width: 36px; height: 36px; border-radius: 50%;
+        width: 34px; height: 34px; border-radius: 9999px;
         background: #2563eb; color: #fff;
         display: flex; align-items: center; justify-content: center;
-        font-size: 0.85rem; font-weight: 700; flex-shrink: 0;
+        font-size: 0.8rem; font-weight: 700; flex-shrink: 0;
     }
-    /* Avatar balasan lebih kecil. Aturan sendiri, bukan style="…": dua-duanya selector
-       satu kelas, jadi w-7/h-7 dari Tailwind bisa kalah atau menang tergantung urutan
-       stylesheet — dan urutan itu bukan hak halaman ini untuk diasumsikan. */
-    .comment-avatar-sm { width: 28px; height: 28px; font-size: 0.7rem; }
+    .comment-avatar-sm { width: 26px; height: 26px; font-size: 0.7rem; }
 </style>
 @endsection
 
 @section('content')
 @php
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $inpArea = 'w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600';
-    $help = 'mt-1 text-xs text-slate-500';
-    $btnBase = 'inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary-600 px-4 py-2 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnGhost = $btnBase.' border border-slate-300 bg-white px-4 py-2 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $btnSky = $btnBase.' bg-sky-600 px-4 py-2 text-white shadow-sm hover:bg-sky-700 focus-visible:ring-sky-500';
-    $iconBtn = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2';
-    $iconWarn = $iconBtn.' border-amber-300 text-amber-600 hover:bg-amber-500 hover:text-white focus-visible:ring-amber-400';
-    $iconDanger = $iconBtn.' border-red-300 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
-    $linkBtn = 'inline-flex items-center gap-1 font-bold text-primary-600 transition hover:text-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
-    $linkMuted = 'inline-flex items-center gap-1 text-slate-500 transition hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
-    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
+    $inp = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $inpArea = 'w-full resize-none rounded-xl border border-line-strong bg-surface-muted px-3 py-2 text-sm text-ink-strong transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $lbl = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted';
+    $help = 'mt-1.5 text-xs text-ink-muted';
+    $btnBase = 'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnPrimary = $btnBase.' bg-primary-600 px-4 py-2 text-white shadow-xs hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnGhost = $btnBase.' border border-line-strong bg-surface px-4 py-2 text-ink hover:bg-surface-muted focus-visible:ring-primary-500/40';
+    $btnSky = $btnBase.' bg-sky-600 px-4 py-2 text-white shadow-xs hover:bg-sky-700 focus-visible:ring-sky-500';
+    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-xs sm:items-center';
     $modalPanel = 'w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl';
-    $modalHead = 'flex items-start justify-between gap-3 border-b border-line bg-surface-muted/90 px-4 py-3';
-    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
-    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-slate-200/70 focus:outline-none focus-visible:ring-2';
-    $modalBody = 'p-4';
-    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted/70 px-4 py-3';
+    $modalHead = 'flex items-center justify-between gap-3 border-b border-line bg-surface-muted px-5 py-3.5';
+    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-ink-strong';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong focus:outline-none';
+    $modalBody = 'p-5';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3';
+    $currentUserId = auth()->id();
 @endphp
 
-<div class="fade-in-up">
+<div class="w-full space-y-4" x-data="{ search: '' }">
 
-    {{-- ── Panel Pengumuman ──────────────────────────────────────────────── --}}
-    <x-admin::card padding="p-0">
-        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-            <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                <i class="bi bi-megaphone"></i> Daftar Pengumuman
-            </h4>
+    {{-- ── Filter Bar ─────────────────────────────────────────────────────── --}}
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
+        <div class="relative flex-1 min-w-[220px]">
+            <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
+            <input type="text"
+                   x-model.debounce.150ms="search"
+                   placeholder="Cari isi pengumuman atau nama penulis..."
+                   class="w-full rounded-lg border border-line bg-surface-muted py-1.5 pl-8 pr-8 text-xs text-ink-strong placeholder:text-ink-muted focus:border-primary-500 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500/20">
+            <button type="button" x-show="search" @click="search = ''"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-strong"
+                    aria-label="Bersihkan pencarian">
+                <i class="bi bi-x-circle-fill text-xs"></i>
+            </button>
         </div>
+        <div class="flex items-center gap-2">
+            <x-admin::badge variant="secondary">{{ $pengumumans->count() }} pengumuman</x-admin::badge>
+        </div>
+    </div>
 
-        <div class="p-4">
-            @forelse($pengumumans as $p)
-            @php
-                $labels = $p->audienceLabels();
-            @endphp
-            <div class="post-card fade-in-up mb-4 bg-surface shadow-sm" id="card-{{ $p->id }}">
-                <div id="parent{{ $p->id }}">
+    {{-- ── Feed Pengumuman ────────────────────────────────────────────────── --}}
+    <div class="space-y-4">
+        @forelse($pengumumans as $p)
+        @php
+            $labels = $p->audienceLabels();
+            $likedByMe = $p->likes->where('comment_id', null)->where('user_id', $currentUserId)->isNotEmpty();
+            $postLikesCount = $p->likes->where('comment_id', null)->count();
+            $searchText = mb_strtolower(($p->author?->name ?? 'Administrator') . ' ' . $p->body . ' ' . implode(' ', $labels));
+        @endphp
+        <article class="post-card overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition hover:border-line-strong"
+                 id="card-{{ $p->id }}"
+                 x-show="!search.trim() || @js($searchText).includes(search.trim().toLowerCase())">
+            <div id="parent{{ $p->id }}">
 
-                    {{-- Header post --}}
-                    <div class="flex items-center gap-2 border-b border-line bg-surface-muted p-3">
-                        <div class="flex min-w-0 flex-1 items-center">
-                            <div class="post-author-avatar mr-3">
-                                {{ strtoupper(substr($p->author?->name ?? 'A', 0, 1)) }}
+                {{-- Header post --}}
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line bg-surface-muted/60 px-5 py-3.5">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <div class="post-author-avatar">
+                            {{ strtoupper(substr($p->author?->name ?? 'A', 0, 1)) }}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="truncate text-sm font-bold text-ink-strong">{{ $p->author?->name ?? 'Administrator' }}</span>
+                                <x-admin::badge variant="secondary" class="text-[10px]">{{ ucfirst($p->author?->role ?? 'admin') }}</x-admin::badge>
                             </div>
-                            <div class="min-w-0">
-                                <span class="block truncate font-bold">{{ $p->author?->name ?? 'Administrator' }}</span>
-                                <small class="text-xs text-slate-500">
-                                    {{ $p->created_at?->format('D, d M Y H:i') }}
-                                    <span class="mx-1">·</span>
-                                    {{ ucfirst($p->author?->role ?? 'admin') }}
-                                </small>
+                            <div class="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
+                                <i class="bi bi-clock"></i>
+                                <span>{{ $p->created_at?->translatedFormat('d M Y, H:i') }} WIB</span>
                             </div>
                         </div>
+                    </div>
 
-                        {{-- Audience badge --}}
-                        <div class="mr-2 flex flex-wrap justify-end gap-1" aria-label="Tujuan pengumuman">
+                    <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap justify-end gap-1" aria-label="Tujuan pengumuman">
                             @forelse($labels as $label)
-                                <x-admin::badge variant="primary" class="text-[0.65rem]">{{ $label }}</x-admin::badge>
+                                <x-admin::badge variant="primary" class="text-[10px]">{{ $label }}</x-admin::badge>
                             @empty
-                                <x-admin::badge variant="secondary" class="text-[0.65rem]">Semua Warga</x-admin::badge>
+                                <x-admin::badge variant="secondary" class="text-[10px]">Semua Warga</x-admin::badge>
                             @endforelse
                         </div>
 
                         @if($isAdmin)
-                        <div class="ml-auto flex gap-1">
-                            <button type="button" class="{{ $iconWarn }}"
+                        <div class="btn-action-group ml-1">
+                            <button type="button" class="btn-action btn-action-edit"
                                     onclick="editPost({{ $p->id }})" title="Edit pengumuman"
                                     aria-label="Edit pengumuman">
                                 <i class="bi bi-pencil"></i>
                             </button>
-                            <button type="button" class="{{ $iconDanger }}"
+                            <button type="button" class="btn-action btn-action-delete"
                                     onclick="hapusPost({{ $p->id }})" title="Hapus pengumuman"
                                     aria-label="Hapus pengumuman">
                                 <i class="bi bi-trash"></i>
@@ -140,75 +148,83 @@
                         </div>
                         @endif
                     </div>
+                </div>
 
-                    {{-- Isi post (plain text, di-escape lalu nl2br) --}}
-                    <div class="whitespace-pre-wrap p-4 text-justify">{{ $p->body }}</div>
+                {{-- Isi post --}}
+                <div class="whitespace-pre-wrap px-5 py-4 text-sm leading-relaxed text-ink">{{ $p->body }}</div>
 
-                    {{-- Footer: komentar --}}
-                    <div class="border-t border-line bg-surface p-2">
-                        <div class="flex items-center justify-between">
-                            @if(!$isPengawas)
-                            <button type="button" class="{{ $linkBtn }}"
-                                    data-id="{{ $p->id }}"
-                                    onclick="openKomentar({{ $p->id }})"
-                                    aria-label="Tulis komentar pada pengumuman ini">
-                                <i class="bi bi-reply"></i>
-                                <span class="text-sm">Tulis Komentar</span>
-                            </button>
-                            @else
-                            <div></div>
-                            @endif
-                            <button type="button" id="trigger{{ $p->id }}"
-                                    class="{{ $linkMuted }}"
-                                    aria-expanded="false" aria-controls="collapse-{{ $p->id }}"
-                                    onclick="toggleComments({{ $p->id }})">
-                                <span class="text-sm">{{ $p->comments_count }} Komentar</span>
-                                <i class="bi bi-chat-left-text"></i>
-                            </button>
-                        </div>
-                    </div>
+                {{-- Footer: suka & komentar --}}
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-muted/30 px-5 py-2.5">
+                    <div class="flex items-center gap-4">
+                        <button type="button"
+                                id="like-btn-{{ $p->id }}"
+                                onclick="togglePostLike({{ $p->id }})"
+                                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold transition hover:bg-surface-muted {{ $likedByMe ? 'text-rose-600' : 'text-ink-muted hover:text-rose-600' }}"
+                                aria-label="Sukai pengumuman">
+                            <i class="bi {{ $likedByMe ? 'bi-heart-fill' : 'bi-heart' }}" id="like-icon-{{ $p->id }}"></i>
+                            <span id="like-count-{{ $p->id }}">{{ $postLikesCount }}</span> Suka
+                        </button>
 
-                    {{-- Collapse komentar --}}
-                    <div id="collapse-{{ $p->id }}" class="bg-surface-muted"
-                         x-show="$store.collapse.isOpen('{{ $p->id }}')" x-cloak x-transition
-                         data-id="{{ $p->id }}">
-                        <div id="loading{{ $p->id }}" class="hidden p-3 text-center">
-                            <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary-600 border-t-transparent"
-                                  role="status" aria-label="Memuat komentar"></span>
-                        </div>
-                        <div id="konten{{ $p->id }}" class="p-3"></div>
-                        @if($p->comments_count == 0)
-                        <div id="empty-comment-{{ $p->id }}" class="p-3 text-center text-sm text-slate-500">
-                            Belum ada komentar
-                        </div>
-                        @else
-                        <div id="loadmore{{ $p->id }}"
-                             onclick="getComments({{ $p->id }})"
-                             class="mb-2 cursor-pointer p-2 text-center"
-                             role="button" tabindex="0">
-                            <small class="text-xs font-bold text-primary-600">
-                                Lihat komentar lainnya <i class="bi bi-chevron-down"></i>
-                            </small>
-                        </div>
+                        @if(!$isPengawas)
+                        <button type="button"
+                                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                                data-id="{{ $p->id }}"
+                                onclick="openKomentar({{ $p->id }})"
+                                aria-label="Tulis komentar pada pengumuman ini">
+                            <i class="bi bi-reply-fill"></i>
+                            <span>Tulis Komentar</span>
+                        </button>
                         @endif
                     </div>
 
+                    <button type="button" id="trigger{{ $p->id }}"
+                            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong"
+                            aria-expanded="false" aria-controls="collapse-{{ $p->id }}"
+                            onclick="toggleComments({{ $p->id }})">
+                        <i class="bi bi-chat-left-text"></i>
+                        <span class="comment-count-label" data-count="{{ $p->comments_count }}">{{ $p->comments_count }} Komentar</span>
+                    </button>
                 </div>
+
+                {{-- Collapse komentar --}}
+                <div id="collapse-{{ $p->id }}" class="border-t border-line bg-surface-muted/60"
+                     x-show="$store.collapse.isOpen('{{ $p->id }}')" x-cloak x-transition
+                     data-id="{{ $p->id }}">
+                    <div id="loading{{ $p->id }}" class="hidden p-4 text-center">
+                        <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary-600 border-t-transparent"
+                              role="status" aria-label="Memuat komentar"></span>
+                    </div>
+                    <div id="konten{{ $p->id }}" class="space-y-2 p-4"></div>
+                    @if($p->comments_count == 0)
+                    <div id="empty-comment-{{ $p->id }}" class="px-4 pb-4 text-center text-xs text-ink-muted">
+                        Belum ada komentar. Jadilah yang pertama berkomentar.
+                    </div>
+                    @else
+                    <div id="loadmore{{ $p->id }}"
+                         onclick="getComments({{ $p->id }})"
+                         class="cursor-pointer pb-3 text-center"
+                         role="button" tabindex="0">
+                        <span class="text-xs font-bold text-primary-600 hover:underline">
+                            Muat komentar <i class="bi bi-chevron-down"></i>
+                        </span>
+                    </div>
+                    @endif
+                </div>
+
             </div>
-            @empty
-            <div class="empty-state">
-                <i class="bi bi-megaphone"></i>
-                <p>Belum ada pengumuman yang ditujukan untuk Anda.</p>
+        </article>
+        @empty
+        <x-admin::card>
+            <x-admin::empty-state icon="bi-megaphone" message="Belum ada pengumuman yang ditujukan untuk Anda.">
                 @if($isAdmin)
-                <button class="mt-2 inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                        onclick="tambahPost()">
-                    <i class="bi bi-plus"></i> Buat Pengumuman Pertama
-                </button>
+                <x-admin::button variant="primary" size="sm" icon="bi bi-plus" class="mt-3" onclick="tambahPost()">
+                    Buat Pengumuman Pertama
+                </x-admin::button>
                 @endif
-            </div>
-            @endforelse
-        </div>
-    </x-admin::card>
+            </x-admin::empty-state>
+        </x-admin::card>
+        @endforelse
+    </div>
 
 </div>
 
@@ -220,35 +236,62 @@
      x-show="$store.modals.open === '#pengumumanModal'" x-cloak x-transition.opacity
      class="{{ $modalOverlay }}"
      @click.self="$store.modals.hide()">
-    <div class="{{ $modalPanel }} my-8 max-w-[760px]">
+    <div class="{{ $modalPanel }} my-8 max-w-2xl">
         <div class="{{ $modalHead }}">
             <h5 class="{{ $modalTitle }}" id="pengumumanLabel">
-                <i class="bi bi-megaphone text-primary-600"></i>Tulis Info/Pengumuman
+                <i class="bi bi-megaphone text-primary-600"></i>Tulis Pengumuman
             </h5>
-            <button type="button" class="{{ $modalClose }} text-slate-500 hover:text-slate-800" @click="$store.modals.hide()" aria-label="Tutup">
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup">
                 <i class="bi bi-x-lg"></i>
             </button>
         </div>
         <form id="formpengumuman">
             @csrf
-            <div class="{{ $modalBody }}">
+            <div class="{{ $modalBody }} space-y-4">
                 <input type="hidden" id="id-post-pengumuman" name="id_post" value="">
-                <div class="mb-3">
-                    <label for="opsi-kepada" class="{{ $lbl }}">Kepada <span class="text-red-600">*</span></label>
-                    <select id="opsi-kepada" name="kepada[]" class="{{ $inp }}" multiple required
-                            aria-describedby="kepada-help">
-                        <option value="guru">Semua Guru</option>
-                        <option value="siswa">Semua Siswa</option>
-                        @foreach($kelas as $k)
-                        <option value="{{ $k->id }}">{{ $k->name }} (Kelas {{ $k->level }})</option>
-                        @endforeach
-                    </select>
-                    <div class="{{ $help }}" id="kepada-help">Pilih satu atau lebih penerima. Tahan Ctrl/⌘ untuk memilih banyak.</div>
+
+                <div>
+                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <label class="{{ $lbl }} mb-0">Kepada (Target Penerima) <span class="text-red-600">*</span></label>
+                        <div class="flex items-center gap-2 text-[11px]">
+                            <button type="button" onclick="pilihSemuaKepada(true)" class="font-semibold text-primary-600 hover:underline">Pilih Semua</button>
+                            <span class="text-line-strong">·</span>
+                            <button type="button" onclick="pilihSemuaKepada(false)" class="font-semibold text-ink-muted hover:underline">Kosongkan</button>
+                        </div>
+                    </div>
+
+                    <div id="kepada-picker" class="rounded-xl border border-line bg-surface-muted/50 p-3 space-y-2.5 max-h-48 overflow-y-auto">
+                        <div class="flex flex-wrap gap-2">
+                            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-strong shadow-2xs transition hover:border-primary-400">
+                                <input type="checkbox" name="kepada[]" value="guru" class="kepada-chk h-3.5 w-3.5 rounded border-line-strong text-primary-600 focus:ring-primary-500">
+                                <i class="bi bi-person-badge text-primary-600"></i> Semua Guru
+                            </label>
+                            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-strong shadow-2xs transition hover:border-primary-400">
+                                <input type="checkbox" name="kepada[]" value="siswa" class="kepada-chk h-3.5 w-3.5 rounded border-line-strong text-primary-600 focus:ring-primary-500">
+                                <i class="bi bi-people-fill text-emerald-600"></i> Semua Siswa
+                            </label>
+                        </div>
+
+                        @if($kelas->isNotEmpty())
+                        <div class="border-t border-line pt-2">
+                            <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Atau per Rombel / Kelas:</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach($kelas as $k)
+                                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1 text-xs font-medium text-ink transition hover:border-primary-400">
+                                    <input type="checkbox" name="kepada[]" value="{{ $k->id }}" class="kepada-chk h-3.5 w-3.5 rounded border-line-strong text-primary-600 focus:ring-primary-500">
+                                    <span>{{ $k->name }}</span>
+                                </label>
+                                @endforeach
+                            </div>
+                        </div>
+                        @endif
+                    </div>
                 </div>
-                <div class="mb-3">
+
+                <div>
                     <label for="text-pengumuman" class="{{ $lbl }}">Isi Pengumuman <span class="text-red-600">*</span></label>
                     <textarea class="{{ $inp }}" id="text-pengumuman" name="body" rows="6"
-                        placeholder="Tulis pengumuman di sini..." required></textarea>
+                        placeholder="Tulis informasi atau pengumuman di sini..." required></textarea>
                 </div>
             </div>
             <div class="{{ $modalFoot }}">
@@ -270,10 +313,10 @@
      x-show="$store.modals.open === '#komentarModal'" x-cloak x-transition.opacity
      class="{{ $modalOverlay }}"
      @click.self="$store.modals.hide()">
-    <div class="{{ $modalPanel }} max-w-[600px]">
-        <div class="flex items-start justify-between gap-3 bg-primary-600 px-4 py-3 text-white">
-            <h5 class="flex items-center gap-2 text-sm font-bold text-white" id="komentarLabel"><i class="bi bi-chat-dots"></i> Tulis Komentar</h5>
-            <button type="button" class="{{ $modalClose }} text-white/80 hover:bg-white/20 hover:text-white" @click="$store.modals.hide()" aria-label="Tutup">
+    <div class="{{ $modalPanel }} max-w-xl">
+        <div class="{{ $modalHead }}">
+            <h5 class="{{ $modalTitle }}" id="komentarLabel"><i class="bi bi-chat-dots text-primary-600"></i> Tulis Komentar</h5>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup">
                 <i class="bi bi-x-lg"></i>
             </button>
         </div>
@@ -281,8 +324,8 @@
             @csrf
             <div class="{{ $modalBody }}">
                 <input type="hidden" id="id-post" name="id_post" value="">
-                <div class="flex items-start">
-                    <img class="mr-3 h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover shadow-sm"
+                <div class="flex items-start gap-3">
+                    <img class="h-10 w-10 shrink-0 rounded-full border border-line object-cover shadow-2xs"
                         src="{{ asset('assets/img/guru.png') }}" alt="Avatar pengguna">
                     <div class="min-w-0 flex-1">
                         <label for="commentText" class="sr-only">Isi komentar</label>
@@ -296,9 +339,7 @@
                 </div>
             </div>
             <div class="{{ $modalFoot }}">
-                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">
-                    <i class="bi bi-x-lg"></i> Batal
-                </button>
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" class="{{ $btnPrimary }}">
                     <i class="bi bi-send"></i> Kirim
                 </button>
@@ -312,10 +353,10 @@
      x-show="$store.modals.open === '#balasanModal'" x-cloak x-transition.opacity
      class="{{ $modalOverlay }}"
      @click.self="$store.modals.hide()">
-    <div class="{{ $modalPanel }} max-w-[600px]">
-        <div class="flex items-start justify-between gap-3 bg-sky-600 px-4 py-3 text-white">
-            <h5 class="flex items-center gap-2 text-sm font-bold text-white" id="balasanLabel"><i class="bi bi-reply"></i> Tulis Balasan</h5>
-            <button type="button" class="{{ $modalClose }} text-white/80 hover:bg-white/20 hover:text-white" @click="$store.modals.hide()" aria-label="Tutup">
+    <div class="{{ $modalPanel }} max-w-xl">
+        <div class="{{ $modalHead }}">
+            <h5 class="{{ $modalTitle }}" id="balasanLabel"><i class="bi bi-reply text-sky-600"></i> Tulis Balasan</h5>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup">
                 <i class="bi bi-x-lg"></i>
             </button>
         </div>
@@ -323,8 +364,8 @@
             @csrf
             <div class="{{ $modalBody }}">
                 <input type="hidden" id="id-comment" name="id_comment" value="">
-                <div class="flex items-start">
-                    <img class="mr-3 h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover shadow-sm"
+                <div class="flex items-start gap-3">
+                    <img class="h-10 w-10 shrink-0 rounded-full border border-line object-cover shadow-2xs"
                         src="{{ asset('assets/img/guru.png') }}" alt="Avatar pengguna">
                     <div class="min-w-0 flex-1">
                         <label for="replyText" class="sr-only">Isi balasan</label>
@@ -338,9 +379,7 @@
                 </div>
             </div>
             <div class="{{ $modalFoot }}">
-                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">
-                    <i class="bi bi-x-lg"></i> Batal
-                </button>
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" class="{{ $btnSky }}">
                     <i class="bi bi-reply"></i> Balas
                 </button>
@@ -368,6 +407,7 @@
         'balasan'     => route('cbt.pengumuman.balasan'),
         'getComments' => route('cbt.pengumuman.getComments'),
         'searchUsers' => route('cbt.pengumuman.search_users'),
+        'toggleLike'  => route('cbt.pengumuman.toggleLike'),
         'show'        => route('cbt.pengumuman.show', ['id' => '__ID__']),
         'update'      => route('cbt.pengumuman.update', ['id' => '__ID__']),
         'destroy'     => route('cbt.pengumuman.destroy', ['id' => '__ID__']),
@@ -471,7 +511,9 @@ function addComments(idPost, comments, replace) {
     if (replace) $container.empty();
     $('#empty-comment-' + idPost).hide();
     comments.forEach(function (c) { $container.append(renderComment(c)); });
-    $('#trigger' + idPost).find('span.text-sm').text(comments.length + ' Komentar');
+    var $label = $('#trigger' + idPost).find('.comment-count-label');
+    var nextCount = replace ? comments.length : ((parseInt($label.attr('data-count'), 10) || 0) + comments.length);
+    $label.attr('data-count', nextCount).text(nextCount + ' Komentar');
 }
 
 function addReplies(idComment, replies, replace) {
@@ -480,12 +522,44 @@ function addReplies(idComment, replies, replace) {
     replies.forEach(function (r) { $container.append(renderReply(r)); });
 }
 
+/* ── Like pengumuman ── */
+window.togglePostLike = function (idPost) {
+    $.post(AKSI.toggleLike, { _token: CSRF_TOKEN, id_post: idPost }, function (res) {
+        if (res.status && res.data) {
+            var liked = !!res.data.liked;
+            $('#like-count-' + idPost).text(res.data.count);
+            $('#like-icon-' + idPost)
+                .toggleClass('bi-heart-fill', liked)
+                .toggleClass('bi-heart', !liked);
+            $('#like-btn-' + idPost)
+                .toggleClass('text-rose-600', liked)
+                .toggleClass('text-ink-muted', !liked);
+        }
+    }, 'json').fail(function () {
+        showDangerToast('Gagal memproses suka.');
+    });
+};
+
+/* ── Pemilih penerima (Kepada) ── */
+window.pilihSemuaKepada = function (checked) {
+    document.querySelectorAll('#kepada-picker .kepada-chk').forEach(function (chk) {
+        chk.checked = checked;
+    });
+};
+
+function setKepadaValues(values) {
+    var set = new Set((values || []).map(String));
+    document.querySelectorAll('#kepada-picker .kepada-chk').forEach(function (chk) {
+        chk.checked = set.has(String(chk.value));
+    });
+}
+
 /* ── Tambah / Edit Post ── */
 function tambahPost() {
     $('#id-post-pengumuman').val('');
     $('#text-pengumuman').val('');
-    $('#opsi-kepada').val(null);
-    $('#pengumumanLabel').html('<i class="bi bi-megaphone mr-2 text-primary-600"></i>Tulis Pengumuman');
+    setKepadaValues([]);
+    $('#pengumumanLabel').html('<i class="bi bi-megaphone text-primary-600"></i>Tulis Pengumuman');
     $('#btn-submit-pengumuman span').text('Kirim');
     Alpine.store('modals').show('#pengumumanModal');
 }
@@ -496,8 +570,8 @@ function editPost(id) {
             var p = res.data;
             $('#id-post-pengumuman').val(p.id);
             $('#text-pengumuman').val(p.body);
-            $('#opsi-kepada').val(p.audience || []);
-            $('#pengumumanLabel').html('<i class="bi bi-pencil mr-2 text-amber-500"></i>Edit Pengumuman');
+            setKepadaValues(p.audience || []);
+            $('#pengumumanLabel').html('<i class="bi bi-pencil text-amber-500"></i>Edit Pengumuman');
             $('#btn-submit-pengumuman span').text('Perbarui');
             Alpine.store('modals').show('#pengumumanModal');
         }
@@ -506,33 +580,31 @@ function editPost(id) {
     });
 }
 
-function hapusPost(id) {
-    Swal.fire({
-        title: 'Hapus Pengumuman?',
-        text: 'Komentar & like pada pengumuman ini ikut terhapus. Data tidak dapat dikembalikan!',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        confirmButtonText: 'Ya, Hapus!',
-        cancelButtonText: 'Batal',
-    }).then(function (result) {
-        if (!result.isConfirmed) return;
-        $.ajax({
-            url: aksiId('destroy', id),
-            type: 'DELETE',
-            data: { _token: CSRF_TOKEN },
-            success: function (res) {
-                if (res.status) {
-                    showSuccessToast(res.message);
-                    $('#parent' + id).closest('.post-card').fadeOut(400, function () { $(this).remove(); });
-                } else {
-                    showDangerToast(res.message);
-                }
-            },
-            error: function (xhr) {
-                showDangerToast((xhr.responseJSON && xhr.responseJSON.message) || 'Gagal menghapus pengumuman.');
+async function hapusPost(id) {
+    var ok = window.cbtConfirm
+        ? await cbtConfirm('Komentar & suka pada pengumuman ini ikut terhapus. Data tidak dapat dikembalikan!', {
+            title: 'Hapus Pengumuman?',
+            icon: 'warning',
+            okText: 'Ya, Hapus!'
+        })
+        : confirm('Hapus pengumuman ini?');
+    if (!ok) return;
+
+    $.ajax({
+        url: aksiId('destroy', id),
+        type: 'DELETE',
+        data: { _token: CSRF_TOKEN },
+        success: function (res) {
+            if (res.status) {
+                showSuccessToast(res.message);
+                $('#parent' + id).closest('.post-card').fadeOut(350, function () { $(this).remove(); });
+            } else {
+                showDangerToast(res.message);
             }
-        });
+        },
+        error: function (xhr) {
+            showDangerToast((xhr.responseJSON && xhr.responseJSON.message) || 'Gagal menghapus pengumuman.');
+        }
     });
 }
 
@@ -545,7 +617,7 @@ $('#formpengumuman').on('submit', function (e) {
     var url    = isEdit ? aksiId('update', idPost) : AKSI.store;
     var method = isEdit ? 'PUT' : 'POST';
 
-    if (!$('#opsi-kepada').val() || $('#opsi-kepada').val().length === 0) {
+    if (document.querySelectorAll('#kepada-picker .kepada-chk:checked').length === 0) {
         showDangerToast('Pilih minimal satu penerima (Kepada).');
         return;
     }

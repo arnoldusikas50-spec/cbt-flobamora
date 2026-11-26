@@ -13,7 +13,7 @@
 @section('content')
 <div class="space-y-4">
     {{-- Filter & Action Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
+    <div class="no-print rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="bi bi-funnel text-primary-600"></i>Filter &amp; Pengaturan ID Card Pengawas
@@ -65,8 +65,8 @@
     </div>
 
     {{-- Preview Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
-        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+    <div class="print-preview-card rounded-xl border border-line bg-surface shadow-card">
+        <div class="no-print flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
@@ -75,8 +75,8 @@
                 Menunggu data dimuat
             </span>
         </div>
-        <div class="overflow-auto bg-slate-100 p-4">
-            <div class="flex justify-center">
+        <div class="print-preview-scroll overflow-auto bg-slate-100 p-4">
+            <div class="print-preview-center flex justify-center">
                 <div id="print-preview" class="bg-white p-3 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
                     <div class="my-5 py-5 text-center text-slate-400">
                         <i class="bi bi-person-badge mb-3 block animate-bounce text-4xl text-primary-600"></i>
@@ -126,133 +126,260 @@
 
 @section('styles')
 <style>
-    /* Styling Kartu Pengawas CI4 Parity */
-    .kpg-card {
-        width: 9.5cm;
-        height: 13.5cm;
-        border: 2px solid #0f172a;
-        border-radius: 10px;
-        background: #ffffff;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        margin: 6px;
-        padding: 10px 12px;
+    /* ==========================================
+       KARTU PENGAWAS — Ukuran Standar ID Card B2
+       Insert B2: 65mm x 105mm (Portrait)
+       Layout A4 Portrait: 3 kolom x 2 baris = 6 kartu/halaman (195mm x 210mm)
+       ========================================== */
+
+    .kpg-page {
+        width: 210mm;
+        min-height: 297mm;
+        padding: 6mm;
         box-sizing: border-box;
+        overflow: hidden;
+        page-break-after: always;
+        break-after: page;
+    }
+
+    .kpg-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+    }
+
+    .kpg-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, 65mm) !important;
+        gap: 0;
+        width: fit-content;
+        margin: 0 auto;
+        border-top: 1px dashed #94a3b8;
+        border-left: 1px dashed #94a3b8;
+    }
+
+    /* Ukuran exact B2: 65mm x 105mm */
+    .kpg-card {
+        width: 65mm;
+        height: 105mm;
+        border-right: 1px dashed #94a3b8;
+        border-bottom: 1px dashed #94a3b8;
+        background-color: #ffffff;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='320' viewBox='0 0 180 320'%3E%3Cpolygon points='180,0 110,55 180,110' fill='%230ea5e9' fill-opacity='0.10'/%3E%3Cpolygon points='180,110 110,55 110,165' fill='%230284c7' fill-opacity='0.07'/%3E%3Cpolygon points='180,110 110,165 180,220' fill='%230ea5e9' fill-opacity='0.12'/%3E%3Cpolygon points='110,165 50,220 110,275' fill='%23e0f2fe' fill-opacity='0.45'/%3E%3Cpolygon points='180,220 110,165 110,275' fill='%230284c7' fill-opacity='0.09'/%3E%3Cpolygon points='180,220 110,275 180,320' fill='%230ea5e9' fill-opacity='0.12'/%3E%3C/svg%3E");
+        background-position: right center;
+        background-repeat: no-repeat;
+        background-size: 62% 100%;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        position: relative;
+        overflow: hidden;
+        break-inside: avoid;
+    }
+
+    /* ---- Left blue strip ---- */
+    .kpg-side-strip {
+        width: 11mm;
+        flex-shrink: 0;
+        background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 65%, #0369a1 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
-        text-align: center;
-        position: relative;
-        overflow: hidden;
+        justify-content: space-between;
+        padding: 3.5mm 1mm 5mm 1mm;
+        box-sizing: border-box;
     }
-    .kpg-header {
+
+    .kpg-side-logo {
+        width: 7.5mm;
+        height: 7.5mm;
+        object-fit: contain;
+        background: #ffffff;
+        border-radius: 50%;
+        padding: 0.6mm;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    .kpg-side-text {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        color: #ffffff;
+        font-size: 11.5pt;
+        font-weight: 900;
+        letter-spacing: 3.5px;
+        text-transform: uppercase;
+        line-height: 1;
+        margin: auto 0;
+        user-select: none;
+        white-space: nowrap;
+    }
+
+    /* ---- Right main area (54mm) ---- */
+    .kpg-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 3.5mm 3mm 3mm 3mm;
+        box-sizing: border-box;
+        text-align: center;
+    }
+
+    /* ---- Title block ---- */
+    .kpg-title-block {
+        width: 100%;
+        margin-bottom: 3mm;
+    }
+
+    .kpg-h1 {
+        font-size: 8.2pt;
+        font-weight: 900;
+        text-transform: uppercase;
+        color: #0f172a;
+        margin: 0 0 1mm 0;
+        line-height: 1.15;
+        letter-spacing: 0.2px;
+    }
+
+    .kpg-h2 {
+        font-size: 6.2pt;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #1e293b;
+        margin: 0;
+        line-height: 1.2;
+    }
+
+    .kpg-h3 {
+        font-size: 5.6pt;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #475569;
+        margin: 0.5mm 0 0 0;
+        line-height: 1.15;
+    }
+
+    /* ---- Portrait photo (3x4 proporsional) ---- */
+    .kpg-photo-wrap {
+        width: 24mm;
+        height: 31mm;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        overflow: hidden;
+        margin: 1mm 0 3.5mm 0;
+        flex-shrink: 0;
+    }
+
+    .kpg-photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    /* ---- Identity table ---- */
+    .kpg-identity {
+        width: 100%;
+        text-align: left;
+        font-size: 6.4pt;
+        color: #0f172a;
+        border-collapse: collapse;
+        margin-bottom: 2mm;
+    }
+
+    .kpg-identity td {
+        padding: 0.5mm 0.3mm;
+        vertical-align: top;
+        line-height: 1.25;
+    }
+
+    .kpg-id-label {
+        width: 9mm;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #0f172a;
+    }
+
+    .kpg-id-sep {
+        width: 2.5mm;
+        text-align: center;
+        font-weight: 700;
+    }
+
+    .kpg-id-val {
+        font-weight: 700;
+        word-break: break-word;
+        color: #0f172a;
+    }
+
+    /* ---- Bottom brand (centered) ---- */
+    .kpg-bottom-brand {
+        margin-top: auto;
+        padding-top: 1.5mm;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
         width: 100%;
-        border-bottom: 2px solid #0f172a;
-        padding-bottom: 6px;
-        margin-bottom: 10px;
+        gap: 2px;
     }
-    .kpg-logo {
-        width: 42px;
-        height: 42px;
+
+    .kpg-bottom-logo {
+        max-height: 6.5mm;
+        max-width: 18mm;
         object-fit: contain;
     }
-    .kpg-title-box {
-        text-align: center;
-    }
-    .kpg-h1 {
-        font-size: 8pt;
-        font-weight: 800;
-        text-transform: uppercase;
-        color: #0f172a;
-        margin: 0;
-        line-height: 1.1;
-    }
-    .kpg-h2 {
-        font-size: 6.5pt;
-        font-weight: 600;
-        color: #1e40af;
-        margin: 0;
-        line-height: 1.15;
-    }
-    .kpg-h3 {
+
+    .kpg-bottom-tag {
         font-size: 6pt;
-        color: #475569;
-        margin: 0;
-    }
-    .kpg-badge-title {
-        background: #0f172a;
-        color: #ffffff;
-        font-size: 10pt;
         font-weight: 800;
-        padding: 4px 14px;
-        border-radius: 20px;
-        margin: 8px 0;
         letter-spacing: 0.5px;
-    }
-    .kpg-photo {
-        width: 85px;
-        height: 110px;
-        object-fit: cover;
-        border: 2px solid #cbd5e1;
-        border-radius: 6px;
-        margin: 6px 0;
-        background: #f1f5f9;
-    }
-    .kpg-name {
-        font-size: 11pt;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 8px 0 2px 0;
+        color: #0284c7;
         text-transform: uppercase;
-        max-width: 100%;
-        word-break: break-word;
-    }
-    .kpg-nip {
-        font-size: 8.5pt;
-        color: #475569;
-        font-weight: 600;
-        margin-bottom: 8px;
-    }
-    .kpg-role {
-        font-size: 9pt;
-        font-weight: 700;
-        color: #1e40af;
-        background: #dbeafe;
-        padding: 2px 10px;
-        border-radius: 4px;
-        display: inline-block;
-        margin-bottom: 12px;
-    }
-    .kpg-footer {
-        width: 100%;
-        margin-top: auto;
-        font-size: 7.5pt;
-        border-top: 1px dashed #cbd5e1;
-        padding-top: 6px;
     }
 
     /* Print Styles */
     @media print {
-        body * {
-            visibility: hidden;
+        @page {
+            size: A4 portrait;
+            margin: 6mm;
         }
-        #print-preview, #print-preview * {
-            visibility: visible;
+        .no-print, .app-sidebar, .app-header, header, aside, nav, footer, .cbt-page-header, .modal, .modal-backdrop {
+            display: none !important;
+        }
+        html, body, .app-wrapper, .app-main, .app-content, .print-preview-card, .print-preview-scroll, .print-preview-center {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            overflow: visible !important;
         }
         #print-preview {
-            position: absolute;
-            left: 0;
-            top: 0;
             width: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
             box-shadow: none !important;
         }
-        .app-wrapper, .app-sidebar, .app-header, .cbt-page-header, .card, .btn, .modal {
-            display: none !important;
+        .kpg-page {
+            width: 100% !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            overflow: visible !important;
+        }
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
     }
 </style>
@@ -280,6 +407,8 @@
         };
 
         const logoKiri = @json($app->urlBerkas('logo_left') ?? asset('assets/img/logo.png'));
+        const logoKanan = @json($app->urlBerkas('logo_right') ?? '');
+        const appSingkatan = @json($app->app_name ?? 'CBT');
         const kepsek = @json($app->headmaster_name ?? 'Kepala Sekolah');
         const kota = @json($app->city ?? $app->district ?? 'Kota');
 
@@ -352,42 +481,53 @@
 
             btnPrint.disabled = false;
             let html = '';
-            const cardsPerPage = 4; // 2x2 cards per A4 page
+            const cardsPerPage = 6; // 3 kolom x 2 baris ukuran B2 (65x105mm) per halaman A4
             const totalPages = Math.ceil(list.length / cardsPerPage);
 
             for (let page = 0; page < totalPages; page++) {
                 const start = page * cardsPerPage;
                 const end = Math.min(start + cardsPerPage, list.length);
 
-                html += `<div class="bg-white mb-4 p-3 shadow-sm" style="width: 210mm; min-height: 297mm; box-sizing: border-box; overflow: hidden; page-break-after: always;">`;
-                html += `<div style="display: flex; flex-wrap: wrap; justify-content: space-around;">`;
+                html += `<div class="kpg-page bg-white mb-4 shadow-sm">`;
+                html += `<div class="kpg-grid">`;
 
                 for (let i = start; i < end; i++) {
                     const p = list[i];
                     html += `
                         <div class="kpg-card">
-                            <div class="kpg-header">
-                                <img src="${logoKiri}" class="kpg-logo" onerror="this.style.visibility='hidden'">
-                                <div class="kpg-title-box">
-                                    <div class="kpg-h1">${escapeHtml(kop.header_1)}</div>
-                                    <div class="kpg-h2">${escapeHtml(kop.header_2)}</div>
-                                    <div class="kpg-h3">${escapeHtml(kop.header_3)} · ${escapeHtml(kop.header_4)}</div>
-                                </div>
+                            <div class="kpg-side-strip">
+                                <img src="${logoKiri}" class="kpg-side-logo" onerror="this.style.visibility='hidden'">
+                                <div class="kpg-side-text">PENGAWAS</div>
                             </div>
+                            <div class="kpg-main">
+                                <div class="kpg-title-block">
+                                    <div class="kpg-h1">${escapeHtml(kop.header_2 || kop.header_1)}</div>
+                                    <div class="kpg-h2">${escapeHtml(kop.header_4)}</div>
+                                    <div class="kpg-h3">${escapeHtml(kop.header_3)}</div>
+                                </div>
 
-                            <div class="kpg-badge-title">PENGAWAS RUANG</div>
+                                <div class="kpg-photo-wrap">
+                                    <img src="${p.photo}" class="kpg-photo" onerror="this.src='{{ asset('assets/img/profile-default.png') }}'">
+                                </div>
 
-                            <img src="${p.photo}" class="kpg-photo" onerror="this.src='{{ asset('assets/img/profile-default.png') }}'">
+                                <table class="kpg-identity">
+                                    <tr>
+                                        <td class="kpg-id-label">NAMA</td>
+                                        <td class="kpg-id-sep">:</td>
+                                        <td class="kpg-id-val">${escapeHtml(p.name)}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="kpg-id-label">NIP</td>
+                                        <td class="kpg-id-sep">:</td>
+                                        <td class="kpg-id-val">${escapeHtml(p.nip || '-')}</td>
+                                    </tr>
+                                </table>
 
-                            <div class="kpg-name">${escapeHtml(p.name)}</div>
-                            <div class="kpg-nip">NIP. ${escapeHtml(p.nip)}</div>
-                            <div class="kpg-role">${escapeHtml(p.role)}</div>
-
-                            <div class="kpg-footer">
-                                <div>${escapeHtml(kota)}, ${escapeHtml(kop.tanggal)}</div>
-                                <div style="font-weight: bold; margin-top: 1px;">Kepala Sekolah,</div>
-                                <div style="height: 38px;"></div>
-                                <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(kepsek)}</div>
+                                <div class="kpg-bottom-brand">
+                                    ${logoKanan
+                                        ? `<img src="${logoKanan}" class="kpg-bottom-logo" onerror="this.style.display='none'">`
+                                        : `<span class="kpg-bottom-tag">${escapeHtml(appSingkatan)}</span>`}
+                                </div>
                             </div>
                         </div>
                     `;

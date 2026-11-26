@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ParticipantNumberController extends Controller
 {
@@ -19,9 +20,31 @@ class ParticipantNumberController extends Controller
     {
         $classrooms = Classroom::orderBy('level')->orderBy('name')->get();
         $selectedClassId = $request->input('classroom_id', $classrooms->first()?->id);
+        $search = trim((string) $request->input('q', ''));
+        $status = (string) $request->input('status', '');
+
+        $baseQuery = Student::query()
+            ->when($selectedClassId, fn ($q) => $q->where('classroom_id', $selectedClassId));
+
+        $totalSiswa = $selectedClassId ? (clone $baseQuery)->count() : 0;
+        $sudahAda = $selectedClassId
+            ? (clone $baseQuery)->whereNotNull('participant_number')->where('participant_number', '!=', '')->count()
+            : 0;
+        $belumAda = max(0, $totalSiswa - $sudahAda);
 
         $students = $selectedClassId
-            ? Student::where('classroom_id', $selectedClassId)->orderBy('name')->paginate(30)->withQueryString()
+            ? (clone $baseQuery)
+                ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('nis', 'like', "%{$search}%")
+                        ->orWhere('nisn', 'like', "%{$search}%")
+                        ->orWhere('participant_number', 'like', "%{$search}%");
+                }))
+                ->when($status === 'tersedia', fn ($q) => $q->whereNotNull('participant_number')->where('participant_number', '!=', ''))
+                ->when($status === 'kosong', fn ($q) => $q->where(fn ($sub) => $sub->whereNull('participant_number')->orWhere('participant_number', '')))
+                ->orderBy('name')
+                ->paginate(30)
+                ->withQueryString()
             : collect();
 
         if ($request->wantsJson()) {
@@ -34,7 +57,16 @@ class ParticipantNumberController extends Controller
             ]);
         }
 
-        return view('cbt.admin.exam.nomor_peserta', compact('classrooms', 'selectedClassId', 'students'));
+        return view('cbt.admin.exam.nomor_peserta', compact(
+            'classrooms',
+            'selectedClassId',
+            'students',
+            'totalSiswa',
+            'sudahAda',
+            'belumAda',
+            'search',
+            'status'
+        ));
     }
 
     /**
@@ -43,42 +75,71 @@ class ParticipantNumberController extends Controller
     public function generate(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'classroom_id' => 'required|exists:classrooms,id',
-            'prefix' => 'required|string|max:20', // e.g. 24-01-0045
+            'scope' => 'nullable|in:kelas,semua',
+            'classroom_id' => 'required_unless:scope,semua|nullable|exists:classrooms,id',
+            'prefix' => 'required|string|max:20',
             'start_number' => 'required|integer|min:1',
             'digit_length' => 'required|integer|min:2|max:6',
             'overwrite' => 'nullable|boolean',
         ]);
 
-        $classroom = Classroom::findOrFail($validated['classroom_id']);
-        $query = Student::where('classroom_id', $classroom->id)->orderBy('name');
+        $scope = $validated['scope'] ?? 'kelas';
+        $overwrite = $request->boolean('overwrite');
 
-        if (! $request->boolean('overwrite')) {
-            $query->whereNull('participant_number');
+        $query = Student::query()
+            ->when($scope === 'kelas', fn ($q) => $q->where('classroom_id', $validated['classroom_id']))
+            ->when(! $overwrite, fn ($q) => $q->where(fn ($sub) => $sub->whereNull('participant_number')->orWhere('participant_number', '')));
+
+        if ($scope === 'semua') {
+            $query->leftJoin('classrooms', 'students.classroom_id', '=', 'classrooms.id')
+                ->select('students.*')
+                ->orderBy('classrooms.level')
+                ->orderBy('classrooms.name')
+                ->orderBy('students.name');
+        } else {
+            $query->orderBy('name');
         }
 
         $students = $query->get();
+
+        if ($students->isEmpty()) {
+            $msg = 'Tidak ada siswa tanpa nomor peserta pada target yang dipilih. Centang "Timpa nomor yang sudah ada" jika ingin menimpa ulang.';
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return redirect()->back()->with('warning', $msg);
+        }
+
         $currentNumber = (int) $validated['start_number'];
         $digitLength = (int) $validated['digit_length'];
         $prefix = trim($validated['prefix']);
 
-        $count = 0;
-        foreach ($students as $student) {
-            $formattedSeq = str_pad((string) $currentNumber, $digitLength, '0', STR_PAD_LEFT);
-            $newNumber = "{$prefix}-{$formattedSeq}";
+        $targetIds = $students->pluck('id')->all();
+        $usedNumbers = Student::query()
+            ->whereNotNull('participant_number')
+            ->where('participant_number', '!=', '')
+            ->whereNotIn('id', $targetIds)
+            ->pluck('participant_number')
+            ->flip()
+            ->all();
 
-            // Pastikan unik jika sudah pernah digunakan
-            if (Student::where('participant_number', $newNumber)->where('id', '!=', $student->id)->exists()) {
-                $newNumber = "{$prefix}-{$formattedSeq}-{$student->id}";
+        $count = DB::transaction(function () use ($students, &$currentNumber, $digitLength, $prefix, &$usedNumbers) {
+            $updated = 0;
+            foreach ($students as $student) {
+                do {
+                    $formattedSeq = str_pad((string) $currentNumber, $digitLength, '0', STR_PAD_LEFT);
+                    $newNumber = "{$prefix}-{$formattedSeq}";
+                    $currentNumber++;
+                } while (isset($usedNumbers[$newNumber]));
+
+                $usedNumbers[$newNumber] = true;
+                $student->update(['participant_number' => $newNumber]);
+                $updated++;
             }
 
-            $student->update([
-                'participant_number' => $newNumber,
-            ]);
-
-            $currentNumber++;
-            $count++;
-        }
+            return $updated;
+        });
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -97,8 +158,15 @@ class ParticipantNumberController extends Controller
     {
         $student = Student::findOrFail($id);
 
+        $request->merge([
+            'participant_number' => trim((string) $request->input('participant_number')),
+        ]);
+
         $validated = $request->validate([
             'participant_number' => 'required|string|max:50|unique:students,participant_number,'.$student->id,
+        ], [
+            'participant_number.required' => 'Nomor peserta wajib diisi.',
+            'participant_number.unique' => 'Nomor peserta sudah digunakan oleh siswa lain.',
         ]);
 
         $student->update($validated);

@@ -86,13 +86,13 @@
     </x-admin::card>
 
     {{-- ── Modal Tambah / Edit Mapel ────────────────────────────────────────── --}}
-    <x-admin::modal id="modalMapel" title="Tambah Mata Pelajaran" icon="bi bi-book" size="max-w-2xl">
+    <x-admin::modal id="modalMapel" title="Tambah Mata Pelajaran" headerIcon="bi-book" size="modal-lg">
         <form id="formEditMapel" method="POST" action="{{ route('cbt.admin.master.mapel.store') }}">
             @csrf
             <input type="hidden" name="_method" id="mapel_method" value="POST">
             <input type="hidden" id="edit_mapel_id" name="id">
 
-            <div class="grid grid-cols-1 gap-3 p-5 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-3 p-2 md:grid-cols-2">
                 <div>
                     <label for="edit_mapel_code" class="mb-1 block text-xs font-semibold text-ink-muted">
                         Kode Mata Pelajaran <span class="text-red-500">*</span>
@@ -115,12 +115,12 @@
                         class="font-mono" placeholder="mis. MTK" />
                 </div>
             </div>
-
-            <x-slot:footer>
-                <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
-                <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
-            </x-slot:footer>
         </form>
+
+        <x-slot:footer>
+            <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
+            <x-admin::button type="submit" form="formEditMapel" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+        </x-slot:footer>
     </x-admin::modal>
 
 </div>
@@ -136,9 +136,9 @@ function mapelPage() {
             form.action = @js(route('cbt.admin.master.mapel.store'));
             document.getElementById('mapel_method').value      = 'POST';
             document.getElementById('edit_mapel_id').value     = '';
-            document.querySelector('#modalMapel [id$="-title"]')
-                && (document.querySelector('#modalMapel [id$="-title"]').textContent = 'Tambah Mata Pelajaran');
-            $store.modals.show('#modalMapel');
+            const titleEl = document.getElementById('modalMapel-title');
+            if (titleEl) titleEl.textContent = 'Tambah Mata Pelajaran';
+            Alpine.store('modals').show('#modalMapel');
         },
 
         openEdit(data) {
@@ -150,9 +150,9 @@ function mapelPage() {
             document.getElementById('edit_mapel_code').value       = data.code;
             document.getElementById('edit_mapel_name').value       = data.name;
             document.getElementById('edit_mapel_short_name').value = data.short_name;
-            document.querySelector('#modalMapel [id$="-title"]')
-                && (document.querySelector('#modalMapel [id$="-title"]').textContent = 'Edit Mata Pelajaran');
-            $store.modals.show('#modalMapel');
+            const titleEl = document.getElementById('modalMapel-title');
+            if (titleEl) titleEl.textContent = 'Edit Mata Pelajaran';
+            Alpine.store('modals').show('#modalMapel');
         },
     };
 }

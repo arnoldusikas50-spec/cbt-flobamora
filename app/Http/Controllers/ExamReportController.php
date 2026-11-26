@@ -440,8 +440,26 @@ class ExamReportController extends Controller
     {
         $this->authorizeVerifier($request->user());
 
+        $tanggalTersedia = ExamSchedule::query()
+            ->whereIn('status', ['active', 'completed'])
+            ->whereNotNull('start_time')
+            ->selectRaw('DATE(start_time) as tgl')
+            ->distinct()
+            ->orderByDesc('tgl')
+            ->limit(10)
+            ->pluck('tgl')
+            ->values()
+            ->all();
+
+        $today = now()->toDateString();
+        $requested = $request->query('tanggal');
+        $tanggal = is_string($requested) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $requested)
+            ? $requested
+            : (in_array($today, $tanggalTersedia, true) ? $today : ($tanggalTersedia[0] ?? $today));
+
         return view('cbt.admin.laporan.harian', [
-            'tanggal' => now()->toDateString(),
+            'tanggal' => $tanggal,
+            'tanggalTersedia' => $tanggalTersedia,
             'alasan' => ExamReportService::REASONS,
         ]);
     }

@@ -86,13 +86,13 @@
     </x-admin::card>
 
     {{-- ── Modal Tambah / Edit Kelas ────────────────────────────────────────── --}}
-    <x-admin::modal id="modalKelas" title="Tambah Kelas Baru" icon="bi bi-building" size="max-w-2xl">
+    <x-admin::modal id="modalKelas" title="Tambah Kelas Baru" headerIcon="bi-building" size="modal-lg">
         <form id="formEditKelas" method="POST" action="{{ route('cbt.admin.master.kelas.store') }}">
             @csrf
             <input type="hidden" name="_method" id="kelas_method" value="POST">
             <input type="hidden" id="edit_kelas_id" name="id">
 
-            <div class="grid grid-cols-1 gap-3 p-5 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-3 p-2 md:grid-cols-2">
                 <div>
                     <label for="edit_kelas_level" class="mb-1 block text-xs font-semibold text-ink-muted">
                         Tingkat Kelas <span class="text-red-500">*</span>
@@ -123,12 +123,12 @@
                         placeholder="Contoh: X MIPA 1, XI RPL 2" required />
                 </div>
             </div>
-
-            <x-slot:footer>
-                <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
-                <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
-            </x-slot:footer>
         </form>
+
+        <x-slot:footer>
+            <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
+            <x-admin::button type="submit" form="formEditKelas" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+        </x-slot:footer>
     </x-admin::modal>
 
 </div>
@@ -144,9 +144,9 @@ function kelasPage() {
             form.action = @js(route('cbt.admin.master.kelas.store'));
             document.getElementById('kelas_method').value  = 'POST';
             document.getElementById('edit_kelas_id').value = '';
-            document.querySelector('#modalKelas [id$="-title"]')
-                && (document.querySelector('#modalKelas [id$="-title"]').textContent = 'Tambah Kelas Baru');
-            $store.modals.show('#modalKelas');
+            const titleEl = document.getElementById('modalKelas-title');
+            if (titleEl) titleEl.textContent = 'Tambah Kelas Baru';
+            Alpine.store('modals').show('#modalKelas');
         },
 
         openEdit(data) {
@@ -158,9 +158,9 @@ function kelasPage() {
             document.getElementById('edit_kelas_name').value       = data.name;
             document.getElementById('edit_kelas_level').value      = data.level;
             document.getElementById('edit_kelas_major_id').value   = data.major_id || '';
-            document.querySelector('#modalKelas [id$="-title"]')
-                && (document.querySelector('#modalKelas [id$="-title"]').textContent = 'Edit Kelas / Rombel');
-            $store.modals.show('#modalKelas');
+            const titleEl = document.getElementById('modalKelas-title');
+            if (titleEl) titleEl.textContent = 'Edit Kelas / Rombel';
+            Alpine.store('modals').show('#modalKelas');
         },
     };
 }

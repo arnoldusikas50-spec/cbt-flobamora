@@ -16,7 +16,10 @@ class ExamRoomController extends Controller
      */
     public function index(Request $request): View|JsonResponse
     {
-        $rooms = ExamRoom::withCount('studentAllocations')->latest()->get();
+        $rooms = ExamRoom::withCount('studentAllocations')
+            ->orderBy('code')
+            ->orderBy('name')
+            ->get();
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -37,7 +40,13 @@ class ExamRoomController extends Controller
             'code' => 'required|string|max:50|unique:exam_rooms,code',
             'name' => 'required|string|max:100',
             'capacity' => 'required|integer|min:1',
+        ], [
+            'code.unique' => 'Kode ruang sudah digunakan.',
+            'capacity.min' => 'Kapasitas ruang minimal 1 peserta.',
         ]);
+
+        $validated['code'] = strtoupper(trim($validated['code']));
+        $validated['name'] = trim($validated['name']);
 
         $room = ExamRoom::create($validated);
 
@@ -63,7 +72,13 @@ class ExamRoomController extends Controller
             'code' => 'required|string|max:50|unique:exam_rooms,code,'.$room->id,
             'name' => 'required|string|max:100',
             'capacity' => 'required|integer|min:1',
+        ], [
+            'code.unique' => 'Kode ruang sudah digunakan.',
+            'capacity.min' => 'Kapasitas ruang minimal 1 peserta.',
         ]);
+
+        $validated['code'] = strtoupper(trim($validated['code']));
+        $validated['name'] = trim($validated['name']);
 
         $room->update($validated);
 
