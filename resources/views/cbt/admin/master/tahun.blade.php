@@ -12,10 +12,15 @@
 @endsection
 
 @section('content')
-<div x-data="tahunPage()" @tahun-create.window="openCreate()">
+<div class="fade-in-up" x-data="tahunPage()" @tahun-create.window="openCreate()">
 
     <x-admin::card title="Daftar Tahun Pelajaran" icon="bi-calendar-check" padding="p-0" class="mb-5">
         <x-slot:actions>
+            @if ($activeYear)
+                <x-admin::badge variant="success" size="sm" icon="bi-check-circle-fill">
+                    Aktif: {{ $activeYear->year }}{{ $activeSemester ? ' · Sem ' . ucfirst($activeSemester->semester) : '' }}
+                </x-admin::badge>
+            @endif
             <x-admin::badge variant="secondary" size="sm">{{ $academicYears->count() }} tahun</x-admin::badge>
         </x-slot:actions>
 
@@ -23,16 +28,16 @@
             <table class="w-full border-collapse text-xs">
                 <thead>
                     <tr class="border-b border-line bg-surface-muted text-[0.68rem] font-bold uppercase tracking-wider text-ink-muted">
-                        <th scope="col" class="w-[22%] px-4 py-3 text-left">Tahun Pelajaran</th>
-                        <th scope="col" class="w-[22%] px-4 py-3 text-left">Nama</th>
-                        <th scope="col" class="w-[28%] px-4 py-3 text-left">Semester</th>
-                        <th scope="col" class="w-[14%] px-4 py-3 text-center">Status</th>
+                        <th scope="col" class="w-[18%] px-4 py-3 text-left">Tahun Pelajaran</th>
+                        <th scope="col" class="w-[24%] px-4 py-3 text-left">Nama</th>
+                        <th scope="col" class="w-[28%] px-4 py-3 text-left">Semester (Klik untuk Aktifkan)</th>
+                        <th scope="col" class="w-[16%] px-4 py-3 text-center">Status Tahun</th>
                         <th scope="col" class="w-[14%] px-4 py-3 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($academicYears as $y)
-                        <tr class="transition-colors hover:bg-surface-muted/70">
+                        <tr class="transition-colors hover:bg-surface-muted/70 {{ $y->is_active ? 'bg-emerald-500/[0.03]' : '' }}">
                             <td class="px-4 py-3 align-middle font-mono text-sm font-bold text-ink-strong">
                                 {{ $y->year }}
                             </td>
@@ -40,13 +45,25 @@
                                 {{ $y->name ?: '—' }}
                             </td>
                             <td class="px-4 py-3 align-middle">
-                                <div class="flex flex-wrap items-center gap-1.5">
+                                <div class="inline-flex flex-wrap items-center gap-1.5">
                                     @forelse ($y->semesters as $sem)
-                                        <x-admin::badge :variant="$sem->is_active ? 'success' : 'secondary'"
-                                                        size="xs"
-                                                        :icon="$sem->is_active ? 'bi-check-circle-fill' : null">
-                                            Sem {{ ucfirst($sem->semester) }}
-                                        </x-admin::badge>
+                                        @if ($sem->is_active)
+                                            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[0.72rem] font-bold text-emerald-700 dark:text-emerald-300"
+                                                  title="Semester sedang aktif">
+                                                <i class="bi bi-check-circle-fill text-[0.7rem]" aria-hidden="true"></i>
+                                                <span>Sem {{ ucfirst($sem->semester) }}</span>
+                                            </span>
+                                        @else
+                                            <form method="POST" action="{{ route('cbt.admin.master.tahun.set_semester_active', $sem->id) }}" class="inline-flex">
+                                                @csrf
+                                                <button type="submit"
+                                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[0.72rem] font-semibold text-ink-muted shadow-xs transition hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:text-emerald-300"
+                                                        title="Aktifkan Semester {{ ucfirst($sem->semester) }} ({{ $y->year }})">
+                                                    <i class="bi bi-circle text-[0.6rem] opacity-60" aria-hidden="true"></i>
+                                                    <span>Sem {{ ucfirst($sem->semester) }}</span>
+                                                </button>
+                                            </form>
+                                        @endif
                                     @empty
                                         <span class="text-xs text-ink-muted">Belum ada semester</span>
                                     @endforelse
@@ -54,9 +71,20 @@
                             </td>
                             <td class="px-4 py-3 text-center align-middle">
                                 @if ($y->is_active)
-                                    <x-admin::badge variant="success" size="sm" icon="bi-circle-fill">Aktif</x-admin::badge>
+                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-[0.72rem] font-bold text-emerald-700 dark:text-emerald-300">
+                                        <i class="bi bi-toggle-on text-sm" aria-hidden="true"></i>
+                                        <span>Aktif</span>
+                                    </span>
                                 @else
-                                    <x-admin::badge variant="secondary" size="sm">Tidak Aktif</x-admin::badge>
+                                    <form method="POST" action="{{ route('cbt.admin.master.tahun.set_active', $y->id) }}" class="inline-flex">
+                                        @csrf
+                                        <button type="submit"
+                                                class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-[0.72rem] font-semibold text-ink-muted shadow-xs transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                title="Aktifkan tahun pelajaran {{ $y->year }}">
+                                            <i class="bi bi-toggle-off text-sm" aria-hidden="true"></i>
+                                            <span>Aktifkan</span>
+                                        </button>
+                                    </form>
                                 @endif
                             </td>
                             <td class="px-4 py-3 text-center align-middle">

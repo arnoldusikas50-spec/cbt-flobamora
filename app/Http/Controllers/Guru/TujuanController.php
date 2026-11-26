@@ -22,7 +22,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -57,9 +56,14 @@ class TujuanController extends Controller
         [$guru, $bebas] = $this->guruTerpilih($request);
 
         $filter = $this->filter($request);
+
+        // Seluruh baris terfilter dikirim ke view. Pencarian langsung (live search),
+        // pengurutan, dan paginasi dijalankan di sisi klien; paginasi server 25/halaman
+        // dahulu membuat baris ke-26 dst. tidak pernah tampil sekaligus bertabrakan
+        // dengan paginasi klien (total "dari N" jadi menyesatkan).
         $tujuanList = $guru === null
-            ? new LengthAwarePaginator(collect(), 0, 25, 1)
-            : $this->tujuan->daftar($guru, $filter)->paginate(25)->withQueryString();
+            ? collect()
+            : $this->tujuan->daftar($guru, $filter)->get();
 
         $stats = [];
         if ($guru !== null) {

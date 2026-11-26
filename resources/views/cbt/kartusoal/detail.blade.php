@@ -168,7 +168,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
 
         <!-- Ringkasan mutu kisi-kisi: proporsionalitas materi + cakupan TP (CI4 apiValidasiMateri) -->
         @if(! empty($validasi))
@@ -199,7 +199,7 @@
                         </div>
                     @endforeach
                 </div>
-            </div>
+            </x-admin::card>
         @endif
 
         <!-- Tabel Daftar Butir Soal -->
@@ -366,7 +366,7 @@
                     </table>
                 </div>
             </div>
-        </div>
+        </x-admin::card>
 
 @if($bisaKelola)
 <!-- Modal Duplikasi Kartu Soal ke Periode Lain -->

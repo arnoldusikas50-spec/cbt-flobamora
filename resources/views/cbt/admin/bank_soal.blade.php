@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-folder2-open')
 @section('page-subtitle', 'Kelola paket bank soal, distribusi butir soal, dan komposisi kisi-kisi')
 
-@php
-    // ── Kosakata kendali form ───────────────────────────────────────────────
-    $kendali = 'rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
-@endphp
-
 @section('content')
 <div class="fade-in-up" x-data="bankSoalPage()">
 
@@ -156,7 +151,7 @@
 
                 <label class="sr-only" for="filter_type">Kategori filter</label>
                 <select name="filter_type" id="filter_type" x-model="filterType"
-                        class="{{ $kendali }} w-auto min-w-[9rem]">
+                        class="rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 w-auto min-w-[9rem]">
                     <option value="all">Semua Kategori</option>
                     <option value="guru">Per Guru Pengampu</option>
                     <option value="mapel">Per Mata Pelajaran</option>
@@ -169,7 +164,7 @@
                 <div x-show="filterType === 'guru'" x-cloak>
                     <label class="sr-only" for="filter_guru">Filter guru pengampu</label>
                     <select name="guru" id="filter_guru" :disabled="filterType !== 'guru'"
-                            onchange="this.form.submit()" class="{{ $kendali }} w-auto min-w-[10.5rem]">
+                            onchange="this.form.submit()" class="rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 w-auto min-w-[10.5rem]">
                         <option value="">— Pilih Guru —</option>
                         @foreach ($teachers ?? [] as $t)
                             <option value="{{ $t->id }}" {{ request('guru') == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>
@@ -180,7 +175,7 @@
                 <div x-show="filterType === 'mapel'" x-cloak>
                     <label class="sr-only" for="filter_mapel">Filter mata pelajaran</label>
                     <select name="mapel" id="filter_mapel" :disabled="filterType !== 'mapel'"
-                            onchange="this.form.submit()" class="{{ $kendali }} w-auto min-w-[10.5rem]">
+                            onchange="this.form.submit()" class="rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 w-auto min-w-[10.5rem]">
                         <option value="">— Pilih Mapel —</option>
                         @foreach ($subjects ?? [] as $s)
                             <option value="{{ $s->id }}" {{ request('mapel') == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
@@ -191,7 +186,7 @@
                 <div x-show="filterType === 'level'" x-cloak>
                     <label class="sr-only" for="filter_level">Filter tingkat kelas</label>
                     <select name="level" id="filter_level" :disabled="filterType !== 'level'"
-                            onchange="this.form.submit()" class="{{ $kendali }} w-auto min-w-[8rem]">
+                            onchange="this.form.submit()" class="rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 w-auto min-w-[8rem]">
                         <option value="">— Pilih Level —</option>
                         @foreach ($levels ?? ['10', '11', '12'] as $l)
                             <option value="{{ $l }}" {{ request('level') == $l ? 'selected' : '' }}>Kelas {{ $l }}</option>
@@ -202,7 +197,7 @@
                 <div x-show="filterType === 'subtes'" x-cloak>
                     <label class="sr-only" for="filter_subtes">Filter sub-tes</label>
                     <select name="subtes" id="filter_subtes" :disabled="filterType !== 'subtes'"
-                            onchange="this.form.submit()" class="{{ $kendali }} w-auto min-w-[11.5rem]">
+                            onchange="this.form.submit()" class="rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 w-auto min-w-[11.5rem]">
                         <option value="">— Pilih Sub-tes —</option>
                         @foreach ($subtesOptions ?? [] as $code => $label)
                             <option value="{{ $code }}" {{ request('subtes') == $code ? 'selected' : '' }}>{{ $label }}</option>
@@ -410,7 +405,7 @@
             Pilih Paket Bank Soal Asal <span class="text-rose-600">*</span>
         </label>
         <select name="source_bank_id" id="copy_source_bank" required x-model="copyBankId"
-                class="{{ $kendali }} w-full">
+                class="rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 w-full">
             <option value="">— Pilih Paket yang Akan Disalin —</option>
             @foreach ($banks as $b)
                 <option value="{{ $b->id }}">{{ $b->code }} - {{ $b->name }} ({{ $b->questions_count }} Soal)</option>
@@ -441,7 +436,7 @@
                 Bank beserta seluruh butir soalnya ikut dipulihkan dengan kode unik baru.
             </p>
             <input type="file" name="backup_file" id="restore_file_input" accept=".json,application/json"
-                   required class="{{ $kendali }} mx-auto w-full max-w-xs">
+                   required class="rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 mx-auto w-full max-w-xs">
         </div>
     </form>
 

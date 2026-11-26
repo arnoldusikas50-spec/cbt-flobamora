@@ -175,17 +175,19 @@
     let perluDisimpan = false;
 
     function beritahu(pesan, ikon = 'warning') {
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({ text: pesan, icon: ikon, confirmButtonColor: '#4f5bd5', confirmButtonText: 'Mengerti' });
-
-            return;
+        if (typeof window.cbtAlert === 'function') {
+            return window.cbtAlert(pesan, { icon: ikon, okText: 'Mengerti' });
         }
-
-        alert(pesan);
+        if (typeof Swal !== 'undefined') {
+            return Swal.fire({ text: pesan, icon: ikon, confirmButtonColor: '#4f5bd5', confirmButtonText: 'Mengerti' });
+        }
     }
 
     async function tanya(pesan, teksYa = 'Ya, lanjutkan') {
-        if (typeof Swal === 'undefined') return confirm(pesan);
+        if (typeof window.cbtConfirm === 'function') {
+            return await window.cbtConfirm(pesan, { icon: 'question', okText: teksYa });
+        }
+        if (typeof Swal === 'undefined') return false;
 
         const hasil = await Swal.fire({
             text: pesan,

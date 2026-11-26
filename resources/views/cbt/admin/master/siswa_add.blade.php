@@ -8,15 +8,10 @@
 @php
     $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $inpMono = $inp.' font-mono';
-    $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary px-4 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
-    $btnGhost = $btnBase.' border border-line bg-surface px-4 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
-    $btnSoft = $btnBase.' border border-primary/40 bg-primary/5 px-2.5 py-2 text-primary hover:bg-primary/10 focus-visible:ring-primary';
-    $btnSuccess = $btnBase.' bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-xs hover:bg-emerald-700 focus-visible:ring-emerald-500';
+    $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
     $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-1';
     $tabOn = 'border-primary text-primary focus-visible:ring-primary';
-    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-ink-strong focus-visible:ring-primary';
+    $tabOff = 'border-transparent text-ink-muted hover:border-line hover:text-ink-strong focus-visible:ring-primary';
 @endphp
 
 <x-admin::card class="mb-5" x-data="{ tab: 'manual' }" x-init="tab = new URLSearchParams(window.location.search).get('tab') === 'import' ? 'import' : 'manual'" padding="p-0">
@@ -104,12 +99,8 @@
                 </div>
 
                 <div class="mt-4 flex justify-end gap-2 border-t border-line pt-3">
-                    <a href="{{ route('cbt.admin.master.siswa.index') }}" class="{{ $btnGhost }}">
-                        <i class="bi bi-arrow-left"></i> Batal
-                    </a>
-                    <button type="submit" class="{{ $btnPrimary }}">
-                        <i class="bi bi-save"></i> Simpan Data Siswa
-                    </button>
+                    <x-admin::button variant="secondary" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.siswa.index') }}">Batal</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan Data Siswa</x-admin::button>
                 </div>
             </form>
         </div>
@@ -127,9 +118,9 @@
                             <li>Akun login peserta ujian akan otomatis dibuat dengan password default <code class="rounded bg-surface border border-line px-1.5 py-0.5 text-xs text-ink-strong">siswa123</code> jika dikosongkan.</li>
                         </ol>
                         <div class="grid">
-                            <a href="{{ route('cbt.admin.master.siswa.template') }}" class="{{ $btnSoft }}">
-                                <i class="bi bi-file-earmark-arrow-down"></i> Unduh Format Template CSV
-                            </a>
+                            <x-admin::button variant="outline" icon="bi bi-file-earmark-arrow-down" href="{{ route('cbt.admin.master.siswa.template') }}">
+                                Unduh Format Template CSV
+                            </x-admin::button>
                         </div>
                     </div>
                 </div>
@@ -155,9 +146,9 @@
                             </div>
 
                             <div class="flex justify-end">
-                                <button type="submit" class="{{ $btnSuccess }}">
-                                    <i class="bi bi-cloud-arrow-up-fill"></i> Impor Sekarang ke Database
-                                </button>
+                                <x-admin::button type="submit" variant="success" icon="bi bi-cloud-arrow-up-fill">
+                                    Impor Sekarang ke Database
+                                </x-admin::button>
                             </div>
                         </div>
                     </form>

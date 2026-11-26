@@ -14,16 +14,10 @@
 @php
     $inp = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $inpMono = $inp.' font-mono';
-    $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary px-3 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
-    $btnPrimarySm = $btnBase.' bg-primary px-2.5 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
-    $btnGhost = $btnBase.' border border-line bg-surface px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
-    $btnGhostSm = $btnBase.' border border-line bg-surface px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
+    $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
     $tabBase = 'inline-flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-1';
     $tabOn = 'border-primary text-primary focus-visible:ring-primary';
-    $tabOff = 'border-transparent text-slate-500 hover:border-line hover:text-ink-strong focus-visible:ring-primary';
-    $badgePill = 'inline-flex items-center rounded-full border px-3 py-1 text-[0.7rem] font-semibold';
+    $tabOff = 'border-transparent text-ink-muted hover:border-line hover:text-ink-strong focus-visible:ring-primary';
 @endphp
 
 <div class="grid grid-cols-1 gap-4 md:grid-cols-12 mb-5">
@@ -40,36 +34,36 @@
             <h5 class="mb-1 text-base font-bold text-ink-strong" id="display-nama">{{ $guru->name }}</h5>
             <p class="mb-2 text-xs text-slate-400"><i class="bi bi-hash"></i> NIP: {{ $guru->nip ?: '-' }}</p>
 
-            <div class="mb-3 flex flex-wrap justify-center gap-1">
-                <span class="{{ $badgePill }} border-primary/30 bg-primary/10 text-primary">
+            <div class="mb-3 flex flex-wrap justify-center gap-1.5">
+                <x-admin::badge variant="primary">
                     {{ \App\Http\Controllers\Master\TeacherController::JABATAN_LEVELS[$guru->level] ?? ($guru->level ?: 'Guru Mata Pelajaran') }}
-                </span>
+                </x-admin::badge>
                 @if ($guru->classroom)
-                    <span class="{{ $badgePill }} border-sky-300 bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300">
+                    <x-admin::badge variant="info">
                         Wali {{ $guru->classroom->name }}
-                    </span>
+                    </x-admin::badge>
                 @endif
             </div>
 
             <!-- Signature Box -->
             <div class="border-t border-line pt-3 text-start" x-data="ttdGuru({{ $guru->id }})" x-init="init()">
                 <label class="{{ $lbl }} mb-2">Tanda Tangan Digital</label>
-                <div class="mb-2 rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-2 text-center">
+                <div class="mb-2 rounded-xl border border-line bg-surface-muted p-2 text-center">
                     <canvas id="sig-canvas" x-ref="canvas" height="150" style="width: 100%; border: 1px dashed rgba(148,163,184,0.5); border-radius: 8px; background: #fff; cursor: crosshair;"></canvas>
                     @if ($guru->signature)
                         <div class="mt-2 text-center" id="saved-sig-preview">
-                            <span class="mb-1 block text-xs text-slate-500">Tanda tangan saat ini:</span>
+                            <span class="mb-1 block text-xs text-ink-muted">Tanda tangan saat ini:</span>
                             <img src="{{ asset($guru->signature) }}" alt="TTD" style="max-height: 50px;">
                         </div>
                     @endif
                 </div>
-                <div class="flex justify-between gap-1">
-                    <button type="button" class="{{ $btnGhostSm }}" id="btn-clear-sig" @click="bersihkan()">
-                        <i class="bi bi-eraser"></i> Bersihkan
-                    </button>
-                    <button type="button" class="{{ $btnPrimarySm }}" id="btn-save-sig" @click="simpan()" :disabled="menyimpan">
-                        <i class="bi bi-check2-circle"></i> Simpan TTD
-                    </button>
+                <div class="flex justify-between gap-2">
+                    <x-admin::button type="button" variant="secondary" size="sm" id="btn-clear-sig" icon="bi bi-eraser" @click="bersihkan()">
+                        Bersihkan
+                    </x-admin::button>
+                    <x-admin::button type="button" variant="primary" size="sm" id="btn-save-sig" icon="bi bi-check2-circle" @click="simpan()" x-bind:disabled="menyimpan">
+                        Simpan TTD
+                    </x-admin::button>
                 </div>
             </div>
         </x-admin::card>
@@ -232,12 +226,12 @@
                 </div>
 
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 pb-4 pt-3">
-                    <a href="{{ route('cbt.admin.master.guru.index') }}" class="{{ $btnGhost }}">
-                        <i class="bi bi-arrow-left"></i> Kembali ke Daftar Guru
-                    </a>
-                    <button type="submit" class="{{ $btnPrimary }}">
-                        <i class="bi bi-save"></i> Simpan Perubahan Profil
-                    </button>
+                    <x-admin::button variant="secondary" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.guru.index') }}">
+                        Kembali ke Daftar Guru
+                    </x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">
+                        Simpan Perubahan Profil
+                    </x-admin::button>
                 </div>
             </form>
         </x-admin::card>

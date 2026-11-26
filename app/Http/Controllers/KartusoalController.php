@@ -88,6 +88,13 @@ class KartusoalController extends Controller
             $perPage = 15;
         }
 
+        // ── Pengurutan tabel (server-side, hanya kolom dalam daftar putih) ───
+        $sort = strtolower(trim((string) $request->input('sort', '')));
+        $dir  = strtolower(trim((string) $request->input('dir', ''))) === 'asc' ? 'asc' : 'desc';
+        if (! in_array($sort, ['judul', 'mapel', 'penyusun', 'butir', 'status', 'terbaru'], true)) {
+            $sort = '';
+        }
+
         $user     = $request->user();
         $setting  = \App\Models\AppSetting::instance();
         $tpActive  = \App\Models\AcademicYear::where('is_active', true)->first();
@@ -125,7 +132,23 @@ class KartusoalController extends Controller
                     $bq->where('status', $statusFilter);
                 }
             })
-            ->latest('updated_at');
+            // Urutan bawaan: terbaru diperbarui.
+            ->when($sort === '', fn ($bq) => $bq->orderByDesc('updated_at'))
+            ->when($sort === 'judul', fn ($bq) => $bq->orderBy('judul', $dir))
+            ->when($sort === 'status', fn ($bq) => $bq->orderBy('status', $dir))
+            ->when($sort === 'terbaru', fn ($bq) => $bq->orderBy('updated_at', $dir))
+            ->when($sort === 'mapel', fn ($bq) => $bq->orderBy(
+                Subject::select('name')->whereColumn('subjects.id', 'cbt_kartu_soal.subject_id'),
+                $dir
+            ))
+            ->when($sort === 'penyusun', fn ($bq) => $bq->orderBy(
+                \App\Models\User::select('name')->whereColumn('users.id', 'cbt_kartu_soal.created_by'),
+                $dir
+            ))
+            ->when($sort === 'butir', fn ($bq) => $bq->orderBy(
+                KartusoalItem::selectRaw('count(*)')->whereColumn('cbt_kartu_soal_item.kartu_soal_id', 'cbt_kartu_soal.id'),
+                $dir
+            ));
 
         if ($request->wantsJson()) {
             $kartus = $query->paginate($perPage)->withQueryString();
@@ -160,6 +183,8 @@ class KartusoalController extends Controller
             'filter_tp_id'    => $tpFilter,
             'filter_smt_id'   => $smtFilter,
             'filter_status'   => $statusFilter,
+            'sort'            => $sort,
+            'dir'             => $dir,
         ]);
     }
 

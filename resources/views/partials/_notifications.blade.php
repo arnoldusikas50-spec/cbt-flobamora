@@ -70,21 +70,28 @@
         icon: 'info',
         okText: 'OK',
         cancelText: 'Batal',
+        inputType: 'text',
+        inputValue: '',
+        inputPlaceholder: '',
         _resolve: null,
         show(detail) {
             this.mode = detail.mode || 'alert';
-            this.title = detail.title || (this.mode === 'confirm' ? 'Konfirmasi' : 'Informasi');
+            this.title = detail.title || (this.mode === 'confirm' ? 'Konfirmasi' : (this.mode === 'prompt' ? 'Input' : 'Informasi'));
             this.message = detail.message || '';
-            this.icon = detail.icon || (this.mode === 'confirm' ? 'warning' : 'info');
+            this.icon = detail.icon || (this.mode === 'confirm' ? 'warning' : (this.mode === 'prompt' ? 'question' : 'info'));
             this.okText = detail.okText || (this.mode === 'confirm' ? 'Ya, lanjutkan' : 'OK');
             this.cancelText = detail.cancelText || 'Batal';
+            this.inputType = detail.inputType || 'text';
+            this.inputValue = detail.defaultValue ?? '';
+            this.inputPlaceholder = detail.placeholder || '';
             this._resolve = detail.resolve || null;
             this.open = true;
         },
         close(result) {
             this.open = false;
             if (typeof this._resolve === 'function') {
-                this._resolve(result);
+                const value = this.mode === 'prompt' ? (result ? this.inputValue : null) : result;
+                this._resolve(value);
                 this._resolve = null;
             }
         }
@@ -119,8 +126,13 @@
         </div>
         <h3 x-text="title" class="text-base font-bold text-slate-900 dark:text-white"></h3>
         <p x-text="message" class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300"></p>
+        <div x-show="mode === 'prompt'" class="mt-4 text-left">
+            <input :type="inputType" x-model="inputValue" :placeholder="inputPlaceholder"
+                   @keydown.enter.prevent="close(true)"
+                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-xs focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+        </div>
         <div class="mt-5 flex items-center justify-center gap-2.5">
-            <button x-show="mode === 'confirm'" type="button" @click="close(false)" x-text="cancelText"
+            <button x-show="mode === 'confirm' || mode === 'prompt'" type="button" @click="close(false)" x-text="cancelText"
                     class="cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"></button>
             <button type="button" @click="close(true)" x-text="okText"
                     class="cursor-pointer rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-700"></button>
@@ -187,6 +199,42 @@
                     okText    : opts.okText || 'Ya, lanjutkan',
                     cancelText: opts.cancelText || 'Batal',
                     resolve   : resolve
+                }
+            }));
+        });
+    };
+
+    window.cbtPrompt = function (message, opts) {
+        opts = opts || {};
+        if (window.Swal) {
+            return Swal.fire({
+                title             : opts.title || 'Input',
+                text              : message,
+                input             : opts.inputType || 'text',
+                inputValue        : opts.defaultValue ?? '',
+                inputPlaceholder  : opts.placeholder || '',
+                icon              : opts.icon || 'question',
+                showCancelButton  : true,
+                confirmButtonText : opts.okText || 'Simpan',
+                cancelButtonText  : opts.cancelText || 'Batal',
+                confirmButtonColor: '#845adf',
+                cancelButtonColor : '#64748b',
+                reverseButtons    : true
+            }).then(function (r) { return r.isConfirmed ? r.value : null; });
+        }
+        return new Promise(function (resolve) {
+            window.dispatchEvent(new CustomEvent('cbt-dialog', {
+                detail: {
+                    mode        : 'prompt',
+                    title       : opts.title || 'Input',
+                    message     : message,
+                    icon        : opts.icon || 'question',
+                    okText      : opts.okText || 'Simpan',
+                    cancelText  : opts.cancelText || 'Batal',
+                    inputType   : opts.inputType || 'text',
+                    defaultValue: opts.defaultValue ?? '',
+                    placeholder : opts.placeholder || '',
+                    resolve     : resolve
                 }
             }));
         });

@@ -167,22 +167,6 @@
     font-weight: 700;
 }
 
-/* Penanda form berubah (dipakai JS untuk menandai judul modal) */
-.tp-dirty-badge {
-    position: absolute;
-    top: 1rem; right: 1rem;
-    font-size: 0.7rem;
-    background: #f59e0b;
-    color: #fff;
-    padding: 0.2rem 0.5rem;
-    border-radius: 999px;
-    animation: tpPulse 2s infinite;
-}
-@keyframes tpPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.6; }
-}
-
 /* Keyboard shortcut help modal */
 .tp-shortcut-list {
     display: grid;
@@ -206,17 +190,6 @@
     opacity: 0.7;
     filter: grayscale(0.3);
 }
-.tp-row.locked {
-    position: relative;
-}
-.tp-row.locked::after {
-    content: "ðŸ”’";
-    position: absolute;
-    top: 0.5rem; right: 0.5rem;
-    font-size: 0.9rem;
-    opacity: 0.5;
-}
-
 /* Action button group */
 .tp-btn-action-group {
     display: flex;
@@ -356,8 +329,25 @@
 .tp-chip.active .tp-chip-n { background: rgba(255,255,255,0.25); }
 
 /* Header sortir */
-.th-sort { cursor: pointer; user-select: none; }
+.th-sort { user-select: none; }
 .th-sort:hover { color: #4f46e5 !important; }
+.th-sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.th-sort-btn:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
 .sort-ind { font-size: 0.7rem; color: #4f46e5; margin-left: 2px; }
 
 /* Salin rumusan */
@@ -612,7 +602,7 @@
             
             <div class="ml-auto flex items-center gap-2">
                 <span class="inline-flex items-center gap-1 rounded-full border border-primary-500/30 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700" id="filterActiveBadge">
-                    <i class="bi bi-filter-circle-fill mr-1"></i><span id="tp-count-badge">{{ $tujuanList->total() }}</span> TP Ditemukan
+                    <i class="bi bi-filter-circle-fill mr-1"></i><span id="tp-count-badge">{{ $tujuanList->count() }}</span> TP Ditemukan
                 </span>
             </div>
         </form>
@@ -623,7 +613,7 @@
     <div class="px-3 py-2 border-b bg-white flex items-center gap-2 overflow-auto" id="tp-stats-strip">
         <small class="text-slate-500 font-semibold whitespace-nowrap"><i class="bi bi-pie-chart mr-1"></i>Ringkasan:</small>
         <button type="button" class="tp-chip {{ empty($mapelSelected) ? 'active' : '' }}" onclick="filterByMapel('')" title="Tampilkan semua mapel">
-            Semua <span class="tp-chip-n">{{ $tujuanList->total() }}</span>
+            Semua <span class="tp-chip-n">{{ $tujuanList->count() }}</span>
         </button>
         @foreach ($stats as $mid => $s)
             <button type="button" class="tp-chip {{ ((string)$mapelSelected === (string)$mid) ? 'active' : '' }}" onclick="filterByMapel('{{ $mid }}')" title="Tampilkan TP {{ $s['nama'] }}">
@@ -643,9 +633,9 @@
                                class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
                     </th>
                     <th width="5%" class="text-center font-bold text-slate-600">No</th>
-                    <th width="14%" class="font-bold text-slate-600 th-sort" onclick="toggleTpSort('nama')" title="Klik untuk mengurutkan berdasar mapel">Mata Pelajaran<span class="sort-ind" id="sort-ind-nama"></span></th>
+                    <th width="14%" class="font-bold text-slate-600 th-sort" data-sort-key="nama" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('nama')" title="Klik untuk mengurutkan berdasar mapel">Mata Pelajaran<span class="sort-ind" id="sort-ind-nama" aria-hidden="true"></span></button></th>
                     <th width="9%" class="font-bold text-slate-600">Kelas</th>
-                    <th width="9%" class="font-bold text-slate-600 th-sort" onclick="toggleTpSort('kode')" title="Klik untuk mengurutkan berdasar kode">Kode TP<span class="sort-ind" id="sort-ind-kode"></span></th>
+                    <th width="9%" class="font-bold text-slate-600 th-sort" data-sort-key="kode" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('kode')" title="Klik untuk mengurutkan berdasar kode">Kode TP<span class="sort-ind" id="sort-ind-kode" aria-hidden="true"></span></button></th>
                     <th class="font-bold text-slate-600">Rumusan Tujuan Pembelajaran</th>
                     <th width="10%" class="text-center font-bold text-slate-600">Status</th>
                     <th width="12%" class="text-center font-bold text-slate-600">Aksi</th>
@@ -804,7 +794,7 @@
         </button>
         @if (!empty($mapelSelected))
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('mapel')" title="Hapus filter mata pelajaran">
-            Mapel: {{ $mapelNama ?? '' }} <span class="tp-filter-chip-remove" aria-label="Hapus filter mapel">×</span>
+            Mapel: {{ $subjects->firstWhere('id', $mapelSelected)?->name ?? '—' }} <span class="tp-filter-chip-remove" aria-label="Hapus filter mapel">×</span>
         </button>
         @endif
         @if (!empty($tingkatSelected))
@@ -814,7 +804,7 @@
         @endif
         @if (!empty($semesterSelected))
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('semester')" title="Hapus filter semester">
-            Semester {{ $semesterSelected }} <span class="tp-filter-chip-remove" aria-label="Hapus filter semester">×</span>
+            Semester {{ $semesters->firstWhere('id', $semesterSelected)?->semester ?? $semesterSelected }} <span class="tp-filter-chip-remove" aria-label="Hapus filter semester">×</span>
         </button>
         @endif
         @if (!empty($statusSelected))
@@ -835,7 +825,7 @@
             <!-- Showing info + Rows per page -->
             <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <div>
-                    Menampilkan <span id="pagination-from" class="font-bold text-slate-800">0</span> – <span id="pagination-to" class="font-bold text-slate-800">0</span> dari <span id="pagination-total" class="font-bold text-slate-800">{{ $tujuanList->total() }}</span> data TP
+                    Menampilkan <span id="pagination-from" class="font-bold text-slate-800">0</span> – <span id="pagination-to" class="font-bold text-slate-800">0</span> dari <span id="pagination-total" class="font-bold text-slate-800">{{ $tujuanList->count() }}</span> data TP
                 </div>
                 <div class="flex items-center sm:ml-2">
                     <span>Tampilkan</span>
@@ -1220,8 +1210,14 @@ function updateSortIndicators() {
     const map = { nama: 'sort-ind-nama', kode: 'sort-ind-kode' };
     Object.keys(map).forEach(function(k) {
         const el = document.getElementById(map[k]);
-        if (!el) return;
-        el.textContent = (tpSortKey === k) ? (tpSortDir === 1 ? ' ▲' : ' ▼') : '';
+        if (el) el.textContent = (tpSortKey === k) ? (tpSortDir === 1 ? ' ▲' : ' ▼') : '';
+
+        const th = document.querySelector('th[data-sort-key="' + k + '"]');
+        if (th) {
+            th.setAttribute('aria-sort', tpSortKey === k
+                ? (tpSortDir === 1 ? 'ascending' : 'descending')
+                : 'none');
+        }
     });
 }
 

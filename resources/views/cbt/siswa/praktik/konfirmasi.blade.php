@@ -168,10 +168,10 @@
     }
 
     function beritahu(pesan, ikon = 'warning') {
-        if (typeof Swal !== 'undefined') {
+        if (typeof window.cbtAlert === 'function') {
+            window.cbtAlert(pesan, { icon: ikon, okText: 'Mengerti' });
+        } else if (typeof Swal !== 'undefined') {
             Swal.fire({ text: pesan, icon: ikon, confirmButtonColor: '#4f5bd5', confirmButtonText: 'Mengerti' });
-        } else {
-            alert(pesan);
         }
     }
 </script>

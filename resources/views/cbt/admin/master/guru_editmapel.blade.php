@@ -22,15 +22,12 @@
         'ekstraClasses' => $ekstraClasses,
         'classes' => $kelass->pluck('name')->all(),
     ];
-    $cardHead = 'flex flex-wrap items-center justify-between gap-3 border-b border-line bg-slate-50/60 dark:bg-slate-850/60 px-4 py-3';
+    $cardHead = 'flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-muted px-4 py-3';
     $heading = 'flex items-center gap-2 text-xs font-bold text-ink-strong';
-    $lbl = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
+    $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
     $inp = 'w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $checkbox = 'mt-0.5 h-4 w-4 shrink-0 rounded border-line accent-primary focus-visible:outline-2 focus-visible:outline-primary';
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary px-4 py-1.5 font-bold text-white shadow-xs hover:bg-primary-hover focus-visible:ring-primary';
-    $btnGhost = $btnBase.' border border-line bg-surface px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-primary';
-    $selectAll = $btnBase.' px-2 py-1 text-primary hover:bg-primary/10 focus-visible:ring-primary';
+    $selectAll = 'inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary transition hover:bg-primary/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60';
 @endphp
 
 <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-primary/30 bg-primary/5 p-3.5 text-xs text-primary">
@@ -52,12 +49,12 @@
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('cbt.admin.master.guru.index') }}" class="{{ $btnGhost }}"><i class="bi bi-arrow-left"></i>Kembali</a>
-                <button type="submit" class="{{ $btnPrimary }}" :disabled="saving">
+                <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.guru.index') }}">Kembali</x-admin::button>
+                <x-admin::button type="submit" variant="primary" size="sm" x-bind:disabled="saving">
                     <i class="bi bi-save" x-show="!saving"></i>
                     <span x-show="saving" x-cloak class="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
                     <span x-text="saving ? 'Menyimpan…' : 'Simpan Penugasan'">Simpan Penugasan</span>
-                </button>
+                </x-admin::button>
             </div>
         </div>
         <div class="p-4">

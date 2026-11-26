@@ -72,6 +72,10 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/dashboard', [AdminCbtController::class, 'dashboard'])->name('dashboard');
             Route::get('/bank-soal', [AdminCbtController::class, 'bankSoal'])->name('bank_soal');
             Route::get('/jadwal', [AdminCbtController::class, 'jadwal'])->name('jadwal');
+            Route::middleware('cbt.role:admin,panitia')->group(function () {
+                Route::get('/jadwal/tambah', [AdminCbtController::class, 'jadwalCreate'])->name('jadwal.create');
+                Route::get('/jadwal/{id}/ubah', [AdminCbtController::class, 'jadwalEdit'])->name('jadwal.edit')->whereNumber('id');
+            });
             Route::get('/pengawas', [AdminCbtController::class, 'pengawas'])->name('pengawas');
             Route::get('/nilai', [AdminCbtController::class, 'nilai'])->name('nilai');
             Route::get('/cetak', [AdminCbtController::class, 'cetak'])->name('cetak');
@@ -140,6 +144,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 // Sesi & Ruang Siswa (Cbtsesisiswa)
                 Route::get('/sesi-siswa', [StudentAllocationController::class, 'index'])->name('sesi_siswa.index');
                 Route::post('/sesi-siswa', [StudentAllocationController::class, 'store'])->name('sesi_siswa.store');
+                Route::post('/sesi-siswa/inline-save', [StudentAllocationController::class, 'inlineSave'])->name('sesi_siswa.inline_save');
                 Route::post('/sesi-siswa/auto', [StudentAllocationController::class, 'autoAllocate'])->name('sesi_siswa.auto');
                 Route::delete('/sesi-siswa/{id}', [StudentAllocationController::class, 'destroy'])->name('sesi_siswa.destroy');
 

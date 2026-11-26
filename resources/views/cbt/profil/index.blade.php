@@ -364,7 +364,10 @@
         document.getElementById('formTtd')?.addEventListener('submit', (e) => {
             if (simpanan.value === '') {
                 e.preventDefault();
-                window.alert('Goreskan tanda tangan pada kanvas terlebih dahulu.');
+                window.cbtAlert('Goreskan tanda tangan pada kanvas terlebih dahulu.', {
+                    title: 'Tanda Tangan Kosong',
+                    icon: 'warning',
+                });
             }
         });
     })();

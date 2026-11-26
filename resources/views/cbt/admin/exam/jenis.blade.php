@@ -4,74 +4,76 @@
 @section('page-icon', 'bi-diagram-2')
 @section('page-subtitle', 'Kelola tipe asesmen: STS, SAS, USBK, Tryout, dll.')
 
+@section('page-actions')
+<x-admin::button variant="primary" size="sm" icon="bi bi-plus-circle-fill"
+    @click="window.dispatchEvent(new CustomEvent('jenis-open-create'))">
+    Tambah Jenis
+</x-admin::button>
+@endsection
+
 @section('content')
-@php
-    // ── Kosakata tombol & kendali — utility Tailwind apa adanya ─────────────
-    // Bukan .btn/.form-control milik backend.css, supaya warna & bentuk tidak
-    // bergantung pada stylesheet kompatibilitas Bootstrap.
-    $btnDasar  = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-xs transition no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
-    $btnNetral = $btnDasar.' border border-line bg-surface text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 focus-visible:ring-slate-400';
-    $btnUtama  = $btnDasar.' bg-primary text-white hover:opacity-90 focus-visible:ring-primary';
+<div x-data="{
+    modalOpen: false,
+    editMode: false,
+    currentId: null,
+    form: { code: '', name: '', is_active: true },
+    openCreate() {
+        this.editMode = false;
+        this.currentId = null;
+        this.form = { code: '', name: '', is_active: true };
+        this.modalOpen = true;
+    },
+    openEdit(id, data) {
+        this.editMode = true;
+        this.currentId = id;
+        this.form = data;
+        this.modalOpen = true;
+    }
+}" @jenis-open-create.window="openCreate()">
 
-    $ikonDasar = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border text-[0.72rem] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
-    $ikonBiru  = $ikonDasar.' border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white focus-visible:ring-sky-400';
-    $ikonMerah = $ikonDasar.' border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
+    {{-- ── Daftar Jenis Ujian ───────────────────────────────────────────────── --}}
+    <x-admin::card title="Daftar Jenis Ujian" icon="bi bi-diagram-2" padding="p-0" class="mb-5">
+        <x-slot:actions>
+            <x-admin::badge variant="secondary">{{ $types->count() }} jenis</x-admin::badge>
+        </x-slot:actions>
 
-    $kendali   = 'w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
-    $labelForm = 'mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400';
-@endphp
-
-<div x-data="{ modalOpen: false, editMode: false, currentId: null, form: { code: '', name: '', is_active: true } }">
-
-<div class="mb-3 flex justify-end">
-    <button type="button" @click="editMode=false; currentId=null; form={code:'',name:'',is_active:true}; modalOpen=true"
-            class="{{ $btnUtama }}">
-        <i class="bi bi-plus-circle-fill" aria-hidden="true"></i> Tambah Jenis
-    </button>
-</div>
-
-<x-admin::card padding="p-0" class="mb-5">
-    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-        <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><i class="bi bi-diagram-2 text-primary"></i> Daftar Jenis Ujian</h4>
-    </div>
-    <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
-                <thead class="border-b border-line bg-surface-muted/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <thead class="border-b border-line bg-surface-muted text-xs font-semibold text-ink-muted uppercase tracking-wider">
                     <tr>
-                        <th class="w-[16%] px-4 py-2.5 text-left">Kode Jenis</th>
-                        <th class="px-3 py-2.5 text-left">Nama Jenis Asesmen</th>
-                        <th class="w-[14%] px-3 py-2.5 text-center">Status</th>
-                        <th class="w-[16%] px-3 py-2.5 text-center">Jadwal Terkait</th>
-                        <th class="w-[14%] px-4 py-2.5 text-center">Aksi</th>
+                        <th scope="col" class="w-[16%] px-4 py-2.5 text-left">Kode Jenis</th>
+                        <th scope="col" class="px-3 py-2.5 text-left">Nama Jenis Asesmen</th>
+                        <th scope="col" class="w-[14%] px-3 py-2.5 text-center">Status</th>
+                        <th scope="col" class="w-[16%] px-3 py-2.5 text-center">Jadwal Terkait</th>
+                        <th scope="col" class="w-[14%] px-4 py-2.5 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($types as $t)
-                        <tr class="transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                            <td class="px-4 py-2 font-mono font-bold text-primary">{{ $t->code }}</td>
-                            <td class="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">{{ $t->name }}</td>
-                            <td class="px-3 py-2 text-center">
+                        <tr class="transition hover:bg-surface-muted">
+                            <td class="px-4 py-2.5 font-mono font-bold text-primary">{{ $t->code }}</td>
+                            <td class="px-3 py-2.5 font-bold text-ink-strong">{{ $t->name }}</td>
+                            <td class="px-3 py-2.5 text-center">
                                 @if ($t->is_active)
                                     <x-admin::badge variant="success"><i class="bi bi-check-circle-fill"></i> Aktif</x-admin::badge>
                                 @else
                                     <x-admin::badge variant="secondary">Nonaktif</x-admin::badge>
                                 @endif
                             </td>
-                            <td class="px-3 py-2 text-center">
+                            <td class="px-3 py-2.5 text-center">
                                 <x-admin::badge variant="info">{{ $t->schedules_count }} jadwal</x-admin::badge>
                             </td>
-                            <td class="px-4 py-2 text-center">
-                                <div class="btn-action-group">
+                            <td class="px-4 py-2.5 text-center">
+                                <div class="btn-action-group justify-center">
                                     <button type="button"
-                                            @click="editMode=true; currentId={{ $t->id }}; form={code:'{{ $t->code }}',name:'{{ addslashes($t->name) }}',is_active:{{ $t->is_active ? 'true':'false' }}}; modalOpen=true"
-                                            class="{{ $ikonBiru }}" title="Edit" aria-label="Edit jenis ujian">
+                                            @click="openEdit({{ $t->id }}, { code: @js($t->code), name: @js($t->name), is_active: {{ $t->is_active ? 'true' : 'false' }} })"
+                                            class="btn-action btn-action-edit" title="Edit" aria-label="Edit jenis ujian">
                                         <i class="bi bi-pencil" aria-hidden="true"></i>
                                     </button>
                                     <form method="POST" action="{{ route('cbt.admin.exam.jenis.destroy', $t->id) }}"
-                                          class="inline" data-confirm="Hapus jenis ujian ini?">
+                                          class="inline-flex" data-confirm="Hapus jenis ujian &quot;{{ addslashes($t->name) }}&quot;?">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="{{ $ikonMerah }}" title="Hapus" aria-label="Hapus jenis ujian">
+                                        <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus jenis ujian">
                                             <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
                                     </form>
@@ -79,62 +81,68 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="p-0">
-                            <div class="py-8 text-center text-slate-400"><i class="bi bi-diagram-2 text-3xl block mb-2"></i><p class="text-sm">Belum ada jenis ujian terdaftar.</p></div>
-                        </td></tr>
+                        <tr>
+                            <td colspan="5" class="px-4 py-10 text-center">
+                                <x-admin::empty-state icon="bi-diagram-2" message="Belum ada jenis ujian terdaftar." />
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
-</x-admin::card>
+    </x-admin::card>
 
-{{-- Modal --}}
-<div x-show="modalOpen" x-cloak x-transition.opacity
-     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
-     role="dialog" aria-modal="true" aria-labelledby="judulFormJenis"
-     @keydown.escape.window="modalOpen=false" @click.self="modalOpen=false">
-    <div class="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
-        <div class="flex items-center justify-between border-b border-line px-5 py-3 bg-slate-50/90">
-            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2" id="judulFormJenis">
-                <i class="bi bi-diagram-2 text-primary" aria-hidden="true"></i>
-                <span x-text="editMode ? 'Edit Jenis Ujian' : 'Tambah Jenis Ujian'"></span>
-            </h3>
-            <button type="button" @click="modalOpen=false"
-                    class="rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition focus:outline-none"
-                    aria-label="Tutup">
-                <i class="bi bi-x-lg" aria-hidden="true"></i>
-            </button>
-        </div>
-        <form :action="editMode ? '/cbt/admin/exam/jenis/'+currentId : '{{ route('cbt.admin.exam.jenis.store') }}'" method="POST">
-            @csrf
-            <template x-if="editMode"><input type="hidden" name="_method" value="PUT"></template>
-            <div class="grid grid-cols-12 gap-4 p-5">
-                <div class="col-span-12 md:col-span-6">
-                    <label for="code" class="{{ $labelForm }}">Kode Jenis <span class="text-red-600">*</span></label>
-                    <input id="code" type="text" name="code" x-model="form.code" required class="{{ $kendali }} font-mono" placeholder="STS, SAS, USBK">
-                </div>
-                <div class="col-span-12">
-                    <label for="name" class="{{ $labelForm }}">Nama Lengkap <span class="text-red-600">*</span></label>
-                    <input id="name" type="text" name="name" x-model="form.name" required class="{{ $kendali }}" placeholder="Sumatif Tengah Semester">
-                </div>
-                <div class="col-span-12">
-                    <label for="jenis_active" class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        <input type="checkbox" name="is_active" value="1" x-model="form.is_active" id="jenis_active"
-                               class="h-4 w-4 cursor-pointer rounded border-line text-primary focus:ring-1 focus:ring-primary">
-                        Aktifkan untuk penjadwalan
-                    </label>
-                </div>
-            </div>
-            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-5 py-3">
-                <button type="button" @click="modalOpen=false" class="{{ $btnNetral }}">Batal</button>
-                <button type="submit" class="{{ $btnUtama }}">
-                    <i class="bi bi-save" aria-hidden="true"></i> Simpan
+    {{-- ── Modal Tambah / Edit Jenis ────────────────────────────────────────── --}}
+    <div x-show="modalOpen" x-cloak x-transition.opacity
+         class="fixed inset-0 z-[1055] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+         role="dialog" aria-modal="true" aria-labelledby="judulFormJenis"
+         @keydown.escape.window="modalOpen = false" @click.self="modalOpen = false">
+        <div class="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+             x-show="modalOpen"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+             x-transition:leave-end="opacity-0 scale-95 translate-y-2">
+            <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
+                <h3 class="text-sm font-bold text-ink-strong flex items-center gap-2" id="judulFormJenis">
+                    <i class="bi bi-diagram-2 text-primary" aria-hidden="true"></i>
+                    <span x-text="editMode ? 'Edit Jenis Ujian' : 'Tambah Jenis Ujian'"></span>
+                </h3>
+                <button type="button" @click="modalOpen = false"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink-strong transition focus:outline-none"
+                        aria-label="Tutup">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
-        </form>
+            <form :action="editMode ? '/cbt/admin/exam/jenis/' + currentId : '{{ route('cbt.admin.exam.jenis.store') }}'" method="POST">
+                @csrf
+                <template x-if="editMode"><input type="hidden" name="_method" value="PUT"></template>
+                <div class="grid grid-cols-12 gap-4 p-5">
+                    <div class="col-span-12 md:col-span-6">
+                        <label for="code" class="mb-1 block text-xs font-semibold text-ink-muted">Kode Jenis <span class="text-red-500">*</span></label>
+                        <x-admin::form-input id="code" name="code" x-model="form.code" required class="font-mono" placeholder="STS, SAS, USBK" />
+                    </div>
+                    <div class="col-span-12">
+                        <label for="name" class="mb-1 block text-xs font-semibold text-ink-muted">Nama Lengkap <span class="text-red-500">*</span></label>
+                        <x-admin::form-input id="name" name="name" x-model="form.name" required placeholder="Sumatif Tengah Semester" />
+                    </div>
+                    <div class="col-span-12">
+                        <label for="jenis_active" class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-muted">
+                            <input type="checkbox" name="is_active" value="1" x-model="form.is_active" id="jenis_active"
+                                   class="h-4 w-4 cursor-pointer rounded border-line accent-primary">
+                            Aktifkan untuk penjadwalan
+                        </label>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
+                    <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+                </div>
+            </form>
+        </div>
     </div>
-</div>
 
-</div>{{-- /x-data --}}
+</div>
 @endsection

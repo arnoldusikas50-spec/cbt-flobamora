@@ -362,6 +362,43 @@ class AdminCbtController extends Controller
     }
 
     /**
+     * Halaman form tambah jadwal ujian baru.
+     */
+    public function jadwalCreate(Request $request): View
+    {
+        return $this->renderJadwalForm($request);
+    }
+
+    /**
+     * Halaman form ubah jadwal ujian.
+     */
+    public function jadwalEdit(Request $request, int $id): View
+    {
+        $schedule = ExamSchedule::findOrFail($id);
+
+        return $this->renderJadwalForm($request, $schedule);
+    }
+
+    /**
+     * Data bersama untuk halaman form tambah/ubah jadwal ujian.
+     */
+    private function renderJadwalForm(Request $request, ?ExamSchedule $schedule = null): View
+    {
+        $tpActive = AcademicYear::where('is_active', true)->first();
+        $smtActive = AcademicSemester::where('is_active', true)->first();
+
+        return view('cbt.admin.jadwal_form', [
+            'schedule'          => $schedule,
+            'banks'             => QuestionBank::dapatDilihat($request->user())->with('subject')->orderBy('code')->get(),
+            'examTypes'         => ExamType::orderBy('name')->get(),
+            'academicYears'     => AcademicYear::orderByDesc('year')->get(),
+            'academicSemesters' => AcademicSemester::orderBy('semester')->get(),
+            'tp_active'         => $tpActive,
+            'smt_active'        => $smtActive,
+        ]);
+    }
+
+    /**
      * Live Proctor Monitor Page.
      */
     public function pengawas(Request $request): View

@@ -109,7 +109,11 @@ Route::middleware('auth')->group(function () {
 
         return $controller->jadwal($request);
     });
-    Route::get('/cbtjadwal/add/{id?}', fn () => redirect()->route('cbt.admin.jadwal'));
+    Route::get('/cbtjadwal/add/{id?}', function ($id = null) {
+        return $id
+            ? redirect()->route('cbt.admin.jadwal.edit', ['id' => $id])
+            : redirect()->route('cbt.admin.jadwal.create');
+    });
     Route::middleware('cbt.role:admin,panitia')->group(function () {
         Route::post('/cbtjadwal/aktifkan_jadwal', [ExamScheduleController::class, 'aktifkanJadwal'])->name('cbtjadwal.aktifkan');
         Route::match(['POST', 'DELETE'], '/cbtjadwal/deleteJadwal', [ExamScheduleController::class, 'destroy'])->name('cbtjadwal.delete');

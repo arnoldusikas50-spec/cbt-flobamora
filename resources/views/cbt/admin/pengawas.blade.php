@@ -125,7 +125,13 @@
                                     <div class="text-slate-500 text-[0.68rem]" x-text="p.class_name||''"></div>
                                 </td>
                                 <td class="px-4 py-2.5">
-                                    <x-admin::badge :variant="p.status === 'in_progress' ? 'primary' : p.status === 'completed' ? 'success' : 'danger'" x-text="p.status"></x-admin::badge>
+                                    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.7rem] font-semibold leading-tight ring-1 ring-inset"
+                                          :class="p.status === 'in_progress'
+                                              ? 'bg-primary-500/15 text-primary-700 ring-primary-500/25 dark:text-primary-400'
+                                              : (p.status === 'completed'
+                                                  ? 'bg-success-500/15 text-emerald-700 ring-success-500/25 dark:text-success-500'
+                                                  : 'bg-danger-500/15 text-rose-700 ring-danger-500/25 dark:text-danger-500')"
+                                          x-text="p.status"></span>
                                     <x-admin::badge variant="secondary" x-show="p.is_online">online</x-admin::badge>
                                     <div class="text-slate-500 mt-1 text-[0.7rem]" x-show="p.remaining_minutes!==null">
                                         Sisa: <strong x-text="p.remaining_minutes+' mnt'"></strong>
@@ -145,7 +151,11 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-2.5 text-center">
-                                    <x-admin::badge :variant="p.violations_count>0 ? 'danger' : 'secondary'" x-text="p.violations_count+'x'"></x-admin::badge>
+                                    <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.7rem] font-semibold leading-tight ring-1 ring-inset"
+                                          :class="p.violations_count > 0
+                                              ? 'bg-danger-500/15 text-rose-700 ring-danger-500/25 dark:text-danger-500'
+                                              : 'bg-ink/10 text-ink-muted ring-line-strong'"
+                                          x-text="p.violations_count + 'x'"></span>
                                     <div class="font-mono mt-1 text-[0.66rem]" x-show="p.violations_count>0"
                                          :title="'ringan / sedang / berat'">
                                         <span class="text-lime-600" x-text="p.violations_ringan+'r'"></span>
@@ -471,7 +481,11 @@ function proctorMonitor(scheduleId, roomId = '', sessionId = '') {
         },
 
         async resetLogin(id, name) {
-            const reason = prompt(`Alasan reset sesi login untuk ${name}?`, 'Peserta ganti perangkat / gagal login');
+            const reason = await window.cbtPrompt(`Alasan reset sesi login untuk ${name}?`, {
+                title: 'Reset Sesi Login',
+                defaultValue: 'Peserta ganti perangkat / gagal login',
+                okText: 'Reset Sesi',
+            });
             if (reason === null) return;
             const res = await this._post(monitorUrl('resetLogin', id), { reason: reason.trim() || 'Reset sesi oleh pengawas' });
             cbtToast(res.ok ? 'success' : 'error', res.message);
@@ -479,7 +493,12 @@ function proctorMonitor(scheduleId, roomId = '', sessionId = '') {
         },
 
         async addTime(id, name) {
-            const m = prompt(`Tambah berapa menit untuk ${name}?`, '15');
+            const m = await window.cbtPrompt(`Tambah berapa menit untuk ${name}?`, {
+                title: 'Tambah Waktu Ujian',
+                inputType: 'number',
+                defaultValue: '15',
+                okText: 'Tambah Waktu',
+            });
             if (!m || isNaN(m)) return;
             const res = await this._post(monitorUrl('addTime', id), {
                 minutes: parseInt(m, 10),

@@ -11,6 +11,25 @@
                     || ! empty($filter_tp_id) || ! empty($filter_smt_id) || ! empty($filter_status));
     $colCount      = ($can_manage ?? false) ? 8 : 7;
 
+    // ── Pengurutan kolom: arah aktif + panah + tooltip tiap kolom ────────
+    $sortNow = $sort ?? '';
+    $dirNow  = ($dir ?? 'desc') === 'asc' ? 'asc' : 'desc';
+    $sortMeta = function (string $key) use ($sortNow, $dirNow): array {
+        $active = $sortNow === $key;
+
+        return [
+            'aria'  => $active ? ($dirNow === 'asc' ? 'ascending' : 'descending') : 'none',
+            'arrow' => $active ? ($dirNow === 'asc' ? '▲' : '▼') : '',
+            'title' => $active
+                ? ('Diurutkan ' . ($dirNow === 'asc' ? 'menaik' : 'menurun') . ' — klik untuk membalik')
+                : 'Klik untuk mengurutkan kolom ini',
+        ];
+    };
+    $smJudul    = $sortMeta('judul');
+    $smMapel    = $sortMeta('mapel');
+    $smPenyusun = $sortMeta('penyusun');
+    $smButir    = $sortMeta('butir');
+
     $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
     $inpSel = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
     $lbl = 'mb-1 block text-xs font-semibold text-slate-500';
@@ -59,6 +78,30 @@
     text-transform: uppercase;
 }
 .ks-revisi-hint { font-size: 0.78rem; }
+
+/* Header kolom yang bisa diurutkan */
+.ks-th-sort { white-space: nowrap; }
+.ks-sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    font: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+.ks-sort-btn:hover { color: #4f46e5; }
+.ks-sort-btn:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+.ks-sort-ind { font-size: 0.68rem; color: #4f46e5; }
 </style>
 @endsection
 
@@ -78,13 +121,19 @@
             <div class="bg-slate-50/70 p-3">
                 <form method="GET" action="{{ route('cbt.kartu_soal.index') }}" id="filterForm">
                     <input type="hidden" name="per_page" value="{{ (int) $perPageVal }}">
+                    <input type="hidden" name="sort" value="{{ $sortNow }}">
+                    <input type="hidden" name="dir" value="{{ $dirNow }}">
                     <div class="flex flex-wrap items-center gap-2">
 
                         {{-- Search --}}
                         <div class="relative min-w-[220px] flex-1">
                             <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                            <input class="{{ $inpSel }} pl-8" name="q" id="inputSearch" value="{{ e($q ?? '') }}"
+                            <input class="{{ $inpSel }} pl-8 pr-8" name="q" id="inputSearch" value="{{ e($q ?? '') }}"
                                 placeholder="Cari judul, materi, atau guru...">
+                            <button type="button" id="ksClearSearch" title="Hapus pencarian" aria-label="Hapus pencarian"
+                                class="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
+                                <i class="bi bi-x-circle-fill"></i>
+                            </button>
                         </div>
 
                         {{-- Mata Pelajaran --}}
@@ -213,17 +262,25 @@
                         <thead>
                             <tr class="text-slate-500">
                                 @if($can_manage ?? false)
-                                <th class="w-11 px-3 py-3 text-center">
+                                <th scope="col" class="w-11 px-3 py-3 text-center">
                                     <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" id="checkAllKartu" title="Pilih semua">
                                 </th>
                                 @endif
-                                <th class="w-[60px] px-4 py-3 text-center font-bold">No</th>
-                                <th class="px-3 py-3 text-left font-bold">Informasi Kartu Soal</th>
-                                <th class="px-3 py-3 text-left font-bold">Mata Pelajaran &amp; Kelas</th>
-                                <th class="px-3 py-3 text-left font-bold">Jenis &amp; Periode</th>
-                                <th class="px-3 py-3 text-left font-bold">Penyusun</th>
-                                <th class="px-3 py-3 text-center font-bold">Estimasi &amp; Butir</th>
-                                <th class="w-[190px] px-4 py-3 text-center font-bold">Aksi</th>
+                                <th scope="col" class="w-[60px] px-4 py-3 text-center font-bold">No</th>
+                                <th scope="col" class="px-3 py-3 text-left font-bold ks-th-sort" aria-sort="{{ $smJudul['aria'] }}">
+                                    <button type="button" class="ks-sort-btn" onclick="kartuSort('judul')" title="{{ $smJudul['title'] }}">Informasi Kartu Soal<span class="ks-sort-ind" aria-hidden="true">{{ $smJudul['arrow'] }}</span></button>
+                                </th>
+                                <th scope="col" class="px-3 py-3 text-left font-bold ks-th-sort" aria-sort="{{ $smMapel['aria'] }}">
+                                    <button type="button" class="ks-sort-btn" onclick="kartuSort('mapel')" title="{{ $smMapel['title'] }}">Mata Pelajaran &amp; Kelas<span class="ks-sort-ind" aria-hidden="true">{{ $smMapel['arrow'] }}</span></button>
+                                </th>
+                                <th scope="col" class="px-3 py-3 text-left font-bold">Jenis &amp; Periode</th>
+                                <th scope="col" class="px-3 py-3 text-left font-bold ks-th-sort" aria-sort="{{ $smPenyusun['aria'] }}">
+                                    <button type="button" class="ks-sort-btn" onclick="kartuSort('penyusun')" title="{{ $smPenyusun['title'] }}">Penyusun<span class="ks-sort-ind" aria-hidden="true">{{ $smPenyusun['arrow'] }}</span></button>
+                                </th>
+                                <th scope="col" class="px-3 py-3 text-center font-bold ks-th-sort" aria-sort="{{ $smButir['aria'] }}">
+                                    <button type="button" class="ks-sort-btn" onclick="kartuSort('butir')" title="{{ $smButir['title'] }}">Estimasi &amp; Butir<span class="ks-sort-ind" aria-hidden="true">{{ $smButir['arrow'] }}</span></button>
+                                </th>
+                                <th scope="col" class="w-[190px] px-4 py-3 text-center font-bold">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -594,10 +651,53 @@ function changePerPage(val) {
     }
 }
 
+/* Klik header kolom: kolom sama membalik arah, kolom lain mulai dari menaik. */
+function kartuSort(key) {
+    const form = document.getElementById('filterForm');
+    if (!form) return;
+    const sortEl = form.querySelector('input[name="sort"]');
+    const dirEl  = form.querySelector('input[name="dir"]');
+    const curSort = sortEl ? sortEl.value : '';
+    const curDir  = dirEl ? dirEl.value : '';
+    const nextDir = (curSort === key && curDir === 'asc') ? 'desc' : 'asc';
+    if (sortEl) sortEl.value = key;
+    if (dirEl)  dirEl.value = nextDir;
+    form.submit();
+}
+
 $(function () {
     const deleteUrl   = @json(route('cbtkartusoal.delete'));
     const bulkDeleteUrl = @json(route('cbtkartusoal.bulk_delete'));
     const generateUrl = @json(route('cbtkartusoal.generate_bank_from_kartu'));
+
+    // ── Pencarian langsung (debounce submit) ────────────────────────────────
+    let ksSearchTimer = null;
+    const ksInput = document.getElementById('inputSearch');
+    const ksClear = document.getElementById('ksClearSearch');
+    const ksSyncClear = function () {
+        if (ksClear) ksClear.classList.toggle('hidden', !(ksInput && ksInput.value.trim().length));
+    };
+    ksSyncClear();
+    // Kembalikan fokus ke kotak cari setelah halaman dimuat ulang oleh pencarian.
+    if (ksInput && ksInput.value.trim().length) {
+        ksInput.focus();
+        const end = ksInput.value.length;
+        try { ksInput.setSelectionRange(end, end); } catch (e) { /* diabaikan */ }
+    }
+    $(document).on('input', '#inputSearch', function () {
+        ksSyncClear();
+        clearTimeout(ksSearchTimer);
+        ksSearchTimer = setTimeout(function () {
+            const form = document.getElementById('filterForm');
+            if (form) form.submit();
+        }, 450);
+    });
+    $(document).on('click', '#ksClearSearch', function () {
+        if (ksInput) ksInput.value = '';
+        ksSyncClear();
+        const form = document.getElementById('filterForm');
+        if (form) form.submit();
+    });
 
     // ── Bulk bar logic ──────────────────────────────────────────────────────
     function updateBulkBar() {
@@ -660,9 +760,11 @@ $(function () {
             });
         };
 
-        typeof Swal !== 'undefined'
-            ? Swal.fire({ title: `Hapus ${uuids.length} Kartu Soal?`, text: 'Kartu yang dipakai bank soal aktif akan dilewati otomatis.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#64748b', confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal', reverseButtons: true }).then(r => { if (r.isConfirmed) proceed(); })
-            : (confirm(`Hapus ${uuids.length} kartu soal?`) && proceed());
+        window.cbtConfirm(`Hapus ${uuids.length} kartu soal? Kartu yang dipakai bank soal aktif akan dilewati otomatis.`, {
+            title: `Hapus ${uuids.length} Kartu Soal?`,
+            icon: 'warning',
+            okText: 'Ya, Hapus',
+        }).then(ok => { if (ok) proceed(); });
     });
 
     // ── Single Delete ────────────────────────────────────────────────────────
@@ -702,9 +804,11 @@ $(function () {
             });
         };
 
-        typeof Swal !== 'undefined'
-            ? Swal.fire({ title: 'Hapus Kartu Soal?', text: judul ? `Kartu "${judul}" akan dihapus permanen.` : 'Data kartu soal akan dihapus permanen.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#64748b', confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal', reverseButtons: true }).then(r => r.isConfirmed && proceed())
-            : (confirm('Hapus kartu soal ini?') && proceed());
+        window.cbtConfirm(judul ? `Kartu "${judul}" akan dihapus permanen.` : 'Data kartu soal akan dihapus permanen.', {
+            title: 'Hapus Kartu Soal?',
+            icon: 'warning',
+            okText: 'Ya, Hapus',
+        }).then(ok => { if (ok) proceed(); });
     });
 
     // ── Open Generate Modal ──────────────────────────────────────────────────
@@ -724,9 +828,7 @@ $(function () {
     });
 
     function showError(msg) {
-        typeof Swal !== 'undefined'
-            ? Swal.fire('Gagal', msg || 'Terjadi kesalahan sistem.', 'error')
-            : alert(msg || 'Terjadi kesalahan sistem.');
+        window.cbtAlert(msg || 'Terjadi kesalahan sistem.', { title: 'Gagal', icon: 'error' });
     }
 });
 
