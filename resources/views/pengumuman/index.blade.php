@@ -37,15 +37,15 @@
 
     .post-author-avatar {
         width: 44px; height: 44px; border-radius: 9999px;
-        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        background: linear-gradient(135deg, #0b5fef 0%, #0943aa 100%);
         color: #fff;
         display: flex; align-items: center; justify-content: center;
         font-weight: 700; font-size: 1.1rem; flex-shrink: 0;
-        box-shadow: 0 2px 8px rgba(99,102,241,.3);
+        box-shadow: 0 2px 8px rgba(11,95,239,.28);
     }
     .comment-avatar {
         width: 32px; height: 32px; border-radius: 9999px;
-        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        background: linear-gradient(135deg, #0b5fef 0%, #0943aa 100%);
         color: #fff;
         display: flex; align-items: center; justify-content: center;
         font-size: 0.75rem; font-weight: 700; flex-shrink: 0;

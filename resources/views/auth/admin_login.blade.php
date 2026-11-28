@@ -33,20 +33,20 @@
         [x-cloak] { display: none !important; }
 
         :root {
-            --ynex-primary: #5c6ac4;
-            --ynex-primary-600: #4f5bd5;
-            --ynex-primary-700: #4338ca;
-            --ynex-primary-light: #818cf8;
-            --ynex-primary-soft: #eef2ff;
-            --navy: #1e293b;
+            --ynex-primary: #0b5fef;
+            --ynex-primary-600: #0a53d3;
+            --ynex-primary-700: #0943aa;
+            --ynex-primary-light: #90b9ff;
+            --ynex-primary-soft: #f0f6ff;
+            --navy: #1b2234;
             --navy-hover: #334155;
             --brand: var(--ynex-primary);
             --ink: #0f172a;
             --muted: #64748b;
-            --line: #eef0f6;
-            --field: #f4f5fb;
+            --line: #e2e8f0;
+            --field: #f8fafc;
             --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            --font-main: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --font-main: 'Manrope', 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
         }
 
         * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }

@@ -13,7 +13,8 @@
 	<meta name="keyword"
 		content="ANBK, AKM, Ujian, Ujian Nasional, Ulangan Harian, Ulangan Semester, Mid Semester, Asesmen Nasional, Ujian Sekolah">
 
-	{{-- Tailwind + Alpine dari bundel Vite lokal (tanpa Bootstrap/jQuery). --}}
+	{{-- Font lokal Manrope & Tailwind + Alpine dari bundel Vite lokal (tanpa Bootstrap/jQuery). --}}
+	<link rel="stylesheet" href="{{ asset('assets/app/css/google-fonts.css') }}">
 	@vite(['resources/css/app.css', 'resources/js/app.js'])
 	<link rel="stylesheet" href="{{ asset('assets/plugins/bootstrap-icon/bootstrap-icons.css') }}">
 
@@ -32,7 +33,7 @@
 	</style>
 </head>
 
-<body class="h-full bg-[#f4f6f9] font-sans antialiased">
+<body class="h-full bg-slate-50 font-sans antialiased">
 	<div class="fixed inset-x-0 top-0 z-0 h-[185px] bg-[#00238f] bg-contain bg-left bg-no-repeat"
 		style="background-image: url('{{ asset('assets/img/header-bg.png') }}');">
 		<img class="absolute left-1/2 top-12 -translate-x-1/2" src="{{ asset('assets/img/logo_cbt.png') }}"
@@ -53,7 +54,7 @@
 
 					<label for="identity" class="sr-only">Username</label>
 					<div
-						class="flex items-center gap-3 border-b-2 border-slate-200 py-2.5 transition-colors focus-within:border-indigo-500">
+						class="flex items-center gap-3 border-b-2 border-slate-200 py-2.5 transition-colors focus-within:border-primary-500">
 						<i class="bi bi-person-circle text-xl text-slate-500" aria-hidden="true"></i>
 						<input type="text" name="identifier" id="identity" value="{{ old('identifier') }}"
 							placeholder="Username" autocomplete="off" required autofocus
@@ -62,20 +63,20 @@
 
 					<label for="password" class="sr-only">Password</label>
 					<div
-						class="mt-6 flex items-center gap-3 border-b-2 border-slate-200 py-2.5 transition-colors focus-within:border-indigo-500">
+						class="mt-6 flex items-center gap-3 border-b-2 border-slate-200 py-2.5 transition-colors focus-within:border-primary-500">
 						<i class="bi bi-lock-fill text-xl text-slate-500" aria-hidden="true"></i>
 						<input :type="show ? 'text' : 'password'" name="password" id="password" placeholder="Password"
 							autocomplete="off" required
 							class="w-full bg-transparent text-[0.95rem] font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400">
 						<button type="button" @click="show = !show" :aria-pressed="show ? 'true' : 'false'"
 							aria-label="Tampilkan atau sembunyikan sandi"
-							class="inline-flex items-center rounded-lg p-1 text-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-indigo-500 focus-visible:bg-slate-100 focus-visible:text-indigo-500 focus-visible:outline-none">
+							class="inline-flex items-center rounded-lg p-1 text-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-primary-600 focus-visible:bg-slate-100 focus-visible:text-primary-600 focus-visible:outline-none">
 							<i class="bi" :class="show ? 'bi-eye-slash-fill' : 'bi-eye-fill'" aria-hidden="true"></i>
 						</button>
 					</div>
 
 					<button type="submit" :disabled="sending"
-						class="mt-10 w-full rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600 py-3 text-[0.95rem] font-semibold text-white shadow-lg shadow-indigo-500/30 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/40 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70">
+						class="mt-10 w-full rounded-full bg-gradient-to-br from-primary-500 to-primary-600 py-3 text-[0.95rem] font-semibold text-white shadow-lg shadow-primary-500/30 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary-500/40 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70">
 						Login
 					</button>
 				</form>

@@ -13,6 +13,9 @@
     <!-- SweetAlert2 (salinan lokal, sama seperti layout admin) -->
     <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
 
+    <!-- Font lokal (Manrope / Inter / Outfit / Fira Code) -->
+    <link rel="stylesheet" href="{{ asset('assets/app/css/google-fonts.css') }}">
+
     <!-- Tailwind CSS (local build via Vite) -->
     @vite(['resources/css/app.css'])
     
@@ -59,15 +62,15 @@
         .skip-link:focus { top: 0; }
         [x-cloak] { display: none !important; }
         body {
-            background-color: #f4f5fb;
+            background-color: #f8fafc;
             background-image: 
-                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.04) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(92, 106, 196, 0.03) 0px, transparent 50%);
+                radial-gradient(at 0% 0%, rgba(11, 95, 239, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(10, 83, 211, 0.04) 0px, transparent 50%);
             -webkit-user-select: none;
             user-select: none;
         }
         .header-bg-ci4 {
-            background: url('{{ asset('assets/img/header-bg.png') }}') left center / auto 100% no-repeat, linear-gradient(135deg, #4f5bd5 0%, #4338ca 100%);
+            background: #00238f url('{{ asset('assets/img/header-bg.png') }}') left center / auto 100% no-repeat;
         }
         .katex-display { margin: 0.5em 0; overflow-x: auto; }
         @keyframes float {
@@ -92,7 +95,7 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background-color: #6366f1;
+            background-color: #0b5fef;
             animation: pulseLive 1.8s infinite ease-in-out;
         }
         @keyframes pulseLive {
@@ -132,14 +135,6 @@
                     $className = $loggedStudent?->classroom?->name ?? '-';
                 @endphp
 
-                <!-- Tombol Akun Saya (CI4 Parity Screenshot) -->
-                @if(!View::hasSection('header-right'))
-                <a href="{{ route('cbt.akun_siswa.index') }}" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold shadow-2xs transition">
-                    <i class="bi bi-person-circle"></i>
-                    <span>Akun Saya</span>
-                </a>
-                @endif
-
                 <!-- Student Profile / Logout Pill (CI4 Parity) -->
                 <div class="flex items-center gap-3 pl-1 sm:pl-2">
                     <div class="hidden sm:block text-right">
@@ -147,8 +142,8 @@
                         <span class="block text-[11px] text-blue-100 font-medium mt-0.5">NISN: {{ $loggedStudent?->nisn ?? '-' }} • Kelas: {{ $className }}</span>
                     </div>
 
-                    <div class="flex flex-col items-center">
-                        <div class="w-10 h-10 rounded-full border-2 border-amber-300 p-0.5 bg-white/20 flex items-center justify-center shadow-xs overflow-hidden shrink-0">
+                    <a href="{{ route('cbt.akun_siswa.index') }}" title="Akun Saya" aria-label="Buka halaman Akun Saya" class="flex flex-col items-center group">
+                        <div class="w-10 h-10 rounded-full border-2 border-amber-300 p-0.5 bg-white/20 flex items-center justify-center shadow-xs overflow-hidden shrink-0 transition group-hover:scale-105 group-hover:ring-2 group-hover:ring-white/40">
                             @if($loggedStudent?->foto_url)
                                 <img src="{{ $loggedStudent->foto_url }}" alt="Foto Siswa" class="w-full h-full object-cover rounded-full">
                             @else
@@ -156,7 +151,7 @@
                             @endif
                         </div>
                         <span class="text-[9px] font-bold text-white opacity-90 sm:hidden uppercase tracking-wider mt-0.5">{{ $firstName }}</span>
-                    </div>
+                    </a>
 
                     <form id="form-logout" method="POST" action="{{ route('logout') }}" class="hidden">
                         @csrf
@@ -186,17 +181,17 @@
 
     <!-- Mobile Bottom Navigation Bar (CI4 Parity) -->
     <nav class="fixed bottom-0 left-0 w-full lg:hidden bg-white border-t border-slate-200 shadow-lg z-40 py-2 px-3 flex justify-around items-center">
-        <a href="{{ route('cbt.siswa.dashboard') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.dashboard') ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500 hover:text-indigo-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
+        <a href="{{ route('cbt.siswa.dashboard') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.dashboard') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
             <i class="bi bi-house-door-fill text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Beranda</span>
         </a>
 
-        <a href="{{ route('cbt.siswa.jadwal') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.jadwal', 'cbt.view_konfirmasi', 'cbt.view_ujian', 'cbt.view_hasil', 'cbt.praktik_siswa.*') ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500 hover:text-indigo-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
+        <a href="{{ route('cbt.siswa.jadwal') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.jadwal', 'cbt.view_konfirmasi', 'cbt.view_ujian', 'cbt.view_hasil', 'cbt.praktik_siswa.*') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
             <i class="bi bi-pencil-square text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Ujian</span>
         </a>
 
-        <a href="{{ route('cbt.akun_siswa.index') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.akun_siswa.*') ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500 hover:text-indigo-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
+        <a href="{{ route('cbt.akun_siswa.index') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.akun_siswa.*') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
             <i class="bi bi-person-gear text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Akun</span>
         </a>

@@ -156,7 +156,7 @@
                 text              : message,
                 icon              : opts.icon || 'info',
                 confirmButtonText : opts.okText || 'OK',
-                confirmButtonColor: '#845adf'
+                confirmButtonColor: '#0b5fef'
             }).then(function () { return true; });
         }
         return new Promise(function (resolve) {
@@ -183,7 +183,7 @@
                 showCancelButton  : true,
                 confirmButtonText : opts.okText || 'Ya, lanjutkan',
                 cancelButtonText  : opts.cancelText || 'Batal',
-                confirmButtonColor: '#845adf',
+                confirmButtonColor: '#0b5fef',
                 cancelButtonColor : '#64748b',
                 reverseButtons    : true,
                 focusCancel       : true
@@ -217,7 +217,7 @@
                 showCancelButton  : true,
                 confirmButtonText : opts.okText || 'Simpan',
                 cancelButtonText  : opts.cancelText || 'Batal',
-                confirmButtonColor: '#845adf',
+                confirmButtonColor: '#0b5fef',
                 cancelButtonColor : '#64748b',
                 reverseButtons    : true
             }).then(function (r) { return r.isConfirmed ? r.value : null; });

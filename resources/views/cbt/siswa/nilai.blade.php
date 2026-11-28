@@ -9,7 +9,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
         <a href="{{ route('cbt.siswa.dashboard') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
             <i class="bi bi-arrow-left"></i>
-            <span>Kembali ke Beranda</span>
+            <span>Kembali</span>
         </a>
 
         <div class="flex items-center gap-2">

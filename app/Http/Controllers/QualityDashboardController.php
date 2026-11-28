@@ -423,7 +423,7 @@ class QualityDashboardController extends Controller
         $report = null;
         if ($apiKey !== '') {
             try {
-                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
                 $response = \Illuminate\Support\Facades\Http::timeout(45)->post($url, [
@@ -506,7 +506,7 @@ class QualityDashboardController extends Controller
         $saran = null;
         if ($apiKey !== '') {
             try {
-                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
                 $response = \Illuminate\Support\Facades\Http::timeout(45)->post($url, [

@@ -19,7 +19,7 @@ class GeminiClient
      */
     public function kirimJson(string $apiKey, string $prompt, int $maxOutputTokens = 1024): array
     {
-        $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
+        $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
         $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
 
@@ -27,13 +27,20 @@ class GeminiClient
         $maxRetries = max(1, (int) config('ai.gemini.max_retries', 3));
         $retryDelay = max(1, (int) config('ai.gemini.retry_base_delay', 2));
 
+        $generationConfig = [
+            'response_mime_type' => 'application/json',
+            'temperature' => 0.5,
+            'max_output_tokens' => $maxOutputTokens,
+        ];
+
+        if (str_starts_with($model, 'gemini-2.5')) {
+            // Model 2.5 menyalakan thinking secara bawaan dan memotong jatah max_output_tokens.
+            $generationConfig['thinkingConfig'] = ['thinkingBudget' => 0];
+        }
+
         $payload = [
             'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-            'generationConfig' => [
-                'response_mime_type' => 'application/json',
-                'temperature' => 0.5,
-                'max_output_tokens' => $maxOutputTokens,
-            ],
+            'generationConfig' => $generationConfig,
         ];
 
         $gagal = null;
@@ -43,14 +50,23 @@ class GeminiClient
                 $response = Http::timeout($timeout)->post($url, $payload);
 
                 if ($response->successful()) {
-                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                    $parts = $response->json('candidates.0.content.parts');
+                    $text = is_array($parts)
+                        ? collect($parts)
+                            ->reject(fn ($part) => is_array($part) && ($part['thought'] ?? false) === true)
+                            ->pluck('text')
+                            ->filter(fn ($item) => is_string($item) && $item !== '')
+                            ->implode('')
+                        : '';
                     $decoded = self::urai($text);
 
                     if ($decoded !== []) {
                         return $decoded;
                     }
 
-                    $gagal = 'Respons AI tidak dapat dibaca sebagai JSON.';
+                    $finishReason = (string) ($response->json('candidates.0.finishReason') ?? '');
+                    $gagal = 'Respons AI tidak dapat dibaca sebagai JSON.'
+                        .($finishReason !== '' ? " (finishReason: {$finishReason})" : '');
                 } else {
                     $gagal = 'HTTP '.$response->status().' — '.mb_substr((string) $response->body(), 0, 200);
                 }

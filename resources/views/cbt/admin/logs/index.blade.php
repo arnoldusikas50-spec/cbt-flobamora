@@ -10,7 +10,7 @@
     // boleh membaca, jadi kolom centang dan tombol hapus harus hilang seluruhnya —
     // bukan sekadar dinonaktifkan.
     $bolehKelola = (bool) auth()->user()?->hasRole(['admin', 'panitia']);
-    $jumlahKolom = $bolehKelola ? 6 : 5;
+    $jumlahKolom = $bolehKelola ? 5 : 4;
 @endphp
 
 @section('page-actions')
@@ -103,8 +103,7 @@
                     <th scope="col" class="{{ $bolehKelola ? 'pl-2 pr-3' : 'pl-4 pr-3' }} py-3 min-w-[230px] text-left">Pengguna &amp; Peran</th>
                     <th scope="col" class="px-3 py-3 text-left">Aktivitas &amp; Keterangan</th>
                     <th scope="col" class="w-[13%] px-3 py-3 text-center">IP Address</th>
-                    <th scope="col" class="w-[18%] px-3 py-3 text-center">Waktu Kejadian</th>
-                    <th scope="col" class="w-[80px] pl-3 pr-4 py-3 text-center">Aksi</th>
+                    <th scope="col" class="w-[18%] pl-3 pr-4 py-3 text-center">Waktu Kejadian</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-line">
@@ -154,19 +153,6 @@
                             ?? ($log->payload['name'] ?? null)
                             ?? (isset($log->payload['user_id']) ? 'Pengguna #'.$log->payload['user_id'] : 'Sistem Otentikasi');
                         $initial = strtoupper(mb_substr($userName, 0, 1));
-
-                        $detail = [
-                            'event'   => $eventConfig[2],
-                            'kode'    => $log->event_type,
-                            'pengguna'=> $userName,
-                            'peran'   => $roleBadge[1],
-                            'ip'      => $log->ip_address ?: '—',
-                            'waktu'   => $log->occurred_at?->format('d/m/Y H:i:s') ?? '—',
-                            'peserta' => $log->student ? $log->student->name.' ('.$log->student->nis.')' : null,
-                            'kelas'   => $log->student?->classroom?->name,
-                            'ujian'   => $log->examAttempt?->examSchedule?->title,
-                            'payload' => $log->payload,
-                        ];
                     @endphp
                     <tr class="transition-colors hover:bg-surface-muted/70">
                         @if($bolehKelola)
@@ -235,17 +221,8 @@
                         </td>
 
                         {{-- Waktu ── --}}
-                        <td class="px-3 py-3 text-center align-middle">
-                            <span class="font-mono text-ink">{{ $log->occurred_at?->format('d/m/Y H:i:s') ?? '—' }}</span>
-                        </td>
-
-                        {{-- Aksi ── --}}
                         <td class="pl-3 pr-4 py-3 text-center align-middle">
-                            <button type="button" @click="$store.logManager.bukaDetail(@js($detail))"
-                                    class="btn-action btn-action-view"
-                                    title="Lihat detail" aria-label="Lihat detail log {{ $log->id }}">
-                                <i class="bi bi-eye-fill" aria-hidden="true"></i>
-                            </button>
+                            <span class="font-mono text-ink">{{ $log->occurred_at?->format('d/m/Y H:i:s') ?? '—' }}</span>
                         </td>
                     </tr>
                 @empty
@@ -274,52 +251,6 @@
         </div>
     </div>
 </x-admin::card>
-
-{{-- ── Modal Detail ── --}}
-<x-admin::modal id="modalDetailLog" title="Detail Rekaman Audit" subtitle="Keterangan lengkap satu baris log aktivitas" header-icon="bi bi-journal-text" size="modal-lg">
-    <x-slot:body>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-                <div class="text-[0.68rem] font-semibold tracking-wider text-slate-400 uppercase">Pengguna</div>
-                <div class="text-sm font-semibold text-slate-800 dark:text-slate-100" x-text="$store.logManager.detail.pengguna"></div>
-            </div>
-            <div>
-                <div class="text-[0.68rem] font-semibold tracking-wider text-slate-400 uppercase">Peran</div>
-                <div class="text-sm font-semibold text-slate-800 dark:text-slate-100" x-text="$store.logManager.detail.peran"></div>
-            </div>
-            <div>
-                <div class="text-[0.68rem] font-semibold tracking-wider text-slate-400 uppercase">Aktivitas</div>
-                <div class="text-sm font-semibold text-slate-800 dark:text-slate-100" x-text="$store.logManager.detail.event"></div>
-                <div class="font-mono text-[0.68rem] text-slate-400" x-text="$store.logManager.detail.kode"></div>
-            </div>
-            <div>
-                <div class="text-[0.68rem] font-semibold tracking-wider text-slate-400 uppercase">Waktu</div>
-                <div class="font-mono text-sm text-slate-700 dark:text-slate-300" x-text="$store.logManager.detail.waktu"></div>
-            </div>
-            <div>
-                <div class="text-[0.68rem] font-semibold tracking-wider text-slate-400 uppercase">IP Address</div>
-                <div class="font-mono text-sm text-slate-700 dark:text-slate-300" x-text="$store.logManager.detail.ip"></div>
-            </div>
-            <div x-show="$store.logManager.detail.peserta">
-                <div class="text-[0.68rem] font-semibold tracking-wider text-slate-400 uppercase">Peserta</div>
-                <div class="text-sm font-semibold text-slate-800 dark:text-slate-100" x-text="$store.logManager.detail.peserta"></div>
-                <div class="text-[0.68rem] text-slate-400" x-text="$store.logManager.detail.kelas"></div>
-            </div>
-            <div x-show="$store.logManager.detail.ujian">
-                <div class="text-[0.68rem] font-semibold tracking-wider text-slate-400 uppercase">Jadwal Ujian</div>
-                <div class="text-sm text-slate-700 dark:text-slate-300" x-text="$store.logManager.detail.ujian"></div>
-            </div>
-        </div>
-
-        <div class="mt-4">
-            <div class="mb-1 text-[0.68rem] font-bold tracking-wider text-slate-500 uppercase">Payload Mentah</div>
-            <pre class="max-h-64 overflow-auto rounded-lg border border-line bg-surface-muted p-3 text-[0.7rem] leading-relaxed text-slate-700 dark:text-slate-300" x-text="JSON.stringify($store.logManager.detail.payload ?? {}, null, 2)"></pre>
-        </div>
-    </x-slot:body>
-    <x-slot:footer>
-        <x-admin::button variant="secondary" size="sm" @click="$store.modals.hide()">Tutup</x-admin::button>
-    </x-slot:footer>
-</x-admin::modal>
 
 {{-- ── Modal Kosongkan Log ── --}}
 <x-admin::modal id="modalClearLogs" title="Kosongkan Log Aktivitas" header-icon="bi bi-trash3">
@@ -365,7 +296,6 @@
 
         Alpine.store('logManager', {
             selectedIds: [],
-            detail: {},
 
             toggleItem(id, ev) {
                 if (ev.target.checked) {
@@ -384,11 +314,6 @@
             isAllSelected() {
                 const total = document.querySelectorAll('.item-checkbox').length;
                 return total > 0 && this.selectedIds.length === total;
-            },
-
-            bukaDetail(baris) {
-                this.detail = baris;
-                Alpine.store('modals').show('#modalDetailLog');
             },
 
             async hapusTerpilih() {

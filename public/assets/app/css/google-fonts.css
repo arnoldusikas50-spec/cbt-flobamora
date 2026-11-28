@@ -1,5 +1,13 @@
 /* Salinan lokal Google Fonts untuk lab tanpa jalur internet. */
 @font-face {
+    font-family: 'Manrope';
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../../fonts/google/Manrope-latin.woff2') format('woff2');
+}
+
+@font-face {
     font-family: 'Inter';
     font-style: normal;
     font-weight: 400;

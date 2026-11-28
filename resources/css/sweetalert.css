@@ -14,7 +14,7 @@
 
 /* ── Popup Card ───────────────────────────────────────────────────────────── */
 .swal2-popup {
-    font-family: var(--font-sans, 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif) !important;
+    font-family: var(--font-sans, 'Manrope', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif) !important;
     background: var(--surface, #ffffff) !important;
     color: var(--ink, #333335) !important;
     border: 1px solid var(--line-strong, #e2e8f0) !important;
@@ -35,10 +35,10 @@
 
 /* ── Title & Content ──────────────────────────────────────────────────────── */
 .swal2-title {
-    font-family: var(--font-heading, var(--font-sans, 'Inter', sans-serif)) !important;
+    font-family: var(--font-heading, var(--font-sans, 'Manrope', 'Inter', sans-serif)) !important;
     font-size: 1.15rem !important;
     font-weight: 700 !important;
-    color: var(--ink-strong, #111c43) !important;
+    color: var(--ink-strong, #0f172a) !important;
     line-height: 1.35 !important;
     padding: 0 !important;
     margin-top: 0.75rem !important;
@@ -50,7 +50,7 @@
 }
 
 .swal2-html-container {
-    font-family: var(--font-sans, 'Inter', sans-serif) !important;
+    font-family: var(--font-sans, 'Manrope', 'Inter', sans-serif) !important;
     font-size: 0.875rem !important; /* 14px */
     line-height: 1.6 !important;
     color: var(--ink-muted, #64748b) !important;
@@ -78,8 +78,8 @@
 
 /* Question icon */
 .swal2-icon.swal2-question {
-    border-color: var(--ynex-primary, #845adf) !important;
-    color: var(--ynex-primary, #845adf) !important;
+    border-color: var(--ynex-primary, #0b5fef) !important;
+    color: var(--ynex-primary, #0b5fef) !important;
 }
 
 /* Success icon */
@@ -124,7 +124,7 @@
 
 /* Confirm Button Base */
 .swal2-confirm {
-    background-color: var(--ynex-primary, #845adf);
+    background-color: var(--ynex-primary, #0b5fef);
     color: #ffffff !important;
     font-family: inherit !important;
     font-size: 0.8125rem !important; /* 13px */
@@ -132,27 +132,27 @@
     padding: 0.55rem 1.25rem !important;
     border-radius: 0.5rem !important; /* 8px */
     border: none !important;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 6px 0 rgba(132, 90, 223, 0.25) !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 6px 0 rgba(11, 95, 239, 0.25) !important;
     transition: all 0.15s ease-in-out !important;
     cursor: pointer !important;
 }
 .swal2-confirm:hover {
     filter: brightness(0.92) !important;
     transform: translateY(-1px) !important;
-    box-shadow: 0 4px 10px -1px rgba(132, 90, 223, 0.35) !important;
+    box-shadow: 0 4px 10px -1px rgba(11, 95, 239, 0.35) !important;
 }
 .swal2-confirm:focus {
     outline: none !important;
-    box-shadow: 0 0 0 3px rgba(132, 90, 223, 0.3) !important;
+    box-shadow: 0 0 0 3px rgba(11, 95, 239, 0.3) !important;
 }
 
-/* Map default legacy primary colors to Ynex brand violet */
+/* Map default legacy primary colors to ATS brand blue */
 .swal2-confirm[style*="#4f5bd5"],
 .swal2-confirm[style*="#4f46e5"],
 .swal2-confirm[style*="rgb(79, 91, 213)"],
 .swal2-confirm[style*="rgb(79, 70, 229)"] {
-    background-color: var(--ynex-primary, #845adf) !important;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 6px 0 rgba(132, 90, 223, 0.25) !important;
+    background-color: var(--ynex-primary, #0b5fef) !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 6px 0 rgba(11, 95, 239, 0.25) !important;
 }
 
 /* Map delete/destructive button colors to CBT coral red */
@@ -241,7 +241,7 @@
     height: 2rem !important;
 }
 .swal2-close:hover {
-    color: var(--ink-strong, #111c43) !important;
+    color: var(--ink-strong, #0f172a) !important;
     background-color: var(--surface-muted, #f1f5f9) !important;
 }
 :is(html.dark, .dark) .swal2-close:hover {
@@ -251,7 +251,7 @@
 
 /* ── Loading State Spinner ────────────────────────────────────────────────── */
 .swal2-loader {
-    border-color: var(--ynex-primary, #845adf) transparent var(--ynex-primary, #845adf) transparent !important;
+    border-color: var(--ynex-primary, #0b5fef) transparent var(--ynex-primary, #0b5fef) transparent !important;
     width: 2.75rem !important;
     height: 2.75rem !important;
     border-width: 3px !important;
@@ -273,8 +273,8 @@
 .swal2-textarea:focus,
 .swal2-select:focus {
     outline: none !important;
-    border-color: var(--ynex-primary, #845adf) !important;
-    box-shadow: 0 0 0 3px rgba(132, 90, 223, 0.2) !important;
+    border-color: var(--ynex-primary, #0b5fef) !important;
+    box-shadow: 0 0 0 3px rgba(11, 95, 239, 0.2) !important;
 }
 :is(html.dark, .dark) .swal2-input,
 :is(html.dark, .dark) .swal2-textarea,
@@ -300,7 +300,7 @@
 .swal2-popup.swal2-toast .swal2-title {
     font-size: 0.8125rem !important;
     margin: 0 !important;
-    color: var(--ink-strong, #111c43) !important;
+    color: var(--ink-strong, #0f172a) !important;
 }
 :is(html.dark, .dark) .swal2-popup.swal2-toast .swal2-title {
     color: #f8fafc !important;

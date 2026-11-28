@@ -34,8 +34,8 @@
                 ? number_format($totalQuestions ?? 0).' butir soal tersimpan'
                 : 'Belum ada bank soal',
             'ikon'  => 'bi-journal-text',
-            'tone'  => 'var(--ynex-primary, #845adf)',
-            'soft'  => 'color-mix(in srgb, var(--ynex-primary, #845adf) 12%, transparent)',
+            'tone'  => 'var(--ynex-primary, #0b5fef)',
+            'soft'  => 'color-mix(in srgb, var(--ynex-primary, #0b5fef) 12%, transparent)',
             'url'   => route('cbt.admin.bank_soal'),
             'aksi'  => 'Kelola Bank Soal',
         ],

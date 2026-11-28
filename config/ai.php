@@ -15,12 +15,12 @@ return [
     | Gemini (Google Generative AI)
     |--------------------------------------------------------------------------
     | Kunci API disimpan di .env sebagai AI_GEMINI_API_KEY dan
-    | jangan pernah commit ke repo. Model default gemini-1.5-flash.
+    | jangan pernah commit ke repo. Model default gemini-2.5-flash.
     */
 
     'gemini' => [
         'api_key' => env('AI_GEMINI_API_KEY'),
-        'model' => env('AI_GEMINI_MODEL', 'gemini-1.5-flash'),
+        'model' => env('AI_GEMINI_MODEL', 'gemini-2.5-flash'),
         'base_uri' => env('AI_GEMINI_BASE_URI', 'https://generativelanguage.googleapis.com/v1beta'),
         'timeout' => (int) env('AI_GEMINI_TIMEOUT', 30),
         'max_retries' => (int) env('AI_GEMINI_MAX_RETRIES', 3),

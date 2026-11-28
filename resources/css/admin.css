@@ -52,18 +52,23 @@ button,
       `text-ink`, dan `border-line` otomatis ikut berubah saat html.dark
       menywap --surface/--ink/--line, tanpa satu pun `dark:` di markup. */
 @theme {
-    /* Primary (Ynex violet) */
-    --color-primary-50:  #f4effe;
-    --color-primary-100: #e9defc;
-    --color-primary-400: #a78bf0;
-    --color-primary-500: #845adf;
-    --color-primary-600: #6e3fd1;
-    --color-primary-700: #5a32b0;
+    /* Primary (ATS Kemendikdasmen brand blue) */
+    --color-primary-50:  #f0f6ff;
+    --color-primary-100: #e1edff;
+    --color-primary-200: #bcd6ff;
+    --color-primary-300: #90b9ff;
+    --color-primary-400: #5a95ff;
+    --color-primary-500: #0b5fef;
+    --color-primary-600: #0a53d3;
+    --color-primary-700: #0943aa;
+    --color-primary-800: #083684;
+    --color-primary-900: #072b68;
+    --color-primary-950: #051c45;
 
     /* Alias tanpa jenjang. Markup lama memakai varian seperti `focus:ring-primary`,
        `hover:text-primary`, atau `bg-primary/10`; tanpa token ini Tailwind tidak
        pernah menghasilkan varian tersebut sehingga cincin fokus dan hover hilang. */
-    --color-primary:      var(--ynex-primary, #845adf);
+    --color-primary:      var(--ynex-primary, #0b5fef);
 
     /* Teal */
     --color-teal-500: #14b8a6;
@@ -79,35 +84,33 @@ button,
 
     /* Permukaan, garis, dan tinta — mengikuti tema, bukan latar tetap. */
     --color-surface:        var(--surface, #ffffff);
-    --color-surface-muted:  var(--surface-muted, #f8fafc);
-    --color-page:           var(--page-bg, #f0f1f7);
-    --color-line:           var(--line, #f2f4f5);
-    --color-line-strong:    var(--line-strong, #e2e8f0);
-    --color-ink:            var(--ink, #333335);
-    --color-ink-strong:     var(--ink-strong, #111c43);
-    --color-ink-muted:      var(--ink-muted, #8c9097);
+    --color-surface-muted:  var(--surface-muted, #f1f5f9);
+    --color-page:           var(--page-bg, #f8fafc);
+    --color-line:           var(--line, #e2e8f0);
+    --color-line-strong:    var(--line-strong, #cbd5e1);
+    --color-ink:            var(--ink, #334155);
+    --color-ink-strong:     var(--ink-strong, #0f172a);
+    --color-ink-muted:      var(--ink-muted, #64748b);
     --color-nav-surface:    var(--nav-surface, #ffffff);
-    --color-sidebar:        var(--sidebar-bg, #111c43);
+    --color-sidebar:        var(--sidebar-bg, #1b2234);
 
-    /* Skala status. Namanya sengaja berjenjang (-500) supaya tidak bertabrakan
-       dengan .bg-success/.text-danger milik backend.css, tapi tetap membawa
-       warna merek Ynex (bukan hijau/merah bawaan Bootstrap). */
-    --color-success-500:   #26bf94;
-    --color-warning-500:   #f5b849;
-    --color-danger-500:    #e6533c;
-    --color-info-500:      #49b6f5;
-    --color-info-600:      #2f9ed9;
-    --color-secondary-500: #23b7e5;
+    /* Skala status selaras palet ATS Kemendikdasmen */
+    --color-success-500:   #1baf7a;
+    --color-warning-500:   #f59e0b;
+    --color-danger-500:    #dc2626;
+    --color-info-500:      #3b82f6;
+    --color-info-600:      #2563eb;
+    --color-secondary-500: #0ea5e9;
 
-    /* Radius & bayangan */
-    --radius-card:    var(--card-radius, 0.5rem);
-    --radius-control: 0.375rem;
-    --shadow-card:    0 1px 2px 0 rgb(15 23 42 / 0.06), 0 1px 3px 0 rgb(15 23 42 / 0.08);
-    --shadow-pop:     0 10px 30px -12px rgb(15 23 42 / 0.28);
+    /* Radius & bayangan (selaras ATS Kemendikdasmen) */
+    --radius-card:    var(--card-radius, 0.75rem);
+    --radius-control: 0.5rem;
+    --shadow-card:    0 1px 3px 0 rgb(5 28 69 / 0.05), 0 1px 2px -1px rgb(5 28 69 / 0.04);
+    --shadow-pop:     0 10px 30px -12px rgb(5 28 69 / 0.22);
 
-    /* Fonts */
-    --font-sans:    'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-heading: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+    /* Fonts (ATS Kemendikdasmen: Manrope) */
+    --font-sans:    'Manrope', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Manrope', 'Outfit', ui-sans-serif, system-ui, sans-serif;
     --font-mono:    'Fira Code', ui-monospace, 'Courier New', monospace;
 
     /* Breakpoints — identical to Bootstrap / backend.css so responsive

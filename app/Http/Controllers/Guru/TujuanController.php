@@ -13,6 +13,7 @@ use App\Actions\Tujuan\StatusTujuanAction;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicSemester;
 use App\Models\AcademicYear;
+use App\Models\AppSetting;
 use App\Models\CapaianPembelajaran;
 use App\Models\Subject;
 use App\Models\Teacher;
@@ -36,7 +37,9 @@ use InvalidArgumentException;
  */
 class TujuanController extends Controller
 {
-    private const TINGKAT = ['7', '8', '9', '10', '11', '12'];
+    private const TINGKAT = ['7', '8', '9', '10', '11', '12', '13'];
+    private const TINGKAT_SMA = ['10', '11', '12', '13'];
+    private const TINGKAT_SMP = ['7', '8', '9'];
 
     public function __construct(
         private TujuanGuruService $tujuan,
@@ -92,10 +95,28 @@ class TujuanController extends Controller
             'periode' => $this->tujuan->periode(),
             'activeYear' => $activeYear,
             'activeSemester' => $activeSemester,
-            'tingkatList' => self::TINGKAT,
+            'tingkatList' => $this->tingkatList(),
             'levels' => CapaianPembelajaran::LEVEL_KOGNITIF,
             'judul' => 'Tujuan Pembelajaran',
         ]);
+    }
+
+    /**
+     * Daftar tingkat kelas menyesuaikan pengaturan jenjang sekolah di `/cbt/admin/setting`.
+     */
+    private function tingkatList(): array
+    {
+        $jenjang = strtoupper(trim((string) AppSetting::instance()->jenjang));
+
+        if (in_array($jenjang, ['SMA', 'SMK', 'MA'], true)) {
+            return self::TINGKAT_SMA;
+        }
+
+        if ($jenjang === 'SMP') {
+            return self::TINGKAT_SMP;
+        }
+
+        return self::TINGKAT;
     }
 
     public function store(Request $request): JsonResponse
@@ -325,87 +346,167 @@ class TujuanController extends Controller
     }
 
     /**
-     * Generate TP dari Capaian Pembelajaran (CP) / elemen via AI.
-     * Integrasi AI Tahap 1 (TP): gap terbesar sebelumnya.
+     * Generate TP dari Capaian Pembelajaran (CP 046 / Kepka BSKAP No. 046/H/KR/2025) via Gemini AI.
+     * Cukup memilih Mata Pelajaran dan Fase (atau Tingkat); teks CP/Elemen bersifat opsional.
      */
     public function generateTpFromCp(Request $request): JsonResponse
     {
         $input = $request->validate([
-            'mapel_id' => ['required', 'integer'],
-            'cp' => ['required', 'string'],
+            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
+            'cp' => ['nullable', 'string', 'max:4000'],
+            'elemen_cp' => ['nullable', 'string', 'max:255'],
+            'kode_cp' => ['nullable', 'string', 'max:100'],
             'tingkat' => ['nullable', 'string', 'max:5'],
+            'fase' => ['nullable', 'string', 'max:10'],
             'jumlah' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'sertakan_kktp' => ['nullable', 'boolean'],
         ]);
 
-        $jumlah = (int) ($input['jumlah'] ?? 3);
-        $tingkat = (string) ($input['tingkat'] ?? '');
-        $fase = \App\Models\CapaianPembelajaran::faseDariTingkat($tingkat);
+        $cpText = trim((string) ($input['cp'] ?? ''));
+        $elemenCp = trim((string) ($input['elemen_cp'] ?? ''));
+        $kodeCp = trim((string) ($input['kode_cp'] ?? ''));
+        $tingkat = trim((string) ($input['tingkat'] ?? ''));
+        $fase = strtoupper(trim((string) ($input['fase'] ?? '')))
+            ?: (CapaianPembelajaran::faseDariTingkat($tingkat) ?? '');
+
+        if ($fase === '' && $tingkat === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pilih Fase atau Tingkat Kelas terlebih dahulu.',
+            ], 422);
+        }
 
         $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+        if (trim($apiKey) === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'API Key Gemini belum diatur di Profil Anda.',
+            ], 422);
+        }
+
+        $jumlah = (int) ($input['jumlah'] ?? 5);
+        $sertakanKktp = (bool) ($input['sertakan_kktp'] ?? true);
+
+        $mapel = Subject::find((int) $input['mapel_id']);
+        $mapelNama = $mapel?->name ?? 'Umum';
+        $prefixKode = $tingkat !== '' ? $tingkat : ($fase !== '' ? 'F'.$fase : 'TP');
+
+        // Jika teks CP belum diisi manual, ambil referensi Master CP aktif dari database (bila tersedia)
+        $masterCpKonteks = '';
+        if ($cpText === '') {
+            $masterQuery = CapaianPembelajaran::master()
+                ->where('mapel_id', $mapel->id)
+                ->where('is_active', true);
+
+            if ($fase !== '') {
+                $masterQuery->where('fase', $fase);
+            }
+
+            $masterRows = $masterQuery->limit(6)->get(['kode', 'elemen_cp', 'deskripsi']);
+            if ($masterRows->isNotEmpty()) {
+                $masterCpKonteks = $masterRows->map(function ($row) {
+                    $prefix = trim(($row->kode ? "[{$row->kode}] " : '').($row->elemen_cp ? "Elemen {$row->elemen_cp}: " : ''));
+
+                    return '- '.$prefix.trim((string) $row->deskripsi);
+                })->implode("\n");
+            }
+        }
+
+        $faseDeskripsi = match ($fase) {
+            'D' => 'Fase D (SMP/MTs Kelas VII–IX)',
+            'E' => 'Fase E (SMA/MA/SMK Kelas X)',
+            'F' => 'Fase F (SMA/MA/SMK Kelas XI–XII)',
+            default => $fase !== '' ? "Fase {$fase}" : '-',
+        };
+
+        $sumberCp = $cpText !== ''
+            ? $cpText
+            : ($masterCpKonteks !== ''
+                ? "Referensi Master CP Sekolah:\n{$masterCpKonteks}"
+                : "Tidak ada teks CP manual. Gunakan pengetahuan resmi Anda atas Capaian Pembelajaran (CP 046 / Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025) untuk mata pelajaran {$mapelNama} pada {$faseDeskripsi} guna menyusun TP dari elemen-elemen esensialnya secara proporsional.");
+
+        $kktpRule = $sertakanKktp
+            ? 'dan kriteria_ketercapaian (KKTP singkat 2-3 poin terukur)'
+            : 'dan kriteria_ketercapaian (kosongkan string "")';
+
+        $prompt = <<<PROMPT
+Anda adalah Pakar Kurikulum Merdeka Indonesia yang menguasai Capaian Pembelajaran terbaru sesuai Keputusan Kepala BSKAP Kemendikdasmen Nomor 046/H/KR/2025 (CP 046).
+
+Susun {$jumlah} Tujuan Pembelajaran (TP) yang operasional, terukur, dan selaras dengan CP 046 serta pendekatan Pembelajaran Mendalam (berkesadaran, bermakna, menggembirakan) untuk konteks berikut:
+- Mata Pelajaran: {$mapelNama}
+- Tingkat Kelas: {$tingkat}
+- Fase: {$faseDeskripsi}
+- Kode CP: {$kodeCp}
+- Elemen CP: {$elemenCp}
+- Capaian Pembelajaran / Fokus Kompetensi:
+{$sumberCp}
+
+Ketentuan setiap TP:
+1. kode: kode singkat berurutan diawali "{$prefixKode}.1", "{$prefixKode}.2", dst.
+2. elemen_cp: nama elemen CP resmi sesuai CP 046 untuk {$mapelNama} {$faseDeskripsi} (pakai "{$elemenCp}" bila sudah diisi, atau tentukan elemen yang tepat).
+3. tujuan: rumusan TP 1 kalimat efektif diawali Kata Kerja Operasional (KKO) Taksonomi Bloom revisi + kompetensi/konten esensial + konteks/pendekatan belajar.
+4. level_kognitif: tepat satu kode dari C1, C2, C3, C4, C5, C6 yang sesuai dengan KKO pada rumusan TP.
+5. materi_pokok: topik/materi esensial singkat (maks 8 kata).
+6. {$kktpRule}.
+
+Output WAJIB berupa JSON object MURNI dengan format:
+{"items": [{"kode": "{$prefixKode}.1", "elemen_cp": "...", "tujuan": "...", "level_kognitif": "C4", "materi_pokok": "...", "kriteria_ketercapaian": "..."}]}
+PROMPT;
+
+        try {
+            $hasil = app(\App\Services\GeminiClient::class)->kirimJson($apiKey, $prompt, 2048);
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gemini generateTpFromCp failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghubungi layanan Gemini AI. Silakan coba lagi.',
+            ], 422);
+        }
+
+        $rawItems = $hasil['items'] ?? ($hasil['data'] ?? $hasil);
+        if (! is_array($rawItems)) {
+            $rawItems = [];
+        }
 
         $preview = [];
-        if ($apiKey !== '') {
-            try {
-                $mapel = \App\Models\Subject::find((int) $input['mapel_id']);
-                $mapelNama = $mapel?->name ?? 'Umum';
-                $prompt = "PERAN: Anda adalah Pakar Kurikulum Merdeka Indonesia.\n\n";
-                $prompt .= "TUGAS: Buat {$jumlah} Tujuan Pembelajaran (TP) dari Capaian Pembelajaran berikut.\n";
-                $prompt .= "- Mata Pelajaran: {$mapelNama}\n";
-                $prompt .= "- Tingkat: {$tingkat}\n";
-                $prompt .= "- Fase: " . ($fase ?? '-') . "\n";
-                $prompt .= "- CP/Elemen: {$input['cp']}\n\n";
-                $prompt .= "Setiap TP berisi: kode (singkat), tujuan (diawali KKO + materi), level_kognitif (C1-C6 sesuai KKO), materi_pokok.\n\n";
-                $prompt .= "ATURAN OUTPUT: Balas HANYA JSON array valid berisi {$jumlah} objek dengan properti: kode, tujuan, level_kognitif, materi_pokok. JANGAN sertakan teks pembuka.";
-
-                $model = (string) config('ai.gemini.model', 'gemini-1.5-flash');
-                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
-                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
-                $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
-                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                    'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.7],
-                ]);
-                if ($response->successful()) {
-                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
-                    $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text));
-                    $decoded = json_decode($text, true);
-                    if (! is_array($decoded)) {
-                        $start = strpos($text, '['); $end = strrpos($text, ']');
-                        if ($start !== false && $end !== false) {
-                            $decoded = json_decode(substr($text, $start, $end - $start + 1), true);
-                        }
-                    }
-                    if (is_array($decoded)) {
-                        $preview = array_values(array_filter($decoded, 'is_array'));
-                    }
-                }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Gemini generateTpFromCp failed: ' . $e->getMessage());
+        foreach (array_values(array_filter($rawItems, 'is_array')) as $idx => $item) {
+            $tujuanTeks = trim((string) ($item['tujuan'] ?? ($item['deskripsi'] ?? '')));
+            if ($tujuanTeks === '') {
+                continue;
             }
+
+            $level = CapaianPembelajaran::normalisasiLevelKognitif((string) ($item['level_kognitif'] ?? ''))
+                ?? CapaianPembelajaran::deteksiLevelKognitif($tujuanTeks);
+
+            $preview[] = [
+                'kode' => mb_substr(trim((string) ($item['kode'] ?? ($prefixKode.'.'.($idx + 1)))), 0, 20),
+                'elemen_cp' => trim((string) ($item['elemen_cp'] ?? $elemenCp)),
+                'tujuan' => $tujuanTeks,
+                'level_kognitif' => $level,
+                'materi_pokok' => trim((string) ($item['materi_pokok'] ?? '')),
+                'kriteria_ketercapaian' => $sertakanKktp ? trim((string) ($item['kriteria_ketercapaian'] ?? '')) : '',
+            ];
         }
 
-        if (empty($preview)) {
-            foreach (range(1, $jumlah) as $i) {
-                $preview[] = [
-                    'kode' => ($tingkat ?: '10') . '.' . $i,
-                    'tujuan' => 'Menganalisis materi pembelajaran ' . $i . ' melalui kegiatan belajar.',
-                    'level_kognitif' => 'C4',
-                    'materi_pokok' => 'Materi ' . $i,
-                ];
-            }
+        if ($preview === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'AI tidak mengembalikan rumusan TP yang valid. Coba perjelas teks CP atau elemen.',
+            ], 422);
         }
-
-        // Auto-detect level kognitif dari KKO bila kosong
-        foreach ($preview as &$p) {
-            if (empty($p['level_kognitif']) && ! empty($p['tujuan'])) {
-                $p['level_kognitif'] = \App\Models\CapaianPembelajaran::deteksiLevelKognitif((string) $p['tujuan']);
-            }
-        }
-        unset($p);
 
         return response()->json([
             'success' => true,
             'data' => $preview,
-            'ai_used' => $apiKey !== '' && ! empty($preview),
+            'fase' => $fase,
+            'cp_ref' => 'Kepka BSKAP No. 046/H/KR/2025',
+            'ai_used' => true,
         ]);
     }
 

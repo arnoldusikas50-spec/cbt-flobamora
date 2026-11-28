@@ -25,15 +25,22 @@
 @source '../views/**/*.blade.php';
 @source '../js/**/*.js';
 
-/* ── Custom theme: Ynex port — indigo primary for student layout ──────────── */
+/* ── Custom theme: ATS Kemendikdasmen brand blue for student layout ───────── */
 @theme {
-    /* Primary (Ynex indigo — student layout) */
-    --color-primary-50:  #eef2ff;
-    --color-primary-100: #e0e7ff;
-    --color-primary-500: #6366f1;
-    --color-primary-600: #4f5bd5;
-    --color-primary-700: #4338ca;
+    /* Primary (ATS Kemendikdasmen brand blue) */
+    --color-primary-50:  #f0f6ff;
+    --color-primary-100: #e1edff;
+    --color-primary-200: #bcd6ff;
+    --color-primary-300: #90b9ff;
+    --color-primary-400: #5a95ff;
+    --color-primary-500: #0b5fef;
+    --color-primary-600: #0a53d3;
+    --color-primary-700: #0943aa;
+    --color-primary-800: #083684;
+    --color-primary-900: #072b68;
+    --color-primary-950: #051c45;
 
-    /* Fonts */
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    /* Fonts (ATS Kemendikdasmen: Manrope) */
+    --font-sans: 'Manrope', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Manrope', 'Outfit', ui-sans-serif, system-ui, sans-serif;
 }

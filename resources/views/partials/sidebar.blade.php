@@ -34,15 +34,11 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
     {{-- ── Brand ─────────────────────────────────────────────────────────── --}}
     <div class="sidebar-brand-wrap shrink-0 flex items-center justify-between min-h-[64px] h-[64px] px-4 border-b border-white/10 bg-sidebar">
-        <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-x-3 text-inherit no-underline" title="Ke beranda">
+        <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center justify-center text-inherit no-underline" title="Ke beranda">
             <img src="{{ $logo_app }}"
-                 class="brand-img w-8 h-8 rounded-lg shrink-0 object-contain ring-1 ring-white/15"
+                 class="brand-img h-10 w-auto max-w-[160px] shrink-0 object-contain"
                  alt="Logo Aplikasi"
                  onerror="this.onerror=null;this.src='{{ asset('assets/img/logo.png') }}'">
-            <div class="min-w-0 flex-1">
-                <span class="brand-title block text-base font-extrabold tracking-wide text-white truncate font-heading leading-tight">CBT PORTAL</span>
-                <span class="brand-ver inline-block text-[10px] font-semibold font-mono px-2 py-0.5 rounded-full bg-white/10 text-indigo-200 border border-white/10 leading-none mt-0.5">v{{ config('cbt.version') }}</span>
-            </div>
         </a>
         <button type="button" id="sidebar-close" class="sidebar-close-btn lg:hidden flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition cursor-pointer" @click="mobileSidebarOpen = false" aria-label="Tutup menu samping">
             <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>

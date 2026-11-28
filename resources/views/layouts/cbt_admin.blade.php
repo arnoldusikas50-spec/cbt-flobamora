@@ -96,7 +96,7 @@
          ?v dinaikkan tiap kali overlay disunting: lab ini memakai komputer yang
          sama berbulan-bulan, dan meta no-cache di atas tidak terbukti mengusir
          CSS yang sudah di-cache browser. --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.0.16') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.1.0') }}">
 
     {{-- â”€â”€ jQuery (dipakai view untuk AJAX & plugin kecil) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>

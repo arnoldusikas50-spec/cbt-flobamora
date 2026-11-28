@@ -48,18 +48,35 @@ class GenerasiKktpAction
 
         $hasil = $this->gemini->kirimJson($apiKey, $prompt, 1024);
 
-        $kktp = $hasil['kktp'] ?? ($hasil[0] ?? null);
+        $kktp = $hasil['kktp'] ?? ($hasil[0] ?? $hasil);
 
-        if (is_array($kktp)) {
-            $kktp = implode("\n", array_map(strval(...), $kktp));
-        }
-
-        $teks = trim((string) ($kktp ?? ''));
+        $teks = trim($this->ratakanTeks($kktp));
 
         if ($teks === '') {
             throw new InvalidArgumentException('Gagal memproses KKTP dari AI.');
         }
 
         return $teks;
+    }
+
+    private function ratakanTeks(mixed $nilai): string
+    {
+        if (is_string($nilai) || is_numeric($nilai)) {
+            return (string) $nilai;
+        }
+
+        if (! is_array($nilai)) {
+            return '';
+        }
+
+        $baris = [];
+        foreach ($nilai as $item) {
+            $teks = trim($this->ratakanTeks($item));
+            if ($teks !== '') {
+                $baris[] = $teks;
+            }
+        }
+
+        return implode("\n", $baris);
     }
 }

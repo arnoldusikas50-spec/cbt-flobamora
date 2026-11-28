@@ -97,7 +97,7 @@
 }
 .ks-sort-btn:hover { color: #4f46e5; }
 .ks-sort-btn:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #0b5fef;
     outline-offset: 2px;
     border-radius: 4px;
 }

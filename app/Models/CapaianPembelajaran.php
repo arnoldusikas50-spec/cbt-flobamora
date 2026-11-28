@@ -180,7 +180,7 @@ class CapaianPembelajaran extends Model
             $t >= 5 && $t <= 6 => 'C',
             $t >= 7 && $t <= 9 => 'D',
             $t === 10 => 'E',
-            $t >= 11 && $t <= 12 => 'F',
+            $t >= 11 && $t <= 13 => 'F',
             default => null,
         };
     }

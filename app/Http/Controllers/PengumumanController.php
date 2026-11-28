@@ -368,9 +368,11 @@ class PengumumanController extends Controller
 
         return Announcement::query()->where(function ($q) use ($user) {
             // Audience kosong = pengumuman untuk semua orang.
-            // NB: whereJsonIsEmpty() di Laravel 12 menghasilkan SQL tidak valid
-            // untuk kolom ini, jadi dicek manual via JSON_LENGTH.
-            $q->whereRaw('(audience IS NULL OR JSON_LENGTH(audience) = 0)');
+            // Pakai whereJsonLength agar kompatibel lintas driver (MySQL & SQLite).
+            $q->where(function ($empty) {
+                $empty->whereNull('audience')
+                    ->orWhereJsonLength('audience', 0);
+            });
 
             if ($user->role === 'siswa') {
                 $q->orWhereJsonContains('audience', 'siswa');

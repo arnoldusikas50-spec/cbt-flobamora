@@ -62,15 +62,15 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
 
         @unless($isSupervisor)
         <div class="navbar-period hidden sm:flex items-center">
-            <div class="navbar-active-pill inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 shadow-xs">
+            <div class="navbar-active-pill inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200/80 dark:border-primary-800/80 shadow-xs">
                 <span class="pill-item flex items-center gap-1.5 whitespace-nowrap">
-                    <i class="ri-calendar-fill text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
+                    <i class="ri-calendar-fill text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                     {{ $tpLabel ?: 'Periode belum diatur' }}
                 </span>
                 @if($tpLabel)
-                <span class="pill-divider w-px h-3.5 bg-indigo-300 dark:bg-indigo-700" aria-hidden="true"></span>
+                <span class="pill-divider w-px h-3.5 bg-primary-300 dark:bg-primary-700" aria-hidden="true"></span>
                 <span class="pill-item flex items-center gap-1.5 whitespace-nowrap">
-                    <i class="ri-bookmark-fill text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
+                    <i class="ri-bookmark-fill text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                     Smt: {{ $smtLabel }}
                 </span>
                 @endif

@@ -27,8 +27,8 @@
             label="Total Siswa"
             :value="$totalAll"
             icon="bi-people-fill"
-            tone="var(--ynex-primary, #845adf)"
-            soft="color-mix(in srgb, var(--ynex-primary, #845adf) 12%, transparent)"
+            tone="var(--ynex-primary, #0b5fef)"
+            soft="color-mix(in srgb, var(--ynex-primary, #0b5fef) 12%, transparent)"
         />
         <x-admin::stat-card
             label="Siswa Aktif"

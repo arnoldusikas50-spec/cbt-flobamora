@@ -287,7 +287,7 @@
             <div class="flex flex-col sm:flex-row gap-3 pt-2 fade-up-3 no-print">
                 <a href="{{ route('cbt.siswa.dashboard') }}" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-[#00238f] to-blue-700 hover:from-blue-800 hover:to-blue-900 text-white font-extrabold rounded-2xl text-sm shadow-md transition hover-scale">
                     <i class="bi bi-house-door-fill"></i>
-                    <span>Kembali ke Beranda</span>
+                    <span>Kembali</span>
                 </a>
                 @if($showResult && $result)
                 <button type="button" x-data @click="window.print()" class="sm:flex-none inline-flex items-center justify-center gap-2 py-3 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold rounded-2xl text-sm shadow-xs transition hover-scale">

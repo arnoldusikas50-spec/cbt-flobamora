@@ -179,7 +179,7 @@
             return window.cbtAlert(pesan, { icon: ikon, okText: 'Mengerti' });
         }
         if (typeof Swal !== 'undefined') {
-            return Swal.fire({ text: pesan, icon: ikon, confirmButtonColor: '#4f5bd5', confirmButtonText: 'Mengerti' });
+            return Swal.fire({ text: pesan, icon: ikon, confirmButtonColor: '#0b5fef', confirmButtonText: 'Mengerti' });
         }
     }
 
@@ -193,7 +193,7 @@
             text: pesan,
             icon: 'question',
             showCancelButton: true,
-            confirmButtonColor: '#4f5bd5',
+            confirmButtonColor: '#0b5fef',
             cancelButtonColor: '#94a3b8',
             confirmButtonText: teksYa,
             cancelButtonText: 'Batal',
