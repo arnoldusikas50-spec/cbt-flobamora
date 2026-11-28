@@ -22,13 +22,22 @@
     editModalOpen: false,
     updateUrlTemplate: @js(route('cbt.admin.exam.nomor_peserta.update', '__ID__')),
     currentStudent: { id: null, name: '', participant_number: '' },
-    gen: { scope: 'kelas', prefix: '{{ date('y') }}-01-0045', start_number: 1, digit_length: 3 },
+    gen: { scope: 'semua', prefix: '{{ date('y') }}-01-0045', start_number: 1, digit_length: 3 },
     get previewNomor() {
         const p = (this.gen.prefix || '24-01-0045').trim();
         const s = Math.max(1, parseInt(this.gen.start_number, 10) || 1);
         const d = Math.min(6, Math.max(2, parseInt(this.gen.digit_length, 10) || 3));
         const fmt = (n) => `${p}-${String(n).padStart(d, '0')}`;
         return `${fmt(s)}, ${fmt(s + 1)}, ${fmt(s + 2)}`;
+    },
+    openEdit(dataset) {
+        this.currentStudent = {
+            id: dataset.id,
+            name: dataset.name || '',
+            participant_number: dataset.number || '',
+        };
+        this.editModalOpen = true;
+        this.$nextTick(() => this.$refs.editInput?.focus());
     }
 }" @nomor-open-generate.window="generateModalOpen = true" class="space-y-4">
 
@@ -49,7 +58,7 @@
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <x-admin::card padding="p-3.5">
             <div class="flex items-center justify-between text-xs text-ink-muted">
-                <span>Total Siswa Rombel</span>
+                <span>{{ $selectedClassId === 'all' ? 'Total Semua Siswa' : 'Total Siswa Rombel' }}</span>
                 <i class="bi bi-people text-primary-500"></i>
             </div>
             <div class="mt-1 text-2xl font-bold text-ink-strong">{{ $totalSiswa ?? $totalRows }}</div>
@@ -77,8 +86,9 @@
             <div class="lg:col-span-3">
                 <label for="classroom_id" class="{{ $lbl }}">Pilih Kelas / Rombel</label>
                 <select id="classroom_id" name="classroom_id" onchange="this.form.submit()" class="{{ $inp }}">
+                    <option value="all" {{ $selectedClassId === 'all' ? 'selected' : '' }}>Semua Kelas</option>
                     @foreach ($classrooms as $c)
-                        <option value="{{ $c->id }}" {{ $selectedClassId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
+                        <option value="{{ $c->id }}" {{ (string) $selectedClassId === (string) $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -145,10 +155,15 @@
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-center">
-                                <x-admin::button type="button" variant="outline" size="sm" icon="bi bi-pencil"
-                                    @click="currentStudent = { id: {{ $st->id }}, name: @js($st->name), participant_number: @js($st->participant_number ?? '') }; editModalOpen = true">
+                                <button type="button"
+                                        data-id="{{ $st->id }}"
+                                        data-name="{{ $st->name }}"
+                                        data-number="{{ $st->participant_number ?? '' }}"
+                                        @click="openEdit($el.dataset)"
+                                        class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-transparent px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-surface-muted hover:text-ink-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
                                     Edit Nomor
-                                </x-admin::button>
+                                </button>
                             </td>
                         </tr>
                     @empty
@@ -192,22 +207,29 @@
             </div>
             <form action="{{ route('cbt.admin.exam.nomor_peserta.generate') }}" method="POST">
                 @csrf
-                <input type="hidden" name="classroom_id" value="{{ $selectedClassId }}">
                 <div class="grid grid-cols-12 gap-3.5 p-5">
                     <div class="col-span-12">
                         <label class="{{ $lbl }}">Target Penomoran</label>
                         <div class="grid grid-cols-2 gap-2">
                             <label class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition"
-                                   :class="gen.scope === 'kelas' ? 'border-primary-500 bg-primary-50/50 text-primary-700' : 'border-line bg-surface text-ink'">
-                                <input type="radio" name="scope" value="kelas" x-model="gen.scope" class="accent-primary">
-                                <span>Kelas Terpilih Saja</span>
-                            </label>
-                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition"
                                    :class="gen.scope === 'semua' ? 'border-primary-500 bg-primary-50/50 text-primary-700' : 'border-line bg-surface text-ink'">
                                 <input type="radio" name="scope" value="semua" x-model="gen.scope" class="accent-primary">
                                 <span>Semua Kelas</span>
                             </label>
+                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition"
+                                   :class="gen.scope === 'kelas' ? 'border-primary-500 bg-primary-50/50 text-primary-700' : 'border-line bg-surface text-ink'">
+                                <input type="radio" name="scope" value="kelas" x-model="gen.scope" class="accent-primary">
+                                <span>Kelas Terpilih Saja</span>
+                            </label>
                         </div>
+                    </div>
+                    <div class="col-span-12" x-show="gen.scope === 'kelas'" x-cloak>
+                        <label for="gen_classroom_id" class="{{ $lbl }}">Pilih Kelas Target <span class="text-red-500">*</span></label>
+                        <select id="gen_classroom_id" name="classroom_id" :disabled="gen.scope !== 'kelas'" class="{{ $inp }}">
+                            @foreach ($classrooms as $c)
+                                <option value="{{ $c->id }}" {{ (string) ($selectedClassId !== 'all' ? $selectedClassId : $classrooms->first()?->id) === (string) $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="col-span-12">
                         <label for="gen_prefix" class="{{ $lbl }}">Prefix / Awalan Nomor <span class="text-red-500">*</span></label>
@@ -280,6 +302,7 @@
                     <div class="col-span-12">
                         <label for="edit_participant_number" class="{{ $lbl }}">Nomor Peserta Ujian <span class="text-red-500">*</span></label>
                         <input type="text" id="edit_participant_number" name="participant_number"
+                               x-ref="editInput"
                                x-model="currentStudent.participant_number" required maxlength="50"
                                class="{{ $inp }} font-mono font-bold" placeholder="Masukkan nomor peserta">
                     </div>

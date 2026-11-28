@@ -179,12 +179,20 @@
                     </div>
                     <div class="col-span-12 sm:col-span-6">
                         <label for="sesi_start_time" class="{{ $lbl }}">Jam Mulai <span class="text-red-500">*</span></label>
-                        <input type="time" id="sesi_start_time" name="start_time" x-model="form.start_time" required
+                        <input type="time" id="sesi_start_time" name="start_time"
+                               :value="form.start_time"
+                               @change="form.start_time = $event.target.value"
+                               @input="form.start_time = $event.target.value"
+                               required
                                class="{{ $inp }} font-mono">
                     </div>
                     <div class="col-span-12 sm:col-span-6">
                         <label for="sesi_end_time" class="{{ $lbl }}">Jam Selesai <span class="text-red-500">*</span></label>
-                        <input type="time" id="sesi_end_time" name="end_time" x-model="form.end_time" required
+                        <input type="time" id="sesi_end_time" name="end_time"
+                               :value="form.end_time"
+                               @change="form.end_time = $event.target.value"
+                               @input="form.end_time = $event.target.value"
+                               required
                                class="{{ $inp }} font-mono">
                     </div>
                     <div class="col-span-12" x-show="durasiMenit !== null">

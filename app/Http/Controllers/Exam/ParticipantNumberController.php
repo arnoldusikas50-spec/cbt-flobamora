@@ -20,20 +20,23 @@ class ParticipantNumberController extends Controller
     {
         $classrooms = Classroom::orderBy('level')->orderBy('name')->get();
         $selectedClassId = $request->input('classroom_id', $classrooms->first()?->id);
+        $isAllClasses = $selectedClassId === 'all';
         $search = trim((string) $request->input('q', ''));
         $status = (string) $request->input('status', '');
 
         $baseQuery = Student::query()
-            ->when($selectedClassId, fn ($q) => $q->where('classroom_id', $selectedClassId));
+            ->when(! $isAllClasses && $selectedClassId, fn ($q) => $q->where('classroom_id', $selectedClassId));
 
-        $totalSiswa = $selectedClassId ? (clone $baseQuery)->count() : 0;
-        $sudahAda = $selectedClassId
+        $hasTarget = $isAllClasses || (bool) $selectedClassId;
+        $totalSiswa = $hasTarget ? (clone $baseQuery)->count() : 0;
+        $sudahAda = $hasTarget
             ? (clone $baseQuery)->whereNotNull('participant_number')->where('participant_number', '!=', '')->count()
             : 0;
         $belumAda = max(0, $totalSiswa - $sudahAda);
 
-        $students = $selectedClassId
+        $students = $hasTarget
             ? (clone $baseQuery)
+                ->with('classroom:id,name')
                 ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")
                         ->orWhere('nis', 'like', "%{$search}%")
@@ -116,7 +119,7 @@ class ParticipantNumberController extends Controller
         $prefix = trim($validated['prefix']);
 
         $targetIds = $students->pluck('id')->all();
-        $usedNumbers = Student::query()
+        $usedNumbers = Student::withTrashed()
             ->whereNotNull('participant_number')
             ->where('participant_number', '!=', '')
             ->whereNotIn('id', $targetIds)
@@ -124,7 +127,11 @@ class ParticipantNumberController extends Controller
             ->flip()
             ->all();
 
-        $count = DB::transaction(function () use ($students, &$currentNumber, $digitLength, $prefix, &$usedNumbers) {
+        $count = DB::transaction(function () use ($students, $targetIds, $overwrite, &$currentNumber, $digitLength, $prefix, &$usedNumbers) {
+            if ($overwrite) {
+                Student::whereIn('id', $targetIds)->update(['participant_number' => null]);
+            }
+
             $updated = 0;
             foreach ($students as $student) {
                 do {

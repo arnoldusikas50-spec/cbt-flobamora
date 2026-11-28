@@ -100,7 +100,7 @@ it('renders jadwal page in mode 1 list and passes CI4 view variables', function 
         ->assertViewHas('mapels')
         ->assertViewHas('gurus')
         ->assertSee('Manajemen Jadwal Ujian')
-        ->assertSee('Kode Warna Jadwal:')
+        ->assertSee('Kode Warna Jadwal')
         ->assertSee('Sedang dilaksanakan / Aktif')
         ->assertSee('Daftar Jadwal Penyelenggaraan Ujian')
         ->assertSee($sch->title)
@@ -115,8 +115,8 @@ it('renders jadwal page in mode 2 grid', function () {
 
     $res->assertStatus(200)
         ->assertViewHas('mode', '2')
-        ->assertSee('small-box')
-        ->assertSee($sch->title);
+        ->assertSee($sch->title)
+        ->assertDontSee('Daftar Jadwal Penyelenggaraan Ujian');
 });
 
 /* ────────────────────────────────────────────────────────────────────────── */

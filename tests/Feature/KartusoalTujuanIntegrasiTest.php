@@ -528,19 +528,21 @@ test('validasi materi lulus saat distribusi rata dan tp tercakup penuh', functio
         'is_active' => true,
     ]);
 
+    // Sebagian butir diberi level kognitif HOTS (C4-C6) agar lolos ambang minimal 30%.
     $sebaran = [
-        ['A', $this->tp->id], ['A', $this->tp->id],
-        ['B', $tpDua->id], ['B', $tpDua->id],
-        ['C', $this->tp->id],
+        ['A', $this->tp->id, 'C4'], ['A', $this->tp->id, 'C4'],
+        ['B', $tpDua->id, 'C3'], ['B', $tpDua->id, 'C3'],
+        ['C', $this->tp->id, 'C2'],
     ];
 
-    foreach ($sebaran as $i => [$materi, $tujuanId]) {
+    foreach ($sebaran as $i => [$materi, $tujuanId, $level]) {
         KartusoalItem::create([
             'kartu_soal_id' => $this->kartu->id,
             'question_type' => 'pg',
             'nomor' => $i + 1,
             'materi' => 'Materi '.$materi,
             'tujuan_pembelajaran_id' => $tujuanId,
+            'level_kognitif' => $level,
         ]);
     }
 
