@@ -69,39 +69,6 @@
         </div>
     </form>
 </x-admin::card>
-
-{{-- ── Status Cards ── --}}
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-    <x-admin::stat-card
-        label="Sedang Ujian"
-        :value="$sedangUjian ?? 0"
-        icon="bi bi-pc-display"
-        tone="#0369a1"
-        soft="#e0f2fe"
-    />
-    <x-admin::stat-card
-        label="Selesai"
-        :value="$selesai ?? 0"
-        icon="bi bi-check-circle-fill"
-        tone="#15803d"
-        soft="#dcfce7"
-    />
-    <x-admin::stat-card
-        label="Belum Mulai"
-        :value="$belumMulai ?? 0"
-        icon="bi bi-hourglass-split"
-        tone="#475569"
-        soft="#e2e8f0"
-    />
-    <x-admin::stat-card
-        label="Masalah / Kunci"
-        :value="$masalah ?? 0"
-        icon="bi bi-exclamation-triangle-fill"
-        tone="#b91c1c"
-        soft="#fee2e2"
-    />
-</div>
-
 {{-- ── Tabel Status ── --}}
 <x-admin::card title="Daftar Status Peserta" icon="bi bi-display" padding="p-0" class="mb-5">
     <div class="overflow-x-auto">

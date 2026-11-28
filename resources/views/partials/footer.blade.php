@@ -7,7 +7,7 @@
             <footer class="app-footer mt-auto px-4 sm:px-6 lg:px-8 py-4 border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md transition-colors" role="contentinfo">
                 <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2 flex-wrap text-xs">
-                        <strong class="font-bold text-slate-800 dark:text-slate-100 font-heading tracking-tight">CBT Portal</strong>
+                        <strong class="font-bold text-slate-800 dark:text-slate-100 font-heading tracking-tight">CBTAps</strong>
                         <span class="text-slate-300 dark:text-slate-700">·</span>
                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                             v{{ config('cbt.version') }}

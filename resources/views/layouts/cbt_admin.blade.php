@@ -11,7 +11,7 @@
     @include('layouts.session_guard', ['authRedirect' => route('login.admin')])
     {{-- Izinkan pinch-zoom (WCAG 1.4.4) â€” dulu maximum-scale=1/user-scalable=no memblokir zoom --}}
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Admin CBT') | CBT Portal</title>
+    <title>@yield('title', 'Admin CBT') | CBTAps</title>
 
     {{-- â”€â”€ Tema: pasang kelas .dark SEBELUM stylesheet pertama â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
          Sengaja di sini, bukan di script akhir: kalau tertunda, pengguna gelap

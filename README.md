@@ -1,4 +1,4 @@
-# CBT Portal — SMA Negeri 2 Amfoang Timur
+# CBTAps — SMA Negeri 2 Amfoang Timur
 
 Aplikasi Computer Based Test (CBT) berbasis Laravel 13 untuk pelaksanaan ujian sekolah. Dirancang untuk jaringan lokal (LAN) sekolah: **tidak ada ketergantungan CDN** — seluruh CSS, JavaScript, font, dan plugin ikut di-host dari `public/assets/`.
 
