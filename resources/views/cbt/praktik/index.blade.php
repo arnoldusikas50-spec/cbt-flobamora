@@ -3,107 +3,80 @@
 @section('title', 'Manajemen Ujian Praktik')
 @section('page-title', 'Manajemen Ujian Praktik')
 @section('page-icon', 'bi-laptop')
+@section('page-subtitle', 'Penilaian berbasis rubrik kompetensi, multi-penilai, dan observasi langsung')
 
-@section('styles')
-<link rel="stylesheet" href="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.css') }}">
-<style>
-    .status-badge-draft { background: #64748b; color: white; }
-    .status-badge-aktif { background: #16a34a; color: white; }
-    .status-badge-selesai { background: #0284c7; color: white; }
-</style>
+@section('page-actions')
+    <div class="flex flex-wrap items-center gap-2">
+        <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-repeat" onclick="location.reload()">
+            Reload
+        </x-admin::button>
+        <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" @click="$store.modals.show('#modalTambahPraktik')">
+            Buat Praktik Baru
+        </x-admin::button>
+    </div>
 @endsection
 
 @section('content')
 @php
-    $inpSm = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $lbl = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600';
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary-600 px-2.5 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnWarn = $btnBase.' bg-amber-500 px-2.5 py-1.5 text-white shadow-sm hover:bg-amber-600 focus-visible:ring-amber-400';
-    $btnGhost = $btnBase.' border border-slate-300 bg-white px-2.5 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $btnSoft = $btnBase.' border border-primary-500/40 bg-white px-2.5 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
-    $badgePill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
-    $rowBase = 'inline-flex items-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $rowSuccess = $rowBase.' bg-emerald-600 px-2 py-1 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500';
-    $rowSoft = $rowBase.' border border-primary-500/40 bg-white px-2 py-1 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
-    $rowSky = $rowBase.' bg-sky-600 px-2 py-1 text-white shadow-sm hover:bg-sky-700 focus-visible:ring-sky-500';
-    $rowDanger = $rowBase.' border border-red-300 bg-white px-2 py-1 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
-    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
-    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
-    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
-    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-3';
+    $inpSm = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
 @endphp
 
-<!-- Header & Quick Actions -->
-<x-admin::card class="mb-3" padding="p-0">
-    <div class="px-3 py-2">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center gap-1 rounded-full bg-primary-600 px-2.5 py-1 text-xs font-semibold text-white">
-                    <i class="bi bi-info-circle"></i> Ujian Praktik:
-                </span>
-                <span class="text-xs text-slate-600">Penilaian berbasis rubrik kompetensi, multi-penilai, dan observasi langsung.</span>
-            </div>
-            <div class="ml-auto flex items-center gap-2">
-                <button type="button" onclick="location.reload()" class="{{ $btnWarn }}">
-                    <i class="bi bi-arrow-repeat"></i> Reload
-                </button>
-                <button type="button" class="{{ $btnPrimary }}" @click="$store.modals.open = '#modalTambahPraktik'">
-                    <i class="bi bi-plus-lg"></i> Buat Praktik Baru
-                </button>
-            </div>
-        </div>
-    </div>
-</x-admin::card>
+<div class="fade-in-up">
 
-<!-- Card Filter & Tabel Utama Ujian Praktik -->
-<x-admin::card class="mb-4" padding="p-0">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 font-semibold">
-        <h5 class="flex items-center gap-2 text-base font-bold text-primary-700">
-            <i class="bi bi-laptop"></i>
-            <span>Daftar Ujian Praktik</span>
-        </h5>
+    {{-- ── Card Filter & Tabel Utama Ujian Praktik ─────────────────────────── --}}
+    <x-admin::card title="Daftar Ujian Praktik" icon="bi bi-laptop" class="mb-5 overflow-hidden" padding="p-0">
+        <x-slot:actions>
+            <form method="GET" action="{{ route('cbt.praktik.index') }}" class="flex flex-wrap items-center gap-2">
+                <div class="relative w-full sm:w-56">
+                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
+                    <input type="text" name="search" value="{{ request('search') }}"
+                           class="{{ $inpSm }} h-[34px] pl-8"
+                           placeholder="Cari judul praktik..."
+                           aria-label="Cari judul praktik">
+                </div>
+                <select name="status"
+                        class="h-[34px] w-auto min-w-[130px] rounded-lg border border-line-strong bg-surface px-2.5 text-xs text-ink-strong shadow-xs transition cursor-pointer focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                        onchange="this.form.submit()"
+                        aria-label="Filter status">
+                    <option value="">Semua Status</option>
+                    <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
+                    <option value="aktif" {{ request('status') == 'aktif' ? 'selected' : '' }}>Aktif</option>
+                    <option value="selesai" {{ request('status') == 'selesai' ? 'selected' : '' }}>Selesai</option>
+                </select>
+                <x-admin::button type="submit" variant="secondary" size="sm" icon="bi bi-funnel">Filter</x-admin::button>
+                @if(request()->anyFilled(['search', 'status']))
+                    <x-admin::button variant="ghost" size="sm" icon="bi bi-x-circle" href="{{ route('cbt.praktik.index') }}" title="Reset Filter">
+                        Reset
+                    </x-admin::button>
+                @endif
+            </form>
+        </x-slot:actions>
 
-        <form method="GET" action="{{ route('cbt.praktik.index') }}" class="flex flex-wrap items-center gap-2">
-            <div class="relative" style="width: 220px;">
-                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400"><i class="bi bi-search"></i></span>
-                <input type="text" name="search" value="{{ request('search') }}" class="{{ $inpSm }} pl-8" placeholder="Cari judul praktik...">
-            </div>
-            <select name="status" class="{{ $inpSm }} w-[130px]" onchange="this.form.submit()">
-                <option value="">Semua Status</option>
-                <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
-                <option value="aktif" {{ request('status') == 'aktif' ? 'selected' : '' }}>Aktif</option>
-                <option value="selesai" {{ request('status') == 'selesai' ? 'selected' : '' }}>Selesai</option>
-            </select>
-            <button type="submit" class="{{ $btnSoft }}">Filter</button>
-            @if(request()->anyFilled(['search', 'status']))
-                <a href="{{ route('cbt.praktik.index') }}" class="{{ $btnGhost }}" title="Reset">
-                    <i class="bi bi-x-circle"></i>
-                </a>
-            @endif
-        </form>
-    </div>
-
-    <div class="p-0">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-sm">
-                <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-600">
+                <thead class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
                     <tr>
-                        <th style="width: 45px" class="px-3 py-2 text-center font-semibold">No.</th>
-                        <th class="px-3 py-2 text-left font-semibold">Judul &amp; Mata Pelajaran</th>
-                        <th style="width: 140px" class="px-3 py-2 text-center font-semibold">Kelas Target</th>
-                        <th style="width: 160px" class="px-3 py-2 text-left font-semibold">Penyusun / Guru</th>
-                        <th style="width: 110px" class="px-3 py-2 text-center font-semibold">Status</th>
-                        <th style="width: 180px" class="px-3 py-2 text-center font-semibold">Aksi</th>
+                        <th scope="col" class="w-12 px-4 py-2.5 text-center font-semibold">No.</th>
+                        <th scope="col" class="px-4 py-2.5 text-left font-semibold">Judul &amp; Mata Pelajaran</th>
+                        <th scope="col" class="w-[150px] px-4 py-2.5 text-center font-semibold">Kelas Target</th>
+                        <th scope="col" class="w-[180px] px-4 py-2.5 text-left font-semibold">Penyusun / Guru</th>
+                        <th scope="col" class="w-[130px] px-4 py-2.5 text-center font-semibold">Status</th>
+                        <th scope="col" class="w-[230px] px-4 py-2.5 text-center font-semibold">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-line">
                     @forelse($praktiks as $index => $p)
                         @php
-                            $badgeClass = match($p->status) {
-                                'aktif' => 'status-badge-aktif',
-                                'selesai' => 'status-badge-selesai',
-                                default => 'status-badge-draft'
+                            $statusVariant = match($p->status) {
+                                'aktif' => 'success',
+                                'selesai' => 'info',
+                                default => 'secondary'
+                            };
+                            $statusIcon = match($p->status) {
+                                'aktif' => 'bi-play-circle-fill',
+                                'selesai' => 'bi-check-circle-fill',
+                                default => 'bi-pause-circle-fill'
                             };
                             $badgeLabel = match($p->status) {
                                 'aktif' => 'Aktif Berjalan',
@@ -111,55 +84,67 @@
                                 default => 'Draft'
                             };
                         @endphp
-                        <tr class="align-middle transition hover:bg-slate-50/70">
-                            <td class="px-3 py-2 text-center font-bold text-slate-500">{{ $praktiks->firstItem() + $index }}</td>
-                            <td class="px-3 py-2">
-                                <div class="mb-0.5 text-sm font-bold text-slate-800">{{ $p->judul }}</div>
-                                <span class="{{ $badgePill }} mr-1 border-primary-500/30 bg-primary-50 text-primary-700">
-                                    <i class="bi bi-journal-bookmark"></i>{{ $p->mapel->name ?? '-' }}
-                                </span>
+                        <tr class="align-middle transition hover:bg-surface-muted">
+                            <td class="px-4 py-3 text-center font-mono text-xs text-ink-muted">
+                                #{{ str_pad($praktiks->firstItem() + $index, 2, '0', STR_PAD_LEFT) }}
                             </td>
-                            <td class="px-3 py-2 text-center">
+                            <td class="px-4 py-3">
+                                <div class="mb-1 font-semibold text-ink-strong">{{ $p->judul }}</div>
+                                <x-admin::badge variant="primary" size="xs" icon="bi-journal-bookmark">
+                                    {{ $p->mapel->name ?? '-' }}
+                                </x-admin::badge>
+                            </td>
+                            <td class="px-4 py-3 text-center">
                                 @if($p->kelas)
-                                    <span class="{{ $badgePill }} border-slate-300 bg-slate-100 text-slate-600">{{ $p->kelas->name }}</span>
+                                    <x-admin::badge variant="secondary">{{ $p->kelas->name }}</x-admin::badge>
                                 @else
-                                    <span class="text-xs text-slate-500">Semua Kelas</span>
+                                    <span class="text-xs text-ink-muted">Semua Kelas</span>
                                 @endif
                             </td>
-                            <td class="px-3 py-2">
-                                <span class="text-xs font-bold text-slate-700">
-                                    <i class="bi bi-person"></i>{{ $p->creator->name ?? 'Admin' }}
+                            <td class="px-4 py-3">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+                                    <i class="bi bi-person text-ink-muted" aria-hidden="true"></i>
+                                    {{ $p->creator->name ?? 'Admin' }}
                                 </span>
                             </td>
-                            <td class="px-3 py-2 text-center">
-                                <span class="{{ $badgeClass }} inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">
+                            <td class="px-4 py-3 text-center">
+                                <x-admin::badge :variant="$statusVariant" :icon="$statusIcon">
                                     {{ $badgeLabel }}
-                                </span>
+                                </x-admin::badge>
                             </td>
-                            <td class="px-3 py-2 text-center">
-                                <div class="inline-flex items-center gap-1" role="group">
+                            <td class="px-4 py-3 text-center">
+                                <div class="inline-flex flex-wrap items-center justify-center gap-1.5" role="group">
                                     @if($p->status === 'draft')
-                                        <button type="button" class="{{ $rowSuccess }}" onclick="aktivasiPraktik({{ $p->id }})" title="Aktifkan Ujian Praktik">
-                                            <i class="bi bi-play-circle"></i> Aktifkan
-                                        </button>
+                                        <x-admin::button variant="success" size="xs" icon="bi bi-play-circle"
+                                            onclick="aktivasiPraktik({{ $p->id }})" title="Aktifkan Ujian Praktik">
+                                            Aktifkan
+                                        </x-admin::button>
                                     @endif
-                                    <a href="{{ route('cbt.praktik.monitor', $p->id) }}" class="{{ $rowSoft }}" title="Live Monitor Ujian Praktik">
-                                        <i class="bi bi-display"></i> Monitor
-                                    </a>
-                                    <a href="{{ route('cbt.praktik.hasil.index', ['id' => $p->id, 'view' => 'html']) }}" class="{{ $rowSky }}" title="Hasil & Penilaian Siswa">
-                                        <i class="bi bi-clipboard2-check"></i> Nilai
-                                    </a>
-                                    <button type="button" class="{{ $rowDanger }}" onclick="hapusPraktik({{ $p->id }}, '{{ addslashes($p->judul) }}')" title="Hapus Praktik">
-                                        <i class="bi bi-trash"></i>
+                                    <x-admin::button variant="outline" size="xs" icon="bi bi-display"
+                                        href="{{ route('cbt.praktik.monitor', $p->id) }}" title="Live Monitor Ujian Praktik">
+                                        Monitor
+                                    </x-admin::button>
+                                    <x-admin::button variant="info" size="xs" icon="bi bi-clipboard2-check"
+                                        href="{{ route('cbt.praktik.hasil.index', ['id' => $p->id, 'view' => 'html']) }}" title="Hasil & Penilaian Siswa">
+                                        Nilai
+                                    </x-admin::button>
+                                    <button type="button"
+                                            class="btn-action btn-action-delete"
+                                            onclick="hapusPraktik({{ $p->id }}, '{{ addslashes($p->judul) }}')"
+                                            title="Hapus Praktik"
+                                            aria-label="Hapus {{ $p->judul }}">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
                                     </button>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-3 py-4 text-center text-slate-400">
-                                <i class="bi bi-laptop mb-1 block text-[2.5rem] text-slate-300"></i>
-                                Belum ada ujian praktik yang terdaftar. Klik "Buat Praktik Baru" untuk memulai.
+                            <td colspan="6" class="px-4 py-10 text-center">
+                                <x-admin::empty-state icon="bi-laptop"
+                                    title="Belum Ada Ujian Praktik"
+                                    text="Belum ada ujian praktik yang terdaftar. Klik 'Buat Praktik Baru' untuk memulai."
+                                    size="sm" />
                             </td>
                         </tr>
                     @endforelse
@@ -168,75 +153,72 @@
         </div>
 
         @if($praktiks->hasPages())
-        <div class="flex justify-end border-t border-slate-100 bg-white px-4 py-2">
-            {{ $praktiks->links() }}
-        </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface-muted px-4 py-3">
+                <div class="text-xs font-semibold text-ink-muted">
+                    Menampilkan <strong class="text-ink-strong">{{ $praktiks->firstItem() }}–{{ $praktiks->lastItem() }}</strong>
+                    dari <strong class="text-ink-strong">{{ $praktiks->total() }}</strong> entri
+                </div>
+                <div>
+                    {{ $praktiks->links() }}
+                </div>
+            </div>
         @endif
-    </div>
-</x-admin::card>
+    </x-admin::card>
 
-<!-- Modal Buat Ujian Praktik Baru -->
-<div id="modalTambahPraktik" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalTambahPraktik'" x-cloak x-transition.opacity class="{{ $modalOverlay }}" @click.self="$store.modals.hide()" tabindex="-1" aria-labelledby="modalTambahPraktikLabel">
-    <div class="{{ $modalPanel }} my-8 max-w-[760px]">
-        <div class="flex items-start justify-between gap-3 bg-primary-600 px-4 py-3 text-white">
-            <h5 class="flex items-center gap-2 text-sm font-bold text-white" id="modalTambahPraktikLabel"><i class="bi bi-plus-lg"></i> Buat Ujian Praktik Baru</h5>
-            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
-        </div>
-        <form id="formTambahPraktik">
-            @csrf
-            <div class="p-4">
-                <div class="grid grid-cols-12 gap-x-4">
-                    <div class="col-span-12 mb-3 md:col-span-8">
-                        <label class="{{ $lbl }}">Judul Ujian Praktik <span class="text-red-600">*</span></label>
-                        <input type="text" name="judul" class="{{ $inpSm }}" placeholder="Contoh: Ujian Praktik Fisika Listrik Dinamis" required>
-                    </div>
-                    <div class="col-span-12 mb-3 md:col-span-4">
-                        <label class="{{ $lbl }}">Jenis Praktik</label>
-                        <select name="jenis" class="{{ $inpSm }}">
-                            <option value="observasi">Observasi Langsung</option>
-                            <option value="portofolio">Portofolio / Karya</option>
-                            <option value="p5">Projek P5</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="grid grid-cols-12 gap-x-4">
-                    <div class="col-span-12 mb-3 md:col-span-6">
-                        <label class="{{ $lbl }}">Mata Pelajaran <span class="text-red-600">*</span></label>
-                        <select name="mapel_id" class="{{ $inpSm }}" required>
-                            <option value="">-- Pilih Mata Pelajaran --</option>
-                            @foreach($subjects ?? [] as $sub)
-                                <option value="{{ $sub->id }}">{{ $sub->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-span-12 mb-3 md:col-span-6">
-                        <label class="{{ $lbl }}">Kelas Sasaran</label>
-                        <select name="kelas_id" class="{{ $inpSm }}">
-                            <option value="">Semua Kelas</option>
-                            @foreach($classrooms ?? [] as $cls)
-                                <option value="{{ $cls->id }}">{{ $cls->name }} (Kelas {{ $cls->level }})</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="{{ $lbl }}">Deskripsi / Petunjuk Praktik</label>
-                    <textarea name="deskripsi" class="{{ $inpSm }}" rows="3" placeholder="Tuliskan petunjuk teknis atau kriteria kelulusan..."></textarea>
-                </div>
-            </div>
-            <div class="{{ $modalFoot }}">
-                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
-                <button type="submit" id="btnSubmitPraktik" class="{{ $btnPrimary }}">
-                    <i class="bi bi-save"></i> Simpan Ujian Praktik
-                </button>
-            </div>
-        </form>
-    </div>
 </div>
+
+{{-- ── Modal Buat Ujian Praktik Baru ────────────────────────────────────────── --}}
+<x-admin::modal id="modalTambahPraktik" title="Buat Ujian Praktik Baru" header-icon="bi bi-plus-lg" size="modal-lg">
+    <form id="formTambahPraktik">
+        @csrf
+        <div class="grid grid-cols-1 gap-3.5 p-1 md:grid-cols-12">
+            <div class="md:col-span-8">
+                <label for="praktik_judul" class="{{ $lbl }}">Judul Ujian Praktik <span class="text-rose-600">*</span></label>
+                <input id="praktik_judul" type="text" name="judul" class="{{ $inpSm }}" placeholder="Contoh: Ujian Praktik Fisika Listrik Dinamis" required>
+            </div>
+            <div class="md:col-span-4">
+                <label for="praktik_jenis" class="{{ $lbl }}">Jenis Praktik</label>
+                <select id="praktik_jenis" name="jenis" class="{{ $inpSm }} cursor-pointer">
+                    <option value="observasi">Observasi Langsung</option>
+                    <option value="portofolio">Portofolio / Karya</option>
+                    <option value="p5">Projek P5</option>
+                </select>
+            </div>
+            <div class="md:col-span-6">
+                <label for="praktik_mapel" class="{{ $lbl }}">Mata Pelajaran <span class="text-rose-600">*</span></label>
+                <select id="praktik_mapel" name="mapel_id" class="{{ $inpSm }} cursor-pointer" required>
+                    <option value="">-- Pilih Mata Pelajaran --</option>
+                    @foreach($subjects ?? [] as $sub)
+                        <option value="{{ $sub->id }}">{{ $sub->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="md:col-span-6">
+                <label for="praktik_kelas" class="{{ $lbl }}">Kelas Sasaran</label>
+                <select id="praktik_kelas" name="kelas_id" class="{{ $inpSm }} cursor-pointer">
+                    <option value="">Semua Kelas</option>
+                    @foreach($classrooms ?? [] as $cls)
+                        <option value="{{ $cls->id }}">{{ $cls->name }} (Kelas {{ $cls->level }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="md:col-span-12">
+                <label for="praktik_deskripsi" class="{{ $lbl }}">Deskripsi / Petunjuk Praktik</label>
+                <textarea id="praktik_deskripsi" name="deskripsi" class="{{ $inpSm }}" rows="3" placeholder="Tuliskan petunjuk teknis atau kriteria kelulusan..."></textarea>
+            </div>
+        </div>
+    </form>
+
+    <x-slot:footer>
+        <x-admin::button type="button" variant="secondary" size="sm" @click="$store.modals.hide()">Batal</x-admin::button>
+        <x-admin::button type="submit" form="formTambahPraktik" id="btnSubmitPraktik" variant="primary" size="sm" icon="bi bi-save">
+            Simpan Ujian Praktik
+        </x-admin::button>
+    </x-slot:footer>
+</x-admin::modal>
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
     document.getElementById('formTambahPraktik').addEventListener('submit', function (e) {
         e.preventDefault();

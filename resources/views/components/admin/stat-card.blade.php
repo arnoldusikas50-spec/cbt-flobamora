@@ -15,8 +15,6 @@
     @if($url) href="{{ $url }}" @endif
     {{ $attributes->merge(['class' => $cls, 'style' => $style]) }}
     title="{{ $actionLabel ?? $label }}">
-    <span class="absolute inset-y-0 left-0 w-1 bg-[var(--tone)]" aria-hidden="true"></span>
-
     <div class="flex items-start gap-3">
         <span class="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--soft)] text-lg text-[var(--tone)]" aria-hidden="true">
             <i class="bi {{ $icon }}"></i>

@@ -2,302 +2,437 @@
 @section('title', 'Profil Saya')
 @section('page-title', 'Profil Saya')
 @section('page-icon', 'bi-person-circle')
-@section('page-subtitle', 'Biodata, foto, tanda tangan digital, dokumen pribadi, dan keamanan akun')
+@section('page-subtitle', 'Kelola identitas pribadi, foto profil, tanda tangan digital, dan keamanan akun')
 
 @section('content')
 @php
     $isGuru = $user->role === 'guru';
-    $tabAktif = request('tab', $isGuru ? 'identitas' : 'akun');
+    $bolehAi = in_array($user->role, ['guru', 'admin'], true);
+    $dataProfil = $profil ?? $user;
+
+    $defaultTab = 'identitas';
+    if ($errors->hasAny(['username', 'current_password', 'new_password'])) {
+        $defaultTab = 'akun';
+    } elseif ($errors->hasAny(['api_key'])) {
+        $defaultTab = 'ai';
+    } elseif ($errors->hasAny(['berkas', 'data_uri'])) {
+        $defaultTab = 'berkas';
+    }
+
+    $tabAktif = request('tab', $defaultTab);
     $tab = array_values(array_filter([
-        $isGuru ? ['key' => 'identitas', 'label' => 'Identitas & Biodata', 'icon' => 'bi-person-vcard'] : null,
-        $isGuru ? ['key' => 'berkas', 'label' => 'Foto, TTD & Dokumen', 'icon' => 'bi-folder2-open'] : null,
+        ['key' => 'identitas', 'label' => 'Identitas & Biodata', 'icon' => 'bi-person-vcard'],
+        ['key' => 'berkas', 'label' => 'Foto & Tanda Tangan', 'icon' => 'bi-image'],
         ['key' => 'akun', 'label' => 'Keamanan Akun', 'icon' => 'bi-shield-lock'],
-        $isGuru ? ['key' => 'ai', 'label' => 'Kunci AI Gemini', 'icon' => 'bi-robot'] : null,
+        $bolehAi ? ['key' => 'ai', 'label' => 'Kunci AI Gemini', 'icon' => 'bi-robot'] : null,
     ]));
 
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $inpSm = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $inpFile = 'block w-full text-sm text-slate-600 file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200';
-    $lbl = 'mb-1 block text-sm font-semibold text-slate-700';
-    $help = 'mt-1 text-xs text-slate-500';
-    $btnBase = 'inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary-600 px-3 py-2 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnPrimarySm = 'inline-flex w-full items-center justify-center gap-1 rounded-lg bg-primary-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
-    $btnGhostSm = 'inline-flex items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
-    $btnDangerSm = 'inline-flex w-full items-center justify-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400';
-    $tabBase = 'inline-flex items-center gap-1.5 border-b-2 px-3 pb-2 pt-1.5 text-[0.78rem] font-semibold transition focus:outline-none focus-visible:ring-2';
-    $tabOn = 'border-primary-600 text-primary-700 focus-visible:ring-primary-500';
-    $tabOff = 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 focus-visible:ring-slate-400';
-    $chk = 'h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500';
+    $roleLabel = match ($user->role) {
+        'admin' => 'Administrator',
+        'guru' => 'Guru',
+        'panitia' => 'Panitia Ujian',
+        'pengawas' => 'Pengawas',
+        default => ucfirst((string) $user->role),
+    };
+    $roleBadge = match ($user->role) {
+        'admin' => 'primary',
+        'guru' => 'success',
+        'panitia' => 'info',
+        'pengawas' => 'warning',
+        default => 'secondary',
+    };
+
+    $inp = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $inpSm = 'w-full rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $inpFile = 'block w-full cursor-pointer rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-ink-muted file:mr-2.5 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary-500/15 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-primary-700 dark:file:text-primary-400 hover:file:bg-primary-500/25';
+    $lbl = 'mb-1.5 block text-xs font-semibold text-ink-strong';
+    $help = 'mt-1 text-[0.72rem] text-ink-muted';
+    $chk = 'h-4 w-4 rounded border-line-strong accent-primary-600 focus:ring-primary-500 cursor-pointer';
 @endphp
 
-<div x-data="{ activeTab: '{{ $tabAktif }}' }">
-    <x-admin::card class="mb-0" style="border-radius:var(--card-radius) var(--card-radius) 0 0;border-bottom:none;" padding="p-0">
-        <div class="p-4 px-3 py-2">
-            <div class="flex flex-wrap gap-1 border-b border-slate-200">
+<div class="fade-in-up space-y-5" x-data="{
+    activeTab: '{{ $tabAktif }}',
+    photoPreview: null,
+    showCurrentPwd: false,
+    showNewPwd: false,
+    showApiKey: false,
+    pilihFoto(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) { this.photoPreview = null; return; }
+        const reader = new FileReader();
+        reader.onload = (e) => { this.photoPreview = e.target.result; };
+        reader.readAsDataURL(file);
+    }
+}">
+
+    {{-- ── 1. Kartu Ringkasan Profil ──────────────────────────────────────────── --}}
+    <x-admin::card padding="p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4 min-w-0">
+                <div class="relative shrink-0">
+                    @if ($foto)
+                        <img src="{{ $foto }}" alt="Foto {{ $user->name }}"
+                             class="h-16 w-16 rounded-2xl object-cover border border-line-strong shadow-xs">
+                    @else
+                        <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-500/15 text-primary-600 dark:text-primary-400 text-2xl font-bold border border-primary-500/20">
+                            {{ strtoupper(mb_substr($user->name, 0, 2)) }}
+                        </div>
+                    @endif
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h4 class="text-base font-bold text-ink-strong truncate">{{ $user->name }}</h4>
+                        <x-admin::badge :variant="$roleBadge" size="xs">{{ $roleLabel }}</x-admin::badge>
+                    </div>
+                    <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                        @if ($user->username)
+                            <span class="inline-flex items-center gap-1 font-mono">
+                                <i class="bi bi-at" aria-hidden="true"></i>{{ $user->username }}
+                            </span>
+                        @endif
+                        @if ($user->email)
+                            <span class="inline-flex items-center gap-1">
+                                <i class="bi bi-envelope" aria-hidden="true"></i>{{ $user->email }}
+                            </span>
+                        @endif
+                        @if ($dataProfil->phone)
+                            <span class="inline-flex items-center gap-1">
+                                <i class="bi bi-telephone" aria-hidden="true"></i>{{ $dataProfil->phone }}
+                            </span>
+                        @endif
+                    </div>
+                    @if ($user->last_login_at)
+                        <div class="mt-1 text-[0.7rem] text-ink-muted">
+                            Login terakhir: {{ $user->last_login_at->diffForHumans() }}
+                            @if ($user->last_login_ip)
+                                · IP <span class="font-mono">{{ $user->last_login_ip }}</span>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <x-admin::button variant="secondary" size="sm" icon="bi-camera" @click="activeTab = 'berkas'">
+                    Ubah Foto &amp; TTD
+                </x-admin::button>
+                <x-admin::button variant="outline" size="sm" icon="bi-key" @click="activeTab = 'akun'">
+                    Keamanan Akun
+                </x-admin::button>
+            </div>
+        </div>
+    </x-admin::card>
+
+    {{-- ── 2. Kartu Utama dengan Navigasi Tab ─────────────────────────────────── --}}
+    <x-admin::card padding="p-0" class="overflow-hidden">
+        {{-- Bar Tab --}}
+        <div class="border-b border-line bg-slate-50/60 dark:bg-slate-850/60 px-4 sm:px-5 pt-2">
+            <div class="flex flex-wrap gap-1 -mb-px" role="tablist" aria-label="Menu Profil">
                 @foreach ($tab as $item)
-                    <button type="button" @click="activeTab='{{ $item['key'] }}'"
-                            class="{{ $tabBase }}"
-                            :class="activeTab==='{{ $item['key'] }}' ? '{{ $tabOn }}' : '{{ $tabOff }}'">
-                        <i class="bi {{ $item['icon'] }}"></i>
+                    <button type="button"
+                            role="tab"
+                            :aria-selected="activeTab === '{{ $item['key'] }}'"
+                            @click="activeTab = '{{ $item['key'] }}'"
+                            class="inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                            :class="activeTab === '{{ $item['key'] }}'
+                                ? 'border-primary-600 text-primary-700 dark:border-primary-400 dark:text-primary-400 bg-surface rounded-t-lg'
+                                : 'border-transparent text-ink-muted hover:text-ink-strong hover:border-line-strong'">
+                        <i class="bi {{ $item['icon'] }}" aria-hidden="true"></i>
                         <span>{{ $item['label'] }}</span>
                     </button>
                 @endforeach
             </div>
         </div>
-    </x-admin::card>
 
-    @if (! $isGuru)
-        <x-admin::card class="mb-4" style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
-            <div class="p-4">
-                <div class="cbt-alert cbt-alert-info mb-0" role="alert">
-                    <i class="bi bi-info-circle"></i>
-                    Akun ini bukan peran guru, jadi biodata master, foto, tanda tangan, dan dokumen
-                    tidak dikelola dari halaman ini. Gunakan tab <strong>Keamanan Akun</strong> untuk
-                    mengganti nama pengguna dan password.
-                </div>
-            </div>
-        </x-admin::card>
-    @endif
+        {{-- ── TAB 1: IDENTITAS & BIODATA ──────────────────────────────────────── --}}
+        <div x-show="activeTab === 'identitas'" x-cloak>
+            <form method="POST" action="{{ route('cbt.profil.identitas', ['tab' => 'identitas']) }}">
+                @csrf
+                <div class="p-5">
+                    <div class="mb-4 flex items-center gap-2 border-b border-line pb-3">
+                        <i class="bi bi-person-vcard text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                        <h5 class="text-sm font-bold text-ink-strong">Identitas &amp; Biodata</h5>
+                    </div>
 
-    {{-- ── TAB 1: IDENTITAS ─────────────────────────────────────────────────── --}}
-    @if ($isGuru)
-        <x-admin::card class="mb-4" x-show="activeTab==='identitas'"
-              style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
-            <form method="POST" action="{{ route('cbt.profil.identitas') }}">
-            @csrf
-            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-                <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-person-vcard"></i> Identitas &amp; Biodata</h4>
-            </div>
-            <div class="p-4">
-                <div class="grid grid-cols-12 gap-4">
-                    <div class="col-span-12 md:col-span-6">
-                        <label for="name" class="{{ $lbl }}">Nama Lengkap <span class="text-red-600">*</span></label>
-                        <input id="name" type="text" name="name" required maxlength="150"
-                               value="{{ old('name', $guru?->name ?? $user->name) }}" class="{{ $inp }}">
-                    </div>
-                    <div class="col-span-12 md:col-span-6">
-                        <label for="email" class="{{ $lbl }}">Email</label>
-                        <input id="email" type="email" name="email" maxlength="150"
-                               value="{{ old('email', $guru?->email ?? $user->email) }}" class="{{ $inp }}">
-                        <div class="{{ $help }}">Ubah email di sini juga mengganti email akun login.</div>
-                    </div>
-                    <div class="col-span-12 md:col-span-4">
-                        <label for="nip" class="{{ $lbl }}">NIP</label>
-                        <input id="nip" type="text" value="{{ $guru?->nip ?? '—' }}" class="{{ $inp }} cursor-not-allowed opacity-70" disabled>
-                        <div class="{{ $help }}">Diisi admin/dari sinkron Dapodik.</div>
-                    </div>
-                    <div class="col-span-12 md:col-span-4">
-                        <label for="phone" class="{{ $lbl }}">No. HP</label>
-                        <input id="phone" type="text" name="phone" maxlength="25"
-                               value="{{ old('phone', $guru?->phone) }}" class="{{ $inp }}">
-                    </div>
-                    <div class="col-span-12 md:col-span-4">
-                        <label for="gender" class="{{ $lbl }}">Jenis Kelamin</label>
-                        <select id="gender" name="gender" class="{{ $inp }}">
-                            <option value="">—</option>
-                            <option value="L" @selected(old('gender', $guru?->gender) === 'L')>Laki-laki</option>
-                            <option value="P" @selected(old('gender', $guru?->gender) === 'P')>Perempuan</option>
-                        </select>
-                    </div>
-                    <div class="col-span-12 md:col-span-4">
-                        <label for="religion" class="{{ $lbl }}">Agama</label>
-                        <input id="religion" type="text" name="religion" maxlength="30"
-                               value="{{ old('religion', $guru?->religion) }}" class="{{ $inp }}">
-                    </div>
-                    <div class="col-span-12 md:col-span-4">
-                        <label for="birth_place" class="{{ $lbl }}">Tempat Lahir</label>
-                        <input id="birth_place" type="text" name="birth_place" maxlength="100"
-                               value="{{ old('birth_place', $guru?->birth_place) }}" class="{{ $inp }}">
-                    </div>
-                    <div class="col-span-12 md:col-span-4">
-                        <label for="birth_date" class="{{ $lbl }}">Tanggal Lahir</label>
-                        <input id="birth_date" type="date" name="birth_date" class="{{ $inp }}"
-                               value="{{ old('birth_date', $guru?->birth_date?->format('Y-m-d')) }}">
-                    </div>
-                    <div class="col-span-12">
-                        <label for="address" class="{{ $lbl }}">Alamat</label>
-                        <textarea id="address" name="address" rows="3" maxlength="2000" class="{{ $inp }}">{{ old('address', $guru?->address) }}</textarea>
-                    </div>
-                </div>
-            </div>
-            <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
-                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
-            </div>
-            </form>
-        </x-admin::card>
-    @endif
-
-    {{-- ── TAB 2: BERKAS (foto, ttd, dokumen) ───────────────────────────────── --}}
-    @if ($isGuru)
-        <x-admin::card class="mb-4" x-show="activeTab==='berkas'" style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
-            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-                <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-folder2-open"></i> Foto, Tanda Tangan &amp; Dokumen</h4>
-            </div>
-            <div class="p-4">
-                <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                    <div class="min-w-0">
-                        <h6 class="mb-3 text-sm font-semibold text-slate-800">Foto Profil</h6>
-                        <div class="mb-3 rounded-xl border border-slate-200 p-3 text-center">
-                            @if ($foto)
-                                <img src="{{ $foto }}" alt="Foto profil" class="rounded-full"
-                                     style="width:140px;height:140px;object-fit:cover;">
-                            @else
-                                <i class="bi bi-person-circle text-slate-400" style="font-size:5rem;"></i>
-                                <p class="mb-0 text-xs text-slate-500">Belum ada foto</p>
-                            @endif
+                    <div class="grid grid-cols-12 gap-4">
+                        <div class="col-span-12 md:col-span-6">
+                            <label for="name" class="{{ $lbl }}">Nama Lengkap <span class="text-rose-600">*</span></label>
+                            <input id="name" type="text" name="name" required maxlength="150"
+                                   value="{{ old('name', $dataProfil->name ?? $user->name) }}" class="{{ $inp }}">
                         </div>
-                        <form method="POST" action="{{ route('cbt.profil.foto.unggah') }}" enctype="multipart/form-data" class="mb-2">
-                            @csrf
-                            <input type="file" name="berkas" class="{{ $inpFile }} mb-2"
-                                   accept=".{{ implode(',.', $batas['foto']['extensions']) }}" required>
-                            <div class="{{ $help }} mb-2">
-                                {{ implode(', ', $batas['foto']['extensions']) }} · maks {{ $batas['foto']['max_kb'] }} KB.
+                        <div class="col-span-12 md:col-span-6">
+                            <label for="email" class="{{ $lbl }}">Email</label>
+                            <input id="email" type="email" name="email" maxlength="150"
+                                   value="{{ old('email', $dataProfil->email ?? $user->email) }}" class="{{ $inp }}">
+                            <div class="{{ $help }}">Perubahan email di sini juga memperbarui email akun login Anda.</div>
+                        </div>
+
+                        @if ($isGuru)
+                            <div class="col-span-12 md:col-span-4">
+                                <label for="nip" class="{{ $lbl }}">NIP</label>
+                                <input id="nip" type="text" value="{{ $guru?->nip ?? '—' }}" class="{{ $inp }} cursor-not-allowed opacity-65" disabled>
+                                <div class="{{ $help }}">Diisi oleh admin atau sinkronisasi Dapodik.</div>
                             </div>
-                            <button type="submit" class="{{ $btnPrimarySm }}"><i class="bi bi-upload"></i> Unggah Foto</button>
+                        @endif
+
+                        <div class="col-span-12 {{ $isGuru ? 'md:col-span-4' : 'md:col-span-6' }}">
+                            <label for="phone" class="{{ $lbl }}">No. HP / WhatsApp</label>
+                            <input id="phone" type="text" name="phone" maxlength="25" placeholder="08xxxxxxxxxx"
+                                   value="{{ old('phone', $dataProfil->phone) }}" class="{{ $inp }}">
+                        </div>
+                        <div class="col-span-12 {{ $isGuru ? 'md:col-span-4' : 'md:col-span-6' }}">
+                            <label for="gender" class="{{ $lbl }}">Jenis Kelamin</label>
+                            <select id="gender" name="gender" class="{{ $inp }} cursor-pointer">
+                                <option value="">— Pilih —</option>
+                                <option value="L" @selected(old('gender', $dataProfil->gender) === 'L')>Laki-laki</option>
+                                <option value="P" @selected(old('gender', $dataProfil->gender) === 'P')>Perempuan</option>
+                            </select>
+                        </div>
+
+                        <div class="col-span-12 md:col-span-4">
+                            <label for="religion" class="{{ $lbl }}">Agama</label>
+                            <input id="religion" type="text" name="religion" maxlength="30"
+                                   value="{{ old('religion', $dataProfil->religion) }}" class="{{ $inp }}">
+                        </div>
+                        <div class="col-span-12 md:col-span-4">
+                            <label for="birth_place" class="{{ $lbl }}">Tempat Lahir</label>
+                            <input id="birth_place" type="text" name="birth_place" maxlength="100"
+                                   value="{{ old('birth_place', $dataProfil->birth_place) }}" class="{{ $inp }}">
+                        </div>
+                        <div class="col-span-12 md:col-span-4">
+                            <label for="birth_date" class="{{ $lbl }}">Tanggal Lahir</label>
+                            <input id="birth_date" type="date" name="birth_date" class="{{ $inp }}"
+                                   value="{{ old('birth_date', $dataProfil->birth_date?->format('Y-m-d')) }}">
+                        </div>
+
+                        <div class="col-span-12">
+                            <label for="address" class="{{ $lbl }}">Alamat Lengkap</label>
+                            <textarea id="address" name="address" rows="3" maxlength="2000" class="{{ $inp }}">{{ old('address', $dataProfil->address) }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 px-5 py-3">
+                    <x-admin::button variant="primary" size="sm" icon="bi-save" type="submit">
+                        Simpan Perubahan
+                    </x-admin::button>
+                </div>
+            </form>
+        </div>
+
+        {{-- ── TAB 2: FOTO & TANDA TANGAN ──────────────────────────────────────── --}}
+        <div x-show="activeTab === 'berkas'" x-cloak>
+            <div class="p-5">
+                <div class="mb-4 flex items-center gap-2 border-b border-line pb-3">
+                    <i class="bi bi-image text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                    <h5 class="text-sm font-bold text-ink-strong">Foto Profil &amp; Tanda Tangan Digital</h5>
+                </div>
+
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    {{-- Kolom 1: Foto Profil --}}
+                    <div class="min-w-0 rounded-xl border border-line bg-surface-muted/50 p-4">
+                        <h6 class="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-strong">
+                            <i class="bi bi-person-bounding-box text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Foto Profil
+                        </h6>
+
+                        <div class="mb-3 flex flex-col items-center justify-center rounded-xl border border-line bg-surface p-4 text-center min-h-[172px]">
+                            <template x-if="photoPreview">
+                                <img :src="photoPreview" alt="Pratinjau foto baru"
+                                     class="h-32 w-32 rounded-full object-cover border-2 border-primary-500 shadow-xs">
+                            </template>
+                            <template x-if="!photoPreview">
+                                <div>
+                                    @if ($foto)
+                                        <img src="{{ $foto }}" alt="Foto profil"
+                                             class="h-32 w-32 rounded-full object-cover border border-line-strong shadow-xs mx-auto">
+                                    @else
+                                        <i class="bi bi-person-circle text-6xl text-ink-muted/60 block mb-1" aria-hidden="true"></i>
+                                        <p class="mb-0 text-xs text-ink-muted">Belum ada foto profil</p>
+                                    @endif
+                                </div>
+                            </template>
+                        </div>
+
+                        <form method="POST" action="{{ route('cbt.profil.foto.unggah', ['tab' => 'berkas']) }}" enctype="multipart/form-data" class="space-y-2.5">
+                            @csrf
+                            <input type="file" name="berkas" class="{{ $inpFile }}" @change="pilihFoto($event)"
+                                   accept=".{{ implode(',.', $batas['foto']['extensions']) }}" required>
+                            <p class="{{ $help }}">
+                                Format: {{ strtoupper(implode(', ', $batas['foto']['extensions'])) }} · Maks {{ $batas['foto']['max_kb'] }} KB.
+                            </p>
+                            <x-admin::button variant="primary" size="sm" icon="bi-upload" type="submit" class="w-full">
+                                Unggah Foto
+                            </x-admin::button>
                         </form>
-                        @if ($guru?->photo)
-                            <form method="POST" action="{{ route('cbt.profil.foto.hapus') }}">
+
+                        @if ($fotoPath)
+                            <form method="POST" action="{{ route('cbt.profil.foto.hapus', ['tab' => 'berkas']) }}" class="mt-2">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="{{ $btnDangerSm }}"><i class="bi bi-trash"></i> Hapus Foto</button>
+                                <x-admin::button variant="outline" size="sm" icon="bi-trash" type="submit"
+                                    class="w-full border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800/70 dark:text-rose-400 dark:hover:bg-rose-950/30">
+                                    Hapus Foto
+                                </x-admin::button>
                             </form>
                         @endif
                     </div>
 
-                    <div class="min-w-0">
-                        <h6 class="mb-3 text-sm font-semibold text-slate-800">Tanda Tangan Digital</h6>
-                        <div class="mb-2 rounded-xl border border-slate-200 p-2" style="background:#fbfbfd;">
+                    {{-- Kolom 2: Tanda Tangan Digital --}}
+                    <div class="min-w-0 rounded-xl border border-line bg-surface-muted/50 p-4">
+                        <h6 class="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-strong">
+                            <i class="bi bi-pen text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Tanda Tangan Digital
+                        </h6>
+
+                        <div class="mb-2 rounded-xl border border-line-strong bg-white p-2 shadow-xs">
                             <canvas id="ttdCanvas" width="300" height="130"
-                                    style="width:100%;touch-action:none;cursor:crosshair;background:#fff;border-radius:8px;"></canvas>
+                                    class="w-full touch-none cursor-crosshair rounded-lg bg-white block"></canvas>
                         </div>
-                        <div class="mb-3 flex gap-2">
-                            <button type="button" id="ttdBersih" class="{{ $btnGhostSm }}"><i class="bi bi-eraser"></i> Bersihkan</button>
-                        </div>
-                        <form method="POST" action="{{ route('cbt.profil.tanda_tangan') }}" id="formTtd">
-                            @csrf
-                            <input type="hidden" name="data_uri" id="ttdData" value="">
-                            <button type="submit" class="{{ $btnPrimarySm }} mb-2"><i class="bi bi-pen"></i> Simpan TTD</button>
-                        </form>
-                        @if ($guru?->signature)
-                            <div class="mb-2 rounded-xl border border-slate-200 p-2 text-center">
-                                <img src="{{ $tandaTangan }}" alt="Tanda tangan tersimpan" style="max-height:60px;">
-                            </div>
-                            <form method="POST" action="{{ route('cbt.profil.tanda_tangan') }}">
+                        <p class="{{ $help }} mb-2.5">Goreskan tanda tangan Anda pada kotak putih di atas.</p>
+
+                        <div class="flex items-center gap-2 mb-2">
+                            <x-admin::button variant="secondary" size="sm" icon="bi-eraser" id="ttdBersih" class="shrink-0">
+                                Bersihkan
+                            </x-admin::button>
+                            <form method="POST" action="{{ route('cbt.profil.tanda_tangan', ['tab' => 'berkas']) }}" id="formTtd" class="flex-1">
                                 @csrf
-                                <button type="submit" class="{{ $btnDangerSm }}"><i class="bi bi-trash"></i> Hapus TTD</button>
+                                <input type="hidden" name="data_uri" id="ttdData" value="">
+                                <x-admin::button variant="primary" size="sm" icon="bi-check2-circle" type="submit" class="w-full">
+                                    Simpan TTD
+                                </x-admin::button>
+                            </form>
+                        </div>
+
+                        @if ($tandaTanganPath)
+                            <div class="mt-3 rounded-xl border border-line bg-white p-2.5 text-center">
+                                <div class="text-[0.68rem] font-semibold uppercase tracking-wider text-slate-400 mb-1">Tersimpan</div>
+                                <img src="{{ $tandaTangan }}" alt="Tanda tangan tersimpan" class="max-h-14 mx-auto">
+                            </div>
+                            <form method="POST" action="{{ route('cbt.profil.tanda_tangan', ['tab' => 'berkas']) }}" class="mt-2">
+                                @csrf
+                                <x-admin::button variant="outline" size="sm" icon="bi-trash" type="submit"
+                                    class="w-full border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800/70 dark:text-rose-400 dark:hover:bg-rose-950/30">
+                                    Hapus TTD
+                                </x-admin::button>
                             </form>
                         @endif
                     </div>
+                </div>
+            </div>
+        </div>
 
-                    <div class="min-w-0">
-                        <h6 class="mb-3 text-sm font-semibold text-slate-800">Dokumen Pribadi</h6>
-                        <form method="POST" action="{{ route('cbt.profil.dokumen.unggah') }}" enctype="multipart/form-data" class="mb-3">
-                            @csrf
-                            <select name="kelompok" class="{{ $inpSm }} mb-2">
-                                @foreach ($batas['kelompok'] as $kel)
-                                    <option value="{{ $kel }}">{{ strtoupper($kel) }}</option>
-                                @endforeach
-                            </select>
-                            <input type="file" name="berkas" class="{{ $inpFile }} mb-2" required>
-                            <div class="{{ $help }} mb-2">
-                                {{ implode(', ', $batas['dokumen']['extensions']) }} · maks {{ $batas['dokumen']['max_kb'] }} KB ·
-                                kuota {{ $batas['dokumen']['maks'] }} berkas.
+        {{-- ── TAB 3: KEAMANAN AKUN ────────────────────────────────────────────── --}}
+        <div x-show="activeTab === 'akun'" x-cloak>
+            <form method="POST" action="{{ route('cbt.profil.akun', ['tab' => 'akun']) }}">
+                @csrf
+                <div class="p-5">
+                    <div class="mb-4 flex items-center gap-2 border-b border-line pb-3">
+                        <i class="bi bi-shield-lock text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                        <h5 class="text-sm font-bold text-ink-strong">Keamanan Akun &amp; Kredensial Login</h5>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-4">
+                        <div class="col-span-12 md:col-span-4">
+                            <label for="username" class="{{ $lbl }}">Nama Pengguna (Username)</label>
+                            <input id="username" type="text" name="username" maxlength="50" minlength="3"
+                                   value="{{ old('username', $user->username) }}" class="{{ $inp }}">
+                            <div class="{{ $help }}">Minimal 3 karakter, digunakan untuk login.</div>
+                        </div>
+                        <div class="col-span-12 md:col-span-4">
+                            <label for="current_password" class="{{ $lbl }}">Password Saat Ini <span class="text-rose-600">*</span></label>
+                            <div class="relative">
+                                <input id="current_password" :type="showCurrentPwd ? 'text' : 'password'" name="current_password" required
+                                       autocomplete="current-password" class="{{ $inp }} pr-9">
+                                <button type="button" @click="showCurrentPwd = !showCurrentPwd"
+                                        aria-label="Tampilkan atau sembunyikan password saat ini"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-strong cursor-pointer">
+                                    <i class="bi" :class="showCurrentPwd ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+                                </button>
                             </div>
-                            <button type="submit" class="{{ $btnPrimarySm }}"><i class="bi bi-file-earmark-arrow-up"></i> Unggah Dokumen</button>
-                        </form>
-
-                        @forelse ($dokumen as $kelompok => $daftar)
-                            <div class="mt-2 text-xs font-semibold uppercase text-slate-500">{{ $kelompok }}</div>
-                            @foreach ((array) $daftar as $path)
-                                <div class="mt-1 flex items-center gap-2 rounded-xl border border-slate-200 p-2">
-                                    <i class="bi bi-file-earmark text-slate-400"></i>
-                                    <a href="{{ asset($path) }}" target="_blank" rel="noopener"
-                                       class="min-w-0 flex-1 truncate text-xs text-slate-700 transition hover:text-primary-600 hover:underline">{{ basename($path) }}</a>
-                                    <form method="POST" action="{{ route('cbt.profil.dokumen.hapus') }}" class="m-0">
-                                        @csrf
-                                        <input type="hidden" name="path" value="{{ $path }}">
-                                        <button type="submit" class="inline-flex items-center justify-center text-red-600 transition hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"><i class="bi bi-x-circle"></i></button>
-                                    </form>
-                                </div>
-                            @endforeach
-                        @empty
-                            <p class="mb-0 text-xs text-slate-500">Belum ada dokumen tersimpan.</p>
-                        @endforelse
+                            <div class="{{ $help }}">Wajib diisi untuk memverifikasi perubahan.</div>
+                        </div>
+                        <div class="col-span-12 md:col-span-4">
+                            <label for="new_password" class="{{ $lbl }}">Password Baru</label>
+                            <div class="relative">
+                                <input id="new_password" :type="showNewPwd ? 'text' : 'password'" name="new_password"
+                                       minlength="{{ $batas['password_min'] }}" autocomplete="new-password" class="{{ $inp }} pr-9">
+                                <button type="button" @click="showNewPwd = !showNewPwd"
+                                        aria-label="Tampilkan atau sembunyikan password baru"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-strong cursor-pointer">
+                                    <i class="bi" :class="showNewPwd ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <div class="{{ $help }}">Minimal {{ $batas['password_min'] }} karakter. Kosongkan bila tidak ingin mengganti.</div>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </x-admin::card>
-    @endif
 
-    {{-- ── TAB: KEAMANAN AKUN ───────────────────────────────────────────────── --}}
-    <x-admin::card class="mb-4" x-show="activeTab==='akun'"
-          style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
-        <form method="POST" action="{{ route('cbt.profil.akun') }}">
-        @csrf
-        <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-            <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-shield-lock"></i> Keamanan Akun</h4>
-        </div>
-        <div class="p-4">
-            <div class="grid grid-cols-12 gap-4">
-                <div class="col-span-12 md:col-span-4">
-                    <label for="username" class="{{ $lbl }}">Nama Pengguna</label>
-                    <input id="username" type="text" name="username" maxlength="50" minlength="3"
-                           value="{{ old('username', $user->username) }}" class="{{ $inp }}">
+                <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 px-5 py-3">
+                    <x-admin::button variant="primary" size="sm" icon="bi-key" type="submit">
+                        Perbarui Kredensial
+                    </x-admin::button>
                 </div>
-                <div class="col-span-12 md:col-span-4">
-                    <label for="current_password" class="{{ $lbl }}">Password Saat Ini <span class="text-red-600">*</span></label>
-                    <input id="current_password" type="password" name="current_password" required
-                           autocomplete="current-password" class="{{ $inp }}">
-                </div>
-                <div class="col-span-12 md:col-span-4">
-                    <label for="new_password" class="{{ $lbl }}">Password Baru</label>
-                    <input id="new_password" type="password" name="new_password"
-                           minlength="{{ $batas['password_min'] }}" autocomplete="new-password" class="{{ $inp }}">
-                    <div class="{{ $help }}">Minimal {{ $batas['password_min'] }} karakter. Kosongkan bila tidak ingin mengganti.</div>
-                </div>
-            </div>
-        </div>
-        <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
-            <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-key"></i> Perbarui Kredensial</button>
-        </div>
-        </form>
-    </x-admin::card>
-
-    {{-- ── TAB: KUNCI AI ────────────────────────────────────────────────────── --}}
-    @if ($isGuru)
-        <x-admin::card class="mb-4" x-show="activeTab==='ai'"
-              style="border-top-left-radius:0;border-top-right-radius:0;" padding="p-0">
-            <form method="POST" action="{{ route('cbt.profil.kunci_gemini') }}">
-            @csrf
-            <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold">
-                <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800"><i class="bi bi-robot"></i> Kunci API Gemini</h4>
-            </div>
-            <div class="p-4">
-                <div class="cbt-alert cbt-alert-info mb-3" role="alert">
-                    <i class="bi bi-shield-check"></i>
-                    Kunci disimpan terenkripsi dan tidak pernah ditampilkan kembali.
-                    {{ $kunciSamaran ? 'Kunci aktif: '.$kunciSamaran : 'Belum ada kunci pribadi — generasi soal memakai kunci sistem.' }}
-                </div>
-                <label for="api_key" class="{{ $lbl }}">{{ $kunciSamaran ? 'Ganti Kunci API' : 'Kunci API' }}</label>
-                <input id="api_key" type="password" name="api_key" maxlength="400" autocomplete="off"
-                       class="{{ $inp }} mb-2" placeholder="AIza...">
-                <div class="mb-3 flex items-center gap-2">
-                    <input class="{{ $chk }}" type="checkbox" value="1" id="uji" name="uji">
-                    <label class="text-xs text-slate-600" for="uji">Uji kunci ke layanan Gemini sebelum disimpan</label>
-                </div>
-                <div class="flex justify-end gap-2">
-                    <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Kunci</button>
-                </div>
-                @if ($kunciSamaran)
-                    <p class="mb-0 mt-3 text-xs text-slate-500">
-                        Kosongkan kolom lalu kirim untuk menghapus kunci pribadi dan kembali memakai kunci sistem.
-                    </p>
-                @endif
-            </div>
             </form>
-        </x-admin::card>
-    @endif
+        </div>
+
+        {{-- ── TAB 4: KUNCI AI GEMINI ──────────────────────────────────────────── --}}
+        @if ($bolehAi)
+            <div x-show="activeTab === 'ai'" x-cloak>
+                <form method="POST" action="{{ route('cbt.profil.kunci_gemini', ['tab' => 'ai']) }}">
+                    @csrf
+                    <div class="p-5">
+                        <div class="mb-4 flex items-center gap-2 border-b border-line pb-3">
+                            <i class="bi bi-robot text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                            <h5 class="text-sm font-bold text-ink-strong">Kunci API Gemini Pribadi</h5>
+                        </div>
+
+                        <div class="mb-4 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-xs text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200" role="status">
+                            <i class="bi bi-shield-check mt-0.5 text-base text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                            <div>
+                                <div class="font-semibold">Penyimpanan Terenkripsi</div>
+                                <p class="mt-0.5 mb-0 leading-relaxed">
+                                    Kunci disimpan terenkripsi dan tidak pernah ditampilkan kembali.
+                                    @if ($kunciSamaran)
+                                        Kunci aktif saat ini: <code class="font-mono font-bold">{{ $kunciSamaran }}</code>.
+                                    @else
+                                        Belum ada kunci pribadi — fitur AI memakai kunci bawaan sistem.
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="max-w-xl space-y-3">
+                            <div>
+                                <label for="api_key" class="{{ $lbl }}">{{ $kunciSamaran ? 'Ganti Kunci API' : 'Kunci API Gemini' }}</label>
+                                <div class="relative">
+                                    <input id="api_key" :type="showApiKey ? 'text' : 'password'" name="api_key" maxlength="400" autocomplete="off"
+                                           class="{{ $inp }} pr-9 font-mono" placeholder="AIza...">
+                                    <button type="button" @click="showApiKey = !showApiKey"
+                                            aria-label="Tampilkan atau sembunyikan kunci API"
+                                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-strong cursor-pointer">
+                                        <i class="bi" :class="showApiKey ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                @if ($kunciSamaran)
+                                    <div class="{{ $help }}">Kosongkan kolom lalu simpan untuk menghapus kunci pribadi dan kembali memakai kunci sistem.</div>
+                                @endif
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <input class="{{ $chk }}" type="checkbox" value="1" id="uji" name="uji">
+                                <label class="text-xs text-ink cursor-pointer" for="uji">Uji validitas kunci ke layanan Gemini sebelum disimpan</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 px-5 py-3">
+                        <x-admin::button variant="primary" size="sm" icon="bi-save" type="submit">
+                            Simpan Kunci
+                        </x-admin::button>
+                    </div>
+                </form>
+            </div>
+        @endif
+    </x-admin::card>
 </div>
 @endsection
 
@@ -364,10 +499,14 @@
         document.getElementById('formTtd')?.addEventListener('submit', (e) => {
             if (simpanan.value === '') {
                 e.preventDefault();
-                window.cbtAlert('Goreskan tanda tangan pada kanvas terlebih dahulu.', {
-                    title: 'Tanda Tangan Kosong',
-                    icon: 'warning',
-                });
+                if (typeof window.cbtAlert === 'function') {
+                    window.cbtAlert('Goreskan tanda tangan pada kanvas terlebih dahulu.', {
+                        title: 'Tanda Tangan Kosong',
+                        icon: 'warning',
+                    });
+                } else {
+                    Swal.fire('Tanda Tangan Kosong', 'Goreskan tanda tangan pada kanvas terlebih dahulu.', 'warning');
+                }
             }
         });
     })();

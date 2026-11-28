@@ -24,6 +24,22 @@ class User extends Authenticatable
     public const SESI_DICABUT = 'sesi-dicabut';
 
     /**
+     * Kolom biodata yang boleh diisi mandiri dari halaman profil.
+     *
+     * @var list<string>
+     */
+    public const FIELD_MANDIRI = [
+        'name',
+        'email',
+        'phone',
+        'gender',
+        'religion',
+        'birth_place',
+        'birth_date',
+        'address',
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -32,6 +48,16 @@ class User extends Authenticatable
         'name',
         'username',
         'email',
+        'phone',
+        'gender',
+        'religion',
+        'birth_place',
+        'birth_date',
+        'address',
+        'photo',
+        'signature',
+        'documents',
+        'gemini_api_key',
         'password',
         'role',
         'is_active',
@@ -50,6 +76,7 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'api_token',
+        'gemini_api_key',
     ];
 
     /**
@@ -62,8 +89,11 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'birth_date' => 'date',
+            'documents' => 'array',
             'is_active' => 'boolean',
             'password' => 'hashed',
+            'gemini_api_key' => 'encrypted',
         ];
     }
 

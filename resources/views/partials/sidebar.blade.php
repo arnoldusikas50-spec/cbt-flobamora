@@ -28,12 +28,12 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 {{-- Kelas 'mini' tidak diikat ke state Alpine di sini. Preferensi sidebar sempit kini
      hidup di <html> (lihat layouts/cbt_admin.blade.php) supaya bertahan lintas navigasi
      dan sudah terpasang sebelum body digambar. --}}
-<aside id="app-sidebar" class="app-sidebar fixed top-0 bottom-0 left-0 z-40 flex flex-col w-[250px] bg-[#111c43] text-white/80 transition-all duration-300 ease-in-out border-r border-white/5" :class="{ 'mobile-open translate-x-0 shadow-2xl': mobileSidebarOpen, '-translate-x-full lg:translate-x-0': !mobileSidebarOpen }" aria-label="Sidebar navigasi"
+<aside id="app-sidebar" class="app-sidebar fixed top-0 bottom-0 left-0 z-40 flex flex-col w-[250px] bg-sidebar text-slate-200 transition-all duration-300 ease-in-out border-r border-white/10" :class="{ 'mobile-open translate-x-0 shadow-2xl': mobileSidebarOpen, '-translate-x-full lg:translate-x-0': !mobileSidebarOpen }" aria-label="Sidebar navigasi"
        :inert="!desktopSidebar && !mobileSidebarOpen"
        @keydown.tab="trapSidebarFocus($event)">
 
     {{-- ── Brand ─────────────────────────────────────────────────────────── --}}
-    <div class="sidebar-brand-wrap shrink-0 flex items-center justify-between min-h-[64px] h-[64px] px-4 border-b border-white/10 bg-[#111c43]">
+    <div class="sidebar-brand-wrap shrink-0 flex items-center justify-between min-h-[64px] h-[64px] px-4 border-b border-white/10 bg-sidebar">
         <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-x-3 text-inherit no-underline" title="Ke beranda">
             <img src="{{ $logo_app }}"
                  class="brand-img w-8 h-8 rounded-lg shrink-0 object-contain ring-1 ring-white/15"
@@ -52,12 +52,12 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
     {{-- ── School info ──────────────────────────────────────────────────── --}}
     <div class="sidebar-school-info shrink-0 px-3 py-2.5 border-b border-white/10" title="{{ $schoolName }}">
         <div class="school-card flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.07] transition">
-            <div class="school-card-icon flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/20 shrink-0">
+            <div class="school-card-icon flex items-center justify-center w-8 h-8 rounded-lg bg-primary-500/20 text-primary-300 ring-1 ring-primary-400/25 shrink-0">
                 <i class="ri-government-line text-base" aria-hidden="true"></i>
             </div>
             <div class="school-card-text min-w-0 flex-1">
                 <p class="school-name text-xs font-semibold text-white/95 truncate m-0 leading-tight">{{ $schoolName }}</p>
-                <span class="school-label block text-[10px] font-bold tracking-wider text-indigo-300/70 uppercase mt-0.5">Sistem Ujian Sekolah</span>
+                <span class="school-label block text-[10px] font-bold tracking-wider text-primary-300/80 uppercase mt-0.5">Sistem Ujian Sekolah</span>
             </div>
         </div>
     </div>
@@ -74,7 +74,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                      layar hanya membacakan "daftar, 8 item" dan nama seksinya — yang secara
                      visual menjadi penanda kelompok — hilang sama sekali. --}}
                 @php $headerId = 'menu-seksi-' . md5((string) ($section['header'] ?? '')); @endphp
-                <p class="sidebar-section-header px-2 text-[10px] font-bold tracking-widest text-white/40 uppercase mb-1.5" id="{{ $headerId }}">{{ $section['header'] }}</p>
+                <p class="sidebar-section-header px-2 text-[10px] font-bold tracking-widest text-slate-400/75 uppercase mb-1.5" id="{{ $headerId }}">{{ $section['header'] }}</p>
 
                 <ul class="list-none mb-0 space-y-1 p-0 m-0" role="list" aria-labelledby="{{ $headerId }}">
                     @foreach ($section['items'] as $item)
@@ -96,15 +96,15 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
                             <li role="listitem" class="sidebar-group">
                                 <details @if ($grupAktif) open @endif class="group">
-                                    <summary class="sidebar-nav-link sidebar-top is-group {{ $grupAktif ? 'is-active bg-primary-600/40 text-white font-semibold border-primary-400/30' : 'text-white/70 hover:text-white hover:bg-white/10' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg cursor-pointer transition select-none"
+                                    <summary class="sidebar-nav-link sidebar-top is-group {{ $grupAktif ? 'is-active bg-primary-600/35 text-white font-semibold border border-primary-400/30' : 'text-slate-300 hover:text-white hover:bg-white/[0.08]' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg cursor-pointer transition select-none"
                                              title="{{ $label }}">
                                         <div class="flex items-center gap-2.5 min-w-0">
-                                            <i class="nav-icon {{ $item['icon'] ?? '' }} text-base w-5 text-center shrink-0 {{ $grupAktif ? 'text-primary-400' : 'text-white/60' }}" aria-hidden="true"></i>
+                                            <i class="nav-icon {{ $item['icon'] ?? '' }} text-base w-5 text-center shrink-0 {{ $grupAktif ? 'text-white' : 'text-slate-400' }}" aria-hidden="true"></i>
                                             <span class="nav-label truncate">{{ $label }}</span>
                                         </div>
                                         {{-- bi-chevron-down, bukan -left: tertutup diputar ke kanan,
                                              terbuka menunjuk ke bawah (arah submenu-nya). --}}
-                                        <i class="nav-chevron bi bi-chevron-down text-[11px] shrink-0 transition-transform duration-200 {{ $grupAktif ? 'text-white' : 'text-white/40' }}" aria-hidden="true"></i>
+                                        <i class="nav-chevron bi bi-chevron-down text-[11px] shrink-0 transition-transform duration-200 {{ $grupAktif ? 'text-white' : 'text-slate-400/80' }}" aria-hidden="true"></i>
                                     </summary>
 
                                     <ul class="sidebar-submenu list-none mt-1 ml-4 pl-3 border-l border-white/10 space-y-1 p-0" role="list">
@@ -115,11 +115,11 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                                             @endphp
                                             <li role="listitem">
                                                 <a href="{{ $childLink !== '' ? $childLink : '#' }}"
-                                                   class="sidebar-nav-link {{ $childAktif ? 'is-active bg-primary-600/40 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/10' }} flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md transition no-underline"
+                                                   class="sidebar-nav-link {{ $childAktif ? 'is-active bg-primary-600/35 text-white font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/[0.08]' }} flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md transition no-underline"
                                                    title="{{ $child['label'] ?? '' }}"
                                                    @if ($childAktif) aria-current="page" @endif>
                                                     <div class="flex items-center gap-2 min-w-0">
-                                                        <i class="nav-icon {{ $child['icon'] ?? '' }} text-sm w-4 text-center shrink-0 {{ $childAktif ? 'text-primary-400' : 'text-white/50' }}" aria-hidden="true"></i>
+                                                        <i class="nav-icon {{ $child['icon'] ?? '' }} text-sm w-4 text-center shrink-0 {{ $childAktif ? 'text-white' : 'text-slate-400' }}" aria-hidden="true"></i>
                                                         <span class="nav-label truncate">{{ $child['label'] ?? '' }}</span>
                                                     </div>
                                                     @if (! empty($child['badge']))
@@ -142,11 +142,11 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
                             <li role="listitem">
                                 <a href="{{ $bisaAktif ? $link : '#' }}"
-                                   class="sidebar-nav-link sidebar-top {{ $itemAktif ? 'is-active bg-primary-600/40 text-white font-semibold border-primary-400/30 shadow-xs' : 'text-white/70 hover:text-white hover:bg-white/10' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg transition no-underline"
+                                   class="sidebar-nav-link sidebar-top {{ $itemAktif ? 'is-active bg-primary-600/35 text-white font-semibold border border-primary-400/30 shadow-xs' : 'text-slate-300 hover:text-white hover:bg-white/[0.08]' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg transition no-underline"
                                    title="{{ $label }}"
                                    @if ($itemAktif) aria-current="page" @endif>
                                     <div class="flex items-center gap-2.5 min-w-0">
-                                        <i class="nav-icon {{ $item['icon'] ?? '' }} text-base w-5 text-center shrink-0 {{ $itemAktif ? 'text-primary-400' : 'text-white/60' }}" aria-hidden="true"></i>
+                                        <i class="nav-icon {{ $item['icon'] ?? '' }} text-base w-5 text-center shrink-0 {{ $itemAktif ? 'text-white' : 'text-slate-400' }}" aria-hidden="true"></i>
                                         <span class="nav-label truncate">{{ $label }}</span>
                                     </div>
                                     @if (! empty($item['badge']))
@@ -175,7 +175,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
     <div class="sidebar-footer shrink-0 p-3 border-t border-white/10 bg-black/15">
         <form action="{{ route('logout') }}" method="POST" class="m-0">
             @csrf
-            <button type="submit" class="sidebar-logout-link flex items-center justify-center gap-2 w-full px-3 py-2 text-xs font-semibold rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-200 hover:text-white border border-red-500/20 transition cursor-pointer">
+            <button type="submit" class="sidebar-logout-link flex items-center justify-center gap-2 w-full px-3 py-2 text-xs font-semibold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white border border-rose-500/25 transition cursor-pointer">
                 <i class="nav-icon ri-logout-box-r-line text-sm" aria-hidden="true"></i>
                 <span class="nav-label">Keluar Sistem</span>
             </button>

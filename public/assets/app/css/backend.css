@@ -1621,7 +1621,6 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .btnGenBankIndex{}
   .cbt-admin-table{}
   .cbt-alert{}
-  .cbt-alert-info{}
   .cbt-alert-warning{}
   .cell-na{}
   .cell-predikat{}
@@ -1631,6 +1630,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .classroom-item{}
   .cls{}
   .comment-count-label{}
+  .copiedPath{}
   .counter-kerja{}
   .counter-rata{}
   .counter-selesai{}
@@ -1676,7 +1676,6 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .namaError{}
   .navbar-actions{}
   .navbar-leading{}
-  .navbar-mobile-search{}
   .navbar-period{}
   .navbar-user-info{}
   .nilai-input{}
@@ -1689,6 +1688,9 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .restoreMode{}
   .school-card-text{}
   .sesi-cell{}
+  .showApiKey{}
+  .showCurrentPwd{}
+  .showNewPwd{}
   .showPass{}
   .showToken{}
   .signatureSaved{}
@@ -1699,6 +1701,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .tampil-soal{}
   .tanggal{}
   .text-default{}
+  .text-primary-300{}
   .text-success-600{}
   .tgl{}
   .totalBobot{}

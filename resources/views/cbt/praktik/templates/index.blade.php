@@ -5,141 +5,135 @@
 @section('page-icon', 'bi-list-check')
 @section('page-subtitle', 'Kelola template kriteria dan skala skor rubrik penilaian praktik')
 
+@section('page-actions')
+    <div class="flex flex-wrap items-center gap-2">
+        <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.praktik.index') }}">
+            Ujian Praktik
+        </x-admin::button>
+        <x-admin::button variant="primary" size="sm" icon="bi bi-plus-circle" href="{{ route('cbt.praktik.templates.create') }}">
+            Buat Template
+        </x-admin::button>
+    </div>
+@endsection
+
 @section('content')
-@php
-    $inpSm = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnPrimary = $btnBase.' bg-primary-600 px-2.5 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $badgePill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
-    $badgeOk = $badgePill.' border-emerald-300 bg-emerald-50 text-emerald-700';
-    $badgeWarn = $badgePill.' border-amber-300 bg-amber-50 text-amber-700';
-    $badgeNeutral = $badgePill.' border-slate-300 bg-slate-100 text-slate-600';
-    $badgeSky = $badgePill.' border-sky-300 bg-sky-50 text-sky-700';
-    $iconBase = 'inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $iconSky = $iconBase.' border border-sky-300 bg-white text-sky-600 hover:bg-sky-600 hover:text-white focus-visible:ring-sky-500';
-    $iconAmber = $iconBase.' border border-amber-300 bg-white text-amber-600 hover:bg-amber-500 hover:text-white focus-visible:ring-amber-400';
-    $iconDanger = $iconBase.' border border-red-300 bg-white text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
-    $cardHead = 'flex flex-col justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center';
-    $cardTitle = 'flex items-center gap-2 text-base font-bold text-primary-700';
-    $th = 'px-3 py-2.5 text-left font-bold';
-    $thC = 'px-3 py-2.5 text-center font-bold';
-    $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
-    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
-    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
-@endphp
-
-<div class="grid grid-cols-12 gap-6">
-    <div class="col-span-12">
-        <x-admin::card padding="p-0">
-            <div class="{{ $cardHead }}">
-                <h4 class="{{ $cardTitle }}">
-                    <i class="bi bi-grid-3x3-gap"></i>Daftar Template Penilaian
-                </h4>
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="relative" style="width: 220px;">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400"><i class="bi bi-search"></i></span>
-                        <input type="text" class="{{ $inpSm }} pl-8" id="searchTemplate" placeholder="Cari template…">
-                    </div>
-                    <a href="{{ route('cbt.praktik.templates.create') }}" class="{{ $btnPrimary }}">
-                        <i class="bi bi-plus-circle"></i> Buat Template
-                    </a>
+<div class="fade-in-up">
+    <x-admin::card title="Daftar Template Penilaian" icon="bi bi-grid-3x3-gap" class="mb-5 overflow-hidden" padding="p-0">
+        <x-slot:actions>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative w-full sm:w-56">
+                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
+                    <input type="text"
+                           id="searchTemplate"
+                           placeholder="Cari template..."
+                           aria-label="Cari template"
+                           class="w-full h-[34px] rounded-lg border border-line-strong bg-surface pl-8 pr-3 text-xs text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
                 </div>
+                <x-admin::badge variant="secondary">{{ count($templates) }} template</x-admin::badge>
             </div>
-            <div class="p-0">
-                <div class="overflow-x-auto">
-                    <table class="w-full border-collapse text-sm" id="tableTemplates">
-                        <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
-                            <tr>
-                                <th class="{{ $thC }} w-[60px]">No</th>
-                                <th class="{{ $th }}">Nama Template</th>
-                                <th class="{{ $thC }}">Jenis Praktik</th>
-                                <th class="{{ $thC }}">Dibuat Oleh</th>
-                                <th class="{{ $thC }}">Akses</th>
-                                <th class="{{ $thC }} w-[120px]">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            @forelse ($templates as $i => $t)
-                            <tr class="align-middle transition hover:bg-slate-50/70">
-                                <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $i + 1 }}</td>
-                                <td class="px-3 py-2.5">
-                                    <div class="text-sm font-bold text-slate-800">{{ $t->nama_template }}</div>
-                                    <div class="text-xs text-slate-500">{{ $t->deskripsi ?: 'Tidak ada deskripsi' }}</div>
-                                    <div class="mt-1">
-                                        @if ($t->item_count > 0)
-                                            <span class="{{ $badgeOk }}"><i class="bi bi-list-check"></i>{{ $t->item_count }} Kriteria</span>
-                                        @else
-                                            <span class="{{ $badgeWarn }}"><i class="bi bi-exclamation-triangle"></i>Belum ada kriteria</span>
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="px-3 py-2.5 text-center">
-                                    <span class="{{ $badgeNeutral }}">{{ strtoupper($t->jenis_praktik) }}</span>
-                                </td>
-                                <td class="px-3 py-2.5 text-center">
-                                    <div class="text-xs font-bold text-slate-800">{{ $t->nama_guru ?: 'System/Admin' }}</div>
-                                    <div class="text-xs text-slate-500">{{ date('d M Y', strtotime($t->created_at)) }}</div>
-                                </td>
-                                <td class="px-3 py-2.5 text-center">
-                                    @if ($t->is_public)
-                                        <span class="{{ $badgeOk }}"><i class="bi bi-globe"></i>Publik</span>
+        </x-slot:actions>
+
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-sm" id="tableTemplates">
+                <thead class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
+                    <tr>
+                        <th scope="col" class="w-[60px] px-4 py-2.5 text-center font-semibold">No</th>
+                        <th scope="col" class="px-4 py-2.5 text-left font-semibold">Nama Template</th>
+                        <th scope="col" class="px-4 py-2.5 text-center font-semibold">Jenis Praktik</th>
+                        <th scope="col" class="px-4 py-2.5 text-center font-semibold">Dibuat Oleh</th>
+                        <th scope="col" class="px-4 py-2.5 text-center font-semibold">Akses</th>
+                        <th scope="col" class="w-[130px] px-4 py-2.5 text-center font-semibold">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    @forelse ($templates as $i => $t)
+                        <tr class="align-middle transition hover:bg-surface-muted">
+                            <td class="px-4 py-3 text-center font-mono text-xs text-ink-muted">
+                                #{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="font-semibold text-ink-strong">{{ $t->nama_template }}</div>
+                                <div class="text-xs text-ink-muted mt-0.5">{{ $t->deskripsi ?: 'Tidak ada deskripsi' }}</div>
+                                <div class="mt-1.5">
+                                    @if ($t->item_count > 0)
+                                        <x-admin::badge variant="success" size="xs" icon="bi-list-check">{{ $t->item_count }} Kriteria</x-admin::badge>
                                     @else
-                                        <span class="{{ $badgeNeutral }}"><i class="bi bi-lock"></i>Privat</span>
+                                        <x-admin::badge variant="warning" size="xs" icon="bi-exclamation-triangle">Belum ada kriteria</x-admin::badge>
                                     @endif
-                                </td>
-                                <td class="px-3 py-2.5 text-center">
-                                    <div class="inline-flex items-center justify-center gap-1">
-                                        <button type="button" class="{{ $iconSky }}" onclick="viewDetail({{ $t->id }})" title="Lihat Detail Template">
-                                            <i class="bi bi-eye-fill"></i>
-                                        </button>
-                                        @if ($isAdmin || $t->created_by == $user?->id)
-                                        <a href="{{ route('cbt.praktik.templates.edit', $t->id) }}" class="{{ $iconAmber }}" title="Edit Template">
-                                            <i class="bi bi-pencil-fill"></i>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                <x-admin::badge variant="secondary">{{ strtoupper($t->jenis_praktik) }}</x-admin::badge>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                <div class="text-xs font-semibold text-ink-strong">{{ $t->nama_guru ?: 'System / Admin' }}</div>
+                                <div class="text-[0.7rem] text-ink-muted mt-0.5">{{ date('d M Y', strtotime($t->created_at)) }}</div>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                @if ($t->is_public)
+                                    <x-admin::badge variant="success" icon="bi-globe">Publik</x-admin::badge>
+                                @else
+                                    <x-admin::badge variant="secondary" icon="bi-lock">Privat</x-admin::badge>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                <div class="flex items-center justify-center gap-1">
+                                    <button type="button"
+                                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                            onclick="viewDetail({{ $t->id }})"
+                                            title="Lihat Detail Template"
+                                            aria-label="Lihat detail {{ $t->nama_template }}">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </button>
+                                    @if ($isAdmin || $t->created_by == $user?->id)
+                                        <a href="{{ route('cbt.praktik.templates.edit', $t->id) }}"
+                                           class="btn-action btn-action-edit"
+                                           title="Edit Template"
+                                           aria-label="Edit {{ $t->nama_template }}">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
                                         </a>
-                                        <button type="button" class="{{ $iconDanger }}" onclick="deleteTemplate({{ $t->id }}, '{{ addslashes($t->nama_template) }}')" title="Hapus Template">
-                                            <i class="bi bi-trash-fill"></i>
+                                        <button type="button"
+                                                class="btn-action btn-action-delete"
+                                                onclick="deleteTemplate({{ $t->id }}, '{{ addslashes($t->nama_template) }}')"
+                                                title="Hapus Template"
+                                                aria-label="Hapus {{ $t->nama_template }}">
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="6" class="px-3 py-5 text-center text-slate-500">
-                                    <i class="bi bi-inbox mb-3 block text-[2.5rem] text-slate-300"></i>
-                                    Belum ada template rubrik yang tersedia.
-                                </td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </x-admin::card>
-    </div>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-4 py-10 text-center">
+                                <x-admin::empty-state icon="bi-inbox"
+                                    title="Belum Ada Template"
+                                    text="Belum ada template rubrik yang tersedia."
+                                    size="sm" />
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-admin::card>
 </div>
 
-{{-- Modal Detail Template --}}
-<div id="modalDetailTemplate" role="dialog" aria-modal="true" aria-labelledby="modalDetailTemplateTitle"
-    x-show="$store.modals.open === '#modalDetailTemplate'" x-cloak x-transition.opacity
-    class="{{ $modalOverlay }}" @click.self="$store.modals.hide()" tabindex="-1">
-    <div class="{{ $modalPanel }} my-8 max-w-[720px]">
-        <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
-            <h5 class="flex items-center gap-2 text-sm font-bold text-slate-800" id="modalDetailTemplateTitle">
-                <i class="bi bi-info-circle text-sky-600"></i>Detail Template Rubrik
-            </h5>
-            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
-        </div>
-        <div class="max-h-[70vh] overflow-y-auto px-4 py-4" id="modalDetailContent">
-            <div class="py-8 text-center">
-                <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-primary-600" role="status">
-                    <span class="sr-only">Loading...</span>
-                </div>
-                <p class="mt-2 text-sm text-slate-500">Memuat data...</p>
+{{-- ── Modal Detail Template ───────────────────────────────────────────────── --}}
+<x-admin::modal id="modalDetailTemplate" title="Detail Template Rubrik" header-icon="bi bi-info-circle" size="modal-lg">
+    <div id="modalDetailContent">
+        <div class="py-8 text-center">
+            <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-primary-600" role="status">
+                <span class="sr-only">Memuat...</span>
             </div>
+            <p class="mt-2 text-xs text-ink-muted">Memuat data...</p>
         </div>
     </div>
-</div>
+
+    <x-slot:footer>
+        <x-admin::button type="button" variant="secondary" size="sm" @click="$store.modals.hide()">Tutup</x-admin::button>
+    </x-slot:footer>
+</x-admin::modal>
 @endsection
 
 @push('scripts')
@@ -154,16 +148,16 @@
     function viewDetail(id) {
         $('#modalDetailContent').html(`
             <div class="py-8 text-center">
-                <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-primary-600" role="status"></div>
-                <p class="mt-2 text-sm text-slate-500">Memuat data...</p>
+                <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-primary-600" role="status"></div>
+                <p class="mt-2 text-xs text-ink-muted">Memuat data...</p>
             </div>
         `);
-        Alpine.store('modals').open = '#modalDetailTemplate';
+        Alpine.store('modals').show('#modalDetailTemplate');
 
         $.get(`{{ url('/cbt/praktik/templates') }}/${id}?view=modal`, function(html) {
             $('#modalDetailContent').html(html);
         }).fail(function() {
-            $('#modalDetailContent').html('<div class="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">Gagal memuat data detail template.</div>');
+            $('#modalDetailContent').html('<div class="rounded-lg border border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">Gagal memuat data detail template.</div>');
         });
     }
 

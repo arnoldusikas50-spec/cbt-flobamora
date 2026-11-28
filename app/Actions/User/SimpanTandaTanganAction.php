@@ -17,22 +17,28 @@ class SimpanTandaTanganAction
 {
     public function __construct(private readonly ProfilBerkasService $berkas) {}
 
-    public function execute(User $user, Teacher $teacher, ?string $dataUri): Teacher
+    public function execute(User $user, ?Teacher $teacher, ?string $dataUri): User|Teacher
     {
-        if ($teacher->user_id !== $user->id) {
+        if ($teacher !== null && $teacher->user_id !== $user->id) {
             throw new InvalidArgumentException('Data guru ini bukan milik akun Anda.');
         }
 
-        $lama = $teacher->signature;
+        $lama = $teacher?->signature ?? $user->signature;
 
         if ($dataUri === null || trim($dataUri) === '') {
             if ($lama) {
                 $this->berkas->hapus($lama, $user->id);
             }
 
-            $teacher->update(['signature' => null]);
+            $user->update(['signature' => null]);
 
-            return $teacher->refresh();
+            if ($teacher !== null) {
+                $teacher->update(['signature' => null]);
+
+                return $teacher->refresh();
+            }
+
+            return $user->refresh();
         }
 
         if (! str_starts_with(strtolower($dataUri), 'data:image/png')) {
@@ -40,12 +46,16 @@ class SimpanTandaTanganAction
         }
 
         $tersimpan = $this->berkas->simpanTandaTangan($dataUri, $user->id);
-        $teacher->update(['signature' => $tersimpan['path']]);
+        $user->update(['signature' => $tersimpan['path']]);
+
+        if ($teacher !== null) {
+            $teacher->update(['signature' => $tersimpan['path']]);
+        }
 
         if ($lama && $lama !== $tersimpan['path']) {
             $this->berkas->hapus($lama, $user->id);
         }
 
-        return $teacher->refresh();
+        return $teacher !== null ? $teacher->refresh() : $user->refresh();
     }
 }

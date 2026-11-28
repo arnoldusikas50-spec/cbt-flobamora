@@ -14,12 +14,12 @@
 @php
     // Kelas centang dipakai dua kali — baris hasil render Blade dan baris hasil AJAX —
     // supaya keduanya tidak pernah berbeda rupa.
-    $centang = 'h-4 w-4 shrink-0 cursor-pointer rounded border-line accent-primary';
-    $sel = 'px-3 py-2.5 align-middle';
+    $centang = 'h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary-600 focus:ring-primary-500';
+    $sel = 'px-4 py-2.5 align-middle';
 @endphp
 
 @section('content')
-<div x-data="siswaManager()">
+<div class="fade-in-up" x-data="siswaManager()">
 
     {{-- ── Stat Mini Cards ──────────────────────────────────────────────────── --}}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
@@ -54,30 +54,30 @@
     </div>
 
     {{-- ── Filter Toolbar ───────────────────────────────────────────────────── --}}
-    <div class="mb-4 rounded-xl border border-line bg-surface p-3 shadow-xs">
+    <x-admin::card class="mb-4" padding="p-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
             {{-- Left: bulk action + filters --}}
             <div class="flex flex-wrap items-center gap-2">
                 {{-- Bulk Action Dropdown --}}
                 <div class="relative" x-data="{ open: false }">
                     <button type="button"
-                            class="h-[34px] inline-flex items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 bg-surface hover:bg-red-50 dark:hover:bg-red-950/30 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            class="h-[34px] inline-flex items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-rose-300 dark:border-rose-800/70 text-rose-700 dark:text-rose-400 bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             :disabled="selectedIds.length === 0"
                             @click="open = !open" @click.outside="open = false">
                         <i class="bi bi-check2-square"></i>
                         <span x-text="selectedIds.length > 0 ? `Aksi (${selectedIds.length})` : 'Aksi Massal'"></span>
                         <i class="bi bi-chevron-down ml-1 text-[0.65rem]"></i>
                     </button>
-                    <div class="absolute top-full mt-1 left-0 min-w-[200px] bg-surface border border-line rounded-xl shadow-xl z-[100] p-1.5"
+                    <div class="absolute top-full mt-1 left-0 min-w-[200px] bg-surface border border-line-strong rounded-xl shadow-pop z-[100] p-1.5"
                          x-show="open" x-cloak x-transition.opacity>
-                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-ink-strong hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer" @click.prevent="bulkAction('pindah'); open=false">
+                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-ink-strong hover:bg-surface-muted transition cursor-pointer" @click.prevent="bulkAction('pindah'); open=false">
                             <i class="bi bi-box-arrow-right text-amber-500"></i> Set sebagai PINDAH
                         </a>
-                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-ink-strong hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer" @click.prevent="bulkAction('keluar'); open=false">
-                            <i class="bi bi-person-x text-red-500"></i> Set sebagai KELUAR
+                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-ink-strong hover:bg-surface-muted transition cursor-pointer" @click.prevent="bulkAction('keluar'); open=false">
+                            <i class="bi bi-person-x text-rose-500"></i> Set sebagai KELUAR
                         </a>
                         <div class="border-t border-line my-1"></div>
-                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition cursor-pointer" @click.prevent="bulkAction('hapus'); open=false">
+                        <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer" @click.prevent="bulkAction('hapus'); open=false">
                             <i class="bi bi-trash3-fill"></i> Hapus Data Terpilih
                         </a>
                     </div>
@@ -85,7 +85,7 @@
 
                 {{-- Status Filter --}}
                 <select id="users-filter"
-                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
+                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line-strong bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition cursor-pointer"
                         @change="onStatusChange($event.target.value)">
                     <option value="0" {{ $filter == '0' ? 'selected' : '' }}>Semua Status</option>
                     <option value="1" {{ $filter == '1' ? 'selected' : '' }}>Siswa Aktif</option>
@@ -96,7 +96,7 @@
                 {{-- Kelas Filter (conditional) --}}
                 <div id="kelas-filter-container" class="{{ $filter == '3' ? '' : 'hidden' }}">
                     <select id="kelas-filter"
-                            class="h-[34px] w-auto min-w-[130px] text-xs rounded-lg border border-line bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
+                            class="h-[34px] w-auto min-w-[130px] text-xs rounded-lg border border-line-strong bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition cursor-pointer"
                             @change="muatFilter()">
                         <option value="">-- Pilih Kelas --</option>
                         @foreach ($classrooms as $c)
@@ -107,7 +107,7 @@
 
                 {{-- Dapodik Filter --}}
                 <select id="dapodik-filter"
-                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition cursor-pointer"
+                        class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line-strong bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition cursor-pointer"
                         @change="muatFilter()">
                     <option value="all">Semua Data</option>
                     <option value="synced" {{ $dapodik == 'synced' ? 'selected' : '' }}>Terhubung Dapodik</option>
@@ -120,33 +120,33 @@
                 <x-admin::button variant="info" size="sm" icon="bi bi-cloud-arrow-up" href="{{ route('cbt.admin.master.siswa.create') }}">Import</x-admin::button>
                 <x-admin::button variant="secondary" size="sm" icon="bi bi-file-earmark-arrow-down" href="{{ route('cbt.admin.master.siswa.template') }}" title="Unduh Format Template CSV">Template</x-admin::button>
                 <div class="relative w-60">
-                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none"></i>
                     <input id="input-search" type="text"
-                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface text-ink-strong focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition"
+                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line-strong bg-surface text-ink-strong placeholder:text-ink-muted focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition"
                            value="{{ $search }}"
                            placeholder="Cari nama / NIS / No. Peserta..."
                            @input.debounce.400ms="onSearch($event.target.value)">
                 </div>
-                <button type="button" class="h-[34px] w-9 inline-flex items-center justify-center text-xs font-semibold rounded-lg border border-line bg-surface text-slate-500 hover:text-primary-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition" @click="loadSiswa()" title="Refresh">
+                <button type="button" class="h-[34px] w-9 inline-flex items-center justify-center text-xs font-semibold rounded-lg border border-line-strong bg-surface text-ink-muted hover:text-primary-600 dark:hover:text-primary-400 hover:bg-surface-muted transition cursor-pointer" @click="loadSiswa()" title="Refresh">
                     <i class="bi bi-arrow-clockwise"></i>
                 </button>
             </div>
         </div>
-    </div>
+    </x-admin::card>
 
     {{-- ── Table Card ────────────────────────────────────────────────────────── --}}
-    <div class="mb-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
-        <div class="border-b border-line bg-surface-muted px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+    <x-admin::card padding="p-0" class="mb-5 overflow-hidden">
+        <div class="border-b border-line bg-surface px-4 py-3 flex items-center justify-between flex-wrap gap-2">
             <div class="text-sm font-bold text-ink-strong flex items-center gap-2">
-                <i class="bi bi-people-fill text-primary text-sm"></i>
+                <i class="bi bi-people-fill text-primary-500 text-sm"></i>
                 Direktori Data Siswa
             </div>
-            <div class="text-xs text-slate-400" id="total-entri">
+            <div class="text-xs text-ink-muted" id="total-entri">
                 @if ($students->total() === 0)
                     Tidak ada entri
                 @else
-                    Menampilkan <strong>{{ $students->firstItem() }}–{{ $students->lastItem() }}</strong>
-                    dari <strong>{{ $students->total() }}</strong> entri
+                    Menampilkan <strong class="text-ink-strong">{{ $students->firstItem() }}–{{ $students->lastItem() }}</strong>
+                    dari <strong class="text-ink-strong">{{ $students->total() }}</strong> entri
                 @endif
             </div>
         </div>
@@ -155,21 +155,21 @@
             <form id="formBulkSiswa">
                 @csrf
                 <div class="overflow-x-auto">
-                    <table class="w-full border-collapse" id="table-siswa">
+                    <table class="w-full border-collapse text-sm" id="table-siswa">
                         <thead>
-                            <tr class="border-b border-line bg-surface-muted text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <tr class="border-b border-line bg-surface-muted text-[0.68rem] font-semibold text-ink-muted uppercase tracking-wider">
                                 <th scope="col" class="w-11 pl-4 pr-3 py-2.5">
                                     <input type="checkbox" class="{{ $centang }}"
                                            aria-label="Pilih semua siswa"
                                            @change="toggleSelectAll($event)">
                                 </th>
-                                <th scope="col" class="w-14 px-3 py-2.5">No.</th>
-                                <th scope="col" class="px-3 py-2.5">Profil Peserta Didik</th>
-                                <th scope="col" class="px-3 py-2.5">Identitas &amp; Nomor</th>
-                                <th scope="col" class="w-[110px] px-3 py-2.5 text-center">Aksi</th>
+                                <th scope="col" class="w-14 px-4 py-2.5 text-left">No.</th>
+                                <th scope="col" class="px-4 py-2.5 text-left">Profil Peserta Didik</th>
+                                <th scope="col" class="px-4 py-2.5 text-left">Identitas &amp; Nomor</th>
+                                <th scope="col" class="w-[120px] px-4 py-2.5 text-center">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="table-body">
+                        <tbody id="table-body" class="divide-y divide-line">
                             @forelse ($students as $idx => $s)
                                 @php
                                     $num    = $students->firstItem() + $idx;
@@ -183,7 +183,7 @@
                                     ];
                                     $stInfo = $statusColors[$s->status] ?? ['label' => 'Aktif', 'cls' => 'success'];
                                 @endphp
-                                <tr class="border-b border-line last:border-b-0 transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                <tr class="transition hover:bg-surface-muted">
                                     <td class="pl-4 pr-3 py-2.5 align-middle">
                                         <input name="checked[]"
                                                class="{{ $centang }} item-checkbox"
@@ -191,7 +191,7 @@
                                                aria-label="Pilih {{ $s->name }}">
                                     </td>
                                     <td class="{{ $sel }}">
-                                        <span class="font-mono text-slate-400 text-xs">#{{ str_pad($num, 2, '0', STR_PAD_LEFT) }}</span>
+                                        <span class="font-mono text-ink-muted text-xs">#{{ str_pad($num, 2, '0', STR_PAD_LEFT) }}</span>
                                     </td>
                                     <td class="{{ $sel }}">
                                         <div class="flex items-center gap-3">
@@ -224,49 +224,46 @@
                                         </div>
                                     </td>
                                     <td class="{{ $sel }}">
-                                        <div class="font-mono text-xs text-slate-700 mb-0.5">
-                                            <span class="text-slate-400 mr-1">NIS</span><strong>{{ $s->nis ?: '—' }}</strong>
-                                            <span class="text-slate-300 mx-1">|</span>
-                                            <span class="text-slate-400 mr-1">NISN</span><strong>{{ $s->nisn ?: '—' }}</strong>
+                                        <div class="font-mono text-xs text-ink-strong mb-0.5">
+                                            <span class="text-ink-muted mr-1">NIS</span><strong>{{ $s->nis ?: '—' }}</strong>
+                                            <span class="text-line-strong mx-1">|</span>
+                                            <span class="text-ink-muted mr-1">NISN</span><strong>{{ $s->nisn ?: '—' }}</strong>
                                         </div>
-                                        <div class="text-xs text-slate-400">
+                                        <div class="text-xs text-ink-muted">
                                             No. Peserta:
-                                            <span class="font-mono font-semibold text-blue-600">{{ $s->participant_number ?: '—' }}</span>
+                                            <code class="font-mono font-semibold text-primary">{{ $s->participant_number ?: '—' }}</code>
                                         </div>
                                     </td>
                                     <td class="{{ $sel }} text-center">
-                                        <div class="inline-flex items-center gap-1">
+                                        <div class="flex items-center justify-center gap-1">
                                             <button type="button"
-                                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                     data-aksi="detail" data-siswa-id="{{ $s->id }}"
                                                     title="Detail Profil" aria-label="Detail profil {{ $s->name }}">
-                                                <i class="bi bi-eye-fill"></i>
+                                                <i class="bi bi-eye"></i>
                                             </button>
-                                            <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                                            <a class="btn-action btn-action-edit"
                                                href="{{ route('cbt.admin.master.siswa.edit', $s->id) }}"
                                                title="Edit Profil Siswa" aria-label="Edit profil {{ $s->name }}">
-                                                <i class="bi bi-pencil-fill"></i>
+                                                <i class="bi bi-pencil"></i>
                                             </a>
                                             <button type="button"
-                                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                                                    class="btn-action btn-action-delete"
                                                     data-aksi="hapus" data-siswa-id="{{ $s->id }}"
                                                     data-siswa-nama="{{ $s->name }}"
                                                     title="Hapus" aria-label="Hapus {{ $s->name }}">
-                                                <i class="bi bi-trash-fill"></i>
+                                                <i class="bi bi-trash"></i>
                                             </button>
                                         </div>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5">
-                                        <div class="empty-state">
-                                            <div class="flex flex-col items-center justify-center gap-1 text-center py-12">
-                                                <i class="bi bi-person-x text-5xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
-                                                <div class="text-sm font-semibold text-ink">Database Siswa Kosong</div>
-                                                <p class="max-w-md text-sm text-ink-muted">Tidak ada record siswa yang sesuai dengan kriteria filter.</p>
-                                            </div>
-                                        </div>
+                                    <td colspan="5" class="px-4 py-10 text-center">
+                                        <x-admin::empty-state icon="bi-person-x"
+                                                              title="Database Siswa Kosong"
+                                                              text="Tidak ada record siswa yang sesuai dengan kriteria filter."
+                                                              size="sm" />
                                     </td>
                                 </tr>
                             @endforelse
@@ -281,26 +278,26 @@
                     <div class="inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" role="status">
                         <span class="sr-only">Loading...</span>
                     </div>
-                    <div class="text-xs text-slate-400 mt-2">Memuat data...</div>
+                    <div class="text-xs text-ink-muted mt-2">Memuat data...</div>
                 </div>
             </div>
         </div>
 
         {{-- Pagination Footer --}}
         <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-line bg-surface-muted">
-            <div class="text-xs text-slate-400 font-semibold" id="pagination-info">
+            <div class="text-xs text-ink-muted font-semibold" id="pagination-info">
                 @if ($students->total() === 0)
                     Tidak ada entri
                 @else
-                    Halaman <strong>{{ $students->currentPage() }}</strong> dari <strong>{{ $students->lastPage() }}</strong>
-                    &nbsp;&bull;&nbsp; <strong>{{ $students->total() }}</strong> total entri
+                    Halaman <strong class="text-ink-strong">{{ $students->currentPage() }}</strong> dari <strong class="text-ink-strong">{{ $students->lastPage() }}</strong>
+                    &nbsp;&bull;&nbsp; <strong class="text-ink-strong">{{ $students->total() }}</strong> total entri
                 @endif
             </div>
             <div id="pagination-wrapper">
                 {{ $students->links() }}
             </div>
         </div>
-    </div>
+    </x-admin::card>
 
 </div>{{-- end x-data="siswaManager()" --}}
 
@@ -357,8 +354,8 @@ const URL_EDIT     = @json(route('cbt.admin.master.siswa.edit',     ['siswa' => 
 const URL_DELETE   = @json(route('cbt.admin.master.siswa.destroy',  ['siswa' => '__ID__']));
 const TOKEN_CSRF   = @json(csrf_token());
 const FOTO_CADANGAN = @json(asset('assets/img/siswa_sm.png'));
-const KELAS_CENTANG = 'h-4 w-4 shrink-0 cursor-pointer rounded border-line accent-primary';
-const SEL = 'px-3 py-2.5 align-middle';
+const KELAS_CENTANG = 'h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary-600 focus:ring-primary-500';
+const SEL = 'px-4 py-2.5 align-middle';
 
 // Baris dibangun dengan innerHTML dan isinya datang dari server (Dapodik / impor Excel),
 // jadi nama, alamat, dan ID Dapodik adalah teks yang tidak boleh disisipkan mentah.
@@ -375,16 +372,16 @@ function urlTautan(templat, id) {
 // Lencana Tailwind — sengaja sama persis dengan komponen badge admin (admin::badge) supaya
 // baris hasil AJAX tidak berbeda rupa dengan baris hasil render Blade.
 const BADGE_VARIAN = {
-    primary:   'bg-primary-500/15 text-primary-500',
-    secondary: 'bg-ink/10 text-ink-muted',
-    success:   'bg-success-500/15 text-success-500',
-    danger:    'bg-danger-500/15 text-danger-500',
-    warning:   'bg-warning-500/20 text-warning-500',
-    info:      'bg-info-500/15 text-info-500',
+    primary:   'bg-primary-500/15 text-primary-700 ring-primary-500/25 dark:text-primary-400',
+    secondary: 'bg-ink/10 text-ink-muted ring-line-strong',
+    success:   'bg-success-500/15 text-emerald-700 ring-success-500/25 dark:text-success-500',
+    danger:    'bg-danger-500/15 text-rose-700 ring-danger-500/25 dark:text-danger-500',
+    warning:   'bg-warning-500/20 text-amber-800 ring-warning-500/30 dark:text-warning-500',
+    info:      'bg-info-500/15 text-sky-700 ring-info-500/25 dark:text-info-500',
 };
 
 function badge(variant, isi) {
-    return `<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full font-semibold leading-tight px-2 py-0.5 text-[0.7rem] ${BADGE_VARIAN[variant] || BADGE_VARIAN.secondary}">${isi}</span>`;
+    return `<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full font-semibold leading-tight ring-1 ring-inset px-2 py-0.5 text-[0.7rem] ${BADGE_VARIAN[variant] || BADGE_VARIAN.secondary}">${isi}</span>`;
 }
 
 // Sama dengan baris kosong versi Blade supaya baris pesan hasil AJAX serupa:
@@ -638,13 +635,13 @@ function siswaManager() {
                 const numPad = String(mulai + idx + 1).padStart(2, '0');
 
                 html += `
-                <tr class="border-b border-line last:border-b-0 transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                <tr class="transition hover:bg-surface-muted">
                     <td class="pl-4 pr-3 py-2.5 align-middle">
                         <input name="checked[]" class="${KELAS_CENTANG} item-checkbox"
                                value="${esc(s.id_siswa)}" type="checkbox"
                                aria-label="Pilih ${nama}">
                     </td>
-                    <td class="${SEL}"><span class="font-mono text-slate-400 text-xs">#${esc(numPad)}</span></td>
+                    <td class="${SEL}"><span class="font-mono text-ink-muted text-xs">#${esc(numPad)}</span></td>
                     <td class="${SEL}">
                         <div class="flex items-center gap-3">
                             ${avatarHtml}
@@ -655,35 +652,35 @@ function siswaManager() {
                         </div>
                     </td>
                     <td class="${SEL}">
-                        <div class="font-mono text-xs text-slate-700 mb-0.5">
-                            <span class="text-slate-400 mr-1">NIS</span><strong>${esc(s.nis || '—')}</strong>
-                            <span class="text-slate-300 mx-1">|</span>
-                            <span class="text-slate-400 mr-1">NISN</span><strong>${esc(s.nisn || '—')}</strong>
+                        <div class="font-mono text-xs text-ink-strong mb-0.5">
+                            <span class="text-ink-muted mr-1">NIS</span><strong>${esc(s.nis || '—')}</strong>
+                            <span class="text-line-strong mx-1">|</span>
+                            <span class="text-ink-muted mr-1">NISN</span><strong>${esc(s.nisn || '—')}</strong>
                         </div>
-                        <div class="text-xs text-slate-400">
+                        <div class="text-xs text-ink-muted">
                             No. Peserta:
-                            <span class="font-mono font-semibold text-blue-600">${esc(s.participant_number || '—')}</span>
+                            <code class="font-mono font-semibold text-primary">${esc(s.participant_number || '—')}</code>
                         </div>
                     </td>
                     <td class="${SEL} text-center">
-                        <div class="inline-flex items-center gap-1">
+                        <div class="flex items-center justify-center gap-1">
                             <button type="button"
-                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                     data-aksi="detail" data-siswa-id="${esc(s.id_siswa)}"
                                     title="Detail Profil" aria-label="Detail profil ${nama}">
-                                <i class="bi bi-eye-fill"></i>
+                                <i class="bi bi-eye"></i>
                             </button>
-                            <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                            <a class="btn-action btn-action-edit"
                                href="${urlTautan(URL_EDIT, s.id_siswa)}"
                                title="Edit Profil Siswa" aria-label="Edit profil ${nama}">
-                                <i class="bi bi-pencil-fill"></i>
+                                <i class="bi bi-pencil"></i>
                             </a>
                             <button type="button"
-                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                                    class="btn-action btn-action-delete"
                                     data-aksi="hapus" data-siswa-id="${esc(s.id_siswa)}"
                                     data-siswa-nama="${nama}"
                                     title="Hapus" aria-label="Hapus ${nama}">
-                                <i class="bi bi-trash-fill"></i>
+                                <i class="bi bi-trash"></i>
                             </button>
                         </div>
                     </td>

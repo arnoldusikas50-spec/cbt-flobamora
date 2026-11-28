@@ -18,8 +18,9 @@ class AiKeyResolver
      */
     public function forUser(?User $user): string
     {
-        if ($user && $user->role === 'guru') {
-            $kunci = optional($user->teacher)->gemini_api_key;
+        if ($user) {
+            $kunci = ($user->role === 'guru' ? optional($user->teacher)->gemini_api_key : null)
+                ?? $user->gemini_api_key;
 
             if (is_string($kunci) && trim($kunci) !== '') {
                 return trim($kunci);

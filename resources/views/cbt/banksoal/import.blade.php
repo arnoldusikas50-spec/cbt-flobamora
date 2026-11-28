@@ -3,97 +3,79 @@
 @section('title', 'Import Bank Soal')
 @section('page-title', 'Import Bank Soal')
 @section('page-icon', 'bi-cloud-arrow-up')
+@section('page-subtitle', 'Unggah naskah soal Word (.docx) dan pratinjau hasil pembacaan sebelum disimpan ke bank soal')
 
-{{-- Preset gaya tombol: meniadakan kelas .btn-* dan CSS inline per halaman. --}}
-@php
-    $btnDasar  = 'inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold no-underline shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1';
-    $btnNetral = $btnDasar.' border border-line bg-surface text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 focus-visible:ring-slate-400';
-    $btnSukses = $btnDasar.' border border-emerald-500 bg-surface text-emerald-700 hover:bg-emerald-600 hover:text-white dark:bg-slate-800 dark:border-emerald-600 dark:text-emerald-400 dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:ring-emerald-500';
-    $btnUtama  = $btnDasar.' bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60';
-@endphp
+@section('page-actions')
+    <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.admin.bank_soal') }}">
+        Kembali ke Daftar Bank
+    </x-admin::button>
+@endsection
 
 @section('content')
-<!-- Petunjuk Format Soal -->
-<div class="mb-4 flex items-start gap-3 rounded-xl border border-sky-200/80 border-l-4 border-l-sky-600 bg-sky-50/70 px-4 py-3.5 shadow-xs dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200">
-    <i class="bi bi-info-circle-fill mt-0.5 text-2xl text-sky-600 dark:text-sky-400 shrink-0"></i>
-    <div>
-        <h6 class="mb-1 font-bold text-sky-800 dark:text-sky-300">Catatan Penting Format Import!</h6>
-        <div class="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-            Gunakan template Word di bawah. Struktur kolom tabel yang dibaca sistem:
-            <ul class="mt-1 mb-0 list-disc pl-5 text-[0.8rem] space-y-0.5">
-                <li><b>PG (jenis 1)</b> &amp; <b>PG Kompleks (2)</b>: <code>NO | SOAL | JENIS | OPSI | JAWABAN | KUNCI</code> — satu butir memakai 5 baris (A–E), sel NO/SOAL boleh digabung (merge), kunci ditandai <b>v</b> pada baris hurufnya.</li>
-                <li><b>Menjodohkan (3)</b>: <code>NO | SOAL | JENIS | KODE BARIS | NAMA BARIS | KODE KOLOM | NAMA KOLOM | KODE BARIS | KODE KOLOM</code>.</li>
-                <li><b>Isian (4)</b> &amp; <b>Esai (5)</b>: <code>NO | SOAL | JENIS | JAWABAN</code> — satu baris per butir.</li>
-            </ul>
-            Hanya berkas <b>.docx</b> yang didukung. Gambar pada naskah soal otomatis disimpan ke server saat unggah.
-        </div>
-    </div>
-</div>
+<div class="fade-in-up space-y-5">
 
-<x-admin::card class="border-primary mb-4" padding="p-0">
-    <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold flex-wrap justify-between bg-surface">
-        <div class="flex items-center gap-2.5">
-            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 font-bold text-blue-700 dark:bg-blue-950/40 dark:text-blue-400">
-                <i class="bi bi-file-earmark-word text-lg"></i>
+<x-admin::card class="mb-5 overflow-hidden" padding="p-0">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3.5">
+        <div class="flex items-center gap-3">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/15 font-bold text-primary-600 dark:text-primary-400">
+                <i class="bi bi-file-earmark-word text-lg" aria-hidden="true"></i>
             </div>
             <div>
-                <h5 class="mb-0 text-[1.05rem] font-bold text-slate-800 dark:text-slate-100">
+                <h5 class="mb-0 text-sm sm:text-base font-bold text-ink-strong">
                     Upload Soal: <span class="text-primary-600 dark:text-primary-400">{{ $bank->name }}</span>
                 </h5>
-                <span class="text-xs text-slate-500 dark:text-slate-400">Kode: <b class="text-slate-700 dark:text-slate-200">{{ $bank->code }}</b> · Tingkat: Kelas {{ $bank->level ?? '-' }} · Total Soal Saat Ini: {{ $bank->total_questions }} Butir</span>
+                <span class="text-xs text-ink-muted">
+                    Kode: <strong class="font-mono text-ink-strong">{{ $bank->code }}</strong> · Tingkat: Kelas {{ $bank->level ?? '-' }} · Total Soal Saat Ini: <strong class="text-ink-strong">{{ $bank->total_questions }}</strong> Butir
+                </span>
             </div>
         </div>
-        <div>
-            <a href="{{ route('cbt.admin.bank_soal') }}" class="{{ $btnNetral }}">
-                <i class="bi bi-arrow-left mr-1"></i> Kembali ke Daftar Bank
-            </a>
-        </div>
+        <x-admin::badge variant="primary" class="font-mono">{{ $bank->code }}</x-admin::badge>
     </div>
 
-    <div class="p-4">
+    <div class="p-4 sm:p-5">
         <!-- Baris Kontrol Import: Download Template, Pilih File, dan Upload DB -->
-        <div class="mb-4 grid grid-cols-12 items-center gap-4">
+        <div class="mb-4 grid grid-cols-12 items-center gap-3">
             <div class="col-span-12 md:col-span-4">
-                <a href="{{ asset('assets/format/format_soal_akm.docx') }}" download="Template_Soal_{{ $bank->code }}.docx" class="{{ $btnSukses }} w-full">
-                    <i class="bi bi-download text-base"></i>
-                    <span class="text-sm font-bold">Download Template Word</span>
-                </a>
+                <x-admin::button variant="success" size="md" icon="bi bi-download"
+                    href="{{ asset('assets/format/format_soal_akm.docx') }}"
+                    download="Template_Soal_{{ $bank->code }}.docx"
+                    class="w-full h-[38px]">
+                    Download Template Word
+                </x-admin::button>
             </div>
             <div class="col-span-12 md:col-span-5">
-                <form id="formPreviewWord">
-                    <label for="upload-word" class="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm text-slate-600 shadow-xs transition hover:border-primary-400 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-750">
-                        <i class="bi bi-file-earmark-word text-primary-600 dark:text-primary-400 text-lg"></i>
-                        <input type="file" name="upload_file" id="upload-word" accept=".docx"
-                               class="block w-full cursor-pointer text-xs text-slate-600 dark:text-slate-300 file:mr-2 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary-600 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-primary-700 focus:outline-none">
-                    </label>
+                <form id="formPreviewWord" class="m-0">
+                    <div class="flex h-[38px] w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 text-xs text-ink shadow-xs transition hover:border-primary-500/60 focus-within:ring-2 focus-within:ring-primary-500/20">
+                        <i class="bi bi-file-earmark-word text-primary-600 dark:text-primary-400 text-base shrink-0" aria-hidden="true"></i>
+                        <input type="file" name="upload_file" id="upload-word" accept=".docx" aria-label="Pilih file Word (.docx)"
+                               class="w-full min-w-0 cursor-pointer text-xs text-ink-muted file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary-600 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-primary-700 focus:outline-none">
+                    </div>
                 </form>
             </div>
             <div class="col-span-12 md:col-span-3">
-                <button type="button" class="{{ $btnUtama }} w-full" id="btnUploadDb" disabled>
-                    <i class="bi bi-cloud-arrow-up-fill text-base"></i>
-                    <span class="text-sm font-bold" id="btnUploadDbLabel">Upload Ke Database</span>
-                </button>
+                <x-admin::button type="button" variant="primary" size="md" icon="bi bi-cloud-arrow-up-fill" id="btnUploadDb" disabled class="w-full h-[38px]">
+                    <span id="btnUploadDbLabel">Upload Ke Database</span>
+                </x-admin::button>
             </div>
         </div>
 
-        <div class="mb-3 flex items-center gap-2">
+        <label class="mb-4 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-medium text-ink-strong transition hover:border-primary-500/40" for="replaceExisting">
             <input type="checkbox" id="replaceExisting" value="1"
-                   class="h-4 w-4 cursor-pointer rounded border-line accent-primary-600 focus:ring-2 focus:ring-primary-500 dark:border-slate-600">
-            <label class="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-300" for="replaceExisting">
-                Gantikan (replace) seluruh butir soal yang sudah ada di bank ini
-            </label>
-        </div>
+                   class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary-600">
+            <span>Gantikan (replace) seluruh butir soal yang sudah ada di bank ini</span>
+        </label>
 
         <!-- Wadah Preview File Word yang Diparse Mammoth JS -->
-        <div id="file-preview" class="relative mt-1 min-h-[380px] max-h-[650px] overflow-y-auto rounded-xl border border-dashed border-line bg-slate-50/60 p-4 dark:border-slate-700 [&>table]:my-3 [&>table]:w-full [&>table]:border-collapse [&>table]:bg-surface dark:[&>table]:bg-slate-800 [&>table]:text-[0.82rem] [&_th]:border [&_th]:border-line dark:[&_th]:border-slate-700 [&_th]:bg-slate-100 [&_th]:px-2.5 [&_th]:py-1.5 [&_td]:border [&_td]:border-line dark:[&_td]:border-slate-700 [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_img]:my-1.5 [&_img]:inline-block [&_img]:h-auto [&_img]:max-h-[250px] [&_img]:max-w-full [&_img]:rounded-md">
-            <div class="flex flex-col items-center justify-center py-12 text-slate-400 dark:text-slate-500" id="preview-placeholder">
-                <i class="bi bi-file-earmark-text text-5xl mb-2 opacity-30"></i>
-                <p class="mb-0 font-medium text-sm text-slate-600 dark:text-slate-300">Belum ada file yang dipilih untuk dipreview.</p>
-                <small class="text-xs text-slate-400 dark:text-slate-500">Pilih file .docx pada formulir di atas untuk melihat pratinjau soal.</small>
+        <div id="file-preview" class="relative mt-1 min-h-[380px] max-h-[650px] overflow-y-auto rounded-xl border border-dashed border-line-strong bg-surface-muted/50 p-4 text-ink [&>table]:my-3 [&>table]:w-full [&>table]:border-collapse [&>table]:bg-surface [&>table]:text-[0.82rem] [&_th]:border [&_th]:border-line-strong [&_th]:bg-surface-muted [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-ink-strong [&_td]:border [&_td]:border-line-strong [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_img]:my-1.5 [&_img]:inline-block [&_img]:h-auto [&_img]:max-h-[250px] [&_img]:max-w-full [&_img]:rounded-md">
+            <div class="flex flex-col items-center justify-center py-14 text-ink-muted" id="preview-placeholder">
+                <i class="bi bi-file-earmark-text text-5xl mb-2 opacity-30" aria-hidden="true"></i>
+                <p class="mb-0 font-semibold text-sm text-ink-strong">Belum ada file yang dipilih untuk dipreview.</p>
+                <small class="text-xs text-ink-muted mt-0.5">Pilih file .docx pada formulir di atas untuk melihat pratinjau soal.</small>
             </div>
         </div>
     </div>
 </x-admin::card>
+</div>
 @endsection
 
 @push('scripts')
@@ -163,11 +145,11 @@
 
     function buatPlaceholder() {
         const box = document.createElement('div');
-        box.className = 'flex flex-col items-center justify-center py-5 text-slate-400';
+        box.className = 'flex flex-col items-center justify-center py-14 text-ink-muted';
         box.id = 'preview-placeholder';
-        box.innerHTML = '<i class="bi bi-file-earmark-text text-5xl mb-2 opacity-30"></i>'
-            + '<p class="mb-0 font-medium text-sm">Belum ada file yang dipilih untuk dipreview.</p>'
-            + '<small class="text-xs text-slate-400">Pilih file .docx pada formulir di atas untuk melihat pratinjau soal.</small>';
+        box.innerHTML = '<i class="bi bi-file-earmark-text text-5xl mb-2 opacity-30" aria-hidden="true"></i>'
+            + '<p class="mb-0 font-semibold text-sm text-ink-strong">Belum ada file yang dipilih untuk dipreview.</p>'
+            + '<small class="text-xs text-ink-muted mt-0.5">Pilih file .docx pada formulir di atas untuk melihat pratinjau soal.</small>';
         return box;
     }
 
@@ -527,32 +509,32 @@
         }).join('');
 
         const peringatan = hasil.peringatan.slice(0, 8)
-            .map(p => '<li class="text-amber-800"><i class="bi bi-exclamation-triangle-fill mr-1"></i>' + escapeHtml(p) + '</li>')
+            .map(p => '<li class="text-amber-700 dark:text-amber-400"><i class="bi bi-exclamation-triangle-fill mr-1"></i>' + escapeHtml(p) + '</li>')
             .join('');
         const sisa = hasil.peringatan.length > 8
-            ? '<li class="text-slate-500">… ' + (hasil.peringatan.length - 8) + ' peringatan lainnya tidak ditampilkan.</li>'
+            ? '<li class="text-ink-muted">… ' + (hasil.peringatan.length - 8) + ' peringatan lainnya tidak ditampilkan.</li>'
             : '';
 
         return `
-        <div class="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 shadow-sm" role="status">
-            <h6 class="mb-2 font-bold"><i class="bi bi-clipboard2-data mr-2 text-primary-600"></i>Hasil Analisa Preview</h6>
-            <div class="grid grid-cols-12 items-start gap-3">
+        <div class="mb-4 rounded-xl border border-line-strong bg-surface p-4 shadow-xs" role="status">
+            <h6 class="mb-3 flex items-center text-sm font-bold text-ink-strong"><i class="bi bi-clipboard2-data mr-2 text-primary-600 dark:text-primary-400"></i>Hasil Analisa Preview</h6>
+            <div class="grid grid-cols-12 items-start gap-4">
                 <div class="col-span-12 md:col-span-5">
-                    <div class="mb-1 flex justify-between font-bold"><span>Total butir terbaca</span><span>${total}</span></div>
-                    <div class="mb-1 flex justify-between text-slate-500"><span>Baris dilewati</span><span>${hasil.barisDilewati}</span></div>
+                    <div class="mb-1 flex justify-between text-xs font-bold text-ink-strong"><span>Total butir terbaca</span><span>${total}</span></div>
+                    <div class="mb-1.5 flex justify-between text-xs text-ink-muted"><span>Baris dilewati</span><span>${hasil.barisDilewati}</span></div>
                     ${hasil.kosong
-                        ? '<div class="mb-1 flex justify-between text-amber-700"><span>Baris bernomor tanpa isi (dibiarkan)</span><span>' + hasil.kosong + '</span></div>'
+                        ? '<div class="mb-1.5 flex justify-between text-xs text-amber-700 dark:text-amber-400"><span>Baris bernomor tanpa isi (dibiarkan)</span><span>' + hasil.kosong + '</span></div>'
                         : ''}
-                    <table class="mb-0 w-full border-collapse bg-white text-[0.78rem] [&_th]:border [&_th]:border-slate-300 [&_th]:px-1.5 [&_th]:py-1 [&_td]:border [&_td]:border-slate-300 [&_td]:px-1.5 [&_td]:py-1">
-                        <thead class="bg-slate-100"><tr><th>Jenis</th><th class="text-center">Butir</th><th class="text-center">Tanpa Kunci</th></tr></thead>
+                    <table class="mb-0 w-full border-collapse bg-surface text-xs [&_th]:border [&_th]:border-line-strong [&_th]:bg-surface-muted [&_th]:px-2 [&_th]:py-1 [&_th]:text-ink-strong [&_td]:border [&_td]:border-line-strong [&_td]:px-2 [&_td]:py-1 [&_td]:text-ink">
+                        <thead><tr><th class="text-left">Jenis</th><th class="text-center">Butir</th><th class="text-center">Tanpa Kunci</th></tr></thead>
                         <tbody>${baris}</tbody>
                     </table>
                 </div>
                 <div class="col-span-12 md:col-span-7">
                     ${hasil.peringatan.length
-                        ? '<ul class="mb-2 list-none space-y-0.5 text-[0.82rem]">' + peringatan + sisa + '</ul>'
-                        : '<p class="mb-1 text-emerald-600"><i class="bi bi-check-circle-fill mr-1"></i>Tidak ada masalah format yang ditemukan.</p>'}
-                    <p class="mb-0 text-[0.78rem] text-slate-500">
+                        ? '<ul class="mb-2 list-none space-y-1 text-xs">' + peringatan + sisa + '</ul>'
+                        : '<p class="mb-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400"><i class="bi bi-check-circle-fill mr-1"></i>Tidak ada masalah format yang ditemukan.</p>'}
+                    <p class="mb-0 text-xs text-ink-muted leading-relaxed">
                         Butir tanpa kunci tetap diimpor dan bisa dilengkapi lewat editor. Nomor soal mengikuti kolom NO pada dokumen,
                         per jenis soal.
                     </p>

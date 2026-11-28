@@ -427,8 +427,6 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::post('/foto', [ProfilController::class, 'unggahFoto'])->name('foto.unggah')->middleware('throttle:10,1');
             Route::delete('/foto', [ProfilController::class, 'hapusFoto'])->name('foto.hapus')->middleware('throttle:10,1');
             Route::post('/tanda-tangan', [ProfilController::class, 'tandaTangan'])->name('tanda_tangan')->middleware('throttle:10,1');
-            Route::post('/dokumen', [ProfilController::class, 'unggahDokumen'])->name('dokumen.unggah')->middleware('throttle:10,1');
-            Route::post('/dokumen/hapus', [ProfilController::class, 'hapusDokumen'])->name('dokumen.hapus')->middleware('throttle:20,1');
             Route::post('/kunci-gemini', [ProfilController::class, 'kunciGemini'])->name('kunci_gemini')->middleware('throttle:5,1');
         });
 

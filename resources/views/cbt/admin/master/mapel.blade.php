@@ -47,12 +47,13 @@
                                     <button type="button"
                                             class="btn-action btn-action-edit"
                                             title="Edit"
-                                            @click="openEdit({
-                                                id: '{{ $s->id }}',
-                                                code: @js($s->code),
-                                                name: @js($s->name),
-                                                short_name: @js($s->short_name ?? '')
-                                            })">
+                                            aria-label="Edit {{ $s->name }}"
+                                            @click="openEdit(@js([
+                                                'id' => $s->id,
+                                                'code' => $s->code,
+                                                'name' => $s->name,
+                                                'short_name' => $s->short_name ?? '',
+                                            ]))">
                                         <i class="bi bi-pencil"></i>
                                     </button>
                                     <form method="POST"
@@ -86,7 +87,7 @@
     </x-admin::card>
 
     {{-- ── Modal Tambah / Edit Mapel ────────────────────────────────────────── --}}
-    <x-admin::modal id="modalMapel" title="Tambah Mata Pelajaran" headerIcon="bi-book" size="modal-lg">
+    <x-admin::modal id="modalMapel" title="Tambah Mata Pelajaran" headerIcon="bi-book" size="modal-lg" open="modalOpen" dismiss="modalOpen = false">
         <form id="formEditMapel" method="POST" action="{{ route('cbt.admin.master.mapel.store') }}">
             @csrf
             <input type="hidden" name="_method" id="mapel_method" value="POST">
@@ -98,27 +99,37 @@
                         Kode Mata Pelajaran <span class="text-red-500">*</span>
                     </label>
                     <x-admin::form-input id="edit_mapel_code" name="code"
-                        class="font-mono" placeholder="mis. MTK" required />
+                        x-model="subjectCode" class="font-mono" placeholder="mis. MTK" required />
                 </div>
                 <div>
                     <label for="edit_mapel_name" class="mb-1 block text-xs font-semibold text-ink-muted">
                         Nama Mata Pelajaran <span class="text-red-500">*</span>
                     </label>
                     <x-admin::form-input id="edit_mapel_name" name="name"
+                        x-model="subjectName" @input="onNameInput()"
                         placeholder="mis. Matematika" required />
                 </div>
-                <div>
+                <div class="md:col-span-2">
                     <label for="edit_mapel_short_name" class="mb-1 block text-xs font-semibold text-ink-muted">
-                        Singkatan <span class="text-ink-muted font-normal">(opsional)</span>
+                        Singkatan <span class="text-ink-muted font-normal">(otomatis dari nama mapel, dapat diubah)</span>
                     </label>
-                    <x-admin::form-input id="edit_mapel_short_name" name="short_name"
-                        class="font-mono" placeholder="mis. MTK" />
+                    <div class="flex items-stretch gap-2">
+                        <div class="flex-1">
+                            <x-admin::form-input id="edit_mapel_short_name" name="short_name"
+                                x-model="shortName" @input="shortNameTouched = shortName.trim() !== ''"
+                                class="font-mono uppercase" placeholder="mis. MTK" maxlength="50" />
+                        </div>
+                        <x-admin::button type="button" variant="secondary" size="sm" icon="bi bi-magic"
+                            @click="generateShortName(true)" title="Generate singkatan otomatis dari nama mapel">
+                            Auto
+                        </x-admin::button>
+                    </div>
                 </div>
             </div>
         </form>
 
         <x-slot:footer>
-            <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
+            <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
             <x-admin::button type="submit" form="formEditMapel" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
@@ -129,16 +140,82 @@
 @push('scripts')
 <script>
 function mapelPage() {
+    const KAMUS_SINGKAT = {
+        matematika: 'MTK',
+        fisika: 'FIS',
+        kimia: 'KIM',
+        biologi: 'BIO',
+        sejarah: 'SEJ',
+        geografi: 'GEO',
+        ekonomi: 'EKO',
+        sosiologi: 'SOS',
+        informatika: 'INF',
+        antropologi: 'ANT',
+        akuntansi: 'AKT',
+        kewirausahaan: 'KWU',
+        penjasorkes: 'PJOK',
+        olahraga: 'PJOK',
+    };
+    const KATA_ABAI = new Set(['dan', 'serta', 'atau', 'yang', 'di', 'ke', 'dari', 'pada', 'untuk', 'the', 'and', 'of']);
+
+    function buatSingkatan(nama) {
+        const bersih = String(nama || '')
+            .replace(/\([^)]*\)/g, ' ')
+            .replace(/[^a-zA-Z0-9\s]/g, ' ')
+            .trim()
+            .replace(/\s+/g, ' ');
+        if (!bersih) return '';
+
+        const kataSemua = bersih.split(' ');
+        if (kataSemua.length === 1) {
+            const kunci = kataSemua[0].toLowerCase();
+            if (KAMUS_SINGKAT[kunci]) return KAMUS_SINGKAT[kunci];
+            return kataSemua[0].slice(0, 3).toUpperCase();
+        }
+
+        if (kataSemua.length === 2 && kataSemua[0].toLowerCase() === 'bahasa') {
+            return ('B' + kataSemua[1].slice(0, 2)).toUpperCase();
+        }
+
+        const kataInti = kataSemua.filter(k => !KATA_ABAI.has(k.toLowerCase()));
+        const sumber = kataInti.length > 0 ? kataInti : kataSemua;
+        return sumber.map(k => k.charAt(0)).join('').toUpperCase().slice(0, 8);
+    }
+
     return {
+        modalOpen: false,
+        subjectCode: '',
+        subjectName: '',
+        shortName: '',
+        shortNameTouched: false,
+
+        onNameInput() {
+            if (!this.shortNameTouched) {
+                this.shortName = buatSingkatan(this.subjectName);
+            }
+        },
+
+        generateShortName(force = false) {
+            const hasil = buatSingkatan(this.subjectName);
+            if (force || !this.shortNameTouched) {
+                this.shortName = hasil;
+                this.shortNameTouched = false;
+            }
+        },
+
         openCreate() {
             const form  = document.getElementById('formEditMapel');
             form.reset();
             form.action = @js(route('cbt.admin.master.mapel.store'));
             document.getElementById('mapel_method').value      = 'POST';
             document.getElementById('edit_mapel_id').value     = '';
+            this.subjectCode = '';
+            this.subjectName = '';
+            this.shortName = '';
+            this.shortNameTouched = false;
             const titleEl = document.getElementById('modalMapel-title');
             if (titleEl) titleEl.textContent = 'Tambah Mata Pelajaran';
-            Alpine.store('modals').show('#modalMapel');
+            this.modalOpen = true;
         },
 
         openEdit(data) {
@@ -147,12 +224,13 @@ function mapelPage() {
             form.action = @js(route('cbt.admin.master.mapel.update', '__ID__')).replace('__ID__', data.id);
             document.getElementById('mapel_method').value          = 'PUT';
             document.getElementById('edit_mapel_id').value         = data.id;
-            document.getElementById('edit_mapel_code').value       = data.code;
-            document.getElementById('edit_mapel_name').value       = data.name;
-            document.getElementById('edit_mapel_short_name').value = data.short_name;
+            this.subjectCode = data.code || '';
+            this.subjectName = data.name || '';
+            this.shortName = data.short_name || '';
+            this.shortNameTouched = Boolean(this.shortName.trim());
             const titleEl = document.getElementById('modalMapel-title');
             if (titleEl) titleEl.textContent = 'Edit Mata Pelajaran';
-            Alpine.store('modals').show('#modalMapel');
+            this.modalOpen = true;
         },
     };
 }

@@ -20,9 +20,9 @@ class UnggahDokumenProfilAction
 
     public function __construct(private readonly ProfilBerkasService $berkas) {}
 
-    public function execute(User $user, Teacher $teacher, string $kelompok, UploadedFile $file): Teacher
+    public function execute(User $user, ?Teacher $teacher, string $kelompok, UploadedFile $file): User|Teacher
     {
-        if ($teacher->user_id !== $user->id) {
+        if ($teacher !== null && $teacher->user_id !== $user->id) {
             throw new InvalidArgumentException('Data guru ini bukan milik akun Anda.');
         }
 
@@ -30,7 +30,7 @@ class UnggahDokumenProfilAction
             throw new InvalidArgumentException('Kelompok dokumen tidak dikenal.');
         }
 
-        $dokumen = (array) ($teacher->documents ?? []);
+        $dokumen = (array) ($teacher?->documents ?? $user->documents ?? []);
 
         if ($this->berkas->jumlahDokumen($dokumen) >= (int) config('cbt.profile.document_max_per_folder')) {
             throw new InvalidArgumentException(
@@ -45,8 +45,14 @@ class UnggahDokumenProfilAction
             $tersimpan['path'],
         ]));
 
-        $teacher->update(['documents' => $dokumen]);
+        $user->update(['documents' => $dokumen]);
 
-        return $teacher->refresh();
+        if ($teacher !== null) {
+            $teacher->update(['documents' => $dokumen]);
+
+            return $teacher->refresh();
+        }
+
+        return $user->refresh();
     }
 }

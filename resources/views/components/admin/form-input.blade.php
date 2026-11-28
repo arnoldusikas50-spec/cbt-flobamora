@@ -36,16 +36,16 @@
         {!! $iconLeft !!}
 
         @if($options && $type === 'select')
-            <select id="{{ $fieldId }}" name="{{ $name }}" class="{{ $baseInput }}" @if($required) required @endif>
+            <select id="{{ $fieldId }}" name="{{ $name }}" {{ $attributes->except('class') }} class="{{ $baseInput }}" @if($required) required @endif>
                 @foreach($options as $val => $txt)
                     {{-- Perbandingan longgar membuat null == 0 memilih placeholder "0"; bandingkan sebagai string. --}}
                     <option value="{{ $val }}" {{ $terpilih !== null && (string) $terpilih === (string) $val ? 'selected' : '' }}>{{ $txt }}</option>
                 @endforeach
             </select>
         @elseif($type === 'textarea')
-            <textarea id="{{ $fieldId }}" name="{{ $name }}" rows="{{ $rows ?? 4 }}" class="{{ $baseInput }}" @if($required) required @endif placeholder="{{ e($placeholder) }}">{{ e($value) }}</textarea>
+            <textarea id="{{ $fieldId }}" name="{{ $name }}" rows="{{ $rows ?? 4 }}" {{ $attributes->except('class') }} class="{{ $baseInput }}" @if($required) required @endif placeholder="{{ e($placeholder) }}">{{ e($value) }}</textarea>
         @else
-            <input type="{{ $type }}" id="{{ $fieldId }}" name="{{ $name }}" value="{{ e($value) }}" class="{{ $baseInput }}" @if($required) required @endif placeholder="{{ e($placeholder) }}">
+            <input type="{{ $type }}" id="{{ $fieldId }}" name="{{ $name }}" value="{{ e($value) }}" {{ $attributes->except('class') }} class="{{ $baseInput }}" @if($required) required @endif placeholder="{{ e($placeholder) }}">
         @endif
     </div>
 

@@ -22,7 +22,7 @@
 @endsection
 
 @section('content')
-<div x-data="guruManager()">
+<div class="fade-in-up" x-data="guruManager()">
 
     {{-- ── Stat Mini Cards ──────────────────────────────────────────────────── --}}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
@@ -57,34 +57,34 @@
     </div>
 
     {{-- ── Daftar Guru ──────────────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Tenaga Pendidik" icon="bi bi-person-lines-fill" class="mb-5">
+    <x-admin::card title="Daftar Tenaga Pendidik" icon="bi bi-person-lines-fill" class="mb-5 overflow-hidden" padding="p-0">
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <select id="dapodik-filter-guru"
                         @change="fetchGuruData(1)"
-                        class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-line bg-surface py-1.5 px-3 text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                        class="h-[34px] w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-line-strong bg-surface px-3 text-ink-strong shadow-xs transition cursor-pointer focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
                     <option value="all" @selected($dapodik === 'all')>Semua Data</option>
                     <option value="synced" @selected($dapodik === 'synced')>Terhubung Dapodik</option>
                     <option value="local" @selected($dapodik === 'local')>Hanya Data Lokal</option>
                 </select>
                 <div class="relative w-full sm:w-60">
-                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none"></i>
                     <input type="text" id="guruSearch" value="{{ $search }}"
                            @input.debounce.350ms="fetchGuruData(1)"
                            @keydown.enter.prevent="fetchGuruData(1)"
-                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line bg-surface py-1.5 text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                           class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line-strong bg-surface text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                            placeholder="Cari nama / NIP / NUPTK...">
                 </div>
             </div>
         </x-slot:actions>
         <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left text-sm text-slate-700 dark:text-slate-300" id="tableGuru">
-                    <thead class="border-b border-line bg-surface-muted text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <table class="w-full border-collapse text-left text-sm" id="tableGuru">
+                    <thead class="border-b border-line bg-surface-muted text-[0.68rem] font-semibold text-ink-muted uppercase tracking-wider">
                         <tr>
                             <th class="w-[70px] pl-4 pr-3 py-2.5">No</th>
-                            <th class="px-3 py-2.5">Informasi Personal &amp; NIP</th>
-                            <th class="px-3 py-2.5">Mata Pelajaran Diampu</th>
-                            <th class="px-3 py-2.5 text-center">Status</th>
+                            <th class="px-4 py-2.5">Informasi Personal &amp; NIP</th>
+                            <th class="px-4 py-2.5">Mata Pelajaran Diampu</th>
+                            <th class="px-4 py-2.5 text-center">Status</th>
                             <th class="w-[170px] pl-3 pr-4 py-2.5 text-center">Aksi</th>
                         </tr>
                     </thead>
@@ -96,19 +96,19 @@
                                 $foto = $guru->photo ? asset($guru->photo) : asset('assets/img/guru.png');
                                 $mapelsList = $guru->mapelsLengkap($namaKelas ?? []);
                             @endphp
-                            <tr class="transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                                <td class="pl-4 pr-3 py-3 align-middle font-semibold text-slate-500 font-mono text-xs">#{{ str_pad($num, 2, '0', STR_PAD_LEFT) }}</td>
-                                <td class="px-3 py-3 align-middle">
+                            <tr class="transition hover:bg-surface-muted">
+                                <td class="pl-4 pr-3 py-2.5 align-middle font-mono text-ink-muted text-xs">#{{ str_pad($num, 2, '0', STR_PAD_LEFT) }}</td>
+                                <td class="px-4 py-2.5 align-middle">
                                     <div class="flex items-center">
                                         <div class="relative mr-3 shrink-0">
-                                            <img src="{{ $foto }}" class="avatar-img h-10 w-10 rounded-full object-cover" alt="{{ $guru->name }}">
+                                            <img src="{{ $foto }}" class="avatar-img h-10 w-10 rounded-full border border-line object-cover" alt="{{ $guru->name }}">
                                             @if ($statusActive)
-                                                <span class="absolute bottom-0 right-0 h-2.5 w-2.5 bg-emerald-500 border border-white rounded-full"></span>
+                                                <span class="absolute bottom-0 right-0 h-2.5 w-2.5 bg-emerald-500 border border-surface rounded-full"></span>
                                             @endif
                                         </div>
                                         <div class="min-w-0">
-                                            <div class="font-bold text-slate-800 mb-0">{{ $guru->name }}</div>
-                                            <div class="text-xs text-slate-500"><i class="bi bi-person-badge mr-1"></i>NIP: {{ $guru->nip ?: '-' }}</div>
+                                            <div class="font-semibold text-ink-strong text-sm mb-0.5">{{ $guru->name }}</div>
+                                            <div class="text-xs text-ink-muted font-mono"><i class="bi bi-person-badge mr-1"></i>NIP: {{ $guru->nip ?: '-' }}</div>
                                             <div class="flex flex-wrap gap-1 mt-1">
                                                 @if ($guru->dapodik_id)
                                                     <x-admin::badge variant="success" size="xs" icon="bi bi-cloud-check-fill">Dapodik</x-admin::badge>
@@ -123,13 +123,13 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-3 py-3 align-middle">
+                                <td class="px-4 py-2.5 align-middle">
                                     <div class="min-w-[200px] max-w-[320px]">
                                         @if (count($mapelsList) > 0)
                                             @foreach ($mapelsList as $m)
-                                                <div class="mb-1.5">
-                                                    <div class="font-semibold text-slate-800 text-xs mb-0.5">
-                                                        <i class="bi bi-book-fill text-primary-600 mr-1"></i>{{ $m['nama_mapel'] ?? 'Mapel' }}
+                                                <div class="mb-1.5 last:mb-0">
+                                                    <div class="font-semibold text-ink-strong text-xs mb-0.5">
+                                                        <i class="bi bi-book-fill text-primary-600 dark:text-primary-400 mr-1"></i>{{ $m['nama_mapel'] ?? 'Mapel' }}
                                                     </div>
                                                     @if (!empty($m['nama_kelas']))
                                                         <div class="flex flex-wrap gap-1">
@@ -141,45 +141,45 @@
                                                 </div>
                                             @endforeach
                                         @else
-                                            <span class="text-slate-500 text-xs">—</span>
+                                            <span class="text-ink-muted text-xs">—</span>
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-3 py-3 align-middle text-center">
+                                <td class="px-4 py-2.5 align-middle text-center">
                                     <x-admin::badge variant="{{ $statusActive ? 'success' : 'secondary' }}" size="xs">
                                         {{ $statusActive ? 'Aktif' : 'Nonaktif' }}
                                     </x-admin::badge>
                                 </td>
-                                <td class="pl-3 pr-4 py-3 align-middle text-center">
-                                    <div class="inline-flex items-center justify-center gap-1">
+                                <td class="pl-3 pr-4 py-2.5 align-middle text-center">
+                                    <div class="flex items-center justify-center gap-1">
                                         <button type="button" data-aksi="detail" data-guru-id="{{ $guru->id }}"
-                                                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                                                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                 title="Detail Profil" aria-label="Detail profil {{ $guru->name }}">
-                                            <i class="bi bi-magic"></i>
+                                            <i class="bi bi-eye"></i>
                                         </button>
-                                        <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                                        <a class="btn-action btn-action-edit"
                                            href="{{ route('cbt.admin.master.guru.edit', $guru->id) }}" title="Edit Profil" aria-label="Edit profil {{ $guru->name }}">
-                                            <i class="bi bi-pencil-fill"></i>
+                                            <i class="bi bi-pencil"></i>
                                         </a>
-                                        <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                                        <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                                            href="{{ route('cbt.admin.master.guru.edit_mapel', $guru->id) }}" title="Penugasan Mapel & Kelas" aria-label="Penugasan mapel {{ $guru->name }}">
                                             <i class="bi bi-sliders"></i>
                                         </a>
                                         <button type="button" data-aksi="hapus" data-guru-id="{{ $guru->id }}" data-guru-nama="{{ $guru->name }}"
-                                                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                                                class="btn-action btn-action-delete"
                                                 title="Hapus" aria-label="Hapus data {{ $guru->name }}">
-                                            <i class="bi bi-trash-fill"></i>
+                                            <i class="bi bi-trash"></i>
                                         </button>
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5">
-                                    <div class="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center text-slate-500">
-                                        <i class="bi bi-person-workspace text-4xl text-slate-300"></i>
-                                        <p class="text-sm">Belum ada data guru untuk filter ini.</p>
-                                    </div>
+                                <td colspan="5" class="px-4 py-10 text-center">
+                                    <x-admin::empty-state icon="bi-person-workspace"
+                                                          title="Belum Ada Data Guru"
+                                                          text="Belum ada data guru untuk filter ini."
+                                                          size="sm" />
                                 </td>
                             </tr>
                         @endforelse
@@ -188,9 +188,9 @@
             </div>
 
             {{-- Pagination Footer --}}
-            <div class="flex flex-wrap items-center justify-between gap-3 p-3 border-t border-slate-200 bg-slate-50/50">
-                <div class="text-xs font-bold text-slate-500" id="total-entri">
-                    Menampilkan {{ $teachers->firstItem() ?? 0 }} - {{ $teachers->lastItem() ?? 0 }} dari {{ $teachers->total() }} entri
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-line bg-surface-muted">
+                <div class="text-xs font-semibold text-ink-muted" id="total-entri">
+                    Menampilkan <strong class="text-ink-strong">{{ $teachers->firstItem() ?? 0 }}</strong> - <strong class="text-ink-strong">{{ $teachers->lastItem() ?? 0 }}</strong> dari <strong class="text-ink-strong">{{ $teachers->total() }}</strong> entri
                 </div>
                 <div id="pagination-wrapper">
                     {{-- Aturan jendela halaman tidak lagi ditulis di sini: view bawaan
@@ -248,21 +248,21 @@
     // Lencana Tailwind — sengaja sama persis dengan komponen badge admin (admin::badge) supaya baris
     // hasil AJAX tidak berbeda rupa dengan baris hasil render Blade.
     const BADGE_VARIAN = {
-        primary:   'bg-primary-500/15 text-primary-500',
-        secondary: 'bg-ink/10 text-ink-muted',
-        success:   'bg-success-500/15 text-success-500',
-        danger:    'bg-danger-500/15 text-danger-500',
-        warning:   'bg-warning-500/20 text-warning-500',
-        info:      'bg-info-500/15 text-info-500',
+        primary:   'bg-primary-500/15 text-primary-700 ring-primary-500/25 dark:text-primary-400',
+        secondary: 'bg-ink/10 text-ink-muted ring-line-strong',
+        success:   'bg-success-500/15 text-emerald-700 ring-success-500/25 dark:text-success-500',
+        danger:    'bg-danger-500/15 text-rose-700 ring-danger-500/25 dark:text-danger-500',
+        warning:   'bg-warning-500/20 text-amber-800 ring-warning-500/30 dark:text-warning-500',
+        info:      'bg-info-500/15 text-sky-700 ring-info-500/25 dark:text-info-500',
     };
 
     function badge(variant, isi) {
-        return `<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full font-semibold leading-tight px-1.5 py-px text-[0.65rem] ${BADGE_VARIAN[variant] || BADGE_VARIAN.secondary}">${isi}</span>`;
+        return `<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full font-semibold leading-tight ring-1 ring-inset px-1.5 py-px text-[0.65rem] ${BADGE_VARIAN[variant] || BADGE_VARIAN.secondary}">${isi}</span>`;
     }
 
     function blokMapel(mapels) {
         if (!Array.isArray(mapels) || mapels.length === 0) {
-            return '<span class="text-slate-500 text-xs">&mdash;</span>';
+            return '<span class="text-ink-muted text-xs">&mdash;</span>';
         }
 
         return mapels.map((m) => {
@@ -275,9 +275,9 @@
                 : '';
 
             return `
-                <div class="mb-1.5">
-                    <div class="font-semibold text-slate-800 text-xs mb-0.5">
-                        <i class="bi bi-book-fill text-primary-600 mr-1"></i>${nama}
+                <div class="mb-1.5 last:mb-0">
+                    <div class="font-semibold text-ink-strong text-xs mb-0.5">
+                        <i class="bi bi-book-fill text-primary-600 dark:text-primary-400 mr-1"></i>${nama}
                     </div>
                     ${kelas}
                 </div>
@@ -302,44 +302,44 @@
         }
 
         return `
-            <tr class="transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                <td class="pl-4 pr-3 py-3 align-middle font-semibold text-slate-500 font-mono text-xs">#${esc(String(nomor).padStart(2, '0'))}</td>
-                <td class="px-3 py-3 align-middle">
+            <tr class="transition hover:bg-surface-muted">
+                <td class="pl-4 pr-3 py-2.5 align-middle font-mono text-ink-muted text-xs">#${esc(String(nomor).padStart(2, '0'))}</td>
+                <td class="px-4 py-2.5 align-middle">
                     <div class="flex items-center">
                         <div class="relative mr-3 shrink-0">
-                            <img src="${esc(guru.foto)}" class="avatar-img h-10 w-10 rounded-full object-cover" alt="${nama}">
-                            ${aktif ? '<span class="absolute bottom-0 right-0 h-2.5 w-2.5 bg-emerald-500 border border-white rounded-full"></span>' : ''}
+                            <img src="${esc(guru.foto)}" class="avatar-img h-10 w-10 rounded-full border border-line object-cover" alt="${nama}">
+                            ${aktif ? '<span class="absolute bottom-0 right-0 h-2.5 w-2.5 bg-emerald-500 border border-surface rounded-full"></span>' : ''}
                         </div>
                         <div class="min-w-0">
-                            <div class="font-bold text-slate-800 mb-0">${nama}</div>
-                            <div class="text-xs text-slate-500"><i class="bi bi-person-badge mr-1"></i>NIP: ${esc(guru.nip || '-')}</div>
+                            <div class="font-semibold text-ink-strong text-sm mb-0.5">${nama}</div>
+                            <div class="text-xs text-ink-muted font-mono"><i class="bi bi-person-badge mr-1"></i>NIP: ${esc(guru.nip || '-')}</div>
                             <div class="flex flex-wrap gap-1 mt-1">${lencana.join('')}</div>
                         </div>
                     </div>
                 </td>
-                <td class="px-3 py-3 align-middle">
+                <td class="px-4 py-2.5 align-middle">
                     <div class="min-w-[200px] max-w-[320px]">
                         ${blokMapel(guru.mapels)}
                     </div>
                 </td>
-                <td class="px-3 py-3 align-middle text-center">
+                <td class="px-4 py-2.5 align-middle text-center">
                     ${badge(aktif ? 'success' : 'secondary', aktif ? 'Aktif' : 'Nonaktif')}
                 </td>
-                <td class="pl-3 pr-4 py-3 align-middle text-center">
-                    <div class="inline-flex items-center justify-center gap-1">
+                <td class="pl-3 pr-4 py-2.5 align-middle text-center">
+                    <div class="flex items-center justify-center gap-1">
                         <button type="button" data-aksi="detail" data-guru-id="${esc(guru.id_guru)}"
-                                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400" title="Detail Profil" aria-label="Detail profil ${nama}">
-                            <i class="bi bi-magic"></i>
+                                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" title="Detail Profil" aria-label="Detail profil ${nama}">
+                            <i class="bi bi-eye"></i>
                         </button>
-                        <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" href="${urlTautan(URL_EDIT, guru.id_guru)}" title="Edit Profil" aria-label="Edit profil ${nama}">
-                            <i class="bi bi-pencil-fill"></i>
+                        <a class="btn-action btn-action-edit" href="${urlTautan(URL_EDIT, guru.id_guru)}" title="Edit Profil" aria-label="Edit profil ${nama}">
+                            <i class="bi bi-pencil"></i>
                         </a>
-                        <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" href="${urlTautan(URL_MAPEL, guru.id_guru)}" title="Penugasan Mapel & Kelas" aria-label="Penugasan mapel ${nama}">
+                        <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" href="${urlTautan(URL_MAPEL, guru.id_guru)}" title="Penugasan Mapel & Kelas" aria-label="Penugasan mapel ${nama}">
                             <i class="bi bi-sliders"></i>
                         </a>
                         <button type="button" data-aksi="hapus" data-guru-id="${esc(guru.id_guru)}" data-guru-nama="${esc(guru.nama_guru)}"
-                                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400" title="Hapus" aria-label="Hapus data ${nama}">
-                            <i class="bi bi-trash-fill"></i>
+                                class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus data ${nama}">
+                            <i class="bi bi-trash"></i>
                         </button>
                     </div>
                 </td>
@@ -350,10 +350,10 @@
     function barisPesan(ikon, isi) {
         return `
             <tr>
-                <td colspan="5">
-                    <div class="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center text-slate-500">
-                        <i class="bi ${esc(ikon)} text-4xl text-slate-300"></i>
-                        <p class="text-sm">${esc(isi)}</p>
+                <td colspan="5" class="px-4 py-10 text-center">
+                    <div class="flex flex-col items-center justify-center gap-1 text-center py-6">
+                        <i class="bi ${esc(ikon)} text-4xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
+                        <p class="text-sm text-ink-muted mb-0">${esc(isi)}</p>
                     </div>
                 </td>
             </tr>
@@ -363,8 +363,8 @@
     function barisDetail(label, isi) {
         return `
             <tr>
-                <td class="w-[150px] px-2 py-2 align-middle text-xs font-bold text-slate-500">${esc(label)}</td>
-                <td class="px-2 py-2 align-middle text-xs font-semibold text-slate-800 break-words">${isi}</td>
+                <td class="w-[150px] px-2 py-2 align-middle text-xs font-semibold text-ink-muted">${esc(label)}</td>
+                <td class="px-2 py-2 align-middle text-xs font-semibold text-ink-strong break-words">${isi}</td>
             </tr>
         `;
     }

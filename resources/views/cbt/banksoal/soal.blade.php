@@ -109,27 +109,27 @@
     // saat bank lama menyimpan options_count kosong atau nol.
     $opsiCount = max(1, min(5, (int) ($bank->options_count ?? 5)));
 
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $inpSm = 'rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $lbl = 'font-bold text-slate-800 text-xs';
-    $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $inp = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink-strong shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $inpSm = 'rounded-lg border border-line-strong bg-surface px-2 py-1 text-xs text-ink-strong shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $lbl = 'font-bold text-ink-strong text-xs';
+    $btnBase = 'inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
     $btnPrimary = $btnBase.' bg-primary-600 px-3 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnGhost = $btnBase.' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $btnSoft = $btnBase.' border border-primary-500/40 bg-white px-3 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500';
-    $btnDanger = $btnBase.' border border-red-300 bg-white px-3 py-1.5 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
-    $btnDangerSm = $btnBase.' border border-red-300 bg-white px-1.5 py-0.5 text-red-600 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
+    $btnGhost = $btnBase.' border border-line-strong bg-surface px-3 py-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink-strong focus-visible:ring-slate-400';
+    $btnSoft = $btnBase.' border border-primary-500/40 bg-surface px-3 py-1.5 text-primary-600 dark:text-primary-400 hover:bg-primary-500/10 focus-visible:ring-primary-500';
+    $btnDanger = $btnBase.' border border-red-300 dark:border-red-500/40 bg-surface px-3 py-1.5 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
+    $btnDangerSm = $btnBase.' border border-red-300 dark:border-red-500/40 bg-surface px-1.5 py-0.5 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white focus-visible:ring-red-400';
     $btnSuccess = $btnBase.' bg-emerald-600 px-3 py-1.5 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500';
-    $tabBase = 'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2';
+    $tabBase = 'inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2';
     $tabOn = 'bg-primary-600 text-white shadow-sm focus-visible:ring-primary-500';
-    $tabOff = 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $chk = 'h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500';
+    $tabOff = 'border border-line-strong bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink-strong focus-visible:ring-slate-400';
+    $chk = 'h-4 w-4 rounded border-line-strong text-primary-600 focus:ring-primary-500';
     $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
-    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
-    $modalHead = 'flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-4 py-3';
-    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
-    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl';
+    $modalHead = 'flex items-start justify-between gap-3 border-b border-line bg-surface-muted px-4 py-3';
+    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-ink-strong';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong';
     $modalBody = 'p-4 text-xs';
-    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-2';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted px-4 py-2';
 @endphp
 
 @section('title')Editor Soal - {{ $bank->code }}@endsection
@@ -142,26 +142,37 @@
 <style>
     /* Summernote Lite Toolbar Polish */
     .note-editor.note-frame {
-        border: 1px solid #cbd5e1 !important;
+        border: 1px solid var(--line-strong, #cbd5e1) !important;
         border-radius: 8px !important;
         overflow: hidden;
+        background-color: var(--surface, #ffffff) !important;
     }
     .note-toolbar {
-        background-color: #f8fafc !important;
-        border-bottom: 1px solid #e2e8f0 !important;
+        background-color: var(--surface-muted, #f8fafc) !important;
+        border-bottom: 1px solid var(--line, #e2e8f0) !important;
         padding: 4px 6px !important;
     }
     .note-btn {
-        background: #ffffff !important;
-        border: 1px solid #e2e8f0 !important;
+        background: var(--surface, #ffffff) !important;
+        border: 1px solid var(--line, #e2e8f0) !important;
+        color: var(--ink-strong, #334155) !important;
         padding: 3px 7px !important;
         font-size: 12px !important;
         border-radius: 4px !important;
+    }
+    .note-btn:hover {
+        background: var(--surface-muted, #f1f5f9) !important;
     }
     .note-editable {
         font-size: 14px;
         line-height: 1.6;
         min-height: 140px;
+        background-color: var(--surface, #ffffff) !important;
+        color: var(--ink-strong, #1e293b) !important;
+    }
+    .note-statusbar {
+        background-color: var(--surface-muted, #f8fafc) !important;
+        border-top: 1px solid var(--line, #e2e8f0) !important;
     }
     .note-editable img {
         max-width: 100% !important;
@@ -172,8 +183,8 @@
 
     /* Palette Nomor — band ramping di dalam kartu editor */
     .soal-palette-band {
-        background: #f8fafc;
-        border-bottom: 1px solid #e2e8f0;
+        background: var(--surface-muted, #f8fafc);
+        border-bottom: 1px solid var(--line, #e2e8f0);
         padding: .6rem .9rem;
     }
     .soal-palette-scroll {
@@ -194,36 +205,46 @@
         font-size: 0.78rem;
         border-radius: 8px;
         transition: all 0.15s ease;
-        border: 1px solid #cbd5e1;
-        background-color: #ffffff;
-        color: #64748b;
+        border: 1px solid var(--line-strong, #cbd5e1);
+        background-color: var(--surface, #ffffff);
+        color: var(--ink-muted, #64748b);
         cursor: pointer;
         flex-shrink: 0;
     }
     .num-palette-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
     .num-palette-btn:focus-visible {
-        outline: 2px solid #1d4ed8;
+        outline: 2px solid var(--ynex-primary, #845adf);
         outline-offset: 2px;
     }
     .num-palette-btn.is-active {
-        background-color: #2563eb !important;
+        background-color: var(--ynex-primary, #845adf) !important;
         color: #ffffff !important;
-        border-color: #1d4ed8 !important;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, .25);
+        border-color: var(--ynex-primary, #845adf) !important;
+        box-shadow: 0 0 0 3px rgba(132, 90, 223, .25);
     }
     .num-palette-btn.is-complete {
         background-color: #ecfdf5;
         color: #047857;
         border-color: #a7f3d0;
     }
+    html.dark .num-palette-btn.is-complete {
+        background-color: rgba(16, 185, 129, 0.15);
+        color: #6ee7b7;
+        border-color: rgba(16, 185, 129, 0.35);
+    }
     .num-palette-btn.is-incomplete {
         background-color: #fffbeb;
         color: #b45309;
         border-color: #fde68a;
     }
+    html.dark .num-palette-btn.is-incomplete {
+        background-color: rgba(245, 158, 11, 0.15);
+        color: #fcd34d;
+        border-color: rgba(245, 158, 11, 0.35);
+    }
     .soal-progress {
         height: 6px;
-        background: #e2e8f0;
+        background: var(--line, #e2e8f0);
         border-radius: 999px;
         overflow: hidden;
     }
@@ -247,6 +268,11 @@
         border-radius: 999px;
         padding: .1rem .5rem;
     }
+    html.dark .soal-dirty-badge {
+        color: #fcd34d;
+        background: rgba(245, 158, 11, 0.15);
+        border-color: rgba(245, 158, 11, 0.35);
+    }
 
     /* Baris aksi editor — menempel di bawah viewport agar selalu terjangkau */
     .soal-action-bar {
@@ -260,8 +286,8 @@
         gap: .75rem;
         margin-top: .75rem;
         padding: .75rem 1rem;
-        background: #ffffff;
-        border: 1px solid var(--card-border, #e2e8f0);
+        background: var(--surface, #ffffff);
+        border: 1px solid var(--line, #e2e8f0);
         border-radius: 12px;
         box-shadow: 0 -6px 18px -10px rgba(15, 23, 42, .35);
     }
@@ -275,14 +301,18 @@
     /* Option Card Styling */
     .option-card-row {
         border-radius: 10px;
-        border: 1px solid #e2e8f0;
-        background: #ffffff;
+        border: 1px solid var(--line, #e2e8f0);
+        background: var(--surface, #ffffff);
         transition: border-color 0.15s ease;
     }
-    .option-card-row:hover { border-color: #cbd5e1; }
+    .option-card-row:hover { border-color: var(--line-strong, #cbd5e1); }
     .option-card-row.is-selected-key {
         border-color: #10b981;
         background-color: #f0fdf4;
+    }
+    html.dark .option-card-row.is-selected-key {
+        border-color: rgba(16, 185, 129, 0.5);
+        background-color: rgba(16, 185, 129, 0.08);
     }
 
     .key-circle-btn {
@@ -294,9 +324,9 @@
         justify-content: center;
         font-weight: 800;
         font-size: 0.85rem;
-        border: 2px solid #cbd5e1;
-        background-color: #ffffff;
-        color: #64748b;
+        border: 2px solid var(--line-strong, #cbd5e1);
+        background-color: var(--surface, #ffffff);
+        color: var(--ink-muted, #64748b);
         cursor: pointer;
         transition: all 0.15s ease;
     }
@@ -511,7 +541,7 @@
 
 {{-- ── 0. Peringatan bank terkunci oleh jadwal ujian ──────────────────────── --}}
 <template x-if="isLocked">
-    <div class="mb-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="alert">
+    <div class="mb-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300" role="alert">
         <i class="bi bi-lock-fill text-base mt-0.5"></i>
         <div>
             <strong>Bank soal sedang dipakai pada ujian yang aktif.</strong><br>
@@ -526,8 +556,8 @@
     <div class="px-4 py-2.5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h4 class="mb-0 flex items-center gap-2 text-base font-bold text-slate-800">
-                    <i class="bi bi-folder2-open text-primary-600"></i>
+                <h4 class="mb-0 flex items-center gap-2 text-base font-bold text-ink-strong">
+                    <i class="bi bi-folder2-open text-primary-600 dark:text-primary-400"></i>
                     {{ $bank->code }} &mdash; {{ $bank->subject?->name ?? 'Mata Pelajaran' }}
                     @if($bank->subtes_code && $bank->subtes_code !== 'GENERAL')
                         <x-admin::badge variant="primary" class="text-xs">
@@ -539,10 +569,10 @@
                         {{ ($isLocked ?? false) ? 'Terkunci' : 'Dapat Diedit' }}
                     </x-admin::badge>
                 </h4>
-                <div class="mt-0.5 text-[0.72rem] text-slate-500">
-                    Guru: <strong>{{ $bank->teacher?->name ?? 'Admin / Umum' }}</strong> |
-                    Tingkat: <strong>Kelas {{ $bank->level ?? '-' }}</strong> |
-                    KKM: <strong>{{ $bank->kkm ?? 75 }}</strong>
+                <div class="mt-0.5 text-[0.72rem] text-ink-muted">
+                    Guru: <strong class="text-ink-strong">{{ $bank->teacher?->name ?? 'Admin / Umum' }}</strong> |
+                    Tingkat: <strong class="text-ink-strong">Kelas {{ $bank->level ?? '-' }}</strong> |
+                    KKM: <strong class="text-ink-strong">{{ $bank->kkm ?? 75 }}</strong>
                 </div>
             </div>
 
@@ -560,7 +590,7 @@
 </x-admin::card>
 
 {{-- ── 2. Tab Selector 5 Tipe Soal ─────────────────────────────────────────── --}}
-<x-admin::card class="mb-3 border-slate-200" padding="p-0">
+<x-admin::card class="mb-3" padding="p-0">
     <div class="p-2">
         <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Pilih tipe butir soal">
             <button type="button" role="tab" class="{{ $tabBase }}"
@@ -612,14 +642,14 @@
          mempertahankan berkas yang tersimpan selama tidak ada unggahan baru. --}}
     <input type="hidden" name="hapus_audio" :value="audioDihapus ? '1' : '0'">
 
-    <x-admin::card class="border-primary" padding="p-0">
+    <x-admin::card class="overflow-hidden" padding="p-0">
         {{-- Editor Header --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-muted px-4 py-2.5">
             <div class="flex items-center gap-2">
                 <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-sm font-extrabold text-white shadow-sm"
                       x-text="activeNo"></span>
                 <div>
-                    <span class="text-sm font-bold text-slate-800">Butir Soal Nomor <span x-text="activeNo"></span></span>
+                    <span class="text-sm font-bold text-ink-strong">Butir Soal Nomor <span x-text="activeNo"></span></span>
                     <x-admin::badge variant="primary" class="ml-2 text-[0.68rem]" x-text="'Tipe: ' + labelTipe(activeType, bentukPg2)"></x-admin::badge>
                     <span class="soal-dirty-badge ml-2" x-show="isDirty" x-cloak>
                         <i class="bi bi-exclamation-circle-fill"></i> Belum disimpan
@@ -631,7 +661,7 @@
             <div class="flex flex-wrap items-center gap-2 text-xs">
                 {{-- Tingkat Kesulitan --}}
                 <div class="flex items-center gap-1">
-                    <span class="text-[0.7rem] font-semibold text-slate-500">Kesulitan:</span>
+                    <span class="text-[0.7rem] font-semibold text-ink-muted">Kesulitan:</span>
                     <select name="kesulitan" class="{{ $inpSm }} w-auto" x-model="currentDifficulty">
                         <option value="1">Mudah</option>
                         <option value="2">Sedang</option>
@@ -641,7 +671,7 @@
 
                 {{-- Taksonomi Bloom --}}
                 <div class="flex items-center gap-1">
-                    <span class="text-[0.7rem] font-semibold text-slate-500">Bloom:</span>
+                    <span class="text-[0.7rem] font-semibold text-ink-muted">Bloom:</span>
                     <select name="bloom" class="{{ $inpSm }} w-auto" x-model="currentBloom">
                         @foreach($bloomLevels as $bCode => $bLabel)
                             <option value="{{ $bCode }}">{{ $bCode }}</option>
@@ -651,14 +681,14 @@
 
                 {{-- Bobot Nilai --}}
                 <div class="flex items-center gap-1">
-                    <span class="text-[0.7rem] font-semibold text-slate-500">Bobot:</span>
+                    <span class="text-[0.7rem] font-semibold text-ink-muted">Bobot:</span>
                     <input type="number" step="0.1" name="bobot" class="{{ $inpSm }} w-[55px] text-center font-bold"
                            x-model="currentWeight">
                 </div>
 
                 {{-- Tujuan Pembelajaran --}}
                 <div class="flex items-center gap-1">
-                    <span class="text-[0.7rem] font-semibold text-slate-500">TP:</span>
+                    <span class="text-[0.7rem] font-semibold text-ink-muted">TP:</span>
                     <select name="tujuan_pembelajaran_id" class="{{ $inpSm }} w-auto max-w-[220px]" x-model="currentTujuan">
                         <option value="">-- Tanpa TP --</option>
                         @foreach($tujuanList ?? [] as $tp)
@@ -672,15 +702,15 @@
         {{-- Palette Nomor Butir Soal — strip mendatar di atas editor --}}
         <div class="soal-palette-band">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-bold uppercase text-slate-700">
-                    <i class="bi bi-grid-3x3-gap-fill mr-1 text-primary"></i> Nomor Soal
+                <span class="text-xs font-bold uppercase text-ink-strong">
+                    <i class="bi bi-grid-3x3-gap-fill mr-1 text-primary-600 dark:text-primary-400"></i> Nomor Soal
                 </span>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.68rem] text-slate-500">
-                    <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-slate-300"></i> Belum diisi</span>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.68rem] text-ink-muted">
+                    <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-slate-300 dark:text-slate-600"></i> Belum diisi</span>
                     <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-amber-500"></i> Belum ada kunci</span>
                     <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-emerald-500"></i> Selesai</span>
                     <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-primary-600"></i> Aktif</span>
-                    <span class="font-bold text-slate-600">
+                    <span class="font-bold text-ink-strong">
                         <span x-text="completedList.length"></span>/<span x-text="totalGrid"></span> Selesai
                     </span>
                 </div>
@@ -716,13 +746,13 @@
         <div class="space-y-4 p-4 text-xs">
 
             {{-- Stimulus Audio Upload (Listening) --}}
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-muted p-2.5">
                 <div class="flex items-center gap-2">
-                    <i class="bi bi-volume-up-fill text-lg text-primary"></i>
+                    <i class="bi bi-volume-up-fill text-lg text-primary-600 dark:text-primary-400"></i>
                     <div>
-                        <span class="block text-xs font-bold text-slate-700">Audio Stimulus (Listening / Bahasa)</span>
-                        <span class="text-[0.68rem] text-slate-500">Opsional: unggah file audio (.mp3, .wav) untuk butir soal listening.</span>
-                        <span class="block text-[0.68rem] font-semibold text-rose-600" x-show="audioDihapus" x-cloak>
+                        <span class="block text-xs font-bold text-ink-strong">Audio Stimulus (Listening / Bahasa)</span>
+                        <span class="text-[0.68rem] text-ink-muted">Opsional: unggah file audio (.mp3, .wav) untuk butir soal listening.</span>
+                        <span class="block text-[0.68rem] font-semibold text-rose-600 dark:text-rose-400" x-show="audioDihapus" x-cloak>
                             <i class="bi bi-exclamation-triangle-fill mr-1"></i> Audio lama akan dihapus saat butir ini disimpan.
                             <button type="button" class="underline" @click="toggleHapusAudio()">Batalkan</button>
                         </span>
@@ -749,30 +779,30 @@
                 <div class="lg:col-span-7">
                     <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                         <label for="editor_soal" class="{{ $lbl }} mb-0">
-                            <i class="bi bi-card-text mr-1 text-primary"></i> Teks Stimulus &amp; Pertanyaan Soal <span class="text-red-600">*</span>
+                            <i class="bi bi-card-text mr-1 text-primary-600 dark:text-primary-400"></i> Teks Stimulus &amp; Pertanyaan Soal <span class="text-red-600">*</span>
                         </label>
-                        <span class="text-[0.68rem] text-slate-400">Dukungan format HTML, gambar, rumus KaTeX / Math.</span>
+                        <span class="text-[0.68rem] text-ink-muted">Dukungan format HTML, gambar, rumus KaTeX / Math.</span>
                     </div>
-                    <details class="mb-2 rounded border border-slate-200 bg-slate-50 p-2">
-                        <summary class="cursor-pointer text-xs font-bold text-slate-600">Stimulus bersama (item set / AKM) — opsional</summary>
+                    <details class="mb-2 rounded-lg border border-line bg-surface-muted p-2">
+                        <summary class="cursor-pointer text-xs font-bold text-ink-muted hover:text-ink-strong">Stimulus bersama (item set / AKM) — opsional</summary>
                         <textarea id="editor_stimulus" name="stimulus" rows="4" class="{{ $inp }} mt-2 text-xs" placeholder="Teks/tabel/grafik stimulus yang dibagikan ke beberapa butir...">{{ $currentData['stimulus'] ?? '' }}</textarea>
                     </details>
-                    <details class="mb-2 rounded border border-slate-200 bg-slate-50 p-2">
-                        <summary class="cursor-pointer text-xs font-bold text-slate-600">Simulasi interaktif (STEM) — opsional</summary>
+                    <details class="mb-2 rounded-lg border border-line bg-surface-muted p-2">
+                        <summary class="cursor-pointer text-xs font-bold text-ink-muted hover:text-ink-strong">Simulasi interaktif (STEM) — opsional</summary>
                         <input id="editor_simulation_url" name="simulation_url" type="url" class="{{ $inp }} mt-2 text-xs" placeholder="https://phet.colorado.edu/..." value="{{ $currentData['simulation_url'] ?? '' }}">
-                        <p class="mt-1 text-[0.65rem] text-slate-400">URL simulasi (PhET, virtual lab) yang akan disematkan pada butir.</p>
+                        <p class="mt-1 text-[0.65rem] text-ink-muted">URL simulasi (PhET, virtual lab) yang akan disematkan pada butir.</p>
                     </details>
-                    <details class="mb-2 rounded border border-slate-200 bg-slate-50 p-2">
-                        <summary class="cursor-pointer text-xs font-bold text-slate-600">Butir interaktif AKM (hotspot / number line) — opsional</summary>
-                        <label class="mt-2 block text-[0.65rem] font-bold text-slate-500">Tipe interaktif</label>
+                    <details class="mb-2 rounded-lg border border-line bg-surface-muted p-2">
+                        <summary class="cursor-pointer text-xs font-bold text-ink-muted hover:text-ink-strong">Butir interaktif AKM (hotspot / number line) — opsional</summary>
+                        <label class="mt-2 block text-[0.65rem] font-bold text-ink-muted">Tipe interaktif</label>
                         <select id="editor_interaction_type" name="interaction_type" class="{{ $inp }} mt-1 text-xs">
                             <option value="">(tidak interaktif)</option>
                             <option value="hotspot" {{ ($currentData['interaction_type'] ?? '') === 'hotspot' ? 'selected' : '' }}>Hotspot (klik pada gambar)</option>
                             <option value="numberline" {{ ($currentData['interaction_type'] ?? '') === 'numberline' ? 'selected' : '' }}>Number line</option>
                         </select>
-                        <label class="mt-2 block text-[0.65rem] font-bold text-slate-500">Data interaktif (JSON)</label>
+                        <label class="mt-2 block text-[0.65rem] font-bold text-ink-muted">Data interaktif (JSON)</label>
                         <textarea id="editor_interaction_data" name="interaction_data" rows="4" class="{{ $inp }} mt-1 text-xs font-mono" placeholder='{"image_url":"...","regions":[{"id":"r1","shape":"rect","coords":[10,10,100,100]}],"correct_region":"r1"}'>{{ is_array($currentData['interaction_data'] ?? null) ? json_encode($currentData['interaction_data']) : ($currentData['interaction_data'] ?? '') }}</textarea>
-                        <p class="mt-1 text-[0.65rem] text-slate-400">Hotspot: image_url, regions, correct_region. Number line: min, max, step, correct_value, tolerance.</p>
+                        <p class="mt-1 text-[0.65rem] text-ink-muted">Hotspot: image_url, regions, correct_region. Number line: min, max, step, correct_value, tolerance.</p>
                     </details>
                     <textarea id="editor_soal" name="soal" rows="7" class="{{ $inp }} text-xs" placeholder="Ketik teks pertanyaan atau stimulus soal di sini...">{{ $currentData['content'] ?? '' }}</textarea>
                 </div>

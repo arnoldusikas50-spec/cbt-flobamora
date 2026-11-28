@@ -3,18 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Actions\User\GantiKredensialAction;
-use App\Actions\User\HapusDokumenProfilAction;
 use App\Actions\User\PerbaruiProfilAction;
 use App\Actions\User\SimpanFotoProfilAction;
 use App\Actions\User\SimpanKunciGeminiAction;
 use App\Actions\User\SimpanTandaTanganAction;
-use App\Actions\User\UnggahDokumenProfilAction;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\ProfilBerkasService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 /**
@@ -34,8 +33,6 @@ class ProfilController extends Controller
         private readonly GantiKredensialAction $kredensial,
         private readonly SimpanFotoProfilAction $foto,
         private readonly SimpanTandaTanganAction $tandaTangan,
-        private readonly UnggahDokumenProfilAction $dokumen,
-        private readonly HapusDokumenProfilAction $hapusDokumen,
         private readonly SimpanKunciGeminiAction $kunci,
         private readonly ProfilBerkasService $berkas
     ) {}
@@ -45,24 +42,30 @@ class ProfilController extends Controller
         $user = $request->user();
         $guru = $this->biodata($user);
 
+        $photoPath = $guru?->photo ?? $user->photo;
+        $signaturePath = $guru?->signature ?? $user->signature;
+        $geminiKey = $guru?->gemini_api_key ?? $user->gemini_api_key;
+
         return view('cbt.profil.index', [
             'user' => $user,
             'guru' => $guru,
-            'foto' => $this->berkas->url($guru?->photo),
-            'tandaTangan' => $this->berkas->url($guru?->signature),
-            'dokumen' => (array) ($guru?->documents ?? []),
-            'kunciSamaran' => $this->kunci->samaran($guru?->gemini_api_key),
+            'profil' => $guru ?? $user,
+            'foto' => $this->berkas->url($photoPath),
+            'fotoPath' => $photoPath,
+            'tandaTangan' => $this->berkas->url($signaturePath),
+            'tandaTanganPath' => $signaturePath,
+            'kunciSamaran' => $this->kunci->samaran($geminiKey),
             'batas' => $this->batas(),
         ]);
     }
 
     public function identitas(Request $request): RedirectResponse
     {
-        $user = $this->hanyaGuru($request);
+        $user = $this->hakAkses($request);
 
         $input = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['nullable', 'email:rfc', 'max:150'],
+            'email' => ['nullable', 'email:rfc', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:25'],
             'gender' => ['nullable', 'in:L,P'],
             'religion' => ['nullable', 'string', 'max:30'],
@@ -95,7 +98,7 @@ class ProfilController extends Controller
 
     public function unggahFoto(Request $request): RedirectResponse
     {
-        $user = $this->hanyaGuru($request);
+        $user = $this->hakAkses($request);
 
         // Ekstensi dan isi diperiksa ProfilBerkasService (dengan pesan yang lebih rinci);
         // max: di sini memakai angka config yang sama agar unggahan raksasa berhenti lebih awal.
@@ -109,7 +112,7 @@ class ProfilController extends Controller
 
     public function hapusFoto(Request $request): RedirectResponse
     {
-        $user = $this->hanyaGuru($request);
+        $user = $this->hakAkses($request);
 
         return $this->jalankan(
             fn () => $this->foto->execute($user, $this->baris($user), null),
@@ -119,7 +122,7 @@ class ProfilController extends Controller
 
     public function tandaTangan(Request $request): RedirectResponse
     {
-        $user = $this->hanyaGuru($request);
+        $user = $this->hakAkses($request);
 
         $input = $request->validate([
             'data_uri' => ['nullable', 'string', 'max:2000000'],
@@ -131,36 +134,9 @@ class ProfilController extends Controller
         );
     }
 
-    public function unggahDokumen(Request $request): RedirectResponse
-    {
-        $user = $this->hanyaGuru($request);
-
-        $input = $request->validate([
-            'kelompok' => ['required', 'in:'.implode(',', UnggahDokumenProfilAction::KELOMPOK)],
-            'berkas' => ['required', 'file', 'max:'.(int) (config('cbt.profile.document_max_size') / 1024)],
-        ]);
-
-        return $this->jalankan(
-            fn () => $this->dokumen->execute($user, $this->baris($user), $input['kelompok'], $request->file('berkas')),
-            'Dokumen berhasil diunggah.'
-        );
-    }
-
-    public function hapusDokumen(Request $request): RedirectResponse
-    {
-        $user = $this->hanyaGuru($request);
-
-        $input = $request->validate(['path' => ['required', 'string', 'max:500']]);
-
-        return $this->jalankan(
-            fn () => $this->hapusDokumen->execute($user, $this->baris($user), $input['path']),
-            'Dokumen dihapus.'
-        );
-    }
-
     public function kunciGemini(Request $request): RedirectResponse
     {
-        $user = $this->hanyaGuru($request);
+        $user = $this->hakAkses($request);
 
         $input = $request->validate([
             'api_key' => ['nullable', 'string', 'max:400'],
@@ -197,11 +173,15 @@ class ProfilController extends Controller
     }
 
     /**
-     * Baris master_guru milik user; dibuat atas nama user yang sedang login saja,
-     * sehingga id guru orang lain tidak pernah bisa menjadi target tulisan.
+     * Baris master_guru milik user (hanya untuk peran guru); akun admin/panitia/pengawas
+     * menyimpan profilnya langsung pada tabel users agar tidak muncul sebagai guru baru.
      */
-    private function baris(User $user): Teacher
+    private function baris(User $user): ?Teacher
     {
+        if ($user->role !== 'guru') {
+            return null;
+        }
+
         return $this->biodata($user) ?? Teacher::create([
             'user_id' => $user->id,
             'name' => $user->name,
@@ -210,7 +190,7 @@ class ProfilController extends Controller
     }
 
     /**
-     * Hanya guru yang punya baris biodata master; admin/panitia/pengawas hanya mengurus akun.
+     * Hanya guru yang punya baris biodata master.
      */
     private function biodata(User $user): ?Teacher
     {
@@ -227,20 +207,7 @@ class ProfilController extends Controller
     }
 
     /**
-     * Titik tulis biodata: tolak peran lain sebelum baris teachers dibuat, supaya akun
-     * admin tidak muncul sebagai guru baru di daftar Data Guru.
-     */
-    private function hanyaGuru(Request $request): User
-    {
-        $user = $this->hakAkses($request);
-
-        abort_unless($user->role === 'guru', 403, 'Hanya guru yang dapat mengisi biodata master.');
-
-        return $user;
-    }
-
-    /**
-     * @return array<string, array{extensions: array<int, string>, max_kb: int}>
+     * @return array<string, mixed>
      */
     private function batas(): array
     {
@@ -249,12 +216,6 @@ class ProfilController extends Controller
                 'extensions' => (array) config('cbt.profile.photo_extensions'),
                 'max_kb' => (int) (config('cbt.profile.photo_max_size') / 1024),
             ],
-            'dokumen' => [
-                'extensions' => (array) config('cbt.profile.document_extensions'),
-                'max_kb' => (int) (config('cbt.profile.document_max_size') / 1024),
-                'maks' => (int) config('cbt.profile.document_max_per_folder'),
-            ],
-            'kelompok' => UnggahDokumenProfilAction::KELOMPOK,
             'password_min' => (int) config('cbt.security.password_min_length'),
         ];
     }

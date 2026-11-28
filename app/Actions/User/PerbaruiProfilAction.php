@@ -15,9 +15,9 @@ use InvalidArgumentException;
  */
 class PerbaruiProfilAction
 {
-    public function execute(User $user, Teacher $teacher, array $input): Teacher
+    public function execute(User $user, ?Teacher $teacher, array $input): User|Teacher
     {
-        if ($teacher->user_id !== $user->id) {
+        if ($teacher !== null && $teacher->user_id !== $user->id) {
             throw new InvalidArgumentException('Data guru ini bukan milik akun Anda.');
         }
 
@@ -28,13 +28,23 @@ class PerbaruiProfilAction
             throw new InvalidArgumentException('Nama wajib diisi.');
         }
 
-        $akun = array_filter([
-            'name' => $nama,
-            'email' => $email,
-        ], fn ($nilai) => $nilai !== '');
+        $biodata = array_intersect_key($input, array_flip(User::FIELD_MANDIRI));
+        $biodata['name'] = $nama;
 
-        if ($akun !== []) {
-            $user->update($akun);
+        if ($email !== '') {
+            $biodata['email'] = $email;
+        } else {
+            unset($biodata['email']);
+        }
+
+        if (array_key_exists('birth_date', $biodata) && empty($biodata['birth_date'])) {
+            $biodata['birth_date'] = null;
+        }
+
+        $user->update($biodata);
+
+        if ($teacher === null) {
+            return $user->refresh();
         }
 
         $guru = array_intersect_key($input, array_flip(Teacher::FIELD_MANDIRI));

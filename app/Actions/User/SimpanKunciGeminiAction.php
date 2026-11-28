@@ -18,18 +18,24 @@ use InvalidArgumentException;
  */
 class SimpanKunciGeminiAction
 {
-    public function execute(User $user, Teacher $teacher, ?string $kunci, bool $uji = false): Teacher
+    public function execute(User $user, ?Teacher $teacher, ?string $kunci, bool $uji = false): User|Teacher
     {
-        if ($teacher->user_id !== $user->id) {
+        if ($teacher !== null && $teacher->user_id !== $user->id) {
             throw new InvalidArgumentException('Data guru ini bukan milik akun Anda.');
         }
 
         $kunci = trim((string) $kunci);
 
         if ($kunci === '') {
-            $teacher->update(['gemini_api_key' => null]);
+            $user->update(['gemini_api_key' => null]);
 
-            return $teacher->refresh();
+            if ($teacher !== null) {
+                $teacher->update(['gemini_api_key' => null]);
+
+                return $teacher->refresh();
+            }
+
+            return $user->refresh();
         }
 
         $minimal = (int) config('cbt.profile.api_key_min_length', 20);
@@ -42,9 +48,15 @@ class SimpanKunciGeminiAction
             $this->uji($kunci);
         }
 
-        $teacher->update(['gemini_api_key' => $kunci]);
+        $user->update(['gemini_api_key' => $kunci]);
 
-        return $teacher->refresh();
+        if ($teacher !== null) {
+            $teacher->update(['gemini_api_key' => $kunci]);
+
+            return $teacher->refresh();
+        }
+
+        return $user->refresh();
     }
 
     /**

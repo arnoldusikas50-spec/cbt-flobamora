@@ -67,13 +67,24 @@ test('halaman profil guru memuat tab biodata, berkas, akun, dan kunci ai', funct
         ->assertSee($this->barisGuru->nip);
 });
 
-test('halaman profil staff non-guru hanya menampilkan keamanan akun', function () {
+test('halaman profil staff non-guru menampilkan tab biodata, berkas, dan keamanan akun tanpa kunci ai', function () {
     $this->actingAs($this->panitia)
         ->get(route('cbt.profil.index'))
         ->assertOk()
+        ->assertSee('Identitas &amp; Biodata', false)
+        ->assertSee('Foto &amp; Tanda Tangan', false)
         ->assertSee('Keamanan Akun')
-        ->assertDontSee('Kunci API Gemini')
-        ->assertDontSee('Identitas &amp; Biodata', false);
+        ->assertDontSee('Kunci AI Gemini');
+});
+
+test('halaman profil admin menampilkan tab biodata, berkas, keamanan akun, dan kunci ai', function () {
+    $this->actingAs($this->admin)
+        ->get(route('cbt.profil.index'))
+        ->assertOk()
+        ->assertSee('Identitas &amp; Biodata', false)
+        ->assertSee('Foto &amp; Tanda Tangan', false)
+        ->assertSee('Keamanan Akun')
+        ->assertSee('Kunci AI Gemini');
 });
 
 test('biodata guru tersimpan dan hanya kolom yang diizinkan yang berubah', function () {
@@ -105,12 +116,33 @@ test('biodata guru tersimpan dan hanya kolom yang diizinkan yang berubah', funct
     expect($this->guru->refresh()->email)->toBe('baru@sekolah.sch.id');
 });
 
-test('peran selain guru tidak dapat menulis biodata master', function () {
+test('admin dapat memperbarui biodata dan foto profil di tabel users tanpa membuat baris guru', function () {
     $this->actingAs($this->admin)->post(route('cbt.profil.identitas'), [
-        'name' => 'Admin Jadi Guru',
-    ])->assertForbidden();
+        'name' => 'Admin Baru',
+        'email' => 'admin.baru@sekolah.sch.id',
+        'phone' => '081234567899',
+        'gender' => 'L',
+        'religion' => 'Kristen',
+        'birth_place' => 'Kupang',
+        'birth_date' => '1990-05-10',
+        'address' => 'Jl. El Tari No. 2',
+    ])->assertRedirect();
 
-    expect(Teacher::count())->toBe(1);
+    $file = UploadedFile::fake()->image('admin-avatar.png', 100, 100);
+    $this->actingAs($this->admin)->post(route('cbt.profil.foto.unggah'), [
+        'berkas' => $file,
+    ])->assertRedirect();
+
+    $this->admin->refresh();
+
+    expect($this->admin->name)->toBe('Admin Baru')
+        ->and($this->admin->email)->toBe('admin.baru@sekolah.sch.id')
+        ->and($this->admin->phone)->toBe('081234567899')
+        ->and($this->admin->gender)->toBe('L')
+        ->and($this->admin->birth_place)->toBe('Kupang')
+        ->and($this->admin->birth_date->format('Y-m-d'))->toBe('1990-05-10')
+        ->and($this->admin->photo)->not->toBeNull()
+        ->and(Teacher::count())->toBe(1);
 });
 
 test('tanggal lahir kosong disimpan sebagai null bukan string kosong', function () {
@@ -242,56 +274,6 @@ test('tanda tangan menolak data uri yang bukan png', function () {
         ->assertSessionHas('error');
 
     expect($this->barisGuru->refresh()->signature)->toBeNull();
-});
-
-test('dokumen hanya pada kelompok yang dikenal dan tercatat kuota totalnya', function () {
-    $this->actingAs($this->guru)->post(route('cbt.profil.dokumen.unggah'), [
-        'kelompok' => 'ijazah',
-        'berkas' => UploadedFile::fake()->create('ijazah.pdf', 12, 'application/pdf'),
-    ])->assertSessionHasErrors('kelompok');
-
-    expect($this->barisGuru->refresh()->documents)->toBeNull();
-
-    config()->set('cbt.profile.document_max_per_folder', 2);
-
-    foreach (['ktp', 'kk'] as $kelompok) {
-        $this->actingAs($this->guru)->post(route('cbt.profil.dokumen.unggah'), [
-            'kelompok' => $kelompok,
-            'berkas' => UploadedFile::fake()->create($kelompok.'.pdf', 12, 'application/pdf'),
-        ])->assertSessionHas('success');
-    }
-
-    expect($this->barisGuru->refresh()->documents)->toHaveCount(2);
-
-    $this->actingAs($this->guru)->post(route('cbt.profil.dokumen.unggah'), [
-        'kelompok' => 'sertifikat',
-        'berkas' => UploadedFile::fake()->create('sertifikat.pdf', 12, 'application/pdf'),
-    ])->assertSessionHas('error');
-
-    expect($this->barisGuru->refresh()->documents)->toHaveCount(2);
-});
-
-test('penghapusan dokumen hanya bisa mengenai berkas yang tercatat milik sendiri', function () {
-    $this->actingAs($this->guru)->post(route('cbt.profil.dokumen.unggah'), [
-        'kelompok' => 'ktp',
-        'berkas' => UploadedFile::fake()->create('ktp.png', 12, 'image/png'),
-    ])->assertSessionHas('success');
-
-    $guru = $this->barisGuru->refresh();
-    $tercatat = $guru->documents['ktp'][0];
-
-    // path fiktif: harus ditolak dan tidak unlink apa pun.
-    $this->actingAs($this->guru)->post(route('cbt.profil.dokumen.hapus'), [
-        'path' => 'uploads/profil/'.$this->guru->id.'/dokumen/punya-orang-lain.png',
-    ])->assertSessionHas('error');
-
-    expect(File::exists(public_path($tercatat)))->toBeTrue();
-
-    $this->actingAs($this->guru)->post(route('cbt.profil.dokumen.hapus'), ['path' => $tercatat])
-        ->assertSessionHas('success');
-
-    expect($this->barisGuru->refresh()->documents)->toBe([])
-        ->and(File::exists(public_path($tercatat)))->toBeFalse();
 });
 
 test('kunci gemini tersimpan terenkripsi dan hanya samarannya yang tampil', function () {

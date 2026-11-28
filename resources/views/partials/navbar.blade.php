@@ -1,15 +1,15 @@
 @php
 use App\Models\AcademicSemester;
 use App\Models\AcademicYear;
-use App\Support\StaffMenu;
 use App\Support\StaffRole;
 use Illuminate\Support\Facades\Route;
 
 $user          = auth()->user();
 $defaultAvatar = asset('assets/img/logo.png');
 $avatar        = $defaultAvatar;
-if (! empty($user?->foto)) {
-    $photoPath = ltrim($user->foto, '/');
+$rawPhoto      = $user?->photo ?? $user?->foto ?? ($user?->role === 'guru' ? $user?->teacher?->photo : null);
+if (! empty($rawPhoto)) {
+    $photoPath = ltrim($rawPhoto, '/');
     if (file_exists(public_path($photoPath))) {
         $avatar = asset($photoPath);
     }
@@ -17,19 +17,6 @@ if (! empty($user?->foto)) {
 
 $userName = $user?->name ?? 'Pengguna';
 $userRole = StaffRole::label($user);
-
-$redisOnline = false;
-try {
-    if (class_exists('Redis')) {
-        $r = new \Redis();
-        $redisOnline = @$r->connect(
-            config('database.redis.default.host', '127.0.0.1'),
-            (int) config('database.redis.default.port', 6379),
-            0.3
-        );
-        if ($redisOnline) { $r->close(); }
-    }
-} catch (\Throwable) {}
 
 if (empty($tp_active) || empty($smt_active)) {
     try {
@@ -42,38 +29,13 @@ $smtLabel = $smt_active?->semester ?? $smt_active?->smt ?? '—';
 
 $isSupervisor = StaffRole::isSupervisor($user);
 $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
-
-$searchItems = [];
-if (StaffRole::isStaff($user)) {
-    foreach (StaffMenu::for($user) as $section) {
-        foreach ($section['items'] as $item) {
-            if (! empty($item['link']) && $item['link'] !== '#') {
-                $searchItems[] = [
-                    'label' => $item['label'],
-                    'group' => $section['header'],
-                    'url' => $item['link'],
-                ];
-            }
-            foreach ($item['children'] ?? [] as $child) {
-                if (! empty($child['link']) && $child['link'] !== '#') {
-                    $searchItems[] = [
-                        'label' => $child['label'],
-                        'group' => $item['label'],
-                        'url' => $child['link'],
-                    ];
-                }
-            }
-        }
-    }
-}
 @endphp
 
 <nav class="app-header fixed top-0 right-0 z-30 flex items-center justify-between h-16 min-h-[64px] px-4 lg:px-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-xs transition-all duration-300" aria-label="Navigasi utama"
-     x-data="backendNavbar(@js($searchItems))"
+     x-data="backendNavbar()"
      @keydown.escape.stop.prevent="closePanel(true)"
      @click.outside="closePanel()"
-     @focusin.window="if (!$el.contains($event.target)) closePanel()"
-     @keydown.window="if (($event.ctrlKey || $event.metaKey) && $event.key.toLowerCase() === 'k') { $event.preventDefault(); openSearch(); }">
+     @focusin.window="if (!$el.contains($event.target)) closePanel()">
     <div class="navbar-leading flex items-center gap-2.5 sm:gap-3">
         <a href="{{ route('cbt.admin.dashboard') }}" class="navbar-logo-link hidden max-lg:flex items-center mr-1" title="Beranda Dashboard">
             <img src="{{ asset('assets/img/logo_cbt.png') }}"
@@ -117,138 +79,17 @@ if (StaffRole::isStaff($user)) {
         @endunless
     </div>
 
-    <div class="navbar-search-wrap flex-1 max-w-md mx-auto px-4 hidden md:flex items-center relative" :class="{ 'is-open': panel === 'search' }">
-        <label class="navbar-search-box flex items-center gap-2.5 w-full px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-400 focus-within:border-primary-500 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-primary-500/20 transition shadow-xs cursor-text" for="navbar-search-input">
-            <i class="ri-search-line text-sm text-slate-400 dark:text-slate-500" aria-hidden="true"></i>
-            <input type="search"
-                   id="navbar-search-input"
-                   x-ref="searchInput"
-                   x-model="query"
-                   placeholder="Cari menu…"
-                   aria-label="Cari menu"
-                   role="combobox"
-                   aria-autocomplete="list"
-                   aria-haspopup="dialog"
-                   aria-controls="navbar-search-results"
-                   :aria-expanded="panel === 'search'"
-                   autocomplete="off"
-                   class="navbar-search-input flex-1 min-w-0 border-0 bg-transparent text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
-                   @focus="if (!restoringFocus) openSearch($event.currentTarget)"
-                   @click="openSearch($event.currentTarget)"
-                   @input="if (panel !== 'search') openSearch($event.currentTarget)"
-                   @keydown.arrow-down.prevent="focusSearchResult('first')"
-                   @keydown.arrow-up.prevent="focusSearchResult('last')">
-            <kbd class="navbar-search-kbd px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[10px] font-mono font-semibold text-slate-400 shadow-2xs" aria-hidden="true">Ctrl K</kbd>
-        </label>
-        <div id="navbar-search-results"
-             x-ref="searchResults"
-             x-show="panel === 'search'" x-cloak
-             x-transition:enter="transition ease-out duration-150"
-             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-100"
-             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-             x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-             class="navbar-search-results absolute top-full left-4 right-4 mt-2 max-h-80 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-2 z-50"
-             role="dialog"
-             aria-label="Hasil pencarian menu">
-            <template x-for="(item, index) in matches" :key="item.url + ':' + index">
-                <a :href="item.url" class="navbar-search-result flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 hover:text-primary-600 dark:hover:text-primary-400 transition"
-                   @keydown.arrow-down.prevent="moveSearchResult(1, $event.currentTarget)"
-                   @keydown.arrow-up.prevent="moveSearchResult(-1, $event.currentTarget)">
-                    <span class="font-medium truncate" x-text="item.label"></span>
-                    <small class="shrink-0 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-[10px] text-slate-500 dark:text-slate-400" x-text="item.group"></small>
-                </a>
-            </template>
-            <p x-show="matches.length === 0" class="navbar-search-empty py-6 text-center text-xs text-slate-400" role="status"
-               x-text="query.trim() ? 'Menu tidak ditemukan. Coba kata kunci lain.' : 'Belum ada menu yang tersedia.'"></p>
-        </div>
-    </div>
-
     <ul class="navbar-actions flex items-center gap-1 sm:gap-2 list-none m-0 p-0">
-        <li class="flex md:hidden items-center">
-            <button type="button"
-                    x-ref="mobileSearch"
-                    class="navbar-mobile-search navbar-icon-btn flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                    aria-label="Cari menu"
-                    aria-haspopup="dialog"
-                    aria-controls="navbar-search-results"
-                    :aria-expanded="panel === 'search'"
-                    @click="openSearch($event.currentTarget)">
-                <i class="bi bi-search text-sm" aria-hidden="true"></i>
-            </button>
-        </li>
         <li class="flex items-center">
             <button type="button"
-                    class="navbar-icon-btn hs-tooltip flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                    class="navbar-icon-btn hs-tooltip flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     id="theme-toggle"
+                    title="Tema gelap"
                     aria-label="Tema gelap"
                     aria-pressed="false">
                 <i class="bi bi-moon-stars text-base" data-theme-icon aria-hidden="true"></i>
                 <span class="hs-tooltip-content" role="tooltip">Tema gelap</span>
             </button>
-        </li>
-        <li class="flex items-center relative">
-            <button type="button"
-                    class="navbar-icon-btn hs-tooltip flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                    id="appearance-toggle"
-                    @click="togglePanel('appearance', $event.currentTarget)"
-                    aria-haspopup="dialog"
-                    aria-controls="navbar-appearance-panel"
-                    :aria-expanded="panel === 'appearance'"
-                    aria-label="Pengaturan tampilan">
-                <i class="bi bi-sliders text-base" aria-hidden="true"></i>
-                <span class="hs-tooltip-content" role="tooltip">Pengaturan tampilan</span>
-            </button>
-            <div id="navbar-appearance-panel"
-                 x-show="panel === 'appearance'" x-cloak
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-                 x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-100"
-                 x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                 x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                 class="navbar-panel navbar-appearance-panel absolute top-full right-0 mt-2 w-64 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-3.5 z-50"
-                 role="dialog" aria-label="Pengaturan tampilan">
-                <div class="appearance-section">
-                    <span class="appearance-title block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-2">Tema</span>
-                    <div class="appearance-choices grid grid-cols-2 gap-2" role="group" aria-label="Pilih tema">
-                        <button type="button" class="appearance-choice flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-primary-500 hover:text-primary-600 transition cursor-pointer"
-                                data-theme-choice="light"
-                                onclick="window.cbtThemeSet(false)">
-                            <i class="bi bi-sun text-sm" aria-hidden="true"></i><span>Terang</span>
-                        </button>
-                        <button type="button" class="appearance-choice flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-primary-500 hover:text-primary-600 transition cursor-pointer"
-                                data-theme-choice="dark"
-                                onclick="window.cbtThemeSet(true)">
-                            <i class="bi bi-moon-stars text-sm" aria-hidden="true"></i><span>Gelap</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="appearance-section mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/60">
-                    <span class="appearance-title block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-2">Tata letak</span>
-                    <div class="appearance-choices grid grid-cols-2 gap-2" role="group" aria-label="Pilih tata letak">
-                        <button type="button" class="appearance-choice flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-primary-500 hover:text-primary-600 transition cursor-pointer"
-                                data-layout-choice="fluid"
-                                onclick="window.cbtLayoutSet('fluid')">
-                            <i class="bi bi-arrows-angle-expand text-xs" aria-hidden="true"></i><span>Penuh</span>
-                        </button>
-                        <button type="button" class="appearance-choice flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-primary-500 hover:text-primary-600 transition cursor-pointer"
-                                data-layout-choice="boxed"
-                                onclick="window.cbtLayoutSet('boxed')">
-                            <i class="bi bi-bounding-box text-xs" aria-hidden="true"></i><span>Kotak</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="appearance-section mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between">
-                    <span class="appearance-title text-[10px] font-bold tracking-wider text-slate-400 uppercase m-0">Cache Redis</span>
-                    <span class="navbar-redis-badge inline-flex items-center gap-1 text-[11px] font-semibold {{ $redisOnline ? 'text-emerald-500' : 'text-slate-400' }}"
-                          title="Status cache Redis">
-                        <i class="ri-database-2-fill" aria-hidden="true"></i>
-                        {{ $redisOnline ? 'Aktif' : 'Non-aktif' }}
-                    </span>
-                </div>
-            </div>
         </li>
         <li class="hidden sm:flex items-center relative">
             <button type="button"
@@ -338,7 +179,7 @@ if (StaffRole::isStaff($user)) {
                 </div>
                 <div class="dropdown-user-footer flex items-center gap-2 mt-3 pt-1">
                     <a href="{{ $profilLink }}"
-                       class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400">
+                       class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                         <i class="ri-account-circle-fill" aria-hidden="true"></i>
                         <span>Profil</span>
                     </a>
@@ -359,16 +200,10 @@ if (StaffRole::isStaff($user)) {
 </form>
 
 <script>
-    function backendNavbar(items) {
+    function backendNavbar() {
         return {
             panel: null,
-            query: '',
             trigger: null,
-            restoringFocus: false,
-            get matches() {
-                const query = this.query.trim().toLocaleLowerCase('id');
-                return items.filter(item => !query || `${item.label} ${item.group}`.toLocaleLowerCase('id').includes(query)).slice(0, 10);
-            },
             togglePanel(name, trigger) {
                 if (this.panel === name) {
                     this.closePanel();
@@ -383,50 +218,19 @@ if (StaffRole::isStaff($user)) {
                 this.panel = null;
                 this.trigger = null;
                 if (returnFocus && trigger) {
-                    this.restoringFocus = true;
-                    this.$nextTick(() => {
-                        const target = trigger === this.$refs.searchInput && window.matchMedia('(max-width: 767px)').matches
-                            ? this.$refs.mobileSearch : trigger;
-                        target.focus();
-                        this.restoringFocus = false;
-                    });
+                    this.$nextTick(() => trigger.focus());
                 }
-            },
-            openSearch(trigger = null) {
-                if (this.panel !== 'search') {
-                    this.trigger = trigger || document.activeElement;
-                    this.panel = 'search';
-                }
-                this.$nextTick(() => this.$refs.searchInput.focus());
-            },
-            focusSearchResult(edge) {
-                if (this.panel !== 'search') this.openSearch(this.$refs.searchInput);
-                this.$nextTick(() => {
-                    const links = this.$refs.searchResults.querySelectorAll('a[href]');
-                    const link = edge === 'last' ? links[links.length - 1] : links[0];
-                    if (link) link.focus();
-                });
-            },
-            moveSearchResult(direction, current) {
-                const links = Array.from(this.$refs.searchResults.querySelectorAll('a[href]'));
-                const next = links[links.indexOf(current) + direction];
-                (next || this.$refs.searchInput).focus();
             },
         };
     }
 
     // Pengalih tema. Kelas .dark pada <html> adalah SATU-SATUNYA sakelar: Tailwind
     // mengaktifkan varian dark: lewat @custom-variant, dan blok html.dark di
-    // ynex-theme.css menukar variabel warnanya. Atribut data-theme sengaja TIDAK
-    // dipasang — tidak ada satu pun CSS/JS di proyek ini yang membacanya, dan
-    // "sakelar kedua yang tak dipakai" persis jenis bangkai yang putaran-putaran
-    // sebelumnya dicabut dari layar ini.
+    // ynex-theme.css menukar variabel warnanya.
     (function () {
         var tombol = document.getElementById('theme-toggle');
         var akar = document.documentElement;
 
-        // Sinkronkan seluruh kontrol yang menampilkan estado yang sama: tombol lonceng
-        // tema di navbar dan kedua tombol pilihan di panel pengaturan tampilan.
         function terapkan(gelap) {
             akar.classList.toggle('dark', gelap);
             if (tombol) {
@@ -434,17 +238,11 @@ if (StaffRole::isStaff($user)) {
                 tombol.setAttribute('aria-pressed', gelap ? 'true' : 'false');
                 var label = gelap ? 'Kembali ke tema terang' : 'Tema gelap';
                 tombol.setAttribute('aria-label', label);
-                // Teks balon tooltip ikut berganti. Atribut title natif tidak dipakai
-                // lagi di tombol ini (Preline yang menggambar balonnya).
+                tombol.setAttribute('title', label);
                 var balon = tombol.querySelector('.hs-tooltip-content');
                 if (balon) { balon.textContent = label; }
-                if (ikon) { ikon.className = 'bi ' + (gelap ? 'bi-sun' : 'bi-moon-stars'); }
+                if (ikon) { ikon.className = 'bi text-base ' + (gelap ? 'bi-sun' : 'bi-moon-stars'); }
             }
-            document.querySelectorAll('[data-theme-choice]').forEach(function (el) {
-                var aktif = (el.getAttribute('data-theme-choice') === 'dark') === gelap;
-                el.classList.toggle('is-active', aktif);
-                el.setAttribute('aria-pressed', aktif ? 'true' : 'false');
-            });
         }
 
         window.cbtThemeSet = function (gelap) {
@@ -452,7 +250,6 @@ if (StaffRole::isStaff($user)) {
             terapkan(!!gelap);
         };
 
-        // Sinkronkan dengan skrip <head> (mis. penyimpanan berubah di tab lain).
         terapkan(akar.classList.contains('dark'));
 
         if (tombol) {
@@ -460,23 +257,5 @@ if (StaffRole::isStaff($user)) {
                 window.cbtThemeSet(!akar.classList.contains('dark'));
             });
         }
-
-        // ── Lebar tata letak (penuh / kotak) ─────────────────────────────────
-        function terapkanLayout(kotak) {
-            akar.classList.toggle('layout-boxed', kotak);
-            document.querySelectorAll('[data-layout-choice]').forEach(function (el) {
-                var aktif = (el.getAttribute('data-layout-choice') === 'boxed') === kotak;
-                el.classList.toggle('is-active', aktif);
-                el.setAttribute('aria-pressed', aktif ? 'true' : 'false');
-            });
-        }
-
-        window.cbtLayoutSet = function (mode) {
-            var kotak = mode === 'boxed';
-            try { localStorage.setItem('cbt:layout', kotak ? 'boxed' : 'fluid'); } catch (e) { /* tidak persisten */ }
-            terapkanLayout(kotak);
-        };
-
-        terapkanLayout(akar.classList.contains('layout-boxed'));
     })();
 </script>
