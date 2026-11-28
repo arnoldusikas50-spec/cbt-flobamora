@@ -222,7 +222,7 @@
                     <button type="submit" class="{{ $btnPrimary }} px-4" id="btnSave">
                         <span class="hidden h-3 w-3 animate-spin rounded-full border-2 border-white/40 border-t-white" id="saveSpinner"></span>
                         <i class="bi bi-check-lg" id="saveIcon"></i>
-                        <span id="saveText">{{ $isEdit ? 'Simpan Perubahan Master' : 'Simpan &amp; Lanjutkan' }}</span>
+                        <span id="saveText">{{ $isEdit ? 'Simpan Master' : 'Simpan &amp; Lanjutkan' }}</span>
                     </button>
                 </div>
             </div>

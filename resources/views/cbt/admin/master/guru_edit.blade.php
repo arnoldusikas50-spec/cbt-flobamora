@@ -282,7 +282,7 @@
                         Kembali ke Daftar Guru
                     </x-admin::button>
                     <x-admin::button type="submit" variant="primary" icon="bi bi-save">
-                        Simpan Perubahan Profil
+                        Simpan Profil
                     </x-admin::button>
                 </div>
             </form>

@@ -230,7 +230,7 @@
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" id="btnSubmitNilai" class="{{ $btnPrimary }}">
-                    <i class="bi bi-save"></i> Simpan Nilai
+                    <i class="bi bi-save"></i> Simpan
                 </button>
             </div>
         </form>
@@ -318,7 +318,7 @@ $(function () {
                 });
             },
             error: function (xhr) {
-                btn.prop('disabled', false).html('<i class="bi bi-save mr-1"></i> Simpan Nilai');
+                btn.prop('disabled', false).html('<i class="bi bi-save mr-1"></i> Simpan');
                 const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Gagal menyimpan nilai.';
                 Swal.fire('Gagal', msg, 'error');
             }

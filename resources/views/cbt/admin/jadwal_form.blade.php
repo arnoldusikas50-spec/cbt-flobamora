@@ -219,7 +219,7 @@
                 <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.jadwal') }}">Batal</x-admin::button>
                 <x-admin::button type="submit" variant="primary" size="sm" x-bind:disabled="loading">
                     <i class="bi" :class="loading ? 'bi-hourglass-split' : 'bi-save'" aria-hidden="true"></i>
-                    <span x-text="loading ? 'Menyimpan…' : (@json($isEdit) ? 'Simpan Perubahan' : 'Simpan Jadwal')"></span>
+                    <span x-text="loading ? 'Menyimpan…' : (@json($isEdit) ? 'Simpan' : 'Simpan Jadwal')"></span>
                 </x-admin::button>
             </div>
         </form>

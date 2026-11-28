@@ -11,6 +11,7 @@
     @vite(['resources/js/app.js'])
     
     <!-- SweetAlert2 (salinan lokal, sama seperti layout admin) -->
+    <link rel="stylesheet" href="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.css') }}">
     <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
 
     <!-- Font lokal (Manrope / Inter / Outfit / Fira Code) -->

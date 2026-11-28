@@ -296,7 +296,7 @@
                             Kembali ke Daftar Siswa
                         </x-admin::button>
                         <x-admin::button type="submit" variant="primary" icon="bi bi-save">
-                            Simpan Perubahan
+                            Simpan
                         </x-admin::button>
                     </div>
                 </div>

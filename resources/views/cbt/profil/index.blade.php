@@ -214,7 +214,7 @@
 
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 px-5 py-3">
                     <x-admin::button variant="primary" size="sm" icon="bi-save" type="submit">
-                        Simpan Perubahan
+                        Simpan
                     </x-admin::button>
                 </div>
             </form>

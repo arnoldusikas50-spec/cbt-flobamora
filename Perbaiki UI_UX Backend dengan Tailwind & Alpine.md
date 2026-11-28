@@ -5672,7 +5672,7 @@ Now let's plan profil/index.blade.php. 6 cards:
    old:
    ```
             <div class="cbt-card-footer flex justify-end gap-2">
-                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan</button>
             </div>
         </form>
     @endif
@@ -5680,7 +5680,7 @@ Now let's plan profil/index.blade.php. 6 cards:
    new:
    ```
             <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
-                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan</button>
             </div>
         </form>
     </x-admin::card>
@@ -5896,7 +5896,7 @@ Actually, to be cleaner, maybe put `<form ...>` at 12 spaces. Let me go with 12.
 closing (L124-128) old:
 ```
             <div class="cbt-card-footer flex justify-end gap-2">
-                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan</button>
             </div>
         </form>
     @endif
@@ -5904,7 +5904,7 @@ closing (L124-128) old:
 But step 4 replaces `<div class="cbt-card-footer flex justify-end gap-2">` → `<div class="border-t border-line px-4 py-3 flex justify-end gap-2">` (2 occ). So after step 4, this block is:
 ```
             <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
-                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan</button>
             </div>
         </form>
     @endif
@@ -5912,7 +5912,7 @@ But step 4 replaces `<div class="cbt-card-footer flex justify-end gap-2">` → `
 old (after step4):
 ```
             <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
-                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan</button>
             </div>
         </form>
     @endif
@@ -5920,7 +5920,7 @@ old (after step4):
 new:
 ```
             <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
-                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan</button>
             </div>
             </form>
         </x-admin::card>
@@ -6171,7 +6171,7 @@ Closing:
 old:
 ```
             <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
-                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan</button>
             </div>
         </form>
     @endif
@@ -6179,7 +6179,7 @@ old:
 new:
 ```
             <div class="border-t border-line px-4 py-3 flex justify-end gap-2">
-                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan Perubahan</button>
+                <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-save"></i> Simpan</button>
             </div>
             </form>
         </x-admin::card>

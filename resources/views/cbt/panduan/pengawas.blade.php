@@ -109,7 +109,7 @@
                             <li>Buka menu <strong>Profil Saya</strong>.</li>
                             <li>Lengkapi nama, email, HP, dan alamat.</li>
                             <li>Unggah foto pada tab <strong>Foto, TTD &amp; Dokumen</strong>.</li>
-                            <li>Klik <strong>Simpan Perubahan</strong>.</li>
+                            <li>Klik <strong>Simpan</strong>.</li>
                         </ol>
                     </div>
                     <div class="rounded-lg border border-slate-200 p-3 bg-slate-50/50">

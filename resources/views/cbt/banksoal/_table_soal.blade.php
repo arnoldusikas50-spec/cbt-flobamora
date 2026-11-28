@@ -291,6 +291,6 @@
             @click="simpanTampil({{ $jenis }}, $event.currentTarget)"
             {{ $terkunci ? 'disabled' : '' }}
             title="{{ $terkunci ? 'Bank dipakai jadwal ujian aktif — pilihan butir dikunci server.' : 'Simpan butir yang dikirim ke ujian untuk jenis ini' }}">
-        <i class="bi bi-save"></i> Simpan Pilihan
+        <i class="bi bi-save"></i> Simpan
     </button>
 </div>

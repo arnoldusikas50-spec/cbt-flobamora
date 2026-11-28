@@ -2,47 +2,40 @@
 
 @section('title', 'Daftar Ujian Siswa')
 
-@section('header-right')
-    <a href="{{ route('cbt.akun_siswa.index') }}"
-       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold shadow-xs transition">
-        <i class="bi bi-person-gear"></i> Akun Saya
-    </a>
-@endsection
-
 @section('content')
-<div class="space-y-6" x-data="studentDashboard()" x-init="initDashboard()">
+<div class="space-y-4 sm:space-y-6" x-data="studentDashboard()" x-init="initDashboard()">
     <!-- ══ WELCOME HERO CARD (CI4 Parity - Identik dengan Screenshot) ══ -->
-    <div class="bg-white rounded-[28px] border border-slate-200/90 p-6 sm:p-9 shadow-sm relative overflow-hidden">
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+    <div class="bg-white rounded-2xl sm:rounded-[28px] border border-slate-200/90 p-4 sm:p-8 shadow-sm relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-6">
             <!-- Left: Profile & Greeting -->
             <div class="flex-1 text-center md:text-left">
-                <div class="inline-flex items-center gap-2 bg-slate-100 text-slate-700 px-3.5 py-1 rounded-full mb-3 text-xs font-bold tracking-wider">
-                    <span class="inline-block w-2 h-2 rounded-full bg-blue-600"></span>
+                <div class="inline-flex items-center gap-2 bg-slate-100 text-slate-700 px-3 py-1 rounded-full mb-2.5 sm:mb-3 text-[11px] sm:text-xs font-bold tracking-wider">
+                    <span class="inline-block w-2 h-2 rounded-full bg-primary-600"></span>
                     <span class="uppercase">Siswa Aktif</span>
                     <span class="text-slate-400">•</span>
                     <span>{{ $student?->classroom?->name ?? 'X 1' }}</span>
                 </div>
 
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                    Halo, <span class="text-blue-600 uppercase">{{ explode(' ', trim($student?->name ?? auth()->user()->name))[0] }}!</span>
+                <h2 class="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
+                    Halo, <span class="text-primary-600 uppercase">{{ explode(' ', trim($student?->name ?? auth()->user()->name))[0] }}!</span>
                     <span class="inline-block animate-bounce">👋</span>
                 </h2>
-                <p class="text-slate-500 text-sm mt-1.5 max-w-xl">
-                    Selamat datang di Portal Ujian. Utamakan kejujuran & raih prestasi terbaik!
+                <p class="text-slate-500 text-xs sm:text-sm mt-1.5 max-w-xl mx-auto md:mx-0">
+                    Selamat datang di Portal Ujian. Utamakan kejujuran &amp; raih prestasi terbaik!
                 </p>
 
-                <div class="flex flex-wrap items-center justify-center md:justify-start gap-4 sm:gap-6 mt-4 text-xs font-medium text-slate-600">
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-2 sm:gap-6 mt-3.5 sm:mt-4 text-[11px] sm:text-xs font-medium text-slate-600">
                     <div class="flex items-center gap-1.5">
-                        <i class="bi bi-person-vcard text-blue-600 text-sm"></i>
+                        <i class="bi bi-person-vcard text-primary-600 text-sm"></i>
                         <span>NIS <strong class="text-slate-900 font-mono font-bold">{{ $student?->nis ?? '-' }}</strong></span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <i class="bi bi-person-badge text-blue-600 text-sm"></i>
+                        <i class="bi bi-person-badge text-primary-600 text-sm"></i>
                         <span>ID <strong class="text-slate-900 font-mono font-bold">{{ auth()->user()->username }}</strong></span>
                     </div>
                     @if($student?->participant_number)
                     <div class="flex items-center gap-1.5">
-                        <i class="bi bi-hash text-blue-600 text-sm font-bold"></i>
+                        <i class="bi bi-hash text-primary-600 text-sm font-bold"></i>
                         <span>No. Peserta <strong class="text-slate-900 font-mono font-bold">{{ $student->participant_number }}</strong></span>
                     </div>
                     @endif
@@ -51,12 +44,12 @@
 
             <!-- Right: Digital Clock & Date Widget -->
             <div class="w-full md:w-auto shrink-0 flex justify-center">
-                <div class="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-xs text-center min-w-[220px]">
-                    <div class="flex items-center justify-center gap-1.5 text-slate-700 uppercase font-bold text-[11px] tracking-wider mb-1">
+                <div class="w-full sm:w-auto sm:min-w-[220px] bg-slate-50/80 sm:bg-white border border-slate-200/90 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl shadow-xs text-center">
+                    <div class="flex items-center justify-center gap-1.5 text-slate-700 uppercase font-bold text-[10px] sm:text-[11px] tracking-wider mb-0.5 sm:mb-1">
                         <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
                         <span x-text="heroDate">{{ strtoupper(now()->locale('id')->translatedFormat('D, d M Y')) }}</span>
                     </div>
-                    <div x-text="heroClock" class="text-3xl sm:text-4xl font-extrabold text-blue-600 font-mono tracking-tight my-1">
+                    <div x-text="heroClock" class="text-2xl sm:text-4xl font-extrabold text-primary-600 font-mono tracking-tight my-0.5 sm:my-1">
                         {{ date('H:i:s') }}
                     </div>
                 </div>
@@ -64,7 +57,7 @@
         </div>
 
         <!-- Subtle Background Glow -->
-        <div class="absolute -right-12 -bottom-12 w-48 h-48 bg-blue-500/5 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -right-12 -bottom-12 w-48 h-48 bg-primary-500/5 rounded-full blur-2xl pointer-events-none"></div>
     </div>
 
     {{-- ══ RUNNING TEXT / PENGUMUMAN (CI4 Parity) ══ --}}
@@ -89,43 +82,43 @@
         $unduhExe = file_exists(public_path('downloads/TKA-Exam-Browser-Setup-2.0.1-x64.exe'));
         $unduhZip = file_exists(public_path('downloads/TKA-Exam-Browser-Portable-2.0.1-win-x64.zip'));
     @endphp
-    <div x-show="!isExamBrowser" x-cloak class="bg-[#e0f2fe]/80 border border-sky-200 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xs">
-        <div class="flex items-start sm:items-center gap-3.5">
-            <div class="w-11 h-11 shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-lg shadow-xs">
+    <div x-show="!isExamBrowser" x-cloak class="bg-[#e0f2fe]/80 border border-sky-200 rounded-2xl p-3.5 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3.5 sm:gap-4 shadow-xs">
+        <div class="flex items-start sm:items-center gap-3 sm:gap-3.5">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-full bg-primary-600 text-white flex items-center justify-center text-base sm:text-lg shadow-xs">
                 <i class="bi bi-display"></i>
             </div>
             <div>
-                <h4 class="text-sm font-bold text-slate-900">Gunakan Aplikasi Resmi CBT Exam Browser</h4>
-                <p class="text-xs text-slate-600 mt-0.5">Pelaksanaan ujian lebih stabil, bebas gangguan notifikasi, dan terproteksi aman dalam mode Kiosk.</p>
+                <h4 class="text-xs sm:text-sm font-bold text-slate-900">Gunakan Aplikasi Resmi CBT Exam Browser</h4>
+                <p class="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-relaxed">Pelaksanaan ujian lebih stabil, bebas gangguan notifikasi, dan terproteksi aman dalam mode Kiosk.</p>
             </div>
         </div>
         @if ($unduhExe || $unduhZip)
-            <div class="flex items-center gap-2 w-full md:w-auto shrink-0">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto shrink-0">
                 @if ($unduhExe)
                     <a href="{{ asset('downloads/TKA-Exam-Browser-Setup-2.0.1-x64.exe') }}"
-                       class="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-full shadow-xs transition">
+                       class="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-full shadow-xs transition">
                         <i class="bi bi-download"></i>
                         <span>Installer (.exe)</span>
                     </a>
                 @endif
                 @if ($unduhZip)
                     <a href="{{ asset('downloads/TKA-Exam-Browser-Portable-2.0.1-win-x64.zip') }}"
-                       class="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-blue-600 border border-blue-200 text-xs font-bold rounded-full shadow-xs transition">
+                       class="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-primary-600 border border-primary-200 text-xs font-bold rounded-full shadow-xs transition">
                         <i class="bi bi-file-earmark-zip"></i>
                         <span>Portable (.zip)</span>
                     </a>
                 @endif
             </div>
         @else
-            <p class="text-xs font-semibold text-slate-500 md:text-right shrink-0">Unduh installer melalui panitia / TIK sekolah.</p>
+            <p class="text-[11px] sm:text-xs font-semibold text-slate-500 md:text-right shrink-0">Unduh installer melalui panitia / TIK sekolah.</p>
         @endif
     </div>
 
     <!-- ══ ALOKASI RUANG & SESI ══ -->
     @if ($allocation)
-        <div class="bg-white border border-slate-200 rounded-2xl px-5 py-3.5 flex flex-wrap items-center gap-2 gap-x-4 text-xs text-slate-600 shadow-2xs">
-            <span class="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-500">
-                <i class="bi bi-geo-alt text-blue-600"></i> Penugasan Anda
+        <div class="bg-white border border-slate-200 rounded-2xl px-4 sm:px-5 py-3 sm:py-3.5 flex flex-wrap items-center gap-2 gap-x-4 text-xs text-slate-600 shadow-2xs">
+            <span class="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-500 w-full sm:w-auto">
+                <i class="bi bi-geo-alt text-primary-600"></i> Penugasan Anda
             </span>
             <span class="inline-flex items-center gap-1.5">Ruang: <strong class="text-slate-800">{{ $allocation->examRoom?->name ?? '-' }}</strong></span>
             <span class="inline-flex items-center gap-1.5">Sesi: <strong class="text-slate-800">{{ $allocation->examSession?->name ?? '-' }}</strong></span>
@@ -134,8 +127,8 @@
             @endif
         </div>
     @else
-        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl px-5 py-3.5 flex items-center gap-2.5 text-xs text-amber-900 shadow-2xs">
-            <i class="bi bi-exclamation-triangle-fill text-amber-600 text-sm shrink-0"></i>
+        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl px-4 sm:px-5 py-3 sm:py-3.5 flex items-start sm:items-center gap-2.5 text-xs text-amber-900 shadow-2xs">
+            <i class="bi bi-exclamation-triangle-fill text-amber-600 text-sm shrink-0 mt-0.5 sm:mt-0"></i>
             <span>Anda belum terdaftar dalam alokasi ruang dan sesi ujian. Hubungi panitia.</span>
         </div>
     @endif
@@ -151,88 +144,88 @@
 
     <!-- ══ 4-MENU NAVIGATION GRID (Persis Screenshot dengan Ornamen Aksial & Arrow) ══ -->
     <div>
-        <div class="mb-4">
+        <div class="mb-3 sm:mb-4">
             <div class="flex items-center gap-2">
-                <span class="text-blue-600 font-black text-lg leading-none">|</span>
-                <h3 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider">MENU NAVIGASI UTAMA</h3>
+                <span class="text-primary-600 font-black text-lg leading-none">|</span>
+                <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-wider">MENU NAVIGASI UTAMA</h3>
             </div>
-            <p class="text-xs text-slate-500 mt-1">Pilih modul pembelajaran & ujian yang ingin Anda akses</p>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">Pilih modul pembelajaran &amp; ujian yang ingin Anda akses</p>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <!-- Card 1: Absensi (Blue Accent) -->
-            <a href="{{ route('cbt.absensi') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-blue-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2">
+            <a href="{{ route('cbt.absensi') }}" class="group relative bg-white rounded-2xl sm:rounded-[24px] border border-slate-200/90 p-3.5 sm:p-5 shadow-xs hover:shadow-xl hover:border-primary-400 hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2">
                 <!-- Circular Accent Corner -->
-                <div class="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-blue-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
+                <div class="absolute -top-4 -right-4 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
 
-                <div class="relative z-10 flex items-start justify-between mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100/80 p-2.5 flex items-center justify-center transition-transform group-hover:scale-110">
-                        <img src="{{ asset('assets/app/img/absen.png') }}" alt="Absensi" class="w-8 h-8 object-contain group-hover:animate-float">
+                <div class="relative z-10 flex items-start justify-between mb-3 sm:mb-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-primary-50 border border-primary-100/80 p-2 sm:p-2.5 flex items-center justify-center transition-transform group-hover:scale-110">
+                        <img src="{{ asset('assets/app/img/absen.png') }}" alt="Absensi" class="w-6 h-6 sm:w-8 sm:h-8 object-contain group-hover:animate-float">
                     </div>
-                    <span class="w-8 h-8 rounded-full bg-blue-100/60 group-hover:bg-blue-600 text-blue-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
-                        <i class="bi bi-arrow-up-right text-xs"></i>
+                    <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary-100/60 group-hover:bg-primary-600 text-primary-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
+                        <i class="bi bi-arrow-up-right text-[11px] sm:text-xs"></i>
                     </span>
                 </div>
                 <div class="relative z-10">
-                    <h4 class="text-sm font-extrabold text-slate-900 group-hover:text-blue-600 tracking-wide transition">ABSENSI</h4>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">Kehadiran harian, izin, dan rekap presensi siswa.</p>
+                    <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-primary-600 tracking-wide transition">ABSENSI</h4>
+                    <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">Kehadiran harian, izin, dan rekap presensi siswa.</p>
                 </div>
             </a>
 
             <!-- Card 2: Asesmen CBT (Rose/Pink Accent) -->
-            <a href="{{ route('cbt.siswa.jadwal') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-rose-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2">
+            <a href="{{ route('cbt.siswa.jadwal') }}" class="group relative bg-white rounded-2xl sm:rounded-[24px] border border-slate-200/90 p-3.5 sm:p-5 shadow-xs hover:shadow-xl hover:border-rose-400 hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2">
                 <!-- Circular Accent Corner -->
-                <div class="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-rose-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
+                <div class="absolute -top-4 -right-4 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-rose-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
 
-                <div class="relative z-10 flex items-start justify-between mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100/80 p-2.5 flex items-center justify-center transition-transform group-hover:scale-110">
-                        <img src="{{ asset('assets/app/img/asesmen.png') }}" alt="Asesmen CBT" class="w-8 h-8 object-contain group-hover:animate-float">
+                <div class="relative z-10 flex items-start justify-between mb-3 sm:mb-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-rose-50 border border-rose-100/80 p-2 sm:p-2.5 flex items-center justify-center transition-transform group-hover:scale-110">
+                        <img src="{{ asset('assets/app/img/asesmen.png') }}" alt="Asesmen CBT" class="w-6 h-6 sm:w-8 sm:h-8 object-contain group-hover:animate-float">
                     </div>
-                    <span class="w-8 h-8 rounded-full bg-rose-100/60 group-hover:bg-rose-600 text-rose-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
-                        <i class="bi bi-arrow-up-right text-xs"></i>
+                    <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-rose-100/60 group-hover:bg-rose-600 text-rose-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
+                        <i class="bi bi-arrow-up-right text-[11px] sm:text-xs"></i>
                     </span>
                 </div>
                 <div class="relative z-10">
-                    <h4 class="text-sm font-extrabold text-slate-900 group-hover:text-rose-600 tracking-wide transition">ASESMEN CBT</h4>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">Ujian Berbasis Komputer</p>
+                    <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-rose-600 tracking-wide transition">ASESMEN CBT</h4>
+                    <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">Ujian Berbasis Komputer</p>
                 </div>
             </a>
 
             <!-- Card 3: Daftar Nilai (Teal Accent) -->
-            <a href="{{ route('cbt.siswa.nilai') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-teal-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2">
+            <a href="{{ route('cbt.siswa.nilai') }}" class="group relative bg-white rounded-2xl sm:rounded-[24px] border border-slate-200/90 p-3.5 sm:p-5 shadow-xs hover:shadow-xl hover:border-teal-400 hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2">
                 <!-- Circular Accent Corner -->
-                <div class="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-teal-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
+                <div class="absolute -top-4 -right-4 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-teal-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
 
-                <div class="relative z-10 flex items-start justify-between mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100/80 p-2.5 flex items-center justify-center transition-transform group-hover:scale-110">
-                        <img src="{{ asset('assets/app/img/hasil.png') }}" alt="Daftar Nilai" class="w-8 h-8 object-contain group-hover:animate-float">
+                <div class="relative z-10 flex items-start justify-between mb-3 sm:mb-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-teal-50 border border-teal-100/80 p-2 sm:p-2.5 flex items-center justify-center transition-transform group-hover:scale-110">
+                        <img src="{{ asset('assets/app/img/hasil.png') }}" alt="Daftar Nilai" class="w-6 h-6 sm:w-8 sm:h-8 object-contain group-hover:animate-float">
                     </div>
-                    <span class="w-8 h-8 rounded-full bg-teal-100/60 group-hover:bg-teal-600 text-teal-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
-                        <i class="bi bi-arrow-up-right text-xs"></i>
+                    <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-teal-100/60 group-hover:bg-teal-600 text-teal-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
+                        <i class="bi bi-arrow-up-right text-[11px] sm:text-xs"></i>
                     </span>
                 </div>
                 <div class="relative z-10">
-                    <h4 class="text-sm font-extrabold text-slate-900 group-hover:text-teal-600 tracking-wide transition">DAFTAR NILAI</h4>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">Laporan nilai, riwayat ujian, dan evaluasi belajar.</p>
+                    <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-teal-600 tracking-wide transition">DAFTAR NILAI</h4>
+                    <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">Laporan nilai, riwayat ujian, dan evaluasi belajar.</p>
                 </div>
             </a>
 
             <!-- Card 4: Praktikum (Amber Accent) -->
-            <a href="{{ route('cbt.praktik_siswa.index') }}" class="group relative bg-white rounded-[24px] border border-slate-200/90 p-5 shadow-xs hover:shadow-xl hover:border-amber-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2">
+            <a href="{{ route('cbt.praktik_siswa.index') }}" class="group relative bg-white rounded-2xl sm:rounded-[24px] border border-slate-200/90 p-3.5 sm:p-5 shadow-xs hover:shadow-xl hover:border-amber-400 hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col justify-between overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2">
                 <!-- Circular Accent Corner -->
-                <div class="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-amber-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
+                <div class="absolute -top-4 -right-4 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-50/70 pointer-events-none transition-transform group-hover:scale-125 duration-300"></div>
 
-                <div class="relative z-10 flex items-start justify-between mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100/80 p-2.5 flex items-center justify-center transition-transform group-hover:scale-110">
-                        <img src="{{ asset('assets/app/img/praktik.png') }}" alt="Praktikum" class="w-8 h-8 object-contain group-hover:animate-float">
+                <div class="relative z-10 flex items-start justify-between mb-3 sm:mb-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-50 border border-amber-100/80 p-2 sm:p-2.5 flex items-center justify-center transition-transform group-hover:scale-110">
+                        <img src="{{ asset('assets/app/img/praktik.png') }}" alt="Praktikum" class="w-6 h-6 sm:w-8 sm:h-8 object-contain group-hover:animate-float">
                     </div>
-                    <span class="w-8 h-8 rounded-full bg-amber-100/60 group-hover:bg-amber-600 text-amber-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
-                        <i class="bi bi-arrow-up-right text-xs"></i>
+                    <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-100/60 group-hover:bg-amber-600 text-amber-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
+                        <i class="bi bi-arrow-up-right text-[11px] sm:text-xs"></i>
                     </span>
                 </div>
                 <div class="relative z-10">
-                    <h4 class="text-sm font-extrabold text-slate-900 group-hover:text-amber-600 tracking-wide transition">PRAKTIKUM</h4>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">Laboratorium digital dan materi praktik-terapan.</p>
+                    <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-amber-600 tracking-wide transition">PRAKTIKUM</h4>
+                    <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">Laboratorium digital dan materi praktik-terapan.</p>
                 </div>
             </a>
         </div>

@@ -20,7 +20,7 @@
         <i class="bi bi-filetype-csv"></i> Unduh CSV
     </a>
     <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" id="btnSaveAll">
-        <i class="bi bi-cloud-upload"></i> Simpan Nilai Akhir
+        <i class="bi bi-cloud-upload"></i> Simpan Akhir
     </button>
     <a href="{{ route('cbt.guru.nilai.index', ['id_guru' => $idGuruSelected]) }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
         <i class="bi bi-arrow-left"></i> Kembali
@@ -254,7 +254,7 @@ $(function () {
                 Swal.fire('Gagal', (xhr.responseJSON && xhr.responseJSON.message) || 'Terjadi kesalahan sistem saat menyimpan nilai akhir.', 'error');
             },
             complete: function () {
-                btn.prop('disabled', false).html('<i class="bi bi-cloud-upload mr-1"></i> Simpan Nilai Akhir');
+                btn.prop('disabled', false).html('<i class="bi bi-cloud-upload mr-1"></i> Simpan Akhir');
             }
         });
     });
