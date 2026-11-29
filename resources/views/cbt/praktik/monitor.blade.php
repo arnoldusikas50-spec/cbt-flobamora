@@ -281,81 +281,104 @@
     const MONITOR_KKM = {{ (float)($praktik->kkm ?: 70) }};
 
     function refreshData() {
-        const $icon = $('.js-refresh-icon');
-        $icon.addClass('animate-spin');
+        const icon = document.querySelector('.js-refresh-icon');
+        if (icon) icon.classList.add('animate-spin');
 
-        $.get("{{ route('cbt.praktik.monitor_data', $praktik->id) }}", {
-            kelas: $('#filterKelas').val()
-        }, function(res) {
-            if (res.status && res.progress) {
-                updateProgressTable(res.progress);
-                if (res.statistics) {
-                    $('.counter-siswa').text(res.statistics.total_peserta);
-                    $('.counter-selesai').text(res.statistics.total_selesai);
-                    $('.counter-kerja').text(res.statistics.total_sedang_mengerjakan);
-                    $('.counter-rata').text(res.statistics.rata_nilai);
+        const kelas = document.getElementById('filterKelas');
+        const url = "{{ route('cbt.praktik.monitor_data', $praktik->id) }}" +
+            (kelas && kelas.value ? '?kelas=' + encodeURIComponent(kelas.value) : '');
+
+        fetch(url, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+            .then(function(res) {
+                return res.json().catch(function() { return {}; }).then(function(json) {
+                    if (!res.ok) throw json;
+                    return json;
+                });
+            })
+            .then(function(res) {
+                if (res.status && res.progress) {
+                    updateProgressTable(res.progress);
+                    if (res.statistics) {
+                        document.querySelectorAll('.counter-siswa').forEach(el => el.textContent = res.statistics.total_peserta);
+                        document.querySelectorAll('.counter-selesai').forEach(el => el.textContent = res.statistics.total_selesai);
+                        document.querySelectorAll('.counter-kerja').forEach(el => el.textContent = res.statistics.total_sedang_mengerjakan);
+                        document.querySelectorAll('.counter-rata').forEach(el => el.textContent = res.statistics.rata_nilai);
+                    }
                 }
-            }
-        }, 'json').always(() => {
-            setTimeout(() => {
-                $icon.removeClass('animate-spin');
-            }, 400);
-        });
+            })
+            .catch(function() {})
+            .finally(function() {
+                setTimeout(function() {
+                    if (icon) icon.classList.remove('animate-spin');
+                }, 400);
+            });
     }
 
     function updateProgressTable(progress) {
-        $('.siswa-row').each(function() {
-            const siswaId = $(this).data('siswa-id');
+        document.querySelectorAll('.siswa-row').forEach(function(row) {
+            const siswaId = row.dataset.siswaId;
             const data = progress[siswaId];
-            if (data) {
-                const status = data.status_pengerjaan;
-                const base = "status-badge inline-flex items-center rounded-full border px-2 py-1 text-[0.68rem] font-semibold uppercase ";
-                const badgeClass = status === 'selesai' ? base + 'border-emerald-300 bg-emerald-50 text-emerald-700' :
-                    (status === 'sedang_mengerjakan' ? base + 'border-amber-300 bg-amber-50 text-amber-700' : base + 'border-slate-300 bg-slate-100 text-slate-600');
-                $(this).find('.status-badge').first().attr('class', badgeClass).text(status.replace('_', ' '));
-                if (data.waktu_mulai) $(this).find('td:nth-child(5)').text(data.waktu_mulai);
-                if (status === 'selesai' && data.nilai_akhir !== null) {
-                    const score = parseFloat(data.nilai_akhir);
-                    const isPass = score >= MONITOR_KKM;
-                    $(this).find('td:nth-child(6)').html(`<span class="font-bold ${isPass ? 'text-emerald-600' : 'text-red-600'}">${score.toFixed(1)}</span>`);
-                }
+            if (!data) return;
+            const status = data.status_pengerjaan;
+            const base = "status-badge inline-flex items-center rounded-full border px-2 py-1 text-[0.68rem] font-semibold uppercase ";
+            const badgeClass = status === 'selesai' ? base + 'border-emerald-300 bg-emerald-50 text-emerald-700' :
+                (status === 'sedang_mengerjakan' ? base + 'border-amber-300 bg-amber-50 text-amber-700' : base + 'border-slate-300 bg-slate-100 text-slate-600');
+            const badge = row.querySelector('.status-badge');
+            if (badge) { badge.className = badgeClass; badge.textContent = status.replace('_', ' '); }
+            if (data.waktu_mulai) {
+                const td5 = row.querySelector('td:nth-child(5)');
+                if (td5) td5.textContent = data.waktu_mulai;
+            }
+            if (status === 'selesai' && data.nilai_akhir !== null) {
+                const score = parseFloat(data.nilai_akhir);
+                const isPass = score >= MONITOR_KKM;
+                const td6 = row.querySelector('td:nth-child(6)');
+                if (td6) td6.innerHTML = `<span class="font-bold ${isPass ? 'text-emerald-600' : 'text-red-600'}">${score.toFixed(1)}</span>`;
             }
         });
     }
 
-    $('#filterKelas').change(function() {
-        const kelasId = $(this).val();
+    document.getElementById('filterKelas').addEventListener('change', function() {
+        const kelasId = this.value;
         let url = '{{ route("cbt.praktik.monitor", $praktik->id) }}';
-        if (kelasId) url += '?kelas=' + kelasId;
+        if (kelasId) url += '?kelas=' + encodeURIComponent(kelasId);
         window.location.href = url;
     });
 
-    $('#searchSiswa').on('keyup', function() {
-        const val = $(this).val().toLowerCase();
-        $('.siswa-card, .siswa-row').each(function() {
-            const name = String($(this).data('nama') || '');
-            const nis = String($(this).data('nis') || '');
-            if (name.includes(val) || nis.includes(val)) $(this).show();
-            else $(this).hide();
+    document.getElementById('searchSiswa').addEventListener('keyup', function() {
+        const val = this.value.toLowerCase();
+        document.querySelectorAll('.siswa-card, .siswa-row').forEach(function(el) {
+            const name = String(el.dataset.nama || '');
+            const nis = String(el.dataset.nis || '');
+            el.style.display = (name.includes(val) || nis.includes(val)) ? '' : 'none';
         });
     });
 
-    $('#viewGrid').on('click', function() {
-        $(this).removeClass('bg-white text-slate-600 hover:bg-slate-50').addClass('bg-primary-600 text-white hover:bg-primary-700');
-        $('#viewTable').removeClass('bg-primary-600 text-white hover:bg-primary-700').addClass('bg-white text-slate-600 hover:bg-slate-50');
-        $('#monitoringGridContent').removeClass('hidden');
-        $('#monitoringTableContent').addClass('hidden');
-    });
+    const ON = 'bg-primary-600 text-white hover:bg-primary-700';
+    const OFF = 'bg-white text-slate-600 hover:bg-slate-50';
+    const setView = function(mode) {
+        const grid = document.getElementById('viewGrid');
+        const table = document.getElementById('viewTable');
+        const gridContent = document.getElementById('monitoringGridContent');
+        const tableContent = document.getElementById('monitoringTableContent');
+        if (mode === 'grid') {
+            grid.className = grid.className.replace(OFF, '').trim() + ' ' + ON;
+            table.className = table.className.replace(ON, '').trim() + ' ' + OFF;
+            gridContent.classList.remove('hidden');
+            tableContent.classList.add('hidden');
+        } else {
+            table.className = table.className.replace(OFF, '').trim() + ' ' + ON;
+            grid.className = grid.className.replace(ON, '').trim() + ' ' + OFF;
+            gridContent.classList.add('hidden');
+            tableContent.classList.remove('hidden');
+        }
+    };
+    document.getElementById('viewGrid').addEventListener('click', function() { setView('grid'); });
+    document.getElementById('viewTable').addEventListener('click', function() { setView('table'); });
 
-    $('#viewTable').on('click', function() {
-        $(this).removeClass('bg-white text-slate-600 hover:bg-slate-50').addClass('bg-primary-600 text-white hover:bg-primary-700');
-        $('#viewGrid').removeClass('bg-primary-600 text-white hover:bg-primary-700').addClass('bg-white text-slate-600 hover:bg-slate-50');
-        $('#monitoringGridContent').addClass('hidden');
-        $('#monitoringTableContent').removeClass('hidden');
-    });
-
-    $(document).ready(function() {
-        setInterval(refreshData, 15000);
-    });
+    setInterval(refreshData, 15000);
 </script>
 @endpush

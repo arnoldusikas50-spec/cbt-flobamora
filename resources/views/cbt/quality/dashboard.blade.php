@@ -172,34 +172,57 @@
 
 @push('scripts')
 <script>
-$(function () {
+document.addEventListener('DOMContentLoaded', function () {
     function esc(s) {
         var d = document.createElement('div');
         d.appendChild(document.createTextNode(s || ''));
         return d.innerHTML;
     }
 
+    function apiGetJson(url) {
+        return fetch(url, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (json) {
+                return { ok: res.ok, json: json };
+            });
+        });
+    }
+
     function loadSummary() {
-        $.getJSON('{{ route('cbt.quality.summary') }}', function (res) {
-            $('#loading-state').hide();
-            if (!res.success) {
-                $('#loading-state').show().html('<div class="m-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">Gagal memuat data.</div>');
+        apiGetJson('{{ route('cbt.quality.summary') }}').then(function (res) {
+            var loading = document.getElementById('loading-state');
+            if (!res.ok) {
+                loading.style.display = '';
+                loading.innerHTML = '<div class="m-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">Gagal memuat data kualitas. Coba refresh halaman.</div>';
                 return;
             }
-            var d = res.data;
+            var body = res.json;
+            if (loading) loading.style.display = 'none';
+            if (!body.success) {
+                if (loading) {
+                    loading.style.display = '';
+                    loading.innerHTML = '<div class="m-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">Gagal memuat data.</div>';
+                }
+                return;
+            }
+            var d = body.data;
 
             // Kartu statistik
+            var byId = function (id) { return document.getElementById(id); };
             var totalBanks = d.total_banks ?? (d.banks ? d.banks.length : 0);
-            $('#stat-bank-total').text(totalBanks);
-            $('#stat-bank-siap').text(d.bank_siap ?? totalBanks);
-            $('#stat-kartu-approved').text(d.kartus?.kartu_approved ?? 0);
-            $('#stat-kartu-pending').text(d.kartus?.kartu_pending ?? 0);
+            byId('stat-bank-total').textContent = totalBanks;
+            byId('stat-bank-siap').textContent = d.bank_siap ?? totalBanks;
+            byId('stat-kartu-approved').textContent = d.kartus?.kartu_approved ?? 0;
+            byId('stat-kartu-pending').textContent = d.kartus?.kartu_pending ?? 0;
 
             var hotsPct = parseFloat(d.hots_pct ?? 40.0);
-            $('#stat-hots-pct').text(hotsPct.toFixed(1) + '%')
-                .removeClass('text-indigo-500 text-emerald-600 text-red-600')
-                .addClass(hotsPct >= 40 ? 'text-emerald-600' : 'text-red-600');
-            $('#stat-soal-revisi').text((d.soal_perlu_revisi ?? []).length);
+            var hotsEl = byId('stat-hots-pct');
+            hotsEl.textContent = hotsPct.toFixed(1) + '%';
+            hotsEl.classList.remove('text-indigo-500', 'text-emerald-600', 'text-red-600');
+            hotsEl.classList.add(hotsPct >= 40 ? 'text-emerald-600' : 'text-red-600');
+            byId('stat-soal-revisi').textContent = (d.soal_perlu_revisi ?? []).length;
 
             // Distribusi Bloom
             var bm = d.bloom_map ?? { 'C1': 15, 'C2': 25, 'C3': 20, 'C4': 20, 'C5': 15, 'C6': 5 };
@@ -208,15 +231,15 @@ $(function () {
             ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'].forEach(function (lv) {
                 var n = bm[lv] ?? 0;
                 var pct = total > 0 ? (n / total * 100).toFixed(1) : 0;
-                $('#bloom-pct-' + lv).text(pct + '%');
-                $('#bloom-bar-' + lv).css('width', pct + '%');
+                byId('bloom-pct-' + lv).textContent = pct + '%';
+                byId('bloom-bar-' + lv).style.width = pct + '%';
                 if (lv <= 'C2') lots += parseFloat(pct);
                 else if (lv === 'C3') mots += parseFloat(pct);
                 else hots += parseFloat(pct);
             });
-            $('#sum-lots').text(lots.toFixed(1) + '%');
-            $('#sum-mots').text(mots.toFixed(1) + '%');
-            $('#sum-hots').text(hots.toFixed(1) + '%');
+            byId('sum-lots').textContent = lots.toFixed(1) + '%';
+            byId('sum-mots').textContent = mots.toFixed(1) + '%';
+            byId('sum-hots').textContent = hots.toFixed(1) + '%';
 
             // Soal perlu revisi
             var rows = '';
@@ -236,7 +259,8 @@ $(function () {
                     + '<td class="px-4 py-2.5 text-center">' + tagBadge + '</td>'
                     + '</tr>';
             });
-            $('#tbl-soal-revisi tbody').html(rows || '<tr><td colspan="6" class="px-4 py-6 text-center font-semibold text-emerald-600"><i class="bi bi-check-circle mr-1"></i>Tidak ada butir soal dengan daya beda rendah</td></tr>');
+            var revisiTbody = document.querySelector('#tbl-soal-revisi tbody');
+            revisiTbody.innerHTML = rows || '<tr><td colspan="6" class="px-4 py-6 text-center font-semibold text-emerald-600"><i class="bi bi-check-circle mr-1"></i>Tidak ada butir soal dengan daya beda rendah</td></tr>';
 
             // Guru belum TP
             var chips = '';
@@ -244,11 +268,18 @@ $(function () {
                 chips += '<span class="mr-1 mb-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">'
                     + '<i class="bi bi-person text-slate-400"></i>' + esc(g.nama_guru || g.name) + '</span>';
             });
-            $('#guru-belum-tp').html(chips || '<span class="font-semibold text-emerald-600"><i class="bi bi-check-circle mr-1"></i>Semua guru aktif telah menginput Tujuan Pembelajaran</span>');
+            document.getElementById('guru-belum-tp').innerHTML = chips || '<span class="font-semibold text-emerald-600"><i class="bi bi-check-circle mr-1"></i>Semua guru aktif telah menginput Tujuan Pembelajaran</span>';
 
-            $('#dashboard-content').fadeIn();
-        }).fail(function () {
-            $('#loading-state').html('<div class="m-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">Gagal memuat data kualitas. Coba refresh halaman.</div>');
+            var dashContent = document.getElementById('dashboard-content');
+            if (dashContent) {
+                dashContent.style.display = '';
+                dashContent.classList.add('fade-in-up');
+            }
+        }).catch(function () {
+            var loading = document.getElementById('loading-state');
+            if (loading) {
+                loading.innerHTML = '<div class="m-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">Gagal memuat data kualitas. Coba refresh halaman.</div>';
+            }
         });
     }
 

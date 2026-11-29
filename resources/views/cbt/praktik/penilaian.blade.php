@@ -289,113 +289,149 @@
 @push('scripts')
 <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
-$(function () {
+document.addEventListener('DOMContentLoaded', function () {
+    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+    const byId = function (id) { return document.getElementById(id); };
 
-    $('#formInputNilai').on('submit', function (e) {
+    byId('formInputNilai').addEventListener('submit', function (e) {
         e.preventDefault();
-        const hasilId = $('#modal_hasil_id').val();
-        const btn = $('#btnSubmitNilai');
-        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyimpan...');
+        const hasilId = byId('modal_hasil_id').value;
+        const btn = byId('btnSubmitNilai');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyimpan...';
 
-        $.ajax({
-            url: '{{ url('cbt/praktik/hasil') }}/' + hasilId + '/nilai',
-            type: 'POST',
-            data: $(this).serialize(),
+        fetch('{{ url('cbt/praktik/hasil') }}/' + encodeURIComponent(hasilId) + '/nilai', {
+            method: 'POST',
+            body: new FormData(this),
             headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'X-CSRF-TOKEN': CSRF,
                 'Accept': 'application/json'
             },
-            success: function (res) {
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) {
+                    return { ok: res.ok, json: json };
+                });
+            })
+            .then(function (res) {
                 Alpine.store('modals').hide();
                 Swal.fire({
                     icon: 'success',
                     title: 'Berhasil',
-                    text: res.message || 'Nilai siswa berhasil disimpan.',
+                    text: res.json.message || 'Nilai siswa berhasil disimpan.',
                     timer: 1500,
                     showConfirmButton: false
                 }).then(function () {
                     location.reload();
                 });
-            },
-            error: function (xhr) {
-                btn.prop('disabled', false).html('<i class="bi bi-save mr-1"></i> Simpan');
-                const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Gagal menyimpan nilai.';
-                Swal.fire('Gagal', msg, 'error');
-            }
-        });
+            })
+            .catch(function () {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-save mr-1"></i> Simpan';
+                Swal.fire('Gagal', 'Gagal menyimpan nilai.', 'error');
+            });
     });
 
-    // Riwayat perubahan nilai per siswa. Isi sel ditulis lewat .text(), bukan rangkaian
-    // HTML, supaya nilai/alasan yang tersimpan di tabel audit tidak pernah jadi markup.
-    $(document).on('click', '.btn-riwayat-nilai', function () {
-        const btn = $(this);
-        const hasilId = btn.data('hasil-id');
-        const tbody = $('#tabelRiwayatNilai tbody');
+    // Riwayat perubahan nilai per siswa. Isi sel ditulis lewat textContent, bukan
+    // rangkaian HTML, supaya nilai/alasan yang tersimpan di tabel audit tidak pernah jadi markup.
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.btn-riwayat-nilai');
+        if (!btn) return;
+        const hasilId = btn.dataset.hasilId;
+        const tbody = document.querySelector('#tabelRiwayatNilai tbody');
 
-        $('#riwayat_siswa').text(btn.data('siswa') || '—');
-        $('#riwayat_nilai_akhir').text('—');
-        tbody.html($('<tr>').append($('<td>').attr('colspan', 7).addClass('text-center text-slate-500 py-4').text('Memuat riwayat...')));
+        byId('riwayat_siswa').textContent = btn.dataset.siswa || '—';
+        byId('riwayat_nilai_akhir').textContent = '—';
+        const loadingRow = document.createElement('tr');
+        const loadingTd = document.createElement('td');
+        loadingTd.colSpan = 7;
+        loadingTd.className = 'text-center text-slate-500 py-4';
+        loadingTd.textContent = 'Memuat riwayat...';
+        loadingRow.appendChild(loadingTd);
+        tbody.replaceChildren(loadingRow);
         Alpine.store('modals').open = '#modalRiwayatNilai';
 
-        $.ajax({
-            url: '{{ url('cbt/praktik/hasil') }}/' + hasilId + '/audit',
-            type: 'GET',
-            headers: { 'Accept': 'application/json' },
-            success: function (res) {
-                const data = res.data || {};
+        fetch('{{ url('cbt/praktik/hasil') }}/' + encodeURIComponent(hasilId) + '/audit', {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) {
+                    return { ok: res.ok, json: json };
+                });
+            })
+            .then(function (res) {
+                const data = res.json.data || {};
                 const riwayat = data.riwayat || [];
 
-                $('#riwayat_nilai_akhir').text(data.nilai_akhir === null || data.nilai_akhir === undefined
+                byId('riwayat_nilai_akhir').textContent = data.nilai_akhir === null || data.nilai_akhir === undefined
                     ? 'belum dinilai'
-                    : Number(data.nilai_akhir).toFixed(1));
+                    : Number(data.nilai_akhir).toFixed(1);
 
-                tbody.empty();
+                tbody.replaceChildren();
 
                 if (riwayat.length === 0) {
-                    tbody.append($('<tr>').append($('<td>').attr('colspan', 7)
-                        .addClass('text-center text-slate-500 py-4')
-                        .text('Belum ada perubahan nilai yang tercatat untuk siswa ini.')));
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+                    td.colSpan = 7;
+                    td.className = 'text-center text-slate-500 py-4';
+                    td.textContent = 'Belum ada perubahan nilai yang tercatat untuk siswa ini.';
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
                     return;
                 }
 
                 riwayat.forEach(function (r) {
+                    const tr = document.createElement('tr');
+                    const sel = function (teks, cls) {
+                        const td = document.createElement('td');
+                        td.className = cls || 'px-3 py-2';
+                        td.textContent = teks;
+                        return td;
+                    };
+
                     const angka = Number(r.selisih || 0);
                     const selisih = (r.selisih === null || r.selisih === undefined)
                         ? ''
                         : (angka > 0 ? '+' : '') + angka.toFixed(1);
 
-                    const tdSelisih = $('<td>').addClass('text-center').text(selisih);
+                    const tdSelisih = document.createElement('td');
+                    tdSelisih.className = 'px-3 py-2 text-center';
+                    tdSelisih.textContent = selisih;
                     if (selisih !== '') {
-                        tdSelisih.addClass(Math.abs(angka) > {{ \App\Services\PraktikAuditService::AMBANG_ANOMALI }}
+                        tdSelisih.classList.add(Math.abs(angka) > {{ \App\Services\PraktikAuditService::AMBANG_ANOMALI }}
                             ? 'font-bold text-red-600'
                             : (angka >= 0 ? 'text-emerald-600' : 'text-red-600'));
                     }
 
-                    tbody.append($('<tr>')
-                        .append($('<td>').addClass('px-3 py-2').text(r.waktu || '-'))
-                        .append($('<td>').addClass('px-3 py-2').text(r.penilai || 'Sistem'))
-                        .append($('<td>').addClass('px-3 py-2').text(r.aksi || '-'))
-                        .append($('<td>').addClass('px-3 py-2 text-center').text(r.nilai_lama === null ? '—' : Number(r.nilai_lama).toFixed(1)))
-                        .append($('<td>').addClass('px-3 py-2 text-center').text(r.nilai_baru === null ? '—' : Number(r.nilai_baru).toFixed(1)))
-                        .append(tdSelisih)
-                        .append($('<td>').addClass('px-3 py-2').text(r.alasan || '-')));
+                    tr.appendChild(sel(r.waktu || '-'));
+                    tr.appendChild(sel(r.penilai || 'Sistem'));
+                    tr.appendChild(sel(r.aksi || '-'));
+                    tr.appendChild(sel(r.nilai_lama === null ? '—' : Number(r.nilai_lama).toFixed(1), 'px-3 py-2 text-center'));
+                    tr.appendChild(sel(r.nilai_baru === null ? '—' : Number(r.nilai_baru).toFixed(1), 'px-3 py-2 text-center'));
+                    tr.appendChild(tdSelisih);
+                    tr.appendChild(sel(r.alasan || '-'));
+                    tbody.appendChild(tr);
                 });
-            },
-            error: function (xhr) {
-                const msg = xhr.responseJSON && xhr.responseJSON.message
-                    ? xhr.responseJSON.message
-                    : 'Gagal memuat riwayat perubahan nilai.';
-                tbody.empty().append($('<tr>').append($('<td>').attr('colspan', 7)
-                    .addClass('text-center text-red-600 py-4').text(msg)));
-            }
-        });
+            })
+            .catch(function () {
+                const msg = 'Gagal memuat riwayat perubahan nilai.';
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 7;
+                td.className = 'text-center text-red-600 py-4';
+                td.textContent = msg;
+                tr.appendChild(td);
+                tbody.replaceChildren(tr);
+            });
     });
 });
 
 function bukaModalNilai(hasilId, siswaName, currentVal) {
-    $('#modal_hasil_id').val(hasilId);
-    $('#modal_siswa_name').text(siswaName);
-    $('#modal_nilai_input').val(currentVal);
+    document.getElementById('modal_hasil_id').value = hasilId;
+    document.getElementById('modal_siswa_name').textContent = siswaName;
+    document.getElementById('modal_nilai_input').value = currentVal;
     Alpine.store('modals').open = '#modalInputNilai';
 }
 </script>

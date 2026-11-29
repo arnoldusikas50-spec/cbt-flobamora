@@ -90,7 +90,26 @@
 @push('scripts')
 <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
-$(function () {
+document.addEventListener('DOMContentLoaded', function () {
+    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+    const byId = function (id) { return document.getElementById(id); };
+
+    function apiPost(url) {
+        return fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': CSRF,
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (json) {
+                return { ok: res.ok, json: json };
+            });
+        });
+    }
+
     function esc(s) {
         var d = document.createElement('div');
         d.appendChild(document.createTextNode(s || ''));
@@ -98,7 +117,7 @@ $(function () {
     }
 
     // --- Rehash semua ---
-    $('#btn-rehash-missing').on('click', function () {
+    byId('btn-rehash-missing').addEventListener('click', function () {
         Swal.fire({
             icon: 'question',
             title: 'Rehash Soal?',
@@ -108,90 +127,80 @@ $(function () {
             cancelButtonText: 'Batal'
         }).then(function (r) {
             if (!r.isConfirmed) return;
-            $('#spin-rehash').removeClass('hidden');
-            $('#btn-rehash-missing').prop('disabled', true);
+            byId('spin-rehash').classList.remove('hidden');
+            const btn = byId('btn-rehash-missing');
+            btn.disabled = true;
 
-            $.ajax({
-                url: '{{ route('cbt.quality.rehash_missing') }}',
-                type: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                    'Accept': 'application/json'
-                },
-                success: function (res) {
-                    Swal.fire({ icon: res.success ? 'success' : 'warning', text: res.message });
-                },
-                error: function () {
-                    Swal.fire({ icon: 'error', text: 'Terjadi kesalahan jaringan.' });
-                },
-                complete: function () {
-                    $('#spin-rehash').addClass('hidden');
-                    $('#btn-rehash-missing').prop('disabled', false);
-                }
+            apiPost('{{ route('cbt.quality.rehash_missing') }}').then(function (res) {
+                Swal.fire({ icon: res.json.success ? 'success' : 'warning', text: res.json.message });
+            }).catch(function () {
+                Swal.fire({ icon: 'error', text: 'Terjadi kesalahan jaringan.' });
+            }).finally(function () {
+                byId('spin-rehash').classList.add('hidden');
+                btn.disabled = false;
             });
         });
     });
 
     // --- Rehash per bank ---
-    $('#btn-rehash-bank').on('click', function () {
-        var bankId = $('#select-bank-rehash').val();
+    byId('btn-rehash-bank').addEventListener('click', function () {
+        var bankId = byId('select-bank-rehash').value;
         if (!bankId) {
             Swal.fire({ icon: 'warning', text: 'Pilih bank soal terlebih dahulu.' });
             return;
         }
 
-        $('#spin-rehash-bank').removeClass('hidden');
-        $('#btn-rehash-bank').prop('disabled', true);
+        byId('spin-rehash-bank').classList.remove('hidden');
+        const btn = byId('btn-rehash-bank');
+        btn.disabled = true;
 
-        $.ajax({
-            url: '{{ url('cbt/quality/rehash-bank') }}/' + bankId,
-            type: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Accept': 'application/json'
-            },
-            success: function (res) {
-                Swal.fire({ icon: res.success ? 'success' : 'warning', text: res.message });
-            },
-            error: function () {
-                Swal.fire({ icon: 'error', text: 'Terjadi kesalahan sistem.' });
-            },
-            complete: function () {
-                $('#spin-rehash-bank').addClass('hidden');
-                $('#btn-rehash-bank').prop('disabled', false);
-            }
+        apiPost('{{ url('cbt/quality/rehash-bank') }}/' + encodeURIComponent(bankId)).then(function (res) {
+            Swal.fire({ icon: res.json.success ? 'success' : 'warning', text: res.json.message });
+        }).catch(function () {
+            Swal.fire({ icon: 'error', text: 'Terjadi kesalahan sistem.' });
+        }).finally(function () {
+            byId('spin-rehash-bank').classList.add('hidden');
+            btn.disabled = false;
         });
     });
 
     // --- Muat laporan duplikasi ---
-    $('#btn-load-laporan').on('click', function () {
-        $('#spin-laporan').removeClass('hidden');
-        $('#btn-load-laporan').prop('disabled', true);
+    byId('btn-load-laporan').addEventListener('click', function () {
+        byId('spin-laporan').classList.remove('hidden');
+        const btn = byId('btn-load-laporan');
+        btn.disabled = true;
 
-        $.ajax({
-            url: '{{ route('cbt.quality.duplikasi') }}',
-            type: 'GET',
+        fetch('{{ route('cbt.quality.duplikasi') }}', {
             headers: {
-                'Accept': 'application/json'
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
             },
-            success: function (res) {
-                if (!res.success) {
-                    $('#hasil-laporan').html('<div class="px-4 py-3 text-sm font-semibold text-red-600">Gagal: ' + (res.message || 'Error') + '</div>');
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) {
+                    return { ok: res.ok, json: json };
+                });
+            })
+            .then(function (res) {
+                const body = res.json;
+                const hasil = byId('hasil-laporan');
+                if (!body.success) {
+                    hasil.innerHTML = '<div class="px-4 py-3 text-sm font-semibold text-red-600">Gagal: ' + (body.message || 'Error') + '</div>';
                     return;
                 }
-                var groups = res.data.groups ?? [];
+                var groups = body.data.groups ?? [];
                 if (groups.length === 0) {
-                    $('#hasil-laporan').html(
+                    hasil.innerHTML =
                         '<div class="px-4 py-10 text-center text-emerald-600">' +
                         '<i class="bi bi-check-circle mb-2 block text-[1.75rem]"></i>' +
-                        '<strong>Tidak ditemukan duplikasi butir soal lintas bank!</strong></div>'
-                    );
+                        '<strong>Tidak ditemukan duplikasi butir soal lintas bank!</strong></div>';
                     return;
                 }
 
                 var html = '<div class="mx-4 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">'
                     + '<i class="bi bi-exclamation-triangle mr-1"></i>'
-                    + '<strong>' + groups.length + ' kelompok butir duplikat</strong> (' + res.data.duplicate_questions + ' soal) ditemukan. '
+                    + '<strong>' + groups.length + ' kelompok butir duplikat</strong> (' + body.data.duplicate_questions + ' soal) ditemukan. '
                     + 'Tinjau bank soal terkait untuk memastikan integritas bank soal.'
                     + '</div>';
 
@@ -221,16 +230,15 @@ $(function () {
                         + '</tr>';
                 });
                 html += '</tbody></table></div>';
-                $('#hasil-laporan').html(html);
-            },
-            error: function () {
-                $('#hasil-laporan').html('<div class="px-4 py-3 text-sm font-semibold text-red-600">Terjadi kesalahan jaringan saat memuat laporan.</div>');
-            },
-            complete: function () {
-                $('#spin-laporan').addClass('hidden');
-                $('#btn-load-laporan').prop('disabled', false);
-            }
-        });
+                hasil.innerHTML = html;
+            })
+            .catch(function () {
+                byId('hasil-laporan').innerHTML = '<div class="px-4 py-3 text-sm font-semibold text-red-600">Terjadi kesalahan jaringan saat memuat laporan.</div>';
+            })
+            .finally(function () {
+                byId('spin-laporan').classList.add('hidden');
+                btn.disabled = false;
+            });
     });
 });
 </script>

@@ -240,79 +240,98 @@
 @push('scripts')
 <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
-$(function () {
+document.addEventListener('DOMContentLoaded', function () {
+    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+    const byId = function (id) { return document.getElementById(id); };
+
+    function apiSend(url, method, data) {
+        let body;
+        if (data instanceof FormData) {
+            body = data;
+            if (!body.has('_token')) body.append('_token', CSRF);
+        } else {
+            body = new URLSearchParams(data || {});
+            body.set('_token', CSRF);
+        }
+        return fetch(url, {
+            method: method,
+            body: body,
+            headers: {
+                'X-CSRF-TOKEN': CSRF,
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (json) {
+                return { ok: res.ok, status: res.status, json: json };
+            });
+        });
+    }
 
     // --- Buka modal tambah ---
-    $('#btn-tambah-cp').on('click', function () {
-        $('#modal-cp-title').text('Tambah Capaian Pembelajaran');
-        $('#form-cp')[0].reset();
-        $('#cp_id').val(0);
+    byId('btn-tambah-cp').addEventListener('click', function () {
+        byId('modal-cp-title').textContent = 'Tambah Capaian Pembelajaran';
+        byId('form-cp').reset();
+        byId('cp_id').value = 0;
         Alpine.store('modals').open = '#modalCp';
     });
 
     // --- Buka modal edit ---
-    $(document).on('click', '.btn-edit-cp', function () {
-        var b = $(this).data();
-        $('#modal-cp-title').text('Edit CP: ' + b.kode);
-        $('#cp_id').val(b.id);
-        $('#cp_kode').val(b.kode);
-        $('#cp_mapel_id').val(b.mapel || '');
-        $('#cp_tingkat').val(b.tingkat || '');
-        $('#cp_deskripsi').val(b.deskripsi);
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.btn-edit-cp');
+        if (!btn) return;
+        const b = btn.dataset;
+        byId('modal-cp-title').textContent = 'Edit CP: ' + b.kode;
+        byId('cp_id').value = b.id;
+        byId('cp_kode').value = b.kode;
+        byId('cp_mapel_id').value = b.mapel || '';
+        byId('cp_tingkat').value = b.tingkat || '';
+        byId('cp_deskripsi').value = b.deskripsi;
         Alpine.store('modals').open = '#modalCp';
     });
 
     // --- Simpan CP (Insert / Update) ---
-    $('#form-cp').on('submit', function (e) {
+    byId('form-cp').addEventListener('submit', function (e) {
         e.preventDefault();
-        $('#spinner-cp').removeClass('hidden');
-        $('#btn-simpan-cp').prop('disabled', true);
+        byId('spinner-cp').classList.remove('hidden');
+        byId('btn-simpan-cp').disabled = true;
 
-        $.ajax({
-            url: '{{ route('cbt.quality.capaian.store') }}',
-            type: 'POST',
-            data: $(this).serialize(),
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Accept': 'application/json'
-            },
-            success: function (res) {
-                if (res.success) {
-                    Alpine.store('modals').hide();
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil',
-                        text: res.message,
-                        timer: 1500,
-                        showConfirmButton: false
-                    }).then(function () {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire({ icon: 'error', title: 'Gagal', text: res.message || 'Gagal menyimpan CP.' });
-                }
-            },
-            error: function (xhr) {
+        apiSend('{{ route('cbt.quality.capaian.store') }}', 'POST', new FormData(this)).then(function (res) {
+            const body = res.json;
+            if (res.ok && body.success) {
+                Alpine.store('modals').hide();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: body.message,
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(function () {
+                    location.reload();
+                });
+            } else {
                 var errHtml = '';
-                if (xhr.responseJSON && xhr.responseJSON.errors) {
-                    $.each(xhr.responseJSON.errors, function (k, v) { errHtml += '<li>' + v + '</li>'; });
-                } else if (xhr.responseJSON && xhr.responseJSON.message) {
-                    errHtml = xhr.responseJSON.message;
+                if (body && body.errors) {
+                    Object.values(body.errors).forEach(function (v) { v.forEach(function (m) { errHtml += '<li>' + m + '</li>'; }); });
                 } else {
-                    errHtml = 'Terjadi kesalahan sistem.';
+                    errHtml = (body && body.message) || 'Terjadi kesalahan sistem.';
                 }
                 Swal.fire({ icon: 'error', title: 'Validasi Gagal', html: '<ul>' + errHtml + '</ul>' });
-            },
-            complete: function () {
-                $('#spinner-cp').addClass('hidden');
-                $('#btn-simpan-cp').prop('disabled', false);
             }
+        }).catch(function () {
+            Swal.fire({ icon: 'error', title: 'Validasi Gagal', html: '<ul><li>Terjadi kesalahan sistem.</li></ul>' });
+        }).finally(function () {
+            byId('spinner-cp').classList.add('hidden');
+            byId('btn-simpan-cp').disabled = false;
         });
     });
 
     // --- Hapus CP ---
-    $(document).on('click', '.btn-delete-cp', function () {
-        var id = $(this).data('id'), kode = $(this).data('kode');
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.btn-delete-cp');
+        if (!btn) return;
+        var id = btn.dataset.id, kode = btn.dataset.kode;
         Swal.fire({
             icon: 'warning',
             title: 'Hapus CP?',
@@ -323,30 +342,22 @@ $(function () {
             cancelButtonText: 'Batal'
         }).then(function (result) {
             if (!result.isConfirmed) return;
-            $.ajax({
-                url: '{{ url('cbt/quality/capaian-pembelajaran') }}/' + id,
-                type: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                    'Accept': 'application/json'
-                },
-                success: function (res) {
-                    if (res.success) {
-                        Swal.fire({ icon: 'success', text: res.message, timer: 1500, showConfirmButton: false })
-                            .then(function () { location.reload(); });
-                    } else {
-                        Swal.fire({ icon: 'error', title: 'Tidak dapat dihapus', text: res.message });
-                    }
-                },
-                error: function () {
-                    Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan jaringan.' });
+            apiSend('{{ url('cbt/quality/capaian-pembelajaran') }}/' + encodeURIComponent(id), 'DELETE').then(function (res) {
+                const body = res.json;
+                if (res.ok && body.success) {
+                    Swal.fire({ icon: 'success', text: body.message, timer: 1500, showConfirmButton: false })
+                        .then(function () { location.reload(); });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Tidak dapat dihapus', text: body.message });
                 }
+            }).catch(function () {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan jaringan.' });
             });
         });
     });
 
     // --- Seed data sampel ---
-    $('#btn-seed').on('click', function () {
+    byId('btn-seed').addEventListener('click', function () {
         Swal.fire({
             icon: 'question',
             title: 'Seed Data Sampel CP?',
@@ -356,21 +367,12 @@ $(function () {
             cancelButtonText: 'Batal'
         }).then(function (r) {
             if (!r.isConfirmed) return;
-            $.ajax({
-                url: '{{ route('cbt.quality.capaian.seed') }}',
-                type: 'POST',
-                data: { jumlah: 10 },
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                    'Accept': 'application/json'
-                },
-                success: function (res) {
-                    Swal.fire({ icon: res.success ? 'success' : 'info', text: res.message })
-                        .then(function () { if (res.success) location.reload(); });
-                },
-                error: function () {
-                    Swal.fire({ icon: 'error', title: 'Error', text: 'Gagal melakukan seed.' });
-                }
+            apiSend('{{ route('cbt.quality.capaian.seed') }}', 'POST', { jumlah: 10 }).then(function (res) {
+                const body = res.json;
+                Swal.fire({ icon: body.success ? 'success' : 'info', text: body.message })
+                    .then(function () { if (body.success) location.reload(); });
+            }).catch(function () {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Gagal melakukan seed.' });
             });
         });
     });
