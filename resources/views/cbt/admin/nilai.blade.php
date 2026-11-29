@@ -176,7 +176,7 @@
                                       x-text="ans.menjodohkan.total_benar + '/' + ans.menjodohkan.total + ' baris benar'"></x-admin::badge>
                             </div>
                             <div class="p-4 space-y-3">
-                                <div class="p-2.5 rounded-lg text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-850 border border-line" x-html="ans.question_content"></div>
+                                <div class="prose prose-sm p-2.5 rounded-lg text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-850 border border-line" x-html="ans.question_content"></div>
                                 <table class="w-full text-xs border-collapse">
                                     <thead>
                                         <tr class="text-slate-500 text-left border-b border-line">
@@ -211,7 +211,7 @@
                                       x-text="ans.pgkk.total_benar + '/' + ans.pgkk.total + ' pernyataan benar'"></x-admin::badge>
                             </div>
                             <div class="p-4 space-y-3">
-                                <div class="p-2.5 rounded-lg text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-850 border border-line" x-html="ans.question_content"></div>
+                                <div class="prose prose-sm p-2.5 rounded-lg text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-850 border border-line" x-html="ans.question_content"></div>
                                 <table class="w-full text-xs border-collapse">
                                     <thead>
                                         <tr class="text-slate-500 text-left border-b border-line">
@@ -245,7 +245,7 @@
                                 <x-admin::badge variant="secondary" class="font-mono text-xs">Skor 0–100</x-admin::badge>
                             </div>
                             <div class="p-4 space-y-3">
-                                <div class="p-2.5 rounded-lg text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-850 border border-line" x-html="ans.question_content"></div>
+                                <div class="prose prose-sm p-2.5 rounded-lg text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-850 border border-line" x-html="ans.question_content"></div>
                                 <div>
                                     <p class="text-xs font-medium text-slate-500 mb-1">Jawaban Siswa:</p>
                                     <div class="p-2.5 rounded-lg text-xs leading-relaxed text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-850 border border-line whitespace-pre-wrap" x-text="teksJawaban(ans.student_answer) || '(Tidak dijawab)'"></div>

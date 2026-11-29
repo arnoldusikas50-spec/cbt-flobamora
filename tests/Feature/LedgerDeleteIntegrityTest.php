@@ -197,13 +197,21 @@ test('halaman integritas guru menyebut jumlah baris buku nilai dan mengunci tomb
 
     $isi = $this->get(route('cbt.admin.master.guru.detail', $this->teacher->id))->assertOk()->getContent();
 
+    // Prop :disabled komponen dievaluasi PHP-side: tombol ter-render dengan
+    // atribut `disabled` literal (muncul sebelum id pada tag <button>).
+    preg_match('/<button[^>]*id="btnConfirmForceDelete"[^>]*>/', $isi, $tombol);
+    $adaDisabled = fn (array $cocok): bool => $cocok !== [] && preg_match('/\sdisabled(?=[\s>=])/', $cocok[0]) === 1;
+
     expect($isi)->toContain('2 Baris Nilai')
-        ->and(str_contains($isi, 'id="btnConfirmForceDelete" disabled'))->toBeTrue();
+        ->and($tombol)->not->toBeEmpty('Tombol force-delete tidak ditemukan.')
+        ->and($adaDisabled($tombol))->toBeTrue('Tombol force-delete harus terkunci selama masih ada baris nilai.');
 
     $bersih = $this->get(route('cbt.admin.master.guru.detail', $this->teacherBersih->id))->assertOk()->getContent();
 
-    expect($bersih)->toContain('0 Baris Nilai')
-        ->and(str_contains($bersih, 'id="btnConfirmForceDelete" disabled'))->toBeFalse();
+    expect($bersih)->toContain('0 Baris Nilai');
+    preg_match('/<button[^>]*id="btnConfirmForceDelete"[^>]*>/', $bersih, $tombolBersih);
+    expect($tombolBersih)->not->toBeEmpty()
+        ->and($adaDisabled($tombolBersih))->toBeFalse('Tombol force-delete harus aktif bila buku nilai kosong.');
 });
 
 test('hapus tahun pelajaran ditolak oleh ledger yang menunjuk tahun itu', function () {

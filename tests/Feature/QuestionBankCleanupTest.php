@@ -177,8 +177,10 @@ it('menawarkan berkas audio yatim ke layar pembersihan', function () {
     $this->actingAs($this->admin)
         ->get(route('cbt.question_banks.cleanup'))
         ->assertOk()
-        ->assertSee('cbt/audio/yatim.mp3')
-        ->assertDontSee('cbt/audio/terpakai.mp3');
+        // Daftar berkas disuntik lewat @js(JSON.parse) — path di-escape berlapis
+        // (\u0022, \\/), jadi assertion memakai nama file yang tetap utuh.
+        ->assertSee('yatim.mp3', false)
+        ->assertDontSee('terpakai.mp3', false);
 });
 
 it('melindungi berkas yang hanya hidup di butir kartu soal', function () {

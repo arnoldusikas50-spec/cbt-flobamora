@@ -109,7 +109,7 @@
             <template x-if="currentQuestion.simulation_url">
                 <div class="mb-4 rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
                     <div class="px-3 py-2 text-xs font-bold text-slate-600 border-b border-slate-200 flex items-center gap-2">
-                        <i class="bi bi-play-circle-fill text-primary"></i> Simulasi Interaktif
+                        <i class="bi bi-play-circle-fill text-primary-600"></i> Simulasi Interaktif
                     </div>
                     <iframe :src="currentQuestion.simulation_url" class="w-full" style="height:420px;border:0;" loading="lazy" allowfullscreen></iframe>
                 </div>

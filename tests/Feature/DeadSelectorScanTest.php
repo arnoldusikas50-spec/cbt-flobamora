@@ -72,6 +72,7 @@ it('tidak menunjuk id elemen yang tidak pernah dibuat di layar bank soal dan tur
     foreach ([
         'resources/views/layouts',
         'resources/views/partials',
+        'resources/views/components',
         'public/assets/app/js',
         'public/assets/app/js/cbt',
     ] as $sub) {
@@ -80,6 +81,23 @@ it('tidak menunjuk id elemen yang tidak pernah dibuat di layar bank soal dan tur
                 continue;
             }
             $panduan = array_merge($panduan, idDibuat((string) file_get_contents($berkas)));
+        }
+    }
+
+    // <x-admin::modal id="X"> menerbitkan id="X" dan id="X-title" secara dinamis
+    // (components/admin/modal.blade.php). Pindaian literal tidak bisa melihatnya,
+    // jadi tiap pemasangan komponen didaftarkan dari prop id-nya.
+    $itView = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator(base_path('resources/views'), FilesystemIterator::SKIP_DOTS)
+    );
+    foreach ($itView as $f) {
+        if (! $f->isFile() || ! str_ends_with($f->getFilename(), '.blade.php')) {
+            continue;
+        }
+        preg_match_all('/<x-admin::modal\b[^>]*\bid="([A-Za-z0-9_-]+)"/', (string) file_get_contents($f->getPathname()), $mm);
+        foreach ($mm[1] as $mid) {
+            $panduan[] = $mid;
+            $panduan[] = $mid.'-title';
         }
     }
 

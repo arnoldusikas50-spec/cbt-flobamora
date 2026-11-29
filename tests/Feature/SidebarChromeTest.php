@@ -40,11 +40,16 @@ beforeEach(function () {
 
     // Komentar dibuang: teks penjelas menyebut pola lama yang sedang diawasi
     // (`:has(.app-sidebar.mini)`, `rotate(90deg)`) dan akan dibaca sebagai selektor.
-    $this->css = preg_replace(
-        '/\/\*.*?\*\//s',
-        '',
-        file_get_contents(base_path('public/assets/app/css/backend.css'))
-    );
+    // Shell CSS sudah pindah dari backend-custom.css ke sumber Tailwind admin.css,
+    // jadi ketiganya dibaca bersama — backend.css kini hanya reset + stub.
+    $this->css = '';
+    foreach ([
+        'public/assets/app/css/backend.css',
+        'public/assets/app/css/ynex-theme.css',
+        'resources/css/admin.css',
+    ] as $rel) {
+        $this->css .= preg_replace('/\/\*.*?\*\//s', '', (string) file_get_contents(base_path($rel)));
+    }
 });
 
 /** Potong <aside> sidebar dari sebuah respons supaya test tidak ikut membaca isi halaman. */
@@ -135,7 +140,9 @@ test('submenu memakai details/summary native, bukan toggle Alpine dari CDN', fun
     $aside = sidebarEkstrak($this->actingAs($this->admin)->get(route('cbt.admin.dashboard')));
 
     $jumlahGrup = substr_count($aside, '<details');
-    $jumlahSubmenu = substr_count($aside, 'class="sidebar-submenu"');
+    // Atribut class ikut utilitas Tailwind, jadi yang dihitung token kelasnya,
+    // bukan atribut class="sidebar-submenu" yang dulu berdiri sendiri.
+    $jumlahSubmenu = preg_match_all('/\bsidebar-submenu\b/', $aside);
 
     expect($jumlahGrup)->toBeGreaterThan(3);
     expect($jumlahSubmenu)->toBe($jumlahGrup, 'Setiap submenu harus dibungkus <details> sendiri.');
@@ -186,7 +193,7 @@ test('keluar sistem adalah form POST mandiri, bukan rujukan id ke partial lain',
 
     expect($aside)->not->toContain('navbar-logout-form');
 
-    $pola = '/<div class="sidebar-footer">\s*<form action="'.preg_quote(route('logout'), '/').'" method="POST"/';
+    $pola = '/<div class="sidebar-footer[^"]*">\s*<form action="'.preg_quote(route('logout'), '/').'" method="POST"/';
     expect($aside)->toMatch($pola);
 
     // Form tanpa CSRF ditolak 419 — tombol keluar tampak hidup lalu gagal begitu diklik.
@@ -252,8 +259,8 @@ test('ikon toggle memakai media query yang sama dengan ambang sidebar', function
     // Alpine jalan. Kelas CSS murni tidak punya dua masalah itu. Yang digugat adalah
     // atributnya pada elemen <i>, bukan kalimat penjelas di komentar Blade.
     expect($navbar)->not->toMatch('/<i\b[^>]*x-show=[^>]*matchMedia/', 'Ikon toggle masih dipilih lewat x-show(matchMedia).');
-    expect($navbar)->toMatch('/<i\b[^>]*class="bi bi-grid-fill sidebar-toggle-icon-mini"/');
-    expect($navbar)->toMatch('/<i\b[^>]*class="bi bi-list sidebar-toggle-icon-drawer"/');
+    expect($navbar)->toMatch('/<i\b[^>]*class="bi bi-grid-fill sidebar-toggle-icon-mini[^"]*"/');
+    expect($navbar)->toMatch('/<i\b[^>]*class="bi bi-list sidebar-toggle-icon-drawer[^"]*"/');
 
     // Ambangnya harus sama dengan titik transisi sidebar (992px), bukan lg Tailwind.
     expect($this->css)->toMatch('/\.sidebar-toggle-icon-mini \{\s*display: none/s');
@@ -277,39 +284,31 @@ test('preferensi mini dipasang sebelum body dan bertahan lintas navigasi', funct
     expect($layout)->toContain("localStorage.setItem('cbt:sidebar-mini'");
 });
 
-test('pencarian navbar hanya memuat tautan yang tersedia untuk peran staf', function (string $role) {
+test('navbar staf merender identitas yang di-escape dan panel Alpine tanpa bootstrap', function (string $role) {
     $this->admin->update(['role' => $role, 'name' => 'Nama "A" <test> & Co']);
     $this->actingAs($this->admin);
     $html = view('partials.navbar')->render();
-    preg_match('/x-data="([^"]+)"/', $html, $attribute);
-    $expression = html_entity_decode($attribute[1], ENT_QUOTES | ENT_HTML5);
-    expect(preg_match("/^backendNavbar\\(JSON\\.parse\\('(.*)'\\)\\)$/s", $expression, $encoded))->toBe(1);
-    $json = json_decode('"'.$encoded[1].'"', true, 512, JSON_THROW_ON_ERROR);
-    $items = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-    $expected = [];
-    foreach (StaffMenu::for($this->admin) as $section) {
-        foreach ($section['items'] as $item) {
-            foreach (empty($item['children']) ? [$item] : $item['children'] as $link) {
-                $expected[] = $link['link'];
-            }
-        }
-    }
-    expect(array_column($items, 'url'))->toBe($expected)
-        ->and($html)->toContain('Nama &quot;A&quot; &lt;test&gt; &amp; Co')
-        ->not->toContain('Nama "A" <test>', 'Cari menu, siswa, jadwal', 'navbar-icon-dot');
+
+    // Nama pengguna mengalir ke dua panel; ia harus sampai sebagai teks, bukan markup.
+    expect($html)->toContain('Nama &quot;A&quot; &lt;test&gt; &amp; Co')
+        ->not->toContain('Nama "A" <test>');
+
+    // Pencarian global sudah dicabut (9c9cfbd): yang tersisa hanya dua panel
+    // notifikasi & pengguna, keduanya digerakkan store 'modals'-style navbar().
+    expect($html)->not->toContain('navbar-search-input')
+        ->not->toContain('navbar-search-results');
 })->with(['admin', 'guru', 'panitia', 'pengawas']);
 
 test('panel navbar memakai state Alpine tunggal dan rujukan aksesibel tanpa dropdown Bootstrap', function () {
     $this->actingAs($this->admin);
     $html = view('partials.navbar')->render();
-    foreach (['navbar-search-results', 'navbar-appearance-panel', 'navbar-notifications', 'navbar-user-menu'] as $id) {
+    foreach (['navbar-notifications', 'navbar-user-menu'] as $id) {
         expect($html)->toContain('id="'.$id.'"', 'aria-controls="'.$id.'"');
     }
-    expect($html)->toContain('togglePanel(', 'closePanel(true)', 'focusSearchResult(', 'x-text="item.label"', '@focusin.window="if (!$el.contains($event.target)) closePanel()"')
+    expect($html)->toContain('togglePanel(', 'closePanel(true)')
         ->not->toMatch('/class="[^"]*\bdropdown-menu(?:\s|"|\b-end)/')
         ->not->toContain('aria-live="polite"');
     expect($html)->toMatch('/id="theme-toggle"/')
-        ->toMatch('/id="appearance-toggle"/')
         ->toContain('method="POST"', 'name="_token"');
 });
 
@@ -339,7 +338,7 @@ test('header dan konten berbagi gutter tanpa padding bertumpuk', function () {
     expect($html)->toContain('class="app-content"', 'aria-label="Jejak halaman"')
         ->not->toContain('class="app-content px-3', 'class="w-full px-[0.75rem]"');
     $header = strpos($html, 'class="cbt-page-header');
-    expect(strpos($html, 'aria-label="Jejak halaman"', $header))->toBeLessThan(strpos($html, '<h3>', $header));
+    expect(strpos($html, 'aria-label="Jejak halaman"', $header))->toBeLessThan(strpos($html, '<h3', $header));
     expect($this->css)->toMatch('/\.cbt-page-header\s*\{[^}]*var\(--shell-gutter\)/s')
         ->toMatch('/\.app-content\s*\{[^}]*var\(--shell-gutter\)/s');
 });

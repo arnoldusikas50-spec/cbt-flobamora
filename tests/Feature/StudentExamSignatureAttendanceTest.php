@@ -154,8 +154,8 @@ test('absensi page lists attempts, statuses, and signature presence', function (
         ->assertSee('Ujian Hari H')
         ->assertSee('Hadir (Selesai)');
 
-    // URL tanda tangan benar-benar ter-render
-    $response->assertSee("ttd_siswa/student_{$this->student->id}_schedule_{$this->schedule->id}.png");
+    // Kehadiran tanda tangan ter-render sebagai badge (bukan URL mentah).
+    $response->assertSee('Ditandatangani');
 });
 
 test('absensi requires login', function () {

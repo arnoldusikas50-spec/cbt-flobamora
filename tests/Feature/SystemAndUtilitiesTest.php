@@ -73,7 +73,7 @@ test('admin can view and update application & school settings', function () {
 
     $response->assertStatus(200);
     $response->assertSee('Pengaturan Aplikasi');
-    $response->assertSee('<div class="absolute left-3 top-1/2', false);
+    $response->assertSee('absolute left-3 top-1/2', false);
 
     $postData = [
         'app_name' => 'Asesmen Sumatif Terpadu (AST)',

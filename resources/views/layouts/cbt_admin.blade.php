@@ -87,7 +87,7 @@
     <link rel="stylesheet" href="{{ asset('assets/plugins/pickr/themes/nano.min.css') }}">
 
     {{-- â”€â”€ CBT design system â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=6.8.26') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=7.0.0') }}">
 
     {{-- â”€â”€ Ynex theme overlay (ports Ynex Tailwind admin visual language) â”€â”€â”€â”€â”€â”€â”€
          Loaded AFTER backend.css so Ynex color palette, sidebar treatment, card
@@ -96,7 +96,7 @@
          ?v dinaikkan tiap kali overlay disunting: lab ini memakai komputer yang
          sama berbulan-bulan, dan meta no-cache di atas tidak terbukti mengusir
          CSS yang sudah di-cache browser. --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=2.1.0') }}">
+    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=3.0.0') }}">
 
     {{-- â”€â”€ jQuery (dipakai view untuk AJAX & plugin kecil) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>
@@ -129,28 +129,9 @@
                 open: null,
                 show(id) {
                     this.open = id;
-                    try {
-                        const targetEl = document.querySelector(id);
-                        if (targetEl && window.$) {
-                            $(targetEl).trigger({
-                                type: 'show.bs.modal',
-                                relatedTarget: window._lastModalTrigger || targetEl,
-                                currentTarget: targetEl
-                            });
-                        }
-                    } catch (e) {}
                 },
                 hide() {
-                    const id = this.open;
                     this.open = null;
-                    try {
-                        if (id && window.$) {
-                            const targetEl = document.querySelector(id);
-                            if (targetEl) {
-                                $(targetEl).trigger({ type: 'hidden.bs.modal', currentTarget: targetEl });
-                            }
-                        }
-                    } catch (e) {}
                 },
             });
 
@@ -175,7 +156,6 @@
                 const trigger = e.target.closest('[data-cbt-modal]');
                 if (trigger) {
                     e.preventDefault();
-                    window._lastModalTrigger = trigger;
                     const target = trigger.getAttribute('data-cbt-modal-target') || trigger.getAttribute('href');
                     if (target && window.Alpine && Alpine.store('modals')) {
                         Alpine.store('modals').show(target);
@@ -269,8 +249,16 @@
 
             @hasSection('page-title')
             {{-- Page header bar (Tailwind v4 clean layout) --}}
-            <div class="cbt-page-header fade-in-up flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-4 sm:px-6 lg:px-8 pt-5 pb-3 mb-2">
-                {{-- Judul + subjudul halaman tanpa baris breadcrumb agar header bersih dan fokus --}}
+            <div class="cbt-page-header fade-in-up">
+                {{-- Jejak halaman: pembaca layar mendapat konteks "di mana saya" tanpa
+                     mengubah wajah header — rinciannya hidup di CSS .cbt-page-header .breadcrumb. --}}
+                <nav aria-label="Jejak halaman">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{{ route('cbt.admin.dashboard') }}">Beranda</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">@yield('page-title')</li>
+                    </ol>
+                </nav>
+                {{-- Judul + subjudul halaman --}}
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-3">
                         <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary text-xl shrink-0">
@@ -296,7 +284,7 @@
             @endif
 
             {{-- Page body â€” div.app-content & div pembungkus konten ditutup oleh footer partial --}}
-            <div class="app-content px-4 sm:px-6 lg:px-8 py-2 flex-1 w-full min-w-0">
+            <div class="app-content">
                 <div class="w-full min-w-0">
                     {{-- Shared session flash messages â€” rendered once for every page --}}
                     @include('partials._flash')

@@ -153,7 +153,7 @@ test('renders Student Schedule View (data_jadwal parity) with active exams and h
         ->assertSee('Daftar Ujian Saya')
         ->assertSee('Asesmen Fisika XI')
         ->assertSee('Fisika Terapan')
-        ->assertSee('Riwayat Ujian & Hasil Nilai', false);
+        ->assertSee('Riwayat Ujian &amp; Hasil Nilai', false);
 });
 
 test('renders Student Nilai View (grades and report summary parity)', function () {

@@ -77,7 +77,8 @@ test('halaman jadwal menampilkan kendali kelola untuk admin dan panitia', functi
         ->get(route('cbt.admin.jadwal'))
         ->assertOk()
         ->assertSee('btnBuatJadwal', false)
-        ->assertSee('@click="openEdit(', false)
+        ->assertSee('btn-action-edit', false)
+        ->assertSee('title="Ubah jadwal"', false)
         ->assertSee('@click="hapusJadwal(', false);
 })->with(['admin', 'panitia']);
 
@@ -243,8 +244,9 @@ test('saklar pemantauan pelanggaran tersimpan dan kunci otomatis ikut mati', fun
     expect($jadwal->monitor_pelanggaran)->toBeFalse()
         ->and($jadwal->auto_block_violations)->toBeFalse();
 
+    // Teks bantuan saklar ada di form buat/ubah jadwal, bukan di daftar index.
     $this->actingAs($this->panitia)
-        ->get(route('cbt.admin.jadwal'))
+        ->get(route('cbt.admin.jadwal.create'))
         ->assertOk()
         ->assertSee('Catat pelanggaran (tingkat ringan/sedang/berat)', false);
 });

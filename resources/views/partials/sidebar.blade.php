@@ -34,7 +34,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
     {{-- ── Brand ─────────────────────────────────────────────────────────── --}}
     <div class="sidebar-brand-wrap shrink-0 flex items-center justify-between min-h-[64px] h-[64px] px-4 border-b border-white/10 bg-sidebar">
-        <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center justify-center text-inherit no-underline" title="Ke beranda">
+        <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-x-3" title="Ke beranda">
             <img src="{{ $logo_app }}"
                  class="brand-img h-10 w-auto max-w-[160px] shrink-0 object-contain"
                  alt="Logo Aplikasi"

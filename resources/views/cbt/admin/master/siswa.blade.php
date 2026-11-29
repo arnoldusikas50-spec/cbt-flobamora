@@ -387,7 +387,7 @@ function badge(variant, isi) {
 // Sama dengan baris kosong versi Blade supaya baris pesan hasil AJAX serupa:
 // keduanya memakai satu komponen rumah `.empty-state`.
 function barisPesan(ikon, judul, isi) {
-    return `<tr><td colspan="5">
+    return `<tr><td colspan="5" class="px-4 py-10 text-center">
                 <div class="empty-state">
                     <div class="flex flex-col items-center justify-center gap-1 text-center py-12">
                         <i class="bi ${esc(ikon)} text-5xl text-ink-muted/70 mb-1" aria-hidden="true"></i>

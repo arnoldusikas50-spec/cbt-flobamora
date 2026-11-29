@@ -69,8 +69,13 @@ function siswa_kelas(string $isi): array
 /** Isi <tbody> versi server: baris yang dilihat admin sebelum menyentuh pencarian. */
 function siswa_baris_server(string $isi): string
 {
-    $mulai = strpos($isi, '<tbody id="table-body">');
-    $akhir = strpos($isi, '</tbody>');
+    // Lewati atribut wadah <tbody> sendiri (divide-y dibungkus JS, bukan baris).
+    $mulai = strpos($isi, '<tbody id="table-body"');
+    if ($mulai !== false) {
+        $mulai = strpos($isi, '>', $mulai);
+        $mulai = $mulai === false ? false : $mulai + 1;
+    }
+    $akhir = $mulai === false ? false : strpos($isi, '</tbody>', $mulai);
 
     return $mulai === false || $akhir === false ? '' : substr($isi, $mulai, $akhir - $mulai);
 }
@@ -447,9 +452,14 @@ test('kunci paginasi yang dibaca skrip benar-benar ada di payload list', functio
         ->and(count(array_intersect(['page', 'pages', 'perpage', 'total'], $dibaca)))->toBe(4,
             'Pager harus membaca page, pages, perpage, dan total — bukan menebak dari state sendiri.');
 
-    // Permintaan AJAX harus mengirim kembali dua angka yang dibaca dari jawaban,
-    // kalau tidak halaman 2 tidak akan pernah bisa diminta.
-    expect($skrip)->toContain('Object.assign({ search: this.searchQuery, page: this.page, limit: this.limit }, this.filterDitampilkan())');
+    // Permintaan AJAX harus mengirim kembali page/limit/search/filter — kontrak
+    // URLSearchParams komponen Alpine, bukan Object.assign era lama.
+    expect($skrip)->toContain("param.set('page', String(this.page))")
+        ->toContain("param.set('limit', String(this.limit))")
+        ->toContain("param.set('search', searchVal)")
+        ->toContain("param.set('filter', filterObj.filter)")
+        ->toContain("param.set('kelas', filterObj.kelas)")
+        ->toContain("param.set('dapodik', filterObj.dapodik)");
 });
 
 test('klik pager meminta halaman itu lewat AJAX, tanpa membuang filter di state', function () {
@@ -459,15 +469,16 @@ test('klik pager meminta halaman itu lewat AJAX, tanpa membuang filter di state'
         'Pager harus ikut listener delegasi yang sama, bukan listener kedua.')
         ->and(str_contains($skrip, "closest('[data-halaman]')"))->toBeTrue('Tautan pager tidak lagi ditangani listener delegasi.')
         ->and($skrip)->toContain('e.preventDefault();')
-        ->and($skrip)->toContain('siswaKomponen.gantiHalaman(halaman.dataset.halaman)')
-        ->and($skrip)->toContain('init() { siswaKomponen = this; }')
+        ->and(str_contains($skrip, 'gantiHalaman(tautan.dataset.halaman)'))->toBeTrue()
+        ->and(str_contains($skrip, 'gantiHalaman(halaman.dataset.halaman)'))->toBeTrue()
+        ->and(str_contains($skrip, 'siswaKomponen = this'))->toBeTrue()
         ->and(str_contains($skrip, 'gantiHalaman(nomor)'))->toBeTrue();
 
     // href tetap utuh untuk admin tanpa JS, dan angka halaman masuk sebagai query, bukan path.
     $ajax = siswa_pager_js($skrip);
 
     expect($ajax)->toContain('href="${tautanHalaman(n)}"')
-        ->and($skrip)->toContain("param.set('page', String(Number(nomor) || 1));")
+        ->and($skrip)->toContain("param.set('page', String(this.page))")
         ->and($skrip)->not->toMatch('/\sonclick="/');
 
     // Clamping: nomor di luar rentang tidak boleh memicu permintaan yang pasti kosong.

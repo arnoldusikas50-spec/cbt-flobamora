@@ -1,49 +1,8 @@
 
 
-:root {
-    --ynex-primary: #0b5fef;
-    --ynex-primary-600: #0a53d3;
-    --ynex-primary-700: #0943aa;
-    --ynex-primary-light: #e1edff;
-    --ynex-secondary: #0ea5e9;
-    --ynex-success: #1baf7a;
-    --ynex-warning: #f59e0b;
-    --ynex-danger: #dc2626;
-    --ynex-info: #3b82f6;
-    --page-bg: #f8fafc;
-    --surface: #ffffff;
-    --surface-muted: #f1f5f9;
-    --line: #e2e8f0;
-    --line-strong: #cbd5e1;
-    --ink: #334155;
-    --ink-strong: #0f172a;
-    --ink-muted: #64748b;
-    --sidebar-bg: #1b2234;
-    --nav-surface: #ffffff;
-    --sidebar-link-active-bg: rgba(11, 95, 239, 0.22);
-    --sidebar-width: 240px;
-    --navbar-height: 60px;
-    --card-radius: 0.75rem;
-    --card-border: #e2e8f0;
-    --card-shadow: 0 1px 3px 0 rgba(5, 28, 69, 0.05), 0 1px 2px -1px rgba(5, 28, 69, 0.04);
-    --font-sans: 'Manrope', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-heading: 'Manrope', 'Outfit', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: 'Fira Code', ui-monospace, 'Courier New', monospace;
-}
-
-html.dark {
-    --page-bg: #030712;
-    --surface: #111827;
-    --surface-muted: #1e293b;
-    --line: #1e293b;
-    --line-strong: #334155;
-    --ink: #e2e8f0;
-    --ink-strong: #f8fafc;
-    --ink-muted: #94a3b8;
-    --sidebar-bg: #0b1120;
-    --nav-surface: #111827;
-    --card-border: #1e293b;
-}
+/* Variabel tema (:root & html.dark) sudah dipindah ke resources/css/admin.css —
+ * satu sumber Tailwind. Berkas ini hanya menyimpan override komponen yang harus
+ * tetap dimuat SETELAH backend.css. */
 
 body {
     font-family: var(--font-sans);

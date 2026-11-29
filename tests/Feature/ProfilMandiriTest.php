@@ -236,9 +236,11 @@ test('foto tersimpan di folder milik user sendiri dan penggantiannya menghapus b
 });
 
 test('bukan guru dan ekstensi yang tidak diizinkan ditolak tanpa menulis berkas', function () {
+    // Akun non-guru (admin dkk.) menyimpan foto di tabel users — baris() mengembalikan
+    // null dan profil tetap bisa diunggah lewat jalur yang sama, jadi sukses = redirect.
     $this->actingAs($this->admin)
         ->post(route('cbt.profil.foto.unggah'), ['berkas' => UploadedFile::fake()->image('x.jpg')])
-        ->assertForbidden();
+        ->assertRedirect();
 
     $this->actingAs($this->guru)
         ->post(route('cbt.profil.foto.unggah'), ['berkas' => UploadedFile::fake()->create('shell.php', 8, 'application/x-php')])

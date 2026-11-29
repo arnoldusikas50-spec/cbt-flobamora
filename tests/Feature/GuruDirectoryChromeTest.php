@@ -94,13 +94,18 @@ test('baris AJAX memakai kosakata kelas yang sama dengan baris Blade', function 
     $hilang = array_values(array_diff($server, $ajax));
     expect($hilang)->toBe([], 'barisGuru() di JS kehilangan kelas yang dipakai baris Blade: '.implode(' | ', $hilang));
 
-    // Baris kosong juga dua salinan: @empty dan barisPesan() harus memakai kelas Tailwind yang sama.
-    $kosong = '<div class="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center text-slate-500">';
-    expect(guru_baris_server($this->guruIsi))->toContain($kosong)
-        ->and(guru_skrip($this->guruIsi))->toContain($kosong)
-        ->and(substr_count($this->guruIsi, $kosong))->toBe(2)
-        ->and($server)->toContain('text-4xl text-slate-300', 'text-sm')
-        ->and($ajax)->toContain('text-4xl text-slate-300', 'text-sm');
+    // Baris kosong juga dua salinan: @empty memakai <x-admin::empty-state size="sm">
+    // dan barisPesan() merakit markup yang sama — kosakata keduanya harus identik.
+    // Kelas sm hidup di sumber komponen, bukan di blade, jadi sumber komponen yang
+    // dibandingkan dengan template JS.
+    $komponen = (string) file_get_contents(base_path('resources/views/components/admin/empty-state.blade.php'));
+    $kosong = 'flex flex-col items-center justify-center gap-1 text-center';
+    $ikon = 'text-3xl';
+    expect(guru_baris_server($this->guruIsi))->toContain('x-admin::empty-state', 'size="sm"')
+        ->and($komponen)->toContain($kosong, $ikon, 'text-ink-muted/70')
+        ->and(guru_skrip($this->guruIsi))->toContain($kosong, $ikon, 'text-ink-muted/70')
+        ->and($komponen)->toContain('text-sm')
+        ->and(implode(' ', $ajax))->toContain('text-sm');
 });
 
 test('template baris dan detail guru bebas kelas Bootstrap kecuali pager bersama', function () {
@@ -118,7 +123,7 @@ test('template baris dan detail guru bebas kelas Bootstrap kecuali pager bersama
     $bootstrap = '/^(?:d-[\w-]+|(?:align-items|justify-content|flex-grow|flex-shrink|fw|bg-opacity|text-opacity|ms|me|ps|pe)-[\w-]+'
         .'|text-(?:uppercase|lowercase|capitalize|muted|body|dark|light|primary|secondary|success|info|warning|danger|start|end)'
         .'|bg-(?:light|dark|primary|secondary|success|info|warning|danger)|rounded-(?:circle|pill)'
-        .'|(?:badge|btn|alert|spinner-border|spinner-grow|pagination)(?:-[\w-]+)?'
+        .'|(?:badge|btn(?!-action)|alert|spinner-border|spinner-grow|pagination)(?:-[\w-]+)?'
         .'|table(?:-(?:sm|hover|striped|bordered|borderless|responsive))?|page-(?:item|link)|empty-state)$/';
     $restants = array_values(array_unique(array_filter($tokens, fn (string $token): bool => preg_match($bootstrap, $token) === 1)));
 
@@ -126,7 +131,7 @@ test('template baris dan detail guru bebas kelas Bootstrap kecuali pager bersama
 });
 
 test('avatar spinner dan padding pencarian guru memakai utilitas Tailwind eksplisit', function () {
-    $avatar = 'class="avatar-img h-10 w-10 rounded-full object-cover"';
+    $avatar = 'class="avatar-img h-10 w-10 rounded-full border border-line object-cover"';
     $spinner = 'class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-primary-100 border-t-primary-600"';
 
     expect(guru_baris_server($this->guruIsi))->toContain($avatar)
@@ -135,7 +140,8 @@ test('avatar spinner dan padding pencarian guru memakai utilitas Tailwind ekspli
         ->and(substr_count($this->guruIsi, $spinner))->toBe(2)
         ->and($this->guruIsi)->toContain("img.classList.contains('avatar-img')");
 
-    $css = (string) file_get_contents(public_path('assets/app/css/backend.css'));
+    // .avatar-img sudah pindah ke sumber Tailwind admin.css (shell CSS).
+    $css = (string) file_get_contents(base_path('resources/css/admin.css'));
     preg_match('/\.avatar-img\s*\{([^}]*)\}/', $css, $avatarRule);
     expect($avatarRule[1] ?? '')->not->toMatch('/\b(?:width|height)\s*:/');
 
@@ -316,7 +322,7 @@ function guru_seed(int $jumlah, array $pilihan = []): void
 /** Nomor di kolom "No" hasil render server, berurutan seperti yang dilihat admin. */
 function guru_nomor_server(string $html): array
 {
-    preg_match_all('/class="pl-4 pr-3 py-3 align-middle font-semibold text-slate-500 font-mono text-xs">#(\d+)</', $html, $pasang);
+    preg_match_all('/class="pl-4 pr-3 py-2\.5 align-middle font-mono text-ink-muted text-xs">#(\d+)</', $html, $pasang);
 
     return $pasang[1];
 }
@@ -354,7 +360,7 @@ test('paint pertama dan paint AJAX menyaring populasi yang sama', function () {
         expect($ajax)->toBe($harus, "list() dan index() tidak sepakat untuk kata kunci {$kata}: ajax={$ajax}.")
             ->and(guru_nomor_server($server))->toHaveCount($harus,
                 "Paint pertama dan paint AJAX berbeda untuk kata kunci {$kata}: server=".count(guru_nomor_server($server)).", ajax={$ajax}.")
-            ->and(str_contains($server, 'dari '.$harus.' entri'))->toBeTrue(
+            ->and(str_contains(strip_tags($server), 'dari '.$harus.' entri'))->toBeTrue(
                 "Footer server tidak menyebut populasi {$harus} untuk kata kunci {$kata}.");
     }
 });
@@ -381,7 +387,7 @@ test('ukuran halaman sama di kedua jalur saat klien tidak mengirim limit', funct
         ->and(count($ajax['data']['gurus']))->toBe($per,
             'Jumlah baris berubah begitu admin menyentuh pencarian, karena endpoint list memotong pada ukuran yang lain.')
         ->and(guru_nomor_server($server))->toHaveCount($per, 'Paint pertama memuat jumlah baris yang berbeda dari paint AJAX.')
-        ->and(str_contains($server, "Menampilkan 1 - {$per} dari ".($per + 5).' entri'))->toBeTrue();
+        ->and(str_contains(strip_tags($server), "Menampilkan 1 - {$per} dari ".($per + 5).' entri'))->toBeTrue();
 });
 
 test('halaman dua melanjutkan penomoran di kedua paint, bukan mulai lagi dari #01', function () {
@@ -501,7 +507,7 @@ test('hasil kosong tidak menawarkan halaman di kedua paint', function () {
 
     expect(guru_tautan_halaman($kosong))->toBe([],
         'Pager tetap dirender padahal hasilnya nol — admin bisa mengklik halaman yang tidak ada.')
-        ->and(str_contains($kosong, 'Menampilkan 0 - 0 dari 0 entri'))->toBeTrue()
+        ->and(str_contains(strip_tags($kosong), 'Menampilkan 0 - 0 dari 0 entri'))->toBeTrue()
         ->and(guru_halaman_aktif($kosong))->toBeNull();
 
     // Sisi JS harus punya jalan keluar yang sama; tanpa ini AJAX paint menawarkan "1"

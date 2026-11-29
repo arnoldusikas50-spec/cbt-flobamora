@@ -572,7 +572,11 @@ test('kurung dan komentar stylesheet inti utuh dan tidak ada kepala aturan yang 
 
     // Regresi nyata yang dijaga di atas: dua judul komentar tanpa `/*` (bekas
     // penghapusan massal per baris) mematikan aturan tepat di bawahnya.
-    $selektor = array_column(voc_aturan_inti(), 'selektor');
+    // Shell CSS kini hidup di sumber Tailwind admin.css, bukan backend.css.
+    $selektor = array_merge(
+        array_column(voc_aturan_inti(), 'selektor'),
+        array_column(voc_aturan_css(voc_bersih((string) file_get_contents(base_path('resources/css/admin.css'))), 'admin.css'), 'selektor')
+    );
     expect($selektor)->toContain('.page-actions');
 
     // Dan penjaga ini sendiri pernah salah tuduh: pengekstrak nama berupa regex

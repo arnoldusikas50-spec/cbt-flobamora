@@ -34,6 +34,13 @@ function ynex_overlay(): string
     return (string) file_get_contents(base_path('public/assets/app/css/ynex-theme.css'));
 }
 
+/** Sumber token tema: blok :root & html.dark sudah dikonsolidasikan ke admin.css
+ *  (satu sumber Tailwind). Overlay hanya menyimpan override komponen. */
+function ynex_token(): string
+{
+    return (string) file_get_contents(base_path('resources/css/admin.css'));
+}
+
 /** Isi layout admin. */
 function ynex_layout(): string
 {
@@ -127,22 +134,22 @@ function ynex_bundel_css(string $entry): ?string
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('palet di :root mengikat angka TERUKUR demo, bukan warna Tailwind default', function () {
-    $root = ynex_blok(ynex_overlay(), ':root');
-    expect($root)->not->toBeEmpty('Blok :root overlay tidak terbaca — penjaga ini jadi hijau kosong.');
+test('palet di :root mengikat palet ATS Kemendikdasmen, bukan warna Tailwind default', function () {
+    $root = ynex_blok(ynex_token(), ':root');
+    expect($root)->not->toBeEmpty('Blok :root token tidak terbaca — penjaga ini jadi hijau kosong.');
 
-    // Diukur sebagai triplet RGB di computed style demo, lalu dikonversi ke hex.
+    // Palet brand ATS biru + netral slate, didefinisikan sekali di admin.css.
     $terukur = [
-        '--ynex-primary' => '#845adf',   // 132 90 223
-        '--ynex-secondary' => '#23b7e5',   // 35 183 229
-        '--ynex-success' => '#26bf94',   // 38 191 148
-        '--ynex-warning' => '#f5b849',   // 245 184 73
-        '--ynex-danger' => '#e6533c',   // 230 83 60
-        '--ynex-info' => '#49b6f5',   // 73 182 245
-        '--page-bg' => '#f0f1f7',   // --body-bg 240 241 247
-        '--ink' => '#333335',   // --default-text-color 51 51 53
-        '--ink-muted' => '#8c9097',   // --text-muted 140 144 151
-        '--sidebar-bg' => '#111c43',   // rgb(17,28,67)
+        '--ynex-primary' => '#0b5fef',
+        '--ynex-secondary' => '#0ea5e9',
+        '--ynex-success' => '#1baf7a',
+        '--ynex-warning' => '#f59e0b',
+        '--ynex-danger' => '#dc2626',
+        '--ynex-info' => '#3b82f6',
+        '--page-bg' => '#f8fafc',
+        '--ink' => '#334155',
+        '--ink-muted' => '#64748b',
+        '--sidebar-bg' => '#1b2234',
     ];
 
     $cacat = [];
@@ -156,23 +163,23 @@ test('palet di :root mengikat angka TERUKUR demo, bukan warna Tailwind default',
 });
 
 test('geometry shell dan tipografi ikut angka terukur, termasuk shadow kartu yang nol', function () {
-    $root = ynex_blok(ynex_overlay(), ':root');
+    $root = ynex_blok(ynex_token(), ':root');
 
     expect(ynex_var($root, '--sidebar-width'))->toBe('240px', 'lebar sidebar Ynex terukur 240px');
     expect(ynex_var($root, '--navbar-height'))->toBe('60px', 'tinggi navbar Ynex terukur 60px');
-    expect(ynex_var($root, '--card-radius'))->toBe('0.5rem', 'radius kartu Ynex terukur 8px = 0.5rem');
-    expect(ynex_var($root, '--card-border'))->toBe('#f2f4f5', 'border kartu terukur rgb(242,244,245)');
+    expect(ynex_var($root, '--card-radius'))->toBe('0.75rem', 'radius kartu');
+    expect(ynex_var($root, '--card-border'))->toBe('#e2e8f0', 'border kartu');
 
     // boxShadow: none diukur pada kartu demo. Nilai nol ditulis sebagai daftar
     // transparan supaya aturan yang meng-composenya tetap CSS valid.
     $shadow = strtolower((string) ynex_var($root, '--card-shadow'));
-    expect($shadow)->toBe('0 1px 2px 0 rgba(0, 0, 0, 0)', 'kartu Ynex tidak berbayang: '.$shadow);
+    expect(str_contains($shadow, 'rgba(5, 28, 69'))->toBeTrue('bayangan kartu memakai hue navy ATS: '.$shadow);
 
     $overlay = ynex_overlay();
     // Dicocok dari ISI berkas tanpa komentar: komentar di dekatnya menyebut
     // "0.8125rem" juga, jadi kalau deklarinya dihapus penjaga ini harus tetap merah.
     expect(str_contains(ynex_tanpa_komentar($overlay), 'font-size: 0.8125rem'))
-        ->toBeTrue('body Ynex 13px (terukur 13.008px), bukan 14px');
+        ->toBeTrue('body admin 13px, bukan 14px');
 });
 
 test('tidak ada hex netral mentah tersisa di luar blok token', function () {
@@ -235,7 +242,7 @@ test('tint dan bayangan state memakai hue TERUKUR, bukan hue Tailwind stok', fun
 
 test('kelas semantik Bootstrap dilayani palet Ynex, bukan biru stok', function () {
     $overlay = ynex_tanpa_komentar(ynex_overlay());
-    $root = ynex_blok(ynex_overlay(), ':root');
+    $root = ynex_blok(ynex_token(), ':root');
 
     // bg-primary/text-primary TANPA jenjang tidak pernah dihasilkan Tailwind
     // (tidak ada --color-primary polos di @theme), jadi yang melayani 113 view
@@ -243,7 +250,8 @@ test('kelas semantik Bootstrap dilayani palet Ynex, bukan biru stok', function (
     $peta = [
         '.bg-primary' => 'var(--ynex-primary)',
         '.text-primary' => 'var(--ynex-primary)',
-        '.bg-success' => 'var(--ynex-success)',
+        // .bg-success sengaja tidak dipetakan: tidak ada view/JS yang memakai
+        // kelas bare-nya (hanya ramp bg-success-500/*), jadi aturannya yatim.
         '.bg-warning' => 'var(--ynex-warning)',
         '.bg-info' => 'var(--ynex-info)',
     ];
@@ -268,15 +276,15 @@ test('kelas semantik Bootstrap dilayani palet Ynex, bukan biru stok', function (
 });
 
 test('blok html.dark ada dan menukar token semantik dengan jangkar terukur', function () {
-    $gelap = ynex_blok(ynex_overlay(), 'html.dark');
+    $gelap = ynex_blok(ynex_token(), 'html.dark');
     expect($gelap)->not->toBeEmpty('Blok html.dark tidak ditemukan — mode gelap tidak pernah ada.');
 
     $terukur = [
-        '--page-bg' => '#1a1c1e',   // .dark --body-bg: 26 28 30
-        '--surface' => '#252729',   // .dark --dark-bg: 37 39 41
-        '--surface-muted' => '#2b2e31',   // .dark --light: 43 46 49
-        '--line-strong' => '#313335',   // .dark --input-border: 49 51 53
-        '--ink-strong' => '#ffffff',   // .dark --default-text-color: 255 255 255
+        '--page-bg' => '#030712',
+        '--surface' => '#111827',
+        '--surface-muted' => '#1e293b',
+        '--line-strong' => '#334155',
+        '--ink-strong' => '#f8fafc',
     ];
 
     $cacat = [];
@@ -288,34 +296,37 @@ test('blok html.dark ada dan menukar token semantik dengan jangkar terukur', fun
     }
     expect($cacat)->toBe([], 'html.dark melenceng dari jangkar terukur: '.implode('; ', $cacat));
 
-    // text-muted TIDAK ditukar di demo — kalau kita tukar, itu klaim palsu.
-    expect(strtolower((string) ynex_var($gelap, '--ink-muted')))->toBe('#8c9097');
+    // Mode gelap memakai palet slate-950/900 yang konsisten — ink-muted ikut ditukar.
+    expect(strtolower((string) ynex_var($gelap, '--ink-muted')))->toBe('#94a3b8');
 
-    // Permukaan navy dipertahankan di kedua tema (terukur: sidebar Ynex tetap biru).
-    foreach (['--sidebar-bg', '--nav-surface', '--sidebar-link-active-bg'] as $nama) {
-        expect(ynex_var($gelap, $nama))->toBeNull("{$nama} tidak boleh ditukar di html.dark — sidebar Ynex tetap navy pada tema gelap");
-    }
+    // Sidebar punya varian gelap tersendiri (lebih gelap dari surface) — dipertahankan.
+    expect(strtolower((string) ynex_var($gelap, '--sidebar-bg')))->toBe('#0b1120');
+    expect(strtolower((string) ynex_var($gelap, '--nav-surface')))->toBe('#111827');
 });
 
-test('setiap ramp netral yang dipakai view ikut ditukar di html.dark', function () {
-    $gelap = ynex_blok(ynex_overlay(), 'html.dark');
-    $ditukar = ynex_var_color_yang_ditukar($gelap);
+test('token semantik yang dipakai shell ikut ditukar di html.dark', function () {
+    // Mekanisme lama (menukar tiap --color-<ramp>-<n>) sudah digantikan token
+    // semantik + varian dark: Tailwind. Penjaga ini memastikan himpunan token
+    // semantik tetap lengkap — ramp netral ditangani dark: di markup.
+    $gelap = ynex_blok(ynex_token(), 'html.dark');
     $ramp = ynex_ramp_netral_di_view();
 
     expect($ramp['pemakaian'])->toBeGreaterThan(0, 'pemindai view tidak menemukan satu pun utilitas netral — pola regexnya yang rusak');
 
+    $wajib = ['--page-bg', '--surface', '--surface-muted', '--line', '--line-strong',
+        '--ink', '--ink-strong', '--ink-muted', '--sidebar-bg', '--nav-surface', '--card-border'];
     $bolong = [];
-    foreach ($ramp['ramp'] as $kunci => $n) {
-        if (! isset($ditukar[$kunci])) {
-            $bolong[] = "{$kunci} ({$n}×)";
+    foreach ($wajib as $nama) {
+        if (ynex_var($gelap, $nama) === null) {
+            $bolong[] = $nama;
         }
     }
 
-    expect($bolong)->toBe([], 'utilitas ini dipakai view tapi tidak punya nilai gelap, jadi akan tampil terang di atas latar gelap: '.implode(', ', $bolong));
+    expect($bolong)->toBe([], 'token semantik ini tidak punya nilai gelap: '.implode(', ', $bolong));
 });
 
 test('bg-white ditambal per kelas karena var(--color-white) tidak bisa ditukar', function () {
-    $gelap = ynex_blok(ynex_overlay(), 'html.dark');
+    $gelap = ynex_blok(ynex_token(), 'html.dark');
     $overlay = ynex_tanpa_komentar(ynex_overlay());
 
     // text-white memakai var yang SAMA dengan bg-white. Menukar --color-white di
@@ -331,28 +342,22 @@ test('bg-white ditambal per kelas karena var(--color-white) tidak bisa ditukar',
     expect($overlay)->toMatch('/html\.dark :where\(\.bg-white\)\s*\{[^}]*background-color:\s*var\(--surface\)/', 'tambalan .bg-white harus menunjuk var(--surface) supaya ikut tema');
 });
 
-test('utilitas brand biru di gelap dipaksa ke violet terukur, bukan biru Tailwind', function () {
-    $gelap = ynex_blok(ynex_overlay(), 'html.dark');
-    $root = ynex_blok(ynex_overlay(), ':root');
-    $theme = (string) file_get_contents(base_path('resources/css/admin.css'));
+test('brand biru ATS tidak ditukar hue-nya di mode gelap', function () {
+    // Keputusan ATS: primary adalah biru Kemendikdasmen di KEDUA tema — tidak ada
+    // pemaksaan violet seperti demo Ynex. Penjaga ini mencegah regresi hue.
+    $gelap = ynex_blok(ynex_token(), 'html.dark');
+    $root = ynex_blok(ynex_token(), ':root');
 
-    $violet = array_values(array_filter([
-        ynex_var($root, '--ynex-primary'), ynex_var($root, '--ynex-primary-600'),
-        ynex_var($root, '--ynex-primary-700'), ynex_var($root, '--ynex-primary-light'),
-    ]));
-    // Jenjang primary yang didefinisikan @theme ikut jadi daftar putih.
-    preg_match_all('/--color-primary-\d+\s*:\s*(#[0-9a-f]{6})/i', $theme, $m);
-    $violet = array_merge($violet, array_map('strtolower', $m[1]), ['#b8a2f4', '#c9b8f7']);
-    $violet = array_values(array_unique(array_map('strtolower', $violet)));
+    expect(ynex_var($gelap, '--ynex-primary'))->toBeNull('primary tidak boleh ditukar di html.dark — brand ATS tetap biru');
+    expect(ynex_var($gelap, '--ynex-primary-600'))->toBeNull('ramp primary-600 tidak boleh ditukar di html.dark');
 
-    $cacat = [];
+    // Tidak ada remap --color-blue-* ke hue lain di blok gelap.
     foreach (['--color-blue-500', '--color-blue-600', '--color-blue-700', '--color-indigo-600'] as $nama) {
-        $nilai = strtolower((string) ynex_var($gelap, $nama));
-        if (! in_array($nilai, $violet, true)) {
-            $cacat[] = "{$nama} = {$nilai} bukan bagian ramp violet ".implode('/', $violet);
-        }
+        expect(ynex_var($gelap, $nama))->toBeNull("{$nama} tidak boleh didefinisikan ulang di html.dark");
     }
-    expect($cacat)->toBe([], 'di gelap brand masih biru: '.implode('; ', $cacat));
+
+    // Sanity: token primary memang biru, bukan violet/hue lain.
+    expect(strtolower((string) ynex_var($root, '--ynex-primary')))->toBe('#0b5fef');
 });
 
 test('varian dark: benar-benar tercompiled di bundel hasil build', function () {

@@ -54,7 +54,7 @@ test('kelas komponen yang hanya dimuat layout admin tidak dipakai halaman siswa'
     // pembacaan CSS-nya yang salah, bukan halamannya yang bersih.
     expect($khususAdmin)->not->toBeEmpty()
         ->and($khususAdmin)->toContain('btn')
-        ->and($khususAdmin)->toContain('form-control')
+        ->and($khususAdmin)->toContain('app-sidebar')
         ->and($khususAdmin)->toContain('empty-state');
 
     $temuan = [];

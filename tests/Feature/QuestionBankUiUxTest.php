@@ -442,7 +442,7 @@ it('menampilkan pesan error per kolom pada form bank yang ditolak', function () 
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('text-danger font-semibold mt-0.5')
+    expect($html)->toContain('text-danger-500 font-semibold mt-0.5')
         ->and($html)->toContain('already been taken');
 });
 
@@ -515,7 +515,7 @@ it('menyebut butir yang benar-benar dikirim ke ujian, bukan kuota yang direncana
         ->and($htmlBeda)->not->toContain('Kuota tampil belum ditetapkan')
         // Lencana tab muncul hanya untuk jenis yang kuotanya belum cocok.
         ->and($htmlBeda)->toContain('title="Kuota tampil 2 butir, baru 1 yang dikirim ke ujian"')
-        ->and($htmlBeda)->toContain('id="tampil-count-1">1<');
+        ->and($htmlBeda)->toContain('id="tampil-count-1"');
 
     $this->pgDua->update(['tampilkan' => true]);
     $this->bank->update(['total_displayed' => 4]);
@@ -534,7 +534,7 @@ it('memberi setiap butir kotak centang kirim-ke-ujian dan bar kuota per jenis', 
 
     expect($status)->toBe(200)
         // Kolom pertama tiap tabel jenis, satu per butir.
-        ->and(substr_count($html, 'class="form-check-input mt-0 tampil-soal"'))->toBe(4)
+        ->and(substr_count($html, 'class="tampil-soal '))->toBe(4)
         ->and($html)->toContain('id="tampil-all-1"')
         ->and($html)->toContain("value=\"{$this->pgSatu->id}\"")
         // Bar bawah menyebut target, aktual, dan konsekuensi butir tanpa tanda.

@@ -351,8 +351,8 @@
         return `
             <tr>
                 <td colspan="5" class="px-4 py-10 text-center">
-                    <div class="flex flex-col items-center justify-center gap-1 text-center py-6">
-                        <i class="bi ${esc(ikon)} text-4xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
+                    <div class="flex flex-col items-center justify-center gap-1 text-center px-4 py-8">
+                        <i class="bi ${esc(ikon)} text-3xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
                         <p class="text-sm text-ink-muted mb-0">${esc(isi)}</p>
                     </div>
                 </td>
