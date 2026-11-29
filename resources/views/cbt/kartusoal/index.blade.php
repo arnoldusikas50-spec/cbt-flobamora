@@ -665,10 +665,33 @@ function kartuSort(key) {
     form.submit();
 }
 
-$(function () {
+document.addEventListener('DOMContentLoaded', function () {
     const deleteUrl   = @json(route('cbtkartusoal.delete'));
     const bulkDeleteUrl = @json(route('cbtkartusoal.bulk_delete'));
-    const generateUrl = @json(route('cbtkartusoal.generate_bank_from_kartu'));
+    const csrfToken   = document.querySelector('meta[name="csrf-token"]').content;
+
+    function apiPost(url, params) {
+        const body = new URLSearchParams();
+        Object.keys(params || {}).forEach(function (k) {
+            const v = params[k];
+            if (Array.isArray(v)) {
+                v.forEach(function (item) { body.append(k + '[]', item); });
+            } else {
+                body.set(k, v);
+            }
+        });
+        body.set('_token', csrfToken);
+        return fetch(url, {
+            method: 'POST',
+            body: body,
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (json) {
+                return { ok: res.ok, status: res.status, json: json };
+            });
+        });
+    }
 
     // ── Pencarian langsung (debounce submit) ────────────────────────────────
     let ksSearchTimer = null;
@@ -684,58 +707,76 @@ $(function () {
         const end = ksInput.value.length;
         try { ksInput.setSelectionRange(end, end); } catch (e) { /* diabaikan */ }
     }
-    $(document).on('input', '#inputSearch', function () {
-        ksSyncClear();
-        clearTimeout(ksSearchTimer);
-        ksSearchTimer = setTimeout(function () {
+    if (ksInput) {
+        ksInput.addEventListener('input', function () {
+            ksSyncClear();
+            clearTimeout(ksSearchTimer);
+            ksSearchTimer = setTimeout(function () {
+                const form = document.getElementById('filterForm');
+                if (form) form.submit();
+            }, 450);
+        });
+    }
+    if (ksClear) {
+        ksClear.addEventListener('click', function () {
+            if (ksInput) ksInput.value = '';
+            ksSyncClear();
             const form = document.getElementById('filterForm');
             if (form) form.submit();
-        }, 450);
-    });
-    $(document).on('click', '#ksClearSearch', function () {
-        if (ksInput) ksInput.value = '';
-        ksSyncClear();
-        const form = document.getElementById('filterForm');
-        if (form) form.submit();
-    });
-
-    // ── Bulk bar logic ──────────────────────────────────────────────────────
-    function updateBulkBar() {
-        const checked = $('.kartu-check:checked');
-        const n = checked.length;
-        $('#bulkCountKartu').text(n);
-        const bar = $('#bulkBarKartu');
-        n > 0 ? bar.removeClass('hidden').addClass('flex') : bar.addClass('hidden').removeClass('flex');
-        const total = $('.kartu-check').length;
-        $('#checkAllKartu').prop('checked', total > 0 && n === total);
+        });
     }
 
-    $(document).on('change', '#checkAllKartu', function () {
-        $('.kartu-check').prop('checked', $(this).is(':checked'));
-        updateBulkBar();
+    // ── Bulk bar logic ──────────────────────────────────────────────────────
+    const checks = function () { return Array.from(document.querySelectorAll('.kartu-check')); };
+    const checkedChecks = function () { return checks().filter(function (c) { return c.checked; }); };
+
+    function updateBulkBar() {
+        const n = checkedChecks().length;
+        const countEl = document.getElementById('bulkCountKartu');
+        if (countEl) countEl.textContent = n;
+        const bar = document.getElementById('bulkBarKartu');
+        if (bar) {
+            n > 0 ? bar.classList.remove('hidden') : bar.classList.add('hidden');
+            n > 0 ? bar.classList.add('flex') : bar.classList.remove('flex');
+        }
+        const total = checks().length;
+        const all = document.getElementById('checkAllKartu');
+        if (all) all.checked = total > 0 && n === total;
+    }
+
+    const checkAll = document.getElementById('checkAllKartu');
+    if (checkAll) {
+        checkAll.addEventListener('change', function () {
+            checks().forEach(function (c) { c.checked = checkAll.checked; });
+            updateBulkBar();
+        });
+    }
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains('kartu-check')) updateBulkBar();
     });
-    $(document).on('change', '.kartu-check', updateBulkBar);
-    $(document).on('click', '#btnClearBulkKartu', function () {
-        $('.kartu-check').prop('checked', false);
-        updateBulkBar();
-    });
+    const btnClearBulk = document.getElementById('btnClearBulkKartu');
+    if (btnClearBulk) {
+        btnClearBulk.addEventListener('click', function () {
+            checks().forEach(function (c) { c.checked = false; });
+            updateBulkBar();
+        });
+    }
+    updateBulkBar();
 
     // ── Bulk Delete ─────────────────────────────────────────────────────────
-    $(document).on('click', '#btnBulkDeleteKartu', function () {
-        const uuids = $('.kartu-check:checked').map(function () { return $(this).val(); }).get();
-        if (!uuids.length) { showError('Pilih minimal satu kartu soal.'); return; }
+    const btnBulkDel = document.getElementById('btnBulkDeleteKartu');
+    if (btnBulkDel) {
+        btnBulkDel.addEventListener('click', function () {
+            const uuids = checkedChecks().map(function (c) { return c.value; });
+            if (!uuids.length) { showError('Pilih minimal satu kartu soal.'); return; }
 
-        const proceed = (force) => {
-            $.ajax({
-                url: bulkDeleteUrl,
-                type: 'POST',
-                dataType: 'json',
-                data: { uuids: uuids, force: force ? 1 : 0, _token: $('meta[name="csrf-token"]').attr('content') },
-                success(res) {
-                    if (res && res.status) {
-                        let detail = res.message || 'Bulk delete selesai.';
-                        const skipLocked  = (res.data?.skipped_locked  || []).length;
-                        const skipForbid  = (res.data?.skipped_forbidden || []).length;
+            const proceed = (force) => {
+                apiPost(bulkDeleteUrl, { uuids: uuids, force: force ? 1 : 0 }).then(function (res) {
+                    const data = res.json;
+                    if (data && data.status) {
+                        let detail = data.message || 'Bulk delete selesai.';
+                        const skipLocked  = (data.data?.skipped_locked  || []).length;
+                        const skipForbid  = (data.data?.skipped_forbidden || []).length;
                         if (skipLocked || skipForbid) {
                             detail += `<br><small class="text-slate-500">${skipLocked} terkunci bank soal, ${skipForbid} ditolak.</small>`;
                         }
@@ -753,54 +794,52 @@ $(function () {
                             ? Swal.fire({ icon: 'success', title: 'Selesai', html: detail, timer: 2500, showConfirmButton: false }).then(() => window.location.reload())
                             : window.location.reload();
                     } else {
-                        showError(res?.message || 'Gagal menghapus massal.');
+                        showError(data?.message || 'Gagal menghapus massal.');
                     }
-                },
-                error(xhr) { showError(xhr?.responseJSON?.message || 'Gagal menghapus massal.'); }
-            });
-        };
+                }).catch(function () {
+                    showError('Gagal menghapus massal.');
+                });
+            };
 
-        window.cbtConfirm(`Hapus ${uuids.length} kartu soal? Kartu yang dipakai bank soal aktif akan dilewati otomatis.`, {
-            title: `Hapus ${uuids.length} Kartu Soal?`,
-            icon: 'warning',
-            okText: 'Ya, Hapus',
-        }).then(ok => { if (ok) proceed(); });
-    });
+            window.cbtConfirm(`Hapus ${uuids.length} kartu soal? Kartu yang dipakai bank soal aktif akan dilewati otomatis.`, {
+                title: `Hapus ${uuids.length} Kartu Soal?`,
+                icon: 'warning',
+                okText: 'Ya, Hapus',
+            }).then(ok => { if (ok) proceed(); });
+        });
+    }
 
-    // ── Single Delete ────────────────────────────────────────────────────────
-    $(document).on('click', '.btnDeleteKartu', function () {
-        const uuid  = String($(this).data('uuid') || '');
-        const judul = String($(this).data('judul') || '');
+    // ── Single Delete (delegasi untuk baris dinamis) ─────────────────────────
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.btnDeleteKartu');
+        if (!btn) return;
+        const uuid  = String(btn.dataset.uuid || '');
+        const judul = String(btn.dataset.judul || '');
         if (!uuid) { showError('UUID kartu tidak valid.'); return; }
 
         const proceed = (force) => {
-            $.ajax({
-                url: deleteUrl, type: 'POST', dataType: 'json',
-                data: { uuid, force: force ? 1 : 0, _token: $('meta[name="csrf-token"]').attr('content') },
-                success(res) {
-                    if (res?.status) {
-                        typeof Swal !== 'undefined'
-                            ? Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message || 'Kartu soal berhasil dihapus.', timer: 1500, showConfirmButton: false }).then(() => window.location.reload())
-                            : window.location.reload();
-                    } else {
-                        showError(res?.message || 'Gagal menghapus kartu soal.');
-                    }
-                },
-                error(xhr) {
-                    const resp = xhr?.responseJSON;
-                    if (xhr?.status === 422 && resp?.data?.can_force && typeof Swal !== 'undefined') {
-                        const n = resp.data.bank_count || 0;
-                        Swal.fire({
-                            title: `Dipakai ${n} Bank Aktif`,
-                            html: (resp.message || '') + '<br><br>Hapus paksa akan <b>memutus relasi</b> kartu-bank (bank tetap ada, kolom kartu_soal_id dikosongkan). Lanjutkan?',
-                            icon: 'warning', showCancelButton: true,
-                            confirmButtonColor: '#ef4444', confirmButtonText: 'Ya, Hapus Paksa',
-                            cancelButtonColor: '#64748b', cancelButtonText: 'Batal', reverseButtons: true
-                        }).then(r => r.isConfirmed && proceed(true));
-                    } else {
-                        showError(resp?.message || 'Gagal menghapus kartu soal.');
-                    }
+            apiPost(deleteUrl, { uuid: uuid, force: force ? 1 : 0 }).then(function (res) {
+                const data = res.json;
+                if (res.status === 422 && data?.data?.can_force && typeof Swal !== 'undefined' && !force) {
+                    const n = data.data.bank_count || 0;
+                    Swal.fire({
+                        title: `Dipakai ${n} Bank Aktif`,
+                        html: (data.message || '') + '<br><br>Hapus paksa akan <b>memutus relasi</b> kartu-bank (bank tetap ada, kolom kartu_soal_id dikosongkan). Lanjutkan?',
+                        icon: 'warning', showCancelButton: true,
+                        confirmButtonColor: '#ef4444', confirmButtonText: 'Ya, Hapus Paksa',
+                        cancelButtonColor: '#64748b', cancelButtonText: 'Batal', reverseButtons: true
+                    }).then(r => r.isConfirmed && proceed(true));
+                    return;
                 }
+                if (data?.status) {
+                    typeof Swal !== 'undefined'
+                        ? Swal.fire({ icon: 'success', title: 'Berhasil', text: data.message || 'Kartu soal berhasil dihapus.', timer: 1500, showConfirmButton: false }).then(() => window.location.reload())
+                        : window.location.reload();
+                } else {
+                    showError(data?.message || 'Gagal menghapus kartu soal.');
+                }
+            }).catch(function () {
+                showError('Gagal menghapus kartu soal.');
             });
         };
 
@@ -812,45 +851,61 @@ $(function () {
     });
 
     // ── Open Generate Modal ──────────────────────────────────────────────────
-    $(document).on('click', '.btnGenBankIndex', function () {
-        const idKartu   = $(this).data('id');
-        const cleanJudul = String($(this).data('clean') || 'SOAL');
-        const rawJudul  = String($(this).data('judul') || 'Kartu Soal');
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.btnGenBankIndex');
+        if (!btn) return;
+        const idKartu    = btn.dataset.id;
+        const cleanJudul = String(btn.dataset.clean || 'SOAL');
+        const rawJudul   = String(btn.dataset.judul || 'Kartu Soal');
 
-        $('#idx_kartu_id').val(idKartu);
-        $('#idx_target_judul').text(rawJudul);
-        $('#idx_bank_kode').val(cleanJudul + '-A');
-        $('#idx_bank_nama').val('Paket Soal A - ' + rawJudul);
-        $('#idx_mode_soal').val('all');
-        $('#idx_acak_opsi').prop('checked', false);
+        document.getElementById('idx_kartu_id').value = idKartu;
+        document.getElementById('idx_target_judul').textContent = rawJudul;
+        document.getElementById('idx_bank_kode').value = cleanJudul + '-A';
+        document.getElementById('idx_bank_nama').value = 'Paket Soal A - ' + rawJudul;
+        document.getElementById('idx_mode_soal').value = 'all';
+        document.getElementById('idx_acak_opsi').checked = false;
 
         Alpine.store('modals').show('#modalIndexGenBank');
     });
 
-    function showError(msg) {
+    window.showError = function (msg) {
         window.cbtAlert(msg || 'Terjadi kesalahan sistem.', { title: 'Gagal', icon: 'error' });
-    }
+    };
 });
 
 function submitIndexGenBank(e) {
     e.preventDefault();
-    const kode = String($('#idx_bank_kode').val() || '').trim();
+    const kode = String(document.getElementById('idx_bank_kode').value || '').trim();
     if (!kode) { Swal.fire('Kode Belum Diisi', 'Isi kode bank soal / paket terlebih dahulu.', 'warning'); return; }
 
-    const btn = $('#btnSubmitIdxGenBank');
-    btn.prop('disabled', true);
+    const btn = document.getElementById('btnSubmitIdxGenBank');
+    btn.disabled = true;
     showIdxGenBankProgress('Menyiapkan paket kloning...');
 
-    $.ajax({
-        url: @json(route('cbtkartusoal.generate_bank_from_kartu')),
-        type: 'POST',
-        data: $('#formIndexGenBank').serialize(),
-        dataType: 'json',
-        timeout: 600000,
-        success(resp) {
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, 600000);
+
+    fetch(@json(route('cbtkartusoal.generate_bank_from_kartu')), {
+        method: 'POST',
+        body: new FormData(document.getElementById('formIndexGenBank')),
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+        },
+        credentials: 'same-origin',
+        signal: controller.signal,
+    })
+        .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (json) {
+                return { ok: res.ok, status: res.status, json: json };
+            });
+        })
+        .then(function (res) {
             hideIdxGenBankProgress();
-            btn.prop('disabled', false);
-            if (resp.status || resp.success) {
+            btn.disabled = false;
+            const resp = res.json;
+            if (res.ok && (resp.status || resp.success)) {
                 Alpine.store('modals').hide();
                 Swal.fire({
                     icon: 'success', title: 'Paket Soal Terbuat!',
@@ -866,18 +921,21 @@ function submitIndexGenBank(e) {
             } else {
                 Swal.fire('Gagal Membuat Paket', resp.message || 'Terjadi kesalahan.', 'error');
             }
-        },
-        error(xhr, status) {
+        })
+        .catch(function (err) {
             hideIdxGenBankProgress();
-            btn.prop('disabled', false);
-            const msg = xhr?.responseJSON?.message || (status === 'timeout' ? 'Proses terlalu lama.' : 'Gagal menghubungi server.');
+            btn.disabled = false;
+            const timedOut = err && err.name === 'AbortError';
+            const msg = timedOut ? 'Proses terlalu lama.' : 'Gagal menghubungi server.';
             Swal.fire('Error', msg, 'error');
-        }
-    });
+        })
+        .finally(function () {
+            clearTimeout(timer);
+        });
 }
 
 function showIdxGenBankProgress(txt) {
-    $('#idx_gen_bank_progress_txt').text(txt || 'Menyiapkan paket...');
+    document.getElementById('idx_gen_bank_progress_txt').textContent = txt || 'Menyiapkan paket...';
     Alpine.store('modals').show('#modalIdxGenBankProgress');
 }
 function hideIdxGenBankProgress() {

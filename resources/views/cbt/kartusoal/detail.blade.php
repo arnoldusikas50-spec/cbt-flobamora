@@ -1045,144 +1045,159 @@
         }
     });
 
-$(function () {
+document.addEventListener('DOMContentLoaded', function () {
+    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+
+    function apiJson(url, method, data) {
+        const body = data instanceof FormData ? data : new URLSearchParams(data || {});
+        if (!(body instanceof FormData) && !body.has('_token')) body.set('_token', CSRF);
+        return fetch(url, {
+            method: method,
+            body: method === 'GET' ? undefined : body,
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': CSRF,
+            },
+            credentials: 'same-origin',
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (json) {
+                return { ok: res.ok, status: res.status, json: json };
+            });
+        });
+    }
+
+    const byId = function (id) { return document.getElementById(id); };
+    const setOptions = function (select, html, disabled) {
+        select.innerHTML = html;
+        select.disabled = !!disabled;
+    };
+
     // Load soals when bank is selected
-    $('#modal_bank_id').on('change', function () {
-        const bankId = $(this).val();
-        const soalSelect = $('#modal_soal_id');
-        soalSelect.empty().prop('disabled', true);
+    byId('modal_bank_id').addEventListener('change', function () {
+        const bankId = this.value;
+        const soalSelect = byId('modal_soal_id');
+        soalSelect.innerHTML = '';
+        soalSelect.disabled = true;
 
         if (!bankId) {
-            soalSelect.html('<option value="">-- Pilih Bank Terlebih Dahulu --</option>');
+            setOptions(soalSelect, '<option value="">-- Pilih Bank Terlebih Dahulu --</option>');
             return;
         }
 
-        soalSelect.html('<option value="">Memuat soal...</option>');
+        setOptions(soalSelect, '<option value="">Memuat soal...</option>');
 
-        $.ajax({
-            url: '{{ url('cbt/question-banks') }}/' + bankId,
-            type: 'GET',
-            headers: { 'Accept': 'application/json' },
-            success: function (res) {
-                soalSelect.empty().prop('disabled', false);
-                const questions = (res.data && res.data.questions) ? res.data.questions : [];
-                if (questions.length === 0) {
-                    soalSelect.html('<option value="">Tidak ada butir soal di bank ini</option>').prop('disabled', true);
-                    return;
-                }
-
-                soalSelect.append('<option value="">-- Pilih Butir Soal --</option>');
-                questions.forEach(function (q) {
-                    const stripText = (q.content || '').replace(/<[^>]*>/g, '').substring(0, 60);
-                    const opsi = $('<option>').val(q.id).text('No. ' + q.number + ' (' + (q.question_type || 'PG').toUpperCase() + ') - ' + stripText + '...');
-                    if (q.tujuan_pembelajaran_id) {
-                        opsi.data('tp', q.tujuan_pembelajaran_id);
-                    }
-                    soalSelect.append(opsi);
-                });
-            },
-            error: function () {
-                soalSelect.html('<option value="">Gagal memuat butir soal</option>');
+        apiJson('{{ url('cbt/question-banks') }}/' + encodeURIComponent(bankId), 'GET').then(function (res) {
+            soalSelect.innerHTML = '';
+            soalSelect.disabled = false;
+            const data = res.json.data || {};
+            const questions = data.questions || [];
+            if (questions.length === 0) {
+                setOptions(soalSelect, '<option value="">Tidak ada butir soal di bank ini</option>', true);
+                return;
             }
+
+            soalSelect.appendChild(new Option('-- Pilih Butir Soal --', ''));
+            questions.forEach(function (q) {
+                const stripText = (q.content || '').replace(/<[^>]*>/g, '').substring(0, 60);
+                const opt = new Option('No. ' + q.number + ' (' + (q.question_type || 'PG').toUpperCase() + ') - ' + stripText + '...', q.id);
+                if (q.tujuan_pembelajaran_id) {
+                    opt.dataset.tp = q.tujuan_pembelajaran_id;
+                }
+                soalSelect.appendChild(opt);
+            });
+        }).catch(function () {
+            setOptions(soalSelect, '<option value="">Gagal memuat butir soal</option>');
         });
     });
 
     // Butir bank membawa tujuan asalnya; tujuan kartu hanya boleh diisi nilai yang sah
     // pada mapel & periode kartu, jadi opsi di luar daftar tidak pernah dipilihkan.
-    $('#modal_soal_id').on('change', function () {
-        const tujuanSelect = $('#modal_tujuan_id');
-        const petunjuk = $('#tpPetunjuk');
+    byId('modal_soal_id').addEventListener('change', function () {
+        const tujuanSelect = byId('modal_tujuan_id');
+        const petunjuk = byId('tpPetunjuk');
 
-        if (!tujuanSelect.length) return;
+        if (!tujuanSelect) return;
 
-        const tp = $(this).find(':selected').data('tp');
+        const tp = this.selectedOptions[0] ? this.selectedOptions[0].dataset.tp : null;
 
         if (!tp) {
-            tujuanSelect.val('');
+            tujuanSelect.value = '';
             return;
         }
 
-        if (tujuanSelect.find('option[value="' + tp + '"]').length) {
-            tujuanSelect.val(String(tp));
-            petunjuk.text('Mengikuti Tujuan Pembelajaran pada soal bank yang ditaut.');
+        const ada = Array.from(tujuanSelect.options).some(function (o) { return o.value === String(tp); });
+        if (ada) {
+            tujuanSelect.value = String(tp);
+            petunjuk.textContent = 'Mengikuti Tujuan Pembelajaran pada soal bank yang ditaut.';
         } else {
-            tujuanSelect.val('');
-            petunjuk.text('Tujuan soal bank ini tidak ada di daftar TP mapel/periode kartu. Pilih TP atau kosongkan agar mengikuti tujuan soal.');
+            tujuanSelect.value = '';
+            petunjuk.textContent = 'Tujuan soal bank ini tidak ada di daftar TP mapel/periode kartu. Pilih TP atau kosongkan agar mengikuti tujuan soal.';
         }
     });
 
     // Toggle sumber butir: ambil dari bank soal atau tulis blueprint sendiri
     function setSumberMode(mode) {
         const isBank = mode !== 'blueprint';
-        $('#grpBank').toggleClass('hidden', !isBank);
-        $('#grpBlueprint').toggleClass('hidden', isBank);
-        $('#grpBank').find('select, input, textarea').prop('disabled', !isBank);
-        $('#grpBlueprint').find('select, input, textarea').prop('disabled', isBank);
+        byId('grpBank').classList.toggle('hidden', !isBank);
+        byId('grpBlueprint').classList.toggle('hidden', isBank);
+        byId('grpBank').querySelectorAll('select, input, textarea').forEach(function (el) { el.disabled = !isBank; });
+        byId('grpBlueprint').querySelectorAll('select, input, textarea').forEach(function (el) { el.disabled = isBank; });
         if (isBank) {
-            $('#modal_soal_id').prop('disabled', !$('#modal_bank_id').val());
+            byId('modal_soal_id').disabled = !byId('modal_bank_id').value;
         } else {
             applyJenisBlueprint();
         }
     }
 
     function applyJenisBlueprint() {
-        const tipe = $('#bp_question_type').val();
+        const tipe = byId('bp_question_type').value;
         const pakaiOpsi = tipe === 'pg' || tipe === 'pgk';
-        $('#grpOpsi').toggleClass('hidden', !pakaiOpsi);
-        $('#grpOpsi').find('input').prop('disabled', !pakaiOpsi);
+        byId('grpOpsi').classList.toggle('hidden', !pakaiOpsi);
+        byId('grpOpsi').querySelectorAll('input').forEach(function (el) { el.disabled = !pakaiOpsi; });
     }
 
-    $('input[name="sumber"]').on('change', function () {
-        setSumberMode($(this).val());
+    document.querySelectorAll('input[name="sumber"]').forEach(function (radio) {
+        radio.addEventListener('change', function () { setSumberMode(this.value); });
     });
 
-    $('#bp_question_type').on('change', applyJenisBlueprint);
+    byId('bp_question_type').addEventListener('change', applyJenisBlueprint);
 
     // Form submit tambah butir
-    $('#formTambahButir').on('submit', function (e) {
+    byId('formTambahButir').addEventListener('submit', function (e) {
         e.preventDefault();
 
-        if ($('#srcBlueprint').is(':checked') && $.trim($('#bp_butir_soal').val()) === '') {
+        const srcBp = document.getElementById('srcBlueprint');
+        if (srcBp && srcBp.checked && (byId('bp_butir_soal').value || '').trim() === '') {
             Swal.fire({ icon: 'warning', title: 'Butir Kosong', text: 'Isi butir soal harus ditulis pada mode blueprint.' });
             return;
         }
 
-        const btn = $('#btnSubmitButir');
-        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyimpan...');
+        const btn = byId('btnSubmitButir');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyimpan...';
 
-        $.ajax({
-            url: '{{ route('cbt.kartu_soal.items.store', $kartu->id) }}',
-            type: 'POST',
-            data: $(this).serialize(),
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Accept': 'application/json'
-            },
-            success: function (res) {
-                if (res.success) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil',
-                        text: res.message,
-                        timer: 1500,
-                        showConfirmButton: false
-                    }).then(function () {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire({ icon: 'error', title: 'Gagal', text: res.message });
-                    btn.prop('disabled', false).html('<i class="bi bi-save mr-1"></i> Tambahkan Butir');
-                }
-            },
-            error: function (xhr) {
-                btn.prop('disabled', false).html('<i class="bi bi-save mr-1"></i> Tambahkan Butir');
-                let msg = 'Terjadi kesalahan sistem.';
-                if (xhr.responseJSON) {
-                    const errs = xhr.responseJSON.errors;
-                    msg = errs ? Object.values(errs)[0][0] : (xhr.responseJSON.message || msg);
-                }
-                Swal.fire({ icon: 'error', title: 'Validasi Gagal', text: msg });
+        apiJson('{{ route('cbt.kartu_soal.items.store', $kartu->id) }}', 'POST', new FormData(this)).then(function (res) {
+            const body = res.json;
+            if (res.ok && body.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: body.message,
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(function () {
+                    location.reload();
+                });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: body.message });
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-save mr-1"></i> Tambahkan Butir';
             }
+        }).catch(function () {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-save mr-1"></i> Tambahkan Butir';
+            Swal.fire({ icon: 'error', title: 'Validasi Gagal', text: 'Terjadi kesalahan sistem.' });
         });
     });
 });
@@ -1199,26 +1214,60 @@ function hapusItem(itemId) {
         cancelButtonText: 'Batal'
     }).then(function (result) {
         if (!result.isConfirmed) return;
-        $.ajax({
-            url: '{{ url('cbt/kartu-soal/' . $kartu->id . '/items') }}/' + itemId,
-            type: 'DELETE',
+        fetch('{{ url('cbt/kartu-soal/' . $kartu->id . '/items') }}/' + encodeURIComponent(itemId), {
+            method: 'DELETE',
             headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Accept': 'application/json'
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
             },
-            success: function (res) {
-                if (res.success) {
-                    Swal.fire({ icon: 'success', text: res.message, timer: 1500, showConfirmButton: false })
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) {
+                    return { ok: res.ok, json: json };
+                });
+            })
+            .then(function (res) {
+                if (res.ok && res.json.success) {
+                    Swal.fire({ icon: 'success', text: res.json.message, timer: 1500, showConfirmButton: false })
                         .then(function () { location.reload(); });
                 } else {
-                    Swal.fire({ icon: 'error', text: res.message });
+                    Swal.fire({ icon: 'error', text: res.json.message });
                 }
-            },
-            error: function () {
+            })
+            .catch(function () {
                 Swal.fire({ icon: 'error', text: 'Terjadi kesalahan sistem.' });
-            }
-        });
+            });
     });
+}
+
+function postKartu(url, okTitle, okIcon) {
+    return fetch(url, {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+        },
+        credentials: 'same-origin',
+    })
+        .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (json) {
+                return { ok: res.ok, json: json };
+            });
+        })
+        .then(function (res) {
+            const body = res.json;
+            if (res.ok && body.success) {
+                Swal.fire(okTitle, body.message, okIcon).then(function () { location.reload(); });
+            } else {
+                Swal.fire('Gagal', body.message, 'error');
+            }
+        })
+        .catch(function () {
+            Swal.fire('Gagal', 'Terjadi kesalahan sistem.', 'error');
+        });
 }
 
 function submitReview() {
@@ -1231,24 +1280,7 @@ function submitReview() {
         cancelButtonText: 'Batal'
     }).then(function (result) {
         if (!result.isConfirmed) return;
-        $.ajax({
-            url: '{{ route('cbt.kartu_soal.submit', $kartu->id) }}',
-            type: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Accept': 'application/json'
-            },
-            success: function (res) {
-                if (res.success) {
-                    Swal.fire('Diajukan', res.message, 'success').then(function () { location.reload(); });
-                } else {
-                    Swal.fire('Gagal', res.message, 'error');
-                }
-            },
-            error: function (xhr) {
-                Swal.fire('Gagal', xhr.responseJSON ? xhr.responseJSON.message : 'Terjadi kesalahan sistem.', 'error');
-            }
-        });
+        postKartu('{{ route('cbt.kartu_soal.submit', $kartu->id) }}', 'Diajukan', 'success');
     });
 }
 
@@ -1263,24 +1295,7 @@ function approveKartu() {
         cancelButtonText: 'Batal'
     }).then(function (result) {
         if (!result.isConfirmed) return;
-        $.ajax({
-            url: '{{ route('cbt.kartu_soal.approve', $kartu->id) }}',
-            type: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Accept': 'application/json'
-            },
-            success: function (res) {
-                if (res.success) {
-                    Swal.fire('Disetujui', res.message, 'success').then(function () { location.reload(); });
-                } else {
-                    Swal.fire('Gagal', res.message, 'error');
-                }
-            },
-            error: function (xhr) {
-                Swal.fire('Gagal', xhr.responseJSON ? xhr.responseJSON.message : 'Terjadi kesalahan sistem.', 'error');
-            }
-        });
+        postKartu('{{ route('cbt.kartu_soal.approve', $kartu->id) }}', 'Disetujui', 'success');
     });
 }
 
@@ -1301,25 +1316,33 @@ function revisiKartu() {
         }
     }).then(function (result) {
         if (!result.isConfirmed) return;
-        $.ajax({
-            url: '{{ route('cbt.kartu_soal.return_revision', $kartu->id) }}',
-            type: 'POST',
-            data: { catatan: result.value },
+        fetch('{{ route('cbt.kartu_soal.return_revision', $kartu->id) }}', {
+            method: 'POST',
             headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Accept': 'application/json'
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
             },
-            success: function (res) {
-                if (res.success) {
-                    Swal.fire('Dikembalikan', res.message, 'warning').then(function () { location.reload(); });
+            body: new URLSearchParams({ catatan: result.value }),
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) {
+                    return { ok: res.ok, json: json };
+                });
+            })
+            .then(function (res) {
+                const body = res.json;
+                if (res.ok && body.success) {
+                    Swal.fire('Dikembalikan', body.message, 'warning').then(function () { location.reload(); });
                 } else {
-                    Swal.fire('Gagal', res.message, 'error');
+                    Swal.fire('Gagal', body.message, 'error');
                 }
-            },
-            error: function (xhr) {
-                Swal.fire('Gagal', xhr.responseJSON ? xhr.responseJSON.message : 'Terjadi kesalahan sistem.', 'error');
-            }
-        });
+            })
+            .catch(function () {
+                Swal.fire('Gagal', 'Terjadi kesalahan sistem.', 'error');
+            });
     });
 }
 </script>

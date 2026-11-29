@@ -232,33 +232,37 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
-$(function () {
-    var $judul = $('#judul');
+document.addEventListener('DOMContentLoaded', function () {
+    var judul = document.getElementById('judul');
+    var judulCount = document.getElementById('judulCount');
 
     function segarkanHitungJudul() {
-        $('#judulCount').text(($judul.val() || '').length);
+        judulCount.textContent = (judul.value || '').length;
     }
     segarkanHitungJudul();
-    $judul.on('input', segarkanHitungJudul);
+    judul.addEventListener('input', segarkanHitungJudul);
 
-    $('#btnAutoJudul').on('click', function () {
-        var mapelText = $('#subject_id option:selected').text().trim();
-        var kelas = $('#level').val();
+    document.getElementById('btnAutoJudul').addEventListener('click', function () {
+        var mapelText = document.getElementById('subject_id').selectedOptions[0].textContent.trim();
+        var kelas = document.getElementById('level').value;
         if (mapelText && mapelText !== 'Pilih Mapel (Opsional)...') {
-            $judul.val('Kisi-kisi Kartu Soal ' + mapelText + (kelas ? ' Kelas ' + kelas : ''));
+            judul.value = 'Kisi-kisi Kartu Soal ' + mapelText + (kelas ? ' Kelas ' + kelas : '');
         } else {
-            $judul.val('Kisi-kisi Kartu Soal ' + (kelas ? 'Kelas ' + kelas : 'Umum'));
+            judul.value = 'Kisi-kisi Kartu Soal ' + (kelas ? 'Kelas ' + kelas : 'Umum');
         }
         segarkanHitungJudul();
     });
 
-    $('#kartuForm').on('submit', function (e) {
+    document.getElementById('kartuForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        $('#saveSpinner').removeClass('hidden').addClass('inline-block');
-        $('#saveIcon').addClass('hidden');
-        $('#btnSave').prop('disabled', true);
+        var spinner = document.getElementById('saveSpinner');
+        var icon = document.getElementById('saveIcon');
+        var btnSave = document.getElementById('btnSave');
+        spinner.classList.remove('hidden');
+        spinner.classList.add('inline-block');
+        icon.classList.add('hidden');
+        btnSave.disabled = true;
 
         var isEdit = {{ $isEdit ? 'true' : 'false' }};
         var url = isEdit
@@ -266,46 +270,49 @@ $(function () {
             : '{{ route('cbt.kartu_soal.store') }}';
         var halamanDetail = '{{ route('cbt.kartu_soal.show', ['id' => '__ID__', 'view' => 'html']) }}';
 
-        $.ajax({
-            url: url,
-            type: isEdit ? 'PUT' : 'POST',
-            data: $(this).serialize(),
+        fetch(url, {
+            method: isEdit ? 'PUT' : 'POST',
+            body: new FormData(this),
             headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                 'Accept': 'application/json'
             },
-            success: function (res) {
-                if (res.success) {
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) {
+                    return { ok: res.ok, status: res.status, json: json };
+                });
+            })
+            .then(function (res) {
+                var body = res.json;
+                if (res.ok && body.success) {
                     Swal.fire({
                         icon: 'success',
                         title: 'Berhasil',
-                        text: res.message,
+                        text: body.message,
                         timer: 1500,
                         showConfirmButton: false
                     }).then(function () {
-                        if (!isEdit && res.data && res.data.id) {
-                            window.location.href = halamanDetail.replace('__ID__', res.data.id);
+                        if (!isEdit && body.data && body.data.id) {
+                            window.location.href = halamanDetail.replace('__ID__', body.data.id);
                         } else {
                             window.location.href = '{{ route('cbt.kartu_soal.index') }}';
                         }
                     });
                 } else {
-                    Swal.fire({ icon: 'error', title: 'Gagal', text: res.message });
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: body.message || 'Terjadi kesalahan sistem.' });
                 }
-            },
-            error: function (xhr) {
-                var msg = 'Terjadi kesalahan sistem.';
-                if (xhr.responseJSON && xhr.responseJSON.message) {
-                    msg = xhr.responseJSON.message;
-                }
-                Swal.fire({ icon: 'error', title: 'Validasi Gagal', text: msg });
-            },
-            complete: function () {
-                $('#saveSpinner').addClass('hidden').removeClass('inline-block');
-                $('#saveIcon').removeClass('hidden');
-                $('#btnSave').prop('disabled', false);
-            }
-        });
+            })
+            .catch(function () {
+                Swal.fire({ icon: 'error', title: 'Validasi Gagal', text: 'Terjadi kesalahan sistem.' });
+            })
+            .finally(function () {
+                spinner.classList.add('hidden');
+                spinner.classList.remove('inline-block');
+                icon.classList.remove('hidden');
+                btnSave.disabled = false;
+            });
     });
 });
 </script>
