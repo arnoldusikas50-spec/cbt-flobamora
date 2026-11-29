@@ -38,7 +38,7 @@ use InvalidArgumentException;
 class TujuanController extends Controller
 {
     private const TINGKAT = ['7', '8', '9', '10', '11', '12', '13'];
-    private const TINGKAT_SMA = ['10', '11', '12', '13'];
+    private const TINGKAT_SMA = ['10', '11', '12'];
     private const TINGKAT_SMP = ['7', '8', '9'];
 
     public function __construct(
