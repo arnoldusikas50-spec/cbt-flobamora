@@ -57,6 +57,12 @@ class SimpanJawabanAction
 
         $answerData = is_array($rawAnswer) ? $rawAnswer : (is_string($rawAnswer) ? trim($rawAnswer) : $rawAnswer);
 
+        // Batasi ukuran payload — field `answer` tidak tervalidasi bentuknya,
+        // jadi string/array raksasa bisa membengkakkan exam_answers.answer.
+        if (strlen((string) json_encode($answerData)) > 65536) {
+            throw new InvalidArgumentException('Ukuran jawaban melebihi batas maksimum.');
+        }
+
         // 4. Atomic database upsert
         return DB::transaction(function () use ($attempt, $question, $answerData, $evalResult, $isDoubtful) {
             $answer = ExamAnswer::firstOrNew([

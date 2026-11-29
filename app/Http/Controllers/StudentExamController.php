@@ -20,6 +20,7 @@ use App\Http\Requests\Exam\ToggleRaguRequest;
 use App\Jobs\RecalculateExamScheduleScore;
 use App\Models\ExamActivityLog;
 use App\Models\ExamAttempt;
+use App\Models\ExamResult;
 use App\Models\ExamSchedule;
 use App\Models\Question;
 use App\Models\Student;
@@ -57,6 +58,27 @@ class StudentExamController extends Controller
 
         if (! $student || $student->id !== $attempt->student_id) {
             abort(403, 'Unauthorized: ujian ini bukan milik Anda.');
+        }
+    }
+
+    /**
+     * Verifikasi session_token attempt (diterbitkan MulaiUjianAction dan di-rotate
+     * setiap resume). Attempt lama tanpa token tetap boleh — token hanya ditegakkan
+     * bila attempt memang memilikinya. Reset sesi oleh pengawas mengosongkan kolom
+     * ini, sehingga attempt yang disita token-nya otomatis tertolak.
+     */
+    protected function authorizeAttemptToken(Request $request, ExamAttempt $attempt): void
+    {
+        if ($attempt->session_token === null) {
+            return;
+        }
+
+        $token = $request->input('session_token')
+            ?? $request->query('session_token')
+            ?? $request->header('X-Exam-Token');
+
+        if (! is_string($token) || ! hash_equals($attempt->session_token, $token)) {
+            abort(403, 'Sesi ujian tidak valid atau telah direset. Muat ulang halaman ujian.');
         }
     }
 
@@ -132,9 +154,19 @@ class StudentExamController extends Controller
             ->where('student_id', $student->id)
             ->whereNotNull('completed_at')
             ->orderBy('id', 'desc')
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('cbt.siswa.nilai', compact('student', 'attempts'));
+        // Statistik ringkasan dihitung via query agregat — bukan memuat seluruh
+        // riwayat ke memori hanya untuk four angka di header.
+        $stat = [
+            'total' => ExamAttempt::where('student_id', $student->id)->count(),
+            'avg' => ExamResult::where('student_id', $student->id)->avg('final_score') ?? 0,
+            'passed' => ExamResult::where('student_id', $student->id)->where('is_passed', true)->count(),
+            'remedial' => ExamResult::where('student_id', $student->id)->where('is_passed', false)->count(),
+        ];
+
+        return view('cbt.siswa.nilai', compact('student', 'attempts', 'stat'));
     }
 
     /**
@@ -305,6 +337,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::findOrFail($attemptId);
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         if ($attempt->status !== 'in_progress' || $attempt->isExpired()) {
             return response()->json([
@@ -405,6 +438,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         try {
             $saved = $action->execute(
@@ -451,6 +485,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         try {
             $updated = $action->execute(
@@ -481,6 +516,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         $hasil = $action->execute(
             $attempt,
@@ -512,6 +548,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::findOrFail($attemptId);
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
         $result = $action->execute($attempt);
 
         // Hitung ulang nilai jadwal diantrekan ke worker `scoring` (G22/FR-SC-02)
@@ -561,19 +598,29 @@ class StudentExamController extends Controller
         $attempts = ExamAttempt::with(['examSchedule.questionBank.subject', 'examSchedule.examType'])
             ->where('student_id', $student->id)
             ->orderBy('id', 'desc')
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
 
-        // Status tanda tangan per jadwal mengikuti konvensi file CI4 uploads/ttd_siswa
+        // Statistik via query agregat; has_signature (kolom DB) menggantikan
+        // pengecekan filesystem per baris.
+        $stat = [
+            'total' => ExamAttempt::where('student_id', $student->id)->count(),
+            'hadir' => ExamAttempt::where('student_id', $student->id)->whereIn('status', ['in_progress', 'completed'])->count(),
+            'signed' => ExamAttempt::where('student_id', $student->id)->where('has_signature', true)->count(),
+        ];
+
         foreach ($attempts as $attempt) {
-            $path = $this->signaturePath($attempt);
-            $attempt->signature_url = Storage::disk('public')->exists($path)
-                ? Storage::disk('public')->url($path)
+            // Nama file deterministik per (siswa, jadwal) — satu flag cukup untuk
+            // semua attempt jadwal itu.
+            $attempt->signature_url = $attempt->has_signature
+                ? route('cbt.ttd_siswa', ['attemptId' => $attempt->id])
                 : null;
         }
 
         return view('cbt.siswa.absensi', [
             'student' => $student,
             'attempts' => $attempts,
+            'stat' => $stat,
         ]);
     }
 
@@ -585,6 +632,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::with('examSchedule')->findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         $binary = base64_decode((string) substr(
             $request->input('signature_data'),
@@ -599,7 +647,8 @@ class StudentExamController extends Controller
         }
 
         $path = $this->signaturePath($attempt);
-        Storage::disk('public')->put($path, $binary);
+        Storage::disk('local')->put($path, $binary);
+        $attempt->update(['has_signature' => true]);
 
         ExamActivityLog::create([
             'exam_attempt_id' => $attempt->id,
@@ -618,7 +667,7 @@ class StudentExamController extends Controller
             'success' => true,
             'message' => 'Tanda tangan tersimpan.',
             'data' => [
-                'signature_url' => Storage::disk('public')->url($path),
+                'signature_url' => route('cbt.ttd_siswa', ['attemptId' => $attempt->id]),
             ],
         ]);
     }
@@ -631,6 +680,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         ExamActivityLog::create([
             'exam_attempt_id' => $attempt->id,
@@ -659,6 +709,35 @@ class StudentExamController extends Controller
         return sprintf('ttd_siswa/student_%d_schedule_%d.png', $attempt->student_id, $attempt->exam_schedule_id);
     }
 
+    /**
+     * Tanda tangan disimpan di disk private; berkas lama mungkin masih di disk
+     * public dari sebelum migrasi — cek keduanya.
+     */
+    protected function signatureExists(string $path): bool
+    {
+        return Storage::disk('local')->exists($path) || Storage::disk('public')->exists($path);
+    }
+
+    /**
+     * Sajikan berkas tanda tangan hanya untuk pemilik attempt / staf berwenang.
+     * Nama file tidak lagi bisa ditebak untuk diunduh langsung dari disk publik.
+     */
+    public function tandaTangan(Request $request, int $attemptId)
+    {
+        $attempt = ExamAttempt::findOrFail($attemptId);
+        $this->authorizeAttempt($request, $attempt);
+
+        $path = $this->signaturePath($attempt);
+
+        if (Storage::disk('local')->exists($path)) {
+            return Storage::disk('local')->response($path, 'ttd.png', ['Content-Type' => 'image/png']);
+        }
+
+        abort_unless(Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path, 'ttd.png', ['Content-Type' => 'image/png']);
+    }
+
     /* ---------------------------------------------------------------------
      | Alur Remedial (FR-EX-05) — port Frontend\Cbt::{cek|mulai|getSoal|
      | saveJawaban|selesai}Remedial
@@ -671,6 +750,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         $info = $service->check($attempt->examSchedule, $attempt);
 
@@ -698,6 +778,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         try {
             $started = $service->start($attempt);
@@ -729,6 +810,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::with('examSchedule.questionBank.questions')->findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         if (! $attempt->isRemedialOpen()) {
             return response()->json([
@@ -750,6 +832,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         try {
             $saved = $service->simpanJawaban(
@@ -781,6 +864,7 @@ class StudentExamController extends Controller
     {
         $attempt = ExamAttempt::with('examSchedule')->findOrFail($request->input('attempt_id'));
         $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
 
         try {
             $outcome = $service->selesai($attempt);

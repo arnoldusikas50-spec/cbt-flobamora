@@ -25,7 +25,7 @@
     </div>
 
     <!-- ══ STUDENT BIODATA SUMMARY CARD ══ -->
-    <div class="bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden">
+    <div class="bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-3xl p-5 sm:p-6 text-white shadow-lg relative overflow-hidden">
         <div class="absolute -right-10 -bottom-10 w-44 h-44 rounded-full bg-white/10 pointer-events-none"></div>
         <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
             <div class="space-y-1">
@@ -41,11 +41,10 @@
             </div>
 
             @php
-                $totalExams = $attempts->count();
-                $graded = $attempts->filter(fn ($a) => $a->result !== null);
-                $avgScore = $graded->isNotEmpty() ? $graded->avg(fn ($a) => (float) $a->result->final_score) : 0;
-                $passedCount = $graded->filter(fn ($a) => (bool) $a->result->is_passed)->count();
-                $remedialCount = $graded->filter(fn ($a) => ! $a->result->is_passed)->count();
+                $totalExams = $stat['total'];
+                $avgScore = (float) $stat['avg'];
+                $passedCount = $stat['passed'];
+                $remedialCount = $stat['remedial'];
             @endphp
 
             <div class="flex items-center gap-3">
@@ -62,58 +61,58 @@
     </div>
 
     <!-- ══ 4 STAT SUMMARY CARDS ══ -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-xs">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-base sm:text-lg">
                     <i class="ri ri-file-check-line"></i>
                 </div>
-                <div>
-                    <span class="block text-lg font-black text-slate-800 font-mono">{{ $totalExams }}</span>
-                    <span class="text-xs font-semibold text-slate-500">Ujian Diikuti</span>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-black text-slate-800 font-mono">{{ $totalExams }}</span>
+                    <span class="text-[11px] sm:text-xs font-semibold text-slate-500">Ujian Diikuti</span>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-lg">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-xs">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-base sm:text-lg">
                     <i class="ri ri-speed-line"></i>
                 </div>
-                <div>
-                    <span class="block text-lg font-black text-slate-800 font-mono">{{ number_format($avgScore, 1) }}</span>
-                    <span class="text-xs font-semibold text-slate-500">Rata-rata Nilai</span>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-black text-slate-800 font-mono">{{ number_format($avgScore, 1) }}</span>
+                    <span class="text-[11px] sm:text-xs font-semibold text-slate-500">Rata-rata Nilai</span>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-xs">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-base sm:text-lg">
                     <i class="ri ri-checkbox-circle-line"></i>
                 </div>
-                <div>
-                    <span class="block text-lg font-black text-emerald-600 font-mono">{{ $passedCount }}</span>
-                    <span class="text-xs font-semibold text-slate-500">Tuntas / Lulus</span>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-black text-emerald-600 font-mono">{{ $passedCount }}</span>
+                    <span class="text-[11px] sm:text-xs font-semibold text-slate-500">Tuntas / Lulus</span>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-lg">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-xs">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-base sm:text-lg">
                     <i class="ri ri-refresh-line"></i>
                 </div>
-                <div>
-                    <span class="block text-lg font-black text-rose-600 font-mono">{{ $remedialCount }}</span>
-                    <span class="text-xs font-semibold text-slate-500">Perlu Remedial</span>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-black text-rose-600 font-mono">{{ $remedialCount }}</span>
+                    <span class="text-[11px] sm:text-xs font-semibold text-slate-500">Perlu Remedial</span>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- ══ DAFTAR HASIL NILAI TABEL & RINCIAN ══ -->
-    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-6 space-y-4">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-base font-bold">
@@ -121,12 +120,83 @@
                 </div>
                 <div>
                     <h3 class="text-base font-bold text-slate-800">Daftar Nilai Asesmen & Ujian</h3>
-                    <p class="text-xs text-slate-400">Rekapitulasi nilai dan status kelulusan kriteria ketuntasan minimal</p>
+                    <p class="text-xs text-slate-400 hidden sm:block">Rekapitulasi nilai dan status kelulusan kriteria ketuntasan minimal</p>
                 </div>
             </div>
         </div>
 
-        <div class="overflow-x-auto">
+        {{-- Tampilan Kartu Mobile (< md) --}}
+        <div class="space-y-3 md:hidden">
+            @forelse($attempts as $attempt)
+                @php
+                    $res = $attempt->result;
+                    $score = $res ? (float) $res->final_score : 0.0;
+                    $passed = $res ? (bool) $res->is_passed : false;
+                    $kkm = $attempt->examSchedule?->kkmEfektif() ?? (float) config('cbt.nilai.kkm', 75);
+                    $statusLabel = ! $res
+                        ? (['in_progress' => 'Mengerjakan', 'blocked' => 'Diblokir'][$attempt->status] ?? 'Belum Dinilai')
+                        : ($passed ? 'Tuntas' : 'Remedial');
+                    $statusClass = ! $res
+                        ? (['in_progress' => 'bg-amber-50 text-amber-700', 'blocked' => 'bg-rose-50 text-rose-700'][$attempt->status] ?? 'bg-slate-100 text-slate-600')
+                        : ($passed ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700');
+                @endphp
+                <div class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-bold text-slate-900 leading-snug">{{ $attempt->examSchedule?->title ?? '-' }}</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">{{ $attempt->examSchedule?->questionBank?->name ?? '-' }}</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 {{ $statusClass }}">
+                            {{ $statusLabel }}
+                        </span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
+                        <div class="text-slate-500 flex items-center gap-1.5 min-w-0">
+                            <i class="ri ri-time-line text-slate-400 shrink-0"></i>
+                            <span class="truncate">{{ $attempt->completed_at?->format('d/m/Y H:i') ?? '-' }}</span>
+                            <span class="text-slate-400">· KKM {{ $kkm }}</span>
+                        </div>
+                        <div class="font-mono font-bold shrink-0">
+                            @if($res)
+                                <span class="text-xs {{ $passed ? 'text-emerald-600' : 'text-rose-600' }}">
+                                    {{ number_format($score, 1) }}
+                                </span>
+                            @else
+                                <span class="text-slate-400">-</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="pt-1">
+                        @if($res)
+                            <a href="{{ route('cbt.view_hasil', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg font-semibold transition text-xs">
+                                <i class="ri ri-eye-line"></i>
+                                <span>Lihat Hasil</span>
+                            </a>
+                        @elseif($attempt->status === 'in_progress')
+                            <a href="{{ route('cbt.view_ujian', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs">
+                                <i class="ri ri-arrow-right-line"></i>
+                                <span>Lanjutkan Ujian</span>
+                            </a>
+                        @elseif($attempt->status === 'blocked')
+                            <span class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg font-semibold text-xs">
+                                <i class="ri ri-lock-fill"></i>
+                                <span>Terkunci</span>
+                            </span>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="py-6 text-center text-slate-400 text-xs">
+                    <i class="ri ri-inbox-line text-xl block mb-1"></i>
+                    <span>Belum ada nilai ujian yang tersedia.</span>
+                </div>
+            @endforelse
+        </div>
+
+        {{-- Tampilan Tabel Desktop (>= md) --}}
+        <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
@@ -230,6 +300,10 @@
                 </tbody>
             </table>
         </div>
+
+        @if($attempts->hasPages())
+            <div class="pt-1">{{ $attempts->links() }}</div>
+        @endif
     </div>
 </div>
 

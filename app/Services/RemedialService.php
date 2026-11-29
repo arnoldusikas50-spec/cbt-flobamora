@@ -242,6 +242,10 @@ class RemedialService
             throw new \InvalidArgumentException('Butir soal ini bukan bagian ujian Anda.');
         }
 
+        if (strlen((string) json_encode($answer)) > 65536) {
+            throw new \InvalidArgumentException('Ukuran jawaban melebihi batas maksimum.');
+        }
+
         $row = $attempt->answers()->where('question_id', $questionId)->first();
 
         // Soal yang sebelumnya benar terkunci (paritas validasi CI4)

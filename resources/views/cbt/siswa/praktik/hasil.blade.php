@@ -21,7 +21,7 @@
     </div>
 
     <!-- Info Card -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
         <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">
                 <i class="ri ri-file-text-line"></i>
@@ -42,7 +42,7 @@
     </div>
 
     <!-- Nilai Card -->
-    <div class="rounded-2xl border p-6 text-center
+    <div class="rounded-2xl border p-5 sm:p-6 text-center
         @class([
             'bg-emerald-50 border-emerald-200' => $tuntas,
             'bg-rose-50 border-rose-200' => $sudahDinilai && ! $tuntas,
@@ -76,6 +76,7 @@
                     <p class="text-[11px] text-slate-400">Detail penilaian berdasarkan kriteria</p>
                 </div>
             </div>
+            <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr>
@@ -96,11 +97,12 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
         </div>
     @endif
 
     @if($hasil->feedback_guru)
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-sm font-bold">
                     <i class="ri ri-chat-1-line"></i>
@@ -115,7 +117,7 @@
     @endif
 
     @if($berkas->isNotEmpty())
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <div class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-sm font-bold">
                     <i class="ri ri-folder-line"></i>

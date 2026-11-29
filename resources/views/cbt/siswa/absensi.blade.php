@@ -21,61 +21,112 @@
 
     <!-- Ringkasan Statistik Presensi (Consistent with nilai page stats) -->
     @php
-        $total = $attempts->count();
-        $hadir = $attempts->whereIn('status', ['in_progress', 'completed'])->count();
-        $ditandatangani = $attempts->whereNotNull('signature_url')->count();
+        $total = $stat['total'];
+        $hadir = $stat['hadir'];
+        $ditandatangani = $stat['signed'];
     @endphp
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-lg">
+    <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-xs">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-base sm:text-lg shrink-0">
                     <i class="ri ri-calendar-event-line"></i>
                 </div>
-                <div>
-                    <span class="block text-lg font-black text-slate-800 font-mono">{{ $total }}</span>
-                    <span class="text-xs font-semibold text-slate-500">Jadwal Diikuti</span>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-black text-slate-800 font-mono">{{ $total }}</span>
+                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">Jadwal Diikuti</span>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-xs">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-base sm:text-lg shrink-0">
                     <i class="ri ri-checkbox-circle-line"></i>
                 </div>
-                <div>
-                    <span class="block text-lg font-black text-emerald-600 font-mono">{{ $hadir }}</span>
-                    <span class="text-xs font-semibold text-slate-500">Hadir</span>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-black text-emerald-600 font-mono">{{ $hadir }}</span>
+                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">Hadir</span>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-xs">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-base sm:text-lg shrink-0">
                     <i class="ri ri-edit-line"></i>
                 </div>
-                <div>
-                    <span class="block text-lg font-black text-blue-600 font-mono">{{ $ditandatangani }}</span>
-                    <span class="text-xs font-semibold text-slate-500">Tanda Tangan</span>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-black text-blue-600 font-mono">{{ $ditandatangani }}</span>
+                    <span class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">Tanda Tangan</span>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Daftar Riwayat Kehadiran -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
         <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-bold">
                 <i class="ri ri-file-check-line"></i>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-slate-800">Daftar Kehadiran Ujian</h3>
-                <p class="text-[11px] text-slate-400">Rekapitulasi kehadiran dan tanda tangan digital Anda</p>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Rekapitulasi kehadiran dan tanda tangan digital Anda</p>
             </div>
         </div>
 
-        <div class="overflow-x-auto">
+        {{-- Tampilan Kartu Mobile (< md) --}}
+        <div class="space-y-3 md:hidden">
+            @forelse($attempts as $attempt)
+                @php
+                    $schedule = $attempt->examSchedule;
+                    $statusText = [
+                        'completed' => 'Hadir (Selesai)',
+                        'in_progress' => 'Hadir (Mengerjakan)',
+                        'blocked' => 'Sesi Diblokir',
+                    ][$attempt->status] ?? ucfirst((string) $attempt->status);
+                    $statusClass = [
+                        'completed' => 'bg-emerald-50 text-emerald-700',
+                        'in_progress' => 'bg-blue-50 text-blue-700',
+                        'blocked' => 'bg-rose-50 text-rose-700',
+                    ][$attempt->status] ?? 'bg-slate-100 text-slate-600';
+                @endphp
+                <div class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-bold text-slate-900 leading-snug">{{ $schedule?->title ?? 'Jadwal #' . $attempt->exam_schedule_id }}</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">{{ $schedule?->questionBank?->name ?? '-' }}</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 {{ $statusClass }}">
+                            {{ $statusText }}
+                        </span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
+                        <div class="text-slate-500 flex items-center gap-1.5 min-w-0">
+                            <i class="ri ri-calendar-2-line text-slate-400 shrink-0"></i>
+                            <span class="truncate">{{ $schedule?->start_time?->format('d/m/Y H:i') ?? '-' }}</span>
+                        </div>
+                        @if($attempt->signature_url)
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-lg font-semibold text-[11px] shrink-0">
+                                <i class="ri ri-checkbox-circle-fill"></i>
+                                <span>Ditandatangani</span>
+                            </span>
+                        @else
+                            <span class="text-slate-400 text-[11px] shrink-0">Belum tanda tangan</span>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="py-6 text-center text-slate-400 text-xs">
+                    <i class="ri ri-inbox-line text-xl block mb-1"></i>
+                    <span>Belum ada riwayat ujian.</span>
+                </div>
+            @endforelse
+        </div>
+
+        {{-- Tampilan Tabel Desktop (>= md) --}}
+        <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
@@ -132,6 +183,10 @@
                 </tbody>
             </table>
         </div>
+
+        @if($attempts->hasPages())
+            <div class="pt-1">{{ $attempts->links() }}</div>
+        @endif
     </div>
 </div>
 @endsection

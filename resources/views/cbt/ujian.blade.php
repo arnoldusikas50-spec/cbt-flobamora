@@ -64,7 +64,7 @@
         </div>
     </template>
 
-    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 items-start">
         
         <!-- Left: Question Content & Options (3 Cols) -->
         <div class="lg:col-span-3 bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-8 space-y-6 relative overflow-hidden">
@@ -348,7 +348,7 @@
         <div class="lg:col-span-1"
              :class="paletteOpen ? 'fixed inset-0 z-50 bg-slate-900/60 lg:bg-transparent lg:static flex justify-end' : 'hidden lg:block'">
             
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 w-80 lg:w-full max-h-[85vh] overflow-y-auto space-y-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 w-[85vw] sm:w-80 lg:w-full max-h-[85vh] overflow-y-auto space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="font-bold text-slate-800 text-sm">Nomor Soal</h3>
                     <button type="button" class="lg:hidden text-slate-400 hover:text-slate-600 text-lg" @click="paletteOpen = false">
@@ -397,7 +397,7 @@
 
     <!-- Modal Konfirmasi Selesai Ujian -->
     <div x-show="modalFinishOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-slate-100" @click.away="modalFinishOpen = false">
+        <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl border border-slate-100" @click.away="modalFinishOpen = false">
             <div class="text-center space-y-2">
                 <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
                     <i class="ri ri-question-fill"></i>
@@ -436,7 +436,7 @@
 
     {{-- Sesi dikunci pengawas/system: tidak ada jalan keluar selain menghubungi pengawas. --}}
     <div x-show="modalBlockedOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-red-100">
+        <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl border border-red-100">
             <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl">
                 <i class="ri ri-lock-fill"></i>
             </div>
@@ -454,6 +454,7 @@
     function ujianSiswa() {
         return {
             attemptId: {{ $attempt->id }},
+            sessionToken: @json($attempt->session_token),
             isRemedial: {{ ($isRemedial ?? false) ? 'true' : 'false' }},
             remedialItems: {}, // peta soal remedial: { questionId: {content, options, saved_answer, editable} }
             remedialSummary: '',
@@ -570,7 +571,7 @@
                             'X-CSRF-TOKEN': this.csrfToken,
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({ attempt_id: this.attemptId })
+                        body: JSON.stringify({ attempt_id: this.attemptId, session_token: this.sessionToken })
                     });
                     const data = await res.json();
 
@@ -666,7 +667,7 @@
                 }
 
                 try {
-                    const res = await fetch(`/cbt/attempts/${this.attemptId}/questions/${questionId}`, {
+                    const res = await fetch(`/cbt/attempts/${this.attemptId}/questions/${questionId}?session_token=${encodeURIComponent(this.sessionToken ?? '')}`, {
                         headers: { 'Accept': 'application/json' }
                     });
                     const data = await res.json();
@@ -956,7 +957,8 @@
                     body: JSON.stringify({
                         attempt_id: this.attemptId,
                         question_id: this.currentQuestion.id,
-                        is_doubtful: this.isDoubtful
+                        is_doubtful: this.isDoubtful,
+                        session_token: this.sessionToken
                     })
                 });
 
@@ -976,7 +978,8 @@
                     attempt_id: this.attemptId,
                     question_id: qId,
                     answer: this.selectedAnswer,
-                    is_doubtful: this.isDoubtful
+                    is_doubtful: this.isDoubtful,
+                    session_token: this.sessionToken
                 };
 
                 // Isian terbaru menggantikan yang lama: server hanya butuh nilai akhir.
@@ -1126,6 +1129,7 @@
                         body: JSON.stringify({
                             attempt_id: this.attemptId,
                             event_type: eventType,
+                            session_token: this.sessionToken,
                             payload: { timestamp: new Date().toISOString() }
                         })
                     });
@@ -1161,7 +1165,7 @@
                                 'X-CSRF-TOKEN': this.csrfToken,
                                 'Accept': 'application/json'
                             },
-                            body: JSON.stringify({ attempt_id: this.attemptId })
+                            body: JSON.stringify({ attempt_id: this.attemptId, session_token: this.sessionToken })
                         });
                         const data = await res.json();
                         if (data.success) {
@@ -1173,7 +1177,7 @@
                         return;
                     }
 
-                    const res = await fetch(`/cbt/attempts/${this.attemptId}/finish`, {
+                    const res = await fetch(`/cbt/attempts/${this.attemptId}/finish?session_token=${encodeURIComponent(this.sessionToken ?? '')}`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',

@@ -46,6 +46,42 @@ class ApiCbtController extends Controller
         return $user?->student;
     }
 
+    /**
+     * Paritas dengan jalur web (authorizeAttemptToken): attempt yang memiliki
+     * session_token wajib mengirimkannya — token dikirim klien via field
+     * `session_token` atau header `X-Exam-Token`. Attempt tanpa token (data lama)
+     * tetap dilayani; reset sesi pengawas mengosongkan token sehingga attempt
+     * yang disita token-nya otomatis tertolak.
+     */
+    protected function authorizeApiAttempt(Request $request, ExamAttempt $attempt): ?JsonResponse
+    {
+        if (! $this->apiAttemptTokenValid($request, $attempt)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi ujian tidak valid atau telah direset. Mulai ulang sesi.',
+            ], 403);
+        }
+
+        return null;
+    }
+
+    /**
+     * Varian boolean untuk konteks batch (audit) di mana satu attempt tidak valid
+     * tidak boleh menjatuhkan seluruh request.
+     */
+    protected function apiAttemptTokenValid(Request $request, ExamAttempt $attempt, ?string $tokenOverride = null): bool
+    {
+        if ($attempt->session_token === null) {
+            return true;
+        }
+
+        $token = $tokenOverride
+            ?? $request->input('session_token')
+            ?? $request->header('X-Exam-Token');
+
+        return is_string($token) && hash_equals($attempt->session_token, $token);
+    }
+
     /* ------------------------------------------------------------------
      | GET /cbt/api/jadwal — jadwal aktif untuk siswa terautentikasi
      ------------------------------------------------------------------ */
@@ -210,6 +246,15 @@ class ApiCbtController extends Controller
             ], 403);
         }
 
+        // Paritas batas ukuran dengan jalur web — `answer` tidak tervalidasi
+        // bentuknya, jadi payload raksasa bisa membengkakkan exam_answers.answer.
+        if (strlen((string) json_encode($request->input('answer'))) > 65536) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ukuran jawaban melebihi batas maksimum.',
+            ], 422);
+        }
+
         // Butir yang sama dengan yang di-seed saat ujian mulai: attempt memakai seed-nya,
         // yang belum memulai memakai daftar butir bank bertanda tampil.
         $questions = collect();
@@ -319,6 +364,10 @@ class ApiCbtController extends Controller
             ], 403);
         }
 
+        if ($ditolak = $this->authorizeApiAttempt($request, $attempt)) {
+            return $ditolak;
+        }
+
         if ($attempt->status !== 'in_progress' || $attempt->isExpired()) {
             return response()->json([
                 'success' => false,
@@ -394,6 +443,10 @@ class ApiCbtController extends Controller
                 'success' => false,
                 'message' => 'Attempt tidak milik Anda.',
             ], 403);
+        }
+
+        if ($ditolak = $this->authorizeApiAttempt($request, $attempt)) {
+            return $ditolak;
         }
 
         try {
@@ -483,13 +536,23 @@ class ApiCbtController extends Controller
                 $ditolak++;
             }
 
+            // Token sesi attempt (bila dikirim per-aktivitas atau top-level) harus
+            // cocok — attempt yang disita token-nya tidak boleh menulis pelanggaran.
+            $tokenOk = $attempt === null
+                || $this->apiAttemptTokenValid($request, $attempt, $activity['session_token'] ?? null);
+
+            if ($attempt !== null && ! $tokenOk) {
+                $payload['attempt_token_ditolak'] = true;
+                $ditolak++;
+            }
+
             $terjadiPada = $this->waktuPeristiwa($activity['ts'] ?? null, $attempt, $now);
 
             // Pelanggaran yang masuk lewat jalur ini sebelumnya hanya menjadi baris log:
             // violations_ringan/sedang/berat dan auto_block_violations hanya pernah dinaikkan
             // oleh CatatPelanggaranAction (jalur web/session), jadi siswa yang memakai Exam
             // Browser tidak pernah tercatat melanggar sama sekali.
-            if ($attempt !== null && $attempt->status === 'in_progress' && ExamAttempt::tierForEvent($tipe) !== null) {
+            if ($attempt !== null && $tokenOk && $attempt->status === 'in_progress' && ExamAttempt::tierForEvent($tipe) !== null) {
                 $pelanggaran->execute($attempt, $tipe, $payload, $request->ip(), $terjadiPada);
             } else {
                 ExamActivityLog::create([

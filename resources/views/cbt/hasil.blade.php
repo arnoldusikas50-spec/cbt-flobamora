@@ -37,6 +37,7 @@
 <script>
     function remedialPanel(attemptId) {
         return {
+            sessionToken: @json($attempt->session_token),
             loading: true,
             starting: false,
             eligible: false,
@@ -53,7 +54,7 @@
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({ attempt_id: attemptId })
+                        body: JSON.stringify({ attempt_id: attemptId, session_token: this.sessionToken })
                     });
                     const data = await res.json();
                     this.eligible = !!data.eligible;
@@ -77,7 +78,7 @@
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({ attempt_id: attemptId })
+                        body: JSON.stringify({ attempt_id: attemptId, session_token: this.sessionToken })
                     });
                     const data = await res.json();
                     if (data.success && data.data && data.data.redirect) {
@@ -113,7 +114,7 @@
 <div class="max-w-xl mx-auto space-y-5">
 
     {{-- ══ BACK BUTTON ══ --}}
-    <div class="flex items-center justify-between gap-2 no-print">
+    <div class="flex flex-wrap items-center justify-between gap-2 no-print">
         <a href="{{ route('cbt.siswa.jadwal') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold shadow-xs transition hover-scale">
             <i class="ri ri-arrow-left-line text-blue-600"></i> Kembali ke Daftar Ujian
         </a>
@@ -126,7 +127,7 @@
     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden fade-up-2 print-card">
 
         {{-- Header --}}
-        <div class="bg-gradient-to-r from-[#00238f] to-[#0047cc] p-6 text-white text-center relative overflow-hidden">
+        <div class="bg-gradient-to-r from-[#00238f] to-[#0047cc] p-5 sm:p-6 text-white text-center relative overflow-hidden">
             <div class="absolute inset-0 opacity-10" style="background: url('{{ asset('assets/img/header-bg.png') }}') center/cover no-repeat;"></div>
             <div class="relative z-10">
                 @if($isLulus)
@@ -144,7 +145,7 @@
             </div>
         </div>
 
-        <div class="p-6 space-y-6">
+        <div class="p-4 sm:p-6 space-y-6">
 
             {{-- ══ SKOR RAKSASA (CI4 Parity: display-1) ══ --}}
             @if($showResult && $result)
@@ -152,8 +153,7 @@
                 <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Nilai Akhir Anda</p>
 
                 <div class="score-animate">
-                    <span class="font-extrabold font-mono leading-none tracking-tight {{ $isLulus ? 'text-emerald-600' : 'text-slate-800' }}"
-                          class="text-[5rem] leading-none">
+                    <span class="font-extrabold font-mono leading-none tracking-tight text-[3.5rem] sm:text-[5rem] {{ $isLulus ? 'text-emerald-600' : 'text-slate-800' }}">
                         {{ number_format($nilai, 1) }}
                     </span>
                 </div>
@@ -170,7 +170,7 @@
                 @endif
 
                 {{-- ══ 4-BOX STATISTIK (CI4 Parity) ══ --}}
-                <div class="grid grid-cols-4 gap-2 pt-2 fade-up-2">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 fade-up-2">
                     <div class="bg-slate-50 rounded-2xl p-3 text-center border border-slate-200">
                         <div class="text-2xl font-extrabold text-slate-800">{{ $totalSoal }}</div>
                         <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">Soal</div>

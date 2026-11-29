@@ -13,7 +13,7 @@
     </div>
 
     <!-- Info Card -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
         <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">
                 <i class="ri ri-file-text-line"></i>
@@ -58,7 +58,7 @@
     </div>
 
     @if($rubriks->isNotEmpty())
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-sm font-bold">
                     <i class="ri ri-list-check"></i>
@@ -84,7 +84,7 @@
         </div>
     @endif
 
-    <div class="bg-white rounded-2xl border border-amber-200 shadow-sm p-6 space-y-4">
+    <div class="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 sm:p-6 space-y-4">
         <div class="flex items-center gap-2 border-b border-amber-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
                 <i class="ri ri-shield-flash-line"></i>
@@ -118,11 +118,10 @@
         </ul>
     </div>
 
-    <div class="flex items-center justify-between gap-3">
-        <span></span>
+    <div class="flex items-center justify-end gap-3">
         <button type="button" @click="mulai($el)"
                 :disabled="!bisaMulai"
-                class="px-6 py-2.5 rounded-xl text-sm font-bold shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2
+                class="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-bold shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2
                     {{ $gerbang['can_continue'] ? 'bg-amber-500 hover:bg-amber-600 text-amber-950 shadow-amber-500/20' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20' }}">
             <i class="ri ri-play-fill mr-1"></i>
             {{ $gerbang['can_continue'] ? 'Lanjutkan Ujian' : 'Mulai Ujian' }}

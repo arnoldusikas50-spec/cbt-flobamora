@@ -110,7 +110,7 @@
     </style>
     @stack('styles')
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col font-sans pb-16 lg:pb-0"@yield('body-alpine-attrs')>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col font-sans pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0"@yield('body-alpine-attrs')>
 <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
     
     <!-- Top Navigation Header (CI4 Authentic Deep Blue Theme with Background Pattern) -->
@@ -181,7 +181,7 @@
     </footer>
 
     <!-- Mobile Bottom Navigation Bar (CI4 Parity) -->
-    <nav class="fixed bottom-0 left-0 w-full lg:hidden bg-white border-t border-slate-200 shadow-lg z-40 py-2 px-3 flex justify-around items-center">
+    <nav class="fixed bottom-0 left-0 w-full lg:hidden bg-white border-t border-slate-200 shadow-lg z-40 pt-2 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex justify-around items-center">
         <a href="{{ route('cbt.siswa.dashboard') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.dashboard') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
             <i class="ri ri-home-gear-line text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Beranda</span>

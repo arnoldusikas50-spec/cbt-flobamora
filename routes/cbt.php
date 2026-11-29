@@ -326,8 +326,11 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('/ujian/{attemptId}', [StudentExamController::class, 'showUjian'])->name('view_ujian');
         Route::get('/hasil/{attemptId}', [StudentExamController::class, 'showHasil'])->name('view_hasil');
 
-        // 1. Start / Resume exam session
-        Route::post('/start', [StudentExamController::class, 'start'])->name('start');
+        // 1. Start / Resume exam session (rate-limited — resume me-rotate seed & token)
+        Route::middleware('throttle:30,1')->post('/start', [StudentExamController::class, 'start'])->name('start');
+
+        // Tanda tangan digital — berkas private, disajikan lewat endpoint berwenang
+        Route::get('/ttd/{attemptId}', [StudentExamController::class, 'tandaTangan'])->name('ttd_siswa')->whereNumber('attemptId');
 
         // 2. Fetch question (rate-limited to 120 requests/min)
         Route::middleware('throttle:120,1')->get(
@@ -348,7 +351,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         )->name('toggle_ragu');
 
         // 5. Anti-cheat activity / violation logging (FR-DL-06)
-        Route::post(
+        Route::middleware('throttle:60,1')->post(
             '/log-violation',
             [StudentExamController::class, 'logViolation']
         )->name('log_violation');
@@ -372,15 +375,15 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         | Alur Remedial (FR-EX-05) — port Frontend\Cbt::*Remedial
         */
         Route::prefix('remedial')->name('remedial.')->group(function () {
-            Route::post('/check', [StudentExamController::class, 'cekRemedial'])->name('check');
-            Route::post('/start', [StudentExamController::class, 'mulaiRemedial'])->name('start');
+            Route::middleware('throttle:30,1')->post('/check', [StudentExamController::class, 'cekRemedial'])->name('check');
+            Route::middleware('throttle:30,1')->post('/start', [StudentExamController::class, 'mulaiRemedial'])->name('start');
             Route::middleware('throttle:120,1')->post('/questions', [StudentExamController::class, 'getSoalRemedial'])->name('questions');
             Route::middleware('throttle:60,1')->post('/save-answer', [StudentExamController::class, 'saveJawabanRemedial'])->name('save_answer');
-            Route::post('/finish', [StudentExamController::class, 'selesaiRemedial'])->name('finish');
+            Route::middleware('throttle:30,1')->post('/finish', [StudentExamController::class, 'selesaiRemedial'])->name('finish');
         });
 
         // 6. Finish / Submit exam (FR-DL-08)
-        Route::post(
+        Route::middleware('throttle:30,1')->post(
             '/attempts/{attemptId}/finish',
             [StudentExamController::class, 'finish']
         )->name('finish');

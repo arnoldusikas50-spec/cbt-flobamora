@@ -23,7 +23,7 @@
         <!-- ══ LEFT COLUMN: PROFILE CARD ══ -->
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <!-- Header Gradient with Photo -->
-            <div class="bg-gradient-to-r from-blue-600 to-[#00238f] p-8 text-center relative flex justify-center">
+            <div class="bg-gradient-to-r from-blue-600 to-[#00238f] p-6 sm:p-8 text-center relative flex justify-center">
                 <div class="w-36 h-36 rounded-2xl border-4 border-white shadow-lg overflow-hidden bg-white/20 flex items-center justify-center text-white text-5xl">
                     @if($siswa?->foto_url)
                         <img src="{{ $siswa->foto_url }}" alt="Foto Siswa" class="w-full h-full object-cover">
@@ -33,7 +33,7 @@
                 </div>
             </div>
 
-            <div class="p-6 text-center space-y-3">
+            <div class="p-5 sm:p-6 text-center space-y-3">
                 <h3 class="text-lg font-extrabold text-slate-900">{{ $siswa?->name ?? $user->name }}</h3>
                 <p class="text-xs text-slate-500 font-mono">NIS: {{ $siswa?->nis ?? '-' }}</p>
                 <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Profil Saya</p>
@@ -85,7 +85,7 @@
         <!-- ══ RIGHT COLUMN: FORM DATA SISWA & PASSWORD ══ -->
         <div class="lg:col-span-7 space-y-6">
             <!-- Form Data Pribadi Card -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
                 <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                     <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">
                         <i class="ri ri-id-card-fill"></i>
@@ -98,6 +98,19 @@
 
                 <form method="POST" action="{{ route('cbt.akun_siswa.update_profile') }}" class="space-y-4">
                     @csrf
+                    @php
+                        $profileErrors = $errors->getMessages();
+                        unset($profileErrors['username'], $profileErrors['current_password'], $profileErrors['new_password']);
+                    @endphp
+                    @if(! empty($profileErrors))
+                        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 space-y-1">
+                            @foreach($profileErrors as $messages)
+                                @foreach($messages as $message)
+                                    <p class="flex items-start gap-1.5"><i class="ri ri-error-warning-line mt-0.5 shrink-0"></i><span>{{ $message }}</span></p>
+                                @endforeach
+                            @endforeach
+                        </div>
+                    @endif
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="sm:col-span-2">
                             <label for="name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -106,6 +119,9 @@
                             <input id="name" type="text" name="name" required
                                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
                                    value="{{ old('name', $siswa?->name) }}">
+                            @error('name')
+                                <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -151,7 +167,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
                         <div>
                             <label for="child_order" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                Anak Ke- (dari berapa bersaudara)
+                                Anak ke-berapa
                             </label>
                             <input id="child_order" type="number" name="child_order" min="1" max="20"
                                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
@@ -215,38 +231,71 @@
             </div>
 
             <!-- Form Ganti Password Card -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
                 <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                     <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-bold">
                         <i class="ri ri-shield-keyhole-fill"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-800">Ganti Password</h3>
-                        <p class="text-[11px] text-slate-400">Perbarui kata sandi akun ujian Anda</p>
+                        <h3 class="text-sm font-bold text-slate-800">Ganti Username &amp; Password</h3>
+                        <p class="text-[11px] text-slate-400">Perbarui nama pengguna dan kata sandi akun ujian Anda</p>
                     </div>
                 </div>
 
                 <form method="POST" action="{{ route('cbt.akun_siswa.update') }}" class="space-y-4">
                     @csrf
-                    <input type="hidden" name="username" value="{{ $user->username }}">
+
+                    <div>
+                        <label for="username" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                            Username
+                        </label>
+                        <input id="username" type="text" name="username" minlength="3" maxlength="50"
+                               autocomplete="username"
+                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                               value="{{ old('username', $user->username) }}">
+                        <p class="text-[11px] text-slate-400 mt-1">Kosongkan untuk tidak mengubah username.</p>
+                        @error('username')
+                            <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
 
                     <div>
                         <label for="current_password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                             Password Saat Ini <span class="text-rose-600">*</span>
                         </label>
-                        <input id="current_password" type="password" name="current_password" required
-                               autocomplete="current-password" placeholder="Masukkan password saat ini"
-                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                        <div class="relative" x-data="{ show: false }">
+                            <input id="current_password" :type="show ? 'text' : 'password'" name="current_password" required
+                                   autocomplete="current-password" placeholder="Masukkan password saat ini"
+                                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-11 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            <button type="button" @click="show = !show" tabindex="-1"
+                                    class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-600 transition"
+                                    :aria-label="show ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <i class="ri" :class="show ? 'ri-eye-off-line' : 'ri-eye-line'"></i>
+                            </button>
+                        </div>
+                        @error('current_password')
+                            <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
                         <label for="new_password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                             Password Baru
                         </label>
-                        <input id="new_password" type="password" name="new_password"
-                               minlength="{{ $passwordMinimal }}" autocomplete="new-password" placeholder="Masukkan password baru"
-                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
-                        <p class="text-[11px] text-slate-400 mt-1">Minimal {{ $passwordMinimal }} karakter dan tidak boleh sama dengan password lama.</p>
+                        <div class="relative" x-data="{ show: false }">
+                            <input id="new_password" :type="show ? 'text' : 'password'" name="new_password"
+                                   minlength="{{ $passwordMinimal }}" autocomplete="new-password" placeholder="Masukkan password baru"
+                                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-11 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            <button type="button" @click="show = !show" tabindex="-1"
+                                    class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-600 transition"
+                                    :aria-label="show ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <i class="ri" :class="show ? 'ri-eye-off-line' : 'ri-eye-line'"></i>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1">Minimal {{ $passwordMinimal }} karakter dan tidak boleh sama dengan password lama. Kosongkan untuk tidak mengubah.</p>
+                        @error('new_password')
+                            <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-xs text-sky-800 flex items-start gap-2.5">
@@ -265,7 +314,7 @@
             </div>
 
             <!-- Informasi Lainnya Card -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
                 <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                     <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-sm font-bold">
                         <i class="ri ri-information-line"></i>

@@ -20,7 +20,7 @@
             </a>
             <button type="button" @click="reloadPage()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2">
                 <i class="ri ri-refresh-line"></i>
-                <span class="hidden xs:inline sm:inline">Perbarui</span>
+                <span class="hidden sm:inline">Perbarui</span>
             </button>
         </div>
     </div>

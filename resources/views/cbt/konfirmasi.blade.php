@@ -55,7 +55,7 @@
     {{-- ══ BLOCKED OVERLAY ══ --}}
     <template x-if="isBlocked">
         <div class="blocked-overlay">
-            <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center mx-4" style="animation: blockPop 0.4s cubic-bezier(0.18,0.89,0.32,1.28);">
+            <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 sm:p-8 text-center mx-4" style="animation: blockPop 0.4s cubic-bezier(0.18,0.89,0.32,1.28);">
                 <div class="w-24 h-24 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center mx-auto mb-5 shadow-lg" style="animation: blockPulse 2s infinite;">
                     <i class="ri ri-shield-keyhole-fill text-white text-4xl"></i>
                 </div>
@@ -117,7 +117,7 @@
         </div>
 
         {{-- ══ STEP 1: KONFIRMASI DATA PESERTA ══ --}}
-        <div x-show="step === 1" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="p-6 space-y-5">
+        <div x-show="step === 1" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="p-4 sm:p-6 space-y-5">
             <div class="text-center">
                 <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Pastikan data di bawah ini adalah data Anda</p>
             </div>
@@ -191,7 +191,7 @@
         </div>
 
         {{-- ══ STEP 2: VERIFIKASI IDENTITAS & TOKEN ══ --}}
-        <div x-show="step === 2" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="p-6 space-y-5">
+        <div x-show="step === 2" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="p-4 sm:p-6 space-y-5">
             <div class="flex items-center gap-2 pb-1">
                 <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                     <i class="ri ri-shield-check-line"></i>
@@ -307,7 +307,7 @@
         </div>
 
         {{-- ══ STEP 3: PAKTA INTEGRITAS & TANDA TANGAN DIGITAL ══ --}}
-        <div x-show="step === 3" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="p-6 space-y-5">
+        <div x-show="step === 3" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="p-4 sm:p-6 space-y-5">
             <div class="flex items-center gap-2 pb-1">
                 <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
                     <i class="ri ri-edit-line"></i>

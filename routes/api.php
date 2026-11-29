@@ -22,12 +22,12 @@ Route::prefix('cbt/api')->name('cbt.api.')->group(function () {
 
     Route::middleware('api.token')->group(function () {
         Route::get('/jadwal', [ApiCbtController::class, 'jadwal'])->name('jadwal');
-        Route::get('/soal', [ApiCbtController::class, 'soal'])->name('soal');
+        Route::middleware('throttle:120,1')->get('/soal', [ApiCbtController::class, 'soal'])->name('soal');
         Route::middleware('throttle:60,1')->post(
             '/save-jawaban',
             [ApiCbtController::class, 'saveJawaban']
         )->name('save_jawaban');
-        Route::post('/submit', [ApiCbtController::class, 'submit'])->name('submit');
+        Route::middleware('throttle:30,1')->post('/submit', [ApiCbtController::class, 'submit'])->name('submit');
         Route::middleware('throttle:60,1')->post('/audit', [ApiCbtController::class, 'audit'])->name('audit');
         Route::get('/ping', [ApiCbtController::class, 'ping'])->name('ping');
     });

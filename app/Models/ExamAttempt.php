@@ -67,6 +67,7 @@ class ExamAttempt extends Model
         'violations_berat',
         'status',
         'proctor_note',
+        'has_signature',
         'sync_uuid',
     ];
 
@@ -83,6 +84,7 @@ class ExamAttempt extends Model
         'violations_ringan' => 'integer',
         'violations_sedang' => 'integer',
         'violations_berat' => 'integer',
+        'has_signature' => 'boolean',
     ];
 
     public static function tierForEvent(string $eventType): ?string
