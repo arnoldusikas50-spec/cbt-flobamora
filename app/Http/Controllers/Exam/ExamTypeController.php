@@ -42,7 +42,7 @@ class ExamTypeController extends Controller
         $type = ExamType::create([
             'code' => strtoupper($validated['code']),
             'name' => $validated['name'],
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         if ($request->wantsJson()) {
@@ -72,7 +72,7 @@ class ExamTypeController extends Controller
         $type->update([
             'code' => strtoupper($validated['code']),
             'name' => $validated['name'],
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         if ($request->wantsJson()) {
