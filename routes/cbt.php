@@ -675,6 +675,9 @@ Route::post('/{bankId}/questions/import', [QuestionBankController::class, 'impor
 
         Route::get('/{id}/print-pdf', [KartusoalController::class, 'printPdf'])->name('print_pdf');
         Route::get('/{id}/print-pdf-paket/{bank}', [KartusoalController::class, 'printPdfPaket'])->where('bank', '[0-9]+')->name('print_pdf_paket');
+        Route::get('/{id}/download-pdf', [KartusoalController::class, 'downloadPdf'])->name('download_pdf');
+        Route::get('/{id}/download-pdf-paket/{bank}', [KartusoalController::class, 'downloadPdfPaket'])->where('bank', '[0-9]+')->name('download_pdf_paket');
+        Route::get('/{id}/download-word', [KartusoalController::class, 'downloadWord'])->name('download_word');
         Route::post('/{id}/generate-bank', [KartusoalController::class, 'generateBank'])->name('generate_bank');
 Route::post('/{id}/generate-items-from-tp', [KartusoalController::class, 'generateItemsFromTp'])->name('generate_items_from_tp');
 Route::get('/{id}/validate-coverage', [KartusoalController::class, 'validateCoverage'])->name('validate_coverage');

@@ -16,12 +16,15 @@ use App\Models\KartusoalItem;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\Subject;
+use App\Services\KartusoalExportService;
 use App\Services\KartusoalValidasiService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class KartusoalController extends Controller
 {
@@ -1336,6 +1339,39 @@ class KartusoalController extends Controller
         return view('cbt.kartusoal.print_pdf_paket', compact(
             'kartu', 'setting', 'items', 'bank', 'paket_letter', 'paket_label'
         ));
+    }
+
+    public function downloadPdf(int $kartuId, KartusoalExportService $exporter): Response
+    {
+        $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
+
+        return $exporter->downloadPdf($kartu, AppSetting::instance(), $kartu->items);
+    }
+
+    public function downloadPdfPaket(int $kartuId, int $bankId, KartusoalExportService $exporter): Response
+    {
+        $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
+        $bank = collect($kartu->paketBanks())->first(fn (array $b) => $b['id'] === $bankId);
+
+        if (! $bank) {
+            abort(404, 'Paket Soal tidak ditemukan atau bukan bagian dari kartu ini.');
+        }
+
+        return $exporter->downloadPdfPaket(
+            $kartu,
+            AppSetting::instance(),
+            $kartu->paketRows($bank['id']),
+            $bank,
+            $bank['letter'],
+            $bank['label']
+        );
+    }
+
+    public function downloadWord(int $kartuId, KartusoalExportService $exporter): StreamedResponse
+    {
+        $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
+
+        return $exporter->downloadWord($kartu, AppSetting::instance(), $kartu->items);
     }
 
     /**

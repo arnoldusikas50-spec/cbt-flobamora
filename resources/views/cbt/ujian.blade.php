@@ -181,65 +181,144 @@
                 </div>
             </template>
 
-            <!-- Menjodohkan: baris pernyataan + kumpulan pilihan berkode huruf (paritas CI4) -->
+            <!-- Menjodohkan: Tarik Garis (Line) atau Matriks Tabel (Table) -->
             <template x-if="currentQuestion.menjodohkan">
                 <div class="space-y-3 pt-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
                         <p class="text-xs font-semibold text-slate-600">
-                            <i class="ri ri-arrow-left-right-line mr-1"></i>
-                            <span x-text="currentQuestion.menjodohkan?.type === 'checkbox'
-                                ? 'Satu baris boleh memiliki lebih dari satu pasangan.'
-                                : 'Tandai satu huruf jawaban untuk setiap baris.'"></span>
+                            <i class="ri mr-1" :class="currentQuestion.menjodohkan?.display_mode === 'table' ? 'ri-table-line' : 'ri-git-commit-line'"></i>
+                            <span x-text="currentQuestion.menjodohkan?.display_mode === 'table'
+                                ? (currentQuestion.menjodohkan?.type === 'checkbox'
+                                    ? 'Centang satu atau lebih pilihan jawaban untuk setiap pernyataan pada tabel.'
+                                    : 'Pilih satu jawaban yang paling sesuai untuk setiap pernyataan pada tabel.')
+                                : (currentQuestion.menjodohkan?.type === 'checkbox'
+                                    ? 'Klik pernyataan di kiri lalu klik satu atau lebih pilihan di kanan untuk menarik garis pasangan.'
+                                    : 'Klik pernyataan di kiri lalu klik satu pilihan di kanan untuk menarik garis pasangan.')"></span>
                         </p>
                         <span class="text-[.68rem] font-bold text-slate-500" x-text="ringkasanJodoh()"></span>
                     </div>
 
-                    <div class="space-y-3">
-                        <template x-for="baris in currentQuestion.menjodohkan?.rows || []" :key="baris.no">
-                            <div class="rounded-xl border-2 transition-colors"
-                                 :class="barisTerjawab(baris.no) ? 'border-blue-300 bg-blue-50/40' : 'border-slate-200 bg-white'">
-                                <div class="flex items-start gap-3 px-3.5 pt-3 pb-2">
-                                    <span class="w-7 h-7 shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center"
-                                          x-text="baris.no">1</span>
-                                    <div class="flex-1 text-sm leading-relaxed text-slate-800"
-                                         :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
-                                         x-html="baris.text"></div>
-                                </div>
+                    <!-- MODE 1: TARIK GARIS (LINE) -->
+                    <div x-show="currentQuestion.menjodohkan?.display_mode !== 'table'"
+                         class="relative rounded-xl border border-slate-200 bg-white p-3 sm:p-4"
+                         id="ujian-matching-wrap">
+                        <svg id="ujian-matching-svg"
+                             class="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible"
+                             aria-hidden="true"></svg>
 
-                                <div class="px-3.5 pb-3.5">
-                                    <!-- Drop zone: jawaban yang sudah dipilih (drag & drop interaktif) -->
-                                    <div class="min-h-[2.25rem] flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2 py-1.5"
-                                         @dragover.prevent
-                                         @drop.prevent="onDropJodoh($event, baris.no)">
-                                        <template x-for="kode in jodohTerpilihList(baris.no)" :key="kode">
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">
-                                                <span x-text="kode"></span>
-                                                <button type="button" @click="hapusJodoh(baris.no, kode)" class="hover:text-red-200 leading-none" aria-label="Hapus">×</button>
-                                            </span>
-                                        </template>
-                                        <span x-show="!barisTerjawab(baris.no)" class="text-[.68rem] text-slate-400 italic">Seret jawaban ke sini</span>
+                        <div class="grid grid-cols-2 gap-6 sm:gap-10">
+                            <!-- Kolom Kiri: Pernyataan -->
+                            <div class="space-y-2.5" id="ujian-matching-left">
+                                <template x-for="(baris, bIdx) in currentQuestion.menjodohkan?.rows || []" :key="baris.no">
+                                    <div @click="pilihBarisJodohLine(baris.no)"
+                                         :data-row-no="baris.no"
+                                         class="ujian-m-left relative cursor-pointer select-none rounded-xl border-2 px-3 py-2.5 transition-all"
+                                         :class="activeJodohLeft === baris.no
+                                             ? 'ring-2 ring-blue-400/50 bg-blue-50/40'
+                                             : (barisTerjawab(baris.no) ? 'bg-white shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300')"
+                                         :style="activeJodohLeft === baris.no
+                                             ? 'border-color:#2563eb'
+                                             : (barisTerjawab(baris.no) ? 'border-color:' + jodohLineColor(bIdx) : '')">
+                                        <div class="flex items-center gap-2.5">
+                                            <span class="w-6 h-6 shrink-0 rounded-md bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center"
+                                                  x-text="baris.no"></span>
+                                            <div class="flex-1 text-slate-800 leading-relaxed [&>p]:m-0"
+                                                 :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
+                                                 x-html="baris.text"></div>
+                                            <span class="ujian-m-dot-l w-3 h-3 shrink-0 rounded-full transition-transform"
+                                                  :class="activeJodohLeft === baris.no ? 'scale-125' : ''"
+                                                  :style="'background:' + (barisTerjawab(baris.no) || activeJodohLeft === baris.no ? jodohLineColor(bIdx) : '#cbd5e1')"></span>
+                                        </div>
+                                        <!-- Chip pasangan terpilih + tombol hapus cepat -->
+                                        <div x-show="jodohTerpilihList(baris.no).length > 0" class="mt-2 flex flex-wrap gap-1 pl-8">
+                                            <template x-for="kode in jodohTerpilihList(baris.no)" :key="kode">
+                                                <span @click.stop="hapusJodoh(baris.no, kode)"
+                                                      title="Klik untuk memutus garis"
+                                                      class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-bold text-white cursor-pointer hover:opacity-80"
+                                                      :style="'background:' + jodohLineColor(bIdx)">
+                                                    <span x-text="kode"></span>
+                                                    <span>×</span>
+                                                </span>
+                                            </template>
+                                        </div>
                                     </div>
-                                </div>
+                                </template>
                             </div>
-                        </template>
+
+                            <!-- Kolom Kanan: Pilihan Jawaban -->
+                            <div class="space-y-2.5" id="ujian-matching-right">
+                                <template x-for="opsi in currentQuestion.menjodohkan?.pool || []" :key="opsi.kode">
+                                    <div @click="pilihOpsiJodohLine(opsi.kode)"
+                                         :data-opt-kode="opsi.kode"
+                                         class="ujian-m-right cursor-pointer select-none rounded-xl border-2 px-3 py-2.5 transition-all flex items-center gap-2.5"
+                                         :class="activeJodohLeft !== null
+                                             ? (isTerpilihJodoh(activeJodohLeft, opsi.kode)
+                                                 ? 'border-blue-500 bg-blue-50/50 shadow-sm'
+                                                 : 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/20')
+                                             : (opsiDipakaiJodoh(opsi.kode) ? 'border-emerald-500 bg-emerald-50/30 shadow-sm' : 'border-slate-200 bg-white')">
+                                        <span class="ujian-m-dot-r w-3 h-3 shrink-0 rounded-full"
+                                              :style="'background:' + (opsiDipakaiJodoh(opsi.kode) ? '#059669' : '#cbd5e1')"></span>
+                                        <div class="flex-1 text-slate-800 leading-relaxed [&>p]:m-0"
+                                             :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
+                                             x-html="opsi.text"></div>
+                                        <span class="ml-auto w-6 h-6 shrink-0 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center justify-center"
+                                              x-text="opsi.kode"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                        <p class="mt-3 text-[0.68rem] text-slate-400" x-show="activeJodohLeft === null">
+                            <i class="ri ri-cursor-line mr-1"></i> Pilih satu pernyataan di sebelah kiri terlebih dahulu, lalu klik pilihan jawaban di sebelah kanan.
+                        </p>
+                        <p class="mt-3 text-[0.68rem] font-semibold text-blue-600" x-show="activeJodohLeft !== null">
+                            <i class="ri ri-links-line mr-1"></i> Pernyataan No. <span x-text="activeJodohLeft"></span> aktif — klik pilihan di kanan untuk menghubungkan atau memutus garis.
+                        </p>
                     </div>
 
-                    <!-- Pool jawaban yang dapat diseret (drag & drop) -->
-                    <div class="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
-                        <p class="text-xs font-bold text-slate-500 mb-2">
-                            <i class="ri ri-hand mr-1"></i>Pilihan jawaban — seret ke baris yang sesuai
-                        </p>
-                        <div class="flex flex-wrap gap-2">
-                            <template x-for="opsi in currentQuestion.menjodohkan?.pool || []" :key="opsi.kode">
-                                <div draggable="true"
-                                     @dragstart="onDragStartJodoh($event, opsi.kode)"
-                                     class="cursor-grab active:cursor-grabbing select-none rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-blue-700 shadow-sm hover:border-blue-400 hover:bg-blue-50 transition-colors">
-                                    <span class="mr-1" x-text="opsi.kode"></span>
-                                    <span x-html="opsi.text"></span>
-                                </div>
-                            </template>
-                        </div>
-                        <p class="mt-2 text-[.68rem] text-slate-400">Mode checkbox: satu baris boleh menerima beberapa pilihan.</p>
+                    <!-- MODE 2: MATRIKS TABEL (TABLE) -->
+                    <div x-show="currentQuestion.menjodohkan?.display_mode === 'table'"
+                         class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                        <table class="w-full border-collapse text-sm">
+                            <thead>
+                                <tr class="border-b-2 border-slate-200 bg-slate-50">
+                                    <th class="px-3.5 py-3 text-left text-xs font-bold text-slate-600">Pernyataan</th>
+                                    <template x-for="opsi in currentQuestion.menjodohkan?.pool || []" :key="'th_' + opsi.kode">
+                                        <th class="min-w-[110px] px-3 py-3 text-center text-xs font-bold text-slate-700">
+                                            <span class="mr-1 inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-[0.68rem] text-emerald-700"
+                                                  x-text="opsi.kode"></span>
+                                            <span class="[&>p]:inline [&>p]:m-0" x-html="opsi.text"></span>
+                                        </th>
+                                    </template>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="baris in currentQuestion.menjodohkan?.rows || []" :key="'tr_' + baris.no">
+                                    <tr class="border-b border-slate-200/80 transition-colors"
+                                        :class="barisTerjawab(baris.no) ? 'bg-blue-50/30' : 'hover:bg-slate-50/60'">
+                                        <td class="px-3.5 py-3 text-slate-800">
+                                            <div class="flex items-start gap-2.5">
+                                                <span class="w-6 h-6 shrink-0 rounded-md bg-white border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center"
+                                                      x-text="baris.no"></span>
+                                                <div class="leading-relaxed [&>p]:m-0"
+                                                     :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
+                                                     x-html="baris.text"></div>
+                                            </div>
+                                        </td>
+                                        <template x-for="opsi in currentQuestion.menjodohkan?.pool || []" :key="'td_' + baris.no + '_' + opsi.kode">
+                                            <td class="px-3 py-3 text-center">
+                                                <label class="inline-flex cursor-pointer items-center justify-center p-1.5 rounded-lg hover:bg-blue-50">
+                                                    <input :type="currentQuestion.menjodohkan?.type === 'checkbox' ? 'checkbox' : 'radio'"
+                                                           :name="'jodoh_tbl_' + currentQuestion.id + '_' + baris.no"
+                                                           :checked="isTerpilihJodoh(baris.no, opsi.kode)"
+                                                           @change="pilihJodoh(baris.no, opsi.kode)"
+                                                           class="h-4 w-4 cursor-pointer accent-blue-600">
+                                                </label>
+                                            </td>
+                                        </template>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </template>
@@ -465,6 +544,8 @@
             selectedAnswer: null,
             textAnswer: '',
             jodohJawaban: {}, // { nomorBaris: 'A' | ['A','B'] } — kode huruf, bukan teks
+            activeJodohLeft: null,
+            jodohColors: ['#7c3aed','#d97706','#059669','#dc2626','#0284c7','#db2777','#0891b2','#65a30d'],
             pgkkJawaban: {}, // { huruf: 'B' | 'S' } — penilaian per pernyataan
             isDoubtful: false,
             fontSize: 'normal',
@@ -739,6 +820,7 @@
             isiJodohDariJawaban() {
                 const m = this.currentQuestion.menjodohkan;
                 this.jodohJawaban = {};
+                this.activeJodohLeft = null;
                 if (!m) return;
 
                 Object.entries(m.terpilih || {}).forEach(([no, kode]) => {
@@ -748,6 +830,77 @@
                 if (Object.keys(this.jodohJawaban).length > 0) {
                     this.selectedAnswer = this.bentukJawabanJodoh();
                 }
+
+                this.$nextTick(() => this.drawUjianMatchingLines());
+            },
+
+            jodohLineColor(idx) {
+                return this.jodohColors[idx % this.jodohColors.length];
+            },
+
+            opsiDipakaiJodoh(kode) {
+                return Object.values(this.jodohJawaban).some(v =>
+                    Array.isArray(v) ? v.includes(kode) : v === kode
+                );
+            },
+
+            pilihBarisJodohLine(no) {
+                this.activeJodohLeft = (this.activeJodohLeft === no) ? null : no;
+            },
+
+            async pilihOpsiJodohLine(kode) {
+                if (this.activeJodohLeft === null) return;
+                const no = this.activeJodohLeft;
+                await this.pilihJodoh(no, kode);
+                if (this.currentQuestion.menjodohkan?.type !== 'checkbox') {
+                    this.activeJodohLeft = null;
+                }
+            },
+
+            drawUjianMatchingLines() {
+                const svg = document.getElementById('ujian-matching-svg');
+                const wrap = document.getElementById('ujian-matching-wrap');
+                if (!svg || !wrap) return;
+                svg.innerHTML = '';
+
+                const m = this.currentQuestion.menjodohkan;
+                if (!m || m.display_mode === 'table') return;
+
+                const wrapRect = wrap.getBoundingClientRect();
+                if (wrapRect.width === 0 || wrapRect.height === 0) return;
+
+                (m.rows || []).forEach((baris, bIdx) => {
+                    const terpilih = this.jodohTerpilihList(baris.no);
+                    if (terpilih.length === 0) return;
+
+                    const leftEl = wrap.querySelector('.ujian-m-left[data-row-no="' + baris.no + '"]');
+                    const lDot = leftEl ? leftEl.querySelector('.ujian-m-dot-l') : null;
+                    if (!lDot) return;
+
+                    const lRect = lDot.getBoundingClientRect();
+                    const x1 = lRect.left + lRect.width / 2 - wrapRect.left;
+                    const y1 = lRect.top + lRect.height / 2 - wrapRect.top;
+                    const color = this.jodohLineColor(bIdx);
+
+                    terpilih.forEach(kode => {
+                        const rightEl = wrap.querySelector('.ujian-m-right[data-opt-kode="' + kode + '"]');
+                        const rDot = rightEl ? rightEl.querySelector('.ujian-m-dot-r') : null;
+                        if (!rDot) return;
+
+                        const rRect = rDot.getBoundingClientRect();
+                        const x2 = rRect.left + rRect.width / 2 - wrapRect.left;
+                        const y2 = rRect.top + rRect.height / 2 - wrapRect.top;
+                        const cx = (x1 + x2) / 2;
+
+                        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                        path.setAttribute('d', `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`);
+                        path.setAttribute('stroke', color);
+                        path.setAttribute('stroke-width', '2.5');
+                        path.setAttribute('fill', 'none');
+                        path.setAttribute('stroke-linecap', 'round');
+                        svg.appendChild(path);
+                    });
+                });
             },
 
             teksDariKode(kode) {
@@ -803,6 +956,7 @@
                 } else {
                     this.jodohJawaban[nomor] = null;
                     this.selectedAnswer = this.bentukJawabanJodoh();
+                    this.$nextTick(() => this.drawUjianMatchingLines());
                     await this.autosave();
                 }
             },
@@ -893,6 +1047,7 @@
                 }
 
                 this.selectedAnswer = this.bentukJawabanJodoh();
+                this.$nextTick(() => this.drawUjianMatchingLines());
                 await this.autosave();
             },
 

@@ -267,8 +267,10 @@
                                 <div class="flex items-start gap-2.5">
                                     <i class="ri ri-checkbox-blank-fill mt-1 shrink-0 text-sm {{ $warnaTitik }}" title="{{ $judulTitik }}" aria-hidden="true"></i>
                                     <div class="min-w-0">
-                                        <div class="font-mono text-sm font-bold leading-tight text-primary-700 dark:text-primary-400">{{ $bank->code }}</div>
-                                        <div class="mt-0.5 text-xs font-semibold text-slate-800 dark:text-slate-100">{{ $bank->name }}</div>
+                                        <a href="{{ route('cbt.question_banks.detail', $bank->id) }}" class="font-mono text-sm font-bold leading-tight text-primary-700 hover:underline dark:text-primary-400">{{ $bank->code }}</a>
+                                        @if ($bank->name && $bank->name !== $bank->code)
+                                            <div class="mt-0.5 text-xs font-semibold text-slate-800 dark:text-slate-100">{{ $bank->name }}</div>
+                                        @endif
 
                                         @if ($targetButir > 0)
                                             <div class="mt-1.5 flex items-center gap-2">
@@ -287,10 +289,12 @@
                                 <div class="mt-1 text-[0.72rem] font-medium text-slate-600 dark:text-slate-300">
                                     <i class="ri ri-user-line me-1 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>{{ $bank->teacher?->name ?? 'Admin / Umum' }}
                                 </div>
-                                <div class="mt-1 flex flex-wrap gap-1">
+                                <div class="mt-1 flex flex-wrap items-center gap-1">
                                     <x-admin::badge variant="success">{{ $bank->soal_agama ?: 'Umum' }}</x-admin::badge>
                                     @if ($bank->kartuSoal)
-                                        <x-admin::badge variant="danger" title="Kisi-kisi Kartu Soal"><i class="ri ri-bank-card-line" aria-hidden="true"></i> {{ $bank->kartuSoal->judul }}</x-admin::badge>
+                                        <a href="{{ route('cbt.kartu_soal.show', ['id' => $bank->kartuSoal->id, 'view' => 'html']) }}" title="Buka Kisi-kisi Kartu Soal" class="no-underline hover:opacity-85">
+                                            <x-admin::badge variant="danger"><i class="ri ri-bank-card-line" aria-hidden="true"></i> {{ $bank->kartuSoal->judul }}</x-admin::badge>
+                                        </a>
                                     @endif
                                     @if ($bank->subtes_code && $bank->subtes_code !== 'GENERAL')
                                         <x-admin::badge variant="primary"><i class="ri ri-flow-chart" aria-hidden="true"></i> {{ $bank->subtes_code }}</x-admin::badge>
@@ -318,8 +322,8 @@
                                 </x-admin::badge>
                             </td>
 
-                            <td class="px-3 py-3">
-                                <div class="btn-action-group justify-center">
+                            <td class="whitespace-nowrap px-3 py-3">
+                                <div class="btn-action-group flex-nowrap justify-center">
                                     <a href="{{ route('cbt.question_banks.edit', $bank->id) }}"
                                        class="btn-action btn-action-edit {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                                        title="Edit konfigurasi bank soal" aria-label="Edit bank soal">

@@ -23,17 +23,30 @@ namespace App\Services;
 class KunciMenjodohkan
 {
     /**
-     * @return array{model:string,type:string,kiri:array<int,string>,kanan:array<int,string>,kunci:array<int,array<int,string>>}
+     * @return array{model:string,type:string,match_type:string,display_mode:string,kiri:array<int,string>,kanan:array<int,string>,kunci:array<int,array<int,string>>}
      */
     public static function normalisasi(mixed $kunci): array
     {
-        $kosong = ['model' => '1', 'type' => 'radio', 'kiri' => [], 'kanan' => [], 'kunci' => []];
+        $kosong = [
+            'model' => '1',
+            'type' => 'radio',
+            'match_type' => 'one_to_one',
+            'display_mode' => 'line',
+            'kiri' => [],
+            'kanan' => [],
+            'kunci' => [],
+        ];
 
         $arr = self::uraikan($kunci);
 
         if ($arr === []) {
             return $kosong;
         }
+
+        $displayMode = in_array((string) ($arr['display_mode'] ?? ''), ['line', 'table'], true)
+            ? (string) $arr['display_mode']
+            : 'line';
+        $matchTypeDeklarasi = (string) ($arr['match_type'] ?? '');
 
         $matriks = $arr['jawaban'] ?? $arr['tabel'] ?? null;
 
@@ -42,18 +55,31 @@ class KunciMenjodohkan
         }
 
         if (is_array($matriks) && count($matriks) >= 2) {
-            return self::dariMatriks($matriks, (string) ($arr['type'] ?? ''));
+            $hasil = self::dariMatriks($matriks, (string) ($arr['type'] ?? ''));
+            if (in_array($matchTypeDeklarasi, ['one_to_one', 'one_to_many'], true)) {
+                $hasil['match_type'] = $matchTypeDeklarasi;
+                $hasil['type'] = $matchTypeDeklarasi === 'one_to_many' ? 'checkbox' : 'radio';
+            }
+            $hasil['display_mode'] = $displayMode;
+
+            return $hasil;
         }
 
         if (self::adalahDaftarPasangan($arr)) {
-            return self::dariPasanganList($arr);
+            $hasil = self::dariPasanganList($arr);
+            $hasil['display_mode'] = $displayMode;
+
+            return $hasil;
         }
 
         if (array_key_exists('left', $arr) || array_key_exists('right', $arr)) {
-            return self::dariPasangan(
+            $hasil = self::dariPasangan(
                 array_values((array) ($arr['left'] ?? [])),
                 array_values((array) ($arr['right'] ?? []))
             );
+            $hasil['display_mode'] = $displayMode;
+
+            return $hasil;
         }
 
         return $kosong;
@@ -66,10 +92,67 @@ class KunciMenjodohkan
      *
      * @param  array<int, string>  $kiri
      * @param  array<int, string>  $kanan
-     * @return array{model:string,type:string,jawaban:array<int, array<int, string>>}
+     * @param  array<int, string>  $poolKananOpsional  Daftar seluruh pilihan kanan (termasuk pengecoh)
+     * @param  array<int, array<int, string>>  $kunciPerBarisOpsional  Peta 0-based baris -> daftar teks jawaban benar
+     * @return array{model:string,type:string,match_type:string,display_mode:string,jawaban:array<int, array<int, string>>}
      */
-    public static function matriks(array $kiri, array $kanan): array
-    {
+    public static function matriks(
+        array $kiri,
+        array $kanan,
+        string $matchType = '',
+        string $displayMode = 'line',
+        array $poolKananOpsional = [],
+        array $kunciPerBarisOpsional = [],
+    ): array {
+        $displayMode = in_array($displayMode, ['line', 'table'], true) ? $displayMode : 'line';
+
+        if ($poolKananOpsional !== [] && $kunciPerBarisOpsional !== []) {
+            $poolBersih = [];
+            foreach ($poolKananOpsional as $teks) {
+                $t = self::bersihkan($teks);
+                if ($t !== '' && ! in_array($t, $poolBersih, true)) {
+                    $poolBersih[] = $t;
+                }
+            }
+
+            $header = array_merge(['#'], $poolBersih);
+            $baris = [];
+            $perluCheckbox = $matchType === 'one_to_many';
+
+            foreach (array_values($kiri) as $idx => $teksBaris) {
+                $teksBaris = self::bersihkan($teksBaris);
+                if ($teksBaris === '') {
+                    continue;
+                }
+
+                $kunciBaris = array_map(
+                    static fn ($v) => self::bersihkan($v),
+                    (array) ($kunciPerBarisOpsional[$idx] ?? [])
+                );
+                if (count(array_filter($kunciBaris, fn ($v) => $v !== '')) > 1) {
+                    $perluCheckbox = true;
+                }
+
+                $sel = [$teksBaris];
+                foreach ($poolBersih as $kolomTeks) {
+                    $sel[] = in_array($kolomTeks, $kunciBaris, true) ? '1' : '0';
+                }
+                $baris[] = $sel;
+            }
+
+            $finalMatchType = in_array($matchType, ['one_to_one', 'one_to_many'], true)
+                ? $matchType
+                : ($perluCheckbox ? 'one_to_many' : 'one_to_one');
+
+            return [
+                'model' => count($baris) === count($poolBersih) ? '1' : '2',
+                'type' => $finalMatchType === 'one_to_many' ? 'checkbox' : 'radio',
+                'match_type' => $finalMatchType,
+                'display_mode' => $displayMode,
+                'jawaban' => array_merge([$header], $baris),
+            ];
+        }
+
         $normal = self::dariPasangan(array_values($kiri), array_values($kanan));
 
         $header = ['#'];
@@ -79,7 +162,7 @@ class KunciMenjodohkan
 
         $jumlahKolom = count($header) - 1;
         $baris = [];
-        $perluCheckbox = false;
+        $perluCheckbox = $matchType === 'one_to_many';
 
         foreach ($normal['kunci'] as $no => $kodeList) {
             $sel = [(string) ($normal['kiri'][$no] ?? '')];
@@ -96,9 +179,15 @@ class KunciMenjodohkan
             $baris[] = $sel;
         }
 
+        $finalMatchType = in_array($matchType, ['one_to_one', 'one_to_many'], true)
+            ? $matchType
+            : ($perluCheckbox ? 'one_to_many' : 'one_to_one');
+
         return [
             'model' => count($baris) === $jumlahKolom ? '1' : '2',
-            'type' => $perluCheckbox ? 'checkbox' : 'radio',
+            'type' => $finalMatchType === 'one_to_many' ? 'checkbox' : 'radio',
+            'match_type' => $finalMatchType,
+            'display_mode' => $displayMode,
             'jawaban' => array_merge([$header], $baris),
         ];
     }
@@ -160,6 +249,8 @@ class KunciMenjodohkan
         return [
             'type' => $normal['type'],
             'model' => $normal['model'],
+            'match_type' => $normal['match_type'] ?? ($normal['type'] === 'checkbox' ? 'one_to_many' : 'one_to_one'),
+            'display_mode' => $normal['display_mode'] ?? 'line',
             'rows' => $rows,
             'pool' => $pool,
             'terpilih' => $terpilih,
@@ -218,9 +309,13 @@ class KunciMenjodohkan
             unset($indeks);
         }
 
+        $resolvedType = $perluCheckbox ? 'checkbox' : ($typeDeklarasi === 'checkbox' ? 'checkbox' : 'radio');
+
         return [
             'model' => count($kiri) === count($kanan) ? '1' : '2',
-            'type' => $perluCheckbox ? 'checkbox' : ($typeDeklarasi === 'checkbox' ? 'checkbox' : 'radio'),
+            'type' => $resolvedType,
+            'match_type' => $resolvedType === 'checkbox' ? 'one_to_many' : 'one_to_one',
+            'display_mode' => 'line',
             'kiri' => $kiri,
             'kanan' => $kanan,
             'kunci' => $kunci,
@@ -264,9 +359,13 @@ class KunciMenjodohkan
             $maksimal = max($maksimal, count($nilai));
         }
 
+        $resolvedType = $maksimal > 1 ? 'checkbox' : 'radio';
+
         return [
             'model' => count($kiriBersih) === count($pool) ? '1' : '2',
-            'type' => $maksimal > 1 ? 'checkbox' : 'radio',
+            'type' => $resolvedType,
+            'match_type' => $resolvedType === 'checkbox' ? 'one_to_many' : 'one_to_one',
+            'display_mode' => 'line',
             'kiri' => $kiriBersih,
             'kanan' => $pool,
             'kunci' => $kunci,
@@ -349,15 +448,27 @@ class KunciMenjodohkan
      * kunci. Menampilkan `answer_key` mentah akan menghasilkan "Array" di Blade,
      * jadi pembandingannya dibaca dari aturan yang sama dengan penilai.
      *
-     * @return array{type:string,model:string,rows:array<int, array{no:int,text:string,dipilih:array<int,string>,kunci:array<int,string>,benar:bool}>,total_benar:int,total:int}
+     * @return array{type:string,model:string,match_type:string,display_mode:string,rows:array<int, array{no:int,text:string,dipilih:array<int,string>,kunci:array<int,string>,benar:bool,skor:float}>,total_benar:int,total:int,skor_total:float}
      */
     public static function tinjauan(mixed $kunci, mixed $terjawab): array
     {
         $normal = self::normalisasi($kunci);
         $peta = self::petakanJawaban($terjawab, $normal);
 
+        $isOneToMany = ($normal['match_type'] ?? '') === 'one_to_many' || $normal['type'] === 'checkbox';
+        $normFn = static function (array $nilai): array {
+            $nilai = array_map(
+                static fn ($satu) => preg_replace('/\s+/u', ' ', trim(strtolower(strip_tags((string) $satu)))),
+                $nilai
+            );
+
+            return array_values(array_unique(array_filter($nilai, fn ($satu) => $satu !== '')));
+        };
+
         $rows = [];
         $benar = 0;
+        $akumulasiSkor = 0.0;
+        $totalPool = count($normal['kanan']);
 
         foreach ($normal['kiri'] as $no => $teks) {
             $dipilih = $peta[$no] ?? $peta[$teks] ?? [];
@@ -368,21 +479,48 @@ class KunciMenjodohkan
                 $benar++;
             }
 
+            if (! $isOneToMany) {
+                $skorBaris = $cocok ? 1.0 : 0.0;
+            } else {
+                $harapNorm = $normFn($harap);
+                $dipilihNorm = $normFn($dipilih);
+                $kunciCount = count($harapNorm);
+
+                if ($kunciCount === 0) {
+                    $skorBaris = 0.0;
+                } elseif ($cocok) {
+                    $skorBaris = 1.0;
+                } else {
+                    $benarDipilih = count(array_intersect($dipilihNorm, $harapNorm));
+                    $salahDipilih = count(array_diff($dipilihNorm, $harapNorm));
+                    $jumlahPengecoh = max(1, $totalPool - $kunciCount);
+                    $skorBaris = max(0.0, ($benarDipilih / $kunciCount) - ($salahDipilih / $jumlahPengecoh));
+                }
+            }
+
+            $akumulasiSkor += $skorBaris;
+
             $rows[] = [
                 'no' => $no,
                 'text' => $teks,
                 'dipilih' => array_values($dipilih),
                 'kunci' => array_values($harap),
                 'benar' => $cocok,
+                'skor' => round($skorBaris, 4),
             ];
         }
+
+        $totalRows = count($rows);
 
         return [
             'type' => $normal['type'],
             'model' => $normal['model'],
+            'match_type' => $normal['match_type'] ?? ($isOneToMany ? 'one_to_many' : 'one_to_one'),
+            'display_mode' => $normal['display_mode'] ?? 'line',
             'rows' => $rows,
             'total_benar' => $benar,
-            'total' => count($rows),
+            'total' => $totalRows,
+            'skor_total' => $totalRows > 0 ? round($akumulasiSkor / $totalRows, 4) : 0.0,
         ];
     }
 

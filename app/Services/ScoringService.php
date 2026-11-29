@@ -154,13 +154,14 @@ class ScoringService
     {
         // Bandingkan per baris lewat aturan yang sama dengan layar tinjauan, supaya
         // penilai dan guru tidak pernah berbeda memutuskan satu baris benar atau salah.
+        // Untuk one_to_many, skor_total sudah menghitung penilaian parsial + anti-tebak.
         $dinilai = KunciMenjodohkan::tinjauan($kunci, $jawab);
 
         if ($dinilai['total'] === 0) {
             return ['skor' => 0.0, 'is_correct' => false];
         }
 
-        $skor = $dinilai['total_benar'] / $dinilai['total'];
+        $skor = (float) ($dinilai['skor_total'] ?? ($dinilai['total_benar'] / $dinilai['total']));
 
         return [
             'skor' => round($skor, 4),

@@ -247,7 +247,7 @@
                     id="tab-{{ $tab['key'] }}" aria-controls="panel-{{ $tab['key'] }}"
                     :aria-selected="tab === '{{ $tab['key'] }}' ? 'true' : 'false'"
                     :tabindex="tab === '{{ $tab['key'] }}' ? '0' : '-1'"
-                    @click="tab = '{{ $tab['key'] }}'"
+                    @click="tab = '{{ $tab['key'] }}'; if ('{{ $tab['key'] }}' === 'jodoh') { $nextTick(() => window.drawDetailMatchingLines && window.drawDetailMatchingLines()); }"
                     :class="tab === '{{ $tab['key'] }}' ? 'border-primary-600 bg-primary-600 text-white shadow-xs font-bold' : 'border-line bg-surface text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'"
                     class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                 <i class="ri {{ $tab['icon'] }}"></i> {{ $tab['label'] }}
@@ -591,6 +591,55 @@
                     location.reload();
                 });
             });
+        });
+    });
+    // Gambar kurva SVG untuk setiap soal menjodohkan mode Garis (Line) pada tab Menjodohkan.
+    window.drawDetailMatchingLines = function () {
+        document.querySelectorAll('.detail-matching-line-box').forEach(function (box) {
+            if (box.offsetParent === null) return;
+            const svg = box.querySelector('.detail-m-svg');
+            if (!svg) return;
+            svg.innerHTML = '';
+
+            const boxRect = box.getBoundingClientRect();
+            if (!boxRect.width || !boxRect.height) return;
+
+            box.querySelectorAll('.detail-m-dot-l').forEach(function (dotL) {
+                const keysStr = dotL.getAttribute('data-keys') || '';
+                if (!keysStr) return;
+                const color = dotL.getAttribute('data-color') || '#2563eb';
+                const rL = dotL.getBoundingClientRect();
+                const x1 = (rL.left + rL.width / 2) - boxRect.left;
+                const y1 = (rL.top + rL.height / 2) - boxRect.top;
+
+                keysStr.split(',').forEach(function (kode) {
+                    const k = kode.trim();
+                    if (!k) return;
+                    const dotR = box.querySelector('.detail-m-dot-r[data-opt-kode="' + k + '"]');
+                    if (!dotR) return;
+                    const rR = dotR.getBoundingClientRect();
+                    const x2 = (rR.left + rR.width / 2) - boxRect.left;
+                    const y2 = (rR.top + rR.height / 2) - boxRect.top;
+                    const dx = Math.abs(x2 - x1) * 0.45;
+
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    path.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' C ' + (x1 + dx) + ' ' + y1 + ', ' + (x2 - dx) + ' ' + y2 + ', ' + x2 + ' ' + y2);
+                    path.setAttribute('fill', 'none');
+                    path.setAttribute('stroke', color);
+                    path.setAttribute('stroke-width', '2.5');
+                    path.setAttribute('stroke-linecap', 'round');
+                    svg.appendChild(path);
+                });
+            });
+        });
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        window.setTimeout(window.drawDetailMatchingLines, 60);
+        let resizeTimer = null;
+        window.addEventListener('resize', function () {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(window.drawDetailMatchingLines, 80);
         });
     });
 </script>

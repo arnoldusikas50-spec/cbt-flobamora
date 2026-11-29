@@ -43,7 +43,6 @@
                 </th>
                 <th class="w-[45px] p-2.5 text-center">No.</th>
                 <th>Konten Soal &amp; Opsi Jawaban</th>
-                <th class="w-[140px] text-center">Kunci Jawaban</th>
                 <th class="w-[100px] text-center">Bobot / Bloom</th>
                 <th class="w-[90px] pr-3 text-center">Aksi</th>
             </tr>
@@ -53,21 +52,27 @@
             @php
                 $opsi = is_array($s->options) ? $s->options : [];
 
-                // Pasangan menjodohkan dibaca lewat model: butir impor lama hanya punya
-                // matriks jawaban, tanpa opsi left/right.
-                $pasangan = $s->question_type === \App\Enums\QuestionType::MATCHING
-                    ? $s->pasanganMenjodohkan()
-                    : ['left' => [], 'right' => []];
+                // Pasangan menjodohkan dibaca lewat layanan KunciMenjodohkan melalui model
+                // agar mendukung display_mode (line/table), match_type (one_to_one/one_to_many),
+                // serta butir impor lama secara konsisten dengan tampilan siswa.
+                $normalJodoh = $s->question_type === \App\Enums\QuestionType::MATCHING
+                    ? $s->menjodohkan()
+                    : null;
 
-                $pasanganKiri = array_values(array_filter(
-                    $pasangan['left'],
-                    fn ($v) => $isiTeks($v) !== ''
-                ));
-                $pasanganKanan = array_values(array_filter(
-                    $pasangan['right'],
-                    fn ($v) => $isiTeks($v) !== ''
-                ));
-                $isJodoh = $pasanganKiri !== [] || $pasanganKanan !== [];
+                $jodohKiri = $normalJodoh ? array_values((array) ($normalJodoh['kiri'] ?? [])) : [];
+                $jodohKanan = $normalJodoh ? array_values((array) ($normalJodoh['kanan'] ?? [])) : [];
+                $jodohKunci = $normalJodoh ? array_values((array) ($normalJodoh['kunci'] ?? [])) : [];
+                $jodohMatchType = $normalJodoh['match_type'] ?? 'one_to_one';
+                $jodohDisplayMode = $normalJodoh['display_mode'] ?? 'line';
+                $isJodoh = $normalJodoh !== null && ($jodohKiri !== [] || $jodohKanan !== []);
+
+                $jodohColors = ['#2563eb', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+                $jodohUsedCodes = [];
+                foreach ($jodohKunci as $kRow) {
+                    foreach ((array) $kRow as $kd) {
+                        $jodohUsedCodes[strtoupper(trim((string) $kd))] = true;
+                    }
+                }
 
                 // pgkk: kunci per pernyataan (huruf → 'B'|'S'), bukan daftar huruf kunci.
                 // Nilai 'B' di sini berarti "Benar", jadi tidak boleh diaduk bersama huruf opsi.
@@ -120,28 +125,150 @@
                         {!! $s->content !!}
                     </div>
 
-                    {{-- Opsi: pasangan kiri-kanan untuk menjodohkan --}}
+                    {{-- Opsi: tampilan menjodohkan sesuai tampilan siswa (Garis / Matriks Tabel) --}}
                     @if($isJodoh)
-                        <div class="mt-2">
-                            <span class="mb-1 block text-[0.7rem] font-bold text-slate-500">
-                                <i class="ri ri-shuffle-line text-primary"></i> Pasangan Menjodohkan:
-                            </span>
-                            <div class="matching-pair-list grid grid-cols-1 gap-2 lg:grid-cols-2">
-                                @for($i = 0; $i < max(count($pasanganKiri), count($pasanganKanan)); $i++)
-                                    <div class="flex items-start gap-2 py-0.5">
-                                        <span class="inline-flex shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-200 px-1.5 text-[0.7rem] font-bold text-slate-700">{{ $i + 1 }}</span>
-                                        <div class="flex-1 text-slate-700">
-                                            <div>{!! $isiTeks($pasanganKiri[$i] ?? '') !== '' ? e($isiTeks($pasanganKiri[$i])) : '<span class="text-slate-400 italic">(kiri kosong)</span>' !!}</div>
-                                            @if($isiTeks($pasanganKanan[$i] ?? '') !== '')
-                                                <div class="mt-0.5 text-slate-500">
-                                                    <i class="ri ri-arrow-left-right-line text-primary"></i>
-                                                    <strong class="text-slate-700">{{ $hurufKanan[$i] ?? '?' }}.</strong>
-                                                    {{ $isiTeks($pasanganKanan[$i]) }}
-                                                </div>
-                                            @endif
-                                        </div>
+                        <div class="mt-2.5 rounded-xl border border-line bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/40"
+                             x-data="{ viewMode: '{{ $jodohDisplayMode }}' }">
+                            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[0.7rem] font-bold text-slate-600 dark:text-slate-300">
+                                        <i class="ri ri-shuffle-line text-primary-600 dark:text-primary-400"></i>
+                                        Tampilan Siswa:
+                                    </span>
+                                    <div class="inline-flex rounded-lg border border-line bg-surface p-0.5 shadow-2xs dark:border-slate-700 dark:bg-slate-800"
+                                         role="group" aria-label="Pilih tampilan soal menjodohkan">
+                                        <button type="button"
+                                                @click="viewMode = 'line'; $nextTick(() => window.drawDetailMatchingLines && window.drawDetailMatchingLines())"
+                                                class="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-[0.68rem] font-semibold transition"
+                                                :class="viewMode === 'line'
+                                                    ? 'bg-primary-600 text-white shadow-2xs'
+                                                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'">
+                                            <i class="ri ri-list-check-2"></i> List / Garis
+                                        </button>
+                                        <button type="button"
+                                                @click="viewMode = 'table'"
+                                                class="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-[0.68rem] font-semibold transition"
+                                                :class="viewMode === 'table'
+                                                    ? 'bg-primary-600 text-white shadow-2xs'
+                                                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'">
+                                            <i class="ri ri-table-2"></i> Tabel
+                                        </button>
                                     </div>
-                                @endfor
+                                </div>
+                                <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[0.65rem] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                    <i class="ri {{ $jodohMatchType === 'one_to_many' ? 'ri-node-tree' : 'ri-arrow-right-line' }} text-primary-600 dark:text-primary-400"></i>
+                                    {{ $jodohMatchType === 'one_to_many' ? '1 Pernyataan Multi Jawaban' : '1 Pernyataan 1 Jawaban' }}
+                                </span>
+                            </div>
+
+                            {{-- Mode 1: List / Tarik Garis (SVG) --}}
+                            <div x-show="viewMode === 'line'" class="detail-matching-line-box relative">
+                                <svg class="detail-m-svg pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true"></svg>
+                                <div class="grid grid-cols-[1fr_44px_1fr] items-start gap-0 sm:grid-cols-[1fr_68px_1fr]">
+                                    <div class="space-y-2">
+                                        @foreach($jodohKiri as $rIdx => $teksKiri)
+                                            @php
+                                                $rowColor = $jodohColors[$rIdx % count($jodohColors)];
+                                                $kunciRow = array_values(array_filter(array_map(fn ($v) => strtoupper(trim((string) $v)), (array) ($jodohKunci[$rIdx] ?? []))));
+                                                $kunciStr = implode(',', $kunciRow);
+                                            @endphp
+                                            <div class="detail-m-left relative flex items-center gap-2 rounded-xl border-2 bg-white px-2.5 py-2 shadow-2xs dark:bg-slate-900"
+                                                 style="border-color: {{ $kunciRow !== [] ? $rowColor : '#cbd5e1' }}">
+                                                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[0.68rem] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                                    {{ $rIdx + 1 }}
+                                                </span>
+                                                <div class="min-w-0 flex-1 text-xs leading-relaxed text-slate-800 dark:text-slate-200 [&>p]:m-0">
+                                                    {!! trim(strip_tags((string) $teksKiri)) !== '' ? $teksKiri : '<span class="italic text-slate-400">(pernyataan kosong)</span>' !!}
+                                                </div>
+                                                <span class="detail-m-dot-l h-2.5 w-2.5 shrink-0 rounded-full"
+                                                      data-row-idx="{{ $rIdx }}"
+                                                      data-color="{{ $rowColor }}"
+                                                      data-keys="{{ $kunciStr }}"
+                                                      style="background: {{ $kunciRow !== [] ? $rowColor : '#cbd5e1' }}"></span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+
+                                    <div aria-hidden="true"></div>
+
+                                    <div class="space-y-2">
+                                        @foreach($jodohKanan as $cIdx => $teksKanan)
+                                            @php
+                                                $kode = $hurufKanan[$cIdx] ?? (string) ($cIdx + 1);
+                                                $isUsed = isset($jodohUsedCodes[$kode]);
+                                            @endphp
+                                            <div class="detail-m-right flex items-center gap-2 rounded-xl border-2 px-2.5 py-2 shadow-2xs {{ $isUsed ? 'border-emerald-500/80 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900' }}"
+                                                 data-opt-kode="{{ $kode }}">
+                                                <span class="detail-m-dot-r h-2.5 w-2.5 shrink-0 rounded-full"
+                                                      data-opt-kode="{{ $kode }}"
+                                                      style="background: {{ $isUsed ? '#059669' : '#cbd5e1' }}"></span>
+                                                <div class="min-w-0 flex-1 text-xs leading-relaxed text-slate-800 dark:text-slate-200 [&>p]:m-0">
+                                                    {!! trim(strip_tags((string) $teksKanan)) !== '' ? $teksKanan : '<span class="italic text-slate-400">(pilihan kosong)</span>' !!}
+                                                </div>
+                                                <span class="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-[0.68rem] font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                    {{ $kode }}
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- Mode 2: Matriks Tabel --}}
+                            <div x-show="viewMode === 'table'" x-cloak
+                                 class="overflow-x-auto rounded-xl border border-line bg-white dark:border-slate-700 dark:bg-slate-900">
+                                <table class="w-full border-collapse text-xs">
+                                    <thead>
+                                        <tr class="border-b border-line bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80">
+                                            <th class="px-3 py-2 text-left text-[0.68rem] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">Pernyataan</th>
+                                            @foreach($jodohKanan as $cIdx => $teksKanan)
+                                                @php $kode = $hurufKanan[$cIdx] ?? (string) ($cIdx + 1); @endphp
+                                                <th class="min-w-[96px] px-2.5 py-2 text-center text-[0.72rem] font-bold text-slate-700 dark:text-slate-200">
+                                                    <span class="mr-1 inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-[0.65rem] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">{{ $kode }}</span>
+                                                    <span class="[&>p]:inline [&>p]:m-0">{!! $teksKanan !!}</span>
+                                                </th>
+                                            @endforeach
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800">
+                                        @foreach($jodohKiri as $rIdx => $teksKiri)
+                                            @php
+                                                $kunciRow = array_values(array_filter(array_map(fn ($v) => strtoupper(trim((string) $v)), (array) ($jodohKunci[$rIdx] ?? []))));
+                                            @endphp
+                                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                                <td class="px-3 py-2 text-slate-800 dark:text-slate-200">
+                                                    <div class="flex items-start gap-2">
+                                                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-[0.68rem] font-bold text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                                                            {{ $rIdx + 1 }}
+                                                        </span>
+                                                        <div class="leading-relaxed [&>p]:m-0">{!! $teksKiri !!}</div>
+                                                    </div>
+                                                </td>
+                                                @foreach($jodohKanan as $cIdx => $teksKanan)
+                                                    @php
+                                                        $kode = $hurufKanan[$cIdx] ?? (string) ($cIdx + 1);
+                                                        $checked = in_array($kode, $kunciRow, true);
+                                                    @endphp
+                                                    <td class="px-2.5 py-2 text-center">
+                                                        @if($jodohMatchType === 'one_to_many')
+                                                            <span class="inline-flex h-4 w-4 items-center justify-center rounded border {{ $checked ? 'border-primary-600 bg-primary-600 text-white' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800' }}">
+                                                                @if($checked)
+                                                                    <i class="ri ri-check-line text-[0.65rem] leading-none"></i>
+                                                                @endif
+                                                            </span>
+                                                        @else
+                                                            <span class="inline-flex h-4 w-4 items-center justify-center rounded-full border {{ $checked ? 'border-primary-600 bg-primary-600 text-white' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800' }}">
+                                                                @if($checked)
+                                                                    <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                                                @endif
+                                                            </span>
+                                                        @endif
+                                                    </td>
+                                                @endforeach
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     @elseif($pernyataanBs !== [])
@@ -174,54 +301,43 @@
                                         ->all())
                                     : (is_scalar($val) ? (string) $val : '');
                             @endphp
-                            <li class="flex items-start gap-1.5 text-[0.85rem] {{ $isCorrect ? 'option-correct rounded-md border border-emerald-300 bg-emerald-100 px-2 py-1' : '' }}">
-                                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[0.72rem] font-bold {{ $isCorrect ? 'border-emerald-700 bg-emerald-500 text-white' : 'border-slate-300 bg-slate-50 text-slate-500' }}">{{ $key }}</span>
+                            <li class="flex items-start gap-1.5 text-[0.85rem]">
+                                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[0.72rem] font-bold border-slate-300 bg-slate-50 text-slate-500">{{ $key }}</span>
                                 <div class="flex-1 text-slate-700">
                                     @if($isNesting)
                                         {{ $teksOpsi !== '' ? $teksOpsi : '(opsi kosong)' }}
                                     @else
                                         {!! $teksOpsi !!}
                                     @endif
-                                    @if($isCorrect)
-                                        <x-admin::badge variant="success" class="ml-1 px-1 py-0 text-[0.65rem] font-bold">Kunci Benar</x-admin::badge>
-                                    @endif
                                 </div>
                             </li>
                             @endforeach
                         </ul>
-                    @endif
-                </td>
 
-                {{-- Kunci Jawaban Column --}}
-                <td class="pt-3 text-center align-top">
-                    @if($isJodoh)
-                        <x-admin::badge variant="info" class="text-xs font-bold" title="Kunci menjodohkan = pasangan kiri-kanan di atas">
-                            {{ count($pasanganKiri) }} pasangan
-                        </x-admin::badge>
-                    @elseif($isBenarSalah)
-                        @php
-                            $belum = collect($pernyataanBs)->whereNull('kunci');
-                            $belumDitandai = $belum->pluck('kode')->implode(', ');
-                        @endphp
-                        <x-admin::badge variant="info" class="text-xs font-bold"
-                              title="{{ $belumDitandai !== '' ? 'Belum ditandai: '.$belumDitandai : 'Semua pernyataan ditandai' }}">
-                            {{ count($pernyataanBs) - $belum->count() }}/{{ count($pernyataanBs) }} ditandai
-                        </x-admin::badge>
-                        @if($belumDitandai !== '')
-                            <div class="mt-1 text-[0.68rem] text-rose-600">Belum: {{ $belumDitandai }}</div>
+                        {{-- Ringkasan kunci jawaban PG / PGK inline --}}
+                        @if(!$kunciList->isEmpty())
+                            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                <span class="text-[0.68rem] font-semibold text-slate-500 dark:text-slate-400">
+                                    <i class="ri ri-key-2-line text-emerald-600"></i>
+                                    Kunci:
+                                </span>
+                                @foreach($kunciList as $k)
+                                    <x-admin::badge variant="success" class="px-2 py-0.5 font-mono text-xs font-bold">{{ $k }}</x-admin::badge>
+                                @endforeach
+                            </div>
                         @endif
-                    @elseif($kunciList->isEmpty())
-                        <span class="text-slate-400 text-xs italic">-</span>
                     @else
-                        @foreach($kunciList as $kunciTeks)
-                            @if(strlen($kunciTeks) <= 3)
-                                <x-admin::badge variant="success" class="mb-1 px-2.5 font-mono text-xs font-bold">{{ $kunciTeks }}</x-admin::badge>
-                            @else
-                                <div class="mb-1 text-[0.72rem] font-semibold leading-snug text-slate-700" title="{{ $kunciTeks }}">
-                                    {{ Str::limit($kunciTeks, 60, '…') }}
-                                </div>
-                            @endif
-                        @endforeach
+                        {{-- Isian singkat / esai: tampilkan kunci teks langsung di konten --}}
+                        @if(!$kunciList->isEmpty())
+                            <div class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 dark:border-emerald-800/60 dark:bg-emerald-950/20">
+                                <span class="mb-1 block text-[0.68rem] font-bold text-emerald-700 dark:text-emerald-400">
+                                    <i class="ri ri-key-2-line"></i> Kunci Jawaban:
+                                </span>
+                                @foreach($kunciList as $k)
+                                    <div class="text-xs leading-relaxed text-slate-700 dark:text-slate-200">{!! $k !!}</div>
+                                @endforeach
+                            </div>
+                        @endif
                     @endif
                 </td>
 
@@ -254,7 +370,7 @@
             </tr>
             @empty
             <tr>
-                <td colspan="6" class="py-8 text-center text-slate-400">
+                <td colspan="5" class="py-8 text-center text-slate-400">
                     <i class="ri ri-file-close-line mb-1 block text-3xl text-slate-300"></i>
                     Belum ada butir soal untuk kategori <strong>{{ $typeTitle }}</strong>.
                     <div class="mt-2">

@@ -340,6 +340,29 @@ class MigrateLegacyCbtData extends Command
             }
         }
 
+        // Legacy CI4 PGK/PGKK menyimpan seluruh peta opsi sebagai JSON di opsi_a.
+        if (in_array($type, [QuestionType::MULTIPLE_CHOICE, QuestionType::TRUE_FALSE_MATRIX], true)
+            && count($options) === 1
+            && isset($options['A'])
+            && is_string($options['A'])
+            && str_starts_with(trim($options['A']), '{')
+        ) {
+            $decodedPgk = json_decode(trim($options['A']), true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decodedPgk)) {
+                $options = [];
+                foreach ($decodedPgk as $k => $v) {
+                    $upper = strtoupper(trim((string) $k));
+                    if ($upper !== '') {
+                        $html = (string) $v;
+                        if (stripos($html, '<body') === false && stripos($html, '<html') === false) {
+                            $html = preg_replace('/(?:\s*<\/(?:body|html)>)+$/i', '', $html) ?? $html;
+                        }
+                        $options[$upper] = trim($html);
+                    }
+                }
+            }
+        }
+
         $answerKey = match ($type) {
             QuestionType::SINGLE_CHOICE => strtoupper(trim((string) $rawJawaban)),
             QuestionType::MULTIPLE_CHOICE => $this->scoring->parseArrayAnswer($rawJawaban),

@@ -114,77 +114,92 @@
                     </span>
                 @endif
             </div>
-            <div class="bg-slate-50/70 p-3">
+            <div class="bg-slate-50/70 p-4">
                 <form method="GET" action="{{ route('cbt.kartu_soal.index') }}" id="filterForm">
                     <input type="hidden" name="per_page" value="{{ (int) $perPageVal }}">
                     <input type="hidden" name="sort" value="{{ $sortNow }}">
                     <input type="hidden" name="dir" value="{{ $dirNow }}">
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
 
                         {{-- Search --}}
-                        <div class="relative min-w-[220px] flex-1">
-                            <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                            <input class="{{ $inpSel }} pl-8 pr-8" name="q" id="inputSearch" value="{{ e($q ?? '') }}"
-                                placeholder="Cari judul, materi, atau guru...">
-                            <button type="button" id="ksClearSearch" title="Hapus pencarian" aria-label="Hapus pencarian"
-                                class="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
-                                <i class="ri ri-close-circle-fill"></i>
-                            </button>
+                        <div class="sm:col-span-2 lg:col-span-3">
+                            <label for="inputSearch" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pencarian</label>
+                            <div class="relative">
+                                <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input class="{{ $inpSel }} py-2 pl-8 pr-8" name="q" id="inputSearch" value="{{ e($q ?? '') }}"
+                                    placeholder="Cari judul, materi, atau guru...">
+                                <button type="button" id="ksClearSearch" title="Hapus pencarian" aria-label="Hapus pencarian"
+                                    class="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
+                                    <i class="ri ri-close-circle-fill"></i>
+                                </button>
+                            </div>
                         </div>
 
                         {{-- Mata Pelajaran --}}
-                        <select class="{{ $inpSel }} w-auto min-w-[180px]" name="mapel_id" onchange="this.form.submit()" aria-label="Mata pelajaran">
-                            <option value="">— Semua Mata Pelajaran —</option>
-                            @foreach($mapels ?? [] as $m)
-                                <option value="{{ $m->id }}" {{ (int)($filter_mapel_id ?? 0) == $m->id ? 'selected' : '' }}>
-                                    {{ mb_strimwidth($m->name ?? '-', 0, 32, '...') }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <div class="lg:col-span-3">
+                            <label for="filterMapel" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Mata Pelajaran</label>
+                            <select id="filterMapel" class="{{ $inpSel }} py-2" name="mapel_id" onchange="this.form.submit()" aria-label="Mata pelajaran">
+                                <option value="">— Semua Mata Pelajaran —</option>
+                                @foreach($mapels ?? [] as $m)
+                                    <option value="{{ $m->id }}" {{ (int)($filter_mapel_id ?? 0) == $m->id ? 'selected' : '' }}>
+                                        {{ mb_strimwidth($m->name ?? '-', 0, 32, '...') }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
 
                         {{-- Jenis Ujian --}}
-                        <select class="{{ $inpSel }} w-auto min-w-[160px]" name="id_jenis" onchange="this.form.submit()" aria-label="Jenis ujian">
-                            <option value="">— Semua Jenis Ujian —</option>
-                            @foreach($jenis_ujian ?? [] as $j)
-                                <option value="{{ $j->id }}" {{ (int)($filter_jenis_id ?? 0) == $j->id ? 'selected' : '' }}>
-                                    {{ $j->name ?? '-' }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <div class="lg:col-span-2">
+                            <label for="filterJenis" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Jenis Ujian</label>
+                            <select id="filterJenis" class="{{ $inpSel }} py-2" name="id_jenis" onchange="this.form.submit()" aria-label="Jenis ujian">
+                                <option value="">— Semua Jenis —</option>
+                                @foreach($jenis_ujian ?? [] as $j)
+                                    <option value="{{ $j->id }}" {{ (int)($filter_jenis_id ?? 0) == $j->id ? 'selected' : '' }}>
+                                        {{ $j->name ?? '-' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
 
                         {{-- Status --}}
-                        <select class="{{ $inpSel }} w-auto min-w-[150px]" name="status" onchange="this.form.submit()" aria-label="Status">
-                            <option value="">— Semua Status —</option>
-                            <option value="draft"     {{ ($filter_status ?? '') === 'draft'     ? 'selected' : '' }}>Draft</option>
-                            <option value="submitted" {{ ($filter_status ?? '') === 'submitted' ? 'selected' : '' }}>Menunggu Review</option>
-                            <option value="approved"  {{ ($filter_status ?? '') === 'approved'  ? 'selected' : '' }}>Disetujui</option>
-                            <option value="revision"  {{ ($filter_status ?? '') === 'revision'  ? 'selected' : '' }}>Perlu Revisi</option>
-                            <option value="rejected"  {{ ($filter_status ?? '') === 'rejected'  ? 'selected' : '' }}>Ditolak</option>
-                        </select>
+                        <div class="lg:col-span-2">
+                            <label for="filterStatus" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status</label>
+                            <select id="filterStatus" class="{{ $inpSel }} py-2" name="status" onchange="this.form.submit()" aria-label="Status">
+                                <option value="">— Semua Status —</option>
+                                <option value="draft"     {{ ($filter_status ?? '') === 'draft'     ? 'selected' : '' }}>Draft</option>
+                                <option value="submitted" {{ ($filter_status ?? '') === 'submitted' ? 'selected' : '' }}>Menunggu Review</option>
+                                <option value="approved"  {{ ($filter_status ?? '') === 'approved'  ? 'selected' : '' }}>Disetujui</option>
+                                <option value="revision"  {{ ($filter_status ?? '') === 'revision'  ? 'selected' : '' }}>Perlu Revisi</option>
+                                <option value="rejected"  {{ ($filter_status ?? '') === 'rejected'  ? 'selected' : '' }}>Ditolak</option>
+                            </select>
+                        </div>
 
                         {{-- Tahun + Semester --}}
-                        <div class="flex items-center gap-1">
-                            <select class="{{ $inpSel }} w-auto" name="tp_id" onchange="this.form.submit()" title="Tahun Pelajaran" aria-label="Tahun pelajaran">
-                                <option value="">— Thn —</option>
-                                @foreach($tp_options ?? [] as $tp)
-                                    <option value="{{ $tp->id }}" {{ (int)($filter_tp_id ?? 0) == $tp->id ? 'selected' : '' }}>
-                                        {{ $tp->year ?? '-' }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <select class="{{ $inpSel }} w-auto" name="smt_id" onchange="this.form.submit()" style="max-width:85px" title="Semester" aria-label="Semester">
-                                <option value="">— Smt —</option>
-                                @foreach($smt_options ?? [] as $smt)
-                                    <option value="{{ $smt->id }}" {{ (int)($filter_smt_id ?? 0) == $smt->id ? 'selected' : '' }}>
-                                        {{ $smt->semester ?? ($smt->name ?? '-') }}
-                                    </option>
-                                @endforeach
-                            </select>
+                        <div class="lg:col-span-2">
+                            <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Periode</span>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <select class="{{ $inpSel }} py-2" name="tp_id" onchange="this.form.submit()" title="Tahun Pelajaran" aria-label="Tahun pelajaran">
+                                    <option value="">Thn</option>
+                                    @foreach($tp_options ?? [] as $tp)
+                                        <option value="{{ $tp->id }}" {{ (int)($filter_tp_id ?? 0) == $tp->id ? 'selected' : '' }}>
+                                            {{ $tp->year ?? '-' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <select class="{{ $inpSel }} py-2" name="smt_id" onchange="this.form.submit()" title="Semester" aria-label="Semester">
+                                    <option value="">Smt</option>
+                                    @foreach($smt_options ?? [] as $smt)
+                                        <option value="{{ $smt->id }}" {{ (int)($filter_smt_id ?? 0) == $smt->id ? 'selected' : '' }}>
+                                            {{ $smt->semester ?? ($smt->name ?? '-') }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
                         </div>
                     </div>
 
                     {{-- Actions row --}}
-                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2">
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5">
                         <div class="text-xs text-slate-500">
                             Ditemukan <strong class="text-slate-800">{{ $totalItems }}</strong> kartu soal
                         </div>
@@ -394,8 +409,8 @@
                                 </td>
 
                                 {{-- Aksi --}}
-                                <td class="px-4 py-3 text-center">
-                                    <div class="btn-action-group justify-center">
+                                <td class="whitespace-nowrap px-4 py-3 text-center">
+                                    <div class="btn-action-group flex-nowrap justify-center">
                                         <a href="{{ route('cbt.kartu_soal.print_pdf', ['id' => $c->id]) }}"
                                             class="btn-action btn-action-status" target="_blank"
                                             title="Cetak PDF Kartu Soal">

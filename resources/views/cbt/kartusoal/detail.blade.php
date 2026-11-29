@@ -106,8 +106,20 @@
                                 <a href="{{ route('cbt.kartu_soal.print_pdf', $kartu->id) }}" target="_blank"
                                    onclick="this.closest('details').open = false"
                                    class="block rounded-lg px-3 py-2 text-slate-700 no-underline hover:bg-slate-50">
-                                    <strong class="block text-xs">Kisi-kisi &amp; Kartu Soal</strong>
+                                    <strong class="block text-xs">Cetak Browser (Kisi-kisi &amp; Kartu Soal)</strong>
                                     <span class="block text-[0.8em] text-slate-500">seluruh butir pada kartu ini</span>
+                                </a>
+                                <a href="{{ route('cbt.kartu_soal.download_pdf', $kartu->id) }}"
+                                   onclick="this.closest('details').open = false"
+                                   class="block rounded-lg px-3 py-2 text-rose-700 no-underline hover:bg-rose-50">
+                                    <strong class="block text-xs"><i class="ri ri-file-pdf-2-line"></i> Download PDF (DomPDF)</strong>
+                                    <span class="block text-[0.8em] text-slate-500">unduh file .pdf siap cetak</span>
+                                </a>
+                                <a href="{{ route('cbt.kartu_soal.download_word', $kartu->id) }}"
+                                   onclick="this.closest('details').open = false"
+                                   class="block rounded-lg px-3 py-2 text-blue-700 no-underline hover:bg-blue-50">
+                                    <strong class="block text-xs"><i class="ri ri-file-word-2-line"></i> Download Word (.docx)</strong>
+                                    <span class="block text-[0.8em] text-slate-500">unduh dokumen Microsoft Word</span>
                                 </a>
                                 @if ($paketBanks === [])
                                     <div class="mt-1 border-t border-slate-100 px-3 py-2 text-[0.85em] text-slate-500">
@@ -119,10 +131,15 @@
                                         <a href="{{ route('cbt.kartu_soal.print_pdf_paket', ['id' => $kartu->id, 'bank' => $pb['id']]) }}"
                                            target="_blank" onclick="this.closest('details').open = false"
                                            class="block rounded-lg px-3 py-2 text-slate-700 no-underline hover:bg-slate-50">
-                                            <strong class="block text-xs">Paket {{ $pb['letter'] }}</strong> — {{ $pb['label'] }}
+                                            <strong class="block text-xs">Cetak Paket {{ $pb['letter'] }}</strong> — {{ $pb['label'] }}
                                             <span class="block text-[0.8em] text-slate-500">
                                                 {{ $pb['code'] }} · {{ $pb['question_count'] }} butir
                                             </span>
+                                        </a>
+                                        <a href="{{ route('cbt.kartu_soal.download_pdf_paket', ['id' => $kartu->id, 'bank' => $pb['id']]) }}"
+                                           onclick="this.closest('details').open = false"
+                                           class="block rounded-lg px-3 py-1.5 pl-6 text-xs text-rose-700 no-underline hover:bg-rose-50">
+                                            <i class="ri ri-file-pdf-2-line"></i> Download PDF Paket {{ $pb['letter'] }}
                                         </a>
                                     @endforeach
                                 @endif
@@ -218,28 +235,37 @@
             </div>
 
             <!-- Filter Bar (CI4 Parity) -->
-            <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 p-2.5 text-xs">
-                <div class="relative min-w-[200px] flex-1">
-                    <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                    <input type="text" id="filterSearch" class="{{ $inpSm }} pl-8" placeholder="Cari konten soal, indikator, materi..." onkeyup="filterRows()">
+            <div class="border-b border-slate-200 bg-slate-50/80 p-3 text-xs">
+                <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-2 lg:grid-cols-12">
+                    <div class="relative sm:col-span-2 lg:col-span-5">
+                        <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="filterSearch" class="{{ $inpSm }} py-2 pl-8 pr-3" placeholder="Cari konten soal, indikator, materi..." onkeyup="filterRows()">
+                    </div>
+                    <div class="lg:col-span-3">
+                        <select id="filterJenis" class="{{ $inpSm }} py-2" onchange="filterRows()" aria-label="Bentuk soal">
+                            <option value="">Semua Bentuk Soal</option>
+                            <option value="pg">Pilihan Ganda (PG)</option>
+                            <option value="pgk">PG Kompleks (PGK)</option>
+                            <option value="pgkk">PGK Benar/Salah (PGKK)</option>
+                            <option value="jodohkan">Menjodohkan</option>
+                            <option value="isian">Isian Singkat</option>
+                            <option value="esai">Esai / Uraian</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3">
+                        <select id="filterBank" class="{{ $inpSm }} py-2" onchange="filterRows()" aria-label="Bank asal">
+                            <option value="">Semua Bank Asal</option>
+                            @foreach($banks ?? [] as $b)
+                                <option value="{{ $b->code }}">{{ $b->code }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="lg:col-span-1">
+                        <button type="button" class="{{ $btnGhost }} w-full py-2" onclick="resetFilter()" title="Reset Filter">
+                            <i class="ri ri-arrow-go-back-line"></i> Reset
+                        </button>
+                    </div>
                 </div>
-                <select id="filterJenis" class="{{ $inpSm }} w-auto" onchange="filterRows()" aria-label="Bentuk soal">
-                    <option value="">Semua Bentuk Soal</option>
-                    <option value="pg">Pilihan Ganda (PG)</option>
-                    <option value="pgk">PG Kompleks (PGK)</option>
-                    <option value="jodohkan">Menjodohkan</option>
-                    <option value="isian">Isian Singkat</option>
-                    <option value="esai">Esai / Uraian</option>
-                </select>
-                <select id="filterBank" class="{{ $inpSm }} w-auto" onchange="filterRows()" aria-label="Bank asal">
-                    <option value="">Semua Bank Asal</option>
-                    @foreach($banks ?? [] as $b)
-                        <option value="{{ $b->code }}">{{ $b->code }}</option>
-                    @endforeach
-                </select>
-                <button type="button" class="{{ $btnGhost }} px-2.5 py-1" onclick="resetFilter()" title="Reset Filter">
-                    <i class="ri ri-arrow-go-back-line"></i> Reset
-                </button>
             </div>
 
             <div class="p-0">
@@ -326,8 +352,8 @@
                                     <div>{{ $itemSoal?->weight ?? 1.0 }}</div>
                                     <x-admin::badge variant="info" class="mt-0.5 text-[0.65rem]">{{ $bloom }}</x-admin::badge>
                                 </td>
-                                <td class="px-3 text-center">
-                                    <div class="btn-action-group justify-center">
+                                <td class="whitespace-nowrap px-3 text-center">
+                                    <div class="btn-action-group flex-nowrap justify-center">
                                         <button type="button" class="btn-action btn-action-status" onclick="previewSoal({{ $pos }})" title="Pratinjau Butir Soal">
                                             <i class="ri ri-eye-line"></i>
                                         </button>

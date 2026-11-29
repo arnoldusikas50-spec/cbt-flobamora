@@ -3,77 +3,108 @@
 @php
     $currentNo = max(1, (int) ($activeNumber ?? 1));
     $hasExplicitTab = request()->query('tab') !== null;
-    $totalGrid = max(10, (int) ($targetTotal ?? 0), (int) ($questions->max('number') ?? 0) + 1);
 
-    // Build completed and incomplete number arrays
-    $completedNumbers = [];
-    $incompleteNumbers = [];
-    foreach ($questions as $q) {
-        if (!empty($q->answer_key)) {
-            $completedNumbers[] = $q->number;
-        } else {
-            $incompleteNumbers[] = $q->number;
-        }
-    }
-
-    // Preload semua butir soal sekali agar perpindahan nomor di palette tidak
-    // perlu request AJAX. Setiap butir membawa SELURUH field per tipe (opsi,
-    // kunci, pasangan menjodohkan, isian, rubrik, audio) sehingga berpindah
-    // nomor tidak lagi mencampur atau menghilangkan data.
+    $completedByType = [1 => [], 2 => [], 3 => [], 4 => [], 5 => []];
+    $incompleteByType = [1 => [], 2 => [], 3 => [], 4 => [], 5 => []];
+    $maxNumByType = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
     $preloadedQuestions = [];
-    foreach ($questions as $q) {
-        $opts = is_array($q->options) ? $q->options : [];
-        $legacyType = $q->question_type?->toLegacyId() ?? 1;
-        $isPgkk = $q->adalahBenarSalah();
 
-        // Pasangan menjodohkan dibaca lewat model supaya butir hasil impor (yang hanya
-        // punya matriks jawaban) tidak terbuka sebagai pasangan kosong di editor.
+    foreach ($questions as $q) {
+        $legacyType = $q->question_type?->toLegacyId() ?? 1;
+        $rawOpts = $q->options;
+        if (is_string($rawOpts)) {
+            $decodedOpts = json_decode($rawOpts, true);
+            $rawOpts = (json_last_error() === JSON_ERROR_NONE && is_array($decodedOpts)) ? $decodedOpts : [];
+        }
+        $opts = is_array($rawOpts) ? $rawOpts : [];
+        if (in_array($legacyType, [1, 2], true)) {
+            if (count($opts) === 1 && isset($opts['A']) && is_string($opts['A']) && str_starts_with(trim($opts['A']), '{')) {
+                $innerOpts = json_decode(trim($opts['A']), true);
+                if (json_last_error() === JSON_ERROR_NONE && is_array($innerOpts)) {
+                    $opts = $innerOpts;
+                }
+            }
+            $normalizedOpts = [];
+            foreach ($opts as $ok => $ov) {
+                $upperOk = strtoupper(trim((string) $ok));
+                if ($upperOk !== '' && ! is_array($ov)) {
+                    $normalizedOpts[$upperOk] = (string) $ov;
+                }
+            }
+            $opts = $normalizedOpts;
+        }
+        $isPgkk = $q->adalahBenarSalah();
+        $num = (int) $q->number;
+
+        if ($num > $maxNumByType[$legacyType]) {
+            $maxNumByType[$legacyType] = $num;
+        }
+        if (!empty($q->answer_key)) {
+            $completedByType[$legacyType][] = $num;
+        } else {
+            $incompleteByType[$legacyType][] = $num;
+        }
+
         $pasangan = $legacyType === 3
             ? $q->pasanganMenjodohkan()
             : ['left' => [], 'right' => []];
+        $normalJodoh = $legacyType === 3 ? $q->menjodohkan() : null;
 
-        $preloadedQuestions[(string) $q->number] = [
-            'type'           => $legacyType,
-            // PG Kompleks punya dua bentuk; nomor jenis lama tidak bisa membedakan
-            // pgk dari pgkk, jadi editor butuh subtipe untuk membuka kunci yang benar.
-            'subtipe'        => $isPgkk ? 'pgkk' : 'pgk',
-            'content'        => (string) ($q->content ?? ''),
-            'stimulus'       => (string) ($q->stimulus ?? ''),
-            'simulation_url' => (string) ($q->simulation_url ?? ''),
+        $preloadedQuestions["{$legacyType}_{$num}"] = [
+            'type'             => $legacyType,
+            'subtipe'          => $isPgkk ? 'pgkk' : 'pgk',
+            'content'          => (string) ($q->content ?? ''),
+            'stimulus'         => (string) ($q->stimulus ?? ''),
+            'simulation_url'   => (string) ($q->simulation_url ?? ''),
             'interaction_type' => (string) ($q->interaction_type ?? ''),
             'interaction_data' => $q->interaction_data,
-            'options'        => $opts,
-            // Kunci pgkk adalah peta huruf → B/S; daftar posisional hasil impor lama
-            // dinormalkan lewat model supaya pernyataan tetap terpasang ke kuncinya.
-            'answer_key'     => $isPgkk
+            'options'          => $opts,
+            'answer_key'       => $isPgkk
                 ? $q->petaKunciBenarSalah()
                 : array_values((array) ($q->answer_key ?? [])),
-            'matching_left'  => $pasangan['left'],
-            'matching_right' => $pasangan['right'],
-            'bloom_level'    => $q->bloom_level ?: 'C2',
-            'difficulty'     => (int) ($q->difficulty ?? 2),
-            'weight'         => (float) ($q->weight ?? 1.0),
-            'tujuan_id'      => (int) ($q->tujuan_pembelajaran_id ?? 0),
-            'audio_url'      => $q->audio_file ? asset($q->audio_file) : null,
+            'matching_left'         => $pasangan['left'],
+            'matching_right'        => $pasangan['right'],
+            'matching_pool'         => $normalJodoh ? array_values((array) $normalJodoh['kanan']) : [],
+            'matching_keys'         => $normalJodoh ? array_values((array) $normalJodoh['kunci']) : [],
+            'matching_match_type'   => $normalJodoh['match_type'] ?? 'one_to_one',
+            'matching_display_mode' => $normalJodoh['display_mode'] ?? 'line',
+            'bloom_level'      => $q->bloom_level ?: 'C2',
+            'difficulty'       => (int) ($q->difficulty ?? 2),
+            'weight'           => (float) ($q->weight ?? 1.0),
+            'tujuan_id'        => (int) ($q->tujuan_pembelajaran_id ?? 0),
+            'audio_url'        => $q->audio_file ? asset($q->audio_file) : null,
         ];
     }
 
-    $currentData = $preloadedQuestions[(string) $currentNo] ?? null;
+    $quotasMap = [
+        1 => (int) ($quotas['pg'] ?? 0),
+        2 => (int) ($quotas['pgk'] ?? 0),
+        3 => (int) ($quotas['jodohkan'] ?? 0),
+        4 => (int) ($quotas['isian'] ?? 0),
+        5 => (int) ($quotas['esai'] ?? 0),
+    ];
+    $totalGridByType = [];
+    foreach ([1, 2, 3, 4, 5] as $tIdx) {
+        $totalGridByType[$tIdx] = max(5, $quotasMap[$tIdx], $maxNumByType[$tIdx]);
+    }
+    $maxGridAll = max($totalGridByType);
 
-    // Tipe soal mengikuti butir yang sedang dibuka; parameter ?tab= tetap dihormati.
     $currentType = $hasExplicitTab
         ? max(1, min(5, (int) ($activeType ?? 1)))
-        : max(1, min(5, (int) ($currentData['type'] ?? 1)));
+        : max(1, min(5, (int) ($questions->firstWhere('number', $currentNo)?->question_type?->toLegacyId() ?? 1)));
+
+    $currentData = $preloadedQuestions["{$currentType}_{$currentNo}"] ?? null;
+    $totalGrid = $totalGridByType[$currentType] ?? 10;
 
     $currentKeys = $currentData['answer_key'] ?? [];
 
-    // Bentuk PG Kompleks butir yang sedang dibuka: multikunci (pgk) atau Benar/Salah
-    // per pernyataan (pgkk). Selain bentuk ini, kunci pgkk berupa peta huruf dan
-    // tidak boleh diperlakukan sebagai daftar kunci.
     $currentBentukPg2 = ($currentType === 2 && ($currentData['subtipe'] ?? 'pgk') === 'pgkk') ? 'pgkk' : 'pgk';
 
-    $initialKeyPG   = $currentType === 1 ? (string) ($currentKeys[0] ?? '') : '';
-    $initialKeysPG2 = ($currentType === 2 && $currentBentukPg2 === 'pgk') ? $currentKeys : [];
+    $rawKeyPg = $currentType === 1 ? strtoupper(trim((string) ($currentKeys[0] ?? ''))) : '';
+    $initialKeyPG   = in_array($rawKeyPg, ['A', 'B', 'C', 'D', 'E'], true) ? $rawKeyPg : '';
+    $initialKeysPG2 = ($currentType === 2 && $currentBentukPg2 === 'pgk')
+        ? array_values(array_filter(array_map(fn ($v) => strtoupper(trim((string) $v)), (array) $currentKeys), fn ($v) => $v !== ''))
+        : [];
 
     $initialBenarSalah = [];
     foreach (['A', 'B', 'C', 'D', 'E'] as $huruf) {
@@ -86,6 +117,49 @@
 
     $initialMatchingLeft  = $currentData['matching_left'] ?? [];
     $initialMatchingRight = $currentData['matching_right'] ?? [];
+    $initialMatchingPool  = $currentData['matching_pool'] ?? [];
+    $initialMatchingKeys  = $currentData['matching_keys'] ?? [];
+    $initialMatchType     = $currentData['matching_match_type'] ?? 'one_to_one';
+    $initialDisplayMode   = $currentData['matching_display_mode'] ?? 'line';
+
+    if ($initialMatchingPool === [] && $initialMatchingRight !== []) {
+        $poolTmp = [];
+        foreach ($initialMatchingRight as $rStr) {
+            foreach (array_map('trim', explode(',', strip_tags((string) $rStr))) as $part) {
+                if ($part !== '' && ! in_array($part, $poolTmp, true)) {
+                    $poolTmp[] = $part;
+                }
+            }
+        }
+        $initialMatchingPool = $poolTmp;
+    }
+
+    $initialLeftItems = [];
+    foreach (max(1, count($initialMatchingLeft)) > 0 ? range(0, max(1, count($initialMatchingLeft)) - 1) : [0] as $li) {
+        $initialLeftItems[] = [
+            'id' => $li + 1,
+            'text' => (string) ($initialMatchingLeft[$li] ?? ''),
+        ];
+    }
+
+    $initialPoolItems = [];
+    foreach (max(1, count($initialMatchingPool)) > 0 ? range(0, max(1, count($initialMatchingPool)) - 1) : [0] as $pi) {
+        $initialPoolItems[] = [
+            'id' => $pi + 1,
+            'text' => (string) ($initialMatchingPool[$pi] ?? ''),
+        ];
+    }
+
+    $initialKeysMap = [];
+    foreach ($initialLeftItems as $li => $lItem) {
+        $kList = $initialMatchingKeys[$li] ?? null;
+        if (is_array($kList)) {
+            $initialKeysMap[$li] = array_values(array_map('strval', $kList));
+        } else {
+            $rStr = (string) ($initialMatchingRight[$li] ?? '');
+            $initialKeysMap[$li] = array_values(array_filter(array_map('trim', explode(',', strip_tags($rStr)))));
+        }
+    }
 
     // Baris menjodohkan dirender dinamis dari state, dan editor mengirim
     // matching_pairs[left][] serta [right][] yang dipasangkan server secara posisional,
@@ -153,20 +227,34 @@
     .tox .tox-toolbar-overlord {
         background-color: var(--surface-muted, #f8fafc) !important;
         border-bottom: 1px solid var(--line, #e2e8f0) !important;
-        padding: 3px 6px !important;
+        padding: 1px 4px !important;
+        min-height: 26px !important;
     }
     .tox .tox-toolbar__group {
-        padding: 0 3px !important;
+        padding: 0 2px !important;
     }
     .tox .tox-tbtn {
-        width: 27px !important;
-        height: 27px !important;
-        border-radius: 6px !important;
+        width: 22px !important;
+        height: 22px !important;
+        border-radius: 5px !important;
         color: var(--ink-strong, #334155) !important;
-        margin: 0 1px !important;
+        margin: 1px !important;
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
+    }
+    .tox .tox-tbtn--bespoke,
+    .tox .tox-tbtn--select {
+        width: auto !important;
+        padding: 0 4px !important;
+        font-size: 11px !important;
+    }
+    .tox .tox-split-button {
+        height: 22px !important;
+        margin: 1px !important;
+    }
+    .tox .tox-split-button .tox-tbtn {
+        margin: 0 !important;
     }
     .tox .tox-tbtn:hover {
         background-color: var(--surface, #ffffff) !important;
@@ -178,6 +266,7 @@
     }
     .tox .tox-tbtn svg {
         fill: currentColor;
+        transform: scale(0.76);
     }
     .tox .tox-edit-area__iframe {
         background-color: var(--surface, #ffffff) !important;
@@ -368,6 +457,12 @@
     selectedBs: {{ \Illuminate\Support\Js::from($initialBenarSalah) }},
     matchingPairs: {{ \Illuminate\Support\Js::from($initialPairs) }},
     pasanganSeq: {{ count($initialPairs) }},
+    matchingMatchType: {{ \Illuminate\Support\Js::from($initialMatchType) }},
+    matchingDisplayMode: {{ \Illuminate\Support\Js::from($initialDisplayMode) }},
+    matchingLeftItems: {{ \Illuminate\Support\Js::from($initialLeftItems) }},
+    matchingPoolItems: {{ \Illuminate\Support\Js::from($initialPoolItems) }},
+    matchingKeysMap: {{ \Illuminate\Support\Js::from($initialKeysMap) }},
+    matchingItemSeq: {{ max(count($initialLeftItems), count($initialPoolItems), 10) }},
     jawabanIsian: {{ \Illuminate\Support\Js::from($initialIsian) }},
     rubrikText: {{ \Illuminate\Support\Js::from($initialRubrik) }},
     optionsMap: {{ \Illuminate\Support\Js::from($initialOptions) }},
@@ -377,12 +472,222 @@
     currentDifficulty: {{ (int) ($currentData['difficulty'] ?? 2) }},
     currentWeight: {{ (float) ($currentData['weight'] ?? 1.0) }},
     currentTujuan: {{ (int) ($currentData['tujuan_id'] ?? 0) }},
-    completedList: {{ \Illuminate\Support\Js::from(array_values($completedNumbers)) }},
-    incompleteList: {{ \Illuminate\Support\Js::from(array_values($incompleteNumbers)) }},
-    totalGrid: {{ $totalGrid }},
+    completedByType: {{ \Illuminate\Support\Js::from($completedByType) }},
+    incompleteByType: {{ \Illuminate\Support\Js::from($incompleteByType) }},
+    totalGridByType: {{ \Illuminate\Support\Js::from($totalGridByType) }},
     isSaving: false,
     isDirty: false,
     isLocked: {{ ($isLocked ?? false) ? 'true' : 'false' }},
+    matchingEditContent: false,
+    activeEditMatchLeft: null,
+    matchingColors: ['#3b82f6','#ef4444','#10b981','#f59e0b','#8b5cf6','#ec4899','#0891b2','#65a30d'],
+    matchingBgColors: ['#eff6ff','#fef2f2','#ecfdf5','#fffbeb','#f5f3ff','#fdf2f8','#ecfeff','#f7fee7'],
+    matchingLeftTheme(i) {
+        return {
+            stroke: this.matchingColors[i % this.matchingColors.length],
+            bg: this.matchingBgColors[i % this.matchingBgColors.length],
+        };
+    },
+    matchingRightTheme(plain) {
+        const lefts = this.matchingPreviewLefts;
+        for (let i = 0; i < lefts.length; i++) {
+            if (this.isMatchingKeyChecked(lefts[i].idx, plain)) {
+                return this.matchingLeftTheme(i);
+            }
+        }
+        return null;
+    },
+    clickEditMatchLeft(idx) {
+        this.activeEditMatchLeft = (this.activeEditMatchLeft === idx) ? null : idx;
+    },
+    clickEditMatchRight(plain) {
+        if (this.activeEditMatchLeft === null) return;
+        this.toggleMatchingKey(this.activeEditMatchLeft, plain);
+        if (this.matchingMatchType === 'one_to_one') {
+            this.activeEditMatchLeft = null;
+        }
+    },
+    stripHtmlText(html) {
+        return String(html || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    },
+    get matchingPreviewLefts() {
+        return this.matchingLeftItems
+            .map((item, idx) => ({ id: item.id, idx, text: item.text, plain: this.stripHtmlText(item.text) }))
+            .filter(item => item.plain !== '');
+    },
+    get matchingPreviewPool() {
+        const pool = this.matchingPoolItems
+            .map((item, idx) => ({ id: item.id, origIdx: idx, text: item.text, plain: this.stripHtmlText(item.text) }))
+            .filter(item => item.plain !== '');
+        if (pool.length > 1) {
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = (i * 3 + 1) % (i + 1);
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+        }
+        return pool;
+    },
+    setMatchingMatchType(type) {
+        if (this.matchingMatchType === type) return;
+        this.matchingMatchType = type;
+        if (type === 'one_to_one') {
+            const next = {};
+            Object.keys(this.matchingKeysMap).forEach(k => {
+                const arr = Array.isArray(this.matchingKeysMap[k]) ? this.matchingKeysMap[k] : [];
+                next[k] = arr.length ? [arr[0]] : [];
+            });
+            this.matchingKeysMap = next;
+        }
+        this.isDirty = true;
+        if (!this.matchingEditContent && this.matchingDisplayMode === 'line') {
+            this.$nextTick(() => drawMatchingLines());
+        }
+    },
+    setMatchingDisplayMode(mode) {
+        if (this.matchingDisplayMode === mode) return;
+        this.matchingDisplayMode = mode;
+        this.isDirty = true;
+        if (!this.matchingEditContent && mode === 'line') {
+            this.$nextTick(() => drawMatchingLines());
+        }
+    },
+    tambahMatchingLeft() {
+        this.matchingItemSeq++;
+        const nextIdx = this.matchingLeftItems.length;
+        this.matchingLeftItems.push({ id: this.matchingItemSeq, text: '' });
+        this.matchingKeysMap[nextIdx] = [];
+        this.isDirty = true;
+    },
+    hapusMatchingLeft(idx) {
+        if (this.matchingLeftItems.length <= 1) return;
+        this.matchingLeftItems.splice(idx, 1);
+        const nextMap = {};
+        this.matchingLeftItems.forEach((_, i) => {
+            const oldIdx = i >= idx ? i + 1 : i;
+            nextMap[i] = Array.isArray(this.matchingKeysMap[oldIdx]) ? [...this.matchingKeysMap[oldIdx]] : [];
+        });
+        this.matchingKeysMap = nextMap;
+        this.isDirty = true;
+    },
+    tambahMatchingPool() {
+        this.matchingItemSeq++;
+        this.matchingPoolItems.push({ id: this.matchingItemSeq, text: '' });
+        this.isDirty = true;
+    },
+    hapusMatchingPool(idx) {
+        if (this.matchingPoolItems.length <= 1) return;
+        const removedPlain = this.stripHtmlText(this.matchingPoolItems[idx]?.text);
+        this.matchingPoolItems.splice(idx, 1);
+        if (removedPlain) {
+            const nextMap = {};
+            Object.keys(this.matchingKeysMap).forEach(k => {
+                nextMap[k] = (this.matchingKeysMap[k] || []).filter(v => v !== removedPlain);
+            });
+            this.matchingKeysMap = nextMap;
+        }
+        this.isDirty = true;
+    },
+    isMatchingKeyChecked(leftIdx, rightPlain) {
+        if (!rightPlain) return false;
+        const arr = this.matchingKeysMap[leftIdx];
+        return Array.isArray(arr) && arr.includes(rightPlain);
+    },
+    toggleMatchingKey(leftIdx, rightPlain) {
+        if (!rightPlain) return;
+        const curr = Array.isArray(this.matchingKeysMap[leftIdx]) ? [...this.matchingKeysMap[leftIdx]] : [];
+        if (this.matchingMatchType === 'one_to_one') {
+            this.matchingKeysMap = Object.assign({}, this.matchingKeysMap, { [leftIdx]: [rightPlain] });
+        } else {
+            const pos = curr.indexOf(rightPlain);
+            if (pos > -1) curr.splice(pos, 1);
+            else curr.push(rightPlain);
+            this.matchingKeysMap = Object.assign({}, this.matchingKeysMap, { [leftIdx]: curr });
+        }
+        this.isDirty = true;
+        if (!this.matchingEditContent && this.matchingDisplayMode === 'line') {
+            this.$nextTick(() => drawMatchingLines());
+        }
+    },
+    setMatchingDropdownKey(leftIdx, rightPlain) {
+        this.matchingKeysMap = Object.assign({}, this.matchingKeysMap, { [leftIdx]: rightPlain ? [rightPlain] : [] });
+        this.isDirty = true;
+        if (!this.matchingEditContent && this.matchingDisplayMode === 'line') {
+            this.$nextTick(() => drawMatchingLines());
+        }
+    },
+    initMatchingFromQuestion(q) {
+        const leftArr = Array.isArray(q.matching_left) ? q.matching_left : [];
+        let poolArr = Array.isArray(q.matching_pool) ? q.matching_pool : [];
+        const rightArr = Array.isArray(q.matching_right) ? q.matching_right : [];
+        const keysArr = Array.isArray(q.matching_keys) ? q.matching_keys : [];
+
+        if (poolArr.length === 0 && rightArr.length > 0) {
+            const tmp = [];
+            rightArr.forEach(r => {
+                this.stripHtmlText(r).split(',').map(s => s.trim()).filter(Boolean).forEach(part => {
+                    if (!tmp.includes(part)) tmp.push(part);
+                });
+            });
+            poolArr = tmp;
+        }
+
+        const lCount = Math.max(1, leftArr.length);
+        const lItems = [];
+        for (let i = 0; i < lCount; i++) {
+            this.matchingItemSeq++;
+            lItems.push({ id: this.matchingItemSeq, text: String(leftArr[i] || '') });
+        }
+        const pCount = Math.max(1, poolArr.length);
+        const pItems = [];
+        for (let i = 0; i < pCount; i++) {
+            this.matchingItemSeq++;
+            pItems.push({ id: this.matchingItemSeq, text: String(poolArr[i] || '') });
+        }
+        const kMap = {};
+        for (let i = 0; i < lCount; i++) {
+            if (Array.isArray(keysArr[i])) {
+                kMap[i] = keysArr[i].map(String);
+            } else {
+                const rStr = this.stripHtmlText(rightArr[i] || '');
+                kMap[i] = rStr ? rStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+            }
+        }
+        this.matchingLeftItems = lItems;
+        this.matchingPoolItems = pItems;
+        this.matchingKeysMap = kMap;
+        this.matchingMatchType = q.matching_match_type || 'one_to_one';
+        this.matchingDisplayMode = q.matching_display_mode || 'line';
+    },
+    resetMatchingState() {
+        this.matchingItemSeq++;
+        const lId = this.matchingItemSeq;
+        this.matchingItemSeq++;
+        const pId = this.matchingItemSeq;
+        this.matchingLeftItems = [{ id: lId, text: '' }];
+        this.matchingPoolItems = [{ id: pId, text: '' }];
+        this.matchingKeysMap = { 0: [] };
+        this.matchingMatchType = 'one_to_one';
+        this.matchingDisplayMode = 'line';
+    },
+    buildMatchingMatrixPayload() {
+        const left = [];
+        const keys = [];
+        const pool = [];
+        this.matchingPoolItems.forEach(p => {
+            const t = this.stripHtmlText(p.text);
+            if (t !== '' && !pool.includes(t)) pool.push(t);
+        });
+        this.matchingLeftItems.forEach((l, idx) => {
+            const t = this.stripHtmlText(l.text);
+            if (t === '') return;
+            left.push(t);
+            const rowKeys = (Array.isArray(this.matchingKeysMap[idx]) ? this.matchingKeysMap[idx] : [])
+                .map(v => this.stripHtmlText(v))
+                .filter(v => v !== '' && pool.includes(v));
+            keys.push(this.matchingMatchType === 'one_to_one' ? rowKeys.slice(0, 1) : rowKeys);
+        });
+        return { left, pool, keys };
+    },
     isAiLoading: false,
     aiModalOpen: false,
     aiStep: 1,
@@ -392,6 +697,15 @@
     aiSubtipePg2: 'pgk',
     isAiSaving: false,
 
+    get completedList() {
+        return this.completedByType[this.activeType] || [];
+    },
+    get incompleteList() {
+        return this.incompleteByType[this.activeType] || [];
+    },
+    get totalGrid() {
+        return this.totalGridByType[this.activeType] || 10;
+    },
     get progressPercent() {
         const done = this.completedList.length;
         return Math.min(100, Math.round((done / (this.totalGrid || 1)) * 100));
@@ -415,17 +729,20 @@
         loadQuestionData(no);
     },
     selectType(type) {
-        if (this.activeType === type) return;
-        const q = CBT_QUESTIONS[String(this.activeNo)];
-        const tipeTersimpan = q ? Number(q.type) : 0;
-        this.activeType = Number(type);
-        // Membuka lagi tipe yang tersimpan bukan sebuah perubahan, jadi tidak boleh
-        // memicu peringatan belum disimpan. Datanya dipulihkan selama tidak ada
-        // draf yang belum disimpan pada nomor ini.
-        if (tipeTersimpan === this.activeType && !this.isDirty) {
-            tanpaLacak(() => applyQuestionToState(q, true));
-        } else if (tipeTersimpan !== this.activeType) {
-            this.isDirty = true;
+        const nextType = Number(type);
+        if (this.activeType === nextType) return;
+        this.activeType = nextType;
+        if (typeof syncMainEditorHeight === 'function') {
+            syncMainEditorHeight(nextType);
+        }
+        if (this.activeNo > this.totalGrid) {
+            this.activeNo = 1;
+        }
+        if (!this.isDirty) {
+            loadQuestionData(this.activeNo);
+        }
+        if (nextType === 3 && !this.matchingEditContent && this.matchingDisplayMode === 'line') {
+            this.$nextTick(() => drawMatchingLines());
         }
     },
     // Baris menjodohkan dibuat/dihapus di sisi klien, tetapi tetap dikirim sebagai
@@ -461,7 +778,7 @@
     },
     toggleHapusAudio() {
         if (this.audioDihapus) {
-            const q = CBT_QUESTIONS[String(this.activeNo)];
+            const q = CBT_QUESTIONS[questionCacheKey(this.activeType, this.activeNo)];
             this.audioDihapus = false;
             this.currentAudioUrl = q ? (q.audio_url || null) : null;
         } else {
@@ -656,21 +973,21 @@
 
     <x-admin::card class="overflow-hidden" padding="p-0">
         {{-- Editor Header --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-muted px-4 py-2.5">
-            <div class="flex items-center gap-2">
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-sm font-extrabold text-white shadow-sm"
+        <div class="flex flex-col gap-2.5 border-b border-line bg-surface-muted px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-sm font-extrabold text-white shadow-sm"
                       x-text="activeNo"></span>
-                <div>
+                <div class="flex flex-wrap items-center gap-1.5">
                     <span class="text-sm font-bold text-ink-strong">Butir Soal Nomor <span x-text="activeNo"></span></span>
-                    <x-admin::badge variant="primary" class="ml-2 text-[0.68rem]" x-text="'Tipe: ' + labelTipe(activeType, bentukPg2)"></x-admin::badge>
-                    <span class="soal-dirty-badge ml-2" x-show="isDirty" x-cloak>
+                    <x-admin::badge variant="primary" class="text-[0.68rem]" x-text="'Tipe: ' + labelTipe(activeType, bentukPg2)"></x-admin::badge>
+                    <span class="soal-dirty-badge" x-show="isDirty" x-cloak>
                         <i class="ri ri-error-warning-fill"></i> Belum disimpan
                     </span>
                 </div>
             </div>
 
             {{-- Metadata Quick Controls --}}
-            <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2.5 text-xs">
                 {{-- Tingkat Kesulitan --}}
                 <div class="flex items-center gap-1">
                     <span class="text-[0.7rem] font-semibold text-ink-muted">Kesulitan:</span>
@@ -694,17 +1011,17 @@
                 {{-- Bobot Nilai --}}
                 <div class="flex items-center gap-1">
                     <span class="text-[0.7rem] font-semibold text-ink-muted">Bobot:</span>
-                    <input type="number" step="0.1" name="bobot" class="{{ $inpSm }} w-[55px] text-center font-bold"
+                    <input type="number" step="0.1" name="bobot" class="{{ $inpSm }} w-[58px] text-center font-bold"
                            x-model="currentWeight">
                 </div>
 
                 {{-- Tujuan Pembelajaran --}}
                 <div class="flex items-center gap-1">
                     <span class="text-[0.7rem] font-semibold text-ink-muted">TP:</span>
-                    <select name="tujuan_pembelajaran_id" class="{{ $inpSm }} w-auto max-w-[220px]" x-model="currentTujuan">
+                    <select name="tujuan_pembelajaran_id" class="{{ $inpSm }} w-auto max-w-[260px]" x-model="currentTujuan">
                         <option value="">-- Tanpa TP --</option>
                         @foreach($tujuanList ?? [] as $tp)
-                            <option value="{{ $tp->id }}">{{ $tp->kode }} — {{ \Illuminate\Support\Str::limit($tp->deskripsi, 40) }}</option>
+                            <option value="{{ $tp->id }}">{{ $tp->kode }} — {{ \Illuminate\Support\Str::limit($tp->deskripsi, 45) }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -737,8 +1054,9 @@
 
             {{-- Grid Nomor — mendatar, membungkus otomatis; scroll vertikal bila soalnya banyak --}}
             <div class="soal-palette-scroll">
-                @for($i = 1; $i <= $totalGrid; $i++)
+                @for($i = 1; $i <= $maxGridAll; $i++)
                     <button type="button" class="num-palette-btn"
+                            x-show="{{ $i }} <= totalGrid"
                             :class="{
                                 'is-active': activeNo === {{ $i }},
                                 'is-complete': isCompleted({{ $i }}) && activeNo !== {{ $i }},
@@ -784,11 +1102,11 @@
                 </div>
             </div>
 
-            {{-- ── Tata Letak 2 Kolom (CI4 Parity): kiri soal, kanan opsi jawaban ── --}}
-            <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            {{-- ── Tata Letak Dinamis: 1 kolom susun ke bawah khusus Menjodohkan (tab 3), 2 kolom untuk lainnya ── --}}
+            <div :class="activeType === 3 ? 'space-y-5' : 'grid grid-cols-1 items-start gap-4 lg:grid-cols-12'">
 
-                {{-- Kolom Kiri: Teks Stimulus & Pertanyaan --}}
-                <div class="lg:col-span-7">
+                {{-- Kolom Kiri / Atas: Teks Stimulus & Pertanyaan --}}
+                <div :class="activeType === 3 ? 'w-full' : 'lg:col-span-7'">
                     <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                         <label for="editor_soal" class="{{ $lbl }} mb-0">
                             <i class="ri ri-article-line mr-1 text-primary-600 dark:text-primary-400"></i> Teks Stimulus &amp; Pertanyaan Soal <span class="text-red-600">*</span>
@@ -819,8 +1137,8 @@
                     <textarea id="editor_soal" name="soal" rows="7" class="{{ $inp }} text-xs" placeholder="Ketik teks pertanyaan atau stimulus soal di sini...">{{ $currentData['content'] ?? '' }}</textarea>
                 </div>
 
-                {{-- Kolom Kanan: Opsi / Kunci Jawaban (DYNAMIC ANSWERS SECTION) --}}
-                <div class="lg:col-span-5">
+                {{-- Kolom Kanan / Bawah: Opsi / Kunci Jawaban (DYNAMIC ANSWERS SECTION) --}}
+                <div :class="activeType === 3 ? 'w-full border-t border-line pt-5' : 'lg:col-span-5'">
 
                     {{-- 1. Pilihan Ganda (PG) --}}
                     <div x-show="activeType === 1">
@@ -952,48 +1270,247 @@
                     </div>
 
                     {{-- 3. Menjodohkan --}}
-                    <div x-show="activeType === 3" x-cloak>
-                        <label class="{{ $lbl }} mb-2">
-                            <i class="ri ri-shuffle-line mr-1 text-primary-600 dark:text-primary-400"></i> Pasangan Kolom Kiri (Premis) dan Kolom Kanan (Jawaban)
-                        </label>
-                        <div class="space-y-2" id="matching-pairs-container">
-                            <template x-for="(pasangan, m) in matchingPairs" :key="pasangan.id">
-                                <div class="rounded-lg border border-line bg-surface-muted p-2.5">
-                                    <div class="mb-1.5 flex items-center justify-between">
-                                        <span class="text-[0.7rem] font-semibold text-ink-muted">
-                                            Pasangan <strong class="text-ink-strong" x-text="m + 1"></strong>
-                                        </span>
-                                        <button type="button" class="{{ $btnDangerSm }}"
-                                                :disabled="matchingPairs.length <= 1"
-                                                @click="hapusPasangan(m)" title="Hapus baris pasangan ini">
-                                            <i class="ri ri-delete-bin-line"></i> Hapus
+                    <div x-show="activeType === 3" x-cloak class="rounded-xl border border-line bg-surface shadow-sm">
+                        {{-- Card Header --}}
+                        <div class="flex items-center gap-2 border-b border-line px-4 py-2.5">
+                            <i class="ri ri-arrow-left-right-line text-sm text-ink-muted"></i>
+                            <span class="text-xs font-bold text-ink-strong">Pasangan Menjodohkan</span>
+                        </div>
+
+                        <div class="p-4">
+                            {{-- Toolbar Atas: Mode Tampilan (Line/Table), Dropdown Relasi, Tombol Edit Konten / Selesai --}}
+                            <div class="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    {{-- Toggle Line / Table (2 tombol ikon) --}}
+                                    <div class="inline-flex rounded-lg border border-line bg-surface p-0.5 shadow-xs">
+                                        <button type="button"
+                                                @click="setMatchingDisplayMode('line')"
+                                                title="Tampilan Tarik Garis (Line)"
+                                                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-sm transition"
+                                                :class="matchingDisplayMode === 'line'
+                                                    ? 'bg-blue-600 text-white shadow-xs'
+                                                    : 'text-ink-muted hover:bg-surface-muted hover:text-ink-strong'">
+                                            <i class="ri ri-list-check-2"></i>
+                                        </button>
+                                        <button type="button"
+                                                @click="setMatchingDisplayMode('table')"
+                                                title="Tampilan Matriks Tabel"
+                                                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-sm transition"
+                                                :class="matchingDisplayMode === 'table'
+                                                    ? 'bg-blue-600 text-white shadow-xs'
+                                                    : 'text-ink-muted hover:bg-surface-muted hover:text-ink-strong'">
+                                            <i class="ri ri-table-2"></i>
                                         </button>
                                     </div>
-                                    <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                                        <div>
-                                            <span class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Premis (Kiri):</span>
-                                            <textarea name="matching_pairs[left][]" rows="2" class="{{ $inpSm }} tp-pair-field w-full"
-                                                   x-model="pasangan.kiri" placeholder="Contoh: Ibukota Indonesia"></textarea>
+
+                                    {{-- Dropdown Tipe Relasi --}}
+                                    <select class="h-9 min-w-[210px] cursor-pointer rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink-strong shadow-xs focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                                            :value="matchingMatchType"
+                                            @change="setMatchingMatchType($event.target.value)">
+                                        <option value="one_to_one">1 baris → 1 jawaban</option>
+                                        <option value="one_to_many">1 baris → banyak jawaban</option>
+                                    </select>
+                                </div>
+
+                                {{-- Tombol Kuning "Edit Konten" / Hijau "Selesai" --}}
+                                <button type="button"
+                                        @click="matchingEditContent = !matchingEditContent; activeEditMatchLeft = null; if (!matchingEditContent && matchingDisplayMode === 'line') $nextTick(() => drawMatchingLines())"
+                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold shadow-xs transition"
+                                        :class="matchingEditContent
+                                            ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                                            : 'bg-amber-400 text-slate-900 hover:bg-amber-500'">
+                                    <i class="ri" :class="matchingEditContent ? 'ri-check-line' : 'ri-pencil-line'"></i>
+                                    <span x-text="matchingEditContent ? 'Selesai' : 'Edit Konten'"></span>
+                                </button>
+                            </div>
+
+                            {{-- ── MODE 1: INTERAKTIF KUNCI & PREVIEW (Default) ── --}}
+                            <div x-show="!matchingEditContent">
+                                {{-- 1A. Tampilan Tarik Garis (Line SVG) --}}
+                                <div x-show="matchingDisplayMode === 'line'" class="relative rounded-xl border border-line/60 bg-surface p-4" id="matching-preview-wrap">
+                                    <svg id="matching-preview-svg"
+                                         class="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible"
+                                         aria-hidden="true"></svg>
+
+                                    <div class="grid grid-cols-2 gap-12 sm:gap-20" id="matching-preview-grid">
+                                        {{-- Kolom Kiri: PERNYATAAN --}}
+                                        <div id="matching-left-col">
+                                            <div class="mb-3 flex justify-center">
+                                                <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-white shadow-xs">
+                                                    <i class="ri ri-newspaper-line"></i> Pernyataan
+                                                </span>
+                                            </div>
+                                            <div class="space-y-3">
+                                                <template x-for="(item, i) in matchingPreviewLefts" :key="item.id + '_pl'">
+                                                    <div @click="clickEditMatchLeft(item.idx)"
+                                                         class="matching-left-item relative flex cursor-pointer select-none items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-xs transition-all"
+                                                         :class="activeEditMatchLeft === item.idx ? 'ring-2 ring-blue-500/40' : ''"
+                                                         :style="'border-color:' + (activeEditMatchLeft === item.idx ? '#2563eb' : matchingLeftTheme(i).stroke) + '; background-color:' + matchingLeftTheme(i).bg"
+                                                         :data-left-idx="item.idx"
+                                                         :data-color="matchingLeftTheme(i).stroke">
+                                                        <span class="flex-1 leading-relaxed text-slate-800 [&>p]:m-0" x-html="item.text"></span>
+                                                        <span class="matching-dot-l h-2.5 w-2.5 shrink-0 rounded-full"
+                                                              :style="'background:' + matchingLeftTheme(i).stroke"></span>
+                                                    </div>
+                                                </template>
+                                                <template x-if="matchingPreviewLefts.length === 0">
+                                                    <div class="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400">
+                                                        Belum ada pernyataan. Klik <strong>Edit Konten</strong> untuk menambahkan.
+                                                    </div>
+                                                </template>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <span class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Jawaban Pasangan (Kanan):</span>
-                                            <textarea name="matching_pairs[right][]" rows="2" class="{{ $inpSm }} tp-pair-field w-full"
-                                                   x-model="pasangan.kanan" placeholder="Contoh: Nusantara"></textarea>
+
+                                        {{-- Kolom Kanan: PASANGAN --}}
+                                        <div id="matching-right-col">
+                                            <div class="mb-3 flex justify-center">
+                                                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-white shadow-xs">
+                                                    <i class="ri ri-checkbox-circle-line"></i> Pasangan
+                                                </span>
+                                            </div>
+                                            <div class="space-y-3">
+                                                <template x-for="(p, pi) in matchingPreviewPool" :key="p.id + '_pr'">
+                                                    <div @click="clickEditMatchRight(p.plain)"
+                                                         class="matching-right-item relative flex cursor-pointer select-none items-center gap-2 rounded-xl border px-3.5 py-3 text-xs transition-all"
+                                                         :class="activeEditMatchLeft !== null ? 'hover:ring-2 hover:ring-blue-400/40' : ''"
+                                                         :style="matchingRightTheme(p.plain)
+                                                             ? 'border-color:' + matchingRightTheme(p.plain).stroke + '; background-color:' + matchingRightTheme(p.plain).bg
+                                                             : 'border-color:#cbd5e1; background-color:#ffffff'"
+                                                         :data-plain="p.plain">
+                                                        <span class="matching-dot-r h-2.5 w-2.5 shrink-0 rounded-full"
+                                                              :style="'background:' + (matchingRightTheme(p.plain) ? matchingRightTheme(p.plain).stroke : '#cbd5e1')"></span>
+                                                        <span class="flex-1 leading-relaxed text-slate-800 [&>p]:m-0" x-html="p.text"></span>
+                                                    </div>
+                                                </template>
+                                                <template x-if="matchingPreviewPool.length === 0">
+                                                    <div class="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400">
+                                                        Belum ada pasangan. Klik <strong>Edit Konten</strong> untuk menambahkan.
+                                                    </div>
+                                                </template>
+                                            </div>
                                         </div>
                                     </div>
+
+                                    <div class="mt-3 text-center text-[0.68rem] text-ink-muted" x-show="matchingPreviewLefts.length > 0 && matchingPreviewPool.length > 0">
+                                        <span x-show="activeEditMatchLeft === null">Klik kotak <strong>Pernyataan</strong> di kiri lalu klik <strong>Pasangan</strong> di kanan untuk mengatur kunci garis.</span>
+                                        <span x-show="activeEditMatchLeft !== null" class="font-semibold text-blue-600">Pernyataan dipilih — klik kotak Pasangan di kanan untuk menghubungkan / memutus garis.</span>
+                                    </div>
                                 </div>
-                            </template>
-                        </div>
-                        <button type="button" class="{{ $btnSoft }} mt-2"
-                                @click="tambahPasangan()">
-                            <i class="ri ri-add-line"></i> Tambah Pasangan
-                        </button>
-                        <div class="mt-1 text-[0.7rem] font-semibold text-rose-600 dark:text-rose-400" x-show="pasanganSeparuh() > 0" x-cloak>
-                            <i class="ri ri-error-warning-fill mr-1"></i>
-                            <span x-text="pasanganSeparuh()"></span> baris baru berisi satu sisi. Baris begitu tidak akan disimpan sebagai pasangan.
-                        </div>
-                        <div class="mt-1 text-[0.7rem] text-ink-muted">
-                            <i class="ri ri-information-line mr-1"></i> Baris yang dikosongkan tidak akan disimpan sebagai pasangan.
+
+                                {{-- 1B. Tampilan Matriks Tabel (Interaktif Radio / Checkbox) --}}
+                                <div x-show="matchingDisplayMode === 'table'" class="overflow-x-auto rounded-xl border border-line bg-surface shadow-xs">
+                                    <table class="w-full border-collapse text-xs">
+                                        <thead>
+                                            <tr class="border-b border-line bg-slate-50/90 dark:bg-slate-800/70">
+                                                <th class="px-4 py-2.5 text-left text-[0.7rem] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">Pernyataan</th>
+                                                <template x-for="(p, pi) in matchingPreviewPool" :key="'mth_' + p.id">
+                                                    <th class="min-w-[130px] px-3 py-2.5 text-center text-[0.72rem] font-bold text-slate-700 dark:text-slate-200">
+                                                        <span class="[&>p]:m-0 [&>p]:inline" x-html="p.text"></span>
+                                                    </th>
+                                                </template>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template x-for="(item, i) in matchingPreviewLefts" :key="'mtr_' + item.id">
+                                                <tr class="border-b border-line/60 transition hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                                                    <td class="px-4 py-2.5 font-medium text-ink-strong">
+                                                        <span class="[&>p]:m-0" x-html="item.text"></span>
+                                                    </td>
+                                                    <template x-for="(p, pi) in matchingPreviewPool" :key="'mtd_' + item.id + '_' + p.id">
+                                                        <td class="px-3 py-2.5 text-center">
+                                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                                <input :type="matchingMatchType === 'one_to_one' ? 'radio' : 'checkbox'"
+                                                                       :name="'edit_tbl_' + item.id"
+                                                                       :checked="isMatchingKeyChecked(item.idx, p.plain)"
+                                                                       @change="toggleMatchingKey(item.idx, p.plain)"
+                                                                       class="h-4 w-4 cursor-pointer accent-blue-600">
+                                                            </label>
+                                                        </td>
+                                                    </template>
+                                                </tr>
+                                            </template>
+                                            <template x-if="matchingPreviewLefts.length === 0 || matchingPreviewPool.length === 0">
+                                                <tr>
+                                                    <td colspan="10" class="px-4 py-6 text-center text-xs text-slate-400">
+                                                        Klik tombol <strong>Edit Konten</strong> untuk mengisi pernyataan dan pasangan.
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {{-- ── MODE 2: EDIT KONTEN (TinyMCE Baris & Kolom) ── --}}
+                            <div x-show="matchingEditContent" x-cloak id="matching-pairs-container">
+                                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                                    {{-- Kolom Kiri: Pernyataan --}}
+                                    <div>
+                                        <div class="mb-3 flex justify-center">
+                                            <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-white shadow-xs">
+                                                <i class="ri ri-newspaper-line"></i> Pernyataan
+                                            </span>
+                                        </div>
+                                        <div class="space-y-3">
+                                            <template x-for="(lItem, li) in matchingLeftItems" :key="lItem.id">
+                                                <div class="relative rounded-lg border border-line bg-surface shadow-xs">
+                                                    <div class="min-w-0">
+                                                        <textarea rows="2" class="{{ $inpSm }} tp-pair-field w-full"
+                                                                  x-model="lItem.text"
+                                                                  @input="markDirty()"
+                                                                  placeholder="Tulis pernyataan..."></textarea>
+                                                    </div>
+                                                    <button type="button"
+                                                            :disabled="matchingLeftItems.length <= 1"
+                                                            @click="hapusMatchingLeft(li)"
+                                                            title="Hapus baris"
+                                                            class="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-line bg-surface text-xs text-ink-muted hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40">
+                                                        ×
+                                                    </button>
+                                                </div>
+                                            </template>
+                                        </div>
+                                        <button type="button"
+                                                @click="tambahMatchingLeft()"
+                                                class="mt-3 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-dashed border-line-strong bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-primary-400 hover:text-primary-600">
+                                            + Tambah Baris
+                                        </button>
+                                    </div>
+
+                                    {{-- Kolom Kanan: Pasangan --}}
+                                    <div>
+                                        <div class="mb-3 flex justify-center">
+                                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-white shadow-xs">
+                                                <i class="ri ri-checkbox-circle-line"></i> Pasangan
+                                            </span>
+                                        </div>
+                                        <div class="space-y-3">
+                                            <template x-for="(pItem, pi) in matchingPoolItems" :key="pItem.id">
+                                                <div class="relative rounded-lg border border-line bg-surface shadow-xs">
+                                                    <div class="min-w-0">
+                                                        <textarea rows="2" class="{{ $inpSm }} tp-pair-field w-full"
+                                                                  x-model="pItem.text"
+                                                                  @input="markDirty()"
+                                                                  placeholder="Tulis pasangan jawaban..."></textarea>
+                                                    </div>
+                                                    <button type="button"
+                                                            :disabled="matchingPoolItems.length <= 1"
+                                                            @click="hapusMatchingPool(pi)"
+                                                            title="Hapus kolom"
+                                                            class="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-line bg-surface text-xs text-ink-muted hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40">
+                                                        ×
+                                                    </button>
+                                                </div>
+                                            </template>
+                                        </div>
+                                        <button type="button"
+                                                @click="tambahMatchingPool()"
+                                                class="mt-3 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-dashed border-line-strong bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-emerald-400 hover:text-emerald-600">
+                                            + Tambah Kolom
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -1021,8 +1538,8 @@
                                   placeholder="Ketik pedoman penilaian / poin-poin jawaban yang diharapkan di sini...">{{ $initialRubrik }}</textarea>
                     </div>
 
-                </div>{{-- /Kolom Kanan --}}
-            </div>{{-- /Grid 2 Kolom --}}
+                </div>{{-- /Bagian Bawah --}}
+            </div>{{-- /Tata Letak 1 Kolom --}}
 
         </div>
     </x-admin::card>
@@ -1033,7 +1550,7 @@
             <button type="button" class="{{ $btnGhost }}"
                     :disabled="activeNo <= 1"
                     @click="selectNumber(activeNo - 1)">
-                <i class="ri ri-arrow-left-line"></i> Sebelumnya (No. <span x-text="activeNo - 1"></span>)
+                <i class="ri ri-arrow-left-line"></i> Sebelumnya<span x-show="activeNo > 1"> (No. <span x-text="activeNo - 1"></span>)</span>
             </button>
             <button type="button" class="{{ $btnGhost }}"
                     :disabled="activeNo >= totalGrid"
@@ -1508,10 +2025,11 @@
             }
         };
 
-        // Editor Soal Utama (kolom kiri, dibuat tinggi agar seimbang dengan daftar opsi di kanan)
+        // Editor Soal Utama (420px untuk 2 kolom, 170px lebih ringkas khusus Menjodohkan)
+        const initialSoalHeight = Number(getEditorData()?.activeType) === 3 ? 170 : 420;
         tinymce.init(Object.assign({}, shared, {
             selector: '#editor_soal',
-            height: 420,
+            height: initialSoalHeight,
             placeholder: 'Tulis stimulus atau teks pertanyaan di sini...',
             toolbar: 'undo redo | bold italic underline strikethrough removeformat | fontsizeselect forecolor backcolor | bullist numlist | alignleft aligncenter alignright | blockquote | link image tpMath | table | code'
         }));
@@ -1644,6 +2162,16 @@
         return !!tpEditorInstance(el);
     }
 
+    function syncMainEditorHeight(type) {
+        const el = document.getElementById('editor_soal');
+        const ed = el ? tpEditorInstance(el) : null;
+        if (!ed || !ed.getContainer) return;
+        const container = ed.getContainer();
+        if (container) {
+            container.style.height = (Number(type) === 3 ? 170 : 420) + 'px';
+        }
+    }
+
     function setEditorValue(selector, value) {
         const el = document.querySelector(selector);
         if (!el) return;
@@ -1668,10 +2196,37 @@
     // ── Perbarui cache satu butir soal tanpa menghapus field yang tak dikirim ─
     // Respons simpan hanya membawa sebagian field; merge agar tipe soal,
     // pasangan menjodohkan, dan audio tidak hilang saat nomor itu dibuka lagi.
+    function questionCacheKey(type, no) {
+        return String(type || 1) + '_' + String(no);
+    }
+
     function cacheQuestion(q) {
         if (!q || q.number === null || q.number === undefined) return;
-        const key = String(q.number);
+        const data = getEditorData();
+        const t = q.type || (data ? data.activeType : 1);
+        const key = questionCacheKey(t, q.number);
         CBT_QUESTIONS[key] = Object.assign({}, CBT_QUESTIONS[key] || {}, q);
+    }
+
+    function normalizeOptionMap(raw) {
+        let src = raw;
+        if (typeof src === 'string') {
+            try { src = JSON.parse(src); } catch (e) { src = {}; }
+        }
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return {};
+        const keys = Object.keys(src);
+        if (keys.length === 1 && keys[0].toUpperCase() === 'A' && typeof src[keys[0]] === 'string' && src[keys[0]].trim().startsWith('{')) {
+            try {
+                const inner = JSON.parse(src[keys[0]].trim());
+                if (inner && typeof inner === 'object' && !Array.isArray(inner)) src = inner;
+            } catch (e) {}
+        }
+        const out = {};
+        Object.entries(src).forEach(([k, v]) => {
+            const up = String(k).trim().toUpperCase();
+            if (up) out[up] = v == null ? '' : String(v);
+        });
+        return out;
     }
 
     // ── Terapkan data butir soal ke seluruh field sesuai tipenya ─────────────
@@ -1686,18 +2241,27 @@
         const kunciList = Array.isArray(q.answer_key)
             ? q.answer_key
             : (bentukPg2 === 'pgkk' || !q.answer_key ? [] : [q.answer_key]);
+        const normalizedOpts = normalizeOptionMap(q.options);
 
         data.activeType = type;
+        syncMainEditorHeight(type);
         data.bentukPg2 = bentukPg2;
         data.selectedBs = bentukPg2 === 'pgkk'
-            ? Object.assign(data.kosongBenarSalah(), Array.isArray(q.answer_key) ? {} : (q.answer_key || {}))
+            ? Object.assign(data.kosongBenarSalah(), Array.isArray(q.answer_key) ? {} : normalizeOptionMap(q.answer_key))
             : data.kosongBenarSalah();
-        data.selectedKeyPG   = (type === 1) ? String(kunciList[0] || '') : '';
-        data.selectedKeysPG2 = (type === 2 && bentukPg2 === 'pgk') ? kunciList.map(String) : [];
+        data.selectedKeyPG   = (type === 1) ? String(kunciList[0] || '').trim().toUpperCase() : '';
+        data.selectedKeysPG2 = (type === 2 && bentukPg2 === 'pgk')
+            ? kunciList.map(v => String(v).trim().toUpperCase()).filter(Boolean)
+            : [];
         data.matchingPairs   = (type === 3) ? data.kePasangan(q) : [data.buatPasangan('', '')];
+        if (type === 3) {
+            data.initMatchingFromQuestion(q);
+        } else {
+            data.resetMatchingState();
+        }
         data.jawabanIsian    = (type === 4) ? String(kunciList[0] || '') : '';
         data.rubrikText      = (type === 5) ? String(kunciList[0] || '') : '';
-        data.optionsMap      = q.options || {};
+        data.optionsMap      = normalizedOpts;
         data.currentAudioUrl = q.audio_url || null;
         data.audioDihapus    = false;
         data.currentBloom    = q.bloom_level || 'C2';
@@ -1707,14 +2271,14 @@
 
         // Samakan editor PG Kompleks & rubrik esai dengan data butir
         ['a','b','c','d','e'].forEach(k => {
-            setEditorValue('#opsi2_' + k, ((q.options || {})[k.toUpperCase()]) || '');
+            setEditorValue('#opsi2_' + k, normalizedOpts[k.toUpperCase()] || '');
         });
         setEditorValue('#rubrik', data.rubrikText);
 
         if (syncContent) {
             setEditorValue('#editor_soal', q.content || '');
             ['a','b','c','d','e'].forEach(k => {
-                setEditorValue('#opsi_' + k, (q.options && q.options[k.toUpperCase()]) || '');
+                setEditorValue('#opsi_' + k, normalizedOpts[k.toUpperCase()] || '');
             });
         }
     }
@@ -1732,6 +2296,7 @@
             data.bentukPg2       = 'pgk';
             data.selectedBs      = data.kosongBenarSalah();
             data.matchingPairs   = [data.buatPasangan('', '')];
+            data.resetMatchingState();
             data.jawabanIsian    = '';
             data.rubrikText      = '';
             data.optionsMap      = {};
@@ -1750,7 +2315,9 @@
 
     // ── Tampilkan Butir Soal Nomor Tertentu di Editor (instan, tanpa request) ─
     function loadQuestionData(no) {
-        const q = CBT_QUESTIONS[String(no)] || null;
+        const data = getEditorData();
+        const activeType = data ? Number(data.activeType || 1) : 1;
+        const q = CBT_QUESTIONS[questionCacheKey(activeType, no)] || null;
 
         tanpaLacak(function () {
             if (q) {
@@ -1764,8 +2331,12 @@
         const audioInput = document.getElementById('input_audio_file');
         if (audioInput) audioInput.value = '';
 
-        const data = getEditorData();
-        if (data) data.isDirty = false;
+        if (data) {
+            data.isDirty = false;
+            if (!data.matchingEditContent && Number(data.activeType) === 3 && data.matchingDisplayMode === 'line') {
+                window.setTimeout(drawMatchingLines, 60);
+            }
+        }
     }
 
     // ── Pemeriksaan lokal sebelum request simpan ─────────────────────────────
@@ -1805,12 +2376,13 @@
                 return 'Centang setidaknya satu kunci jawaban untuk PG Kompleks.';
             }
         } else if (tipe === 3) {
-            const lengkap = data.matchingPairs.filter(p => (p.kiri || '').trim() !== '' && (p.kanan || '').trim() !== '');
-            if (lengkap.length === 0) {
-                return 'Isi setidaknya satu pasangan lengkap (premisi dan jawabannya).';
+            const payload = data.buildMatchingMatrixPayload();
+            if (payload.left.length === 0 || payload.pool.length === 0) {
+                return 'Isi setidaknya satu pernyataan (kiri) dan satu pilihan jawaban (kanan).';
             }
-            if (data.pasanganSeparuh() > 0) {
-                return 'Ada baris menjodohkan yang hanya terisi satu sisi. Lengkapi atau hapus baris tersebut.';
+            const tanpaKunci = payload.keys.findIndex(k => !Array.isArray(k) || k.length === 0);
+            if (tanpaKunci !== -1) {
+                return 'Pernyataan ke-' + (tanpaKunci + 1) + ' belum memiliki kunci jawaban.';
             }
         } else if (tipe === 4) {
             if (!(data.jawabanIsian || '').trim()) {
@@ -1846,7 +2418,13 @@
         }
         const formData = new FormData(form);
 
-        // Sync Summernote content to FormData
+        if (data && Number(data.activeType) === 3) {
+            formData.set('matching_match_type', data.matchingMatchType);
+            formData.set('matching_display_mode', data.matchingDisplayMode);
+            formData.set('matching_matrix', JSON.stringify(data.buildMatchingMatrixPayload()));
+        }
+
+        // Sync editor content to FormData
         formData.set('soal', teksSoal);
         const batasOpsi = data ? (Number(data.opsiCount) || 5) : 5;
         ['a','b','c','d','e'].forEach((k, i) => {
@@ -1854,6 +2432,9 @@
             // mengirimnya menghidupkan opsi yang tidak pernah ditawarkan ke siswa.
             if (i < batasOpsi) {
                 formData.set('opsi_' + k, getEditorValue('#opsi_' + k));
+                if (data && Number(data.activeType) === 2) {
+                    formData.set('options[' + k.toUpperCase() + ']', getEditorValue('#opsi2_' + k));
+                }
             }
         });
 
@@ -1895,7 +2476,7 @@
 
             if (advanceToNext) {
                 const nextNo = data.activeNo + 1;
-                if (nextNo <= {{ $totalGrid }}) {
+                if (nextNo <= data.totalGrid) {
                     data.selectNumber(nextNo);
                 } else {
                     cbtToast('info', 'Anda telah mencapai butir soal terakhir.');
@@ -2090,13 +2671,73 @@
         });
     }
 
+    // ── Gambar garis kurva Bezier preview Menjodohkan (mendukung 1-to-1 & 1-to-many) ──
+    function drawMatchingLines() {
+        const svg = document.getElementById('matching-preview-svg');
+        const wrap = document.getElementById('matching-preview-wrap');
+        if (!svg || !wrap) return;
+        svg.innerHTML = '';
+
+        const data = getEditorData();
+        if (!data || data.matchingDisplayMode !== 'line') return;
+
+        const wrapRect = wrap.getBoundingClientRect();
+        if (wrapRect.width === 0 || wrapRect.height === 0) return;
+
+        document.querySelectorAll('#matching-left-col .matching-left-item').forEach(function(leftEl) {
+            const leftIdx = Number(leftEl.getAttribute('data-left-idx'));
+            const keys = Array.isArray(data.matchingKeysMap[leftIdx]) ? data.matchingKeysMap[leftIdx] : [];
+            const lDot = leftEl.querySelector('.matching-dot-l');
+            if (!lDot || keys.length === 0) return;
+
+            const lRect = lDot.getBoundingClientRect();
+            const x1 = lRect.left + lRect.width / 2 - wrapRect.left;
+            const y1 = lRect.top + lRect.height / 2 - wrapRect.top;
+            const strokeColor = leftEl.getAttribute('data-color') || '#7c3aed';
+
+            keys.forEach(function(plainText) {
+                const rightEl = Array.from(document.querySelectorAll('#matching-right-col .matching-right-item'))
+                    .find(el => el.getAttribute('data-plain') === plainText);
+                if (!rightEl) return;
+
+                const rDot = rightEl.querySelector('.matching-dot-r');
+                if (!rDot) return;
+
+                const rRect = rDot.getBoundingClientRect();
+                const x2 = rRect.left + rRect.width / 2 - wrapRect.left;
+                const y2 = rRect.top + rRect.height / 2 - wrapRect.top;
+                const cx = (x1 + x2) / 2;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`);
+                path.setAttribute('stroke', strokeColor);
+                path.setAttribute('stroke-width', '2.5');
+                path.setAttribute('fill', 'none');
+                path.setAttribute('stroke-linecap', 'round');
+                svg.appendChild(path);
+            });
+        });
+    }
+
+    window.addEventListener('resize', function() {
+        const data = getEditorData();
+        if (data && !data.matchingEditContent && Number(data.activeType) === 3 && data.matchingDisplayMode === 'line') {
+            drawMatchingLines();
+        }
+    });
+
     function initSoalEditor() {
         initTinyEditors();
         // Aktifkan pelacakan perubahan setelah inisialisasi editor selesai.
         window.setTimeout(function() {
             dirtyTrackingEnabled = true;
             const data = getEditorData();
-            if (data) data.isDirty = false;
+            if (data) {
+                data.isDirty = false;
+                if (!data.matchingEditContent && Number(data.activeType) === 3 && data.matchingDisplayMode === 'line') {
+                    drawMatchingLines();
+                }
+            }
         }, 300);
     }
 

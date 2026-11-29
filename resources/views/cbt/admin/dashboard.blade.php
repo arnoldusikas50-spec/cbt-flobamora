@@ -24,7 +24,9 @@
 
 @section('content')
 @php
-    $bisaAnalisisMutu = $bolehLihatLog;
+    // Data siswa & ruang ujian hanya bisa dikelola admin/panitia — guru dan
+    // pengawas tetap melihat KPI-nya, tapi kartunya tanpa tautan (bukan 403).
+    $bisaKelolaData = auth()->user()?->hasRole(['admin', 'panitia']) ?? false;
 
     $kartuStat = [
         [
@@ -40,16 +42,28 @@
             'aksi'  => 'Kelola Bank Soal',
         ],
         [
-            'label' => 'Total Butir Soal',
-            'nilai' => $totalQuestions ?? 0,
-            'meta'  => ($totalBanks ?? 0) > 0
-                ? 'Rata-rata '.number_format(($totalQuestions ?? 0) / $totalBanks, 1).' butir per bank'
-                : 'Belum ada butir soal',
-            'ikon'  => 'ri-question-line',
-            'tone'  => 'var(--ynex-info, #49b6f5)',
-            'soft'  => 'color-mix(in srgb, var(--ynex-info, #49b6f5) 12%, transparent)',
-            'url'   => $bisaAnalisisMutu ? route('cbt.quality.summary') : route('cbt.admin.bank_soal'),
-            'aksi'  => $bisaAnalisisMutu ? 'Analisis Mutu & KPI' : 'Lihat Detail Soal',
+            'label' => 'Jumlah Siswa',
+            'nilai' => $totalStudents ?? 0,
+            'meta'  => ($totalStudents ?? 0) > 0
+                ? 'Siswa terdaftar di sistem'
+                : 'Belum ada data siswa',
+            'ikon'  => 'ri-group-3-line',
+            'tone'  => 'var(--ynex-success, #1baf7a)',
+            'soft'  => 'color-mix(in srgb, var(--ynex-success, #1baf7a) 12%, transparent)',
+            'url'   => $bisaKelolaData ? route('cbt.admin.master.siswa.index') : null,
+            'aksi'  => $bisaKelolaData ? 'Kelola Data Siswa' : null,
+        ],
+        [
+            'label' => 'Jumlah Ruangan',
+            'nilai' => $totalRooms ?? 0,
+            'meta'  => ($totalRoomCapacity ?? 0) > 0
+                ? 'Total kapasitas '.number_format($totalRoomCapacity).' kursi'
+                : 'Belum ada ruangan ujian',
+            'ikon'  => 'ri-door-open-line',
+            'tone'  => 'var(--ynex-secondary, #0ea5e9)',
+            'soft'  => 'color-mix(in srgb, var(--ynex-secondary, #0ea5e9) 12%, transparent)',
+            'url'   => $bisaKelolaData ? route('cbt.admin.exam.ruang.index') : null,
+            'aksi'  => $bisaKelolaData ? 'Kelola Ruangan' : null,
         ],
         [
             'label' => 'Jadwal Aktif',
@@ -192,8 +206,8 @@
     </div>
 
     {{-- ══ Kartu statistik ═══════════════════════════════════════════════ --}}
-    @foreach ($kartuStat as $kartu)
-        <div class="col-span-12 md:col-span-6 xl:col-span-3 fade-in-up">
+    <div class="col-span-12 grid grid-cols-5 gap-3 fade-in-up sm:gap-4">
+        @foreach ($kartuStat as $kartu)
             <x-admin::stat-card
                 :label="$kartu['label']"
                 :value="number_format($kartu['nilai'])"
@@ -203,9 +217,11 @@
                 :soft="$kartu['soft']"
                 :url="$kartu['url']"
                 :action-label="$kartu['aksi']"
+                compact
+                class="min-w-0"
             />
-        </div>
-    @endforeach
+        @endforeach
+    </div>
 
     {{-- ══ Jadwal ujian terkini ═══════════════════════════════════════════ --}}
     <div class="col-span-12 fade-in-up">

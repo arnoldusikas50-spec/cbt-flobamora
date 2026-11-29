@@ -358,10 +358,22 @@ class QuestionBankController extends Controller
         }
 
         $questions = $bank->questions;
-        $activeType = $request->query('tab', '1'); // 1=PG, 2=PGK, 3=Jodoh, 4=Isian, 5=Esai
+        $activeType = (string) $request->query('tab', '1'); // 1=PG, 2=PGK, 3=Jodoh, 4=Isian, 5=Esai
         $activeNumber = (int) $request->query('no', 1);
 
-        $currentQuestion = $questions->firstWhere('number', $activeNumber);
+        $allowedTypes = match ((int) $activeType) {
+            1 => ['pg'],
+            2 => ['pgk', 'pgkk'],
+            3 => ['jodohkan'],
+            4 => ['isian'],
+            5 => ['esai'],
+            default => ['pg'],
+        };
+
+        $currentQuestion = $questions->first(function ($q) use ($activeNumber, $allowedTypes) {
+            return (int) $q->number === $activeNumber
+                && in_array($q->question_type?->value ?? (string) $q->question_type, $allowedTypes, true);
+        });
 
         $quotas = $bank->getPlannedQuotas();
         $targetTotal = $bank->getTotalTargetCount();
@@ -406,10 +418,26 @@ class QuestionBankController extends Controller
     public function getSoalByNumber(int $id, Request $request): JsonResponse
     {
         $number = (int) $request->input('number', 1);
+        $tab = (int) $request->input('tab', $request->input('jenis', 0));
         $bank = $this->bankBerwenang($id);
-        $question = Question::where('question_bank_id', $bank->id)
-            ->where('number', $number)
-            ->first();
+        $query = Question::where('question_bank_id', $bank->id)
+            ->where('number', $number);
+
+        if ($tab > 0) {
+            $allowedTypes = match ($tab) {
+                1 => ['pg'],
+                2 => ['pgk', 'pgkk'],
+                3 => ['jodohkan'],
+                4 => ['isian'],
+                5 => ['esai'],
+                default => [],
+            };
+            if ($allowedTypes !== []) {
+                $query->whereIn('question_type', $allowedTypes);
+            }
+        }
+
+        $question = $query->first();
 
         return response()->json([
             'success' => true,
@@ -536,20 +564,90 @@ class QuestionBankController extends Controller
                 }
             }
         } elseif ($jenis === 3) { // Menjodohkan
-            $options = $request->input('matching_pairs', []);
-            $pasangan = $this->pasanganMenjodohkanDariInput($options);
+            $matchType = in_array($request->input('matching_match_type'), ['one_to_one', 'one_to_many'], true)
+                ? (string) $request->input('matching_match_type')
+                : 'one_to_one';
+            $displayMode = in_array($request->input('matching_display_mode'), ['line', 'table'], true)
+                ? (string) $request->input('matching_display_mode')
+                : 'line';
 
-            if ($pasangan['left'] === []) {
-                return response()->json([
-                    'status' => false,
-                    'message' => 'Isi setidaknya satu pasangan menjodohkan.',
-                ], 422);
+            $matrixJson = $request->input('matching_matrix');
+            $matrix = is_string($matrixJson) && $matrixJson !== '' ? json_decode($matrixJson, true) : null;
+
+            if (is_array($matrix) && isset($matrix['left'], $matrix['pool'], $matrix['keys'])) {
+                $left = array_values(array_filter(
+                    array_map(static fn ($v) => trim((string) $v), (array) $matrix['left']),
+                    static fn ($v) => $v !== ''
+                ));
+                $pool = array_values(array_filter(
+                    array_map(static fn ($v) => trim((string) $v), (array) $matrix['pool']),
+                    static fn ($v) => $v !== ''
+                ));
+
+                if ($left === [] || $pool === []) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Isi setidaknya satu pernyataan (kiri) dan satu pilihan jawaban (kanan).',
+                    ], 422);
+                }
+
+                $poolBersih = array_values(array_unique(array_map(static fn ($v) => trim(strip_tags($v)), $pool)));
+                $keysPerBaris = [];
+                $rightRingkasan = [];
+
+                foreach ($left as $idx => $teksKiri) {
+                    $rawBarisKeys = (array) ($matrix['keys'][$idx] ?? []);
+                    $validKeys = [];
+                    foreach ($rawBarisKeys as $k) {
+                        $kBersih = trim(strip_tags((string) $k));
+                        if ($kBersih !== '' && in_array($kBersih, $poolBersih, true) && ! in_array($kBersih, $validKeys, true)) {
+                            $validKeys[] = $kBersih;
+                        }
+                    }
+
+                    if ($validKeys === []) {
+                        return response()->json([
+                            'status' => false,
+                            'message' => 'Setiap pernyataan menjodohkan harus memiliki minimal satu kunci jawaban yang dipilih.',
+                        ], 422);
+                    }
+
+                    if ($matchType === 'one_to_one' && count($validKeys) > 1) {
+                        $validKeys = [$validKeys[0]];
+                    }
+
+                    $keysPerBaris[] = $validKeys;
+                    $rightRingkasan[] = implode(', ', $validKeys);
+                }
+
+                $options = [
+                    'left' => $left,
+                    'right' => $rightRingkasan,
+                    'pool' => $pool,
+                    'keys' => $keysPerBaris,
+                    'match_type' => $matchType,
+                    'display_mode' => $displayMode,
+                ];
+                $rawJawaban = KunciMenjodohkan::matriks($left, $rightRingkasan, $matchType, $displayMode, $pool, $keysPerBaris);
+            } else {
+                $options = $request->input('matching_pairs', []);
+                $pasangan = $this->pasanganMenjodohkanDariInput($options);
+
+                if ($pasangan['left'] === []) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Isi setidaknya satu pasangan menjodohkan.',
+                    ], 422);
+                }
+
+                $options = array_merge($pasangan, [
+                    'match_type' => $matchType,
+                    'display_mode' => $displayMode,
+                ]);
+                // answer_key ditulis sebagai matriks, bukan salinan options: penilai hanya
+                // mengerti matriks, jadi bentuk pasangan membuat semua jawaban siswa bernilai 0.
+                $rawJawaban = KunciMenjodohkan::matriks($pasangan['left'], $pasangan['right'], $matchType, $displayMode);
             }
-
-            $options = $pasangan;
-            // answer_key ditulis sebagai matriks, bukan salinan options: penilai hanya
-            // mengerti matriks, jadi bentuk pasangan membuat semua jawaban siswa bernilai 0.
-            $rawJawaban = KunciMenjodohkan::matriks($pasangan['left'], $pasangan['right']);
         } elseif ($jenis === 4) { // Isian Singkat
             $rawJawaban = $request->input('jawaban_isian', $rawJawaban);
             if (empty(trim((string) $rawJawaban))) {
@@ -597,9 +695,11 @@ class QuestionBankController extends Controller
         // operator memang menekan "Hapus audio" pada editor.
         $hapusAudio = ! $audioPath && (string) $request->input('hapus_audio') === '1';
 
-        // Update or Create Question
+        // Update or Create Question (match by bank_id, number, AND question_type group so PG #1 and Esai #1 never collide)
+        $targetTypes = $jenis === 2 ? ['pgk', 'pgkk'] : [$typeEnum->value];
         $question = Question::where('question_bank_id', $bankId)
             ->where('number', $number)
+            ->whereIn('question_type', $targetTypes)
             ->first();
 
         if ($violation = $this->quotaViolation($bank, $typeEnum, 1, $question?->id)) {
@@ -712,6 +812,7 @@ class QuestionBankController extends Controller
         // Sama seperti $preloadedQuestions di view: pasangan dibaca lewat model supaya
         // butir bermatriks-jawaban tidak tersimpan sebagai pasangan kosong di cache editor.
         $pasangan = $isMatching ? $question->pasanganMenjodohkan() : ['left' => [], 'right' => []];
+        $normalJodoh = $isMatching ? $question->menjodohkan() : null;
 
         return response()->json([
             'status' => true,
@@ -730,6 +831,10 @@ class QuestionBankController extends Controller
                     : array_values((array) ($question->answer_key ?? [])),
                 'matching_left' => array_values((array) $pasangan['left']),
                 'matching_right' => array_values((array) $pasangan['right']),
+                'matching_pool' => $normalJodoh ? array_values((array) $normalJodoh['kanan']) : [],
+                'matching_keys' => $normalJodoh ? array_values((array) $normalJodoh['kunci']) : [],
+                'matching_match_type' => $normalJodoh['match_type'] ?? 'one_to_one',
+                'matching_display_mode' => $normalJodoh['display_mode'] ?? 'line',
                 'audio_url' => $question->audio_file ? asset($question->audio_file) : null,
                 'bloom_level' => $question->bloom_level,
                 'difficulty' => $question->difficulty,

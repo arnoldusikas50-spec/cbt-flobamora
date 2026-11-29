@@ -47,6 +47,8 @@ class AdminCbtController extends Controller
             ->whereDate('created_at', Carbon::today())->count();
         $runningAttempts = ExamAttempt::where('status', 'in_progress')->count();
         $totalStudents = Student::count();
+        $totalRooms = ExamRoom::count();
+        $totalRoomCapacity = (int) ExamRoom::sum('capacity');
 
         // Jadwal aktif yang paling dekat — kartu hero menampilkan sisa waktunya.
         $nextSchedule = ExamSchedule::query()
@@ -101,6 +103,8 @@ class AdminCbtController extends Controller
             'completedToday',
             'runningAttempts',
             'totalStudents',
+            'totalRooms',
+            'totalRoomCapacity',
             'nextSchedule',
             'recentSchedules',
             'recentLogs',
