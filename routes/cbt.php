@@ -65,11 +65,11 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         ->name('admin.')
         ->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])
         ->group(function () {
-            // Dasbor admin dilayani di /cbt/admin/dashboard. Rute ini khusus staf:
-            // cbt.role menolak siswa dengan 403. Alias warisan `/dashboard` di web.php
-            // tetap mengalihkan siswa ke portalnya masing-masing.
+            // Dasbor admin kanonik kini /dashboard (routes/web.php, nama route
+            // `cbt.admin.dashboard`). URL lama ini hanya mengalihkan; cbt.role
+            // tetap menolak siswa dengan 403 sebelum dialihkan.
             Route::get('/', fn () => redirect()->route('cbt.admin.dashboard'));
-            Route::get('/dashboard', [AdminCbtController::class, 'dashboard'])->name('dashboard');
+            Route::get('/dashboard', fn () => redirect()->route('cbt.admin.dashboard'));
             Route::get('/bank-soal', [AdminCbtController::class, 'bankSoal'])->name('bank_soal');
             Route::get('/jadwal', [AdminCbtController::class, 'jadwal'])->name('jadwal');
             Route::middleware('cbt.role:admin,panitia')->group(function () {

@@ -160,14 +160,14 @@ class ActivationController extends Controller
         foreach ($studentIds as $studentId) {
             $student = Student::with('user')->find($studentId);
 
-            if (! $student || empty($student->nis) && empty($student->participant_number)) {
+            if (! $student || (empty($student->nisn) && empty($student->nis) && empty($student->participant_number))) {
                 $skipped++;
 
                 continue;
             }
 
-            // Username = NIS atau participant_number (fallback NIS)
-            $username = $student->nis ?? $student->participant_number ?? ('siswa_'.$student->id);
+            // Username = NISN / NIS / participant_number (fallback NIS)
+            $username = $student->nisn ?? $student->nis ?? $student->participant_number ?? ('siswa_'.$student->id);
             $username = trim((string) $username);
 
             if ($username === '') {

@@ -335,10 +335,8 @@ test('logo mini terpusat tanpa mengubah jarak brand saat sidebar diperlebar', fu
 
 test('header dan konten berbagi gutter tanpa padding bertumpuk', function () {
     $html = $this->actingAs($this->admin)->get(route('cbt.admin.master.guru.index'))->assertOk()->getContent();
-    expect($html)->toContain('class="app-content"', 'aria-label="Jejak halaman"')
+    expect($html)->toContain('class="app-content"')
         ->not->toContain('class="app-content px-3', 'class="w-full px-[0.75rem]"');
-    $header = strpos($html, 'class="cbt-page-header');
-    expect(strpos($html, 'aria-label="Jejak halaman"', $header))->toBeLessThan(strpos($html, '<h3', $header));
     expect($this->css)->toMatch('/\.cbt-page-header\s*\{[^}]*var\(--shell-gutter\)/s')
         ->toMatch('/\.app-content\s*\{[^}]*var\(--shell-gutter\)/s');
 });

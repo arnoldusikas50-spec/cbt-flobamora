@@ -175,9 +175,10 @@ class AuthWorkflowTest extends TestCase
     {
         $this->actingAs($this->studentUser);
 
-        $response = $this->get(route('cbt.admin.dashboard'));
-
-        $response->assertForbidden();
+        // /dashboard adalah alias pintu masuk yang mengarahkan siswa ke portalnya
+        // (paritas CI4); URL staf /cbt/admin/dashboard tetap menolak siswa 403.
+        $this->get(route('cbt.admin.dashboard'))->assertRedirect(route('cbt.siswa.dashboard'));
+        $this->get('/cbt/admin/dashboard')->assertForbidden();
     }
 
     public function test_api_v1_login_issues_bearer_token(): void

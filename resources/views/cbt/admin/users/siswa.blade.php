@@ -161,7 +161,7 @@
                                             </form>
                                         @endif
                                         <button type="button"
-                                                @click="openPassword({{ $st->user->id }}, @js($st->name), @js($st->user->username), @js($st->nis ?: '123456'))"
+                                                @click="openPassword({{ $st->user->id }}, @js($st->name), @js($st->user->username), @js($st->nisn ?: $st->nis ?: '123456'))"
                                                 class="btn-action btn-action-view" title="Reset Password" aria-label="Reset password {{ $st->name }}">
                                             <i class="ri ri-key-fill" aria-hidden="true"></i>
                                         </button>

@@ -233,14 +233,6 @@
             @hasSection('page-title')
             {{-- Page header bar (Tailwind v4 clean layout) --}}
             <div class="cbt-page-header fade-in-up">
-                {{-- Jejak halaman: pembaca layar mendapat konteks "di mana saya" tanpa
-                     mengubah wajah header — rinciannya hidup di CSS .cbt-page-header .breadcrumb. --}}
-                <nav aria-label="Jejak halaman">
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="{{ route('cbt.admin.dashboard') }}">Beranda</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">@yield('page-title')</li>
-                    </ol>
-                </nav>
                 {{-- Judul + subjudul halaman --}}
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-3">
@@ -260,6 +252,10 @@
                         <div class="page-meta">@yield('page-meta')</div>
                     @endif
                 </div>
+                {{-- Tombol kembali ke halaman sebelumnya; disembunyikan di dashboard. --}}
+                @unless(request()->routeIs('cbt.admin.dashboard'))
+                <x-admin::button variant="danger" size="sm" icon="ri ri-arrow-left-line" onclick="history.back()">Kembali</x-admin::button>
+                @endunless
                 @hasSection('page-actions')
                     <div class="page-actions">@yield('page-actions')</div>
                 @endif

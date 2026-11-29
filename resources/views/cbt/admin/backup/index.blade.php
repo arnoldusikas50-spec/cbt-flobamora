@@ -41,67 +41,6 @@
         </div>
     </div>
 
-    {{-- ── Info Metric Cards (4 Kolom) ────────────────────────────────────────── --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="rounded-2xl border border-line bg-surface p-4 shadow-xs">
-            <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Nama Basis Data</span>
-                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 text-base">
-                    <i class="ri ri-database-2-line"></i>
-                </span>
-            </div>
-            <div class="text-lg font-bold text-ink-strong font-mono tracking-tight truncate" title="{{ $databaseName }}">
-                {{ $databaseName }}
-            </div>
-            <p class="text-[0.7rem] text-slate-400 mt-1">Target database aktif sistem</p>
-        </div>
-
-        <div class="rounded-2xl border border-line bg-surface p-4 shadow-xs">
-            <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Driver Database</span>
-                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-base">
-                    <i class="ri ri-server-line"></i>
-                </span>
-            </div>
-            <div class="text-lg font-bold text-ink-strong tracking-tight uppercase">
-                {{ $dbDriver }}
-            </div>
-            <p class="text-[0.7rem] text-slate-400 mt-1">Engine database server</p>
-        </div>
-
-        <div class="rounded-2xl border border-line bg-surface p-4 shadow-xs">
-            <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Jumlah Arsip</span>
-                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 text-base">
-                    <i class="ri ri-file-copy-2-line"></i>
-                </span>
-            </div>
-            <div class="text-lg font-bold text-ink-strong font-heading tracking-tight">
-                {{ count($backups) }} <span class="text-xs font-normal text-slate-400">berkas</span>
-            </div>
-            <p class="text-[0.7rem] text-slate-400 mt-1">Cadangan tersimpan di server</p>
-        </div>
-
-        <div class="rounded-2xl border border-line bg-surface p-4 shadow-xs">
-            <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Kapasitas Arsip</span>
-                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 text-base">
-                    <i class="ri ri-pie-chart-line"></i>
-                </span>
-            </div>
-            <div class="text-lg font-bold text-ink-strong font-heading tracking-tight">
-                {{ $totalSize }}
-            </div>
-            <p class="text-[0.7rem] text-slate-400 mt-1">
-                @if ($latestBackup)
-                    Terbaru: {{ $latestBackup['diff_for_humans'] }}
-                @else
-                    Belum ada riwayat cadangan
-                @endif
-            </p>
-        </div>
-    </div>
-
     {{-- ── Backup List Table ────────────────────────────────────────────────────── --}}
     <x-admin::card title="Daftar Berkas Cadangan Database" icon="ri ri-archive-fill" padding="p-0">
         <div class="px-5 py-3 text-slate-500 dark:text-slate-400 text-xs border-b border-line bg-surface-muted/60 flex flex-wrap items-center justify-between gap-2">

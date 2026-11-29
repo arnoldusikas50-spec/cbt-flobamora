@@ -49,7 +49,7 @@ class SiswaImport implements ToModel, WithHeadingRow, WithEvents
         $nis = trim($get('nis'));
         \Illuminate\Support\Facades\Log::debug('SiswaImport mapped: nama="'.trim($get('nama', 'nama lengkap', 'nama lengkap siswa', 'nama siswa')).'" nis="'.trim($get('nis')).'"');
         $nisn = trim($get('nisn'));
-        $username = trim($get('username') ?: ($nis ?: ''));
+        $username = trim($get('username') ?: ($nisn ?: $nis ?: ''));
         $password = trim($get('password', 'kata sandi') ?: 'siswa123');
         $gender = strtoupper(trim($get('jenis_kelamin', 'jenis kelamin', 'jk') ?: 'L'));
         $className = trim($get('kelas', 'nama kelas', 'rombel'));

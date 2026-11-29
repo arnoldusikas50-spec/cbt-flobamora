@@ -243,7 +243,7 @@ class MigrateLegacyMasterData extends Command
                 $nis = trim($row[4] ?? '') ?: ('SISWA_'.$idLegacy);
                 $name = $row[5] ?? 'Siswa';
                 $gender = ($row[6] ?? 'L') === 'P' ? 'P' : 'L';
-                $username = $row[7] ?: $nis;
+                $username = $row[7] ?: ($nisn ?: $nis);
 
                 $nomorPeserta = $studentNomorMap[$idLegacy] ?? null;
                 if (! $nomorPeserta || isset($usedParticipantNumbers[$nomorPeserta])) {

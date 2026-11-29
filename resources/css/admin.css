@@ -481,50 +481,6 @@ html.dark {
     padding: 1.25rem var(--shell-gutter) 0.5rem;
 }
 
-.cbt-page-header .breadcrumb {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-bottom: 0.35rem;
-    padding: 0;
-    font-size: 0.75rem;
-    list-style: none;
-    background: transparent;
-}
-
-.cbt-page-header .breadcrumb-item {
-    display: inline-flex;
-    align-items: center;
-    color: var(--ink-muted, var(--cbt-ink-muted));
-}
-
-.cbt-page-header .breadcrumb-item a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    color: var(--ynex-primary);
-    text-decoration: none;
-    font-weight: 500;
-    transition: color 0.15s ease;
-}
-
-.cbt-page-header .breadcrumb-item a:hover {
-    color: var(--ynex-primary-600, #0a53d3);
-}
-
-.cbt-page-header .breadcrumb-item.active {
-    color: var(--ink-muted, var(--cbt-ink-muted));
-    font-weight: 500;
-}
-
-.cbt-page-header .breadcrumb-item + .breadcrumb-item::before {
-    content: '/';
-    padding: 0 0.35rem;
-    color: var(--line-strong, #cbd5e1);
-    font-size: 0.7rem;
-}
-
 .cbt-page-header h3 {
     margin: 0.25rem 0 0 0;
     font-size: 1.35rem;
@@ -1455,7 +1411,6 @@ button,
     text-decoration: none;
 }
 .btn,
-.breadcrumb-item a,
 .navbar a,
 .sidebar a,
 .sidebar summary{

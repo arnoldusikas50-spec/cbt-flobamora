@@ -35,6 +35,7 @@ class UserSiswaController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('nis', 'like', "%{$search}%")
+                    ->orWhere('nisn', 'like', "%{$search}%")
                     ->orWhere('participant_number', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($uq) use ($search) {
                         $uq->where('username', 'like', "%{$search}%");
@@ -89,8 +90,8 @@ class UserSiswaController extends Controller
             return back()->with('success', "Akun siswa {$student->name} berhasil {$statusStr}.");
         }
 
-        // Generate user baru dari NIS / No Peserta
-        $username = $student->nis ?: ($student->participant_number ?: Str::slug($student->name, ''));
+        // Generate user baru dari NISN / NIS / No Peserta
+        $username = $student->nisn ?: $student->nis ?: ($student->participant_number ?: Str::slug($student->name, ''));
         $username = strtolower(trim($username));
 
         $count = 1;
@@ -100,7 +101,7 @@ class UserSiswaController extends Controller
             $count++;
         }
 
-        $password = $student->nis ?: '123456';
+        $password = $student->nisn ?: $student->nis ?: '123456';
 
         $user = User::create([
             'name' => $student->name,
@@ -146,7 +147,7 @@ class UserSiswaController extends Controller
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
         $student = $user->student;
-        $defaultPassword = $student?->nis ?: '123456';
+        $defaultPassword = $student?->nisn ?: $student?->nis ?: '123456';
         $newPassword = $request->input('password', $defaultPassword);
 
         $user->update([
@@ -174,7 +175,7 @@ class UserSiswaController extends Controller
             // 1. Buatkan akun bagi siswa yang belum punya
             $studentsWithoutAccount = (clone $studentQuery)->whereNull('user_id')->get();
             foreach ($studentsWithoutAccount as $st) {
-                $username = strtolower(trim($st->nis ?: ($st->participant_number ?: Str::slug($st->name, ''))));
+                $username = strtolower(trim($st->nisn ?: $st->nis ?: ($st->participant_number ?: Str::slug($st->name, ''))));
                 $count = 1;
                 $base = $username;
                 while (User::where('username', $username)->exists()) {
@@ -182,7 +183,7 @@ class UserSiswaController extends Controller
                     $count++;
                 }
 
-                $password = $st->nis ?: '123456';
+                $password = $st->nisn ?: $st->nis ?: '123456';
                 $user = User::create([
                     'name' => $st->name,
                     'username' => $username,

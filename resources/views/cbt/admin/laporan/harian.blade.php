@@ -173,7 +173,7 @@
             </x-admin::card>
 
             {{-- ── Rinci per Sesi ──────────────────────────────────────────── --}}
-            <x-admin::card title="Rinci per Sesi (Ruang &amp; Sesi)" icon="ri ri-user-line" padding="p-0">
+            <x-admin::card title="Rinci per Sesi (Ruang & Sesi)" icon="ri ri-user-line" padding="p-0">
                 <x-slot:actions>
                     <div class="inline-flex rounded-lg border border-line bg-surface-muted p-0.5 text-[11px] font-semibold">
                         <button type="button" @click="filterStatus = 'semua'"
@@ -310,7 +310,7 @@
                     </div>
                 </x-admin::card>
 
-                <x-admin::card title="Kendala &amp; Tindak Lanjut" icon="ri ri-error-warning-line" class="col-span-12 lg:col-span-6" padding="p-0">
+                <x-admin::card title="Kendala & Tindak Lanjut" icon="ri ri-error-warning-line" class="col-span-12 lg:col-span-6" padding="p-0">
                     <div class="p-4">
                         <template x-if="data.kendala.length === 0">
                             <div class="text-xs text-emerald-600 dark:text-emerald-400">Tidak ada kendala dilaporkan.</div>

@@ -63,16 +63,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/guru/tujuan/export', fn () => redirect()->route('cbt.guru.tujuan.export_pdf'));
     Route::get('/guru/tujuan/export_excel', fn () => redirect()->route('cbt.guru.tujuan.export'));
     Route::get('/guru/tujuan/download_template', fn () => redirect()->route('cbt.guru.tujuan.template'));
-    // Alias warisan CI4 `/dashboard`: siswa diarahkan ke portalnya, staf ke dasbor admin.
-    // Nama route `cbt.admin.dashboard` dipegang rute kanonik /cbt/admin/dashboard
-    // (routes/cbt.php) supaya siswa yang mencoba dasbor admin ditolak 403, bukan dialihkan.
-    Route::get('/dashboard', function () {
-        if (Auth::user()?->hasRole('siswa')) {
+    // Dasbor staf kanonik kini dilayani langsung di /dashboard (nama route
+    // `cbt.admin.dashboard`). Siswa yang membuka URL ini tetap diarahkan ke
+    // portalnya — paritas alias CI4 `/dashboard`. Peran di luar staf admin
+    // ditolak 403, setara middleware cbt.role pada grup /cbt/admin.
+    Route::get('/dashboard', function (AdminCbtController $controller) {
+        $user = Auth::user();
+        if ($user?->hasRole('siswa')) {
             return redirect()->route('cbt.siswa.dashboard');
         }
+        abort_unless($user?->hasRole(['admin', 'guru', 'panitia', 'pengawas']), 403);
 
-        return redirect()->route('cbt.admin.dashboard');
-    })->name('legacy.dashboard');
+        return $controller->dashboard();
+    })->name('cbt.admin.dashboard');
 
     // Shortcut / Alias KPI & Quality Dashboard
     Route::get('/kpi', fn () => redirect()->route('cbt.quality.summary'))->name('kpi');

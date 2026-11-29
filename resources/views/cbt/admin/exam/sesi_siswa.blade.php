@@ -98,7 +98,7 @@
     </x-admin::card>
 
     {{-- ── Tabel Alokasi Inline ─────────────────────────────────────────────── --}}
-    <x-admin::card title="Alokasi Ruang &amp; Sesi" icon="ri ri-user-line" padding="p-0" class="mb-5">
+    <x-admin::card title="Alokasi Ruang & Sesi" icon="ri ri-user-line" padding="p-0" class="mb-5">
         <x-slot:actions>
             <span class="hidden text-[0.72rem] text-ink-muted sm:inline">
                 <i class="ri ri-flashlight-fill text-amber-500" aria-hidden="true"></i> Perubahan per baris tersimpan otomatis saat ruang &amp; sesi dipilih

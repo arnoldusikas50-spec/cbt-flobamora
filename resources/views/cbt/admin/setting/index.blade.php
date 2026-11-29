@@ -212,7 +212,7 @@
                                     </span>
                                     <span class="text-xs font-bold uppercase tracking-wider text-ink">Kepala Sekolah</span>
                                 </div>
-                                <x-admin::form-input name="headmaster_name" label="Nama Lengkap &amp; Gelar" value="{{ old('headmaster_name', $setting->headmaster_name) }}" placeholder="Nama lengkap" />
+                                <x-admin::form-input name="headmaster_name" label="Nama Lengkap & Gelar" value="{{ old('headmaster_name', $setting->headmaster_name) }}" placeholder="Nama lengkap" />
                                 <x-admin::form-input name="headmaster_nip" label="NIP Kepala Sekolah" value="{{ old('headmaster_nip', $setting->headmaster_nip) }}" placeholder="NIP" icon="ri ri-hashtag" />
                             </div>
                         </div>

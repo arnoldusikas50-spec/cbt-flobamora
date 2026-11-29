@@ -176,7 +176,7 @@ class StudentController extends Controller
         $name = is_string($name) ? mb_strtoupper(trim($name)) : $name;
         $nis = $request->input('nis');
         $nisn = $request->input('nisn');
-        $username = $request->input('username') ?? $nis;
+        $username = $request->input('username') ?? ($nisn ?: $nis);
         $password = $request->input('password') ?? 'password123';
         $classroomId = $request->input('classroom_id') ?? $request->input('kelas_awal');
 

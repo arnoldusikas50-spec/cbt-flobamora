@@ -15,7 +15,7 @@
 <div x-data="kelasPage()" @kelas-open-create.window="openCreate()">
 
     {{-- ── Daftar Kelas & Rombel ────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Kelas &amp; Rombel" icon="ri ri-building-line" class="mb-5" padding="p-0">
+    <x-admin::card title="Daftar Kelas & Rombel" icon="ri ri-building-line" class="mb-5" padding="p-0">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $classrooms->total() }} rombel</x-admin::badge>
         </x-slot:actions>
