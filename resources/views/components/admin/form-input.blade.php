@@ -16,7 +16,7 @@
     if ($hasError) {
         $baseInput .= ' border-danger-500 focus:border-danger-500 focus:ring-danger-500/20';
     }
-    $iconLeft = $icon ? '<div class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"><i class="bi ' . e($icon) . '"></i></div>' : '';
+    $iconLeft = $icon ? '<div class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"><i class="ri ' . e($icon) . '"></i></div>' : '';
     // Halaman memanggil field berdasarkan id (mis. edit_admin_name) untuk mengisi
     // form lewat JS; id bawaan dari name tetap dipakai bila tidak diberikan.
     $fieldId = $id ?: $name;

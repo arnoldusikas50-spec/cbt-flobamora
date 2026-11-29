@@ -2,7 +2,7 @@
 
 @section('title')Monitoring Praktik: {{ $praktik->judul ?? 'Ujian' }}@endsection
 @section('page-title', 'Live Monitor Ujian Praktik')
-@section('page-icon', 'bi-display')
+@section('page-icon', 'ri-computer-line')
 @section('page-subtitle'){{ $praktik->judul ?? '-' }} ({{ $praktik->mapel->name ?? 'Semua Mapel' }})@endsection
 
 @section('content')
@@ -36,10 +36,10 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('cbt.praktik.hasil.index', ['id' => $praktik->id, 'view' => 'html']) }}" class="{{ $btnPrimary }}">
-                    <i class="bi bi-pencil-square"></i> Penilaian
+                    <i class="ri ri-edit-box-line"></i> Penilaian
                 </a>
                 <a href="{{ route('cbt.praktik.index') }}" class="{{ $btnGhost }}">
-                    <i class="bi bi-arrow-left"></i> Kembali
+                    <i class="ri ri-arrow-left-line"></i> Kembali
                 </a>
             </div>
         </div>
@@ -52,7 +52,7 @@
         <x-admin::card class="{{ $statCard }}" padding="p-3">
             <div class="flex items-center gap-3">
                 <div class="{{ $statIcon }} bg-primary-50 text-primary-600">
-                    <i class="bi bi-people-fill"></i>
+                    <i class="ri ri-group-fill"></i>
                 </div>
                 <div>
                     <div class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-500">Total Siswa</div>
@@ -65,7 +65,7 @@
         <x-admin::card class="{{ $statCard }}" padding="p-3">
             <div class="flex items-center gap-3">
                 <div class="{{ $statIcon }} bg-emerald-50 text-emerald-600">
-                    <i class="bi bi-check-circle-fill"></i>
+                    <i class="ri ri-checkbox-circle-fill"></i>
                 </div>
                 <div>
                     <div class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-500">Selesai</div>
@@ -78,7 +78,7 @@
         <x-admin::card class="{{ $statCard }}" padding="p-3">
             <div class="flex items-center gap-3">
                 <div class="{{ $statIcon }} bg-amber-50 text-amber-600">
-                    <i class="bi bi-clock-history"></i>
+                    <i class="ri ri-history-line"></i>
                 </div>
                 <div>
                     <div class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-500">Sedang Kerja</div>
@@ -91,7 +91,7 @@
         <x-admin::card class="{{ $statCard }}" padding="p-3">
             <div class="flex items-center gap-3">
                 <div class="{{ $statIcon }} bg-sky-50 text-sky-600">
-                    <i class="bi bi-calculator"></i>
+                    <i class="ri ri-calculator-line"></i>
                 </div>
                 <div>
                     <div class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-500">Rerata Nilai</div>
@@ -127,11 +127,11 @@
     <div class="shrink-0">
         <div class="flex gap-2">
             <div class="inline-flex overflow-hidden rounded-lg border border-slate-300 shadow-sm" role="group">
-                <button type="button" class="inline-flex h-8 w-9 items-center justify-center border-r border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50" id="viewGrid" title="Grid View"><i class="bi bi-grid-fill"></i></button>
-                <button type="button" class="inline-flex h-8 w-9 items-center justify-center bg-primary-600 text-white transition hover:bg-primary-700" id="viewTable" title="Table View"><i class="bi bi-list-task"></i></button>
+                <button type="button" class="inline-flex h-8 w-9 items-center justify-center border-r border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50" id="viewGrid" title="Grid View"><i class="ri ri-grid-fill"></i></button>
+                <button type="button" class="inline-flex h-8 w-9 items-center justify-center bg-primary-600 text-white transition hover:bg-primary-700" id="viewTable" title="Table View"><i class="ri ri-task-line"></i></button>
             </div>
             <button type="button" class="inline-flex items-center gap-1 rounded-[10px] border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-teal-700 hover:bg-teal-50 hover:text-teal-700" onclick="refreshData()">
-                <i class="js-refresh-icon bi bi-arrow-repeat"></i> Refresh
+                <i class="js-refresh-icon ri ri-refresh-line"></i> Refresh
             </button>
         </div>
     </div>
@@ -198,7 +198,7 @@
                         <td class="px-3 py-2.5 text-center">
                             @if ($res && $res->id)
                             <a href="{{ route('cbt.praktik.hasil.show', ['hasilId' => $res->id, 'view' => 'html']) }}" class="{{ $iconBtn }}" title="Lihat Hasil">
-                                <i class="bi bi-eye"></i>
+                                <i class="ri ri-eye-line"></i>
                             </a>
                             @else
                             <span class="text-[0.875em] text-slate-400">—</span>
@@ -208,7 +208,7 @@
                     @empty
                     <tr>
                         <td colspan="7" class="px-3 py-5 text-center text-slate-500">
-                            <i class="bi bi-inbox mb-2 block text-[2.5rem] text-slate-300"></i>
+                            <i class="ri ri-inbox-line mb-2 block text-[2.5rem] text-slate-300"></i>
                             Tidak ada data siswa terdaftar.
                         </td>
                     </tr>

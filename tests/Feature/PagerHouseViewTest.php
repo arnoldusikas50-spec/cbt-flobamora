@@ -34,7 +34,7 @@ const PVIEW_RUMAH_TOKEN = [
     'cbt-pager-link',
     'aria-label="Halaman sebelumnya',
     'aria-label="Halaman berikutnya',
-    'bi bi-chevron-left',
+    'ri ri-arrow-left-s-line',
 ];
 
 /** Kosakata view bawaan framework, terukur dari render `->links()` ronde 9. */

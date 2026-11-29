@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Data Jurusan')
 @section('page-title', 'Manajemen Data Jurusan')
-@section('page-icon', 'bi-diagram-3')
+@section('page-icon', 'ri-flow-chart')
 @section('page-subtitle', 'Kelola program keahlian / jurusan sekolah')
 
 @section('page-actions')
-<x-admin::button variant="primary" size="sm" icon="bi bi-plus-circle-fill"
+<x-admin::button variant="primary" size="sm" icon="ri ri-add-circle-fill"
     @click="window.dispatchEvent(new CustomEvent('jurusan-open-create'))">
     Tambah Jurusan
 </x-admin::button>
@@ -15,7 +15,7 @@
 <div x-data="jurusanPage()" @jurusan-open-create.window="openCreate()">
 
     {{-- ── Daftar Program Keahlian / Jurusan ────────────────────────────────── --}}
-    <x-admin::card title="Daftar Program Keahlian / Jurusan" icon="bi bi-diagram-3" class="mb-5" padding="p-0">
+    <x-admin::card title="Daftar Program Keahlian / Jurusan" icon="ri ri-flow-chart" class="mb-5" padding="p-0">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $majors->total() }} jurusan</x-admin::badge>
         </x-slot:actions>
@@ -53,7 +53,7 @@
                                                 name: @js($m->name),
                                                 short_name: @js($m->short_name ?? '')
                                             })">
-                                        <i class="bi bi-pencil"></i>
+                                        <i class="ri ri-edit-line"></i>
                                     </button>
                                     <form method="POST"
                                           action="{{ route('cbt.admin.master.jurusan.destroy', $m->id) }}"
@@ -61,7 +61,7 @@
                                           data-confirm="Hapus jurusan &quot;{{ addslashes($m->name) }}&quot;?">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn-action btn-action-delete" title="Hapus">
-                                            <i class="bi bi-trash"></i>
+                                            <i class="ri ri-delete-bin-line"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -70,7 +70,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-diagram-3" message="Belum ada data jurusan." />
+                                <x-admin::empty-state icon="ri-flow-chart" message="Belum ada data jurusan." />
                             </td>
                         </tr>
                     @endforelse
@@ -86,7 +86,7 @@
     </x-admin::card>
 
     {{-- ── Modal Tambah / Edit Jurusan ──────────────────────────────────────── --}}
-    <x-admin::modal id="modalJurusan" title="Tambah Jurusan Baru" headerIcon="bi-diagram-3" size="modal-lg">
+    <x-admin::modal id="modalJurusan" title="Tambah Jurusan Baru" headerIcon="ri-flow-chart" size="modal-lg">
         <form id="formEditJurusan" method="POST" action="{{ route('cbt.admin.master.jurusan.store') }}">
             @csrf
             <input type="hidden" name="_method" id="jurusan_method" value="POST">
@@ -119,7 +119,7 @@
 
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
-            <x-admin::button type="submit" form="formEditJurusan" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+            <x-admin::button type="submit" form="formEditJurusan" variant="primary" icon="ri ri-save-line">Simpan</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 

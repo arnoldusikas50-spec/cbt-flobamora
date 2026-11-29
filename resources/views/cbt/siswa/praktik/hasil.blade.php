@@ -15,7 +15,7 @@
     <!-- Top Action Bar -->
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
         <a href="{{ route('cbt.praktik_siswa.index') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2">
-            <i class="bi bi-arrow-left"></i>
+            <i class="ri ri-arrow-left-line"></i>
             <span>Kembali ke Daftar</span>
         </a>
     </div>
@@ -24,7 +24,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
         <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">
-                <i class="bi bi-file-earmark-text"></i>
+                <i class="ri ri-file-text-line"></i>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-slate-800">Hasil Ujian Praktik</h3>
@@ -57,7 +57,7 @@
         @elseif($sudahDinilai)
             <p class="text-lg font-bold text-slate-700">Menunggu nilai akhir</p>
         @else
-            <p class="text-lg font-bold text-slate-700"><i class="bi bi-hourglass-split mr-1"></i> Jawaban Anda sudah terkumpul</p>
+            <p class="text-lg font-bold text-slate-700"><i class="ri ri-timer-flash-line mr-1"></i> Jawaban Anda sudah terkumpul</p>
         @endif
 
         <p class="mt-1 text-xs text-slate-500">
@@ -69,7 +69,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="flex items-center gap-2 border-b border-slate-100 p-4">
                 <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-sm font-bold">
-                    <i class="bi bi-list-check"></i>
+                    <i class="ri ri-list-check"></i>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-slate-800">Rincian Nilai per Aspek</h3>
@@ -103,7 +103,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-sm font-bold">
-                    <i class="bi bi-chat-left-text"></i>
+                    <i class="ri ri-chat-1-line"></i>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-slate-800">Catatan Guru</h3>
@@ -118,7 +118,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <div class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-sm font-bold">
-                    <i class="bi bi-folder"></i>
+                    <i class="ri ri-folder-line"></i>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-slate-800">Berkas Terkumpul</h3>
@@ -130,7 +130,7 @@
                     <li class="flex items-center justify-between gap-3 text-sm bg-slate-50 border border-slate-100 rounded-xl p-3">
                         <a href="{{ asset($file->path_file) }}" target="_blank" rel="noopener"
                            class="min-w-0 truncate text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2">
-                            <i class="bi bi-file-earmark-arrow-down mr-1"></i>{{ $file->nama_file_asli }}
+                            <i class="ri ri-file-download-line mr-1"></i>{{ $file->nama_file_asli }}
                         </a>
                         <span class="shrink-0 text-xs text-slate-500">{{ number_format($file->ukuran_file / 1048576, 2) }} MB</span>
                     </li>
@@ -140,7 +140,7 @@
     @endif
 
     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-600">
-        <i class="bi bi-info-circle-fill mr-1"></i>
+        <i class="ri ri-information-fill mr-1"></i>
         Nilai akhir ditentukan guru; hasil penilaian otomatis hanya muncul bila guru mengaktifkannya.
     </div>
 </div>

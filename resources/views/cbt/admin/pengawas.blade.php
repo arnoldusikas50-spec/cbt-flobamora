@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Live Monitor Pengawas Ujian')
 @section('page-title', 'Ruang Pengawas Ujian Realtime')
-@section('page-icon', 'bi-briefcase-fill')
+@section('page-icon', 'ri-briefcase-fill')
 @section('page-subtitle', 'Pantau aktivitas peserta, tangani kendala login, dan tegakkan integritas ujian')
 
 @section('content')
@@ -42,7 +42,7 @@
     </div>
 
     <div class="flex items-center gap-2">
-        <x-admin::button variant="outline" size="sm" icon="bi bi-arrow-repeat" x-bind:disabled="loading" @click="fetchMonitorData()">Segarkan</x-admin::button>
+        <x-admin::button variant="outline" size="sm" icon="ri ri-refresh-line" x-bind:disabled="loading" @click="fetchMonitorData()">Segarkan</x-admin::button>
         <button type="button"
                 class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold px-3 py-1 text-xs transition cursor-pointer"
                 :class="autoRefresh ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-line'"
@@ -58,7 +58,7 @@
 @if (! $selectedSchedule)
     {{-- Empty state --}}
     <x-admin::card padding="p-10" class="text-center">
-        <i class="bi bi-calendar-x text-4xl text-slate-300 mb-3 block"></i>
+        <i class="ri ri-calendar-close-line text-4xl text-slate-300 mb-3 block"></i>
         @if ($scopeLimited)
             <p class="text-slate-500 text-sm">Anda belum ditugaskan sebagai pengawas ruang pada jadwal aktif. Hubungi panitia untuk pembagian pengawas ruang.</p>
         @else
@@ -68,22 +68,22 @@
 @else
     @if ($scopeLimited)
         <p class="text-slate-500 mb-3 text-xs">
-            <i class="bi bi-shield-lock"></i>
+            <i class="ri ri-shield-keyhole-line"></i>
             Tampilan ini dibatasi pada ruang dan sesi sesuai pembagian pengawas Anda.
         </p>
     @endif
     {{-- ── Stat cards ──────────────────────────────────────────────────────────── --}}
     <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">
         @foreach ([
-            ['label'=>'Total Terdaftar', 'expr'=>"summary.total_registered",                                      'tone'=>'#1d4ed8','soft'=>'#dbeafe','icon'=>'bi-people-fill'],
-            ['label'=>'Belum Mulai',     'expr'=>"summary.not_started",                                           'tone'=>'#475569','soft'=>'#e2e8f0','icon'=>'bi-hourglass-split'],
-            ['label'=>'Sedang Ujian',    'expr'=>"summary.in_progress",                                           'tone'=>'#0369a1','soft'=>'#e0f2fe','icon'=>'bi-pc-display'],
-            ['label'=>'Selesai',         'expr'=>"summary.completed",                                             'tone'=>'#15803d','soft'=>'#dcfce7','icon'=>'bi-check-circle-fill'],
-            ['label'=>'Masalah/Kunci',   'expr'=>"issuesCount",                                                    'tone'=>'#b91c1c','soft'=>'#fee2e2','icon'=>'bi-exclamation-triangle-fill'],
+            ['label'=>'Total Terdaftar', 'expr'=>"summary.total_registered",                                      'tone'=>'#1d4ed8','soft'=>'#dbeafe','icon'=>'ri-group-fill'],
+            ['label'=>'Belum Mulai',     'expr'=>"summary.not_started",                                           'tone'=>'#475569','soft'=>'#e2e8f0','icon'=>'ri-timer-flash-line'],
+            ['label'=>'Sedang Ujian',    'expr'=>"summary.in_progress",                                           'tone'=>'#0369a1','soft'=>'#e0f2fe','icon'=>'ri-computer-line'],
+            ['label'=>'Selesai',         'expr'=>"summary.completed",                                             'tone'=>'#15803d','soft'=>'#dcfce7','icon'=>'ri-checkbox-circle-fill'],
+            ['label'=>'Masalah/Kunci',   'expr'=>"issuesCount",                                                    'tone'=>'#b91c1c','soft'=>'#fee2e2','icon'=>'ri-error-warning-fill'],
         ] as $sc)
         <div class="p-3.5 rounded-xl border border-line bg-surface shadow-xs flex items-center gap-3">
             <span class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background:{{ $sc['soft'] }};color:{{ $sc['tone'] }};">
-                <i class="bi {{ $sc['icon'] }}"></i>
+                <i class="ri {{ $sc['icon'] }}"></i>
             </span>
             <div class="min-w-0">
                 <span class="font-bold text-slate-800 dark:text-slate-100 text-lg block leading-none" x-text="{{ $sc['expr'] }}">—</span>
@@ -94,13 +94,13 @@
     </div>
 
     {{-- ── Participant table ───────────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Status Peserta — {{ $selectedSchedule?->title }}" icon="bi bi-briefcase-fill" padding="p-4" class="mb-5">
+    <x-admin::card title="Daftar Status Peserta — {{ $selectedSchedule?->title }}" icon="ri ri-briefcase-fill" padding="p-4" class="mb-5">
         <x-slot:actions>
             <x-admin::badge variant="primary" class="font-mono">Token: {{ $selectedSchedule->token ?? 'NONE' }}</x-admin::badge>
         </x-slot:actions>
         <div class="flex items-center gap-2 mb-3">
             <div class="relative w-[240px]">
-                <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                 <input type="text" x-model="searchQuery" placeholder="Cari nama / NIS…" class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-line bg-surface text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
             </div>
         </div>
@@ -175,7 +175,7 @@
                                             <div class="flex gap-1">
                                                 <button @click="resetLogin(p.attempt_id,p.student_name)"
                                                         class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition" title="Reset sesi login">
-                                                    <i class="bi bi-arrow-clockwise"></i> Reset
+                                                    <i class="ri ri-refresh-line"></i> Reset
                                                 </button>
                                                 <button @click="addTime(p.attempt_id,p.student_name)"
                                                         class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-primary/30 bg-primary/5 text-primary text-xs font-semibold hover:bg-primary/10 transition" title="Tambah waktu">
@@ -184,7 +184,7 @@
                                                 @if ($canManageTimer)
                                                     <button @click="openResetTimer(p.attempt_id,p.student_name)"
                                                             class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line bg-surface text-slate-500 hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition" title="Reset waktu pengerjaan">
-                                                        <i class="bi bi-stopwatch"></i>
+                                                        <i class="ri ri-timer-line"></i>
                                                     </button>
                                                 @endif
                                             </div>
@@ -192,13 +192,13 @@
                                         <template x-if="p.status==='blocked'">
                                             <button @click="unblock(p.attempt_id,p.student_name)"
                                                     class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition" title="Buka kunci ujian">
-                                                <i class="bi bi-unlock-fill"></i>
+                                                <i class="ri ri-lock-unlock-fill"></i>
                                             </button>
                                         </template>
                                         <template x-if="p.status==='in_progress'||p.status==='blocked'">
                                             <button @click="forceFinish(p.attempt_id,p.student_name)"
                                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition" title="Paksa selesai">
-                                                <i class="bi bi-stop-fill"></i>
+                                                <i class="ri ri-stop-fill"></i>
                                             </button>
                                         </template>
                                     </div>
@@ -208,7 +208,7 @@
                         <tr x-show="filteredParticipants.length===0">
                             <td colspan="6">
                                 <div class="py-8 text-center text-slate-400">
-                                    <i class="bi bi-people text-3xl block mb-2"></i>
+                                    <i class="ri ri-group-line text-3xl block mb-2"></i>
                                     <p class="text-sm">Tidak ada data peserta atau belum ada yang memulai ujian.</p>
                                 </div>
                             </td>
@@ -219,7 +219,7 @@
         </x-admin::card>
 
     {{-- ── Belum mulai ujian (port CI4 getSiswaBelumUjian) ────────────────────── --}}
-    <x-admin::card title="Belum Mulai Ujian" icon="bi bi-hourglass-split" class="mt-3">
+    <x-admin::card title="Belum Mulai Ujian" icon="ri ri-timer-flash-line" class="mt-3">
         <x-slot:actions>
             <x-admin::badge variant="secondary" size="xs" x-text="notStarted.length+' siswa'" />
         </x-slot:actions>
@@ -251,7 +251,7 @@
                         <tr x-show="filteredNotStarted.length===0">
                             <td colspan="6">
                                 <div class="py-6 text-center text-slate-400">
-                                    <i class="bi bi-check2-circle text-3xl block mb-2"></i>
+                                    <i class="ri ri-checkbox-circle-line text-3xl block mb-2"></i>
                                     <p class="text-sm" x-text="notStarted.length===0
                                         ? 'Semua peserta yang terdata sudah memulai ujian, atau bank soal belum punya cakupan kelas.'
                                         : 'Tidak ditemukan untuk kata kunci pencarian.'"></p>
@@ -265,7 +265,7 @@
 @endif
 
 {{-- ── Ringkasan live lintas jadwal (port CI4 getLiveStats) ────────────────── --}}
-<x-admin::card title="Ringkasan Pelaksanaan" icon="bi bi-graph-up-arrow" class="mt-3">
+<x-admin::card title="Ringkasan Pelaksanaan" icon="ri ri-line-chart-line" class="mt-3">
     <x-slot:actions>
         <x-admin::badge variant="secondary" x-show="liveEtag">cache 304</x-admin::badge>
     </x-slot:actions>
@@ -315,7 +315,7 @@
                     <tr x-show="liveJadwal.length===0">
                         <td colspan="8">
                             <div class="py-6 text-center text-slate-400">
-                                <i class="bi bi-inbox text-3xl block mb-2"></i>
+                                <i class="ri ri-inbox-line text-3xl block mb-2"></i>
                                 <p class="text-sm">Tidak ada jadwal ujian pada tanggal tersebut (atau Anda belum ditugaskan).</p>
                             </div>
                         </td>
@@ -327,7 +327,7 @@
 
 {{-- ── Modal reset waktu (satu-satunya cara admin/panitia mengatur ulang timer) ── --}}
 <div x-show="timerTarget" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" @keydown.escape.window="timerTarget=null">
-    <x-admin::modal id="modalResetTimer" title="Reset Waktu Pengerjaan" header-icon="bi bi-stopwatch" open="timerTarget" dismiss="timerTarget = null">
+    <x-admin::modal id="modalResetTimer" title="Reset Waktu Pengerjaan" header-icon="ri ri-timer-line" open="timerTarget" dismiss="timerTarget = null">
         <x-slot:body>
             <p class="font-bold text-slate-800" x-text="timerNama"></p>
             <p class="text-slate-500 text-xs mt-1">

@@ -9,11 +9,11 @@
     $bisaKelola = auth()->user()?->hasRole(['admin', 'panitia'])
         || (int) $kartu->created_by === (int) auth()->id();
     $wfProps = [
-        'approved' => ['Disetujui', 'border-emerald-300 bg-emerald-50 text-emerald-700', 'check-circle-fill'],
-        'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700', 'hourglass-split'],
-        'revision' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700', 'exclamation-circle-fill'],
-        'draft' => ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'pencil-fill']
-    ][$wf] ?? ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'pencil-fill'];
+        'approved' => ['Disetujui', 'border-emerald-300 bg-emerald-50 text-emerald-700', 'checkbox-circle-fill'],
+        'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700', 'timer-flash-line'],
+        'revision' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700', 'error-warning-fill'],
+        'draft' => ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'edit-fill']
+    ][$wf] ?? ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'edit-fill'];
 
     $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
     $inpSm = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
@@ -36,26 +36,26 @@
 
 @section('title', 'Kelola Butir Kartu Soal')
 @section('page-title', 'Kelola Butir & Kisi-kisi')
-@section('page-icon', 'bi-list-check')
+@section('page-icon', 'ri-list-check')
 
 @section('page-meta')
     <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
-        <i class="bi bi-journal-text"></i>{{ $kartu->judul }}
+        <i class="ri ri-file-text-line"></i>{{ $kartu->judul }}
     </span>
     <span class="{{ $badgePill }} {{ $wfProps[1] }}">
-        <i class="bi bi-{{ $wfProps[2] }}"></i>Status: {{ $wfProps[0] }}
+        <i class="ri ri-{{ $wfProps[2] }}"></i>Status: {{ $wfProps[0] }}
     </span>
     <span class="{{ $badgePill }} border-slate-300 bg-slate-100 text-slate-600">
-        <i class="bi bi-person"></i>Penyusun: {{ $kartu->creator->name ?? 'Admin' }}
+        <i class="ri ri-user-line"></i>Penyusun: {{ $kartu->creator->name ?? 'Admin' }}
     </span>
     <span class="{{ $badgePill }} border-slate-200 bg-slate-50 text-slate-600">
-        <i class="bi bi-book"></i>{{ $kartu->subject?->name ?? 'Lintas mapel' }}
+        <i class="ri ri-book-line"></i>{{ $kartu->subject?->name ?? 'Lintas mapel' }}
     </span>
     <span class="{{ $badgePill }} {{ $kartu->level ? 'border-slate-200 bg-slate-50 text-slate-600' : 'border-amber-300 bg-amber-50 text-amber-700' }}">
-        <i class="bi bi-mortarboard"></i>{{ $kartu->level ? 'Kelas '.$kartu->level : 'Tingkat belum diatur' }}
+        <i class="ri ri-graduation-cap-line"></i>{{ $kartu->level ? 'Kelas '.$kartu->level : 'Tingkat belum diatur' }}
     </span>
     <span class="{{ $badgePill }} border-slate-200 bg-slate-50 text-slate-600">
-        <i class="bi bi-calendar3"></i>{{ trim(($kartu->academicYear?->year ?? '-').' '.($kartu->academicSemester?->semester ?? '')) }}
+        <i class="ri ri-calendar-2-line"></i>{{ trim(($kartu->academicYear?->year ?? '-').' '.($kartu->academicSemester?->semester ?? '')) }}
     </span>
 @endsection
 
@@ -93,14 +93,14 @@
                     </div>
                     <div class="ml-auto flex flex-wrap items-center gap-2">
                         <a href="{{ route('cbt.kartu_soal.index') }}" class="{{ $btnGhost }}">
-                            <i class="bi bi-arrow-left"></i> Kembali
+                            <i class="ri ri-arrow-left-line"></i> Kembali
                         </a>
                         {{-- <details> biasa, bukan dropdown Alpine: layout ini memuat Alpine dari CDN,
                              jadi kontrol cetak tidak boleh ikut mati saat aset CDN tidak terjangkau. --}}
                         <details class="relative">
                             <summary class="ks-print-summary {{ $btnBase }} cursor-pointer list-none border border-sky-300 bg-white px-3 py-1.5 text-sky-700 hover:bg-sky-50 focus-visible:ring-sky-400"
                                      title="Cetak kisi-kisi atau salah satu paket soal">
-                                <i class="bi bi-printer"></i> Cetak <i class="bi bi-chevron-down"></i>
+                                <i class="ri ri-printer-line"></i> Cetak <i class="ri ri-arrow-down-s-line"></i>
                             </summary>
                             <div class="absolute right-0 top-[calc(100%+4px)] z-[1030] min-w-[280px] rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
                                 <a href="{{ route('cbt.kartu_soal.print_pdf', $kartu->id) }}" target="_blank"
@@ -130,32 +130,32 @@
                         </details>
                         <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}"
                            class="{{ $btnBase }} border border-amber-300 bg-white px-3 py-1.5 text-amber-700 hover:bg-amber-50 focus-visible:ring-amber-400">
-                            <i class="bi bi-pencil"></i> Edit Master
+                            <i class="ri ri-edit-line"></i> Edit Master
                         </a>
                         <button type="button" class="{{ $btnBase }} border border-emerald-300 bg-white px-3 py-1.5 text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-400" onclick="openModalGenBank({{ $kartu->id }}, '{{ addslashes($kartu->judul) }}')" title="Buat Paket Bank Soal Baru dari Kisi-kisi Ini">
-                            <i class="bi bi-box-seam"></i> Buat Bank Soal
+                            <i class="ri ri-archive-line"></i> Buat Bank Soal
                         </button>
                         @if($bisaKelola)
                             <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" onclick="openModalDuplikat()" title="Salin kartu soal ini ke periode lain">
-                                <i class="bi bi-files"></i> Duplikat
+                                <i class="ri ri-file-copy-2-line"></i> Duplikat
                             </button>
                         @endif
 
                         @if($isEditable)
                             <button type="button" class="{{ $btnPrimary }}" @click="$store.modals.open = '#modalTambahButir'">
-                                <i class="bi bi-plus-lg"></i> Tambah Butir Soal
+                                <i class="ri ri-add-line"></i> Tambah Butir Soal
                             </button>
                             <button type="button" class="{{ $btnBase }} bg-emerald-600 px-3 py-1.5 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="submitReview()">
-                                <i class="bi bi-send"></i> Ajukan Review (Submit)
+                                <i class="ri ri-send-plane-line"></i> Ajukan Review (Submit)
                             </button>
                         @endif
 
                         @if(auth()->user()?->hasRole(['admin', 'panitia']) && $wf === 'submitted')
                             <button type="button" class="{{ $btnBase }} bg-emerald-600 px-3 py-1.5 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="approveKartu()">
-                                <i class="bi bi-check-lg"></i> Setujui (Approve)
+                                <i class="ri ri-check-line"></i> Setujui (Approve)
                             </button>
                             <button type="button" class="{{ $btnBase }} bg-amber-500 px-3 py-1.5 text-white shadow-sm hover:bg-amber-600 focus-visible:ring-amber-400" onclick="revisiKartu()">
-                                <i class="bi bi-arrow-counterclockwise"></i> Minta Revisi
+                                <i class="ri ri-arrow-go-back-line"></i> Minta Revisi
                             </button>
                         @endif
                     </div>
@@ -169,10 +169,10 @@
                 <div class="p-3">
                     <div class="flex flex-wrap items-center gap-2 text-xs">
                         <span class="{{ $badgePill }} {{ $validasi['pct_tp_cover'] >= 70 ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-amber-300 bg-amber-50 text-amber-700' }}">
-                            <i class="bi bi-bullseye"></i> Cakupan TP {{ $validasi['pct_tp_cover'] }}% ({{ $validasi['tp_tercover'] }} dari {{ $validasi['tp_total'] }} TP aktif)
+                            <i class="ri ri-focus-3-line"></i> Cakupan TP {{ $validasi['pct_tp_cover'] }}% ({{ $validasi['tp_tercover'] }} dari {{ $validasi['tp_total'] }} TP aktif)
                         </span>
                         <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
-                            <i class="bi bi-list-ol"></i> {{ $validasi['total_soal'] }} butir
+                            <i class="ri ri-list-ordered"></i> {{ $validasi['total_soal'] }} butir
                         </span>
                         @foreach($validasi['per_jenis'] as $jenis)
                             <span class="{{ $badgePill }} border-slate-300 bg-slate-100 text-slate-600">
@@ -181,13 +181,13 @@
                         @endforeach
                         @foreach($validasi['per_materi'] as $materi)
                             <span class="{{ $badgePill }} border-slate-200 bg-slate-50 text-slate-600" title="{{ $materi['materi'] }}">
-                                <i class="bi bi-card-checklist"></i>{{ Str::limit($materi['materi'], 24) }}: {{ $materi['persen'] }}%
+                                <i class="ri ri-checkbox-multiple-line"></i>{{ Str::limit($materi['materi'], 24) }}: {{ $materi['persen'] }}%
                             </span>
                         @endforeach
                     </div>
                     @foreach($validasi['warnings'] as $peringatan)
                         <div class="mt-2 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs {{ $peringatan['level'] === 'info' ? 'border-sky-300 bg-sky-50 text-sky-800' : 'border-amber-300 bg-amber-50 text-amber-800' }}">
-                            <i class="bi bi-{{ $peringatan['level'] === 'info' ? 'info-circle' : 'exclamation-triangle' }} mt-0.5 shrink-0"></i>
+                            <i class="ri ri-{{ $peringatan['level'] === 'info' ? 'information-line' : 'error-warning-line' }} mt-0.5 shrink-0"></i>
                             <span>{{ $peringatan['pesan'] }}</span>
                         </div>
                     @endforeach
@@ -200,27 +200,27 @@
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
                 <div class="flex flex-wrap items-center gap-2">
                     <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                        <i class="bi bi-collection text-primary-600"></i>
+                        <i class="ri ri-stack-line text-primary-600"></i>
                         <span>Daftar Butir Soal Terkait (<span id="totalItemsCount">{{ $itemCount }}</span> Butir)</span>
                     </h6>
                     <button id="btnBulkDelete" type="button" class="{{ $btnBaseHidden }} bg-red-600 px-3 py-0.5 text-white shadow-sm hover:bg-red-700 focus-visible:ring-red-500" onclick="bulkDeleteItems()">
-                        <i class="bi bi-trash-fill"></i> Hapus Terpilih (<span id="countChecked">0</span>)
+                        <i class="ri ri-delete-bin-fill"></i> Hapus Terpilih (<span id="countChecked">0</span>)
                     </button>
                     @if($isEditable)
                         <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-0.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" onclick="autoReorderItems()" title="Kelompokkan per jenis soal lalu nomori ulang 1..N">
-                            <i class="bi bi-sort-numeric-down"></i> Urut Otomatis
+                            <i class="ri ri-arrow-down-line"></i> Urut Otomatis
                         </button>
                     @endif
                 </div>
                 <div class="text-xs text-slate-400">
-                    <i class="bi bi-arrows-move"></i> Tarik baris untuk mengubah urutan nomor
+                    <i class="ri ri-drag-move-line"></i> Tarik baris untuk mengubah urutan nomor
                 </div>
             </div>
 
             <!-- Filter Bar (CI4 Parity) -->
             <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 p-2.5 text-xs">
                 <div class="relative min-w-[200px] flex-1">
-                    <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
                     <input type="text" id="filterSearch" class="{{ $inpSm }} pl-8" placeholder="Cari konten soal, indikator, materi..." onkeyup="filterRows()">
                 </div>
                 <select id="filterJenis" class="{{ $inpSm }} w-auto" onchange="filterRows()" aria-label="Bentuk soal">
@@ -238,7 +238,7 @@
                     @endforeach
                 </select>
                 <button type="button" class="{{ $btnGhost }} px-2.5 py-1" onclick="resetFilter()" title="Reset Filter">
-                    <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    <i class="ri ri-arrow-go-back-line"></i> Reset
                 </button>
             </div>
 
@@ -279,7 +279,7 @@
                                 </td>
                                 <td class="text-center align-middle font-bold text-slate-600">
                                     <span class="inline-flex items-center justify-center gap-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700">
-                                        <i class="bi bi-grip-vertical text-slate-400"></i>{{ $item->nomor ?? ($idx + 1) }}
+                                        <i class="ri ri-more-2-fill text-slate-400"></i>{{ $item->nomor ?? ($idx + 1) }}
                                     </span>
                                 </td>
                                 <td>
@@ -303,7 +303,7 @@
                                     </div>
                                     @if($item->indikator_soal)
                                         <div class="mt-0.5 text-[0.68rem] text-slate-400">
-                                            <i class="bi bi-bookmark-check text-primary-600"></i> Indikator: {{ Str::limit($item->indikator_soal, 70) }}
+                                            <i class="ri ri-bookmark-line text-primary-600"></i> Indikator: {{ Str::limit($item->indikator_soal, 70) }}
                                         </div>
                                     @endif
                                     @php
@@ -313,7 +313,7 @@
                                     @endphp
                                     @if($tpItem)
                                         <div class="mt-0.5 text-[0.68rem] {{ $tpBeda ? 'font-semibold text-red-600' : 'text-slate-500' }}">
-                                            <i class="bi bi-signpost-split {{ $tpBeda ? 'text-red-500' : 'text-primary-600' }}"></i>
+                                            <i class="ri ri-signpost-line {{ $tpBeda ? 'text-red-500' : 'text-primary-600' }}"></i>
                                             TP: {{ $tpItem->kode }} {{ Str::limit((string) $tpItem->deskripsi, 60) }}
                                             @if($tpBeda)
                                                 <span class="{{ $badgePill }} ml-1 border-red-300 bg-red-50 text-red-700">beda dari tujuan soal bank</span>
@@ -328,14 +328,14 @@
                                 <td class="px-3 text-center">
                                     <div class="btn-action-group justify-center">
                                         <button type="button" class="btn-action btn-action-status" onclick="previewSoal({{ $idx }})" title="Pratinjau Butir Soal">
-                                            <i class="bi bi-eye"></i>
+                                            <i class="ri ri-eye-line"></i>
                                         </button>
                                         @if($isEditable)
                                         <button type="button" class="btn-action btn-action-info" onclick="cloneItem({{ $item->id }})" title="Duplikasi Butir (sebagai blueprint)">
-                                            <i class="bi bi-copy"></i>
+                                            <i class="ri ri-file-copy-line"></i>
                                         </button>
                                         <button type="button" class="btn-action btn-action-delete" onclick="hapusItem({{ $item->id }})" title="Hapus Butir">
-                                            <i class="bi bi-trash-fill"></i>
+                                            <i class="ri ri-delete-bin-fill"></i>
                                         </button>
                                         @endif
                                     </div>
@@ -344,12 +344,12 @@
                             @empty
                             <tr id="rowEmpty">
                                 <td colspan="8" class="py-8 text-center text-slate-400">
-                                    <i class="bi bi-inbox mb-2 block text-4xl text-slate-300"></i>
+                                    <i class="ri ri-inbox-line mb-2 block text-4xl text-slate-300"></i>
                                     Belum ada butir soal yang ditambahkan pada kisi-kisi kartu soal ini.
                                     @if($isEditable)
                                     <br>
                                     <button type="button" class="{{ $btnPrimary }} mt-2" @click="$store.modals.open = '#modalTambahButir'">
-                                        <i class="bi bi-plus-lg"></i> Tambah Butir Sekarang
+                                        <i class="ri ri-add-line"></i> Tambah Butir Sekarang
                                     </button>
                                     @endif
                                 </td>
@@ -367,14 +367,14 @@
     <div class="{{ $modalPanel }} max-w-lg">
         <div class="{{ $modalHead }}">
             <h6 class="{{ $modalTitle }}" id="modalDuplikatLabel">
-                <i class="bi bi-files"></i> Duplikat Kartu Soal
+                <i class="ri ri-file-copy-2-line"></i> Duplikat Kartu Soal
             </h6>
-            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Close"><i class="ri ri-close-line"></i></button>
         </div>
         <form id="formDuplikat" onsubmit="submitDuplikat(event)">
             <div class="{{ $modalBody }}">
                 <div class="mb-3 flex items-start gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs text-sky-800">
-                    <i class="bi bi-info-circle mt-0.5 shrink-0"></i>
+                    <i class="ri ri-information-line mt-0.5 shrink-0"></i>
                     <span>Seluruh butir kisi-kisi disalin sebagai blueprint. Tautan bank/soal dikosongkan agar salinan tidak memakai soal bank lama.</span>
                 </div>
                 <label class="{{ $lbl }}">Tahun Ajaran Tujuan</label>
@@ -399,7 +399,7 @@
             <div class="{{ $modalFoot }} justify-between">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" id="btnSubmitDuplikat" class="{{ $btnPrimary }}">
-                    <i class="bi bi-files"></i> Duplikat Sekarang
+                    <i class="ri ri-file-copy-2-line"></i> Duplikat Sekarang
                 </button>
             </div>
         </form>
@@ -412,9 +412,9 @@
     <div class="{{ $modalPanel }} max-w-3xl">
         <div class="{{ $modalHead }}">
             <h6 class="{{ $modalTitle }}" id="previewTitle">
-                <i class="bi bi-eye"></i> Pratinjau Butir Soal
+                <i class="ri ri-eye-line"></i> Pratinjau Butir Soal
             </h6>
-            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Close"><i class="ri ri-close-line"></i></button>
         </div>
         <div class="max-h-[75vh] overflow-y-auto p-4 text-xs" id="previewBody">
             <div class="py-4 text-center text-slate-400">Memuat...</div>
@@ -431,9 +431,9 @@
     <div class="{{ $modalPanel }} max-w-lg">
         <div class="flex items-start justify-between gap-3 bg-primary-600 px-5 py-3 text-white">
             <h5 class="{{ $modalTitle }}" id="modalIdxGenTitle">
-                <i class="bi bi-box-seam"></i> Buat Bank Soal Baru dari Kisi-kisi
+                <i class="ri ri-archive-line"></i> Buat Bank Soal Baru dari Kisi-kisi
             </h5>
-            <button type="button" class="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-100 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" @click="$store.modals.hide()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-100 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" @click="$store.modals.hide()" aria-label="Close"><i class="ri ri-close-line"></i></button>
         </div>
         <form id="formIndexGenBank" onsubmit="submitIndexGenBank(event)">
             <input type="hidden" name="kartu_id" id="idx_kartu_id" value="{{ $kartu->id }}">
@@ -452,7 +452,7 @@
             @endphp
             <div class="{{ $modalBody }} text-xs">
                 <div class="mb-3 flex items-start gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sky-800">
-                    <i class="bi bi-info-circle-fill mt-0.5 shrink-0 text-primary-600"></i>
+                    <i class="ri ri-information-fill mt-0.5 shrink-0 text-primary-600"></i>
                     <div>
                         Fitur ini akan membuat <strong>Paket Soal Baru (Bank Soal)</strong> dan secara otomatis mengkloning butir soal dari Kisi-kisi Kartu Soal <strong class="text-primary-700">{{ $kartu->judul }}</strong>.
                     </div>
@@ -487,7 +487,7 @@
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" class="{{ $btnPrimary }}" id="btnSubmitIdxGenBank">
-                    <i class="bi bi-box-seam"></i> Buat Bank Soal
+                    <i class="ri ri-archive-line"></i> Buat Bank Soal
                 </button>
             </div>
         </form>
@@ -499,9 +499,9 @@
     <div class="{{ $modalPanel }} max-w-2xl">
         <div class="flex items-start justify-between gap-3 bg-primary-600 px-5 py-3 text-white">
             <h5 class="{{ $modalTitle }}" id="modalTambahButirTitle">
-                <i class="bi bi-plus-circle" aria-hidden="true"></i> Tambah Butir ke Kartu Soal
+                <i class="ri ri-add-circle-line" aria-hidden="true"></i> Tambah Butir ke Kartu Soal
             </h5>
-            <button type="button" class="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-100 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" @click="$store.modals.hide()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-100 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" @click="$store.modals.hide()" aria-label="Close"><i class="ri ri-close-line"></i></button>
         </div>
         <form id="formTambahButir">
             @csrf
@@ -512,13 +512,13 @@
                         <label class="cursor-pointer">
                             <input type="radio" class="peer sr-only" name="sumber" id="srcBank" value="bank" checked autocomplete="off">
                             <span class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition peer-checked:border-primary-500 peer-checked:bg-primary-50 peer-checked:text-primary-700 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/40">
-                                <i class="bi bi-box-seam"></i> Ambil dari Bank Soal
+                                <i class="ri ri-archive-line"></i> Ambil dari Bank Soal
                             </span>
                         </label>
                         <label class="cursor-pointer">
                             <input type="radio" class="peer sr-only" name="sumber" id="srcBlueprint" value="blueprint" autocomplete="off">
                             <span class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition peer-checked:border-amber-500 peer-checked:bg-amber-50 peer-checked:text-amber-700 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400/40">
-                                <i class="bi bi-pencil-square"></i> Tulis Butir Baru
+                                <i class="ri ri-edit-box-line"></i> Tulis Butir Baru
                             </span>
                         </label>
                     </div>
@@ -545,7 +545,7 @@
 
                 <div id="grpBlueprint" class="hidden">
                     <div class="mb-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                        <i class="bi bi-info-circle-fill mt-0.5 shrink-0"></i>
+                        <i class="ri ri-information-fill mt-0.5 shrink-0"></i>
                         <span>Butir ditulis langsung pada kisi-kisi. Saat Bank Soal di-generate, butir ini otomatis dibuat sebagai soal baru.</span>
                     </div>
 
@@ -602,7 +602,7 @@
                         </div>
                     @else
                         <div class="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                            <i class="bi bi-exclamation-triangle mt-0.5 shrink-0"></i>
+                            <i class="ri ri-error-warning-line mt-0.5 shrink-0"></i>
                             <span>
                                 Kartu soal ini belum memiliki mapel, jadi Tujuan Pembelajaran tidak dapat divalidasi.
                                 <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}" class="font-semibold underline">Tetapkan mapel pada kartu</a> dahulu.
@@ -620,7 +620,7 @@
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" id="btnSubmitButir" class="{{ $btnPrimary }}">
-                    <i class="bi bi-save"></i> Tambahkan Butir
+                    <i class="ri ri-save-line"></i> Tambahkan Butir
                 </button>
             </div>
         </form>
@@ -662,12 +662,12 @@
         if (!item) return;
 
         const asal = item.is_blueprint ? 'Blueprint' : `${item.bank_code} (#${item.soal_number ?? '-'})`;
-        document.getElementById('previewTitle').innerHTML = `<i class="bi bi-eye mr-1"></i> Butir No. ${item.nomor} — ${asal}`;
+        document.getElementById('previewTitle').innerHTML = `<i class="ri ri-eye-line mr-1"></i> Butir No. ${item.nomor} — ${asal}`;
         document.getElementById('previewFooterBadge').innerHTML = `Tipe: <span class="inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-1.5 text-[0.65rem] font-bold uppercase text-slate-600">${item.question_type}</span> | Bobot: <strong>${item.weight}</strong> | Bloom: <span class="inline-flex items-center rounded-full border border-sky-300 bg-sky-50 px-1.5 text-[0.65rem] font-bold text-sky-700">${item.bloom_level}</span>`;
 
         let html = '';
         if (item.competency_target) {
-            html += `<div class="p-2.5 mb-3 bg-sky-50 border border-sky-200 rounded-lg text-sky-900"><i class="bi bi-bookmark-check text-primary-600 mr-1"></i><strong>TP / Indikator:</strong> ${item.competency_target}</div>`;
+            html += `<div class="p-2.5 mb-3 bg-sky-50 border border-sky-200 rounded-lg text-sky-900"><i class="ri ri-bookmark-line text-primary-600 mr-1"></i><strong>TP / Indikator:</strong> ${item.competency_target}</div>`;
         }
         if (item.audio_file) {
             html += `<div class="mb-3 p-2 bg-slate-100 rounded border border-slate-200"><span class="text-xs font-bold block mb-1">Audio Stimulus:</span><audio controls src="${item.audio_file}" class="w-full h-8"></audio></div>`;
@@ -944,7 +944,7 @@
         .then(r => r.json())
         .then(data => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-box-seam mr-1"></i> Buat Bank Soal';
+            btn.innerHTML = '<i class="ri ri-archive-line mr-1"></i> Buat Bank Soal';
 
             if (data.success) {
                 Swal.fire({
@@ -966,7 +966,7 @@
         })
         .catch(() => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-box-seam mr-1"></i> Buat Bank Soal';
+            btn.innerHTML = '<i class="ri ri-archive-line mr-1"></i> Buat Bank Soal';
             Swal.fire('Error', 'Terjadi kesalahan jaringan.', 'error');
         });
     }
@@ -1014,7 +1014,7 @@
                     itemsPayload.push({ id: parseInt(id), nomor: newNo });
                     const badge = row.querySelector('td:nth-child(2) span');
                     if (badge) {
-                        badge.innerHTML = `<i class="bi bi-grip-vertical text-slate-400"></i>${newNo}`;
+                        badge.innerHTML = `<i class="ri ri-more-2-fill text-slate-400"></i>${newNo}`;
                     }
                 });
 
@@ -1185,11 +1185,11 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 Swal.fire({ icon: 'error', title: 'Gagal', text: body.message });
                 btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-save mr-1"></i> Tambahkan Butir';
+                btn.innerHTML = '<i class="ri ri-save-line mr-1"></i> Tambahkan Butir';
             }
         }).catch(function () {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-save mr-1"></i> Tambahkan Butir';
+            btn.innerHTML = '<i class="ri ri-save-line mr-1"></i> Tambahkan Butir';
             Swal.fire({ icon: 'error', title: 'Validasi Gagal', text: 'Terjadi kesalahan sistem.' });
         });
     });

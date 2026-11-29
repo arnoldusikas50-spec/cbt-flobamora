@@ -16,7 +16,7 @@
 	{{-- Font lokal Manrope & Tailwind + Alpine dari bundel Vite lokal (tanpa Bootstrap/jQuery). --}}
 	<link rel="stylesheet" href="{{ asset('assets/app/css/google-fonts.css') }}">
 	@vite(['resources/css/app.css', 'resources/js/app.js'])
-	<link rel="stylesheet" href="{{ asset('assets/plugins/bootstrap-icon/bootstrap-icons.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/plugins/remixicon/remixicon.css') }}">
 
 	<style>
 		@keyframes fadeIn {
@@ -55,7 +55,7 @@
 					<label for="identity" class="sr-only">Username</label>
 					<div
 						class="flex items-center gap-3 border-b-2 border-slate-200 py-2.5 transition-colors focus-within:border-primary-500">
-						<i class="bi bi-person-circle text-xl text-slate-500" aria-hidden="true"></i>
+						<i class="ri ri-account-circle-line text-xl text-slate-500" aria-hidden="true"></i>
 						<input type="text" name="identifier" id="identity" value="{{ old('identifier') }}"
 							placeholder="Username" autocomplete="off" required autofocus
 							class="w-full bg-transparent text-[0.95rem] font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400">
@@ -64,14 +64,14 @@
 					<label for="password" class="sr-only">Password</label>
 					<div
 						class="mt-6 flex items-center gap-3 border-b-2 border-slate-200 py-2.5 transition-colors focus-within:border-primary-500">
-						<i class="bi bi-lock-fill text-xl text-slate-500" aria-hidden="true"></i>
+						<i class="ri ri-lock-fill text-xl text-slate-500" aria-hidden="true"></i>
 						<input :type="show ? 'text' : 'password'" name="password" id="password" placeholder="Password"
 							autocomplete="off" required
 							class="w-full bg-transparent text-[0.95rem] font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400">
 						<button type="button" @click="show = !show" :aria-pressed="show ? 'true' : 'false'"
 							aria-label="Tampilkan atau sembunyikan sandi"
 							class="inline-flex items-center rounded-lg p-1 text-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-primary-600 focus-visible:bg-slate-100 focus-visible:text-primary-600 focus-visible:outline-none">
-							<i class="bi" :class="show ? 'bi-eye-slash-fill' : 'bi-eye-fill'" aria-hidden="true"></i>
+							<i class="ri" :class="show ? 'ri-eye-close-fill' : 'ri-eye-fill'" aria-hidden="true"></i>
 						</button>
 					</div>
 

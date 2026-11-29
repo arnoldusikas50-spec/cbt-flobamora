@@ -36,11 +36,11 @@
 
 @section('title'){{ $pageTitle }}@endsection
 @section('page-title'){{ $pageTitle }}@endsection
-@section('page-icon', 'bi-pencil-square')
+@section('page-icon', 'ri-edit-box-line')
 @section('page-subtitle'){{ $isEdit ? 'Ubah pengaturan paket bank soal dan komposisi bobot' : 'Buat paket bank soal baru dengan komposisi kuota butir soal' }}@endsection
 
 @section('page-actions')
-    <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.admin.bank_soal') }}">
+    <x-admin::button variant="secondary" size="sm" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.bank_soal') }}">
         Kembali
     </x-admin::button>
 @endsection
@@ -96,7 +96,7 @@
 
 @if(!empty($isLocked))
     <div class="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 shadow-xs dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200" role="alert">
-        <i class="bi bi-exclamation-triangle-fill shrink-0 text-lg text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
+        <i class="ri ri-error-warning-fill shrink-0 text-lg text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
         <div>
             <strong>Perhatian:</strong> Bank Soal ini sedang digunakan dalam jadwal ujian aktif.
             Perubahan data dikunci demi keamanan integritas ujian siswa.
@@ -111,7 +111,7 @@
     @endif
 
     {{-- ── 1. Informasi Dasar ─────────────────────────────────────────────── --}}
-    <x-admin::card title="Informasi Dasar Paket Soal" icon="bi bi-card-heading" class="mb-5 overflow-hidden" padding="p-0">
+    <x-admin::card title="Informasi Dasar Paket Soal" icon="ri ri-article-line" class="mb-5 overflow-hidden" padding="p-0">
         @if($isEdit && $bank->code)
             <x-slot:actions>
                 <x-admin::badge variant="primary" class="font-mono">{{ $bank->code }}</x-admin::badge>
@@ -123,7 +123,7 @@
                 {{-- Kode Bank Soal --}}
                 <div class="col-span-12 md:col-span-6 lg:col-span-4">
                     <label class="{{ $labelForm }}" for="field-code">
-                        <i class="bi bi-upc-scan text-primary-500"></i> Kode Bank Soal <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        <i class="ri ri-barcode-line text-primary-500"></i> Kode Bank Soal <span class="{{ $wajib }}" aria-hidden="true">*</span>
                     </label>
                     <input type="text" id="field-code" name="code"
                            class="{{ $masukan }} font-mono font-bold uppercase"
@@ -138,7 +138,7 @@
                 {{-- Nama Paket Soal --}}
                 <div class="col-span-12 md:col-span-6 lg:col-span-4">
                     <label class="{{ $labelForm }}" for="field-name">
-                        <i class="bi bi-tag text-primary-500"></i> Nama Paket Soal <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        <i class="ri ri-price-tag-3-line text-primary-500"></i> Nama Paket Soal <span class="{{ $wajib }}" aria-hidden="true">*</span>
                     </label>
                     <input type="text" id="field-name" name="name" class="{{ $masukan }} font-semibold"
                            placeholder="Cth: Biologi Kelas X Asesmen"
@@ -152,7 +152,7 @@
                 {{-- Mata Pelajaran --}}
                 <div class="col-span-12 md:col-span-6 lg:col-span-4">
                     <label class="{{ $labelForm }}" for="field-subject">
-                        <i class="bi bi-book text-primary-500"></i> Mata Pelajaran <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        <i class="ri ri-book-line text-primary-500"></i> Mata Pelajaran <span class="{{ $wajib }}" aria-hidden="true">*</span>
                     </label>
                     <select id="field-subject" name="subject_id" class="{{ $kendali }}" required
                             @error('subject_id') aria-invalid="true" aria-describedby="err-subject" @enderror>
@@ -171,7 +171,7 @@
                 {{-- Guru Pengampu --}}
                 <div class="col-span-12 md:col-span-6 lg:col-span-4">
                     <label class="{{ $labelForm }}" for="field-teacher">
-                        <i class="bi bi-person-badge text-primary-500"></i> Guru Pengampu <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        <i class="ri ri-id-card-line text-primary-500"></i> Guru Pengampu <span class="{{ $wajib }}" aria-hidden="true">*</span>
                     </label>
                     <select id="field-teacher" name="teacher_id" class="{{ $kendali }}" required
                             @error('teacher_id') aria-invalid="true" aria-describedby="err-teacher" @enderror>
@@ -190,7 +190,7 @@
                 {{-- Tingkat Kelas --}}
                 <div class="col-span-12 md:col-span-6 lg:col-span-4">
                     <label class="{{ $labelForm }}" for="select-level">
-                        <i class="bi bi-layers text-primary-500"></i> Tingkat Kelas <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        <i class="ri ri-stack-line text-primary-500"></i> Tingkat Kelas <span class="{{ $wajib }}" aria-hidden="true">*</span>
                     </label>
                     <select id="select-level" name="level" class="{{ $kendali }}" required
                             x-model="currentLevel" @change="onLevelChange()">
@@ -205,7 +205,7 @@
                 {{-- Jenis Ujian --}}
                 <div class="col-span-12 md:col-span-6 lg:col-span-4">
                     <label class="{{ $labelForm }}" for="field-examtype">
-                        <i class="bi bi-clipboard-data text-primary-500"></i> Jenis Ujian
+                        <i class="ri ri-clipboard-line text-primary-500"></i> Jenis Ujian
                     </label>
                     <select id="field-examtype" name="exam_type_id" class="{{ $kendali }}">
                         <option value="">— Pilih Jenis Ujian —</option>
@@ -220,7 +220,7 @@
                 {{-- Sub-tes / Kategori --}}
                 <div class="col-span-12 md:col-span-6 lg:col-span-4">
                     <label class="{{ $labelForm }}" for="field-subtes">
-                        <i class="bi bi-diagram-2 text-primary-500"></i> Sub-tes / Kategori
+                        <i class="ri ri-flow-chart text-primary-500"></i> Sub-tes / Kategori
                     </label>
                     <select id="field-subtes" name="subtes_code" class="{{ $kendali }}">
                         @foreach ($subtesOptions ?? [] as $code => $label)
@@ -234,7 +234,7 @@
                 {{-- KKM --}}
                 <div class="col-span-12 md:col-span-6 lg:col-span-4">
                     <label class="{{ $labelForm }}" for="field-kkm">
-                        <i class="bi bi-award text-primary-500"></i> KKM <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        <i class="ri ri-award-line text-primary-500"></i> KKM <span class="{{ $wajib }}" aria-hidden="true">*</span>
                     </label>
                     <input type="number" id="field-kkm" name="kkm" class="{{ $masukan }} font-bold"
                            value="{{ old('kkm', $bank->kkm ?? 75) }}" min="0" max="100" required
@@ -247,7 +247,7 @@
                 {{-- Agama --}}
                 <div class="col-span-12 md:col-span-6 lg:col-span-4">
                     <label class="{{ $labelForm }}" for="field-agama">
-                        <i class="bi bi-shield-check text-primary-500"></i> Agama
+                        <i class="ri ri-shield-check-line text-primary-500"></i> Agama
                     </label>
                     <select id="field-agama" name="soal_agama" class="{{ $kendali }}">
                         @php $agamaTerpilih = old('soal_agama', $bank->soal_agama); @endphp
@@ -264,11 +264,11 @@
     </x-admin::card>
 
     {{-- ── 2. Cakupan Kelas Peserta ───────────────────────────────────────── --}}
-    <x-admin::card title="Cakupan Kelas Peserta Ujian" icon="bi bi-people-fill" class="mb-5 overflow-hidden" padding="p-0">
+    <x-admin::card title="Cakupan Kelas Peserta Ujian" icon="ri ri-group-fill" class="mb-5 overflow-hidden" padding="p-0">
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
                 <x-admin::badge variant="info" aria-live="polite">
-                    <i class="bi bi-check2-square"></i><span id="classroom-selected-count">0</span> kelas dipilih
+                    <i class="ri ri-checkbox-line"></i><span id="classroom-selected-count">0</span> kelas dipilih
                 </x-admin::badge>
                 <x-admin::button variant="outline" size="xs" @click="setAllClassrooms(true)">
                     Pilih Semua
@@ -280,7 +280,7 @@
         </x-slot:actions>
         <div class="p-4 sm:p-5">
             <p class="mb-3 mt-0 text-xs leading-snug text-ink-muted">
-                <i class="bi bi-info-circle me-1"></i>
+                <i class="ri ri-information-line me-1"></i>
                 Daftar otomatis terfilter mengikuti <strong class="text-ink-strong">Tingkat Kelas</strong> yang Anda pilih di atas.
                 Tombol <strong class="text-ink-strong">Pilih Semua</strong> hanya menandai kelas yang tampil pada tingkat tersebut.
             </p>
@@ -297,15 +297,15 @@
     </x-admin::card>
 
     {{-- ── 3. Kisi-kisi (Kartu Soal) ──────────────────────────────────────── --}}
-    <x-admin::card title="Kisi-kisi Rencana (Kartu Soal)" icon="bi bi-collection" class="mb-5 overflow-hidden" padding="p-0">
+    <x-admin::card title="Kisi-kisi Rencana (Kartu Soal)" icon="ri ri-stack-line" class="mb-5 overflow-hidden" padding="p-0">
         <x-slot:actions>
-            <x-admin::button variant="outline" size="xs" icon="bi bi-download" @click="ambilDariKartu()">
+            <x-admin::button variant="outline" size="xs" icon="ri ri-download-line" @click="ambilDariKartu()">
                 Ambil Kuota dari Kartu Soal
             </x-admin::button>
         </x-slot:actions>
         <div class="p-4 sm:p-5">
             <label class="{{ $labelForm }}" for="select-kartu-soal">
-                <i class="bi bi-link-45deg text-primary-500"></i> Hubungkan dengan Kartu Soal
+                <i class="ri ri-link text-primary-500"></i> Hubungkan dengan Kartu Soal
             </label>
             <select name="kartu_soal_id" id="select-kartu-soal" class="{{ $kendali }}"
                     @error('kartu_soal_id') aria-invalid="true" aria-describedby="err-kartu" @enderror>
@@ -320,24 +320,24 @@
                 <div class="{{ $galat }}" id="err-kartu" role="alert">{{ $message }}</div>
             @enderror
             <span class="{{ $bantu }}">
-                <i class="bi bi-info-circle me-1"></i>
+                <i class="ri ri-information-line me-1"></i>
                 Tombol <strong class="text-ink-strong">Ambil Kuota</strong> menyalin jumlah butir rencana kartu soal ke tabel komposisi di bawah.
             </span>
         </div>
     </x-admin::card>
 
     {{-- ── 4. Komposisi Kuota & Bobot ─────────────────────────────────────── --}}
-    <x-admin::card title="Komposisi Kuota & Bobot Butir Soal" icon="bi bi-sliders2" class="mb-5 overflow-hidden" padding="p-0">
+    <x-admin::card title="Komposisi Kuota & Bobot Butir Soal" icon="ri ri-equalizer-line" class="mb-5 overflow-hidden" padding="p-0">
         <x-slot:actions>
             <div>
                 <template x-if="totalBobot === 100">
                     <x-admin::badge variant="success" class="font-bold">
-                        <i class="bi bi-check2-circle me-1"></i>Bobot valid 100%
+                        <i class="ri ri-checkbox-circle-line me-1"></i>Bobot valid 100%
                     </x-admin::badge>
                 </template>
                 <template x-if="totalBobot !== 100">
                     <x-admin::badge variant="danger" class="font-bold">
-                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <i class="ri ri-error-warning-fill me-1"></i>
                         Total bobot <span x-text="totalBobot"></span>% — harus 100%
                     </x-admin::badge>
                 </template>
@@ -413,7 +413,7 @@
 
             <div class="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
                 <label class="flex items-center gap-1.5 text-xs font-semibold text-ink-strong" for="field-opsi">
-                    <i class="bi bi-list-ol text-primary-500"></i> Opsi Jawaban Pilihan Ganda
+                    <i class="ri ri-list-ordered text-primary-500"></i> Opsi Jawaban Pilihan Ganda
                 </label>
                 <select id="field-opsi" name="options_count" class="{{ $kendali }} max-w-[14rem]" x-model="opsiCount">
                     <option value="5">5 Opsi (A – E)</option>
@@ -431,10 +431,10 @@
             Kolom bertanda <span class="{{ $wajib }}">*</span> wajib diisi. Pastikan total bobot tepat 100%.
         </span>
         <div class="flex items-center gap-2">
-            <x-admin::button variant="secondary" size="sm" icon="bi bi-x-lg" href="{{ route('cbt.admin.bank_soal') }}">
+            <x-admin::button variant="secondary" size="sm" icon="ri ri-close-line" href="{{ route('cbt.admin.bank_soal') }}">
                 Batal
             </x-admin::button>
-            <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-floppy"
+            <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-save-line"
                 x-bind:disabled="{{ !empty($isLocked) ? 'true' : 'false' }}">
                 Simpan Bank Soal
             </x-admin::button>

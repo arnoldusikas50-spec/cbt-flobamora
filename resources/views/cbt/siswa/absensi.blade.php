@@ -7,13 +7,13 @@
     <!-- Top Action Bar (Consistent with jadwal/nilai) -->
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
         <a href="{{ route('cbt.siswa.dashboard') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2">
-            <i class="bi bi-arrow-left"></i>
+            <i class="ri ri-arrow-left-line"></i>
             <span>Kembali</span>
         </a>
 
         <div class="flex items-center gap-2">
             <a href="{{ route('cbt.siswa.jadwal') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2">
-                <i class="bi bi-pencil-square"></i>
+                <i class="ri ri-edit-box-line"></i>
                 <span class="hidden sm:inline">Daftar Ujian</span>
             </a>
         </div>
@@ -29,7 +29,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-lg">
-                    <i class="bi bi-calendar-event"></i>
+                    <i class="ri ri-calendar-event-line"></i>
                 </div>
                 <div>
                     <span class="block text-lg font-black text-slate-800 font-mono">{{ $total }}</span>
@@ -41,7 +41,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg">
-                    <i class="bi bi-check2-circle"></i>
+                    <i class="ri ri-checkbox-circle-line"></i>
                 </div>
                 <div>
                     <span class="block text-lg font-black text-emerald-600 font-mono">{{ $hadir }}</span>
@@ -53,7 +53,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg">
-                    <i class="bi bi-pen"></i>
+                    <i class="ri ri-edit-line"></i>
                 </div>
                 <div>
                     <span class="block text-lg font-black text-blue-600 font-mono">{{ $ditandatangani }}</span>
@@ -67,7 +67,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
         <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-bold">
-                <i class="bi bi-journal-check"></i>
+                <i class="ri ri-file-check-line"></i>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-slate-800">Daftar Kehadiran Ujian</h3>
@@ -113,7 +113,7 @@
                             <td class="py-3.5 px-4 text-center">
                                 @if($attempt->signature_url)
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-lg font-semibold text-xs">
-                                        <i class="bi bi-check-circle-fill"></i>
+                                        <i class="ri ri-checkbox-circle-fill"></i>
                                         <span>Ditandatangani</span>
                                     </span>
                                 @else
@@ -124,7 +124,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="py-8 text-center text-slate-400">
-                                <i class="bi bi-inbox text-xl block mb-1"></i>
+                                <i class="ri ri-inbox-line text-xl block mb-1"></i>
                                 <span>Belum ada riwayat ujian.</span>
                             </td>
                         </tr>

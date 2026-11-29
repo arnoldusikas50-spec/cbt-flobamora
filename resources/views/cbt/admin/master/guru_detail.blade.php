@@ -1,17 +1,17 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Integritas Data Guru')
 @section('page-title', 'Integritas Data Guru')
-@section('page-icon', 'bi-shield-exclamation')
+@section('page-icon', 'ri-shield-flash-line')
 @section('page-subtitle', 'Verifikasi beban kerja, data terkait, dan opsi penghapusan permanen')
 
 @section('page-actions')
-    <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.guru.index') }}">
+    <x-admin::button variant="secondary" size="sm" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.master.guru.index') }}">
         Kembali ke Daftar Guru
     </x-admin::button>
 @endsection
 
 @section('content')
-<x-admin::card title="Konfirmasi Keterkaitan Data Guru" icon="bi bi-shield-lock-fill" class="mb-5 overflow-hidden" padding="p-0">
+<x-admin::card title="Konfirmasi Keterkaitan Data Guru" icon="ri ri-shield-keyhole-fill" class="mb-5 overflow-hidden" padding="p-0">
     <x-slot:actions>
         <span class="text-xs text-ink-muted">Rincian penggunaan entitas guru pada modul sistem</span>
     </x-slot:actions>
@@ -19,7 +19,7 @@
     <div class="p-4 sm:p-6">
         <div class="mb-4 rounded-xl border border-red-200 dark:border-red-900/40 bg-red-50 dark:bg-red-950/30 p-4 text-red-700 dark:text-red-300 shadow-xs" role="alert">
             <div class="flex items-start gap-3">
-                <i class="bi bi-exclamation-triangle-fill mt-1 shrink-0 text-3xl text-red-600 dark:text-red-400"></i>
+                <i class="ri ri-error-warning-fill mt-1 shrink-0 text-3xl text-red-600 dark:text-red-400"></i>
                 <div class="min-w-0">
                     <h5 class="mb-2 text-base font-bold text-red-700! dark:text-red-300!">Tindakan Destruktif &amp; Keterkaitan Sistem</h5>
                     <p class="mb-3 text-xs leading-relaxed">
@@ -84,7 +84,7 @@
                             @if (count($mapelsList) > 0)
                                 @foreach ($mapelsList as $m)
                                     <div class="mb-1 flex flex-wrap gap-1">
-                                        <x-admin::badge variant="primary" icon="bi-book-fill">{{ $m['nama_mapel'] ?? 'Mapel' }}</x-admin::badge>
+                                        <x-admin::badge variant="primary" icon="ri-book-fill">{{ $m['nama_mapel'] ?? 'Mapel' }}</x-admin::badge>
                                         @foreach (($m['nama_kelas'] ?? []) as $labelKelas)
                                             <x-admin::badge variant="secondary">{{ $labelKelas }}</x-admin::badge>
                                         @endforeach
@@ -112,13 +112,13 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <x-admin::button variant="secondary" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.guru.index') }}">
+            <x-admin::button variant="secondary" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.master.guru.index') }}">
                 Batal &amp; Kembali
             </x-admin::button>
             <form id="formForceDelete" action="{{ route('cbt.admin.master.guru.force_delete', $guru->id) }}" method="POST" x-data="forceDeleteGuru()">
                 @csrf
                 <input type="hidden" name="id_guru" value="{{ $guru->id }}">
-                <x-admin::button type="button" variant="danger" id="btnConfirmForceDelete" icon="bi bi-trash-fill"
+                <x-admin::button type="button" variant="danger" id="btnConfirmForceDelete" icon="ri ri-delete-bin-fill"
                     @click="konfirmasi()" :disabled="$nilaiCount > 0">
                     Hapus Permanen Sekarang
                 </x-admin::button>

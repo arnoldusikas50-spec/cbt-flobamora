@@ -2,15 +2,15 @@
 
 @section('title', 'Template Rubrik Penilaian')
 @section('page-title', 'Template Rubrik Praktik')
-@section('page-icon', 'bi-list-check')
+@section('page-icon', 'ri-list-check')
 @section('page-subtitle', 'Kelola template kriteria dan skala skor rubrik penilaian praktik')
 
 @section('page-actions')
     <div class="flex flex-wrap items-center gap-2">
-        <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.praktik.index') }}">
+        <x-admin::button variant="secondary" size="sm" icon="ri ri-arrow-left-line" href="{{ route('cbt.praktik.index') }}">
             Ujian Praktik
         </x-admin::button>
-        <x-admin::button variant="primary" size="sm" icon="bi bi-plus-circle" href="{{ route('cbt.praktik.templates.create') }}">
+        <x-admin::button variant="primary" size="sm" icon="ri ri-add-circle-line" href="{{ route('cbt.praktik.templates.create') }}">
             Buat Template
         </x-admin::button>
     </div>
@@ -18,11 +18,11 @@
 
 @section('content')
 <div class="fade-in-up">
-    <x-admin::card title="Daftar Template Penilaian" icon="bi bi-grid-3x3-gap" class="mb-5 overflow-hidden" padding="p-0">
+    <x-admin::card title="Daftar Template Penilaian" icon="ri ri-grid-line" class="mb-5 overflow-hidden" padding="p-0">
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
                 <div class="relative w-full sm:w-56">
-                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
+                    <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
                     <input type="text"
                            id="searchTemplate"
                            placeholder="Cari template..."
@@ -56,9 +56,9 @@
                                 <div class="text-xs text-ink-muted mt-0.5">{{ $t->deskripsi ?: 'Tidak ada deskripsi' }}</div>
                                 <div class="mt-1.5">
                                     @if ($t->item_count > 0)
-                                        <x-admin::badge variant="success" size="xs" icon="bi-list-check">{{ $t->item_count }} Kriteria</x-admin::badge>
+                                        <x-admin::badge variant="success" size="xs" icon="ri-list-check">{{ $t->item_count }} Kriteria</x-admin::badge>
                                     @else
-                                        <x-admin::badge variant="warning" size="xs" icon="bi-exclamation-triangle">Belum ada kriteria</x-admin::badge>
+                                        <x-admin::badge variant="warning" size="xs" icon="ri-error-warning-line">Belum ada kriteria</x-admin::badge>
                                     @endif
                                 </div>
                             </td>
@@ -71,9 +71,9 @@
                             </td>
                             <td class="px-4 py-3 text-center">
                                 @if ($t->is_public)
-                                    <x-admin::badge variant="success" icon="bi-globe">Publik</x-admin::badge>
+                                    <x-admin::badge variant="success" icon="ri-global-line">Publik</x-admin::badge>
                                 @else
-                                    <x-admin::badge variant="secondary" icon="bi-lock">Privat</x-admin::badge>
+                                    <x-admin::badge variant="secondary" icon="ri-lock-line">Privat</x-admin::badge>
                                 @endif
                             </td>
                             <td class="px-4 py-3 text-center">
@@ -83,21 +83,21 @@
                                             onclick="viewDetail({{ $t->id }})"
                                             title="Lihat Detail Template"
                                             aria-label="Lihat detail {{ $t->nama_template }}">
-                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                        <i class="ri ri-eye-line" aria-hidden="true"></i>
                                     </button>
                                     @if ($isAdmin || $t->created_by == $user?->id)
                                         <a href="{{ route('cbt.praktik.templates.edit', $t->id) }}"
                                            class="btn-action btn-action-edit"
                                            title="Edit Template"
                                            aria-label="Edit {{ $t->nama_template }}">
-                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            <i class="ri ri-edit-line" aria-hidden="true"></i>
                                         </a>
                                         <button type="button"
                                                 class="btn-action btn-action-delete"
                                                 onclick="deleteTemplate({{ $t->id }}, '{{ addslashes($t->nama_template) }}')"
                                                 title="Hapus Template"
                                                 aria-label="Hapus {{ $t->nama_template }}">
-                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         </button>
                                     @endif
                                 </div>
@@ -106,7 +106,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-inbox"
+                                <x-admin::empty-state icon="ri-inbox-line"
                                     title="Belum Ada Template"
                                     text="Belum ada template rubrik yang tersedia."
                                     size="sm" />
@@ -120,7 +120,7 @@
 </div>
 
 {{-- ── Modal Detail Template ───────────────────────────────────────────────── --}}
-<x-admin::modal id="modalDetailTemplate" title="Detail Template Rubrik" header-icon="bi bi-info-circle" size="modal-lg">
+<x-admin::modal id="modalDetailTemplate" title="Detail Template Rubrik" header-icon="ri ri-information-line" size="modal-lg">
     <div id="modalDetailContent">
         <div class="py-8 text-center">
             <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-primary-600" role="status">

@@ -2,7 +2,7 @@
 
 @section('title', 'Capaian Pembelajaran (Master CP)')
 @section('page-title', 'Capaian Pembelajaran')
-@section('page-icon', 'bi-book-half')
+@section('page-icon', 'ri-book-open-line')
 @section('page-subtitle', 'Master CP Kurikulum Merdeka & Standar Capaian')
 
 @section('content')
@@ -64,10 +64,10 @@
             <div class="mt-1 text-[0.875em] text-slate-500">Total CP</div>
             <div class="mt-2 flex justify-center gap-1">
                 <button type="button" class="{{ $btnWarn }}" id="btn-seed" title="Isi data sampel CP">
-                    <i class="bi bi-database-add"></i>Seed
+                    <i class="ri ri-database-2-line"></i>Seed
                 </button>
                 <button type="button" class="{{ $btnPrimary }}" id="btn-tambah-cp">
-                    <i class="bi bi-plus-lg"></i>Tambah
+                    <i class="ri ri-add-line"></i>Tambah
                 </button>
             </div>
         </x-admin::card>
@@ -77,7 +77,7 @@
 <x-admin::card padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <i class="bi bi-book-half text-primary-600"></i>Daftar Capaian Pembelajaran
+            <i class="ri ri-book-open-line text-primary-600"></i>Daftar Capaian Pembelajaran
         </h6>
         <form method="GET" action="{{ route('cbt.quality.capaian.index') }}" class="flex flex-wrap items-center gap-2" id="filter-form">
             <input type="hidden" name="view" value="html">
@@ -90,7 +90,7 @@
                 <option value="11" {{ request('fase', request('tingkat')) == '11' ? 'selected' : '' }}>Fase F (Kelas 11)</option>
                 <option value="12" {{ request('fase', request('tingkat')) == '12' ? 'selected' : '' }}>Fase F (Kelas 12)</option>
             </select>
-            <button type="submit" class="{{ $btnIcon }}" title="Cari"><i class="bi bi-search"></i></button>
+            <button type="submit" class="{{ $btnIcon }}" title="Cari"><i class="ri ri-search-line"></i></button>
             <a href="{{ route('cbt.quality.capaian.index', ['view' => 'html']) }}" class="{{ $btnGhost }}">Reset</a>
         </form>
     </div>
@@ -141,20 +141,20 @@
                             data-tingkat="{{ $cp->tingkat }}"
                             data-deskripsi="{{ $cp->deskripsi }}"
                             title="Edit">
-                            <i class="bi bi-pencil-fill"></i>
+                            <i class="ri ri-edit-fill"></i>
                         </button>
                         <button type="button" class="{{ $iconDelete }} btn-delete-cp"
                             data-id="{{ $cp->id }}"
                             data-kode="{{ $cp->kode }}"
                             title="Hapus">
-                            <i class="bi bi-trash3"></i>
+                            <i class="ri ri-delete-bin-line"></i>
                         </button>
                     </td>
                 </tr>
                 @empty
                 <tr>
                     <td colspan="5" class="px-4 py-10 text-center text-slate-500">
-                        <i class="bi bi-journal-x mb-2 block text-[2rem] text-slate-300"></i>
+                        <i class="ri ri-file-close-line mb-2 block text-[2rem] text-slate-300"></i>
                         Belum ada data Capaian Pembelajaran. Klik <strong>Tambah</strong> atau <strong>Seed Sampel</strong>.
                     </td>
                 </tr>
@@ -180,10 +180,10 @@
             @csrf
             <div class="{{ $modalHead }}">
                 <h5 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                    <i class="bi bi-book-half text-primary-600"></i>
+                    <i class="ri ri-book-open-line text-primary-600"></i>
                     <span id="modal-cp-title">Tambah Capaian Pembelajaran</span>
                 </h5>
-                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
             </div>
             <div class="max-h-[75vh] overflow-y-auto {{ $modalBody }}">
                 <input type="hidden" id="cp_id" name="id" value="0">

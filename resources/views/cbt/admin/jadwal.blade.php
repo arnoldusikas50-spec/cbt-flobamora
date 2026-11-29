@@ -2,9 +2,9 @@
 
 @section('title', 'Manajemen Jadwal Ujian')
 @section('page-title', 'Manajemen Jadwal Ujian')
-@section('page-icon', 'bi-calendar3')
+@section('page-icon', 'ri-calendar-2-line')
 @section('page-subtitle')
-    <i class="bi bi-calendar-event me-1"></i>{{ $tp_active->year ?? '-' }} &mdash; Semester {{ $smt_active->semester ?? '-' }} &bull; Atur periode, token, aktivasi jadwal, dan pantau durasi pengerjaan
+    <i class="ri ri-calendar-event-line me-1"></i>{{ $tp_active->year ?? '-' }} &mdash; Semester {{ $smt_active->semester ?? '-' }} &bull; Atur periode, token, aktivasi jadwal, dan pantau durasi pengerjaan
 @endsection
 
 @section('content')
@@ -89,20 +89,20 @@
     @unless($canManage)
         <x-admin::card class="mb-4 border-info" padding="p-0">
             <div class="flex items-center gap-2 p-4 text-sm text-ink">
-                <i class="bi bi-info-circle-fill text-info-500" aria-hidden="true"></i>
+                <i class="ri ri-information-fill text-info-500" aria-hidden="true"></i>
                 <span>Anda hanya dapat melihat jadwal. Penambahan, perubahan, dan penghapusan jadwal hanya untuk admin dan panitia.</span>
             </div>
         </x-admin::card>
     @endunless
 
     {{-- ── Legenda kode warna & bar aksi ─────────────────────────────────── --}}
-    <x-admin::card title="Jadwal Penilaian" icon="bi bi-calendar3" padding="p-0" class="mb-5">
+    <x-admin::card title="Jadwal Penilaian" icon="ri ri-calendar-2-line" padding="p-0" class="mb-5">
         <x-slot:actions>
-            <x-admin::button type="button" variant="secondary" size="sm" icon="bi bi-arrow-repeat" @click="location.reload()">
+            <x-admin::button type="button" variant="secondary" size="sm" icon="ri ri-refresh-line" @click="location.reload()">
                 Reload
             </x-admin::button>
             @if($canManage)
-                <x-admin::button id="btnBuatJadwal" variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.admin.jadwal.create') }}">
+                <x-admin::button id="btnBuatJadwal" variant="primary" size="sm" icon="ri ri-add-line" href="{{ route('cbt.admin.jadwal.create') }}">
                     Tambah Jadwal
                 </x-admin::button>
             @endif
@@ -110,24 +110,24 @@
                 <a href="{{ request()->fullUrlWithQuery(['mode' => '1']) }}"
                    class="inline-flex items-center px-2.5 py-1.5 text-xs no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary {{ $mode == '1' ? 'bg-primary text-white' : 'bg-surface text-ink-muted hover:bg-surface-muted' }}"
                    title="Tampilan tabel (daftar)" aria-current="{{ $mode == '1' ? 'true' : 'false' }}">
-                    <i class="bi bi-list" aria-hidden="true"></i>
+                    <i class="ri ri-list-unordered" aria-hidden="true"></i>
                 </a>
                 <a href="{{ request()->fullUrlWithQuery(['mode' => '2']) }}"
                    class="inline-flex items-center border-l border-line px-2.5 py-1.5 text-xs no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary {{ $mode == '2' ? 'bg-primary text-white' : 'bg-surface text-ink-muted hover:bg-surface-muted' }}"
                    title="Tampilan kartu (grid)" aria-current="{{ $mode == '2' ? 'true' : 'false' }}">
-                    <i class="bi bi-grid-fill" aria-hidden="true"></i>
+                    <i class="ri ri-grid-fill" aria-hidden="true"></i>
                 </a>
             </div>
         </x-slot:actions>
 
         <div class="bg-surface-muted/50 p-4">
             <p class="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-muted">
-                <i class="bi bi-palette-fill text-primary" aria-hidden="true"></i>Kode Warna Jadwal
+                <i class="ri ri-palette-fill text-primary" aria-hidden="true"></i>Kode Warna Jadwal
             </p>
             <ul class="grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($legenda as $kunci)
                     <li class="flex items-center gap-2">
-                        <i class="bi bi-square-fill {{ $nada[$kunci]['dot'] }}" aria-hidden="true"></i>
+                        <i class="ri ri-checkbox-blank-fill {{ $nada[$kunci]['dot'] }}" aria-hidden="true"></i>
                         <span class="font-semibold text-ink">{{ $nada[$kunci]['nama'] }}</span>
                     </li>
                 @endforeach
@@ -188,7 +188,7 @@
                         <label for="filterQ" class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Pencarian</label>
                         <div class="flex items-stretch">
                             <span class="inline-flex items-center rounded-l-lg border border-r-0 border-line bg-surface-muted px-2.5 text-ink-muted">
-                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <i class="ri ri-search-line" aria-hidden="true"></i>
                             </span>
                             <input type="text" name="q" id="filterQ" value="{{ $search ?? '' }}"
                                    class="w-full rounded-r-lg border border-line bg-surface py-1.5 pl-2.5 pr-2.5 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
@@ -197,7 +197,7 @@
                     </div>
 
                     <div class="flex items-center gap-1.5">
-                        <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-funnel">Terapkan</x-admin::button>
+                        <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-filter-3-line">Terapkan</x-admin::button>
                         @if(($type ?? '0') !== '0' || !empty($search))
                             <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.jadwal', ['mode' => $mode]) }}">Reset</x-admin::button>
                         @endif
@@ -212,7 +212,7 @@
                                    @change="pilihSemua($event.target.checked)">
                             Pilih semua
                         </label>
-                        <x-admin::button type="button" variant="danger" size="sm" icon="bi bi-trash3-fill"
+                        <x-admin::button type="button" variant="danger" size="sm" icon="ri ri-delete-bin-fill"
                             @click="hapusTerpilih()" x-bind:disabled="terpilih.length === 0">
                             Hapus Terpilih <span x-show="terpilih.length > 0" x-cloak>(<span x-text="terpilih.length"></span>)</span>
                         </x-admin::button>
@@ -224,7 +224,7 @@
 
     @if($mode == '1')
         {{-- ── Mode 1: tabel ─────────────────────────────────────────────── --}}
-        <x-admin::card title="Daftar Jadwal Penyelenggaraan Ujian" icon="bi bi-calendar3" class="mb-5" padding="p-0">
+        <x-admin::card title="Daftar Jadwal Penyelenggaraan Ujian" icon="ri ri-calendar-2-line" class="mb-5" padding="p-0">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-xs">
                     <thead>
@@ -257,7 +257,7 @@
                                 <td class="px-3 py-3 text-center font-mono font-semibold text-slate-400">#{{ str_pad($no++, 2, '0', STR_PAD_LEFT) }}</td>
                                 <td class="px-3 py-3">
                                     <div class="mb-1 flex items-center gap-1.5">
-                                        <i class="bi bi-square-fill {{ $nada[$status['nada']]['dot'] }}" aria-hidden="true"
+                                        <i class="ri ri-checkbox-blank-fill {{ $nada[$status['nada']]['dot'] }}" aria-hidden="true"
                                            title="{{ $status['teks'] }}"></i>
                                         <span class="font-mono font-bold text-ink-strong">{{ $bank?->code ?? 'PTS2026' }}</span>
                                     </div>
@@ -265,17 +265,17 @@
                                         {{ $s->title }}
                                     </div>
                                     <div class="text-[0.72rem] text-ink-muted">
-                                        <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>{{ $s->start_time?->format('d/m/Y H:i') }} s.d. {{ $s->end_time?->format('d/m/Y H:i') }} &bull; {{ $s->duration_minutes }} mnt &bull; Jam ke-{{ (int) $s->jam_ke }}
+                                        <i class="ri ri-calendar-event-line me-1" aria-hidden="true"></i>{{ $s->start_time?->format('d/m/Y H:i') }} s.d. {{ $s->end_time?->format('d/m/Y H:i') }} &bull; {{ $s->duration_minutes }} mnt &bull; Jam ke-{{ (int) $s->jam_ke }}
                                     </div>
                                 </td>
                                 <td class="px-3 py-3">
                                     <x-admin::badge variant="primary">
-                                        <i class="bi bi-book" aria-hidden="true"></i>{{ $bank?->subject?->name ?? '—' }}
+                                        <i class="ri ri-book-line" aria-hidden="true"></i>{{ $bank?->subject?->name ?? '—' }}
                                     </x-admin::badge>
                                 </td>
                                 <td class="px-3 py-3">
                                     <x-admin::badge variant="warning">
-                                        <i class="bi bi-building" aria-hidden="true"></i>{{ $bank?->level ? 'Kelas '.$bank->level : 'Umum' }}
+                                        <i class="ri ri-building-line" aria-hidden="true"></i>{{ $bank?->level ? 'Kelas '.$bank->level : 'Umum' }}
                                     </x-admin::badge>
                                 </td>
                                 <td class="px-3 py-3 text-center font-bold text-ink-strong">
@@ -308,28 +308,28 @@
                                             <button type="button" class="btn-action btn-action-status"
                                                     @click="gantiStatus({{ $s->id }}, '{{ $statusActive ? 'closed' : 'active' }}')"
                                                     title="{{ $statusActive ? 'Nonaktifkan jadwal' : 'Aktifkan jadwal' }}">
-                                                <i class="bi bi-power" aria-hidden="true"></i>
+                                                <i class="ri ri-shut-down-line" aria-hidden="true"></i>
                                                 <span class="sr-only">{{ $statusActive ? 'Nonaktifkan jadwal' : 'Aktifkan jadwal' }}</span>
                                             </button>
                                         @endif
                                         <button type="button" class="btn-action btn-action-magic"
                                                 @click="bukaDetail({{ $s->id }})" title="Detail jadwal">
-                                            <i class="bi bi-eye-fill" aria-hidden="true"></i>
+                                            <i class="ri ri-eye-fill" aria-hidden="true"></i>
                                             <span class="sr-only">Detail jadwal</span>
                                         </button>
                                         <a href="{{ route('cbt.admin.pengawas', ['schedule_id' => $s->id]) }}"
                                            class="btn-action btn-action-view" title="Monitor pengawas realtime">
-                                            <i class="bi bi-display" aria-hidden="true"></i>
+                                            <i class="ri ri-computer-line" aria-hidden="true"></i>
                                             <span class="sr-only">Monitor pengawas</span>
                                         </a>
                                         @if($canManage)
                                             <a href="{{ route('cbt.admin.jadwal.edit', $s->id) }}" class="btn-action btn-action-edit" title="Ubah jadwal">
-                                                <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                                                <i class="ri ri-edit-fill" aria-hidden="true"></i>
                                                 <span class="sr-only">Ubah jadwal</span>
                                             </a>
                                             <button type="button" class="btn-action btn-action-delete"
                                                     @click="hapusJadwal({{ $s->id }}, @js($s->title))" title="Hapus jadwal">
-                                                <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                                                <i class="ri ri-delete-bin-fill" aria-hidden="true"></i>
                                                 <span class="sr-only">Hapus jadwal</span>
                                             </button>
                                         @endif
@@ -348,7 +348,7 @@
                                 <td colspan="{{ $canManage ? '9' : '8' }}" class="px-4 py-12 text-center">
                                     <div class="flex flex-col items-center">
                                         <div class="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-surface-muted">
-                                            <i class="bi bi-calendar-x text-3xl text-slate-400" aria-hidden="true"></i>
+                                            <i class="ri ri-calendar-close-line text-3xl text-slate-400" aria-hidden="true"></i>
                                         </div>
                                         <p class="mb-1 font-heading text-sm font-bold text-ink-strong">Belum ada jadwal ujian</p>
                                         <p class="mb-0 text-xs text-ink-muted">Klik tombol &ldquo;Tambah Jadwal&rdquo; di atas untuk membuat jadwal ujian baru.</p>
@@ -368,7 +368,7 @@
     @else
         {{-- ── Mode 2: grid kartu ────────────────────────────────────────── --}}
         @if ($schedules->isEmpty())
-            <x-admin::empty-state icon="bi bi-calendar-x" title="Belum Ada Jadwal Ujian" text="Klik tombol &ldquo;Tambah Jadwal&rdquo; di atas untuk membuat jadwal ujian baru." size="sm" />
+            <x-admin::empty-state icon="ri ri-calendar-close-line" title="Belum Ada Jadwal Ujian" text="Klik tombol &ldquo;Tambah Jadwal&rdquo; di atas untuk membuat jadwal ujian baru." size="sm" />
         @else
             <div class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($schedules as $s)
@@ -389,13 +389,13 @@
                                 </x-admin::badge>
                             </div>
                             <h3 class="mb-1 truncate font-heading text-sm font-bold text-ink-strong" title="{{ $s->title }}">{{ $s->title }}</h3>
-                            <p class="mb-3 text-xs text-ink-muted"><i class="bi bi-book me-1" aria-hidden="true"></i>{{ $bank?->subject?->name ?? '—' }}</p>
+                            <p class="mb-3 text-xs text-ink-muted"><i class="ri ri-book-line me-1" aria-hidden="true"></i>{{ $bank?->subject?->name ?? '—' }}</p>
 
                             <div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2 text-[0.72rem] text-ink-muted">
-                                <span><i class="bi bi-list-ol me-1" aria-hidden="true"></i>{{ $totalSoal }} Soal</span>
+                                <span><i class="ri ri-list-ordered me-1" aria-hidden="true"></i>{{ $totalSoal }} Soal</span>
                                 <span>KKM: <b class="text-ink-strong">{{ $s->kkm !== null ? (float) $s->kkm : '-' }}</b></span>
-                                <span><i class="bi bi-building me-1" aria-hidden="true"></i>{{ $bank?->level ? 'Kelas '.$bank->level : 'Umum' }}</span>
-                                <span><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ $s->duration_minutes }} mnt</span>
+                                <span><i class="ri ri-building-line me-1" aria-hidden="true"></i>{{ $bank?->level ? 'Kelas '.$bank->level : 'Umum' }}</span>
+                                <span><i class="ri ri-time-line me-1" aria-hidden="true"></i>{{ $s->duration_minutes }} mnt</span>
                             </div>
 
                             <div class="flex flex-wrap items-center gap-1.5">
@@ -408,22 +408,22 @@
 
                         <div class="flex items-center justify-between gap-2 border-t border-line bg-surface-muted px-4 py-2.5">
                             <x-admin::button type="button" variant="secondary" size="sm" @click="bukaDetail({{ $s->id }})">
-                                Detail <i class="bi bi-arrow-right-circle" aria-hidden="true"></i>
+                                Detail <i class="ri ri-arrow-right-circle-line" aria-hidden="true"></i>
                             </x-admin::button>
 
                             <div class="btn-action-group">
                                 <a href="{{ route('cbt.admin.pengawas', ['schedule_id' => $s->id]) }}"
                                    class="btn-action btn-action-view" title="Monitor pengawas">
-                                    <i class="bi bi-display" aria-hidden="true"></i>
+                                    <i class="ri ri-computer-line" aria-hidden="true"></i>
                                     <span class="sr-only">Monitor pengawas</span>
                                 </a>
                                 @if($canManage)
                                     <a href="{{ route('cbt.admin.jadwal.edit', $s->id) }}" class="btn-action btn-action-edit" title="Ubah jadwal">
-                                        <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                                        <i class="ri ri-edit-fill" aria-hidden="true"></i>
                                         <span class="sr-only">Ubah jadwal</span>
                                     </a>
                                     <button type="button" class="btn-action btn-action-delete" @click="hapusJadwal({{ $s->id }}, @js($s->title))" title="Hapus jadwal">
-                                        <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                                        <i class="ri ri-delete-bin-fill" aria-hidden="true"></i>
                                         <span class="sr-only">Hapus jadwal</span>
                                     </button>
                                     <input type="checkbox" value="{{ $s->id }}" x-model="terpilih"
@@ -458,12 +458,12 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between bg-primary px-4 py-3 text-white">
                 <h3 class="flex items-center gap-2 text-sm font-bold text-white" id="judulDetailJadwal">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>Detail Jadwal Penilaian
+                    <i class="ri ri-information-line" aria-hidden="true"></i>Detail Jadwal Penilaian
                 </h3>
                 <button type="button" @click="detailOpen = false"
                         class="rounded-lg p-1 text-white/80 transition hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                         aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <dl class="max-h-[70vh] divide-y divide-line overflow-y-auto px-4 text-xs">

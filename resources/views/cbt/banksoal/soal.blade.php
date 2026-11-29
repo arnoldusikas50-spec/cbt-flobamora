@@ -134,7 +134,7 @@
 
 @section('title')Editor Soal - {{ $bank->code }}@endsection
 @section('page-title', 'Editor Butir Soal')
-@section('page-icon', 'bi-pencil-square')
+@section('page-icon', 'ri-edit-box-line')
 @section('page-subtitle')Penyusunan dan pengeditan interaktif butir soal paket {{ $bank->code }}@endsection
 
 @section('styles')
@@ -554,7 +554,7 @@
 {{-- ── 0. Peringatan bank terkunci oleh jadwal ujian ──────────────────────── --}}
 <template x-if="isLocked">
     <div class="mb-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300" role="alert">
-        <i class="bi bi-lock-fill text-base mt-0.5"></i>
+        <i class="ri ri-lock-fill text-base mt-0.5"></i>
         <div>
             <strong>Bank soal sedang dipakai pada ujian yang aktif.</strong><br>
             Penyimpanan butir soal dinonaktifkan sementara untuk menjaga integritas naskah ujian.
@@ -569,15 +569,15 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h4 class="mb-0 flex items-center gap-2 text-base font-bold text-ink-strong">
-                    <i class="bi bi-folder2-open text-primary-600 dark:text-primary-400"></i>
+                    <i class="ri ri-folder-open-line text-primary-600 dark:text-primary-400"></i>
                     {{ $bank->code }} &mdash; {{ $bank->subject?->name ?? 'Mata Pelajaran' }}
                     @if($bank->subtes_code && $bank->subtes_code !== 'GENERAL')
                         <x-admin::badge variant="primary" class="text-xs">
-                            <i class="bi bi-diagram-2 mr-1"></i> {{ $bank->subtes_code }}
+                            <i class="ri ri-flow-chart mr-1"></i> {{ $bank->subtes_code }}
                         </x-admin::badge>
                     @endif
                     <x-admin::badge :variant="($isLocked ?? false) ? 'warning' : 'success'" class="text-xs">
-                        <i class="bi {{ ($isLocked ?? false) ? 'bi-lock-fill' : 'bi-unlock-fill' }} mr-1"></i>
+                        <i class="ri {{ ($isLocked ?? false) ? 'ri-lock-fill' : 'ri-lock-unlock-fill' }} mr-1"></i>
                         {{ ($isLocked ?? false) ? 'Terkunci' : 'Dapat Diedit' }}
                     </x-admin::badge>
                 </h4>
@@ -590,11 +590,11 @@
 
             <div class="flex items-center gap-2">
                 <a href="{{ route('cbt.question_banks.detail', $bank->id) }}" class="{{ $btnGhost }}">
-                    <i class="bi bi-arrow-left"></i> Kembali ke Detail
+                    <i class="ri ri-arrow-left-line"></i> Kembali ke Detail
                 </a>
                 <button type="button" @click="aiResetModal()" class="{{ $btnSoft }}"
                         :disabled="isLocked">
-                    <i class="bi bi-robot"></i> Buat Soal AI
+                    <i class="ri ri-robot-line"></i> Buat Soal AI
                 </button>
             </div>
         </div>
@@ -609,13 +609,13 @@
                     :aria-selected="activeType === 1 ? 'true' : 'false'"
                     :class="activeType === 1 ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                     @click="selectType(1)">
-                <i class="bi bi-ui-checks mr-1"></i> 1. Pilihan Ganda (PG)
+                <i class="ri ri-checkbox-multiple-line mr-1"></i> 1. Pilihan Ganda (PG)
             </button>
             <button type="button" role="tab" class="{{ $tabBase }}"
                     :aria-selected="activeType === 2 ? 'true' : 'false'"
                     :class="activeType === 2 ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                     @click="selectType(2)">
-                <i class="bi bi-check2-square mr-1"></i> 2. PG Kompleks
+                <i class="ri ri-checkbox-line mr-1"></i> 2. PG Kompleks
                 <span class="ml-1 opacity-75"
                       x-text="activeType === 2 && bentukPg2 === 'pgkk' ? '(B/S)' : '(Multi)'"></span>
             </button>
@@ -623,19 +623,19 @@
                     :aria-selected="activeType === 3 ? 'true' : 'false'"
                     :class="activeType === 3 ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                     @click="selectType(3)">
-                <i class="bi bi-shuffle mr-1"></i> 3. Menjodohkan
+                <i class="ri ri-shuffle-line mr-1"></i> 3. Menjodohkan
             </button>
             <button type="button" role="tab" class="{{ $tabBase }}"
                     :aria-selected="activeType === 4 ? 'true' : 'false'"
                     :class="activeType === 4 ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                     @click="selectType(4)">
-                <i class="bi bi-input-cursor-text mr-1"></i> 4. Isian Singkat
+                <i class="ri ri-input-field mr-1"></i> 4. Isian Singkat
             </button>
             <button type="button" role="tab" class="{{ $tabBase }}"
                     :aria-selected="activeType === 5 ? 'true' : 'false'"
                     :class="activeType === 5 ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                     @click="selectType(5)">
-                <i class="bi bi-fonts mr-1"></i> 5. Esai / Uraian
+                <i class="ri ri-font-size mr-1"></i> 5. Esai / Uraian
             </button>
         </div>
     </div>
@@ -664,7 +664,7 @@
                     <span class="text-sm font-bold text-ink-strong">Butir Soal Nomor <span x-text="activeNo"></span></span>
                     <x-admin::badge variant="primary" class="ml-2 text-[0.68rem]" x-text="'Tipe: ' + labelTipe(activeType, bentukPg2)"></x-admin::badge>
                     <span class="soal-dirty-badge ml-2" x-show="isDirty" x-cloak>
-                        <i class="bi bi-exclamation-circle-fill"></i> Belum disimpan
+                        <i class="ri ri-error-warning-fill"></i> Belum disimpan
                     </span>
                 </div>
             </div>
@@ -715,13 +715,13 @@
         <div class="soal-palette-band">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-bold uppercase text-ink-strong">
-                    <i class="bi bi-grid-3x3-gap-fill mr-1 text-primary-600 dark:text-primary-400"></i> Nomor Soal
+                    <i class="ri ri-grid-fill mr-1 text-primary-600 dark:text-primary-400"></i> Nomor Soal
                 </span>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.68rem] text-ink-muted">
-                    <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-slate-300 dark:text-slate-600"></i> Belum diisi</span>
-                    <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-amber-500"></i> Belum ada kunci</span>
-                    <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-emerald-500"></i> Selesai</span>
-                    <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-primary-600"></i> Aktif</span>
+                    <span class="inline-flex items-center gap-1"><i class="ri ri-checkbox-blank-fill text-slate-300 dark:text-slate-600"></i> Belum diisi</span>
+                    <span class="inline-flex items-center gap-1"><i class="ri ri-checkbox-blank-fill text-amber-500"></i> Belum ada kunci</span>
+                    <span class="inline-flex items-center gap-1"><i class="ri ri-checkbox-blank-fill text-emerald-500"></i> Selesai</span>
+                    <span class="inline-flex items-center gap-1"><i class="ri ri-checkbox-blank-fill text-primary-600"></i> Aktif</span>
                     <span class="font-bold text-ink-strong">
                         <span x-text="completedList.length"></span>/<span x-text="totalGrid"></span> Selesai
                     </span>
@@ -760,12 +760,12 @@
             {{-- Stimulus Audio Upload (Listening) --}}
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-muted p-2.5">
                 <div class="flex items-center gap-2">
-                    <i class="bi bi-volume-up-fill text-lg text-primary-600 dark:text-primary-400"></i>
+                    <i class="ri ri-volume-up-fill text-lg text-primary-600 dark:text-primary-400"></i>
                     <div>
                         <span class="block text-xs font-bold text-ink-strong">Audio Stimulus (Listening / Bahasa)</span>
                         <span class="text-[0.68rem] text-ink-muted">Opsional: unggah file audio (.mp3, .wav) untuk butir soal listening.</span>
                         <span class="block text-[0.68rem] font-semibold text-rose-600 dark:text-rose-400" x-show="audioDihapus" x-cloak>
-                            <i class="bi bi-exclamation-triangle-fill mr-1"></i> Audio lama akan dihapus saat butir ini disimpan.
+                            <i class="ri ri-error-warning-fill mr-1"></i> Audio lama akan dihapus saat butir ini disimpan.
                             <button type="button" class="underline" @click="toggleHapusAudio()">Batalkan</button>
                         </span>
                     </div>
@@ -776,7 +776,7 @@
                         <button type="button" class="{{ $btnDangerSm }} shrink-0"
                                 x-show="currentAudioUrl" x-cloak @click="toggleHapusAudio()"
                                 title="Hapus audio yang tertaut pada butir ini (baru berlaku setelah Simpan)">
-                            <i class="bi bi-trash"></i>
+                            <i class="ri ri-delete-bin-line"></i>
                         </button>
                     </div>
                     <audio x-show="currentAudioUrl" :src="currentAudioUrl" controls preload="none"
@@ -791,7 +791,7 @@
                 <div class="lg:col-span-7">
                     <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                         <label for="editor_soal" class="{{ $lbl }} mb-0">
-                            <i class="bi bi-card-text mr-1 text-primary-600 dark:text-primary-400"></i> Teks Stimulus &amp; Pertanyaan Soal <span class="text-red-600">*</span>
+                            <i class="ri ri-article-line mr-1 text-primary-600 dark:text-primary-400"></i> Teks Stimulus &amp; Pertanyaan Soal <span class="text-red-600">*</span>
                         </label>
                         <span class="text-[0.68rem] text-ink-muted">Dukungan format HTML, gambar, rumus KaTeX / Math.</span>
                     </div>
@@ -825,7 +825,7 @@
                     {{-- 1. Pilihan Ganda (PG) --}}
                     <div x-show="activeType === 1">
                         <label class="{{ $lbl }} mb-2 flex flex-wrap items-center justify-between gap-1">
-                            <span><i class="bi bi-ui-checks mr-1 text-primary-600 dark:text-primary-400"></i> Pilihan Opsi Jawaban (Klik lingkaran untuk memilih kunci benar)</span>
+                            <span><i class="ri ri-checkbox-multiple-line mr-1 text-primary-600 dark:text-primary-400"></i> Pilihan Opsi Jawaban (Klik lingkaran untuk memilih kunci benar)</span>
                             <span class="font-bold text-emerald-600 dark:text-emerald-400" x-show="selectedKeyPG">
                                 Kunci Benar Terpilih: Opsi <strong x-text="selectedKeyPG"></strong>
                             </span>
@@ -854,7 +854,7 @@
                                             <div class="mb-1 flex items-center justify-between">
                                                 <span class="text-xs font-bold text-ink-strong">Pilihan {{ $huruf }}</span>
                                                 <span class="text-[0.68rem] font-bold text-emerald-600 dark:text-emerald-400" x-show="selectedKeyPG === '{{ $huruf }}'">
-                                                    <i class="bi bi-check-circle-fill mr-1"></i> KUNCI BENAR
+                                                    <i class="ri ri-checkbox-circle-fill mr-1"></i> KUNCI BENAR
                                                 </span>
                                             </div>
                                             <textarea name="opsi_{{ strtolower($huruf) }}" id="opsi_{{ strtolower($huruf) }}" rows="2"
@@ -872,7 +872,7 @@
                     <div x-show="activeType === 2" x-cloak>
                         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                             <label class="{{ $lbl }} mb-0">
-                                <i class="bi bi-check2-square mr-1 text-primary-600 dark:text-primary-400"></i>
+                                <i class="ri ri-checkbox-line mr-1 text-primary-600 dark:text-primary-400"></i>
                                 <span x-text="bentukPg2 === 'pgkk'
                                     ? 'Pernyataan Benar / Salah (tentukan status setiap baris)'
                                     : 'Pilihan Opsi Multi-Jawaban (Centang semua kunci jawaban yang benar)'"></span>
@@ -882,13 +882,13 @@
                                         :class="bentukPg2 === 'pgk' ? 'bg-primary-600 text-white' : 'bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink-strong'"
                                         :aria-pressed="bentukPg2 === 'pgk' ? 'true' : 'false'"
                                         @click="setBentukPg2('pgk')">
-                                    <i class="bi bi-list-check mr-1"></i>Multikunci
+                                    <i class="ri ri-list-check mr-1"></i>Multikunci
                                 </button>
                                 <button type="button" class="cursor-pointer px-2.5 py-1 text-[0.68rem] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                         :class="bentukPg2 === 'pgkk' ? 'bg-primary-600 text-white' : 'bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink-strong'"
                                         :aria-pressed="bentukPg2 === 'pgkk' ? 'true' : 'false'"
                                         @click="setBentukPg2('pgkk')">
-                                    <i class="bi bi-ui-checks mr-1"></i>Benar / Salah
+                                    <i class="ri ri-checkbox-multiple-line mr-1"></i>Benar / Salah
                                 </button>
                             </div>
                         </div>
@@ -899,7 +899,7 @@
                         <p class="mb-2 text-[0.7rem] text-ink-muted" x-show="bentukPg2 === 'pgkk'" x-cloak>
                             Status terpilih: <strong class="text-ink-strong" x-text="ringkasanBenarSalah()"></strong>
                             <span class="ml-1 font-semibold text-rose-600 dark:text-rose-400" x-show="pernyataanTanpaStatus().length" x-cloak>
-                                <i class="bi bi-exclamation-triangle-fill mr-1"></i>
+                                <i class="ri ri-error-warning-fill mr-1"></i>
                                 Belum ditandai: <span x-text="pernyataanTanpaStatus().join(', ')"></span>
                             </span>
                         </p>
@@ -945,7 +945,7 @@
                         </div>
 
                         <div class="mt-2 text-[0.68rem] text-ink-muted" x-show="bentukPg2 === 'pgkk'" x-cloak>
-                            <i class="bi bi-info-circle mr-1"></i>
+                            <i class="ri ri-information-line mr-1"></i>
                             Semua pernyataan yang terisi wajib diberi status; siswa menilai setiap baris Benar atau Salah,
                             dan nilai dihitung per baris yang cocok.
                         </div>
@@ -954,7 +954,7 @@
                     {{-- 3. Menjodohkan --}}
                     <div x-show="activeType === 3" x-cloak>
                         <label class="{{ $lbl }} mb-2">
-                            <i class="bi bi-shuffle mr-1 text-primary-600 dark:text-primary-400"></i> Pasangan Kolom Kiri (Premis) dan Kolom Kanan (Jawaban)
+                            <i class="ri ri-shuffle-line mr-1 text-primary-600 dark:text-primary-400"></i> Pasangan Kolom Kiri (Premis) dan Kolom Kanan (Jawaban)
                         </label>
                         <div class="space-y-2" id="matching-pairs-container">
                             <template x-for="(pasangan, m) in matchingPairs" :key="pasangan.id">
@@ -966,7 +966,7 @@
                                         <button type="button" class="{{ $btnDangerSm }}"
                                                 :disabled="matchingPairs.length <= 1"
                                                 @click="hapusPasangan(m)" title="Hapus baris pasangan ini">
-                                            <i class="bi bi-trash"></i> Hapus
+                                            <i class="ri ri-delete-bin-line"></i> Hapus
                                         </button>
                                     </div>
                                     <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
@@ -986,35 +986,35 @@
                         </div>
                         <button type="button" class="{{ $btnSoft }} mt-2"
                                 @click="tambahPasangan()">
-                            <i class="bi bi-plus-lg"></i> Tambah Pasangan
+                            <i class="ri ri-add-line"></i> Tambah Pasangan
                         </button>
                         <div class="mt-1 text-[0.7rem] font-semibold text-rose-600 dark:text-rose-400" x-show="pasanganSeparuh() > 0" x-cloak>
-                            <i class="bi bi-exclamation-triangle-fill mr-1"></i>
+                            <i class="ri ri-error-warning-fill mr-1"></i>
                             <span x-text="pasanganSeparuh()"></span> baris baru berisi satu sisi. Baris begitu tidak akan disimpan sebagai pasangan.
                         </div>
                         <div class="mt-1 text-[0.7rem] text-ink-muted">
-                            <i class="bi bi-info-circle mr-1"></i> Baris yang dikosongkan tidak akan disimpan sebagai pasangan.
+                            <i class="ri ri-information-line mr-1"></i> Baris yang dikosongkan tidak akan disimpan sebagai pasangan.
                         </div>
                     </div>
 
                     {{-- 4. Isian Singkat --}}
                     <div x-show="activeType === 4" x-cloak>
                         <label class="{{ $lbl }} mb-1" for="jawaban_isian">
-                            <i class="bi bi-input-cursor-text mr-1 text-primary-600 dark:text-primary-400"></i> Kunci Jawaban Benar (Isian Singkat) <span class="text-red-600">*</span>
+                            <i class="ri ri-input-field mr-1 text-primary-600 dark:text-primary-400"></i> Kunci Jawaban Benar (Isian Singkat) <span class="text-red-600">*</span>
                         </label>
                         <input type="text" name="jawaban_isian" id="jawaban_isian" class="{{ $inp }} text-xs font-semibold"
                                placeholder="Ketik teks kunci jawaban persis di sini..."
                                x-model="jawabanIsian"
                                value="{{ $initialIsian }}">
                         <div class="mt-1 text-[0.7rem] text-ink-muted">
-                            <i class="bi bi-info-circle mr-1"></i> Penilaian otomatis tidak sensitif huruf besar/kecil (case-insensitive).
+                            <i class="ri ri-information-line mr-1"></i> Penilaian otomatis tidak sensitif huruf besar/kecil (case-insensitive).
                         </div>
                     </div>
 
                     {{-- 5. Esai / Uraian --}}
                     <div x-show="activeType === 5" x-cloak>
                         <label class="{{ $lbl }} mb-1" for="rubrik">
-                            <i class="bi bi-fonts mr-1 text-primary-600 dark:text-primary-400"></i> Pedoman Penskoran / Rubrik Kunci Jawaban Esai
+                            <i class="ri ri-font-size mr-1 text-primary-600 dark:text-primary-400"></i> Pedoman Penskoran / Rubrik Kunci Jawaban Esai
                         </label>
                         <textarea name="rubrik" id="rubrik" rows="6" class="{{ $inp }} text-xs"
                                   x-model="rubrikText"
@@ -1033,33 +1033,33 @@
             <button type="button" class="{{ $btnGhost }}"
                     :disabled="activeNo <= 1"
                     @click="selectNumber(activeNo - 1)">
-                <i class="bi bi-arrow-left"></i> Sebelumnya (No. <span x-text="activeNo - 1"></span>)
+                <i class="ri ri-arrow-left-line"></i> Sebelumnya (No. <span x-text="activeNo - 1"></span>)
             </button>
             <button type="button" class="{{ $btnGhost }}"
                     :disabled="activeNo >= totalGrid"
                     @click="selectNumber(activeNo + 1)">
-                Berikutnya (No. <span x-text="activeNo + 1"></span>) <i class="bi bi-arrow-right"></i>
+                Berikutnya (No. <span x-text="activeNo + 1"></span>) <i class="ri ri-arrow-right-line"></i>
             </button>
             <button type="button" class="{{ $btnDanger }}"
                     title="Mengosongkan isian editor pada nomor ini (perubahan baru tersimpan setelah Anda klik Simpan)"
                     @click="kosongkanForm()">
-                <i class="bi bi-eraser"></i> Kosongkan Isian
+                <i class="ri ri-eraser-line"></i> Kosongkan Isian
             </button>
         </div>
 
         <div class="soal-action-group">
             <span class="inline-flex items-center gap-1 text-[0.68rem] text-ink-muted" x-show="isDirty" x-cloak>
-                <i class="bi bi-exclamation-circle-fill text-amber-500"></i> Ada perubahan belum disimpan
+                <i class="ri ri-error-warning-fill text-amber-500"></i> Ada perubahan belum disimpan
             </span>
             <button type="submit" class="{{ $btnPrimary }}"
                     :disabled="isSaving || isLocked">
-                <i class="bi" :class="isSaving ? 'bi-arrow-repeat' : 'bi-save'"></i>
+                <i class="ri" :class="isSaving ? 'ri-refresh-line' : 'ri-save-line'"></i>
                 <span x-text="isSaving ? 'Menyimpan...' : 'Simpan Soal'"></span>
             </button>
             <button type="button" class="{{ $btnSuccess }}"
                     :disabled="isSaving || isLocked"
                     @click="saveCurrentSoal(true)">
-                <i class="bi bi-arrow-right-circle"></i> Simpan &amp; Lanjut No. <span x-text="activeNo + 1"></span>
+                <i class="ri ri-arrow-right-circle-line"></i> Simpan &amp; Lanjut No. <span x-text="activeNo + 1"></span>
             </button>
         </div>
     </div>
@@ -1074,7 +1074,7 @@
         <div class="{{ $modalHead }} shrink-0 px-5 py-3.5">
             <div class="flex items-center gap-3">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-400">
-                    <i class="bi bi-stars text-base"></i>
+                    <i class="ri ri-star-smile-line text-base"></i>
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -1086,7 +1086,7 @@
                 </div>
             </div>
             <button type="button" class="{{ $modalClose }}" @click="aiModalOpen = false" aria-label="Tutup">
-                <i class="bi bi-x-lg"></i>
+                <i class="ri ri-close-line"></i>
             </button>
         </div>
 
@@ -1139,7 +1139,7 @@
                 </div>
 
                 <div class="flex items-start gap-2.5 rounded-xl border border-primary-500/20 bg-primary-500/5 p-3.5 text-xs leading-relaxed text-ink-strong">
-                    <i class="bi bi-info-circle-fill mt-0.5 shrink-0 text-sm text-primary-600 dark:text-primary-400"></i>
+                    <i class="ri ri-information-fill mt-0.5 shrink-0 text-sm text-primary-600 dark:text-primary-400"></i>
                     <div>
                         AI akan menyusun butir stimulus, pertanyaan, dan jawaban lengkap sesuai tipe soal yang sedang aktif
                         (<strong class="text-primary-600 dark:text-primary-400" x-text="labelTipe(activeType, aiSubtipePg2)"></strong>),
@@ -1153,7 +1153,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted px-3.5 py-2.5">
                     <div class="flex items-center gap-2">
                         <button type="button" class="{{ $btnGhost }}" @click="aiToggleAll()">
-                            <i class="bi bi-check2-square mr-1"></i>
+                            <i class="ri ri-checkbox-line mr-1"></i>
                             <span x-text="aiSelected.length === aiPreview.length ? 'Batal Pilih Semua' : 'Pilih Semua'"></span>
                         </button>
                         <x-admin::badge variant="primary" class="text-[0.68rem]">
@@ -1161,7 +1161,7 @@
                         </x-admin::badge>
                     </div>
                     <span class="text-[0.72rem] text-ink-muted">
-                        <i class="bi bi-pencil-square mr-1"></i> Teks dapat diedit langsung sebelum disimpan.
+                        <i class="ri ri-edit-box-line mr-1"></i> Teks dapat diedit langsung sebelum disimpan.
                     </span>
                 </div>
 
@@ -1249,7 +1249,7 @@
                                     <div class="flex items-center gap-2">
                                         <span class="w-4 text-[0.7rem] text-ink-muted" x-text="pi + 1"></span>
                                         <input type="text" class="{{ $inpSm }} w-full" x-model="pair.kiri" placeholder="Sisi kiri (soal)">
-                                        <i class="bi bi-arrow-right text-ink-muted"></i>
+                                        <i class="ri ri-arrow-right-line text-ink-muted"></i>
                                         <input type="text" class="{{ $inpSm }} w-full" x-model="pair.kanan" placeholder="Sisi kanan (pasangan)">
                                     </div>
                                 </template>
@@ -1278,24 +1278,24 @@
 
         <div class="{{ $modalFoot }} shrink-0 px-5 py-3">
             <span class="mr-auto text-[0.7rem] text-ink-muted" x-show="isAiSaving">
-                <i class="bi bi-arrow-repeat mr-1 inline-block animate-spin"></i> Menyimpan butir soal...
+                <i class="ri ri-refresh-line mr-1 inline-block animate-spin"></i> Menyimpan butir soal...
             </span>
             <button type="button" class="{{ $btnGhost }}" @click="aiModalOpen = false">Batal</button>
             <template x-if="aiStep === 1">
                 <button type="button" class="{{ $btnPrimary }}"
                         :disabled="isAiLoading" @click="generateAiQuestion()">
-                    <i class="bi" :class="isAiLoading ? 'bi-arrow-repeat animate-spin' : 'bi-stars'"></i>
+                    <i class="ri" :class="isAiLoading ? 'ri-refresh-line animate-spin' : 'ri-star-smile-line'"></i>
                     <span x-text="isAiLoading ? 'Menyusun soal...' : 'Generate Soal'"></span>
                 </button>
             </template>
             <template x-if="aiStep === 2">
                 <div class="inline-flex items-center gap-2">
                     <button type="button" class="{{ $btnSoft }}" @click="aiStep = 1" :disabled="isAiSaving">
-                        <i class="bi bi-arrow-left mr-1"></i> Kembali
+                        <i class="ri ri-arrow-left-line mr-1"></i> Kembali
                     </button>
                     <button type="button" class="{{ $btnSuccess }}"
                             :disabled="isAiSaving || aiSelected.length === 0" @click="aiSaveSelected()">
-                        <i class="bi" :class="isAiSaving ? 'bi-arrow-repeat animate-spin' : 'bi-save'"></i>
+                        <i class="ri" :class="isAiSaving ? 'ri-refresh-line animate-spin' : 'ri-save-line'"></i>
                         <span x-text="isAiSaving ? 'Menyimpan...' : ('Simpan ' + aiSelected.length + ' Butir Terpilih')"></span>
                     </button>
                 </div>

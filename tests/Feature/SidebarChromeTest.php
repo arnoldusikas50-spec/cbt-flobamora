@@ -237,8 +237,8 @@ test('panah grup menunjuk ke arah submenunya', function () {
     $navbar = file_get_contents(base_path('resources/views/partials/navbar.blade.php'));
     $sidebar = file_get_contents(base_path('resources/views/partials/sidebar.blade.php'));
 
-    expect($sidebar)->toContain('bi-chevron-down');
-    expect($sidebar)->not->toContain('bi bi-chevron-left');
+    expect($sidebar)->toContain('ri-arrow-down-s-line');
+    expect($sidebar)->not->toContain('ri ri-arrow-left-s-line');
 
     // Tertutup = kanan (-90deg dari glif bawah), terbuka = bawah. 90deg memutar panah
     // ke atas: disclosure yang sedang dibuka justru menunjuk ke arah yang salah.
@@ -259,8 +259,8 @@ test('ikon toggle memakai media query yang sama dengan ambang sidebar', function
     // Alpine jalan. Kelas CSS murni tidak punya dua masalah itu. Yang digugat adalah
     // atributnya pada elemen <i>, bukan kalimat penjelas di komentar Blade.
     expect($navbar)->not->toMatch('/<i\b[^>]*x-show=[^>]*matchMedia/', 'Ikon toggle masih dipilih lewat x-show(matchMedia).');
-    expect($navbar)->toMatch('/<i\b[^>]*class="bi bi-grid-fill sidebar-toggle-icon-mini[^"]*"/');
-    expect($navbar)->toMatch('/<i\b[^>]*class="bi bi-list sidebar-toggle-icon-drawer[^"]*"/');
+    expect($navbar)->toMatch('/<i\b[^>]*class="ri ri-grid-fill sidebar-toggle-icon-mini[^"]*"/');
+    expect($navbar)->toMatch('/<i\b[^>]*class="ri ri-list-unordered sidebar-toggle-icon-drawer[^"]*"/');
 
     // Ambangnya harus sama dengan titik transisi sidebar (992px), bukan lg Tailwind.
     expect($this->css)->toMatch('/\.sidebar-toggle-icon-mini \{\s*display: none/s');

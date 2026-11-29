@@ -37,7 +37,7 @@
 
 @section('title')Detail Bank Soal - {{ $bank->code }}@endsection
 @section('page-title', 'Detail Bank Soal')
-@section('page-icon', 'bi-folder2-open')
+@section('page-icon', 'ri-folder-open-line')
 @section('page-subtitle', 'Kelola butir soal, pratinjau konten, dan status kisi-kisi')
 
 {{--
@@ -63,29 +63,29 @@
 <x-admin::card class="mb-4 border-primary" padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-850">
         <h5 class="flex items-center text-sm font-bold text-primary-700 dark:text-primary-400">
-            <i class="bi bi-info-circle me-2 text-base"></i>
+            <i class="ri ri-information-line me-2 text-base"></i>
             Informasi Paket: {{ $bank->code }} - {{ $bank->name }}
         </h5>
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" @click="window.location.reload()" class="{{ $btnNetral }}" title="Reload Halaman">
-                <i class="bi bi-arrow-repeat"></i> Reload
+                <i class="ri ri-refresh-line"></i> Reload
             </button>
             <button type="button" @click="exportBankSoalToWord({{ $bank->id }})" class="{{ $btnUtama }}" title="Download Naskah Soal Word (.docx)">
-                <i class="bi bi-file-earmark-word"></i> Download Word
+                <i class="ri ri-file-word-2-line"></i> Download Word
             </button>
             <a href="{{ route('cbt.question_banks.export_backup', $bank->id) }}" class="{{ $btnInfo }}" title="Backup Bank Soal">
-                <i class="bi bi-file-earmark-zip"></i> Backup Bank Soal
+                <i class="ri ri-file-zip-line"></i> Backup Bank Soal
             </a>
             @if($bank->kartuSoal)
                 <a href="{{ route('cbt.kartu_soal.show', ['id' => $bank->kartuSoal->id, 'view' => 'html']) }}" class="{{ $btnLembut }}" title="Lihat Kisi-kisi Kartu Soal">
-                    <i class="bi bi-card-list"></i> Lihat Kisi-kisi
+                    <i class="ri ri-file-list-3-line"></i> Lihat Kisi-kisi
                 </a>
             @endif
             <a href="{{ route('cbt.question_banks.editor', $bank->id) }}" class="{{ $btnSukses }}" title="Buka Editor Soal">
-                <i class="bi bi-plus-lg"></i> Tambah / Edit Soal
+                <i class="ri ri-add-line"></i> Tambah / Edit Soal
             </a>
             <a href="{{ route('cbt.admin.bank_soal') }}" class="{{ $btnNetral }}">
-                <i class="bi bi-arrow-left"></i> Kembali
+                <i class="ri ri-arrow-left-line"></i> Kembali
             </a>
         </div>
     </div>
@@ -138,13 +138,13 @@
                     </li>
                     @if($tampilTotal > 0 && $totalTampil !== $tampilTotal)
                     <li class="py-1 text-[0.7rem] leading-snug text-amber-700 dark:text-amber-400">
-                        <i class="bi bi-info-circle me-1"></i>
+                        <i class="ri ri-information-line me-1"></i>
                         Kuota tampil seluruh jenis adalah <strong>{{ $tampilTotal }}</strong> butir, baru
                         <strong>{{ $totalTampil }}</strong> yang ditandai. Pilih butir pada tiap tab di bawah.
                     </li>
                     @elseif($tampilTotal <= 0 && $actualTotal > 0)
                     <li class="py-1 text-[0.7rem] leading-snug text-slate-500 dark:text-slate-400">
-                        <i class="bi bi-info-circle me-1"></i>
+                        <i class="ri ri-information-line me-1"></i>
                         Kuota tampil belum ditetapkan, jadi {{ $totalTampil }} butir bertanda dikirim ke ujian.
                     </li>
                     @endif
@@ -159,7 +159,7 @@
             <div class="md:col-span-3 flex flex-col justify-center items-center text-center p-3.5 rounded-xl border {{ $isSelesai ? 'bg-emerald-50/80 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-800/60' : 'bg-amber-50/80 border-amber-300 dark:bg-amber-950/30 dark:border-amber-800/60' }}">
                 <span class="text-[0.72rem] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Status Pembuatan Soal</span>
                 <span class="text-base font-extrabold uppercase {{ $isSelesai ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400' }}">
-                    <i class="bi {{ $isSelesai ? 'bi-check-circle-fill' : 'bi-hourglass-split' }} me-1"></i>
+                    <i class="ri {{ $isSelesai ? 'ri-checkbox-circle-fill' : 'ri-timer-flash-line' }} me-1"></i>
                     {{ $isSelesai ? 'SELESAI' : 'BELUM SELESAI' }}
                 </span>
                 <span class="text-[0.68rem] text-slate-500 dark:text-slate-400 mt-1">
@@ -170,7 +170,7 @@
             {{-- Alert Bantuan (CI4 Parity) --}}
             <div class="md:col-span-12">
                 <div class="flex items-center gap-2.5 rounded-xl border border-rose-200/80 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800 shadow-xs dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
-                    <i class="bi bi-info-circle-fill shrink-0 text-base text-rose-600 dark:text-rose-400"></i>
+                    <i class="ri ri-information-fill shrink-0 text-base text-rose-600 dark:text-rose-400"></i>
                     <div>
                         Jika butir soal sudah lengkap namun siswa tidak dapat melihat soal saat ujian, pastikan Anda telah menekan tombol
                         <a href="{{ route('cbt.question_banks.editor', $bank->id) }}" class="font-bold underline text-primary-700 dark:text-primary-400">Simpan Soal</a>
@@ -188,15 +188,15 @@
 <x-admin::card id="sync-notification-card" class="mb-4 border-indigo-200 bg-indigo-50/40" padding="p-0">
     <div class="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold bg-indigo-50/80 border-b border-indigo-100 py-2.5 px-4 flex items-center justify-between">
         <h6 class="font-bold text-indigo-900 text-xs mb-0 flex items-center gap-2">
-            <i class="bi bi-arrow-repeat text-indigo-600"></i>
+            <i class="ri ri-refresh-line text-indigo-600"></i>
             Status Sinkronisasi dengan Kisi-kisi Kartu Soal
         </h6>
         <div class="flex items-center gap-2">
             <button type="button" id="btn-sync-kartu" @click="syncWithKartu()" class="{{ $btnKecil }} bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500">
-                <i class="bi bi-arrow-repeat"></i> Sinkronkan Sekarang
+                <i class="ri ri-refresh-line"></i> Sinkronkan Sekarang
             </button>
             <a href="{{ route('cbt.kartu_soal.show', ['id' => $bank->kartuSoal?->id ?? $bank->kartu_soal_id, 'view' => 'html']) }}" target="_blank" class="{{ $btnKecil }} border border-primary-500 bg-white text-primary-700 hover:bg-primary-600 hover:text-white focus-visible:ring-primary-500">
-                <i class="bi bi-box-arrow-up-right"></i> Buka Kisi-kisi
+                <i class="ri ri-share-box-line"></i> Buka Kisi-kisi
             </a>
         </div>
     </div>
@@ -204,7 +204,7 @@
         <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="flex items-center gap-2">
                 <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-100 px-2 py-0.5 text-indigo-800">
-                    <i class="bi bi-card-checklist me-1"></i> {{ $bank->kartuSoal?->judul ?? 'Kartu Soal Terhubung' }}
+                    <i class="ri ri-checkbox-multiple-line me-1"></i> {{ $bank->kartuSoal?->judul ?? 'Kartu Soal Terhubung' }}
                 </span>
                 <span class="text-slate-600">
                     Target Kisi-kisi: <strong>{{ $bank->kartuSoal?->items?->count() ?? $targetTotal }}</strong> Butir |
@@ -213,9 +213,9 @@
             </div>
             <div id="sync-badge-container">
                 @if(($bank->kartuSoal?->items?->count() ?? $targetTotal) === $actualTotal && $actualTotal > 0)
-                    <x-admin::badge variant="success"><i class="bi bi-check-circle-fill me-1"></i> Tersinkron Penuh</x-admin::badge>
+                    <x-admin::badge variant="success"><i class="ri ri-checkbox-circle-fill me-1"></i> Tersinkron Penuh</x-admin::badge>
                 @else
-                    <x-admin::badge variant="warning"><i class="bi bi-exclamation-triangle-fill me-1"></i> Perlu Sinkronisasi</x-admin::badge>
+                    <x-admin::badge variant="warning"><i class="ri ri-error-warning-fill me-1"></i> Perlu Sinkronisasi</x-admin::badge>
                 @endif
             </div>
         </div>
@@ -227,7 +227,7 @@
 <x-admin::card class="border-slate-200" padding="p-0">
     @if($isLocked)
         <div class="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
-            <i class="bi bi-lock-fill"></i>
+            <i class="ri ri-lock-fill"></i>
             <span>Bank soal ini sedang dipakai jadwal ujian aktif. Urutan butir dan penghapusan butir dikunci oleh server.</span>
         </div>
     @endif
@@ -235,11 +235,11 @@
         <div class="flex flex-wrap gap-1.5" id="tabSoal" role="tablist" aria-label="Pilih tipe butir soal">
             @php
                 $tabs = [
-                    ['key'=>'pg',       'jenis'=>1, 'icon'=>'bi-ui-checks',         'label'=>'Pilihan Ganda',   'count'=>$pgSoals->count()],
-                    ['key'=>'kompleks', 'jenis'=>2, 'icon'=>'bi-check2-square',     'label'=>'PG Kompleks',     'count'=>$pg2Soals->count()],
-                    ['key'=>'jodoh',    'jenis'=>3, 'icon'=>'bi-shuffle',           'label'=>'Menjodohkan',     'count'=>$jodohSoals->count()],
-                    ['key'=>'isian',    'jenis'=>4, 'icon'=>'bi-input-cursor-text', 'label'=>'Isian Singkat',  'count'=>$isianSoals->count()],
-                    ['key'=>'esai',     'jenis'=>5, 'icon'=>'bi-fonts',            'label'=>'Esai / Uraian',  'count'=>$esaiSoals->count()],
+                    ['key'=>'pg',       'jenis'=>1, 'icon'=>'ri-checkbox-multiple-line',         'label'=>'Pilihan Ganda',   'count'=>$pgSoals->count()],
+                    ['key'=>'kompleks', 'jenis'=>2, 'icon'=>'ri-checkbox-line',     'label'=>'PG Kompleks',     'count'=>$pg2Soals->count()],
+                    ['key'=>'jodoh',    'jenis'=>3, 'icon'=>'ri-shuffle-line',           'label'=>'Menjodohkan',     'count'=>$jodohSoals->count()],
+                    ['key'=>'isian',    'jenis'=>4, 'icon'=>'ri-input-field', 'label'=>'Isian Singkat',  'count'=>$isianSoals->count()],
+                    ['key'=>'esai',     'jenis'=>5, 'icon'=>'ri-font-size',            'label'=>'Esai / Uraian',  'count'=>$esaiSoals->count()],
                 ];
             @endphp
             @foreach ($tabs as $tab)
@@ -250,12 +250,12 @@
                     @click="tab = '{{ $tab['key'] }}'"
                     :class="tab === '{{ $tab['key'] }}' ? 'border-primary-600 bg-primary-600 text-white shadow-xs font-bold' : 'border-line bg-surface text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'"
                     class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-                <i class="bi {{ $tab['icon'] }}"></i> {{ $tab['label'] }}
+                <i class="ri {{ $tab['icon'] }}"></i> {{ $tab['label'] }}
                 <span class="inline-flex items-center rounded-full bg-slate-100 px-1.5 text-[0.65rem] font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">{{ $tab['count'] }}</span>
                 @if(($kuotaTampil[$tab['jenis']]['target'] ?? 0) > 0 && $kuotaTampil[$tab['jenis']]['tampil'] !== $kuotaTampil[$tab['jenis']]['target'])
                     <span class="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[0.6rem] font-bold {{ $tab['count'] > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300' : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400' }}"
                           title="Kuota tampil {{ $kuotaTampil[$tab['jenis']]['target'] }} butir, baru {{ $kuotaTampil[$tab['jenis']]['tampil'] }} yang dikirim ke ujian">
-                        <i class="bi bi-exclamation-triangle"></i> {{ $kuotaTampil[$tab['jenis']]['tampil'] }}/{{ $kuotaTampil[$tab['jenis']]['target'] }}
+                        <i class="ri ri-error-warning-line"></i> {{ $kuotaTampil[$tab['jenis']]['tampil'] }}/{{ $kuotaTampil[$tab['jenis']]['target'] }}
                     </span>
                 @endif
             </button>
@@ -578,7 +578,7 @@
                         const badge = row.querySelector('[data-nomor-badge]');
                         const nomor = nomorByBaris.get(row.getAttribute('data-id'));
                         if (badge && nomor !== undefined) {
-                            badge.innerHTML = `<i class="bi bi-grip-vertical text-slate-400"></i>${nomor}`;
+                            badge.innerHTML = `<i class="ri ri-more-2-fill text-slate-400"></i>${nomor}`;
                             row.setAttribute('data-number', nomor);
                         }
                     });

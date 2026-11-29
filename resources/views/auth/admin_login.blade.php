@@ -26,8 +26,8 @@
     <!-- Alpine.js (bundel Vite lokal — Penyelarasan S6; sebelumnya CDN) -->
     @vite(['resources/js/app.js'])
 
-    {{-- Bootstrap Icons lokal (sama seperti layout admin), bukan CDN. --}}
-    <link rel="stylesheet" href="{{ asset('assets/plugins/bootstrap-icon/bootstrap-icons.css') }}">
+    {{-- RemixIcon lokal (sama seperti layout admin), bukan CDN. --}}
+    <link rel="stylesheet" href="{{ asset('assets/plugins/remixicon/remixicon.css') }}">
 
     <style>
         [x-cloak] { display: none !important; }
@@ -343,7 +343,7 @@
         @if($errors->any())
             <div id="auth-error" role="alert" aria-live="assertive" class="alert-box alert-error anim-shake">
                 <div class="alert-head">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <i class="ri ri-error-warning-fill"></i>
                     <span>Gagal Masuk:</span>
                 </div>
                 <ul>
@@ -354,7 +354,7 @@
             </div>
         @elseif(session('error'))
             <div id="auth-error" role="alert" aria-live="assertive" class="alert-box alert-error anim-shake flex items-center gap-2">
-                <i class="bi bi-exclamation-triangle-fill"></i>
+                <i class="ri ri-error-warning-fill"></i>
                 <span>{{ session('error') }}</span>
             </div>
         @endif
@@ -362,7 +362,7 @@
         {{-- Success Alert --}}
         @if(session('success'))
             <div role="status" aria-live="polite" class="alert-box alert-success">
-                <i class="bi bi-check-circle-fill text-emerald-600"></i>
+                <i class="ri ri-checkbox-circle-fill text-emerald-600"></i>
                 <span>{{ session('success') }}</span>
             </div>
         @endif
@@ -374,7 +374,7 @@
             <div class="field">
                 <label class="field-label" for="identity">Username</label>
                 <div class="input-box">
-                    <i class="bi bi-person" aria-hidden="true"></i>
+                    <i class="ri ri-user-line" aria-hidden="true"></i>
                     <input type="text"
                            id="identity"
                            name="identifier"
@@ -391,7 +391,7 @@
             <div class="field">
                 <label class="field-label" for="password">Kata Sandi</label>
                 <div class="input-box">
-                    <i class="bi bi-lock" aria-hidden="true"></i>
+                    <i class="ri ri-lock-line" aria-hidden="true"></i>
                     <input :type="showPass ? 'text' : 'password'"
                            id="password"
                            name="password"
@@ -406,7 +406,7 @@
                             :aria-pressed="showPass"
                             aria-label="Tampilkan atau sembunyikan kata sandi"
                             title="Tampilkan kata sandi">
-                        <i :class="showPass ? 'bi-eye-slash-fill' : 'bi-eye-fill'" aria-hidden="true"></i>
+                        <i :class="showPass ? 'ri-eye-close-fill' : 'ri-eye-fill'" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -421,7 +421,7 @@
                     <span class="spinner-auth" aria-hidden="true"></span>
                 </template>
                 <span x-text="submitting ? 'MEMPROSES…' : 'L O G I N'">L O G I N</span>
-                <i class="bi bi-arrow-right" x-show="!submitting" aria-hidden="true"></i>
+                <i class="ri ri-arrow-right-line" x-show="!submitting" aria-hidden="true"></i>
             </button>
         </form>
 

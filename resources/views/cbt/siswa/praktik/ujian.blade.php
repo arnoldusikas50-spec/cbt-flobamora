@@ -13,14 +13,14 @@
 @section('header-right')
     <div id="timer"
          class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 text-white font-mono text-sm font-bold">
-        <i class="bi bi-stopwatch"></i><span id="timerIsi">-</span>
+        <i class="ri ri-timer-line"></i><span id="timerIsi">-</span>
     </div>
 @endsection
 
 @section('content')
 <div class="max-w-4xl mx-auto space-y-5">
     <div id="peringatanWaktu" class="hidden px-4 py-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-sm font-bold">
-        <i class="bi bi-exclamation-triangle-fill mr-1"></i> Waktu tinggal 5 menit. Segera kumpulkan jawaban Anda.
+        <i class="ri ri-error-warning-fill mr-1"></i> Waktu tinggal 5 menit. Segera kumpulkan jawaban Anda.
     </div>
 
     <div id="peringatanLayar" class="hidden px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
@@ -92,7 +92,7 @@
                         <li class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
                             data-berkas="{{ $file->id }}">
                             <span class="min-w-0 truncate">
-                                <i class="bi bi-paperclip text-slate-400 mr-1"></i>{{ $file->nama_file_asli }}
+                                <i class="ri ri-attachment-line text-slate-400 mr-1"></i>{{ $file->nama_file_asli }}
                                 <span class="text-xs text-slate-500">({{ number_format($file->ukuran_file / 1048576, 2) }} MB)</span>
                             </span>
                             <button type="button" class="hapusBerkas text-xs font-bold text-red-600 hover:underline" data-id="{{ $file->id }}">Hapus</button>
@@ -112,11 +112,11 @@
         <div class="flex flex-wrap items-center gap-3 pt-1">
             <button type="button" id="btnDraft"
                     class="px-4 py-2.5 rounded-xl text-sm font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
-                <i class="bi bi-save2 mr-1"></i>Simpan Draf
+                <i class="ri ri-save-line mr-1"></i>Simpan Draf
             </button>
             <button type="button" id="btnSubmit"
                     class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition">
-                <i class="bi bi-send-check mr-1"></i>Kumpulkan Jawaban
+                <i class="ri ri-send-plane-line mr-1"></i>Kumpulkan Jawaban
             </button>
             <a href="{{ route('cbt.praktik_siswa.index') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-700">Daftar ujian</a>
         </div>

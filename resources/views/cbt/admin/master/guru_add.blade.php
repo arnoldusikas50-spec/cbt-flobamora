@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Registrasi & Import Data Guru')
 @section('page-title', 'Registrasi & Import Data Guru')
-@section('page-icon', 'bi-person-plus-fill')
+@section('page-icon', 'ri-user-add-fill')
 @section('page-subtitle', 'Tambahkan data guru secara manual atau unggah berkas Excel/CSV')
 
 {{-- Remah lebih pendek dari page-title: roti panjang "Registrasi & Import Data
@@ -22,10 +22,10 @@
     <div class="border-b border-line px-4">
         <div class="flex flex-wrap items-center gap-1" id="guruTabs" role="tablist">
             <button class="{{ $tabBase }} -mb-px" :class="tab === 'manual' ? '{{ $tabOn }}' : '{{ $tabOff }}'" @click="tab = 'manual'" id="manual-tab" type="button">
-                <i class="bi bi-pencil-square"></i> Tambah Manual
+                <i class="ri ri-edit-box-line"></i> Tambah Manual
             </button>
             <button class="{{ $tabBase }} -mb-px" :class="tab === 'import' ? '{{ $tabOn }}' : '{{ $tabOff }}'" @click="tab = 'import'" id="import-tab" type="button">
-                <i class="bi bi-file-earmark-excel"></i> Import Excel / CSV
+                <i class="ri ri-file-excel-2-line"></i> Import Excel / CSV
             </button>
         </div>
     </div>
@@ -37,7 +37,7 @@
                 <form id="formManual" action="{{ route('cbt.admin.master.guru.store') }}" method="POST" autocomplete="off">
                     @csrf
                     <div class="mb-4 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-primary" role="alert">
-                        <i class="bi bi-info-circle-fill text-base"></i>
+                        <i class="ri ri-information-fill text-base"></i>
                         <div>Data guru yang ditambahkan akan otomatis dibuatkan akun login dengan peran <b>Guru</b> jika username dan password diisi.</div>
                     </div>
 
@@ -45,49 +45,49 @@
                         <div class="col-span-12 md:col-span-6">
                             <label class="{{ $lbl }}">Nama Lengkap &amp; Gelar <span class="text-red-600">*</span></label>
                             <div class="relative">
-                                <span class="{{ $iconWrap }}"><i class="bi bi-person-badge"></i></span>
+                                <span class="{{ $iconWrap }}"><i class="ri ri-id-card-line"></i></span>
                                 <input type="text" class="{{ $inpIcon }}" name="nama_guru" required placeholder="Contoh: Drs. Hendro Wibowo, M.Pd.">
                             </div>
                         </div>
                         <div class="col-span-12 md:col-span-6">
                             <label class="{{ $lbl }}">NIP / NUPTK</label>
                             <div class="relative">
-                                <span class="{{ $iconWrap }}"><i class="bi bi-hash"></i></span>
+                                <span class="{{ $iconWrap }}"><i class="ri ri-hashtag"></i></span>
                                 <input type="text" class="{{ $inpIcon }} font-mono" name="nip" placeholder="Nomor Induk Pegawai (Opsional)">
                             </div>
                         </div>
                         <div class="col-span-12 md:col-span-4">
                             <label class="{{ $lbl }}">Kode Guru / Inisial</label>
                             <div class="relative">
-                                <span class="{{ $iconWrap }}"><i class="bi bi-tag"></i></span>
+                                <span class="{{ $iconWrap }}"><i class="ri ri-price-tag-3-line"></i></span>
                                 <input type="text" class="{{ $inpIcon }}" name="kode_guru" placeholder="Contoh: HW / G01">
                             </div>
                         </div>
                         <div class="col-span-12 md:col-span-4">
                             <label class="{{ $lbl }}">Username Login</label>
                             <div class="relative">
-                                <span class="{{ $iconWrap }}"><i class="bi bi-person-fill"></i></span>
+                                <span class="{{ $iconWrap }}"><i class="ri ri-user-fill"></i></span>
                                 <input type="text" class="{{ $inpIcon }} font-mono" name="username" placeholder="Username untuk portal guru">
                             </div>
                         </div>
                         <div class="col-span-12 md:col-span-4">
                             <label class="{{ $lbl }}">Password Login</label>
                             <div class="relative">
-                                <span class="{{ $iconWrap }}"><i class="bi bi-key-fill"></i></span>
+                                <span class="{{ $iconWrap }}"><i class="ri ri-key-fill"></i></span>
                                 <input type="password" class="{{ $inpIcon }} font-mono" name="password" placeholder="Password akun guru">
                             </div>
                         </div>
                         <div class="col-span-12 md:col-span-6">
                             <label class="{{ $lbl }}">Email</label>
                             <div class="relative">
-                                <span class="{{ $iconWrap }}"><i class="bi bi-envelope-fill"></i></span>
+                                <span class="{{ $iconWrap }}"><i class="ri ri-mail-fill"></i></span>
                                 <input type="email" class="{{ $inpIcon }}" name="email" placeholder="guru@sekolah.sch.id">
                             </div>
                         </div>
                         <div class="col-span-12 md:col-span-6">
                             <label class="{{ $lbl }}">Nomor Telepon / WhatsApp</label>
                             <div class="relative">
-                                <span class="{{ $iconWrap }}"><i class="bi bi-telephone-fill"></i></span>
+                                <span class="{{ $iconWrap }}"><i class="ri ri-phone-fill"></i></span>
                                 <input type="text" class="{{ $inpIcon }} font-mono" name="no_hp" placeholder="08xxxxxxxxxx">
                             </div>
                         </div>
@@ -111,8 +111,8 @@
                     </div>
 
                     <div class="mt-4 flex justify-end gap-2 border-t border-line pt-3">
-                        <x-admin::button variant="secondary" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.guru.index') }}">Batal</x-admin::button>
-                        <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan Data Guru</x-admin::button>
+                        <x-admin::button variant="secondary" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.master.guru.index') }}">Batal</x-admin::button>
+                        <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">Simpan Data Guru</x-admin::button>
                     </div>
                 </form>
             </div>
@@ -122,7 +122,7 @@
                 <div class="grid grid-cols-12 gap-4">
                     <div class="col-span-12 lg:col-span-5">
                         <div class="rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-4">
-                            <h6 class="mb-3 flex items-center font-bold text-ink-strong text-xs"><i class="bi bi-info-circle-fill mr-2 text-primary"></i>Petunjuk Impor Massal</h6>
+                            <h6 class="mb-3 flex items-center font-bold text-ink-strong text-xs"><i class="ri ri-information-fill mr-2 text-primary"></i>Petunjuk Impor Massal</h6>
                             <ol class="mb-4 list-decimal space-y-2 pl-3 text-xs text-slate-500">
                                 <li>Gunakan format file CSV / Excel yang disediakan oleh sistem.</li>
                                 <li>Pastikan kolom <b>Nama Lengkap</b> terisi dengan benar.</li>
@@ -131,7 +131,7 @@
                             </ol>
 
                             <div class="mb-3 grid">
-                                <x-admin::button variant="outline" icon="bi bi-file-earmark-arrow-down" href="{{ route('cbt.admin.master.guru.template') }}">
+                                <x-admin::button variant="outline" icon="ri ri-file-download-line" href="{{ route('cbt.admin.master.guru.template') }}">
                                     Unduh Format Template CSV
                                 </x-admin::button>
                             </div>
@@ -146,7 +146,7 @@
                                 <input type="file" id="fileImportGuru" class="{{ $inp }} mb-3" accept=".csv, .xlsx, .xls" @change="bacaBerkas($event)">
 
                                 <div class="mb-3 flex items-center gap-3 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs text-amber-700 dark:text-amber-400" role="alert">
-                                    <i class="bi bi-lightning-charge-fill text-base text-amber-500"></i>
+                                    <i class="ri ri-flashlight-fill text-base text-amber-500"></i>
                                     <div>File akan diproses di peramban dan dipratinjau pada tabel di bawah sebelum disimpan ke database.</div>
                                 </div>
 
@@ -186,7 +186,7 @@
                                         </span>
                                     </template>
                                     <div class="flex justify-end">
-                                        <x-admin::button type="submit" variant="success" id="btnSubmitImport" icon="bi bi-cloud-arrow-up-fill">
+                                        <x-admin::button type="submit" variant="success" id="btnSubmitImport" icon="ri ri-upload-cloud-2-fill">
                                             Impor Sekarang ke Database
                                         </x-admin::button>
                                     </div>

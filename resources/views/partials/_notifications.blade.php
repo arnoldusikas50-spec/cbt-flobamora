@@ -40,11 +40,11 @@
                     'bg-amber-500/20 text-amber-600 dark:text-amber-400': t.type === 'warning',
                     'bg-sky-500/15 text-sky-600 dark:text-sky-400': t.type === 'info'
                   }">
-                <i class="bi" :class="{
-                    'bi-check-circle-fill': t.type === 'success',
-                    'bi-x-circle-fill': t.type === 'error',
-                    'bi-exclamation-triangle-fill': t.type === 'warning',
-                    'bi-info-circle-fill': t.type === 'info'
+                <i class="ri" :class="{
+                    'ri-checkbox-circle-fill': t.type === 'success',
+                    'ri-close-circle-fill': t.type === 'error',
+                    'ri-error-warning-fill': t.type === 'warning',
+                    'ri-information-fill': t.type === 'info'
                 }" aria-hidden="true"></i>
             </span>
             <div class="min-w-0 flex-1 pt-0.5">
@@ -55,7 +55,7 @@
                     @click="removeToast(t.id)"
                     aria-label="Tutup notifikasi"
                     class="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200">
-                <i class="bi bi-x-lg text-[0.7rem]" aria-hidden="true"></i>
+                <i class="ri ri-close-line text-[0.7rem]" aria-hidden="true"></i>
             </button>
         </div>
     </template>
@@ -116,12 +116,12 @@
                 'bg-amber-500/20 text-amber-600': icon === 'warning',
                 'bg-sky-500/15 text-sky-600': icon === 'info' || icon === 'question'
              }">
-            <i class="bi" :class="{
-                'bi-check-circle-fill': icon === 'success',
-                'bi-x-circle-fill': icon === 'error',
-                'bi-exclamation-triangle-fill': icon === 'warning',
-                'bi-question-circle-fill': icon === 'question',
-                'bi-info-circle-fill': icon === 'info'
+            <i class="ri" :class="{
+                'ri-checkbox-circle-fill': icon === 'success',
+                'ri-close-circle-fill': icon === 'error',
+                'ri-error-warning-fill': icon === 'warning',
+                'ri-question-fill': icon === 'question',
+                'ri-information-fill': icon === 'info'
             }" aria-hidden="true"></i>
         </div>
         <h3 x-text="title" class="text-base font-bold text-slate-900 dark:text-white"></h3>

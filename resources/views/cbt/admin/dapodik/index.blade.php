@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Integrasi Web Service Dapodik')
 @section('page-title', 'Integrasi Web Service Dapodik')
-@section('page-icon', 'bi-cloud-arrow-down-fill')
+@section('page-icon', 'ri-download-cloud-2-fill')
 @section('page-subtitle', 'Koneksi real-time dan sinkronisasi data master dari aplikasi Dapodik lokal sekolah')
 
 @section('content')
@@ -41,7 +41,7 @@
              class="flex flex-wrap items-center justify-between gap-4 rounded-card border border-success-500/30 bg-success-500/10 p-4 text-ink shadow-card transition-all">
             <div class="flex items-start gap-3">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-500/15 text-success-500 text-xl">
-                    <i class="bi bi-cloud-check-fill"></i>
+                    <i class="ri ri-cloud-fill"></i>
                 </div>
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
@@ -53,10 +53,10 @@
                     </div>
                     <p class="mt-1 text-xs leading-relaxed text-ink-muted" x-text="connMessage || 'Koneksi ke server Web Service Dapodik berhasil (HTTP 200 OK).'"></p>
                     <div class="mt-1.5 flex flex-wrap items-center gap-3 text-[0.7rem] text-ink-muted">
-                        <span><i class="bi bi-hdd-network mr-1"></i>URL: <code class="font-mono" x-text="serverUrl"></code></span>
-                        <span><i class="bi bi-clock mr-1"></i>Dicek: <span class="font-medium" x-text="lastCheckedTime"></span></span>
+                        <span><i class="ri ri-server-line mr-1"></i>URL: <code class="font-mono" x-text="serverUrl"></code></span>
+                        <span><i class="ri ri-time-line mr-1"></i>Dicek: <span class="font-medium" x-text="lastCheckedTime"></span></span>
                         <template x-if="schoolName">
-                            <span><i class="bi bi-building mr-1"></i>Sekolah: <strong class="text-ink-strong" x-text="schoolName"></strong></span>
+                            <span><i class="ri ri-building-line mr-1"></i>Sekolah: <strong class="text-ink-strong" x-text="schoolName"></strong></span>
                         </template>
                     </div>
                 </div>
@@ -64,7 +64,7 @@
             <div class="flex items-center gap-2">
                 <button type="button" @click="testConnection(true)"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition shadow-xs hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500">
-                    <i class="bi bi-arrow-repeat"></i> Periksa Ulang
+                    <i class="ri ri-refresh-line"></i> Periksa Ulang
                 </button>
             </div>
         </div>
@@ -74,7 +74,7 @@
              class="flex flex-wrap items-center justify-between gap-4 rounded-card border border-danger-500/30 bg-danger-500/10 p-4 text-ink shadow-card transition-all">
             <div class="flex items-start gap-3">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-danger-500/15 text-danger-500 text-xl">
-                    <i class="bi bi-exclamation-octagon-fill"></i>
+                    <i class="ri ri-error-warning-fill"></i>
                 </div>
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
@@ -93,7 +93,7 @@
             <div class="flex items-center gap-2">
                 <button type="button" @click="testConnection(true)"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition shadow-xs hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500">
-                    <i class="bi bi-arrow-repeat"></i> Coba Hubungkan Lagi
+                    <i class="ri ri-refresh-line"></i> Coba Hubungkan Lagi
                 </button>
             </div>
         </div>
@@ -103,7 +103,7 @@
              class="flex flex-wrap items-center justify-between gap-4 rounded-card border border-warning-500/30 bg-warning-500/10 p-4 text-ink shadow-card transition-all">
             <div class="flex items-start gap-3">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-500/15 text-warning-500 text-xl">
-                    <i class="bi bi-info-circle-fill"></i>
+                    <i class="ri ri-information-fill"></i>
                 </div>
                 <div>
                     <h5 class="text-sm font-bold text-ink-strong">Integrasi Dapodik Belum Dikonfigurasi</h5>
@@ -114,7 +114,7 @@
             </div>
             <div>
                 <a href="#formConfig" class="inline-flex items-center gap-1.5 rounded-lg bg-warning-500 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500">
-                    <i class="bi bi-gear-fill"></i> Lengkapi Konfigurasi
+                    <i class="ri ri-settings-3-fill"></i> Lengkapi Konfigurasi
                 </a>
             </div>
         </div>
@@ -128,7 +128,7 @@
                     'label' => 'Guru (GTK)',
                     'dapo' => $stats['guru_dapo'],
                     'total' => $stats['total_guru'],
-                    'icon' => 'bi-person-workspace',
+                    'icon' => 'ri-user-line',
                     'iconBg' => 'bg-info-500/10',
                     'iconTone' => 'text-info-500',
                     'bar' => 'bg-info-500',
@@ -137,7 +137,7 @@
                     'label' => 'Peserta Didik (Siswa)',
                     'dapo' => $stats['siswa_dapo'],
                     'total' => $stats['total_siswa'],
-                    'icon' => 'bi-people-fill',
+                    'icon' => 'ri-group-fill',
                     'iconBg' => 'bg-success-500/10',
                     'iconTone' => 'text-success-500',
                     'bar' => 'bg-success-500',
@@ -146,7 +146,7 @@
                     'label' => 'Rombel & Kelas',
                     'dapo' => $stats['kelas_dapo'],
                     'total' => $stats['total_kelas'],
-                    'icon' => 'bi-diagram-3-fill',
+                    'icon' => 'ri-flow-chart',
                     'iconBg' => 'bg-warning-500/10',
                     'iconTone' => 'text-warning-500',
                     'bar' => 'bg-warning-500',
@@ -155,7 +155,7 @@
                     'label' => 'Mata Pelajaran',
                     'dapo' => $stats['mapel_dapo'],
                     'total' => $stats['total_mapel'],
-                    'icon' => 'bi-book-fill',
+                    'icon' => 'ri-book-fill',
                     'iconBg' => 'bg-primary-500/10',
                     'iconTone' => 'text-primary-600',
                     'bar' => 'bg-primary-500',
@@ -171,7 +171,7 @@
                 <div class="mb-2 flex items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-ink-muted">{{ $m['label'] }}</span>
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl text-base {{ $m['iconBg'] }} {{ $m['iconTone'] }}">
-                        <i class="bi {{ $m['icon'] }}" aria-hidden="true"></i>
+                        <i class="ri {{ $m['icon'] }}" aria-hidden="true"></i>
                     </span>
                 </div>
                 <div class="mb-2 flex items-baseline justify-between gap-2">
@@ -199,7 +199,7 @@
     <div class="mb-4 grid grid-cols-12 gap-4" id="formConfig">
         {{-- Left: Configuration Form (8 cols) --}}
         <div class="col-span-12 lg:col-span-8">
-            <x-admin::card title="Konfigurasi Server Web Service Dapodik" icon="bi bi-sliders" class="h-full">
+            <x-admin::card title="Konfigurasi Server Web Service Dapodik" icon="ri ri-equalizer-line" class="h-full">
                 <x-slot:actions>
                     <div class="flex items-center gap-2">
                         <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold {{ $setting->is_active ? 'border-success-500/30 bg-success-500/10 text-success-500' : 'border-line bg-surface-muted text-ink-muted' }}">
@@ -211,7 +211,7 @@
 
                 @if($setting->last_sync_at)
                     <div class="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface-muted px-3 py-2.5 text-xs text-ink-muted">
-                        <i class="bi bi-clock-history text-primary-500" aria-hidden="true"></i>
+                        <i class="ri ri-history-line text-primary-500" aria-hidden="true"></i>
                         <span>Sinkronisasi terakhir: <strong class="text-ink-strong">{{ $setting->last_sync_at->format('d/m/Y H:i:s') }}</strong> ({{ $setting->last_sync_at->diffForHumans() }})</span>
                     </div>
                 @endif
@@ -236,7 +236,7 @@
                             </label>
                             <div class="relative">
                                 <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 font-mono text-xs text-ink-muted">
-                                    <i class="bi bi-link-45deg text-base" aria-hidden="true"></i>
+                                    <i class="ri ri-link text-base" aria-hidden="true"></i>
                                 </span>
                                 <input type="url" id="server_url" name="server_url"
                                        value="{{ old('server_url', $setting->server_url) }}"
@@ -256,7 +256,7 @@
                             </label>
                             <div class="relative">
                                 <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
-                                    <i class="bi bi-building" aria-hidden="true"></i>
+                                    <i class="ri ri-building-line" aria-hidden="true"></i>
                                 </span>
                                 <input type="text" id="npsn" name="npsn"
                                        value="{{ old('npsn', $setting->npsn) }}"
@@ -275,7 +275,7 @@
                             </label>
                             <div class="relative">
                                 <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
-                                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                    <i class="ri ri-calendar-2-line" aria-hidden="true"></i>
                                 </span>
                                 <input type="text" id="semester_id" name="semester_id"
                                        value="{{ old('semester_id', $setting->semester_id ?? '20261') }}"
@@ -293,7 +293,7 @@
                             </label>
                             <div class="relative" x-data="{ showToken: false }">
                                 <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
-                                    <i class="bi bi-key-fill" aria-hidden="true"></i>
+                                    <i class="ri ri-key-fill" aria-hidden="true"></i>
                                 </span>
                                 <input :type="showToken ? 'text' : 'password'" id="secret_token" name="secret_token" value="" autocomplete="new-password"
                                        placeholder="{{ $setting->secret_token ? '•••••••••••••••••••••••••••••••• (Token tersimpan)' : 'Masukkan token dari menu Web Service aplikasi Dapodik' }}"
@@ -301,7 +301,7 @@
                                 <button type="button" @click="showToken = !showToken"
                                         class="absolute inset-y-0 right-0 flex items-center pr-3 text-ink-muted transition hover:text-ink-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                         title="Tampilkan / Sembunyikan Token">
-                                    <i class="bi" :class="showToken ? 'bi-eye-slash-fill' : 'bi-eye-fill'" aria-hidden="true"></i>
+                                    <i class="ri" :class="showToken ? 'ri-eye-close-fill' : 'ri-eye-fill'" aria-hidden="true"></i>
                                 </button>
                             </div>
                             <p class="mt-1 text-[0.7rem] text-ink-muted">Token tersimpan dienkripsi. Kosongkan kolom jika Anda tidak ingin mengubah token yang sudah aktif.</p>
@@ -325,10 +325,10 @@
                         <div class="col-span-12 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                             <button type="button" @click="testConnection(true)" :disabled="connStatus === 'checking'"
                                     class="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:pointer-events-none disabled:opacity-50">
-                                <i class="bi bi-broadcast" aria-hidden="true"></i>
+                                <i class="ri ri-signal-tower-line" aria-hidden="true"></i>
                                 <span x-text="connStatus === 'checking' ? 'Menguji...' : 'Uji Koneksi Dapodik'"></span>
                             </button>
-                            <x-admin::button variant="primary" size="sm" icon="bi bi-save" type="submit">
+                            <x-admin::button variant="primary" size="sm" icon="ri ri-save-line" type="submit">
                                 Simpan Konfigurasi
                             </x-admin::button>
                         </div>
@@ -339,7 +339,7 @@
 
         {{-- Right: Sync Actions (4 cols) --}}
         <div class="col-span-12 lg:col-span-4">
-            <x-admin::card title="Tindakan Sinkronisasi" subtitle="Tarik data secara manual" icon="bi bi-cloud-arrow-down" class="h-full">
+            <x-admin::card title="Tindakan Sinkronisasi" subtitle="Tarik data secara manual" icon="ri ri-download-cloud-2-line" class="h-full">
                 <p class="mb-3 text-xs leading-relaxed text-ink-muted">
                     Tarik dan selaraskan data master dari Dapodik ke database CBT. Data lokal siswa dan guru akan otomatis terhubung dengan ID Dapodik resmi.
                 </p>
@@ -360,7 +360,7 @@
                                         <div class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
                                     </template>
                                     <template x-if="!(isSyncing && activeSyncEntity === 'all')">
-                                        <i class="bi bi-cloud-download-fill" aria-hidden="true"></i>
+                                        <i class="ri ri-download-cloud-2-fill" aria-hidden="true"></i>
                                     </template>
                                 </span>
                                 <div>
@@ -375,7 +375,7 @@
                                 <span class="h-2 w-2 animate-ping rounded-full bg-primary-600"></span>
                             </template>
                             <template x-if="!(isSyncing && activeSyncEntity === 'all')">
-                                <i class="bi bi-chevron-right text-xs opacity-60 transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
+                                <i class="ri ri-arrow-right-s-line text-xs opacity-60 transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
                             </template>
                         </button>
                     </form>
@@ -385,10 +385,10 @@
 
                     @php
                         $syncItems = [
-                            ['entity'=>'gtk',              'label'=>'Sinkron Guru (GTK)',      'desc'=>'Data tenaga pendidik',      'icon'=>'bi-person-workspace', 'stat'=>$stats['guru_dapo']],
-                            ['entity'=>'pesertaDidik',    'label'=>'Sinkron Peserta Didik',    'desc'=>'Data siswa & NISN',         'icon'=>'bi-people',           'stat'=>$stats['siswa_dapo']],
-                            ['entity'=>'rombonganBelajar','label'=>'Sinkron Rombel & Kelas',   'desc'=>'Rombongan belajar aktif',   'icon'=>'bi-diagram-3',        'stat'=>$stats['kelas_dapo']],
-                            ['entity'=>'mapel',            'label'=>'Sinkron Mata Pelajaran',  'desc'=>'Daftar mata pelajaran',    'icon'=>'bi-book',             'stat'=>$stats['mapel_dapo']],
+                            ['entity'=>'gtk',              'label'=>'Sinkron Guru (GTK)',      'desc'=>'Data tenaga pendidik',      'icon'=>'ri-user-line', 'stat'=>$stats['guru_dapo']],
+                            ['entity'=>'pesertaDidik',    'label'=>'Sinkron Peserta Didik',    'desc'=>'Data siswa & NISN',         'icon'=>'ri-group-line',           'stat'=>$stats['siswa_dapo']],
+                            ['entity'=>'rombonganBelajar','label'=>'Sinkron Rombel & Kelas',   'desc'=>'Rombongan belajar aktif',   'icon'=>'ri-flow-chart',        'stat'=>$stats['kelas_dapo']],
+                            ['entity'=>'mapel',            'label'=>'Sinkron Mata Pelajaran',  'desc'=>'Daftar mata pelajaran',    'icon'=>'ri-book-line',             'stat'=>$stats['mapel_dapo']],
                         ];
                     @endphp
 
@@ -407,7 +407,7 @@
                                             <div class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary-600 border-t-transparent"></div>
                                         </template>
                                         <template x-if="!(isSyncing && activeSyncEntity === '{{ $item['entity'] }}')">
-                                            <i class="bi {{ $item['icon'] }}" aria-hidden="true"></i>
+                                            <i class="ri {{ $item['icon'] }}" aria-hidden="true"></i>
                                         </template>
                                     </span>
                                     <div>
@@ -430,7 +430,7 @@
     </div>
 
     {{-- ── Sync History Log ─────────────────────────────────────────────────────── --}}
-    <x-admin::card title="Riwayat Sinkronisasi Terakhir" subtitle="20 aktivitas terbaru" icon="bi bi-clock-history" padding="p-0">
+    <x-admin::card title="Riwayat Sinkronisasi Terakhir" subtitle="20 aktivitas terbaru" icon="ri ri-history-line" padding="p-0">
         <div class="overflow-x-auto">
             <table class="w-full min-w-[850px] border-collapse text-xs">
                 <thead class="border-b border-line bg-surface-muted font-semibold uppercase tracking-wider text-ink-muted">
@@ -466,7 +466,7 @@
                             </td>
                             <td class="whitespace-nowrap px-4 py-3 text-center">
                                 <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.7rem] font-semibold {{ $isSuccess ? 'border-success-500/30 bg-success-500/10 text-success-500' : 'border-danger-500/30 bg-danger-500/10 text-danger-500' }}">
-                                    <i class="bi {{ $isSuccess ? 'bi-check-circle-fill' : 'bi-x-circle-fill' }}" aria-hidden="true"></i>
+                                    <i class="ri {{ $isSuccess ? 'ri-checkbox-circle-fill' : 'ri-close-circle-fill' }}" aria-hidden="true"></i>
                                     {{ $isSuccess ? 'Berhasil' : 'Gagal' }}
                                 </span>
                             </td>
@@ -484,7 +484,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-4 py-10 text-center text-ink-muted">
-                                <i class="bi bi-clock-history mb-2 block text-2xl opacity-50" aria-hidden="true"></i>
+                                <i class="ri ri-history-line mb-2 block text-2xl opacity-50" aria-hidden="true"></i>
                                 Belum ada riwayat aktivitas sinkronisasi Dapodik.
                             </td>
                         </tr>
@@ -512,7 +512,7 @@
                 </div>
                 <div class="mt-2.5 flex items-center justify-between text-xs text-ink-muted">
                     <span class="flex items-center gap-1.5">
-                        <i class="bi bi-clock-history"></i> Waktu: <strong class="font-mono text-ink-strong" x-text="syncElapsedTime">0s</strong>
+                        <i class="ri ri-history-line"></i> Waktu: <strong class="font-mono text-ink-strong" x-text="syncElapsedTime">0s</strong>
                     </span>
                     <span class="inline-flex items-center gap-1.5 font-semibold text-primary-600">
                         <span class="h-2 w-2 animate-ping rounded-full bg-primary-600"></span> Memproses data...
@@ -521,7 +521,7 @@
             </div>
             <div class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-left">
                 <div class="flex items-start gap-2.5">
-                    <i class="bi bi-exclamation-triangle-fill text-amber-500 text-sm mt-0.5 shrink-0"></i>
+                    <i class="ri ri-error-warning-fill text-amber-500 text-sm mt-0.5 shrink-0"></i>
                     <p class="text-[0.72rem] text-ink-muted leading-relaxed">
                         Harap <strong>jangan menutup atau me-refresh tab peramban</strong> ini agar proses penyimpanan transaksi database tidak terputus.
                     </p>
@@ -538,7 +538,7 @@
             <div class="flex items-start gap-3.5">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl"
                      :class="syncResultData.isPartial ? 'bg-amber-500/15 text-amber-500' : (syncResultData.status ? 'bg-success-500/15 text-success-500' : 'bg-danger-500/15 text-danger-500')">
-                    <i class="bi" :class="syncResultData.isPartial ? 'bi-exclamation-triangle-fill' : (syncResultData.status ? 'bi-check-circle-fill' : 'bi-x-circle-fill')"></i>
+                    <i class="ri" :class="syncResultData.isPartial ? 'ri-error-warning-fill' : (syncResultData.status ? 'ri-checkbox-circle-fill' : 'ri-close-circle-fill')"></i>
                 </div>
                 <div class="flex-1">
                     <div class="flex items-center justify-between">
@@ -569,7 +569,7 @@
                     <template x-if="syncResultData.hasRombelError">
                         <div class="mt-3.5 rounded-xl border border-primary-500/25 bg-primary-500/5 p-3.5 text-xs">
                             <div class="font-bold text-primary-600 flex items-center gap-1.5">
-                                <i class="bi bi-lightbulb-fill"></i> Solusi Permasalahan Rombel &amp; Mapel:
+                                <i class="ri ri-lightbulb-fill"></i> Solusi Permasalahan Rombel &amp; Mapel:
                             </div>
                             <ul class="mt-2 list-disc pl-4 space-y-1.5 text-[0.75rem] leading-relaxed text-ink-muted">
                                 <li>
@@ -589,7 +589,7 @@
                         </button>
                         <button type="button" @click="window.location.reload()"
                                 class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-700 shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-                            <i class="bi bi-arrow-clockwise"></i> Muat Ulang Halaman
+                            <i class="ri ri-refresh-line"></i> Muat Ulang Halaman
                         </button>
                     </div>
                 </div>

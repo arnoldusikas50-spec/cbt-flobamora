@@ -56,8 +56,8 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
                     : (mobileSidebarOpen = !mobileSidebarOpen)"
                 aria-label="Perkecil atau perlebar menu samping"
                 title="Perkecil / perlebar menu samping">
-            <i class="bi bi-grid-fill sidebar-toggle-icon-mini text-base" aria-hidden="true"></i>
-            <i class="bi bi-list sidebar-toggle-icon-drawer text-lg" aria-hidden="true"></i>
+            <i class="ri ri-grid-fill sidebar-toggle-icon-mini text-base" aria-hidden="true"></i>
+            <i class="ri ri-list-unordered sidebar-toggle-icon-drawer text-lg" aria-hidden="true"></i>
         </button>
 
         @unless($isSupervisor)
@@ -87,7 +87,7 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
                     title="Tema gelap"
                     aria-label="Tema gelap"
                     aria-pressed="false">
-                <i class="bi bi-moon-stars text-base" data-theme-icon aria-hidden="true"></i>
+                <i class="ri ri-moon-line text-base" data-theme-icon aria-hidden="true"></i>
                 <span class="hs-tooltip-content" role="tooltip">Tema gelap</span>
             </button>
         </li>
@@ -135,7 +135,7 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
         </li>
         <li class="hidden 2xl:flex items-center">
             <div class="navbar-clock flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 shadow-2xs" title="Waktu saat ini">
-                <i class="bi bi-clock text-primary-500" aria-hidden="true"></i>
+                <i class="ri ri-time-line text-primary-500" aria-hidden="true"></i>
                 <span id="live-clock">--:--:--</span>
             </div>
         </li>
@@ -156,7 +156,7 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
                     <span class="user-name text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight block truncate max-w-[120px]">{{ $userName }}</span>
                     <span class="user-role text-[10px] font-medium text-slate-500 dark:text-slate-400 capitalize block">{{ $userRole }}</span>
                 </span>
-                <i class="bi bi-chevron-down text-[10px] text-slate-400 ml-0.5" aria-hidden="true"></i>
+                <i class="ri ri-arrow-down-s-line text-[10px] text-slate-400 ml-0.5" aria-hidden="true"></i>
             </button>
             <div id="navbar-user-menu"
                  x-show="panel === 'user'" x-cloak
@@ -241,7 +241,7 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
                 tombol.setAttribute('title', label);
                 var balon = tombol.querySelector('.hs-tooltip-content');
                 if (balon) { balon.textContent = label; }
-                if (ikon) { ikon.className = 'bi text-base ' + (gelap ? 'bi-sun' : 'bi-moon-stars'); }
+                if (ikon) { ikon.className = 'ri text-base ' + (gelap ? 'ri-sun-line' : 'ri-moon-line'); }
             }
         }
 

@@ -1,4 +1,4 @@
-@props(['label', 'value', 'subtitle' => null, 'icon' => 'bi-info-circle', 'tone' => 'var(--brand-ink)', 'soft' => 'var(--brand-soft)', 'url' => null, 'actionLabel' => null, 'badge' => null])
+@props(['label', 'value', 'subtitle' => null, 'icon' => 'ri-information-line', 'tone' => 'var(--brand-ink)', 'soft' => 'var(--brand-soft)', 'url' => null, 'actionLabel' => null, 'badge' => null])
 
 @php
     // Tanpa URL, kartu bukan tautan: <a href=""> memuat ulang halaman saat diklik.
@@ -17,7 +17,7 @@
     title="{{ $actionLabel ?? $label }}">
     <div class="flex items-start gap-3">
         <span class="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--soft)] text-lg text-[var(--tone)]" aria-hidden="true">
-            <i class="bi {{ $icon }}"></i>
+            <i class="ri {{ $icon }}"></i>
         </span>
         <span class="min-w-0 flex-1">
             @if($badge)
@@ -35,7 +35,7 @@
     @if($actionLabel)
         <span class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--tone)]">
             <span>{{ $actionLabel }}</span>
-            <i class="bi bi-arrow-right transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
+            <i class="ri ri-arrow-right-line transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
         </span>
     @endif
 </{{ $tag }}>

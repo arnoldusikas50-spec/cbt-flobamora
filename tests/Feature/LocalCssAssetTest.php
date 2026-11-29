@@ -6,7 +6,7 @@
  * Alasan putaran ini: sekolah berjalan di LAN yang sering tanpa jalur keluar, tapi
  * layout dan layar login masih menautkan stylesheet ke cdn.jsdelivr.net dan
  * fonts.googleapis.com. Di jaringan sekolah, tautan itu tidak gagal keras — ia
- * hilang diam-diam: ikon `bi-*` jadi kotak kosong, KaTeX kehilangan metric font,
+ * hilang diam-diam: ikon `ri-*` jadi kotak kosong, KaTeX kehilangan metric font,
  * dan judul halaman jatuh ke font sistem. Tiga hal yang diuji di bawah menutup
  * seluruh rantai itu: tidak ada stylesheet jarak jauh, berkas yang ditautkan benar
  * -benar ada, dan berkas yang dijanjikan @font-face di dalamnya juga ada.
@@ -171,7 +171,7 @@ test('setiap stylesheet yang ditautkan view benar-benar ada di public/', functio
     // Anti "hijau kosong": parser harus menemukan tautan, dan tautan yang
     // ditemukan harus mencakup stylesheet yang benar-benar dipakai rumah.
     expect(array_keys($dimuat))->not->toBeEmpty('Tidak ada satu pun stylesheet yang terbaca — parsernya yang rusak, bukan halamannya.');
-    foreach (['assets/app/css/google-fonts.css', 'assets/plugins/bootstrap-icon/bootstrap-icons.css', 'assets/plugins/katex/katex.css'] as $uri) {
+    foreach (['assets/app/css/google-fonts.css', 'assets/plugins/remixicon/remixicon.css', 'assets/plugins/katex/katex.css'] as $uri) {
         expect(array_key_exists($uri, $dimuat))->toBeTrue("{$uri} harus ikut diperiksa");
     }
 
@@ -237,22 +237,21 @@ test('berkas font yang dijanjikan @font-face benar-benar ikut ter-vendor', funct
     expect($cacat)->toBe([], '@font-face mengutip berkas yang tidak ada di disk — ikon/glyph akan jatuh ke font sistem tanpa peringatan: '.implode(' | ', $cacat));
 });
 
-test('setiap glyph bi- yang dipakai halaman benar-benar ada di bootstrap-icons lokal', function () {
-    // Ganti CDN bootstrap-icons 1.11.3 dengan salinan lokal 1.13.1 hanya aman kalau
-    // tidak ada nama glyph yang hilang. Ini membandingkan pemakaian nyata terhadap
-    // aturan .bi-x::before di berkas yang sekarang dimuat, termasuk nama yang
-    // ditulis di dalam string JS (baris 2590 status/index dulu memakai "bi-key-off",
-    // nama yang tidak pernah ada di versi mana pun → ikonnya lubang kosong).
-    $css = (string) file_get_contents(base_path('public/assets/plugins/bootstrap-icon/bootstrap-icons.css'));
-    preg_match_all('/^\.bi-[a-z0-9-]+::before/m', $css, $d);
-    $punya = array_flip(array_map(fn ($x) => str_replace(['.', '::before'], '', $x), $d[0]));
+test('setiap glyph ri- yang dipakai halaman benar-benar ada di remixicon lokal', function () {
+    // Semua ikon kini memakai RemixIcon (ri-*). Ini membandingkan pemakaian nyata
+    // terhadap aturan .ri-x:before di berkas yang sekarang dimuat, termasuk nama
+    // yang ditulis di dalam string JS — nama yang tidak ada di font jadi kotak
+    // kosong tanpa peringatan.
+    $css = (string) file_get_contents(base_path('public/assets/plugins/remixicon/remixicon.css'));
+    preg_match_all('/^\.ri-[a-z0-9-]+:before/m', $css, $d);
+    $punya = array_flip(array_map(fn ($x) => str_replace(['.', ':before'], '', $x), $d[0]));
 
     $yatim = [];
     foreach (css_pindaan_semua_view() as $view) {
         $isi = (string) file_get_contents($view);
-        // Nama glyph dinamis ("bi bi-" + nama, {{ $ikon }}) tidak tertangkap pola ini
-        // dan memang tidak bisa dibuktikan dari sumber.
-        preg_match_all('/\bbi-[a-z0-9]+(?:-[a-z0-9]+)*\b/', $isi, $m);
+        // Nama glyph dinamis ("ri ri-" + nama, {{ $ikon }}) tidak tertangkap pola
+        // ini dan memang tidak bisa dibuktikan dari sumber.
+        preg_match_all('/\bri-[a-z0-9]+(?:-[a-z0-9]+)*\b/', $isi, $m);
         foreach (array_unique($m[0]) as $glyph) {
             if (! isset($punya[$glyph])) {
                 $yatim[] = css_relatif_view($view).' → '.$glyph;
@@ -260,8 +259,8 @@ test('setiap glyph bi- yang dipakai halaman benar-benar ada di bootstrap-icons l
         }
     }
 
-    expect(count($punya))->toBeGreaterThan(1000, 'tidak ada satu pun glyph yang terbaca dari bootstrap-icons lokal — parser yang salah, bukan halamannya');
-    expect($yatim)->toBe([], 'glyph bootstrap-icons yang tidak dikenal versi lokal: '.implode(', ', $yatim));
+    expect(count($punya))->toBeGreaterThan(2000, 'tidak ada satu pun glyph yang terbaca dari remixicon lokal — parser yang salah, bukan halamannya');
+    expect($yatim)->toBe([], 'glyph remixicon yang tidak dikenal versi lokal: '.implode(', ', $yatim));
 });
 
 test('tata letak admin dan siswa memuat Outfit serta Fira Code dari salinan lokal', function () {

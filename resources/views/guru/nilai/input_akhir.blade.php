@@ -2,7 +2,7 @@
 
 @section('title'){{ $judul ?? 'Rekap Nilai Akhir Rapor' }}@endsection
 @section('page-title'){{ $judul ?? 'Rekap Nilai Akhir Rapor' }}@endsection
-@section('page-icon', 'bi-calculator-fill')
+@section('page-icon', 'ri-calculator-fill')
 
 @section('page-meta')
     <span class="mr-1 inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-[0.7rem] font-semibold text-primary-700">{{ $namaMapel }}</span>
@@ -13,17 +13,17 @@
 @section('page-actions')
     <a href="{{ route('cbt.guru.nilai.rekap', ['mapel' => $subject_id, 'kelas' => $classroom_id, 'id_guru' => $idGuruSelected]) }}"
         class="inline-flex items-center gap-1 rounded-lg border border-primary-300 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 shadow-sm transition hover:bg-primary-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-        <i class="bi bi-printer"></i> Cetak Rekap
+        <i class="ri ri-printer-line"></i> Cetak Rekap
     </a>
     <a href="{{ route('cbt.guru.nilai.rekap_csv', ['mapel' => $subject_id, 'kelas' => $classroom_id, 'id_guru' => $idGuruSelected]) }}"
         class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
-        <i class="bi bi-filetype-csv"></i> Unduh CSV
+        <i class="ri ri-file-excel-2-line"></i> Unduh CSV
     </a>
     <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" id="btnSaveAll">
-        <i class="bi bi-cloud-upload"></i> Simpan Akhir
+        <i class="ri ri-upload-cloud-2-line"></i> Simpan Akhir
     </button>
     <a href="{{ route('cbt.guru.nilai.index', ['id_guru' => $idGuruSelected]) }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
-        <i class="bi bi-arrow-left"></i> Kembali
+        <i class="ri ri-arrow-left-line"></i> Kembali
     </a>
 @endsection
 
@@ -43,7 +43,7 @@
 <x-admin::card class="mb-4" padding="p-0">
     <div class="p-3">
         <h6 class="mb-2 font-bold text-slate-800">
-            <i class="bi bi-sliders mr-1 text-primary-600"></i>Pembobotan Nilai Akhir
+            <i class="ri ri-equalizer-line mr-1 text-primary-600"></i>Pembobotan Nilai Akhir
         </h6>
         <form id="formBobot">
             @csrf
@@ -75,13 +75,13 @@
 <x-admin::card padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
         <h6 class="font-bold text-slate-800">
-            <i class="bi bi-table mr-2 text-primary-600"></i>Kalkulasi Nilai Siswa Kelas {{ $namaKelas }}
+            <i class="ri ri-table-line mr-2 text-primary-600"></i>Kalkulasi Nilai Siswa Kelas {{ $namaKelas }}
         </h6>
         <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[0.7rem] font-semibold text-sky-700">{{ $siswa->count() }} Siswa</span>
     </div>
     @if($siswa->isEmpty())
         <div class="py-5 text-center text-slate-500">
-            <i class="bi bi-people mb-2 block text-[2.5rem] text-slate-300"></i>
+            <i class="ri ri-group-line mb-2 block text-[2.5rem] text-slate-300"></i>
             Belum ada siswa terdaftar pada kelas ini.
         </div>
     @else
@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .finally(function () {
                 btnSave.disabled = false;
-                btnSave.innerHTML = '<i class="bi bi-cloud-upload mr-1"></i> Simpan Akhir';
+                btnSave.innerHTML = '<i class="ri ri-upload-cloud-2-line mr-1"></i> Simpan Akhir';
             });
     });
 

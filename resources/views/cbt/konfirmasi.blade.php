@@ -57,15 +57,15 @@
         <div class="blocked-overlay">
             <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center mx-4" style="animation: blockPop 0.4s cubic-bezier(0.18,0.89,0.32,1.28);">
                 <div class="w-24 h-24 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center mx-auto mb-5 shadow-lg" style="animation: blockPulse 2s infinite;">
-                    <i class="bi bi-shield-lock-fill text-white text-4xl"></i>
+                    <i class="ri ri-shield-keyhole-fill text-white text-4xl"></i>
                 </div>
                 <h2 class="text-2xl font-extrabold text-red-800 mb-3">Akses Diblokir</h2>
                 <div class="bg-red-50 border border-red-200 rounded-2xl p-4 mb-4">
                     <p class="text-red-700 font-semibold text-sm" x-text="blockedMessage"></p>
                 </div>
-                <p class="text-slate-500 text-xs mb-5"><i class="bi bi-info-circle mr-1"></i>Silakan hubungi pengawas untuk membuka blokir, lalu tekan tombol di bawah ini.</p>
+                <p class="text-slate-500 text-xs mb-5"><i class="ri ri-information-line mr-1"></i>Silakan hubungi pengawas untuk membuka blokir, lalu tekan tombol di bawah ini.</p>
                 <button @click="window.location.reload()" class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-red-600 to-red-800 text-white font-bold shadow-lg hover:from-red-700 hover:to-red-900 transition">
-                    <i class="bi bi-arrow-clockwise mr-2"></i> Refresh Halaman
+                    <i class="ri ri-refresh-line mr-2"></i> Refresh Halaman
                 </button>
             </div>
         </div>
@@ -74,7 +74,7 @@
     {{-- ══ BACK LINK ══ --}}
     <div class="mb-4">
         <a href="{{ route('cbt.siswa.jadwal') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold shadow-xs transition">
-            <i class="bi bi-arrow-left text-blue-600"></i>
+            <i class="ri ri-arrow-left-line text-blue-600"></i>
             <span>Kembali ke Daftar Ujian</span>
         </a>
     </div>
@@ -85,7 +85,7 @@
         <div class="bg-gradient-to-r from-[#00238f] to-[#0047cc] p-5 text-white">
             <div class="flex items-center gap-4">
                 <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center shrink-0 backdrop-blur-sm border border-white/20">
-                    <i class="bi bi-person-vcard text-3xl"></i>
+                    <i class="ri ri-id-card-line text-3xl"></i>
                 </div>
                 <div>
                     <h2 class="text-lg font-extrabold tracking-tight">Konfirmasi Tes</h2>
@@ -100,7 +100,7 @@
                         <div class="flex flex-col items-center gap-1">
                             <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold transition-all"
                                  :class="step > idx + 1 ? 'bg-emerald-400 text-white shadow-sm' : (step === idx + 1 ? 'bg-white text-[#00238f] shadow-sm scale-110' : 'bg-white/20 text-white/60')">
-                                <template x-if="step > idx + 1"><i class="bi bi-check-lg text-xs"></i></template>
+                                <template x-if="step > idx + 1"><i class="ri ri-check-line text-xs"></i></template>
                                 <template x-if="step <= idx + 1"><span x-text="idx + 1"></span></template>
                             </div>
                             <span class="text-[9px] font-bold uppercase tracking-wider hidden sm:block"
@@ -132,44 +132,44 @@
             {{-- Identitas Peserta --}}
             <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 space-y-2.5 text-xs">
                 <div class="flex justify-between items-center py-1.5 border-b border-slate-200/60">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-person-fill text-blue-500"></i>Nama Peserta</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-user-fill text-blue-500"></i>Nama Peserta</span>
                     <span class="font-bold text-slate-800">{{ $student->name }}</span>
                 </div>
                 <div class="flex justify-between items-center py-1.5 border-b border-slate-200/60">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-card-text text-blue-500"></i>NIS / NISN</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-article-line text-blue-500"></i>NIS / NISN</span>
                     <span class="font-mono font-semibold text-slate-700">{{ $student->nis ?? '-' }} / {{ $student->nisn ?? '-' }}</span>
                 </div>
                 @if($student->participant_number)
                 <div class="flex justify-between items-center py-1.5 border-b border-slate-200/60">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-hash text-blue-500"></i>No. Peserta</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-hashtag text-blue-500"></i>No. Peserta</span>
                     <span class="font-mono font-bold text-blue-700">{{ $student->participant_number }}</span>
                 </div>
                 @endif
                 @if(isset($allocation) && $allocation)
                 <div class="flex justify-between items-center py-1.5 border-b border-slate-200/60">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-geo-alt text-blue-500"></i>Ruang & Sesi</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-map-pin-line text-blue-500"></i>Ruang & Sesi</span>
                     <span class="font-semibold text-slate-800">{{ $allocation->examRoom?->name ?? '-' }} / {{ $allocation->examSession?->name ?? '-' }}</span>
                 </div>
                 @if($allocation->seat_number)
                 <div class="flex justify-between items-center py-1.5 border-b border-slate-200/60">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-grid-1x2 text-blue-500"></i>No. Meja</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-layout-column-line text-blue-500"></i>No. Meja</span>
                     <span class="font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded text-[11px]">Meja {{ $allocation->seat_number }}</span>
                 </div>
                 @endif
                 @endif
                 <div class="flex justify-between items-center py-1.5 border-b border-slate-200/60">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-clock text-blue-500"></i>Alokasi Waktu</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-time-line text-blue-500"></i>Alokasi Waktu</span>
                     <span class="font-bold text-slate-800">{{ $schedule->duration_minutes }} Menit</span>
                 </div>
                 <div class="flex justify-between items-center py-1.5">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-journal-text text-blue-500"></i>Jumlah Soal</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-file-text-line text-blue-500"></i>Jumlah Soal</span>
                     <span class="font-bold text-slate-800">{{ $totalSoal }} Butir Soal</span>
                 </div>
             </div>
 
             @if(isset($sessionStatus) && !$sessionStatus['is_window_valid'])
             <div class="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl flex items-start gap-2.5">
-                <i class="bi bi-clock-history text-amber-600 text-base shrink-0 mt-0.5"></i>
+                <i class="ri ri-history-line text-amber-600 text-base shrink-0 mt-0.5"></i>
                 <div>
                     <strong class="font-semibold block text-amber-900">Di Luar Waktu Sesi Ujian</strong>
                     <span>{{ $sessionStatus['message'] }}</span>
@@ -180,12 +180,12 @@
             {{-- Buttons Step 1 --}}
             <div class="flex gap-3 pt-2">
                 <a href="{{ route('cbt.siswa.jadwal') }}" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-sm font-bold transition">
-                    <i class="bi bi-arrow-left"></i> Batal
+                    <i class="ri ri-arrow-left-line"></i> Batal
                 </a>
                 <button type="button" @click="step = 2"
                         @if(isset($sessionStatus) && !$sessionStatus['is_window_valid']) disabled @endif
                         class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-blue-600 to-[#00238f] hover:from-blue-700 hover:to-blue-900 text-white rounded-2xl text-sm font-extrabold shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed">
-                    Lanjutkan <i class="bi bi-arrow-right"></i>
+                    Lanjutkan <i class="ri ri-arrow-right-line"></i>
                 </button>
             </div>
         </div>
@@ -194,7 +194,7 @@
         <div x-show="step === 2" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="p-6 space-y-5">
             <div class="flex items-center gap-2 pb-1">
                 <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <i class="bi bi-shield-check"></i>
+                    <i class="ri ri-shield-check-line"></i>
                 </div>
                 <div>
                     <h4 class="text-sm font-bold text-slate-800">Verifikasi Diri</h4>
@@ -206,7 +206,7 @@
             <div class="space-y-1.5">
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Ketik Nama Lengkap</label>
                 <div class="relative">
-                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"><i class="bi bi-person"></i></span>
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"><i class="ri ri-user-line"></i></span>
                     <input type="text" x-model="namaInput"
                            placeholder="Sesuai kartu peserta..."
                            class="w-full pl-9 pr-4 py-3 border-2 rounded-xl text-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100 transition bg-slate-50"
@@ -214,7 +214,7 @@
                            @blur="validateNama()">
                 </div>
                 <p x-show="namaError" x-cloak class="text-xs text-red-600 font-medium flex items-center gap-1">
-                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <i class="ri ri-error-warning-fill"></i>
                     <span x-text="namaError"></span>
                 </p>
             </div>
@@ -223,7 +223,7 @@
             <div class="space-y-1.5">
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Jenis Kelamin</label>
                 <div class="relative">
-                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"><i class="bi bi-gender-ambiguous"></i></span>
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"><i class="ri ri-user-line"></i></span>
                     <select x-model="jenisKelamin" class="w-full pl-9 pr-4 py-3 border-2 border-slate-200 rounded-xl text-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100 transition bg-slate-50 appearance-none">
                         <option value="">Pilih...</option>
                         <option value="L">Laki-laki</option>
@@ -261,10 +261,10 @@
             @if($schedule->require_token)
             <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 relative overflow-hidden" id="token-input-box">
                 <div class="absolute opacity-5 right-0 bottom-0 text-blue-800 pointer-events-none" style="font-size: 8rem; transform: rotate(-15deg); line-height:1;">
-                    <i class="bi bi-shield-lock-fill"></i>
+                    <i class="ri ri-shield-keyhole-fill"></i>
                 </div>
                 <label class="block text-xs font-bold text-blue-700 uppercase tracking-wider text-center mb-3">
-                    <i class="bi bi-key-fill mr-1"></i>Masukkan Token Ujian
+                    <i class="ri ri-key-fill mr-1"></i>Masukkan Token Ujian
                 </label>
                 <input type="text" x-model="token"
                        placeholder="KETIK TOKEN"
@@ -274,10 +274,10 @@
                        @input="token = token.toUpperCase().replace(/[^A-Z0-9]/g, ''); tokenError = ''"
                        class="w-full text-center tracking-widest font-mono text-xl font-extrabold uppercase rounded-xl border-2 border-blue-300 bg-white px-4 py-3 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100 transition placeholder:text-blue-200 text-blue-700">
                 <p x-show="tokenError" x-cloak class="text-xs text-red-600 font-medium text-center mt-2 flex items-center justify-center gap-1">
-                    <i class="bi bi-x-circle-fill"></i><span x-text="tokenError"></span>
+                    <i class="ri ri-close-circle-fill"></i><span x-text="tokenError"></span>
                 </p>
                 <p x-show="tokenOk" x-cloak class="text-xs text-emerald-600 font-bold text-center mt-2 flex items-center justify-center gap-1">
-                    <i class="bi bi-check-circle-fill"></i> Token benar!
+                    <i class="ri ri-checkbox-circle-fill"></i> Token benar!
                 </p>
                 <p class="text-[11px] text-blue-600 text-center mt-2">Mintalah token ujian kepada pengawas di ruangan Anda.</p>
             </div>
@@ -285,14 +285,14 @@
 
             {{-- Error Banner --}}
             <div x-show="errorMessage" x-cloak class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
-                <i class="bi bi-exclamation-triangle-fill shrink-0 text-rose-500"></i>
+                <i class="ri ri-error-warning-fill shrink-0 text-rose-500"></i>
                 <span x-text="errorMessage"></span>
             </div>
 
             {{-- Buttons Step 2 --}}
             <div class="flex gap-3 pt-2">
                 <button type="button" @click="step = 1" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-sm font-bold transition">
-                    <i class="bi bi-arrow-left"></i> Kembali
+                    <i class="ri ri-arrow-left-line"></i> Kembali
                 </button>
                 <button type="button" @click="goToStep3()" :disabled="loading"
                         class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-blue-600 to-[#00238f] hover:from-blue-700 hover:to-blue-900 text-white rounded-2xl text-sm font-extrabold shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed">
@@ -300,7 +300,7 @@
                         <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     </template>
                     <template x-if="!loading">
-                        <span>Lanjutkan <i class="bi bi-check-circle ml-1"></i></span>
+                        <span>Lanjutkan <i class="ri ri-checkbox-circle-line ml-1"></i></span>
                     </template>
                 </button>
             </div>
@@ -310,7 +310,7 @@
         <div x-show="step === 3" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="p-6 space-y-5">
             <div class="flex items-center gap-2 pb-1">
                 <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
-                    <i class="bi bi-pen"></i>
+                    <i class="ri ri-edit-line"></i>
                 </div>
                 <div>
                     <h4 class="text-sm font-bold text-slate-800">Pakta Integritas & Tanda Tangan</h4>
@@ -321,7 +321,7 @@
             {{-- Pakta Integritas --}}
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
                 <div class="w-8 h-8 rounded-xl bg-amber-500 text-amber-950 flex items-center justify-center shrink-0 mt-0.5">
-                    <i class="bi bi-exclamation-lg text-sm"></i>
+                    <i class="ri ri-error-warning-line text-sm"></i>
                 </div>
                 <p class="text-sm text-amber-800 font-semibold leading-relaxed">
                     Saya mengerjakan ujian ini dengan <strong>jujur dan bertanggung jawab</strong>, tanpa bantuan orang lain atau buku catatan, sesuai ketentuan yang berlaku.
@@ -336,7 +336,7 @@
                 </div>
                 <div class="flex justify-between gap-3">
                     <button type="button" @click="clearSignature()" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition">
-                        <i class="bi bi-eraser-fill"></i> Hapus
+                        <i class="ri ri-eraser-fill"></i> Hapus
                     </button>
                     <button type="button" @click="saveSignature()" :disabled="signatureSaving"
                             class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-gradient-to-r from-cyan-500 to-cyan-700 hover:from-cyan-600 hover:to-cyan-800 text-white rounded-xl text-xs font-bold shadow-xs transition disabled:opacity-50">
@@ -344,28 +344,28 @@
                             <div class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                         </template>
                         <template x-if="!signatureSaving && !signatureSaved">
-                            <span><i class="bi bi-check-circle-fill"></i> Simpan</span>
+                            <span><i class="ri ri-checkbox-circle-fill"></i> Simpan</span>
                         </template>
                         <template x-if="signatureSaved">
-                            <span class="text-white"><i class="bi bi-check-lg"></i> Tersimpan</span>
+                            <span class="text-white"><i class="ri ri-check-line"></i> Tersimpan</span>
                         </template>
                     </button>
                 </div>
                 <p x-show="signatureSaved" x-cloak class="text-xs text-emerald-600 font-bold text-center flex items-center justify-center gap-1">
-                    <i class="bi bi-check-circle-fill"></i> Tanda tangan berhasil disimpan!
+                    <i class="ri ri-checkbox-circle-fill"></i> Tanda tangan berhasil disimpan!
                 </p>
             </div>
 
             {{-- Error --}}
             <div x-show="errorMessage" x-cloak class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
-                <i class="bi bi-exclamation-triangle-fill shrink-0 text-rose-500"></i>
+                <i class="ri ri-error-warning-fill shrink-0 text-rose-500"></i>
                 <span x-text="errorMessage"></span>
             </div>
 
             {{-- Buttons Step 3 --}}
             <div class="flex gap-3 pt-2">
                 <button type="button" @click="step = 2" class="flex items-center justify-center gap-2 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xs font-bold transition">
-                    <i class="bi bi-arrow-left"></i>
+                    <i class="ri ri-arrow-left-line"></i>
                 </button>
                 <button type="button" @click="mulaiUjian()" :disabled="loading || !signatureSaved"
                         class="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl font-extrabold text-sm shadow-lg transition text-white"
@@ -375,7 +375,7 @@
                         <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     </template>
                     <template x-if="!loading">
-                        <span><i class="bi bi-play-circle-fill mr-1"></i> Mulai Mengerjakan Tes</span>
+                        <span><i class="ri ri-play-circle-fill mr-1"></i> Mulai Mengerjakan Tes</span>
                     </template>
                 </button>
             </div>
@@ -399,14 +399,14 @@
                 @keyframes bpu{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
             </style>
             <div class="bc p-5 text-center">
-                <div class="iw"><i class="bi bi-shield-lock-fill" style="font-size:3rem;color:#fff;"></i></div>
+                <div class="iw"><i class="ri ri-shield-keyhole-fill" style="font-size:3rem;color:#fff;"></i></div>
                 <h2 style="font-weight:800;color:#991b1b;letter-spacing:-.5px;" class="mb-3">Akses Diblokir</h2>
                 <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:1rem;padding:1rem 1.25rem;" class="mb-4">
                     <p style="color:#dc2626;font-weight:600;font-size:1rem;margin:0;">${message}</p>
                 </div>
-                <p style="color:#94a3b8;font-size:.8rem;" class="mb-4"><i class="bi bi-info-circle mr-1"></i>Silakan hubungi pengawas untuk membuka blokir.</p>
+                <p style="color:#94a3b8;font-size:.8rem;" class="mb-4"><i class="ri ri-information-line mr-1"></i>Silakan hubungi pengawas untuk membuka blokir.</p>
                 <button onclick="location.reload()" style="background:linear-gradient(135deg,#dc2626,#991b1b);border:none;border-radius:50rem;padding:.85rem 2.5rem;font-weight:700;color:#fff;font-size:1rem;box-shadow:0 8px 20px rgba(220,38,38,.3);cursor:pointer;">
-                    <i class="bi bi-arrow-clockwise mr-2"></i> Refresh Halaman
+                    <i class="ri ri-refresh-line mr-2"></i> Refresh Halaman
                 </button>
             </div>`;
     }

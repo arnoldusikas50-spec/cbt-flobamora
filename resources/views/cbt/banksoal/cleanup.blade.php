@@ -2,7 +2,7 @@
 
 @section('title', 'Pembersihan File Media Bank Soal')
 @section('page-title', 'Pembersihan File Media')
-@section('page-icon', 'bi-trash3-fill')
+@section('page-icon', 'ri-delete-bin-fill')
 @section('page-subtitle', 'Pindai dan bersihkan berkas gambar atau audio yatim yang sudah tidak terpakai dalam butir soal')
 
 @section('content')
@@ -27,7 +27,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-start sm:items-center gap-3">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xl">
-                    <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+                    <i class="ri ri-shield-flash-line" aria-hidden="true"></i>
                 </div>
                 <div>
                     <h5 class="text-sm font-bold text-ink-strong">Pembersihan Media Yatim (Orphaned Assets)</h5>
@@ -37,10 +37,10 @@
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <x-admin::button variant="ghost" size="sm" icon="bi-arrow-repeat" onclick="location.reload()">
+                <x-admin::button variant="ghost" size="sm" icon="ri-refresh-line" onclick="location.reload()">
                     Pindai Ulang
                 </x-admin::button>
-                <x-admin::button variant="secondary" size="sm" icon="bi-arrow-left" href="{{ route('cbt.admin.bank_soal') }}">
+                <x-admin::button variant="secondary" size="sm" icon="ri-arrow-left-line" href="{{ route('cbt.admin.bank_soal') }}">
                     Kembali ke Bank Soal
                 </x-admin::button>
             </div>
@@ -53,7 +53,7 @@
             label="File Yatim (Tidak Terpakai)"
             :value="$jumlahYatim . ' berkas'"
             subtitle="Ditemukan di direktori penyimpanan media"
-            icon="bi-file-earmark-x"
+            icon="ri-file-close-line"
             tone="#d97706"
             soft="#fef3c7"
         />
@@ -61,7 +61,7 @@
             label="Ruang Disk Terbuang"
             :value="$ukuranTampil"
             subtitle="Dapat dihemat setelah pembersihan"
-            icon="bi-pie-chart-fill"
+            icon="ri-pie-chart-fill"
             tone="#7c3aed"
             soft="#ede9fe"
         />
@@ -69,7 +69,7 @@
             label="Berkas Aktif Digunakan"
             :value="$jumlahAman . ' berkas'"
             subtitle="Terikat aktif pada butir soal & kisi-kisi"
-            icon="bi-check-circle-fill"
+            icon="ri-checkbox-circle-fill"
             tone="#15803d"
             soft="#dcfce7"
         />
@@ -80,7 +80,7 @@
         {{-- Header Kartu & Aksi Massal --}}
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3.5">
             <div class="flex items-center gap-2">
-                <i class="bi bi-folder2-open text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                <i class="ri ri-folder-open-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                 <h4 class="text-sm font-bold text-ink-strong">Daftar Berkas Media Yatim</h4>
                 <x-admin::badge :variant="$jumlahYatim > 0 ? 'warning' : 'success'" size="xs">
                     {{ $jumlahYatim }} berkas
@@ -92,7 +92,7 @@
                     <x-admin::button
                         variant="danger"
                         size="sm"
-                        icon="bi-trash-fill"
+                        icon="ri-delete-bin-fill"
                         @click="hapusTerpilih()"
                         x-bind:disabled="selectedPaths.length === 0 || isProcessing">
                         <span x-text="selectedPaths.length > 0 ? `Hapus Terpilih (${selectedPaths.length})` : 'Hapus Terpilih'"></span>
@@ -101,7 +101,7 @@
                     <x-admin::button
                         variant="outline"
                         size="sm"
-                        icon="bi-trash3"
+                        icon="ri-delete-bin-line"
                         class="border-rose-300 text-rose-700 hover:bg-rose-50 hover:text-rose-800 dark:border-rose-800/70 dark:text-rose-400 dark:hover:bg-rose-950/40"
                         @click="hapusSemua()"
                         x-bind:disabled="isProcessing">
@@ -116,7 +116,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-ink-muted mr-1">
-                        <i class="bi bi-funnel-fill text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Filter
+                        <i class="ri ri-filter-fill text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Filter
                     </span>
                     <select x-model="typeFilter"
                             aria-label="Filter jenis media"
@@ -131,12 +131,12 @@
                             x-cloak
                             @click="resetFilters()"
                             class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:bg-surface hover:text-ink-strong transition cursor-pointer">
-                        <i class="bi bi-x-circle" aria-hidden="true"></i> Reset
+                        <i class="ri ri-close-circle-line" aria-hidden="true"></i> Reset
                     </button>
                 </div>
 
                 <div class="relative w-full sm:w-64">
-                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
+                    <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
                     <input type="text"
                            x-model="searchQuery"
                            placeholder="Cari nama atau path berkas..."
@@ -148,7 +148,7 @@
                             @click="searchQuery = ''"
                             aria-label="Bersihkan pencarian"
                             class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-strong transition cursor-pointer">
-                        <i class="bi bi-x-lg text-[0.7rem]" aria-hidden="true"></i>
+                        <i class="ri ri-close-line text-[0.7rem]" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -198,7 +198,7 @@
                                             @click="previewMedia(f)"
                                             class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-surface-muted text-primary-600 dark:text-primary-400 hover:border-primary-500 hover:bg-primary-500/10 transition shadow-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                             title="Putar Audio">
-                                        <i class="bi bi-volume-up-fill text-base" aria-hidden="true"></i>
+                                        <i class="ri ri-volume-up-fill text-base" aria-hidden="true"></i>
                                     </button>
                                 </template>
                                 <template x-if="!isAudio(f.path)">
@@ -222,7 +222,7 @@
                                             @click="copyPath(f.path)"
                                             class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-primary-600 dark:hover:text-primary-400 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                             :title="copiedPath === f.path ? 'Tersalin!' : 'Salin Path'">
-                                        <i class="bi text-xs" :class="copiedPath === f.path ? 'bi-check-lg text-emerald-600 dark:text-emerald-400' : 'bi-clipboard'" aria-hidden="true"></i>
+                                        <i class="ri text-xs" :class="copiedPath === f.path ? 'ri-check-line text-emerald-600 dark:text-emerald-400' : 'ri-clipboard-line'" aria-hidden="true"></i>
                                     </button>
                                 </div>
                             </td>
@@ -233,7 +233,7 @@
                                       :class="isAudio(f.path)
                                         ? 'bg-info-500/15 text-sky-700 ring-info-500/25 dark:text-info-500'
                                         : 'bg-primary-500/15 text-primary-700 ring-primary-500/25 dark:text-primary-400'">
-                                    <i class="bi" :class="isAudio(f.path) ? 'bi-music-note-beamed' : 'bi-image'" aria-hidden="true"></i>
+                                    <i class="ri" :class="isAudio(f.path) ? 'ri-music-2-line' : 'ri-image-line'" aria-hidden="true"></i>
                                     <span x-text="isAudio(f.path) ? 'Audio' : 'Gambar'"></span>
                                 </span>
                             </td>
@@ -251,14 +251,14 @@
                                             @click="previewMedia(f)"
                                             class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink-muted hover:text-primary-600 hover:border-primary-400 hover:bg-primary-500/10 transition shadow-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                             title="Pratinjau Berkas">
-                                        <i class="bi bi-eye text-xs" aria-hidden="true"></i>
+                                        <i class="ri ri-eye-line text-xs" aria-hidden="true"></i>
                                     </button>
                                     <button type="button"
                                             @click="hapusSatu(f.path)"
                                             :disabled="isProcessing"
                                             class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink-muted hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                             title="Hapus Berkas Ini">
-                                        <i class="bi bi-trash text-xs" aria-hidden="true"></i>
+                                        <i class="ri ri-delete-bin-line text-xs" aria-hidden="true"></i>
                                     </button>
                                 </div>
                             </td>
@@ -272,7 +272,7 @@
                                 <template x-if="files.length === 0">
                                     <div class="flex flex-col items-center">
                                         <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-2xl mb-2.5">
-                                            <i class="bi bi-shield-check" aria-hidden="true"></i>
+                                            <i class="ri ri-shield-check-line" aria-hidden="true"></i>
                                         </span>
                                         <div class="text-sm font-bold text-ink-strong mb-0.5">Direktori Bersih!</div>
                                         <p class="text-xs text-ink-muted max-w-sm mb-0">
@@ -283,13 +283,13 @@
                                 <template x-if="files.length > 0">
                                     <div class="flex flex-col items-center">
                                         <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-500/10 text-ink-muted text-2xl mb-2.5">
-                                            <i class="bi bi-search" aria-hidden="true"></i>
+                                            <i class="ri ri-search-line" aria-hidden="true"></i>
                                         </span>
                                         <div class="text-sm font-bold text-ink-strong mb-0.5">Tidak Ada Berkas yang Cocok</div>
                                         <p class="text-xs text-ink-muted max-w-sm mb-3">
                                             Coba ubah kata kunci pencarian atau filter jenis media Anda.
                                         </p>
-                                        <x-admin::button variant="secondary" size="xs" icon="bi-arrow-counterclockwise" @click="resetFilters()">
+                                        <x-admin::button variant="secondary" size="xs" icon="ri-arrow-go-back-line" @click="resetFilters()">
                                             Reset Filter
                                         </x-admin::button>
                                     </div>
@@ -318,11 +318,11 @@
     </x-admin::card>
 
     {{-- ── 4. Modal Pratinjau Media (Menggunakan komponen standar x-admin::modal) ── --}}
-    <x-admin::modal id="previewMediaModal" title="Pratinjau Berkas Media" header-icon="bi-eye-fill" size="modal-lg" open="previewModalOpen" dismiss="closePreview()">
+    <x-admin::modal id="previewMediaModal" title="Pratinjau Berkas Media" header-icon="ri-eye-fill" size="modal-lg" open="previewModalOpen" dismiss="closePreview()">
         <x-slot:body>
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted px-3.5 py-2 text-xs">
                 <div class="flex items-center gap-2 min-w-0">
-                    <i class="bi text-primary-600 dark:text-primary-400 shrink-0" :class="previewIsAudio ? 'bi-music-note-beamed' : 'bi-image'" aria-hidden="true"></i>
+                    <i class="ri text-primary-600 dark:text-primary-400 shrink-0" :class="previewIsAudio ? 'ri-music-2-line' : 'ri-image-line'" aria-hidden="true"></i>
                     <span class="font-mono font-semibold text-ink-strong truncate" :title="previewPath" x-text="previewPath"></span>
                 </div>
                 <span class="font-mono text-ink-muted shrink-0" x-text="formatBytes(previewSize)"></span>
@@ -335,7 +335,7 @@
 
                 <template x-if="previewIsAudio && previewUrl">
                     <div class="w-full max-w-md p-5 rounded-xl border border-line bg-surface text-center shadow-xs">
-                        <i class="bi bi-soundwave text-4xl text-primary-600 dark:text-primary-400 mb-3 block" aria-hidden="true"></i>
+                        <i class="ri ri-voiceprint-line text-4xl text-primary-600 dark:text-primary-400 mb-3 block" aria-hidden="true"></i>
                         <audio controls class="w-full" :src="previewUrl">
                             Browser Anda tidak mendukung audio player.
                         </audio>
@@ -347,7 +347,7 @@
             <x-admin::button variant="secondary" size="sm" @click="closePreview()">Tutup</x-admin::button>
             <a :href="previewUrl" target="_blank" rel="noopener noreferrer"
                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 no-underline">
-                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Buka di Tab Baru
+                <i class="ri ri-share-box-line" aria-hidden="true"></i> Buka di Tab Baru
             </a>
         </x-slot:footer>
     </x-admin::modal>
@@ -499,7 +499,7 @@ function cleanupManager(config) {
                 showCancelButton: true,
                 confirmButtonColor: '#dc2626',
                 cancelButtonColor: '#64748b',
-                confirmButtonText: '<i class="bi bi-trash-fill me-1"></i> Ya, Hapus Sekarang',
+                confirmButtonText: '<i class="ri ri-delete-bin-fill me-1"></i> Ya, Hapus Sekarang',
                 cancelButtonText: 'Batal'
             }).then(result => {
                 if (!result.isConfirmed) return;

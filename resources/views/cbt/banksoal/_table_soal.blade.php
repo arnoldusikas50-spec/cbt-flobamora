@@ -100,14 +100,14 @@
                 </td>
                 <td class="pt-3 text-center align-top font-bold text-slate-500 dark:text-slate-400">
                     <span data-nomor-badge class="inline-flex items-center justify-center gap-1 rounded-lg border border-line bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200" title="Tahan dan geser untuk ubah urutan nomor">
-                        <i class="bi bi-grip-vertical text-slate-400 dark:text-slate-500"></i>{{ $s->number }}
+                        <i class="ri ri-more-2-fill text-slate-400 dark:text-slate-500"></i>{{ $s->number }}
                     </span>
                 </td>
                 <td class="pb-3 pt-3 align-top">
                     {{-- Stimulus Audio if any --}}
                     @if(!empty($s->audio_file))
                         <div class="mb-2 inline-block rounded-lg border border-line bg-slate-100/80 p-2 dark:border-slate-700 dark:bg-slate-800/80">
-                            <span class="mb-1 block text-[0.7rem] font-bold text-slate-600 dark:text-slate-300"><i class="bi bi-volume-up-fill text-primary-600 dark:text-primary-400"></i> Audio Stimulus:</span>
+                            <span class="mb-1 block text-[0.7rem] font-bold text-slate-600 dark:text-slate-300"><i class="ri ri-volume-up-fill text-primary-600 dark:text-primary-400"></i> Audio Stimulus:</span>
                             <audio controls class="h-7 w-64">
                                 <source src="{{ asset($s->audio_file) }}" type="audio/mpeg">
                                 Browser Anda tidak mendukung pemutar audio.
@@ -124,7 +124,7 @@
                     @if($isJodoh)
                         <div class="mt-2">
                             <span class="mb-1 block text-[0.7rem] font-bold text-slate-500">
-                                <i class="bi bi-shuffle text-primary"></i> Pasangan Menjodohkan:
+                                <i class="ri ri-shuffle-line text-primary"></i> Pasangan Menjodohkan:
                             </span>
                             <div class="matching-pair-list grid grid-cols-1 gap-2 lg:grid-cols-2">
                                 @for($i = 0; $i < max(count($pasanganKiri), count($pasanganKanan)); $i++)
@@ -134,7 +134,7 @@
                                             <div>{!! $isiTeks($pasanganKiri[$i] ?? '') !== '' ? e($isiTeks($pasanganKiri[$i])) : '<span class="text-slate-400 italic">(kiri kosong)</span>' !!}</div>
                                             @if($isiTeks($pasanganKanan[$i] ?? '') !== '')
                                                 <div class="mt-0.5 text-slate-500">
-                                                    <i class="bi bi-arrow-left-right text-primary"></i>
+                                                    <i class="ri ri-arrow-left-right-line text-primary"></i>
                                                     <strong class="text-slate-700">{{ $hurufKanan[$i] ?? '?' }}.</strong>
                                                     {{ $isiTeks($pasanganKanan[$i]) }}
                                                 </div>
@@ -240,14 +240,14 @@
                         <a href="{{ route('cbt.question_banks.editor', ['id' => $bankId, 'no' => $s->number, 'tab' => $typeTab ?? '1']) }}"
                            class="inline-flex items-center justify-center rounded-lg bg-primary-600 px-2 py-1 text-xs font-semibold text-white no-underline shadow-sm transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                            title="Buka &amp; Edit Butir Soal Ini">
-                            <i class="bi bi-pencil-fill"></i>
+                            <i class="ri ri-edit-fill"></i>
                         </a>
 
                         {{-- Tombol Hapus --}}
                         <button type="button"
                                 class="inline-flex items-center justify-center rounded-lg bg-rose-600 px-2 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                 @click="hapusSoal({{ $s->id }})" title="Hapus Butir Soal">
-                            <i class="bi bi-trash-fill"></i>
+                            <i class="ri ri-delete-bin-fill"></i>
                         </button>
                     </div>
                 </td>
@@ -255,12 +255,12 @@
             @empty
             <tr>
                 <td colspan="6" class="py-8 text-center text-slate-400">
-                    <i class="bi bi-journal-x mb-1 block text-3xl text-slate-300"></i>
+                    <i class="ri ri-file-close-line mb-1 block text-3xl text-slate-300"></i>
                     Belum ada butir soal untuk kategori <strong>{{ $typeTitle }}</strong>.
                     <div class="mt-2">
                         <a href="{{ route('cbt.question_banks.editor', ['id' => $bankId, 'tab' => $typeTab ?? '1']) }}"
                            class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white no-underline shadow-sm transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-                            <i class="bi bi-plus-lg"></i> Tambah Soal {{ $typeTitle }}
+                            <i class="ri ri-add-line"></i> Tambah Soal {{ $typeTitle }}
                         </a>
                     </div>
                 </td>
@@ -274,7 +274,7 @@
 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-slate-50/90 px-4 py-3 dark:border-slate-800"
      id="tampil-bar-{{ $jenis }}">
     <div class="text-xs text-slate-600 dark:text-slate-300">
-        <i class="bi bi-send-check mr-1 text-primary-600 dark:text-primary-400"></i>
+        <i class="ri ri-send-plane-line mr-1 text-primary-600 dark:text-primary-400"></i>
         <span id="tampil-count-{{ $jenis }}" class="font-bold text-slate-800 dark:text-slate-100">{{ $tampilSaatIni }}</span>
         dari {{ $tersimpanJenis }} butir
         <span id="tampil-status-{{ $jenis }}" class="{{ $target <= 0 ? 'text-slate-500 dark:text-slate-400' : ($sudahSesuai ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'font-bold text-amber-700 dark:text-amber-400') }}">
@@ -291,6 +291,6 @@
             @click="simpanTampil({{ $jenis }}, $event.currentTarget)"
             {{ $terkunci ? 'disabled' : '' }}
             title="{{ $terkunci ? 'Bank dipakai jadwal ujian aktif — pilihan butir dikunci server.' : 'Simpan butir yang dikirim ke ujian untuk jenis ini' }}">
-        <i class="bi bi-save"></i> Simpan
+        <i class="ri ri-save-line"></i> Simpan
     </button>
 </div>

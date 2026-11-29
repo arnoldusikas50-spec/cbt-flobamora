@@ -2,17 +2,17 @@
 
 @section('title', 'Manajemen Dokumen | Import & Export')
 @section('page-title', 'Manajemen Dokumen')
-@section('page-icon', 'bi-file-earmark-excel-fill')
+@section('page-icon', 'ri-file-excel-2-fill')
 @section('page-subtitle', 'Pusat pengelolaan berkas Excel dan Word untuk seluruh modul CBT')
 
 @section('page-actions')
 <div class="inline-flex items-center gap-2">
     <button type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700" @click="$store.modals.show('#importModal')">
-        <i class="bi bi-cloud-arrow-up-fill"></i>
+        <i class="ri ri-upload-cloud-2-fill"></i>
         <span>Impor Data</span>
     </button>
     <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-primary-600 bg-white px-3 py-1.5 text-xs font-bold text-primary-600 shadow-sm transition hover:bg-primary-50" @click="$store.modals.show('#exportModal')">
-        <i class="bi bi-cloud-arrow-down-fill"></i>
+        <i class="ri ri-download-cloud-2-fill"></i>
         <span>Ekspor Data</span>
     </button>
 </div>
@@ -55,7 +55,7 @@
                 <h6 class="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">Total Impor</h6>
                 <p class="text-2xl font-bold text-slate-800 mb-0">{{ $imports->total() }} <span class="text-xs font-normal text-slate-500">berkas</span></p>
             </div>
-            <div class="text-blue-500 opacity-60"><i class="bi bi-cloud-arrow-up text-3xl"></i></div>
+            <div class="text-blue-500 opacity-60"><i class="ri ri-upload-cloud-2-line text-3xl"></i></div>
         </div>
     </div>
 
@@ -65,7 +65,7 @@
                 <h6 class="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">Berhasil</h6>
                 <p class="text-2xl font-bold text-emerald-700 mb-0">{{ $imports->sum('success_rows') }} <span class="text-xs font-normal text-slate-500">baris</span></p>
             </div>
-            <div class="text-emerald-500 opacity-60"><i class="bi bi-check-circle text-3xl"></i></div>
+            <div class="text-emerald-500 opacity-60"><i class="ri ri-checkbox-circle-line text-3xl"></i></div>
         </div>
     </div>
 
@@ -75,7 +75,7 @@
                 <h6 class="text-xs font-bold uppercase tracking-wider text-orange-600 mb-1">Total Ekspor</h6>
                 <p class="text-2xl font-bold text-slate-800 mb-0">{{ $exports->total() }} <span class="text-xs font-normal text-slate-500">berkas</span></p>
             </div>
-            <div class="text-orange-500 opacity-60"><i class="bi bi-cloud-arrow-down text-3xl"></i></div>
+            <div class="text-orange-500 opacity-60"><i class="ri ri-download-cloud-2-line text-3xl"></i></div>
         </div>
     </div>
 
@@ -85,7 +85,7 @@
                 <h6 class="text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">Template</h6>
                 <p class="text-2xl font-bold text-slate-800 mb-0">{{ count($templates) }} <span class="text-xs font-normal text-slate-500">file</span></p>
             </div>
-            <div class="text-purple-500 opacity-60"><i class="bi bi-file-earmark-word text-3xl"></i></div>
+            <div class="text-purple-500 opacity-60"><i class="ri ri-file-word-2-line text-3xl"></i></div>
         </div>
     </div>
 </div>
@@ -95,7 +95,7 @@
     <div class="rounded-xl border border-line bg-surface shadow-card overflow-hidden">
         <div class="border-b border-line px-4 py-3 bg-surface">
             <h6 class="font-bold text-sm text-ink-strong flex items-center gap-2">
-                <i class="bi bi-clock-history text-primary-600"></i> Riwayat Impor
+                <i class="ri ri-history-line text-primary-600"></i> Riwayat Impor
             </h6>
         </div>
         <div>
@@ -138,7 +138,7 @@
                                     </td>
                                     <td class="px-3 py-2">
                                         <a href="{{ route('cbt.documents.import_detail', $imp) }}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white p-1 text-slate-600 hover:bg-slate-50 transition" title="Lihat detail">
-                                            <i class="bi bi-eye"></i>
+                                            <i class="ri ri-eye-line"></i>
                                         </a>
                                     </td>
                                 </tr>
@@ -151,7 +151,7 @@
                 </div>
             @else
                 <div class="empty-state p-8 text-center text-slate-400">
-                    <i class="bi bi-inbox text-4xl opacity-40 mb-2 block"></i>
+                    <i class="ri ri-inbox-line text-4xl opacity-40 mb-2 block"></i>
                     <p class="mb-0 text-sm">Belum ada riwayat impor.</p>
                 </div>
             @endif
@@ -162,7 +162,7 @@
     <div class="rounded-xl border border-line bg-surface shadow-card overflow-hidden">
         <div class="border-b border-line px-4 py-3 bg-surface">
             <h6 class="font-bold text-sm text-ink-strong flex items-center gap-2">
-                <i class="bi bi-download text-primary-600"></i> Riwayat Ekspor
+                <i class="ri ri-download-line text-primary-600"></i> Riwayat Ekspor
             </h6>
         </div>
         <div>
@@ -200,11 +200,11 @@
                                     <td class="px-3 py-2">
                                         @if ($exp->status === 'completed' && $exp->file_path)
                                             <a href="{{ route('cbt.documents.download', $exp) }}" class="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition">
-                                                <i class="bi bi-download"></i> Unduh
+                                                <i class="ri ri-download-line"></i> Unduh
                                             </a>
                                         @else
                                             <button class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-400 cursor-not-allowed" disabled>
-                                                <i class="bi bi-hourglass"></i>
+                                                <i class="ri ri-timer-line"></i>
                                             </button>
                                         @endif
                                     </td>
@@ -218,7 +218,7 @@
                 </div>
             @else
                 <div class="empty-state p-8 text-center text-slate-400">
-                    <i class="bi bi-download text-4xl opacity-40 mb-2 block"></i>
+                    <i class="ri ri-download-line text-4xl opacity-40 mb-2 block"></i>
                     <p class="mb-0 text-sm">Belum ada riwayat ekspor.</p>
                 </div>
             @endif
@@ -227,7 +227,7 @@
 </div>
 
 <!-- Import Modal using Admin Modal Component -->
-<x-admin::modal id="importModal" title="Impor Data dari Excel" headerIcon="bi-cloud-arrow-up" size="modal-lg">
+<x-admin::modal id="importModal" title="Impor Data dari Excel" headerIcon="ri-upload-cloud-2-line" size="modal-lg">
     <form action="{{ route('cbt.documents.import') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
         @csrf
         <div>
@@ -249,14 +249,14 @@
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
             <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" @click="$store.modals.hide()">Batal</button>
             <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700">
-                <i class="bi bi-cloud-arrow-up-fill"></i> Proses Impor
+                <i class="ri ri-upload-cloud-2-fill"></i> Proses Impor
             </button>
         </div>
     </form>
 </x-admin::modal>
 
 <!-- Export Modal using Admin Modal Component -->
-<x-admin::modal id="exportModal" title="Ekspor Data" headerIcon="bi-cloud-arrow-down" size="modal-lg">
+<x-admin::modal id="exportModal" title="Ekspor Data" headerIcon="ri-download-cloud-2-line" size="modal-lg">
     <form action="{{ route('cbt.documents.export') }}" method="POST" class="space-y-3">
         @csrf
         <div>
@@ -284,7 +284,7 @@
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
             <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" @click="$store.modals.hide()">Batal</button>
             <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700">
-                <i class="bi bi-cloud-arrow-down-fill"></i> Proses Ekspor
+                <i class="ri ri-download-cloud-2-fill"></i> Proses Ekspor
             </button>
         </div>
     </form>

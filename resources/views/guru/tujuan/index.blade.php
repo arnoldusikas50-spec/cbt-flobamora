@@ -2,16 +2,16 @@
 
 @section('title', 'Tujuan Pembelajaran (TP)')
 @section('page-title', 'Tujuan Pembelajaran (TP)')
-@section('page-icon', 'bi-bullseye')
+@section('page-icon', 'ri-focus-3-line')
 
 @section('page-subtitle')
-    <i class="bi bi-calendar3 mr-1"></i>{{ $activeYear?->year ?? ($periode['tahun'] ?? '-') }} &mdash; Semester {{ $activeSemester?->semester ?? ($periode['semester'] ?? '-') }}
+    <i class="ri ri-calendar-2-line mr-1"></i>{{ $activeYear?->year ?? ($periode['tahun'] ?? '-') }} &mdash; Semester {{ $activeSemester?->semester ?? ($periode['semester'] ?? '-') }}
 @endsection
 
 @if($isAdmin || $isPanitia)
 @section('page-actions')
     <div class="relative w-full sm:w-[260px]">
-        <i class="bi bi-person-workspace pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
+        <i class="ri ri-user-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
         <select id="id_guru_monitor" aria-label="Pantau guru" onchange="changeGuru(this.value)"
                 class="w-full appearance-none rounded-lg border border-slate-300 bg-white py-1.5 pl-9 pr-8 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
             <option value="">-- Pilih Guru --</option>
@@ -21,7 +21,7 @@
                 </option>
             @endforeach
         </select>
-        <i class="bi bi-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+        <i class="ri ri-arrow-down-s-line pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
     </div>
 @endsection
 @endif
@@ -463,7 +463,7 @@
         <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-3">
                 <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 text-primary-600">
-                    <i class="bi bi-journal-plus text-xl"></i>
+                    <i class="ri ri-book-open-line text-xl"></i>
                 </span>
                 <div>
                     <h5 class="text-base font-bold text-slate-800">Data Tujuan Pembelajaran</h5>
@@ -477,16 +477,16 @@
                     <span id="count-checked" class="font-bold text-primary-600">0</span> dipilih:
                 </span>
                 <button type="button" class="{{ $btnPill }} bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500 whitespace-nowrap" onclick="bulkToggleStatus('aktif')" title="Aktifkan TP Terpilih">
-                    <i class="bi bi-check-circle"></i>Aktifkan
+                    <i class="ri ri-checkbox-circle-line"></i>Aktifkan
                 </button>
                 <button type="button" class="{{ $btnPill }} bg-slate-600 text-white hover:bg-slate-700 focus-visible:ring-slate-400 whitespace-nowrap" onclick="bulkToggleStatus('nonaktif')" title="Nonaktifkan TP Terpilih">
-                    <i class="bi bi-x-circle"></i>Nonaktifkan
+                    <i class="ri ri-close-circle-line"></i>Nonaktifkan
                 </button>
                 <button id="btn-bulk-delete" type="button" class="{{ $btnPill }} bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-400 whitespace-nowrap" onclick="bulkDelete()" title="Hapus TP Terpilih">
-                    <i class="bi bi-trash"></i>Hapus
+                    <i class="ri ri-delete-bin-line"></i>Hapus
                 </button>
                 <button type="button" class="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-slate-700" onclick="clearTpSelection()" title="Batalkan pilihan">
-                    <i class="bi bi-x-lg"></i>
+                    <i class="ri ri-close-line"></i>
                 </button>
             </div>
         </div>
@@ -496,47 +496,47 @@
             <!-- Dropdown Ekspor & Impor -->
             <div class="relative" x-data="{ open: false }">
                 <button class="{{ $btnGhost }}" type="button" @click="open = !open" @click.outside="open = false" :aria-expanded="open.toString()">
-                    <i class="bi bi-arrow-down-up"></i>Ekspor / Impor
-                    <i class="bi bi-chevron-down text-[0.6rem] opacity-70"></i>
+                    <i class="ri ri-arrow-up-down-line"></i>Ekspor / Impor
+                    <i class="ri ri-arrow-down-s-line text-[0.6rem] opacity-70"></i>
                 </button>
                 <div x-show="open" x-cloak @click.outside="open = false"
                      class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 text-[0.85rem] shadow-xl">
                     <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Ekspor Data</p>
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.export_pdf') }}{{ $exportQs }}" target="_blank">
-                        <i class="bi bi-file-earmark-pdf text-red-600"></i>Ekspor Dokumen PDF
+                        <i class="ri ri-file-pdf-2-line text-red-600"></i>Ekspor Dokumen PDF
                     </a>
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.export') }}{{ $exportQs }}" target="_blank">
-                        <i class="bi bi-file-earmark-excel text-emerald-600"></i>Ekspor File CSV / Excel
+                        <i class="ri ri-file-excel-2-line text-emerald-600"></i>Ekspor File CSV / Excel
                     </a>
                     <hr class="my-1 border-slate-200">
                     <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Impor &amp; Template</p>
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="javascript:void(0)" onclick="openImportModal()">
-                        <i class="bi bi-upload text-primary-600"></i>Impor TP dari CSV / Excel
+                        <i class="ri ri-upload-line text-primary-600"></i>Impor TP dari CSV / Excel
                     </a>
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.template') }}">
-                        <i class="bi bi-download text-slate-500"></i>Unduh Format Template CSV
+                        <i class="ri ri-download-line text-slate-500"></i>Unduh Format Template CSV
                     </a>
                 </div>
             </div>
 
             <!-- Salin TP -->
             <button type="button" class="{{ $btnBase }} border border-sky-300 bg-white px-3 py-1.5 text-sky-700 hover:bg-sky-50 focus-visible:ring-sky-400" onclick="openCopyModal()" title="Salin TP dari Semester Lain">
-                <i class="bi bi-copy"></i>Salin TP
+                <i class="ri ri-file-copy-line"></i>Salin TP
             </button>
 
             <!-- Generate AI (CP 046) -->
             <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-primary-500/10 px-3 py-1.5 text-primary-700 hover:bg-primary-500/20 focus-visible:ring-primary-500 dark:text-primary-300" onclick="openAiTpModal()" title="Generate Tujuan Pembelajaran dengan AI sesuai CP 046">
-                <i class="bi bi-stars"></i>Generate AI
+                <i class="ri ri-star-smile-line"></i>Generate AI
             </button>
 
             <!-- Tambah Massal -->
             <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" onclick="openBatchModal()" title="Tambah TP Massal">
-                <i class="bi bi-list-columns"></i>Tambah Massal
+                <i class="ri ri-layout-column-line"></i>Tambah Massal
             </button>
 
             <!-- Tambah TP Utama -->
             <button type="button" class="{{ $btnBase }} bg-primary-600 px-3.5 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" onclick="modalAdd()" id="btn-tambah-tp">
-                <i class="bi bi-plus-lg"></i>Tambah TP
+                <i class="ri ri-add-line"></i>Tambah TP
             </button>
         </div>
     </div>
@@ -595,12 +595,12 @@
             <!-- Live Search Input -->
             <div>
                 <div class="relative">
-                    <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                    <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
                     <input type="text" id="live-search-tp" aria-label="Cari tujuan pembelajaran"
                            class="{{ $inpSm }} pl-7 pr-8" placeholder="Cari TP, kode, mapel... ( / )" oninput="onLiveSearchInput()" style="min-width:200px;" autocomplete="off">
                     <button type="button" id="btn-clear-search" onclick="clearLiveSearch()" title="Hapus pencarian (Esc)"
                             class="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
-                        <i class="bi bi-x-circle-fill"></i>
+                        <i class="ri ri-close-circle-fill"></i>
                     </button>
                 </div>
             </div>
@@ -611,14 +611,14 @@
             @if ($hasActiveFilter)
             <div>
                 <a href="{{ route('cbt.guru.tujuan.index', ($isAdmin || $isPanitia) && $idGuruSelected > 0 ? ['id_guru' => $idGuruSelected] : []) }}" class="{{ $btnPill }} border border-red-300 bg-white text-red-600 hover:bg-red-50 focus-visible:ring-red-400" title="Reset Semua Filter">
-                    <i class="bi bi-arrow-counterclockwise mr-1"></i>Reset Filter
+                    <i class="ri ri-arrow-go-back-line mr-1"></i>Reset Filter
                 </a>
             </div>
             @endif
             
             <div class="ml-auto flex items-center gap-2">
                 <span class="inline-flex items-center gap-1 rounded-full border border-primary-500/30 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700" id="filterActiveBadge">
-                    <i class="bi bi-filter-circle-fill mr-1"></i><span id="tp-count-badge">{{ $tujuanList->count() }}</span> TP Ditemukan
+                    <i class="ri ri-filter-fill mr-1"></i><span id="tp-count-badge">{{ $tujuanList->count() }}</span> TP Ditemukan
                 </span>
             </div>
         </form>
@@ -627,7 +627,7 @@
     @if (!empty($stats))
     <!-- Strip ringkasan: sebaran TP per mapel + filter cepat -->
     <div class="px-3 py-2 border-b bg-white flex items-center gap-2 overflow-auto" id="tp-stats-strip">
-        <small class="text-slate-500 font-semibold whitespace-nowrap"><i class="bi bi-pie-chart mr-1"></i>Ringkasan:</small>
+        <small class="text-slate-500 font-semibold whitespace-nowrap"><i class="ri ri-pie-chart-line mr-1"></i>Ringkasan:</small>
         <button type="button" class="tp-chip {{ empty($mapelSelected) ? 'active' : '' }}" onclick="filterByMapel('')" title="Tampilkan semua mapel">
             Semua <span class="tp-chip-n">{{ $tujuanList->count() }}</span>
         </button>
@@ -663,7 +663,7 @@
                         <td colspan="8" class="py-5 text-center text-slate-500">
                             <div class="flex flex-col items-center">
                                 <div class="mb-3 flex h-[72px] w-[72px] items-center justify-center rounded-full bg-primary-100">
-                                    <i class="bi bi-clipboard-x text-2xl text-primary-600"></i>
+                                    <i class="ri ri-clipboard-line text-2xl text-primary-600"></i>
                                 </div>
                                 <h6 class="mb-1 font-bold text-slate-800">
                                     @if($idGuruSelected === 0 && ($isAdmin || $isPanitia))
@@ -682,7 +682,7 @@
                                 @if(!($idGuruSelected === 0 && ($isAdmin || $isPanitia)))
                                 <div class="flex gap-2">
                                     <button onclick="modalAdd()" class="{{ $btnGhost }}">
-                                        <i class="bi bi-plus-lg"></i>Tambah Manual
+                                        <i class="ri ri-add-line"></i>Tambah Manual
                                     </button>
                                 </div>
                                 @endif
@@ -713,7 +713,7 @@
                                 <div class="font-semibold text-slate-800">{{ $mapelNama }}</div>
                                 @if (!empty($tp->materi_pokok))
                                     <small class="text-slate-500 block truncate" style="max-width: 170px;" title="{{ $tp->materi_pokok }}">
-                                        <i class="bi bi-tag mr-1"></i>{{ $tp->materi_pokok }}
+                                        <i class="ri ri-price-tag-3-line mr-1"></i>{{ $tp->materi_pokok }}
                                     </small>
                                 @endif
                             </td>
@@ -736,13 +736,13 @@
                             <td class="text-xs">
                                 <div class="font-medium text-slate-800 tp-text" style="line-height: 1.45;" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this)" title="Klik untuk membentangkan/menciutkan">
                                     @if ($isUsed)
-                                        <i class="bi bi-link-45deg text-sky-600 mr-1" title="Terdapat di Kartu Soal / Bank Soal (masih bisa diedit)"></i>
+                                        <i class="ri ri-link text-sky-600 mr-1" title="Terdapat di Kartu Soal / Bank Soal (masih bisa diedit)"></i>
                                     @endif
                                     {{ $tp->deskripsi }}
                                 </div>
                                 <div class="flex items-center gap-2 mt-1">
                                     <button type="button" class="tp-more hidden" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this.closest('tr').querySelector('.tp-text'))">Selengkapnya</button>
-                                    <button type="button" class="tp-copy" onclick="copyTpText(this)" title="Salin rumusan TP" aria-label="Salin rumusan TP"><i class="bi bi-clipboard"></i></button>
+                                    <button type="button" class="tp-copy" onclick="copyTpText(this)" title="Salin rumusan TP" aria-label="Salin rumusan TP"><i class="ri ri-clipboard-line"></i></button>
                                 </div>
                             </td>
                             <td class="text-center">
@@ -759,20 +759,20 @@
                             <td class="text-center">
                                 <div class="tp-btn-action-group justify-center">
                                     <button type="button" onclick="duplicateTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-magic" title="Duplikat TP" aria-label="Duplikat TP {{ $tp->kode ?: $tp->id }}">
-                                        <i class="bi bi-files"></i>
+                                        <i class="ri ri-file-copy-2-line"></i>
                                     </button>
 
                                     <button type="button" onclick='editTp(@json($tp))' class="tp-btn-action tp-btn-action-edit" title="Edit TP" aria-label="Edit TP {{ $tp->kode ?: $tp->id }}">
-                                        <i class="bi bi-pencil-fill"></i>
+                                        <i class="ri ri-edit-fill"></i>
                                     </button>
 
                                     @if ($isUsed)
                                         <button type="button" class="tp-btn-action tp-btn-action-delete" style="cursor: not-allowed;" onclick="Swal.fire('Informasi', 'Tujuan Pembelajaran yang sudah digunakan di Kartu Soal / Bank Soal tidak dapat dihapus.', 'info')" title="Terkunci (Sudah Digunakan)" aria-label="Hapus dikunci">
-                                            <i class="bi bi-trash-fill"></i>
+                                            <i class="ri ri-delete-bin-fill"></i>
                                         </button>
                                     @else
                                         <button type="button" onclick="hapus({{ $tp->id }})" class="tp-btn-action tp-btn-action-delete" title="Hapus TP" aria-label="Hapus TP {{ $tp->kode ?: $tp->id }}">
-                                            <i class="bi bi-trash-fill"></i>
+                                            <i class="ri ri-delete-bin-fill"></i>
                                         </button>
                                     @endif
                                 </div>
@@ -785,11 +785,11 @@
                 <tr id="tp-empty-search" style="display: none;">
                     <td colspan="8" class="py-5 text-center text-slate-500">
                         <div class="flex flex-col items-center">
-                            <i class="bi bi-search mb-2 text-3xl text-slate-400"></i>
+                            <i class="ri ri-search-line mb-2 text-3xl text-slate-400"></i>
                             <h6 class="mb-1 font-bold text-slate-800">Tidak ada Tujuan Pembelajaran yang cocok</h6>
                             <p class="mb-2 text-xs text-slate-500">Coba kata kunci pencarian lain atau bersihkan pencarian.</p>
                             <button type="button" class="{{ $btnGhost }}" onclick="clearLiveSearch()">
-                                <i class="bi bi-x-circle"></i>Bersihkan pencarian
+                                <i class="ri ri-close-circle-line"></i>Bersihkan pencarian
                             </button>
                         </div>
                     </td>
@@ -868,7 +868,7 @@
 
     <div class="rounded-b-2xl border-t border-slate-200 bg-slate-50/60 p-3">
         <small class="flex items-center gap-2 text-slate-500">
-            <i class="bi bi-info-circle-fill text-primary-600"></i>
+            <i class="ri ri-information-fill text-primary-600"></i>
             <span>
                 Rumuskan TP yang <strong>terukur</strong> (KKO + materi jelas) sesuai <strong>pembelajaran mendalam</strong>: berkesadaran, bermakna, menggembirakan.
             </span>
@@ -886,7 +886,7 @@
             @csrf
             <div class="{{ $modalHead }}">
                 <h5 class="{{ $modalTitle }} tp-modal-title" id="modalTitle">Tambah Tujuan Pembelajaran</h5>
-                <button type="button" data-tp-close class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+                <button type="button" data-tp-close class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
             </div>
             <div class="max-h-[75vh] overflow-y-auto {{ $modalBody }}">
                 <input type="hidden" name="id_tujuan" id="id_tujuan">
@@ -894,7 +894,7 @@
 
                 <!-- Informasi Dasar -->
                 <div class="mb-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-800">
-                    <p class="text-xs"><i class="bi bi-lightbulb mr-1"></i><strong>TP terukur + pembelajaran mendalam:</strong> awali dengan kata kerja operasional (mis. <em>menganalisis, menjelaskan, menerapkan</em>), tulis konten/materi yang jelas, dan pastikan bermakna bagi peserta didik &mdash; <strong>berkesadaran, bermakna, menggembirakan</strong>.</p>
+                    <p class="text-xs"><i class="ri ri-lightbulb-line mr-1"></i><strong>TP terukur + pembelajaran mendalam:</strong> awali dengan kata kerja operasional (mis. <em>menganalisis, menjelaskan, menerapkan</em>), tulis konten/materi yang jelas, dan pastikan bermakna bagi peserta didik &mdash; <strong>berkesadaran, bermakna, menggembirakan</strong>.</p>
                 </div>
 
                 <div class="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -930,7 +930,7 @@
                     <div class="sm:col-span-2">
                         <div class="mb-1 flex items-center justify-between">
                             <label class="{{ $lbl }} mb-0">Kode TP</label>
-                            <button type="button" class="text-[0.72rem] font-semibold text-primary-600 hover:underline" onclick="autoGenerateNextKode()"><i class="bi bi-magic mr-1"></i>Auto Kode</button>
+                            <button type="button" class="text-[0.72rem] font-semibold text-primary-600 hover:underline" onclick="autoGenerateNextKode()"><i class="ri ri-magic-line mr-1"></i>Auto Kode</button>
                         </div>
                         <input type="text" name="kode" id="kode" class="{{ $inp }}" placeholder="Contoh: 10.1">
                     </div>
@@ -994,7 +994,7 @@
                             <div class="mb-1 flex items-center justify-between">
                                 <label class="{{ $lbl }} mb-0">KKTP (opsional)</label>
                                 <button type="button" class="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-white px-2.5 py-0.5 text-[0.72rem] font-semibold text-sky-700 transition hover:bg-sky-50" onclick="generateKktpAi(this)">
-                                    <i class="bi bi-stars"></i>Susun dengan AI
+                                    <i class="ri ri-star-smile-line"></i>Susun dengan AI
                                 </button>
                             </div>
                             <textarea name="kriteria_ketercapaian" id="kriteria_ketercapaian" class="{{ $inp }}" rows="2" placeholder="Opsional"></textarea>
@@ -1022,8 +1022,8 @@
         <form id="formImport" enctype="multipart/form-data">
             @csrf
             <div class="{{ $modalHead }}">
-                <h5 class="{{ $modalTitle }}" id="modalImportTitle"><i class="bi bi-file-earmark-excel text-emerald-600" aria-hidden="true"></i>Import TP dari CSV / Excel</h5>
-                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+                <h5 class="{{ $modalTitle }}" id="modalImportTitle"><i class="ri ri-file-excel-2-line text-emerald-600" aria-hidden="true"></i>Import TP dari CSV / Excel</h5>
+                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
             </div>
             <div class="{{ $modalBody }}">
                 <div class="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -1033,7 +1033,7 @@
                             <small class="text-slate-500">Gunakan format template agar import berjalan lancar</small>
                         </div>
                         <a href="{{ route('cbt.guru.tujuan.template') }}" class="{{ $btnGhost }} border-emerald-300 text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-400">
-                            <i class="bi bi-download"></i>Unduh Template
+                            <i class="ri ri-download-line"></i>Unduh Template
                         </a>
                     </div>
                 </div>
@@ -1056,7 +1056,7 @@
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" class="{{ $btnBase }} bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" id="btn-submit-import">
-                    <i class="bi bi-upload"></i>Mulai Import
+                    <i class="ri ri-upload-line"></i>Mulai Import
                 </button>
             </div>
         </form>
@@ -1072,12 +1072,12 @@
         <form id="formCopy">
             @csrf
             <div class="{{ $modalHead }}">
-                <h5 class="{{ $modalTitle }}" id="modalCopyTitle"><i class="bi bi-copy text-sky-600" aria-hidden="true"></i>Salin TP dari Semester Lain</h5>
-                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+                <h5 class="{{ $modalTitle }}" id="modalCopyTitle"><i class="ri ri-file-copy-line text-sky-600" aria-hidden="true"></i>Salin TP dari Semester Lain</h5>
+                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
             </div>
             <div class="{{ $modalBody }}">
                 <div class="mb-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sky-800">
-                    <small><i class="bi bi-info-circle mr-1"></i>Fitur ini akan menyalin seluruh TP pada Mapel &amp; Semester asal ke <strong>Semester aktif</strong> Anda.</small>
+                    <small><i class="ri ri-information-line mr-1"></i>Fitur ini akan menyalin seluruh TP pada Mapel &amp; Semester asal ke <strong>Semester aktif</strong> Anda.</small>
                 </div>
 
                 <div class="mb-3">
@@ -1104,7 +1104,7 @@
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" class="{{ $btnBase }} bg-sky-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-sky-700 focus-visible:ring-sky-500" id="btn-submit-copy">
-                    <i class="bi bi-copy"></i>Proses Salin
+                    <i class="ri ri-file-copy-line"></i>Proses Salin
                 </button>
             </div>
         </form>
@@ -1120,8 +1120,8 @@
         <form id="formBatch">
             @csrf
             <div class="{{ $modalHead }}">
-                <h5 class="{{ $modalTitle }}" id="modalBatchTPTitle"><i class="bi bi-list-columns text-primary-600" aria-hidden="true"></i>Tambah TP Massal</h5>
-                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+                <h5 class="{{ $modalTitle }}" id="modalBatchTPTitle"><i class="ri ri-layout-column-line text-primary-600" aria-hidden="true"></i>Tambah TP Massal</h5>
+                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
             </div>
             <div class="{{ $modalBody }}">
                 <div class="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
@@ -1172,7 +1172,7 @@
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" class="{{ $btnBase }} bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" id="btn-submit-batch">
-                    <i class="bi bi-save"></i>Simpan Massal
+                    <i class="ri ri-save-line"></i>Simpan Massal
                 </button>
             </div>
         </form>
@@ -1188,7 +1188,7 @@
         <div class="{{ $modalHead }} shrink-0">
             <div class="flex items-center gap-3">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/10 text-primary-600">
-                    <i class="bi bi-stars text-base" aria-hidden="true"></i>
+                    <i class="ri ri-star-smile-line text-base" aria-hidden="true"></i>
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -1198,7 +1198,7 @@
                     <p id="aiTpSubtitle" class="mt-0.5 text-[0.72rem] text-slate-500">Langkah 1 / 2</p>
                 </div>
             </div>
-            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto">
@@ -1290,7 +1290,7 @@
                 </details>
 
                 <p class="text-[0.72rem] text-slate-500">
-                    <i class="bi bi-info-circle mr-1 text-primary-600"></i>
+                    <i class="ri ri-information-line mr-1 text-primary-600"></i>
                     Cukup pilih <strong>Mapel</strong> dan <strong>Fase</strong>. AI menyusun TP terukur (KKO C1–C6) sesuai <strong>CP 046</strong> untuk ditinjau sebelum disimpan.
                 </p>
             </div>
@@ -1300,7 +1300,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" class="{{ $btnGhost }}" onclick="toggleAiTpAll()">
-                            <i class="bi bi-check2-square"></i><span id="aiTpToggleAllText">Batal Pilih Semua</span>
+                            <i class="ri ri-checkbox-line"></i><span id="aiTpToggleAllText">Batal Pilih Semua</span>
                         </button>
                         <span id="aiTpSelectedBadge" class="inline-flex items-center rounded-full bg-primary-50 px-2.5 py-0.5 text-[0.7rem] font-bold text-primary-700">0 / 0 TP dipilih</span>
                     </div>
@@ -1317,13 +1317,13 @@
         <div class="{{ $modalFoot }} shrink-0">
             <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
             <button type="button" id="btnAiTpGenerate" class="{{ $btnBase }} bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" onclick="runGenerateTpAi()">
-                <i class="bi bi-stars"></i>Generate
+                <i class="ri ri-star-smile-line"></i>Generate
             </button>
             <button type="button" id="btnAiTpBack" class="{{ $btnGhost }} hidden" onclick="setAiTpStep(1)">
-                <i class="bi bi-arrow-left"></i>Kembali
+                <i class="ri ri-arrow-left-line"></i>Kembali
             </button>
             <button type="button" id="btnAiTpSave" class="{{ $btnBase }} hidden bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="saveAiTpSelected()">
-                <i class="bi bi-save"></i>Simpan
+                <i class="ri ri-save-line"></i>Simpan
             </button>
         </div>
     </div>
@@ -1870,8 +1870,8 @@ function buildPaginationNav(totalPages, page) {
 
     let html = '';
     const prevDisabled = page <= 1;
-    html += btn('<i class="bi bi-chevron-double-left"></i>', 1, { disabled: prevDisabled, title: 'Halaman Pertama' });
-    html += btn('<i class="bi bi-chevron-left"></i>', page - 1, { disabled: prevDisabled, title: 'Halaman Sebelumnya' });
+    html += btn('<i class="ri ri-arrow-left-double-line"></i>', 1, { disabled: prevDisabled, title: 'Halaman Pertama' });
+    html += btn('<i class="ri ri-arrow-left-s-line"></i>', page - 1, { disabled: prevDisabled, title: 'Halaman Sebelumnya' });
 
     let startPage = Math.max(1, page - 2);
     let endPage = Math.min(totalPages, page + 2);
@@ -1891,8 +1891,8 @@ function buildPaginationNav(totalPages, page) {
     }
 
     const nextDisabled = page >= totalPages;
-    html += btn('<i class="bi bi-chevron-right"></i>', page + 1, { disabled: nextDisabled, title: 'Halaman Selanjutnya' });
-    html += btn('<i class="bi bi-chevron-double-right"></i>', totalPages, { disabled: nextDisabled, title: 'Halaman Terakhir' });
+    html += btn('<i class="ri ri-arrow-right-s-line"></i>', page + 1, { disabled: nextDisabled, title: 'Halaman Selanjutnya' });
+    html += btn('<i class="ri ri-arrow-right-double-line"></i>', totalPages, { disabled: nextDisabled, title: 'Halaman Terakhir' });
 
     nav.innerHTML = html;
 }
@@ -2272,8 +2272,8 @@ function copyTpText(btn) {
     function done() {
         const icon = btn.querySelector('i');
         if (icon) {
-            icon.className = 'bi bi-check-lg text-emerald-600';
-            setTimeout(function() { icon.className = 'bi bi-clipboard'; }, 1200);
+            icon.className = 'ri ri-check-line text-emerald-600';
+            setTimeout(function() { icon.className = 'ri ri-clipboard-line'; }, 1200);
         }
         Swal.fire({ icon: 'success', title: 'Disalin', text: 'Rumusan TP disalin ke clipboard.', timer: 1000, showConfirmButton: false, toast: true, position: 'top-end' });
     }
@@ -2558,7 +2558,7 @@ function updateAiTpSelectionBadge() {
     const saveBtn = tpEl('btnAiTpSave');
     if (saveBtn) {
         saveBtn.disabled = selected === 0;
-        saveBtn.innerHTML = '<i class="bi bi-save"></i>Simpan ' + selected + ' TP Terpilih';
+        saveBtn.innerHTML = '<i class="ri ri-save-line"></i>Simpan ' + selected + ' TP Terpilih';
     }
 }
 

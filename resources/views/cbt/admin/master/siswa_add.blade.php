@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Registrasi & Import Siswa')
 @section('page-title', 'Registrasi & Import Siswa')
-@section('page-icon', 'bi-person-plus-fill')
+@section('page-icon', 'ri-user-add-fill')
 @section('page-subtitle', 'Tambahkan data siswa secara manual atau impor dari berkas Excel/CSV')
 
 @section('content')
@@ -18,10 +18,10 @@
     <div class="border-b border-line px-4">
         <div class="flex flex-wrap items-center gap-1" id="siswaTabs" role="tablist">
             <button class="{{ $tabBase }} -mb-px" :class="tab === 'manual' ? '{{ $tabOn }}' : '{{ $tabOff }}'" type="button" @click="tab = 'manual'">
-                <i class="bi bi-pencil-square"></i> Registrasi Manual
+                <i class="ri ri-edit-box-line"></i> Registrasi Manual
             </button>
             <button class="{{ $tabBase }} -mb-px" :class="tab === 'import' ? '{{ $tabOn }}' : '{{ $tabOff }}'" type="button" @click="tab = 'import'">
-                <i class="bi bi-file-earmark-excel"></i> Impor Excel / CSV
+                <i class="ri ri-file-excel-2-line"></i> Impor Excel / CSV
             </button>
         </div>
     </div>
@@ -32,7 +32,7 @@
             <form id="formManualSiswa" action="{{ route('cbt.admin.master.siswa.store') }}" method="POST">
                 @csrf
                 <div class="mb-4 flex items-center gap-2.5 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-primary">
-                    <i class="bi bi-info-circle-fill text-base"></i>
+                    <i class="ri ri-information-fill text-base"></i>
                     <div>Siswa yang didaftarkan akan otomatis dibuatkan akun login portal peserta ujian dengan username berupa <b>NIS</b>.</div>
                 </div>
 
@@ -99,8 +99,8 @@
                 </div>
 
                 <div class="mt-4 flex justify-end gap-2 border-t border-line pt-3">
-                    <x-admin::button variant="secondary" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.siswa.index') }}">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan Data Siswa</x-admin::button>
+                    <x-admin::button variant="secondary" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.master.siswa.index') }}">Batal</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">Simpan Data Siswa</x-admin::button>
                 </div>
             </form>
         </div>
@@ -110,7 +110,7 @@
             <div class="grid grid-cols-12 gap-4">
                 <div class="col-span-12 lg:col-span-5">
                     <div class="rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-4">
-                        <h6 class="mb-3 flex items-center font-bold text-ink-strong text-xs"><i class="bi bi-info-circle-fill mr-2 text-primary"></i>Panduan Impor Massal</h6>
+                        <h6 class="mb-3 flex items-center font-bold text-ink-strong text-xs"><i class="ri ri-information-fill mr-2 text-primary"></i>Panduan Impor Massal</h6>
                         <ol class="mb-4 list-decimal space-y-2 pl-3 text-xs text-slate-500">
                             <li>Gunakan format file CSV / Excel yang disediakan oleh sistem.</li>
                             <li>Kolom <b>Nama Lengkap</b> dan <b>NIS</b> wajib diisi dan NIS tidak boleh duplikat.</li>
@@ -118,7 +118,7 @@
                             <li>Akun login peserta ujian akan otomatis dibuat dengan password default <code class="rounded bg-surface border border-line px-1.5 py-0.5 text-xs text-ink-strong">siswa123</code> jika dikosongkan.</li>
                         </ol>
                         <div class="grid">
-                            <x-admin::button variant="outline" icon="bi bi-file-earmark-arrow-down" href="{{ route('cbt.admin.master.siswa.template') }}">
+                            <x-admin::button variant="outline" icon="ri ri-file-download-line" href="{{ route('cbt.admin.master.siswa.template') }}">
                                 Unduh Format Template CSV
                             </x-admin::button>
                         </div>
@@ -146,7 +146,7 @@
                             </div>
 
                             <div class="flex justify-end">
-                                <x-admin::button type="submit" variant="success" icon="bi bi-cloud-arrow-up-fill">
+                                <x-admin::button type="submit" variant="success" icon="ri ri-upload-cloud-2-fill">
                                     Impor Sekarang ke Database
                                 </x-admin::button>
                             </div>

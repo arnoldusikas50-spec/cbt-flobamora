@@ -38,11 +38,11 @@
     class="{{ $cls }} {{ $class }}"
     @if($loading) aria-busy="true" @endif>
     @if($loading)
-        <i class="bi bi-hourglass-split animate-spin" aria-hidden="true"></i>
+        <i class="ri ri-timer-flash-line animate-spin" aria-hidden="true"></i>
         <span class="sr-only">Memuat…</span>
     @else
-        @if($icon) <i class="bi {{ $icon }}" aria-hidden="true"></i> @endif
+        @if($icon) <i class="ri {{ $icon }}" aria-hidden="true"></i> @endif
         {{ $slot }}
-        @if($iconRight) <i class="bi {{ $iconRight }}" aria-hidden="true"></i> @endif
+        @if($iconRight) <i class="ri {{ $iconRight }}" aria-hidden="true"></i> @endif
     @endif
 </{{ $tag }}>

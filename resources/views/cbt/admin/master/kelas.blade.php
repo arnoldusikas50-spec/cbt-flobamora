@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Kelas & Rombel')
 @section('page-title', 'Manajemen Kelas & Rombel')
-@section('page-icon', 'bi-building')
+@section('page-icon', 'ri-building-line')
 @section('page-subtitle', 'Kelola rombongan belajar dan tingkat kelas')
 
 @section('page-actions')
-<x-admin::button variant="primary" size="sm" icon="bi bi-diagram-3-fill"
+<x-admin::button variant="primary" size="sm" icon="ri ri-flow-chart"
     @click="window.dispatchEvent(new CustomEvent('kelas-open-create'))">
     Tambah Kelas
 </x-admin::button>
@@ -15,7 +15,7 @@
 <div x-data="kelasPage()" @kelas-open-create.window="openCreate()">
 
     {{-- ── Daftar Kelas & Rombel ────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Kelas &amp; Rombel" icon="bi bi-building" class="mb-5" padding="p-0">
+    <x-admin::card title="Daftar Kelas &amp; Rombel" icon="ri ri-building-line" class="mb-5" padding="p-0">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $classrooms->total() }} rombel</x-admin::badge>
         </x-slot:actions>
@@ -53,7 +53,7 @@
                                                 level: '{{ $c->level }}',
                                                 major_id: '{{ $c->major_id ?? '' }}'
                                             })">
-                                        <i class="bi bi-pencil"></i>
+                                        <i class="ri ri-edit-line"></i>
                                     </button>
                                     <form method="POST"
                                           action="{{ route('cbt.admin.master.kelas.destroy', $c->id) }}"
@@ -61,7 +61,7 @@
                                           data-confirm="Hapus rombel &quot;{{ addslashes($c->name) }}&quot;?">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn-action btn-action-delete" title="Hapus">
-                                            <i class="bi bi-trash"></i>
+                                            <i class="ri ri-delete-bin-line"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -70,7 +70,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-building" message="Belum ada kelas / rombel terdaftar." />
+                                <x-admin::empty-state icon="ri-building-line" message="Belum ada kelas / rombel terdaftar." />
                             </td>
                         </tr>
                     @endforelse
@@ -86,7 +86,7 @@
     </x-admin::card>
 
     {{-- ── Modal Tambah / Edit Kelas ────────────────────────────────────────── --}}
-    <x-admin::modal id="modalKelas" title="Tambah Kelas Baru" headerIcon="bi-building" size="modal-lg">
+    <x-admin::modal id="modalKelas" title="Tambah Kelas Baru" headerIcon="ri-building-line" size="modal-lg">
         <form id="formEditKelas" method="POST" action="{{ route('cbt.admin.master.kelas.store') }}">
             @csrf
             <input type="hidden" name="_method" id="kelas_method" value="POST">
@@ -127,7 +127,7 @@
 
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
-            <x-admin::button type="submit" form="formEditKelas" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+            <x-admin::button type="submit" form="formEditKelas" variant="primary" icon="ri ri-save-line">Simpan</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 

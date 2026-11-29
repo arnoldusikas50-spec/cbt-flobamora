@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Penugasan Guru & Mapping Mata Pelajaran')
 @section('page-title', 'Penugasan Guru')
-@section('page-icon', 'bi-briefcase-fill')
+@section('page-icon', 'ri-briefcase-fill')
 @section('page-subtitle', 'Manajemen jabatan fungsional dan mapping mata pelajaran & rombel')
 
 @section('content')
@@ -27,7 +27,7 @@
 @endphp
 
 <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-primary/30 bg-primary/5 p-3.5 text-xs text-primary">
-    <i class="bi bi-info-circle-fill shrink-0 text-base"></i>
+    <i class="ri ri-information-fill shrink-0 text-base"></i>
     <p class="leading-relaxed">Tentukan jabatan utama dan mata pelajaran yang diampu oleh <b>{{ $guru->name }}</b> pada Tahun Pelajaran <b>{{ $activeTp->year ?? 'Belum ditetapkan' }}</b> (Semester {{ $activeSmt ? ucfirst($activeSmt->semester) : 'Belum ditetapkan' }}).</p>
 </div>
 
@@ -38,16 +38,16 @@
     <x-admin::card class="mb-5" padding="p-0">
         <div class="{{ $cardHead }}">
             <div class="flex items-center gap-2">
-                <span class="rounded-lg bg-primary/10 p-2 text-primary"><i class="bi bi-person-badge text-lg"></i></span>
+                <span class="rounded-lg bg-primary/10 p-2 text-primary"><i class="ri ri-id-card-line text-lg"></i></span>
                 <div>
                     <h6 class="{{ $heading }}">Konfigurasi Tugas &amp; Jabatan</h6>
                     <p class="text-xs text-slate-400">Pilih jabatan fungsional dan beban mengajar</p>
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
-                <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.guru.index') }}">Kembali</x-admin::button>
+                <x-admin::button variant="secondary" size="sm" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.master.guru.index') }}">Kembali</x-admin::button>
                 <x-admin::button type="submit" variant="primary" size="sm" x-bind:disabled="saving">
-                    <i class="bi bi-save" x-show="!saving"></i>
+                    <i class="ri ri-save-line" x-show="!saving"></i>
                     <span x-show="saving" x-cloak class="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
                     <span x-text="saving ? 'Menyimpan…' : 'Simpan Penugasan'">Simpan Penugasan</span>
                 </x-admin::button>
@@ -57,7 +57,7 @@
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div class="space-y-4 lg:col-span-5">
                     <div class="rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-3.5">
-                        <h6 class="{{ $heading }} mb-3"><i class="bi bi-star-fill text-amber-500"></i>Jabatan Utama</h6>
+                        <h6 class="{{ $heading }} mb-3"><i class="ri ri-star-fill text-amber-500"></i>Jabatan Utama</h6>
                         <div class="mb-3">
                             <label for="levelSelector" class="{{ $lbl }}">Pilih Jabatan</label>
                             <select class="{{ $inp }}" name="level" id="levelSelector" x-model="level">
@@ -77,7 +77,7 @@
                         </div>
                     </div>
                     <div class="rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-3.5">
-                        <h6 class="{{ $heading }} mb-3"><i class="bi bi-folder-fill text-primary"></i>Beban Mengajar</h6>
+                        <h6 class="{{ $heading }} mb-3"><i class="ri ri-folder-fill text-primary"></i>Beban Mengajar</h6>
                         <div class="mb-4">
                             <p id="mapel-label" class="{{ $lbl }}">Pilihan Mata Pelajaran</p>
                             <div class="max-h-[220px] overflow-y-auto rounded-xl border border-line bg-surface p-3" role="group" aria-labelledby="mapel-label">
@@ -108,17 +108,17 @@
                 </div>
                 <div class="min-w-0 lg:col-span-7">
                     <div class="h-full rounded-xl border border-line bg-slate-50/60 dark:bg-slate-850/60 p-4">
-                        <h6 class="{{ $heading }} mb-3"><i class="bi bi-grid-3x3-gap-fill text-sky-600"></i>Pemetaan Kelas &amp; Rombel</h6>
+                        <h6 class="{{ $heading }} mb-3"><i class="ri ri-grid-fill text-sky-600"></i>Pemetaan Kelas &amp; Rombel</h6>
                         <div id="mapping-container">
                             <div id="mapping-empty" class="py-5 text-center text-slate-400" x-show="mapel.length === 0 && ekstra.length === 0" x-cloak>
-                                <i class="bi bi-diagram-3 mb-2 block text-[2.5rem] text-slate-300 dark:text-slate-600"></i>
+                                <i class="ri ri-flow-chart mb-2 block text-[2.5rem] text-slate-300 dark:text-slate-600"></i>
                                 <p class="text-xs">Pilih mata pelajaran atau ekstrakurikuler untuk membuka pemetaan kelas.</p>
                             </div>
                             <div id="mapel-cards-container">
                                 @foreach ($mapels as $m)
                                     <div class="mb-3 overflow-hidden rounded-xl border border-line bg-surface" id="card-mapel-{{ $m->id }}" x-show="mapel.includes('{{ $m->id }}')" x-cloak>
                                         <div class="{{ $cardHead }}">
-                                            <h6 class="{{ $heading }}"><i class="bi bi-book-fill text-primary"></i>{{ $m->name }}</h6>
+                                            <h6 class="{{ $heading }}"><i class="ri ri-book-fill text-primary"></i>{{ $m->name }}</h6>
                                             <button type="button" class="{{ $selectAll }}" @click="toggleAll(mapelClasses, '{{ $m->id }}')" :disabled="classes.length === 0"
                                                     x-text="allSelected(mapelClasses, '{{ $m->id }}') ? 'Batal Semua' : 'Pilih Semua'">Pilih Semua</button>
                                         </div>
@@ -142,7 +142,7 @@
                                 @foreach ($ekskul as $exId => $exName)
                                     <div class="mb-3 overflow-hidden rounded-xl border border-line bg-surface" id="card-ekstra-{{ $exId }}" x-show="ekstra.includes('{{ $exId }}')" x-cloak>
                                         <div class="{{ $cardHead }}">
-                                            <h6 class="{{ $heading }}"><i class="bi bi-award-fill text-amber-500"></i>Ekstrakurikuler: {{ $exName }}</h6>
+                                            <h6 class="{{ $heading }}"><i class="ri ri-award-fill text-amber-500"></i>Ekstrakurikuler: {{ $exName }}</h6>
                                             <button type="button" class="{{ $selectAll }}" @click="toggleAll(ekstraClasses, '{{ $exId }}')" :disabled="classes.length === 0"
                                                     x-text="allSelected(ekstraClasses, '{{ $exId }}') ? 'Batal Semua' : 'Pilih Semua'">Pilih Semua</button>
                                         </div>

@@ -29,18 +29,18 @@
 
 @section('title'){{ $judulHalaman }}@endsection
 @section('page-title'){{ $judulHalaman }}@endsection
-@section('page-icon', $isEdit ? 'bi-pencil-square' : 'bi-calendar-plus')
+@section('page-icon', $isEdit ? 'ri-edit-box-line' : 'ri-calendar-todo-line')
 @section('page-subtitle')
-    <i class="bi bi-calendar-event me-1"></i>{{ $tp_active->year ?? '-' }} &mdash; Semester {{ $smt_active->semester ?? '-' }} &bull;
+    <i class="ri ri-calendar-event-line me-1"></i>{{ $tp_active->year ?? '-' }} &mdash; Semester {{ $smt_active->semester ?? '-' }} &bull;
     {{ $isEdit ? 'Perbarui detail pelaksanaan, waktu, token, dan pengaturan ujian' : 'Buat jadwal penyelenggaraan ujian baru' }}
 @endsection
 
 @section('content')
 <div class="fade-in-up" x-data="jadwalFormPage()">
 
-    <x-admin::card :title="$judulHalaman" :icon="$isEdit ? 'bi bi-pencil-square' : 'bi bi-calendar-plus'" padding="p-0">
+    <x-admin::card :title="$judulHalaman" :icon="$isEdit ? 'ri ri-edit-box-line' : 'ri ri-calendar-todo-line'" padding="p-0">
         <x-slot:actions>
-            <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.admin.jadwal') }}">
+            <x-admin::button variant="secondary" size="sm" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.jadwal') }}">
                 Kembali ke Daftar
             </x-admin::button>
         </x-slot:actions>
@@ -50,7 +50,7 @@
                 {{-- Pesan galat ringkas --}}
                 <div class="col-span-12" x-show="errorMsg" x-cloak>
                     <div class="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
-                        <i class="bi bi-exclamation-triangle-fill mt-0.5 shrink-0" aria-hidden="true"></i>
+                        <i class="ri ri-error-warning-fill mt-0.5 shrink-0" aria-hidden="true"></i>
                         <span x-text="errorMsg"></span>
                     </div>
                 </div>
@@ -161,7 +161,7 @@
                                 class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-r-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                 @click="form.token = Math.random().toString(36).substring(2, 8).toUpperCase()"
                                 title="Buat token acak">
-                            <i class="bi bi-shuffle" aria-hidden="true"></i>
+                            <i class="ri ri-shuffle-line" aria-hidden="true"></i>
                             <span class="sr-only">Buat token acak</span>
                         </button>
                     </div>
@@ -213,7 +213,7 @@
             <div class="flex items-center justify-end gap-2 bg-surface-muted px-5 py-3">
                 <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.jadwal') }}">Batal</x-admin::button>
                 <x-admin::button type="submit" variant="primary" size="sm" x-bind:disabled="loading">
-                    <i class="bi" :class="loading ? 'bi-hourglass-split' : 'bi-save'" aria-hidden="true"></i>
+                    <i class="ri" :class="loading ? 'ri-timer-flash-line' : 'ri-save-line'" aria-hidden="true"></i>
                     <span x-text="loading ? 'Menyimpan…' : (@json($isEdit) ? 'Simpan' : 'Simpan Jadwal')"></span>
                 </x-admin::button>
             </div>

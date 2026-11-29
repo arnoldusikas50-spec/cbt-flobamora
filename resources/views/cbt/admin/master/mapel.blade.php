@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Mata Pelajaran')
 @section('page-title', 'Manajemen Mata Pelajaran')
-@section('page-icon', 'bi-book')
+@section('page-icon', 'ri-book-line')
 @section('page-subtitle', 'Kelola daftar mata pelajaran dan kode mapel')
 
 @section('page-actions')
-<x-admin::button variant="primary" size="sm" icon="bi bi-journal-plus"
+<x-admin::button variant="primary" size="sm" icon="ri ri-book-open-line"
     @click="window.dispatchEvent(new CustomEvent('mapel-open-create'))">
     Tambah Mapel
 </x-admin::button>
@@ -15,7 +15,7 @@
 <div x-data="mapelPage()" @mapel-open-create.window="openCreate()">
 
     {{-- ── Daftar Mata Pelajaran ─────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Mata Pelajaran" icon="bi bi-book" class="mb-5" padding="p-0">
+    <x-admin::card title="Daftar Mata Pelajaran" icon="ri ri-book-line" class="mb-5" padding="p-0">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $subjects->total() }} mapel</x-admin::badge>
         </x-slot:actions>
@@ -54,7 +54,7 @@
                                                 'name' => $s->name,
                                                 'short_name' => $s->short_name ?? '',
                                             ]))">
-                                        <i class="bi bi-pencil"></i>
+                                        <i class="ri ri-edit-line"></i>
                                     </button>
                                     <form method="POST"
                                           action="{{ route('cbt.admin.master.mapel.destroy', $s->id) }}"
@@ -62,7 +62,7 @@
                                           data-confirm="Hapus mata pelajaran &quot;{{ addslashes($s->name) }}&quot;?">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn-action btn-action-delete" title="Hapus">
-                                            <i class="bi bi-trash"></i>
+                                            <i class="ri ri-delete-bin-line"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -71,7 +71,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-book" message="Belum ada data mata pelajaran." />
+                                <x-admin::empty-state icon="ri-book-line" message="Belum ada data mata pelajaran." />
                             </td>
                         </tr>
                     @endforelse
@@ -87,7 +87,7 @@
     </x-admin::card>
 
     {{-- ── Modal Tambah / Edit Mapel ────────────────────────────────────────── --}}
-    <x-admin::modal id="modalMapel" title="Tambah Mata Pelajaran" headerIcon="bi-book" size="modal-lg" open="modalOpen" dismiss="modalOpen = false">
+    <x-admin::modal id="modalMapel" title="Tambah Mata Pelajaran" headerIcon="ri-book-line" size="modal-lg" open="modalOpen" dismiss="modalOpen = false">
         <form id="formEditMapel" method="POST" action="{{ route('cbt.admin.master.mapel.store') }}">
             @csrf
             <input type="hidden" name="_method" id="mapel_method" value="POST">
@@ -119,7 +119,7 @@
                                 x-model="shortName" @input="shortNameTouched = shortName.trim() !== ''"
                                 class="font-mono uppercase" placeholder="mis. MTK" maxlength="50" />
                         </div>
-                        <x-admin::button type="button" variant="secondary" size="sm" icon="bi bi-magic"
+                        <x-admin::button type="button" variant="secondary" size="sm" icon="ri ri-magic-line"
                             @click="generateShortName(true)" title="Generate singkatan otomatis dari nama mapel">
                             Auto
                         </x-admin::button>
@@ -130,7 +130,7 @@
 
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
-            <x-admin::button type="submit" form="formEditMapel" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+            <x-admin::button type="submit" form="formEditMapel" variant="primary" icon="ri ri-save-line">Simpan</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 

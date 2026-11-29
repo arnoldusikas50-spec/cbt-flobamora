@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Tahun Pelajaran & Semester')
 @section('page-title', 'Tahun Pelajaran & Semester')
-@section('page-icon', 'bi-calendar-check')
+@section('page-icon', 'ri-calendar-check-line')
 @section('page-subtitle', 'Kelola tahun ajaran aktif dan periode semester')
 
 @section('page-actions')
-    <x-admin::button variant="primary" size="sm" icon="bi bi-calendar-plus"
+    <x-admin::button variant="primary" size="sm" icon="ri ri-calendar-todo-line"
                      @click="window.dispatchEvent(new CustomEvent('tahun-create'))">
         Tambah Tahun Pelajaran
     </x-admin::button>
@@ -15,10 +15,10 @@
 <div x-data="tahunPage()" @tahun-create.window="openCreate()">
 
     {{-- ── Daftar Tahun Pelajaran ────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Tahun Pelajaran" icon="bi bi-calendar-check" class="mb-5" padding="p-0">
+    <x-admin::card title="Daftar Tahun Pelajaran" icon="ri ri-calendar-check-line" class="mb-5" padding="p-0">
         <x-slot:actions>
             @if ($activeYear)
-                <x-admin::badge variant="success" icon="bi-check-circle-fill">
+                <x-admin::badge variant="success" icon="ri-checkbox-circle-fill">
                     Aktif: {{ $activeYear->year }}{{ $activeSemester ? ' · Sem ' . ucfirst($activeSemester->semester) : '' }}
                 </x-admin::badge>
             @endif
@@ -49,7 +49,7 @@
                                 <div class="inline-flex flex-wrap items-center gap-1.5">
                                     @forelse ($y->semesters as $sem)
                                         @if ($sem->is_active)
-                                            <x-admin::badge variant="success" icon="bi-check-circle-fill" title="Semester sedang aktif">
+                                            <x-admin::badge variant="success" icon="ri-checkbox-circle-fill" title="Semester sedang aktif">
                                                 Sem {{ ucfirst($sem->semester) }}
                                             </x-admin::badge>
                                         @else
@@ -58,7 +58,7 @@
                                                 <button type="submit"
                                                         class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[0.7rem] font-semibold text-ink-muted shadow-xs transition hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:text-emerald-400"
                                                         title="Aktifkan Semester {{ ucfirst($sem->semester) }} ({{ $y->year }})">
-                                                    <i class="bi bi-circle text-[0.55rem] opacity-60" aria-hidden="true"></i>
+                                                    <i class="ri ri-circle-line text-[0.55rem] opacity-60" aria-hidden="true"></i>
                                                     <span>Sem {{ ucfirst($sem->semester) }}</span>
                                                 </button>
                                             </form>
@@ -70,14 +70,14 @@
                             </td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($y->is_active)
-                                    <x-admin::badge variant="success" icon="bi-toggle-on">Aktif</x-admin::badge>
+                                    <x-admin::badge variant="success" icon="ri-toggle-fill">Aktif</x-admin::badge>
                                 @else
                                     <form method="POST" action="{{ route('cbt.admin.master.tahun.set_active', $y->id) }}" class="inline-flex">
                                         @csrf
                                         <button type="submit"
                                                 class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[0.7rem] font-semibold text-ink-muted shadow-xs transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                                 title="Aktifkan tahun pelajaran {{ $y->year }}">
-                                            <i class="bi bi-toggle-off text-xs" aria-hidden="true"></i>
+                                            <i class="ri ri-toggle-line text-xs" aria-hidden="true"></i>
                                             <span>Aktifkan</span>
                                         </button>
                                     </form>
@@ -95,7 +95,7 @@
                                                 'name' => $y->name ?? '',
                                                 'is_active' => (bool) $y->is_active,
                                             ]))">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        <i class="ri ri-edit-line" aria-hidden="true"></i>
                                     </button>
                                     <form method="POST"
                                           action="{{ route('cbt.admin.master.tahun.destroy', $y->id) }}"
@@ -106,7 +106,7 @@
                                                 class="btn-action btn-action-delete"
                                                 title="Hapus"
                                                 aria-label="Hapus tahun pelajaran {{ $y->year }}">
-                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -115,7 +115,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-calendar-check"
+                                <x-admin::empty-state icon="ri-calendar-check-line"
                                                       title="Belum Ada Tahun Pelajaran"
                                                       text="Tambahkan tahun pelajaran baru untuk mulai mengatur periode semester."
                                                       size="sm" />
@@ -128,7 +128,7 @@
     </x-admin::card>
 
     {{-- ── Modal Tambah / Edit Tahun Pelajaran ──────────────────────────────── --}}
-    <x-admin::modal id="modalTahun" title="Tambah Tahun Pelajaran" headerIcon="bi-calendar-check" size="modal-lg">
+    <x-admin::modal id="modalTahun" title="Tambah Tahun Pelajaran" headerIcon="ri-calendar-check-line" size="modal-lg">
         <form id="formEditTahun" method="POST" :action="formAction">
             @csrf
             <input type="hidden" name="_method" :value="formMethod">
@@ -161,7 +161,7 @@
 
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" @click="$store.modals.hide()">Batal</x-admin::button>
-            <x-admin::button type="submit" form="formEditTahun" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+            <x-admin::button type="submit" form="formEditTahun" variant="primary" icon="ri ri-save-line">Simpan</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 

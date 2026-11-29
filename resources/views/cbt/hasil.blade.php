@@ -115,10 +115,10 @@
     {{-- ══ BACK BUTTON ══ --}}
     <div class="flex items-center justify-between gap-2 no-print">
         <a href="{{ route('cbt.siswa.jadwal') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold shadow-xs transition hover-scale">
-            <i class="bi bi-arrow-left text-blue-600"></i> Kembali ke Daftar Ujian
+            <i class="ri ri-arrow-left-line text-blue-600"></i> Kembali ke Daftar Ujian
         </a>
         <a href="{{ route('cbt.siswa.nilai') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-teal-700 border border-teal-200 rounded-xl text-xs font-bold shadow-xs transition hover-scale">
-            <i class="bi bi-trophy-fill text-teal-600"></i> Semua Nilai
+            <i class="ri ri-trophy-fill text-teal-600"></i> Semua Nilai
         </a>
     </div>
 
@@ -131,11 +131,11 @@
             <div class="relative z-10">
                 @if($isLulus)
                     <div class="w-20 h-20 bg-emerald-400/30 rounded-3xl flex items-center justify-center mx-auto mb-3 border border-emerald-300/50 shadow-sm">
-                        <i class="bi bi-patch-check-fill text-4xl text-emerald-300"></i>
+                        <i class="ri ri-medal-fill text-4xl text-emerald-300"></i>
                     </div>
                 @else
                     <div class="w-20 h-20 bg-amber-400/30 rounded-3xl flex items-center justify-center mx-auto mb-3 border border-amber-300/50 shadow-sm">
-                        <i class="bi bi-clipboard2-check-fill text-4xl text-amber-300"></i>
+                        <i class="ri ri-clipboard-fill text-4xl text-amber-300"></i>
                     </div>
                 @endif
                 <h2 class="text-xl font-extrabold tracking-tight">Ujian Telah Selesai!</h2>
@@ -161,11 +161,11 @@
                 {{-- Status Badge KKM --}}
                 @if($isLulus)
                     <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-300 shadow-xs">
-                        <i class="bi bi-check-circle-fill"></i> TUNTAS / LULUS <span class="text-emerald-500 font-normal">(KKM: {{ $kkm }})</span>
+                        <i class="ri ri-checkbox-circle-fill"></i> TUNTAS / LULUS <span class="text-emerald-500 font-normal">(KKM: {{ $kkm }})</span>
                     </span>
                 @else
                     <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-extrabold bg-rose-100 text-rose-700 border border-rose-300 shadow-xs">
-                        <i class="bi bi-x-circle-fill"></i> PERLU REMEDIAL <span class="text-rose-500 font-normal">(KKM: {{ $kkm }})</span>
+                        <i class="ri ri-close-circle-fill"></i> PERLU REMEDIAL <span class="text-rose-500 font-normal">(KKM: {{ $kkm }})</span>
                     </span>
                 @endif
 
@@ -192,12 +192,12 @@
             @else
             <div class="text-center py-4 fade-up">
                 <div class="w-16 h-16 bg-blue-50 rounded-3xl flex items-center justify-center mx-auto mb-3">
-                    <i class="bi bi-patch-check-fill text-3xl text-blue-600"></i>
+                    <i class="ri ri-medal-fill text-3xl text-blue-600"></i>
                 </div>
                 <h3 class="text-lg font-bold text-slate-800">Ujian Telah Diselesaikan!</h3>
                 <p class="text-sm text-slate-500 mt-1.5">Seluruh jawaban Anda telah disimpan dengan aman.</p>
                 <div class="mt-4 p-3.5 bg-blue-50 border border-blue-100 text-blue-800 text-xs rounded-xl flex items-center justify-center gap-2">
-                    <i class="bi bi-info-circle-fill"></i>
+                    <i class="ri ri-information-fill"></i>
                     <span>Nilai ujian tidak ditampilkan langsung dan akan diumumkan secara resmi oleh guru / panitia ujian.</span>
                 </div>
             </div>
@@ -206,17 +206,17 @@
             {{-- ══ INFO UJIAN ══ --}}
             <div class="bg-slate-50 rounded-2xl border border-slate-100 divide-y divide-slate-100 text-xs fade-up-2">
                 <div class="flex justify-between items-center px-4 py-3">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-person-fill text-blue-500"></i>Nama Peserta</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-user-fill text-blue-500"></i>Nama Peserta</span>
                     <span class="font-bold text-slate-800">{{ $attempt->student?->name }}</span>
                 </div>
                 @if($attempt->student?->participant_number)
                 <div class="flex justify-between items-center px-4 py-3">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-hash text-blue-500"></i>No. Peserta</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-hashtag text-blue-500"></i>No. Peserta</span>
                     <span class="font-mono font-bold text-blue-600">{{ $attempt->student?->participant_number }}</span>
                 </div>
                 @endif
                 <div class="flex justify-between items-center px-4 py-3">
-                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="bi bi-clock text-blue-500"></i>Waktu Selesai</span>
+                    <span class="text-slate-500 font-medium flex items-center gap-1.5"><i class="ri ri-time-line text-blue-500"></i>Waktu Selesai</span>
                     <span class="text-slate-700 font-semibold">{{ $attempt->completed_at ? $attempt->completed_at->format('d/m/Y H:i').' WIB' : '-' }}</span>
                 </div>
             </div>
@@ -227,7 +227,7 @@
                 <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 space-y-4">
                     <div class="flex items-center gap-2 text-amber-800">
                         <div class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center">
-                            <i class="bi bi-arrow-repeat text-amber-600 text-lg"></i>
+                            <i class="ri ri-refresh-line text-amber-600 text-lg"></i>
                         </div>
                         <div>
                             <div class="font-extrabold text-sm">Program Remedial</div>
@@ -237,7 +237,7 @@
 
                     <template x-if="loading">
                         <p class="text-xs text-amber-700 flex items-center gap-2">
-                            <i class="bi bi-arrow-repeat animate-spin"></i>
+                            <i class="ri ri-refresh-line animate-spin"></i>
                             <span>Mengecek kelayakan remedial...</span>
                         </p>
                     </template>
@@ -266,18 +266,18 @@
                             <button type="button" @click="mulai()" :disabled="starting"
                                     class="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold py-3 px-6 rounded-xl text-sm flex items-center justify-center gap-2 shadow-md transition disabled:opacity-50">
                                 <template x-if="starting"><div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div></template>
-                                <template x-if="!starting"><i class="bi bi-play-circle-fill"></i></template>
+                                <template x-if="!starting"><i class="ri ri-play-circle-fill"></i></template>
                                 <span x-text="starting ? 'Memulai sesi...' : 'Mulai Remedial Sekarang'"></span>
                             </button>
                         </div>
                     </template>
 
                     <template x-if="!loading && !eligible && message">
-                        <p class="text-xs text-amber-700"><i class="bi bi-info-circle mr-1"></i><span x-text="message"></span></p>
+                        <p class="text-xs text-amber-700"><i class="ri ri-information-line mr-1"></i><span x-text="message"></span></p>
                     </template>
 
                     <template x-if="!loading && error">
-                        <p class="text-xs text-red-600"><i class="bi bi-exclamation-triangle mr-1"></i><span x-text="error"></span></p>
+                        <p class="text-xs text-red-600"><i class="ri ri-error-warning-line mr-1"></i><span x-text="error"></span></p>
                     </template>
                 </div>
             </div>
@@ -286,12 +286,12 @@
             {{-- ══ ACTION BUTTONS ══ --}}
             <div class="flex flex-col sm:flex-row gap-3 pt-2 fade-up-3 no-print">
                 <a href="{{ route('cbt.siswa.dashboard') }}" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-[#00238f] to-blue-700 hover:from-blue-800 hover:to-blue-900 text-white font-extrabold rounded-2xl text-sm shadow-md transition hover-scale">
-                    <i class="bi bi-house-door-fill"></i>
+                    <i class="ri ri-home-gear-line"></i>
                     <span>Kembali</span>
                 </a>
                 @if($showResult && $result)
                 <button type="button" x-data @click="window.print()" class="sm:flex-none inline-flex items-center justify-center gap-2 py-3 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold rounded-2xl text-sm shadow-xs transition hover-scale">
-                    <i class="bi bi-printer-fill text-blue-600"></i>
+                    <i class="ri ri-printer-fill text-blue-600"></i>
                     <span>Cetak Hasil</span>
                 </button>
                 @endif

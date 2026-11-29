@@ -2,7 +2,7 @@
 
 @section('title', 'Cetak Kartu Pengawas Ruang')
 @section('page-title', 'Cetak Kartu Pengawas')
-@section('page-icon', 'bi-person-badge-fill')
+@section('page-icon', 'ri-id-card-fill')
 @section('page-subtitle', 'Generate dan cetak tanda pengenal (ID card) pengawas ruang dan panitia ujian CBT')
 
 @section('content')
@@ -11,16 +11,16 @@
     <div class="no-print rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-funnel text-primary-600"></i>Filter &amp; Pengaturan ID Card Pengawas
+                <i class="ri ri-filter-3-line text-primary-600"></i>Filter &amp; Pengaturan ID Card Pengawas
             </h5>
             <div class="flex items-center gap-2">
                 <button type="button" @click="$store.modals.show('#settingModal')"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
-                    <i class="bi bi-gear-fill text-amber-600"></i> Setting Kartu
+                    <i class="ri ri-settings-3-fill text-amber-600"></i> Setting Kartu
                 </button>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
-                    <i class="bi bi-arrow-left"></i> Kembali ke Pusat Cetak
+                    <i class="ri ri-arrow-left-line"></i> Kembali ke Pusat Cetak
                 </a>
             </div>
         </div>
@@ -29,11 +29,11 @@
                 <div class="text-center">
                     <button type="button" id="btn-load"
                             class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700">
-                        <i class="bi bi-arrow-clockwise text-base"></i> Muat Seluruh Guru &amp; Pengawas
+                        <i class="ri ri-refresh-line text-base"></i> Muat Seluruh Guru &amp; Pengawas
                     </button>
                     <button type="button" id="btn-print"
                             class="hidden inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">
-                        <i class="bi bi-printer-fill text-base"></i> Cetak Kartu Pengawas
+                        <i class="ri ri-printer-fill text-base"></i> Cetak Kartu Pengawas
                     </button>
                 </div>
             </div>
@@ -41,7 +41,7 @@
             <div class="hidden mt-4 border-t border-slate-200 pt-3" id="selector-container">
                 <div class="flex items-center justify-between mb-2">
                     <h6 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <i class="bi bi-people text-primary-600"></i> Pilih Pengawas yang Dicetak:
+                        <i class="ri ri-group-line text-primary-600"></i> Pilih Pengawas yang Dicetak:
                     </h6>
                     <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group">
                         <button type="button" id="btn-select-all"
@@ -63,7 +63,7 @@
     <div class="print-preview-card rounded-xl border border-line bg-surface shadow-card">
         <div class="no-print flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
+                <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
             <span id="preview-status"
                   class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500">
@@ -74,7 +74,7 @@
             <div class="print-preview-center flex justify-center">
                 <div id="print-preview" class="bg-white p-3 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
                     <div class="my-5 py-5 text-center text-slate-400">
-                        <i class="bi bi-person-badge mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                        <i class="ri ri-id-card-line mb-3 block animate-bounce text-4xl text-primary-600"></i>
                         <h6 class="font-bold text-slate-700">Klik Tombol "Muat Guru &amp; Pengawas"</h6>
                         <p class="mb-0 text-sm text-slate-400">Tanda pengenal resmi pengawas ruang akan otomatis disusun di lembar A4 ini.</p>
                     </div>
@@ -85,7 +85,7 @@
 </div>
 
 {{-- Setting Modal using Admin Modal Component --}}
-<x-admin::modal id="settingModal" title="Pengaturan Kartu Pengawas" headerIcon="bi-gear-fill" size="modal-lg">
+<x-admin::modal id="settingModal" title="Pengaturan Kartu Pengawas" headerIcon="ri-settings-3-fill" size="modal-lg">
     <form id="form-setting-pengawas" class="space-y-3">
         @csrf
         <div>
@@ -113,7 +113,7 @@
     <x-slot:footer>
         <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" @click="$store.modals.hide()">Batal</button>
         <button type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700" id="btn-save-setting">
-            <i class="bi bi-save"></i> Simpan
+            <i class="ri ri-save-line"></i> Simpan
         </button>
     </x-slot:footer>
 </x-admin::modal>

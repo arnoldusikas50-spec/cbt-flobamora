@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Backup & Restore Database')
 @section('page-title', 'Backup & Restore Database')
-@section('page-icon', 'bi-database-fill-gear')
+@section('page-icon', 'ri-database-2-line')
 @section('page-subtitle', 'Manajemen pencadangan data otomatis, pengunduhan arsip SQL/ZIP, dan pemulihan database CBT')
 
 @section('content')
@@ -13,7 +13,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-line bg-surface shadow-xs">
         <div class="flex items-center gap-3">
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary text-xl shrink-0">
-                <i class="bi bi-shield-check"></i>
+                <i class="ri ri-shield-check-line"></i>
             </div>
             <div>
                 <h5 class="text-sm font-bold text-ink-strong">Pemeliharaan &amp; Cadangan Data CBT</h5>
@@ -27,7 +27,7 @@
                 <input type="hidden" name="format" value="zip">
                 <button type="submit" :disabled="isBackingUp"
                         class="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-primary text-white shadow-xs hover:bg-primary-600 transition focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60 disabled:cursor-not-allowed">
-                    <i class="bi" :class="isBackingUp ? 'bi-arrow-repeat animate-spin' : 'bi-cloud-arrow-down-fill'"></i>
+                    <i class="ri" :class="isBackingUp ? 'ri-refresh-line animate-spin' : 'ri-download-cloud-2-fill'"></i>
                     <span x-text="isBackingUp ? 'Sedang Mencadangkan…' : 'Cadangkan Sekarang (ZIP)'"></span>
                 </button>
             </form>
@@ -35,7 +35,7 @@
             {{-- Tombol Restore Modal --}}
             <button type="button" @click="openRestoreModal()"
                     class="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl border border-rose-300 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition focus:outline-none focus:ring-1 focus:ring-rose-500 shadow-xs">
-                <i class="bi bi-arrow-counterclockwise"></i>
+                <i class="ri ri-arrow-go-back-line"></i>
                 <span>Restore Database</span>
             </button>
         </div>
@@ -47,7 +47,7 @@
             <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Nama Basis Data</span>
                 <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 text-base">
-                    <i class="bi bi-database"></i>
+                    <i class="ri ri-database-2-line"></i>
                 </span>
             </div>
             <div class="text-lg font-bold text-ink-strong font-mono tracking-tight truncate" title="{{ $databaseName }}">
@@ -60,7 +60,7 @@
             <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Driver Database</span>
                 <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-base">
-                    <i class="bi bi-hdd-network"></i>
+                    <i class="ri ri-server-line"></i>
                 </span>
             </div>
             <div class="text-lg font-bold text-ink-strong tracking-tight uppercase">
@@ -73,7 +73,7 @@
             <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Jumlah Arsip</span>
                 <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 text-base">
-                    <i class="bi bi-files"></i>
+                    <i class="ri ri-file-copy-2-line"></i>
                 </span>
             </div>
             <div class="text-lg font-bold text-ink-strong font-heading tracking-tight">
@@ -86,7 +86,7 @@
             <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Kapasitas Arsip</span>
                 <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 text-base">
-                    <i class="bi bi-pie-chart"></i>
+                    <i class="ri ri-pie-chart-line"></i>
                 </span>
             </div>
             <div class="text-lg font-bold text-ink-strong font-heading tracking-tight">
@@ -103,10 +103,10 @@
     </div>
 
     {{-- ── Backup List Table ────────────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Berkas Cadangan Database" icon="bi bi-archive-fill" padding="p-0">
+    <x-admin::card title="Daftar Berkas Cadangan Database" icon="ri ri-archive-fill" padding="p-0">
         <div class="px-5 py-3 text-slate-500 dark:text-slate-400 text-xs border-b border-line bg-surface-muted/60 flex flex-wrap items-center justify-between gap-2">
             <div>
-                <i class="bi bi-folder2-open mr-1 text-primary"></i>
+                <i class="ri ri-folder-open-line mr-1 text-primary"></i>
                 Lokasi berkas server: <code class="font-mono text-ink-strong bg-surface px-1.5 py-0.5 rounded border border-line">storage/app/backups/</code>
             </div>
             <div class="text-slate-400 text-[0.7rem]">
@@ -131,7 +131,7 @@
                             <td class="ps-5 py-3">
                                 <div class="flex items-center gap-2.5">
                                     <span class="flex h-8 w-8 items-center justify-center rounded-lg {{ $b['extension'] === 'zip' ? 'bg-primary/10 text-primary' : 'bg-amber-500/10 text-amber-600' }} text-base shrink-0">
-                                        <i class="bi {{ $b['extension'] === 'zip' ? 'bi-file-earmark-zip-fill' : 'bi-filetype-sql' }}"></i>
+                                        <i class="ri {{ $b['extension'] === 'zip' ? 'ri-file-zip-fill' : 'ri-database-2-line' }}"></i>
                                     </span>
                                     <div>
                                         <span class="font-mono font-bold text-ink-strong text-xs block leading-tight">{{ $b['filename'] }}</span>
@@ -156,14 +156,14 @@
                                     <a href="{{ route('cbt.admin.backup.download', ['filename' => $b['filename']]) }}"
                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-slate-500 hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition shadow-xs"
                                        title="Unduh Berkas Cadangan">
-                                        <i class="bi bi-download text-xs"></i>
+                                        <i class="ri ri-download-line text-xs"></i>
                                     </a>
 
                                     {{-- Pulihkan Langsung dari Berkas Ini --}}
                                     <button type="button" @click="restoreFromExisting('{{ $b['filename'] }}')"
                                             class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/40 bg-surface text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition shadow-xs"
                                             title="Pulihkan Database dari Berkas Ini">
-                                        <i class="bi bi-arrow-counterclockwise text-xs"></i>
+                                        <i class="ri ri-arrow-go-back-line text-xs"></i>
                                     </button>
 
                                     {{-- Hapus --}}
@@ -173,7 +173,7 @@
                                         <button type="submit"
                                                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-slate-400 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition shadow-xs"
                                                 title="Hapus Cadangan">
-                                            <i class="bi bi-trash text-xs"></i>
+                                            <i class="ri ri-delete-bin-line text-xs"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -184,7 +184,7 @@
                             <td colspan="5" class="py-12 text-center text-slate-400">
                                 <div class="flex flex-col items-center justify-center">
                                     <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 text-2xl mb-2">
-                                        <i class="bi bi-database-slash"></i>
+                                        <i class="ri ri-database-2-line"></i>
                                     </span>
                                     <div class="text-sm font-bold text-ink-strong mb-0.5">Belum Ada Berkas Cadangan</div>
                                     <p class="text-xs text-slate-400 max-w-sm mb-3">Klik tombol "Cadangkan Sekarang" di atas untuk membuat arsip database CBT pertama Anda.</p>
@@ -209,7 +209,7 @@
             <div class="flex items-center justify-between border-b border-line bg-surface-muted/80 px-5 py-4">
                 <div class="flex items-center gap-2.5">
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-lg shrink-0">
-                        <i class="bi bi-exclamation-octagon-fill"></i>
+                        <i class="ri ri-error-warning-fill"></i>
                     </span>
                     <div>
                         <h4 class="text-sm font-bold text-ink-strong">Pemulihan (Restore) Database CBT</h4>
@@ -218,7 +218,7 @@
                 </div>
                 <button type="button" @click="restoreModalOpen = false"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-ink-strong hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                    <i class="bi bi-x-lg text-xs"></i>
+                    <i class="ri ri-close-line text-xs"></i>
                 </button>
             </div>
 
@@ -229,7 +229,7 @@
                     {{-- Warning Box --}}
                     <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-200 text-xs">
                         <div class="flex items-start gap-2.5">
-                            <i class="bi bi-exclamation-triangle-fill text-rose-600 dark:text-rose-400 text-base shrink-0 mt-0.5"></i>
+                            <i class="ri ri-error-warning-fill text-rose-600 dark:text-rose-400 text-base shrink-0 mt-0.5"></i>
                             <div class="leading-relaxed">
                                 <strong class="font-bold block mb-0.5 text-rose-900 dark:text-rose-200">PERINGATAN OPERASI KRUSIAL!</strong>
                                 Proses pemulihan akan <strong>menimpa seluruh data dan struktur tabel saat ini</strong> dengan data dari berkas cadangan. Pastikan sistem sedang tidak digunakan untuk ujian aktif.
@@ -244,12 +244,12 @@
                             <button type="button" @click="restoreMode = 'existing'"
                                     class="py-1.5 text-xs font-semibold rounded-lg transition"
                                     :class="restoreMode === 'existing' ? 'bg-surface text-ink-strong shadow-xs border border-line' : 'text-slate-500 hover:text-ink-strong'">
-                                <i class="bi bi-hdd mr-1"></i> Dari Server ({{ count($backups) }})
+                                <i class="ri ri-hard-drive-2-line mr-1"></i> Dari Server ({{ count($backups) }})
                             </button>
                             <button type="button" @click="restoreMode = 'upload'"
                                     class="py-1.5 text-xs font-semibold rounded-lg transition"
                                     :class="restoreMode === 'upload' ? 'bg-surface text-ink-strong shadow-xs border border-line' : 'text-slate-500 hover:text-ink-strong'">
-                                <i class="bi bi-upload mr-1"></i> Unggah Berkas Baru
+                                <i class="ri ri-upload-line mr-1"></i> Unggah Berkas Baru
                             </button>
                         </div>
                         <input type="hidden" name="restore_mode" :value="restoreMode">
@@ -301,7 +301,7 @@
                     <button type="submit"
                             :disabled="confirmKeyword !== 'RESTORE' || isRestoring || (restoreMode === 'existing' && !selectedExistingFile)"
                             class="inline-flex items-center gap-2 px-4 py-1.5 text-xs font-bold rounded-lg bg-rose-600 text-white shadow-xs hover:bg-rose-700 transition focus:outline-none focus:ring-1 focus:ring-rose-500 disabled:opacity-50 disabled:cursor-not-allowed">
-                        <i class="bi" :class="isRestoring ? 'bi-arrow-repeat animate-spin' : 'bi-arrow-counterclockwise'"></i>
+                        <i class="ri" :class="isRestoring ? 'ri-refresh-line animate-spin' : 'ri-arrow-go-back-line'"></i>
                         <span x-text="isRestoring ? 'Sedang Memulihkan Database…' : 'Mulai Pemulihan Database'"></span>
                     </button>
                 </div>

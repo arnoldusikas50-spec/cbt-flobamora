@@ -25,7 +25,7 @@
 
 <span {{ $attributes->merge(['class' => $cls]) }}>
     @if($icon)
-        <i class="bi {{ $icon }}" aria-hidden="true"></i>
+        <i class="ri {{ $icon }}" aria-hidden="true"></i>
     @endif
     {{ $slot }}
 </span>

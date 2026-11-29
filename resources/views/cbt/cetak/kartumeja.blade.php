@@ -2,7 +2,7 @@
 
 @section('title', 'Cetak Kartu Meja Peserta')
 @section('page-title', 'Cetak Kartu Meja')
-@section('page-icon', 'bi-person-workspace')
+@section('page-icon', 'ri-user-line')
 @section('page-subtitle', 'Generate dan cetak label meja ujian peserta CBT per kelas atau per ruang & sesi')
 
 @section('content')
@@ -31,11 +31,11 @@
     <div class="no-print rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-funnel text-primary-600"></i>Filter &amp; Opsi Tampilan Meja
+                <i class="ri ri-filter-3-line text-primary-600"></i>Filter &amp; Opsi Tampilan Meja
             </h5>
             <a href="{{ route('cbt.admin.cetak') }}"
                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
-                <i class="bi bi-arrow-left"></i> Kembali ke Pusat Cetak
+                <i class="ri ri-arrow-left-line"></i> Kembali ke Pusat Cetak
             </a>
         </div>
         <div class="p-4">
@@ -45,12 +45,12 @@
                         <button type="button" @click="switchTo('kelas')"
                                 :class="printBy === 'kelas' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
                                 class="inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-semibold transition">
-                            <i class="bi bi-collection"></i> By Kelas
+                            <i class="ri ri-stack-line"></i> By Kelas
                         </button>
                         <button type="button" @click="switchTo('ruang')"
                                 :class="printBy === 'ruang' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
                                 class="inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-semibold transition">
-                            <i class="bi bi-door-open"></i> By Ruang
+                            <i class="ri ri-door-open-line"></i> By Ruang
                         </button>
                     </div>
                 </div>
@@ -82,22 +82,22 @@
                 <div class="md:col-span-6 lg:col-span-5 flex flex-col justify-center border-t border-slate-200 pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-6 space-y-2.5">
                     <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
                         <input type="checkbox" id="toggle-qr" checked class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
-                        <span><i class="bi bi-qr-code text-primary-600 mr-1"></i> Tampilkan QR Code</span>
+                        <span><i class="ri ri-qr-code-line text-primary-600 mr-1"></i> Tampilkan QR Code</span>
                     </label>
                     <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
                         <input type="checkbox" id="toggle-foto" checked class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
-                        <span><i class="bi bi-person-bounding-box text-emerald-600 mr-1"></i> Tampilkan Foto Profil</span>
+                        <span><i class="ri ri-user-line text-emerald-600 mr-1"></i> Tampilkan Foto Profil</span>
                     </label>
                     <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
                         <input type="checkbox" id="toggle-kredensial" checked class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
-                        <span><i class="bi bi-key text-amber-600 mr-1"></i> Tampilkan Username &amp; Password</span>
+                        <span><i class="ri ri-key-line text-amber-600 mr-1"></i> Tampilkan Username &amp; Password</span>
                     </label>
                 </div>
 
                 <div class="md:col-span-12 text-center mt-2">
                     <button type="button" id="btn-print" disabled
                             class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
-                        <i class="bi bi-printer-fill text-lg"></i> Cetak Kartu Meja
+                        <i class="ri ri-printer-fill text-lg"></i> Cetak Kartu Meja
                     </button>
                 </div>
             </div>
@@ -108,7 +108,7 @@
     <div class="print-preview-card rounded-xl border border-line bg-surface shadow-card">
         <div class="no-print flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
+                <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
             <span id="preview-status"
                   class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500">
@@ -119,7 +119,7 @@
             <div class="print-preview-center flex justify-center">
                 <div id="print-preview" class="bg-white shadow-md p-1" style="min-width: 210mm; min-height: 297mm; box-sizing: border-box;">
                     <div class="my-5 py-5 text-center text-slate-400">
-                        <i class="bi bi-arrow-up-circle mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                        <i class="ri ri-arrow-up-circle-line mb-3 block animate-bounce text-4xl text-primary-600"></i>
                         <h6 class="font-bold text-slate-700">Pilih Kelas atau Ruang Ujian</h6>
                         <p class="mb-0 text-sm text-slate-400">Kartu meja peserta akan dirender di lembar A4 ini siap untuk ditempel pada bangku ujian.</p>
                     </div>
@@ -387,7 +387,7 @@
         function resetPreview() {
             previewContainer.innerHTML = `
                 <div class="my-5 py-5 text-center text-slate-400">
-                    <i class="bi bi-arrow-up-circle mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                    <i class="ri ri-arrow-up-circle-line mb-3 block animate-bounce text-4xl text-primary-600"></i>
                     <h6 class="font-bold text-slate-700">Pilih Kelas atau Ruang Ujian</h6>
                     <p class="mb-0 text-sm text-slate-400">Kartu meja peserta akan dirender di lembar A4 ini siap untuk ditempel pada bangku ujian.</p>
                 </div>

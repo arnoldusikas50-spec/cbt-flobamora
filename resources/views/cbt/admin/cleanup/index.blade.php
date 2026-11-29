@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Pembersihan Data (Cleanup)')
 @section('page-title', 'Pusat Pembersihan & Reset Data')
-@section('page-icon', 'bi-database-dash')
+@section('page-icon', 'ri-database-2-line')
 @section('page-subtitle', 'Kosongkan riwayat ujian, jawaban siswa, jadwal, atau bank soal untuk persiapan periode baru')
 
 @section('content')
@@ -9,7 +9,7 @@
 
 {{-- ── Warning banner ─────────────────────────────────────────────────────────── --}}
 <div class="flex items-start gap-2 mb-5 p-3.5 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800">
-    <i class="bi bi-exclamation-triangle-fill text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+    <i class="ri ri-error-warning-fill text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
     <div>
         <strong class="block mb-1 text-amber-800 dark:text-amber-300 font-semibold text-xs">Pemberitahuan Proteksi Sistem</strong>
         <span class="text-xs text-amber-700 dark:text-amber-400">Data master krusial (Akun Pengguna, Data Guru, Data Siswa, Kelas/Rombel, Jurusan, dan Pengaturan Aplikasi)
@@ -24,7 +24,7 @@
         <x-admin::card class="h-full flex flex-col">
             <div class="flex items-center justify-between mb-3">
                 <h4 class="flex items-center gap-2 mb-0">
-                    <i class="bi bi-trash3 text-red-500"></i>
+                    <i class="ri ri-delete-bin-line text-red-500"></i>
                     <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $scope['name'] }}</span>
                 </h4>
                 <x-admin::badge :variant="$scope['total_records'] > 0 ? 'warning' : 'secondary'" size="xs">{{ number_format($scope['total_records']) }} data</x-admin::badge>
@@ -47,7 +47,7 @@
                 <x-admin::button
                     variant="outline"
                     size="sm"
-                    icon="bi bi-trash3-fill"
+                    icon="ri ri-delete-bin-fill"
                     :disabled="$scope['total_records'] === 0"
                     :class="$scope['total_records'] === 0 ? 'opacity-50 cursor-not-allowed' : ''"
                     @click="activeScope='{{ $key }}'; activeScopeName='{{ $scope['name'] }}'; modalOpen=true">
@@ -60,10 +60,10 @@
 
 {{-- ── Password confirmation modal ────────────────────────────────────────── --}}
 <div x-show="modalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" @keydown.escape.window="modalOpen=false">
-    <x-admin::modal id="modalCleanup" title="Otorisasi Penghapusan Data" header-icon="bi bi-shield-lock-fill" open="modalOpen">
+    <x-admin::modal id="modalCleanup" title="Otorisasi Penghapusan Data" header-icon="ri ri-shield-keyhole-fill" open="modalOpen">
         <x-slot:body>
             <div class="mb-3 p-3 rounded-lg border border-red-200 bg-red-50">
-                <i class="bi bi-exclamation-triangle-fill text-red-600 shrink-0 mt-0.5"></i>
+                <i class="ri ri-error-warning-fill text-red-600 shrink-0 mt-0.5"></i>
                 <span class="ml-1 text-sm text-red-700">
                     Anda akan mengosongkan: <strong x-text="activeScopeName" class="text-red-800 font-semibold"></strong>.
                     Data yang telah dihapus <strong class="text-red-800 font-semibold">tidak dapat dikembalikan</strong>.
@@ -73,7 +73,7 @@
         </x-slot:body>
         <x-slot:footer>
             <x-admin::button variant="outline" size="sm" @click="modalOpen=false">Batal</x-admin::button>
-            <x-admin::button variant="danger" size="sm" icon="bi bi-trash3-fill" type="submit" class="inline-flex items-center gap-1">Konfirmasi & Hapus</x-admin::button>
+            <x-admin::button variant="danger" size="sm" icon="ri ri-delete-bin-fill" type="submit" class="inline-flex items-center gap-1">Konfirmasi & Hapus</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 </div>

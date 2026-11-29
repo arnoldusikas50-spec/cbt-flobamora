@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Generator Nomor Peserta')
 @section('page-title', 'Generator Nomor Peserta Ujian')
-@section('page-icon', 'bi-card-heading')
+@section('page-icon', 'ri-article-line')
 @section('page-subtitle', 'Penomoran peserta resmi berbasis template otomatis per rombel')
 
 @section('page-actions')
-<x-admin::button variant="primary" size="sm" icon="bi bi-hash"
+<x-admin::button variant="primary" size="sm" icon="ri ri-hashtag"
     @click="window.dispatchEvent(new CustomEvent('nomor-open-generate'))">
     Generate Massal
 </x-admin::button>
@@ -44,7 +44,7 @@
     @if ($errors->any())
         <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
             <div class="font-bold mb-1 flex items-center gap-1.5">
-                <i class="bi bi-exclamation-triangle-fill"></i> Gagal memproses nomor peserta:
+                <i class="ri ri-error-warning-fill"></i> Gagal memproses nomor peserta:
             </div>
             <ul class="list-disc pl-5 space-y-0.5 mb-0">
                 @foreach ($errors->all() as $err)
@@ -59,21 +59,21 @@
         <x-admin::card padding="p-3.5">
             <div class="flex items-center justify-between text-xs text-ink-muted">
                 <span>{{ $selectedClassId === 'all' ? 'Total Semua Siswa' : 'Total Siswa Rombel' }}</span>
-                <i class="bi bi-people text-primary-500"></i>
+                <i class="ri ri-group-line text-primary-500"></i>
             </div>
             <div class="mt-1 text-2xl font-bold text-ink-strong">{{ $totalSiswa ?? $totalRows }}</div>
         </x-admin::card>
         <x-admin::card padding="p-3.5">
             <div class="flex items-center justify-between text-xs text-ink-muted">
                 <span>Sudah Punya Nomor</span>
-                <i class="bi bi-check-circle text-emerald-500"></i>
+                <i class="ri ri-checkbox-circle-line text-emerald-500"></i>
             </div>
             <div class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ $sudahAda ?? 0 }}</div>
         </x-admin::card>
         <x-admin::card padding="p-3.5">
             <div class="flex items-center justify-between text-xs text-ink-muted">
                 <span>Belum Punya Nomor</span>
-                <i class="bi bi-exclamation-circle text-rose-500"></i>
+                <i class="ri ri-error-warning-line text-rose-500"></i>
             </div>
             <div class="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400">{{ $belumAda ?? 0 }}</div>
         </x-admin::card>
@@ -95,7 +95,7 @@
             <div class="lg:col-span-4">
                 <label for="filter_q" class="{{ $lbl }}">Cari Siswa / Nomor</label>
                 <div class="relative">
-                    <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
+                    <i class="ri ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
                     <input type="search" id="filter_q" name="q" value="{{ $search ?? '' }}"
                            placeholder="Nama, NIS, atau nomor peserta..."
                            class="{{ $inp }} pl-8">
@@ -110,9 +110,9 @@
                 </select>
             </div>
             <div class="lg:col-span-2 flex items-center gap-1.5">
-                <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-search" class="flex-1">Cari</x-admin::button>
+                <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-search-line" class="flex-1">Cari</x-admin::button>
                 @if(($search ?? '') !== '' || ($status ?? '') !== '')
-                    <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.exam.nomor_peserta.index', ['classroom_id' => $selectedClassId]) }}" icon="bi bi-x-lg" title="Reset filter">
+                    <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.exam.nomor_peserta.index', ['classroom_id' => $selectedClassId]) }}" icon="ri ri-close-line" title="Reset filter">
                         <span class="sr-only">Reset</span>
                     </x-admin::button>
                 @endif
@@ -121,7 +121,7 @@
     </x-admin::card>
 
     {{-- ── Daftar Nomor Peserta ─────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Nomor Peserta" icon="bi bi-card-heading" padding="p-0">
+    <x-admin::card title="Daftar Nomor Peserta" icon="ri ri-article-line" padding="p-0">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $totalRows }} siswa</x-admin::badge>
         </x-slot:actions>
@@ -149,9 +149,9 @@
                             </td>
                             <td class="px-3 py-2.5 text-center">
                                 @if ($st->participant_number)
-                                    <x-admin::badge variant="success"><i class="bi bi-check-circle-fill"></i> Tersedia</x-admin::badge>
+                                    <x-admin::badge variant="success"><i class="ri ri-checkbox-circle-fill"></i> Tersedia</x-admin::badge>
                                 @else
-                                    <x-admin::badge variant="danger"><i class="bi bi-x-circle-fill"></i> Kosong</x-admin::badge>
+                                    <x-admin::badge variant="danger"><i class="ri ri-close-circle-fill"></i> Kosong</x-admin::badge>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-center">
@@ -161,7 +161,7 @@
                                         data-number="{{ $st->participant_number ?? '' }}"
                                         @click="openEdit($el.dataset)"
                                         class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-transparent px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-surface-muted hover:text-ink-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    <i class="ri ri-edit-line" aria-hidden="true"></i>
                                     Edit Nomor
                                 </button>
                             </td>
@@ -169,7 +169,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-people" message="Tidak ada siswa yang sesuai pada rombel ini." />
+                                <x-admin::empty-state icon="ri-group-line" message="Tidak ada siswa yang sesuai pada rombel ini." />
                             </td>
                         </tr>
                     @endforelse
@@ -197,12 +197,12 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
                 <h3 class="text-sm font-bold text-ink-strong flex items-center gap-2" id="judulGenerateNomor">
-                    <i class="bi bi-hash text-primary" aria-hidden="true"></i> Generate Nomor Peserta Massal
+                    <i class="ri ri-hashtag text-primary" aria-hidden="true"></i> Generate Nomor Peserta Massal
                 </h3>
                 <button type="button" @click="generateModalOpen = false"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink-strong transition focus:outline-none"
                         aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <form action="{{ route('cbt.admin.exam.nomor_peserta.generate') }}" method="POST">
@@ -263,7 +263,7 @@
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" @click="generateModalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-lightning-fill">Generate Sekarang</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-flashlight-fill">Generate Sekarang</x-admin::button>
                 </div>
             </form>
         </div>
@@ -284,12 +284,12 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
                 <h3 class="text-sm font-bold text-ink-strong flex items-center gap-2" id="judulEditNomor">
-                    <i class="bi bi-pencil text-primary" aria-hidden="true"></i> Edit Nomor Peserta
+                    <i class="ri ri-edit-line text-primary" aria-hidden="true"></i> Edit Nomor Peserta
                 </h3>
                 <button type="button" @click="editModalOpen = false"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink-strong transition focus:outline-none"
                         aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <form :action="updateUrlTemplate.replace('__ID__', currentStudent.id)" method="POST">
@@ -309,7 +309,7 @@
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" @click="editModalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">Simpan</x-admin::button>
                 </div>
             </form>
         </div>

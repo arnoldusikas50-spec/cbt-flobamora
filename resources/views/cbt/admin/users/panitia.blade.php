@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'User Panitia & Pengawas')
 @section('page-title', 'Manajemen User Panitia & Pengawas')
-@section('page-icon', 'bi-shield-lock-fill')
+@section('page-icon', 'ri-shield-keyhole-fill')
 @section('page-subtitle', 'Kelola akun panitia, proktor, dan hak monitoring sesi ujian')
 
 @section('page-actions')
-    <x-admin::button variant="primary" size="sm" icon="bi bi-person-plus-fill"
+    <x-admin::button variant="primary" size="sm" icon="ri ri-user-add-fill"
         @click="window.dispatchEvent(new CustomEvent('panitia-open-create'))">
         Tambah Panitia / Pengawas
     </x-admin::button>
@@ -38,7 +38,7 @@
 }" @panitia-open-create.window="modalCreateOpen = true">
 
     {{-- ── Table card ───────────────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Panitia & Pengawas" icon="bi bi-shield-lock-fill" padding="p-0" class="mb-5 overflow-hidden">
+    <x-admin::card title="Daftar Panitia & Pengawas" icon="ri ri-shield-keyhole-fill" padding="p-0" class="mb-5 overflow-hidden">
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
                 <form method="GET" action="{{ route('cbt.admin.users.panitia.index') }}" class="flex flex-wrap items-center gap-2">
@@ -51,7 +51,7 @@
                         <option value="pengawas" {{ $roleFilter === 'pengawas' ? 'selected' : '' }}>Pengawas</option>
                     </select>
                     <div class="relative w-full sm:w-[220px]">
-                        <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
+                        <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
                         <input type="text"
                                name="search"
                                value="{{ $search }}"
@@ -59,9 +59,9 @@
                                aria-label="Cari nama atau username"
                                class="w-full h-[34px] rounded-lg border border-line-strong bg-surface pl-8 pr-3 text-xs text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
                     </div>
-                    <x-admin::button type="submit" variant="secondary" size="sm" icon="bi bi-funnel" class="h-[34px]">Filter</x-admin::button>
+                    <x-admin::button type="submit" variant="secondary" size="sm" icon="ri ri-filter-3-line" class="h-[34px]">Filter</x-admin::button>
                     @if ($search || $roleFilter)
-                        <x-admin::button variant="ghost" size="sm" icon="bi bi-x-circle" href="{{ route('cbt.admin.users.panitia.index') }}" class="h-[34px]">Reset</x-admin::button>
+                        <x-admin::button variant="ghost" size="sm" icon="ri ri-close-circle-line" href="{{ route('cbt.admin.users.panitia.index') }}" class="h-[34px]">Reset</x-admin::button>
                     @endif
                 </form>
                 <x-admin::badge variant="secondary">{{ $users->total() }} akun</x-admin::badge>
@@ -91,21 +91,21 @@
                             <td class="px-4 py-2.5 text-ink-muted">{{ $u->email ?? '—' }}</td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($u->role === 'panitia')
-                                    <x-admin::badge variant="primary" icon="bi-shield-shaded">Panitia</x-admin::badge>
+                                    <x-admin::badge variant="primary" icon="ri-shield-line">Panitia</x-admin::badge>
                                 @else
-                                    <x-admin::badge variant="info" icon="bi-display">Pengawas</x-admin::badge>
+                                    <x-admin::badge variant="info" icon="ri-computer-line">Pengawas</x-admin::badge>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($u->is_active)
-                                    <x-admin::badge variant="success" icon="bi-check-circle-fill">Aktif</x-admin::badge>
+                                    <x-admin::badge variant="success" icon="ri-checkbox-circle-fill">Aktif</x-admin::badge>
                                 @else
-                                    <x-admin::badge variant="danger" icon="bi-x-circle-fill">Nonaktif</x-admin::badge>
+                                    <x-admin::badge variant="danger" icon="ri-close-circle-fill">Nonaktif</x-admin::badge>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($u->current_session_id)
-                                    <x-admin::badge variant="warning"><i class="bi bi-circle-fill text-[0.4rem]" aria-hidden="true"></i> Online</x-admin::badge>
+                                    <x-admin::badge variant="warning"><i class="ri ri-circle-fill text-[0.4rem]" aria-hidden="true"></i> Online</x-admin::badge>
                                 @else
                                     <span class="text-xs text-ink-muted">Idle</span>
                                 @endif
@@ -115,12 +115,12 @@
                                     <button type="button"
                                             @click="openEdit(@js(['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'role' => $u->role]))"
                                             class="btn-action btn-action-edit" title="Edit" aria-label="Edit {{ $u->name }}">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        <i class="ri ri-edit-line" aria-hidden="true"></i>
                                     </button>
                                     <button type="button"
                                             @click="openPassword(@js(['id' => $u->id, 'name' => $u->name, 'username' => $u->username]))"
                                             class="btn-action btn-action-view" title="Reset Password" aria-label="Reset password {{ $u->name }}">
-                                        <i class="bi bi-key-fill" aria-hidden="true"></i>
+                                        <i class="ri ri-key-fill" aria-hidden="true"></i>
                                     </button>
                                     @if ($u->id !== auth()->id())
                                         <form method="POST" action="{{ route('cbt.admin.users.panitia.toggle_status', $u->id) }}" class="inline-flex">
@@ -129,7 +129,7 @@
                                                     class="btn-action {{ $u->is_active ? 'btn-action-delete' : 'btn-action-status' }}"
                                                     title="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}"
                                                     aria-label="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }} {{ $u->name }}">
-                                                <i class="bi {{ $u->is_active ? 'bi-toggle-on' : 'bi-toggle-off' }}" aria-hidden="true"></i>
+                                                <i class="ri {{ $u->is_active ? 'ri-toggle-fill' : 'ri-toggle-line' }}" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                         @if ($u->current_session_id)
@@ -139,7 +139,7 @@
                                                   data-confirm="Reset sesi login {{ $u->name }}?">
                                                 @csrf
                                                 <button type="submit" class="btn-action btn-action-edit" title="Reset Sesi" aria-label="Reset sesi {{ $u->name }}">
-                                                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                                                    <i class="ri ri-refresh-line" aria-hidden="true"></i>
                                                 </button>
                                             </form>
                                         @endif
@@ -147,7 +147,7 @@
                                               class="inline-flex" data-confirm="Hapus akun {{ $u->name }}?">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus {{ $u->name }}">
-                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                     @endif
@@ -157,7 +157,7 @@
                     @empty
                         <tr>
                             <td colspan="8" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-shield-lock"
+                                <x-admin::empty-state icon="ri-shield-keyhole-line"
                                     title="Tidak Ada Data"
                                     text="Tidak ada data panitia atau pengawas ditemukan."
                                     size="sm" />
@@ -180,7 +180,7 @@
     </x-admin::card>
 
     {{-- ── Modal Tambah ────────────────────────────────────────────────────── --}}
-    <x-admin::modal id="modalCreatePanitia" title="Tambah Panitia / Pengawas" header-icon="bi bi-person-plus-fill" size="modal-md" open="modalCreateOpen" dismiss="modalCreateOpen = false">
+    <x-admin::modal id="modalCreatePanitia" title="Tambah Panitia / Pengawas" header-icon="ri ri-user-add-fill" size="modal-md" open="modalCreateOpen" dismiss="modalCreateOpen = false">
         <form id="formCreatePanitia" method="POST" action="{{ route('cbt.admin.users.panitia.store') }}">
             @csrf
             <div class="grid grid-cols-12 gap-3.5 p-1">
@@ -212,12 +212,12 @@
         </form>
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" size="sm" @click="modalCreateOpen = false">Batal</x-admin::button>
-            <x-admin::button type="submit" form="formCreatePanitia" variant="primary" size="sm" icon="bi bi-save">Simpan Akun</x-admin::button>
+            <x-admin::button type="submit" form="formCreatePanitia" variant="primary" size="sm" icon="ri ri-save-line">Simpan Akun</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 
     {{-- ── Modal Edit ──────────────────────────────────────────────────────── --}}
-    <x-admin::modal id="modalEditPanitia" title="Edit Panitia / Pengawas" header-icon="bi bi-pencil-square" size="modal-md" open="modalEditOpen" dismiss="modalEditOpen = false">
+    <x-admin::modal id="modalEditPanitia" title="Edit Panitia / Pengawas" header-icon="ri ri-edit-box-line" size="modal-md" open="modalEditOpen" dismiss="modalEditOpen = false">
         <form id="formEditPanitia" :action="'{{ url('cbt/admin/users/panitia') }}/' + currentUser.id" method="POST">
             @csrf @method('PUT')
             <div class="grid grid-cols-12 gap-3.5 p-1">
@@ -249,12 +249,12 @@
         </form>
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" size="sm" @click="modalEditOpen = false">Batal</x-admin::button>
-            <x-admin::button type="submit" form="formEditPanitia" variant="primary" size="sm" icon="bi bi-save">Perbarui</x-admin::button>
+            <x-admin::button type="submit" form="formEditPanitia" variant="primary" size="sm" icon="ri ri-save-line">Perbarui</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 
     {{-- ── Modal Reset Password ─────────────────────────────────────────────── --}}
-    <x-admin::modal id="modalResetPanitiaPass" title="Reset Kata Sandi" header-icon="bi bi-key-fill" size="modal-sm" open="modalPasswordOpen" dismiss="modalPasswordOpen = false">
+    <x-admin::modal id="modalResetPanitiaPass" title="Reset Kata Sandi" header-icon="ri ri-key-fill" size="modal-sm" open="modalPasswordOpen" dismiss="modalPasswordOpen = false">
         <form id="formResetPanitiaPass" :action="'{{ url('cbt/admin/users/panitia') }}/' + currentUser.id + '/change-password'" method="POST">
             @csrf
             <div class="p-1">
@@ -270,7 +270,7 @@
         </form>
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" size="sm" @click="modalPasswordOpen = false">Batal</x-admin::button>
-            <x-admin::button type="submit" form="formResetPanitiaPass" variant="warning" size="sm" icon="bi bi-save">Simpan</x-admin::button>
+            <x-admin::button type="submit" form="formResetPanitiaPass" variant="warning" size="sm" icon="ri ri-save-line">Simpan</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 

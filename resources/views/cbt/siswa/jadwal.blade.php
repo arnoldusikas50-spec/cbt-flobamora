@@ -8,18 +8,18 @@
     <!-- ══ TOP ACTION BAR (CI4 Parity: Kembali + Perbarui + Ujian Praktik) ══ -->
     <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-xs">
         <a href="{{ route('cbt.siswa.dashboard') }}" class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
-            <i class="bi bi-arrow-left"></i>
+            <i class="ri ri-arrow-left-line"></i>
             <span>Kembali</span>
         </a>
 
         <div class="flex items-center gap-2">
             <a href="{{ route('cbt.praktik_siswa.index') }}" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-bold shadow-xs transition">
-                <i class="bi bi-braces-asterisk"></i>
+                <i class="ri ri-braces-line"></i>
                 <span class="sm:hidden">Praktik</span>
                 <span class="hidden sm:inline">Ujian Praktik</span>
             </a>
             <button type="button" @click="reloadPage()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2">
-                <i class="bi bi-arrow-clockwise"></i>
+                <i class="ri ri-refresh-line"></i>
                 <span class="hidden xs:inline sm:inline">Perbarui</span>
             </button>
         </div>
@@ -28,14 +28,14 @@
     <!-- ══ ALOKASI RUANG & SESI BANNER (CI4 Parity) ══ -->
     @if(!$allocation)
         <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 sm:p-4 flex items-start sm:items-center gap-3 text-amber-800 text-xs shadow-xs">
-            <i class="bi bi-exclamation-triangle-fill text-amber-500 text-base shrink-0 mt-0.5 sm:mt-0"></i>
+            <i class="ri ri-error-warning-fill text-amber-500 text-base shrink-0 mt-0.5 sm:mt-0"></i>
             <span>Anda belum terdaftar dalam alokasi ruang dan sesi ujian. Hubungi panitia.</span>
         </div>
     @else
         <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-emerald-800 text-xs shadow-xs">
             <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                 <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
-                    <i class="bi bi-geo-alt-fill"></i>
+                    <i class="ri ri-map-pin-fill"></i>
                 </div>
                 <div class="min-w-0">
                     <span class="font-bold block">Penugasan Ujian Terverifikasi</span>
@@ -77,11 +77,11 @@
                             </span>
                             @if($isCompleted)
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shrink-0">
-                                    <i class="bi bi-check-circle-fill"></i> Selesai
+                                    <i class="ri ri-checkbox-circle-fill"></i> Selesai
                                 </span>
                             @elseif($isInProgress)
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1 animate-pulse shrink-0">
-                                    <i class="bi bi-hourglass-split"></i> Mengerjakan
+                                    <i class="ri ri-timer-flash-line"></i> Mengerjakan
                                 </span>
                             @else
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-primary-50 text-primary-700 border border-primary-200 shrink-0">
@@ -97,11 +97,11 @@
 
                         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
                             <div class="flex items-center gap-1.5">
-                                <i class="bi bi-clock text-slate-400"></i>
+                                <i class="ri ri-time-line text-slate-400"></i>
                                 <span>{{ $schedule->duration_minutes }} Menit</span>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <i class="bi bi-journal-text text-slate-400"></i>
+                                <i class="ri ri-file-text-line text-slate-400"></i>
                                 <span>{{ $schedule->questionBank?->jumlah_tampil ?? 0 }} Butir Soal</span>
                             </div>
                         </div>
@@ -110,17 +110,17 @@
                     <div class="pt-3.5 sm:pt-4 mt-3.5 sm:mt-4 border-t border-slate-100">
                         @if($isCompleted)
                             <a href="{{ route('cbt.view_hasil', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-xs font-bold transition">
-                                <i class="bi bi-bar-chart-fill"></i>
+                                <i class="ri ri-bar-chart-fill"></i>
                                 <span>Lihat Hasil Ujian</span>
                             </a>
                         @elseif($isInProgress)
                             <a href="{{ route('cbt.view_ujian', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-amber-950 rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 transition">
-                                <i class="bi bi-play-circle-fill"></i>
+                                <i class="ri ri-play-circle-fill"></i>
                                 <span>Lanjutkan Pengerjaan</span>
                             </a>
                         @else
                             <a href="{{ route('cbt.view_konfirmasi', ['scheduleId' => $schedule->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-bold shadow-md shadow-primary-600/20 transition">
-                                <i class="bi bi-box-arrow-in-right"></i>
+                                <i class="ri ri-login-box-line"></i>
                                 <span>Masuk Ujian</span>
                             </a>
                         @endif
@@ -128,7 +128,7 @@
                 </div>
             @empty
                 <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center text-slate-400 space-y-2">
-                    <i class="bi bi-calendar-x text-3xl text-slate-300 block"></i>
+                    <i class="ri ri-calendar-close-line text-3xl text-slate-300 block"></i>
                     <p class="text-xs font-semibold text-slate-600">Tidak ada jadwal ujian aktif untuk kelas Anda saat ini.</p>
                     <p class="text-[11px]">Silakan periksa kembali jadwal atau hubungi panitia ujian sekolah.</p>
                 </div>
@@ -140,7 +140,7 @@
     <div id="riwayat-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
         <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center text-sm font-bold shrink-0">
-                <i class="bi bi-clock-history"></i>
+                <i class="ri ri-history-line"></i>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-slate-800">Riwayat Ujian &amp; Hasil Nilai</h3>
@@ -176,7 +176,7 @@
 
                     <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
                         <div class="text-slate-500 flex items-center gap-1.5">
-                            <i class="bi bi-calendar3 text-slate-400"></i>
+                            <i class="ri ri-calendar-2-line text-slate-400"></i>
                             <span>{{ $hist->started_at?->format('d/m/Y H:i') ?? '-' }}</span>
                         </div>
                         <div class="font-mono font-bold">
@@ -193,17 +193,17 @@
                     <div class="pt-1">
                         @if($hist->status === 'completed')
                             <a href="{{ route('cbt.view_hasil', ['attemptId' => $hist->id]) }}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-primary-50 hover:bg-primary-100 text-primary-700 rounded-lg font-semibold transition text-xs">
-                                <i class="bi bi-eye"></i>
+                                <i class="ri ri-eye-line"></i>
                                 <span>Lihat Hasil</span>
                             </a>
                         @elseif($hist->status === 'blocked')
                             <span class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg font-semibold text-xs">
-                                <i class="bi bi-lock-fill"></i>
+                                <i class="ri ri-lock-fill"></i>
                                 <span>Terkunci</span>
                             </span>
                         @else
                             <a href="{{ route('cbt.view_ujian', ['attemptId' => $hist->id]) }}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs">
-                                <i class="bi bi-arrow-right"></i>
+                                <i class="ri ri-arrow-right-line"></i>
                                 <span>Lanjutkan Ujian</span>
                             </a>
                         @endif
@@ -211,7 +211,7 @@
                 </div>
             @empty
                 <div class="py-6 text-center text-slate-400 text-xs">
-                    <i class="bi bi-inbox text-xl block mb-1"></i>
+                    <i class="ri ri-inbox-line text-xl block mb-1"></i>
                     <span>Belum ada riwayat pengerjaan ujian.</span>
                 </div>
             @endforelse
@@ -265,17 +265,17 @@
                             <td class="py-3 px-4 text-right">
                                 @if($hist->status === 'completed')
                                     <a href="{{ route('cbt.view_hasil', ['attemptId' => $hist->id]) }}" class="inline-flex items-center gap-1 px-3 py-1 bg-primary-50 hover:bg-primary-100 text-primary-700 rounded-lg font-semibold transition text-xs">
-                                        <i class="bi bi-eye"></i>
+                                        <i class="ri ri-eye-line"></i>
                                         <span>Hasil</span>
                                     </a>
                                 @elseif($hist->status === 'blocked')
                                     <span class="inline-flex items-center gap-1 px-3 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg font-semibold text-xs">
-                                        <i class="bi bi-lock-fill"></i>
+                                        <i class="ri ri-lock-fill"></i>
                                         <span>Terkunci</span>
                                     </span>
                                 @else
                                     <a href="{{ route('cbt.view_ujian', ['attemptId' => $hist->id]) }}" class="inline-flex items-center gap-1 px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs">
-                                        <i class="bi bi-arrow-right"></i>
+                                        <i class="ri ri-arrow-right-line"></i>
                                         <span>Lanjut</span>
                                     </a>
                                 @endif
@@ -284,7 +284,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="py-6 text-center text-slate-400">
-                                <i class="bi bi-inbox text-xl block mb-1"></i>
+                                <i class="ri ri-inbox-line text-xl block mb-1"></i>
                                 <span>Belum ada riwayat pengerjaan ujian.</span>
                             </td>
                         </tr>

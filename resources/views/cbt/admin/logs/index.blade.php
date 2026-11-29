@@ -2,7 +2,7 @@
 
 @section('title', 'Log Aktivitas & Audit Trail')
 @section('page-title', 'Log Aktivitas & Audit Trail')
-@section('page-icon', 'bi-clock-history')
+@section('page-icon', 'ri-history-line')
 @section('page-subtitle', 'Rekam jejak otentikasi, aktivitas ujian siswa, penilaian, dan pelanggaran integritas')
 
 @php
@@ -17,14 +17,14 @@
     @if($bolehKelola)
         <div class="inline-flex items-center gap-2">
             {{-- ── Hapus baris terpilih ── --}}
-            <x-admin::button variant="danger" size="sm" icon="bi bi-trash-fill"
+            <x-admin::button variant="danger" size="sm" icon="ri ri-delete-bin-fill"
                              @click="$store.logManager.hapusTerpilih()"
                              x-show="$store.logManager.selectedIds.length > 0" x-cloak>
                 Hapus (<span x-text="$store.logManager.selectedIds.length"></span>) Terpilih
             </x-admin::button>
 
             {{-- ── Kosongkan seluruh log ── --}}
-            <x-admin::button variant="secondary" size="sm" icon="bi bi-trash3"
+            <x-admin::button variant="secondary" size="sm" icon="ri ri-delete-bin-line"
                              @click="$store.modals.show('#modalClearLogs')"
                              title="Kosongkan seluruh log aktivitas">
                 Kosongkan Log
@@ -71,22 +71,22 @@
 
         {{-- ── Input Pencarian ── --}}
         <div class="relative min-w-[190px] flex-1 sm:max-w-[300px]">
-            <i class="bi bi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-slate-400" aria-hidden="true"></i>
+            <i class="ri ri-search-line pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-slate-400" aria-hidden="true"></i>
             <input type="text" name="search" value="{{ $search }}" aria-label="Cari log aktivitas"
                    placeholder="Cari nama, event, NIS, IP…"
                    class="h-[34px] w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-xs text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
         </div>
 
-        <x-admin::button variant="primary" size="sm" icon="bi bi-funnel" type="submit" class="h-[34px] px-3.5">Filter</x-admin::button>
+        <x-admin::button variant="primary" size="sm" icon="ri ri-filter-3-line" type="submit" class="h-[34px] px-3.5">Filter</x-admin::button>
 
         @if ($search || $eventType || $date || ($userGroup ?? false))
-            <x-admin::button variant="outline" size="sm" icon="bi bi-x-circle" href="{{ route('cbt.admin.logs.index') }}" class="h-[34px]" title="Reset filter">Reset</x-admin::button>
+            <x-admin::button variant="outline" size="sm" icon="ri ri-close-circle-line" href="{{ route('cbt.admin.logs.index') }}" class="h-[34px]" title="Reset filter">Reset</x-admin::button>
         @endif
     </form>
 </x-admin::card>
 
 {{-- ── Log Table ── --}}
-<x-admin::card title="Daftar Rekaman Audit Trail" icon="bi bi-journal-text" padding="p-0" class="mb-5"
+<x-admin::card title="Daftar Rekaman Audit Trail" icon="ri ri-file-text-line" padding="p-0" class="mb-5"
                :subtitle="'Menampilkan '.number_format($logs->count()).' dari '.number_format($logs->total()).' data'">
     <div class="overflow-x-auto">
         <table class="mb-0 w-full border-collapse text-xs">
@@ -124,28 +124,28 @@
                         };
 
                         $eventConfig = match($log->event_type) {
-                            'LOGIN_SUCCESS'           => ['success',   'bi-box-arrow-in-right',  'Login Berhasil'],
-                            'LOGIN_FAILED'            => ['danger',    'bi-shield-x',            'Login Gagal'],
-                            'LOGOUT'                  => ['secondary', 'bi-box-arrow-right',     'Logout'],
-                            'SIGNATURE_SAVED'         => ['info',      'bi-vector-pen',          'Tanda Tangan Disimpan'],
-                            'LEAVE_CBT'                => ['warning',   'bi-door-open',           'Keluar Aplikasi CBT'],
-                            'EXAM_AUTO_CLOSED'        => ['secondary', 'bi-alarm',               'Ujian Ditutup Otomatis'],
-                            'REMEDIAL_STARTED'        => ['primary',   'bi-arrow-repeat',        'Remedial Dimulai'],
-                            'REMEDIAL_ANSWER_SAVED'   => ['info',      'bi-check2-circle',       'Jawaban Remedial Disimpan'],
-                            'REMEDIAL_FINISHED'       => ['success',   'bi-trophy',              'Remedial Selesai'],
-                            'REMEDIAL_AUTO_CLOSED'    => ['secondary', 'bi-alarm',               'Remedial Ditutup Otomatis'],
-                            'BATCH_GRADE_UPDATED'     => ['primary',   'bi-pencil-square',       'Nilai Massal Diperbarui'],
-                            'BATCH_VIOLATION_UPDATED' => ['warning',   'bi-shield-exclamation',  'Pelanggaran Massal Diperbarui'],
-                            'VIOLATION_LOGGED'        => ['danger',    'bi-exclamation-triangle','Pelanggaran Integritas'],
-                            'window_blur'             => ['warning',   'bi-window',              'Pindah Jendela'],
-                            'not_fullscreen'          => ['warning',   'bi-arrows-fullscreen',   'Keluar Layar Penuh'],
-                            'screen_resize'           => ['warning',   'bi-arrows-angle-expand', 'Ubah Ukuran Layar'],
-                            'fullscreen_exit'         => ['warning',   'bi-fullscreen-exit',     'Keluar Mode Layar Penuh'],
-                            'copy_paste'              => ['warning',   'bi-clipboard-x',         'Salin / Tempel'],
-                            'devtools_open'           => ['warning',   'bi-terminal',            'Developer Tools Dibuka'],
-                            'tab_switch'              => ['danger',    'bi-arrows-move',         'Pindah Tab'],
-                            'app_blur'                => ['danger',    'bi-app-indicator',       'Aplikasi Kehilangan Fokus'],
-                            default                   => ['secondary', 'bi-dot', ucfirst(str_replace('_', ' ', strtolower((string) $log->event_type)))],
+                            'LOGIN_SUCCESS'           => ['success',   'ri-login-box-line',  'Login Berhasil'],
+                            'LOGIN_FAILED'            => ['danger',    'ri-shield-cross-line',            'Login Gagal'],
+                            'LOGOUT'                  => ['secondary', 'ri-logout-box-r-line',     'Logout'],
+                            'SIGNATURE_SAVED'         => ['info',      'ri-quill-pen-line',          'Tanda Tangan Disimpan'],
+                            'LEAVE_CBT'                => ['warning',   'ri-door-open-line',           'Keluar Aplikasi CBT'],
+                            'EXAM_AUTO_CLOSED'        => ['secondary', 'ri-alarm-line',               'Ujian Ditutup Otomatis'],
+                            'REMEDIAL_STARTED'        => ['primary',   'ri-refresh-line',        'Remedial Dimulai'],
+                            'REMEDIAL_ANSWER_SAVED'   => ['info',      'ri-checkbox-circle-line',       'Jawaban Remedial Disimpan'],
+                            'REMEDIAL_FINISHED'       => ['success',   'ri-trophy-line',              'Remedial Selesai'],
+                            'REMEDIAL_AUTO_CLOSED'    => ['secondary', 'ri-alarm-line',               'Remedial Ditutup Otomatis'],
+                            'BATCH_GRADE_UPDATED'     => ['primary',   'ri-edit-box-line',       'Nilai Massal Diperbarui'],
+                            'BATCH_VIOLATION_UPDATED' => ['warning',   'ri-shield-flash-line',  'Pelanggaran Massal Diperbarui'],
+                            'VIOLATION_LOGGED'        => ['danger',    'ri-error-warning-line','Pelanggaran Integritas'],
+                            'window_blur'             => ['warning',   'ri-window-line',              'Pindah Jendela'],
+                            'not_fullscreen'          => ['warning',   'ri-fullscreen-line',   'Keluar Layar Penuh'],
+                            'screen_resize'           => ['warning',   'ri-fullscreen-line', 'Ubah Ukuran Layar'],
+                            'fullscreen_exit'         => ['warning',   'ri-fullscreen-exit-line',     'Keluar Mode Layar Penuh'],
+                            'copy_paste'              => ['warning',   'ri-clipboard-line',         'Salin / Tempel'],
+                            'devtools_open'           => ['warning',   'ri-terminal-box-line',            'Developer Tools Dibuka'],
+                            'tab_switch'              => ['danger',    'ri-drag-move-line',         'Pindah Tab'],
+                            'app_blur'                => ['danger',    'ri-apps-2-line',       'Aplikasi Kehilangan Fokus'],
+                            default                   => ['secondary', 'ri-circle-fill', ucfirst(str_replace('_', ' ', strtolower((string) $log->event_type)))],
                         };
 
                         $userName = $log->student?->name
@@ -196,7 +196,7 @@
                         @endphp
                         <td class="px-3 py-3 align-middle">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <x-admin::badge :variant="$eventConfig[0]" size="xs" icon="bi {{ $eventConfig[1] }}">
+                                <x-admin::badge :variant="$eventConfig[0]" size="xs" icon="ri {{ $eventConfig[1] }}">
                                     {{ $eventConfig[2] }}
                                 </x-admin::badge>
                                 @if (!empty($log->payload['number']))
@@ -228,7 +228,7 @@
                 @empty
                     <tr>
                         <td colspan="{{ $jumlahKolom }}">
-                            <x-admin::empty-state icon="bi bi-journal-x" title="Tidak Ada Log Aktivitas" text="Tidak ada catatan aktivitas untuk filter yang dipilih." size="sm" />
+                            <x-admin::empty-state icon="ri ri-file-close-line" title="Tidak Ada Log Aktivitas" text="Tidak ada catatan aktivitas untuk filter yang dipilih." size="sm" />
                         </td>
                     </tr>
                 @endforelse
@@ -253,10 +253,10 @@
 </x-admin::card>
 
 {{-- ── Modal Kosongkan Log ── --}}
-<x-admin::modal id="modalClearLogs" title="Kosongkan Log Aktivitas" header-icon="bi bi-trash3">
+<x-admin::modal id="modalClearLogs" title="Kosongkan Log Aktivitas" header-icon="ri ri-delete-bin-line">
     <x-slot:body>
         <div class="mb-3 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-200">
-            <i class="bi bi-exclamation-triangle-fill mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
+            <i class="ri ri-error-warning-fill mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
             <span class="text-xs leading-relaxed">
                 Aksi ini <strong class="font-semibold">menghapus seluruh isi tabel audit trail</strong>, bukan hanya
                 hasil filter yang tampil. Tindakan ini <strong class="font-semibold">tidak dapat dikembalikan</strong>.
@@ -269,7 +269,7 @@
     </x-slot:body>
     <x-slot:footer>
         <x-admin::button variant="outline" size="sm" @click="$store.modals.hide()">Batal</x-admin::button>
-        <x-admin::button variant="danger" size="sm" icon="bi bi-trash3-fill" @click="$store.logManager.hapusSemuaLog()">Konfirmasi &amp; Hapus</x-admin::button>
+        <x-admin::button variant="danger" size="sm" icon="ri ri-delete-bin-fill" @click="$store.logManager.hapusSemuaLog()">Konfirmasi &amp; Hapus</x-admin::button>
     </x-slot:footer>
 </x-admin::modal>
 

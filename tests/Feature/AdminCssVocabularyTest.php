@@ -606,9 +606,9 @@ test('tiap nama kelas yang ditulis blade punya aturan, jejak skrip, atau alasan 
             continue;
         }
         // Pecahan berakhiran `-` bukan nama kelas, melainkan prefix yang dirakit
-        // Blade: `class="bi bi-{{ $ikon }}"`, `class="alert alert-{{ $level }}"`.
+        // Blade: `class="ri ri-{{ $ikon }}"`, `class="alert alert-{{ $level }}"`.
         // Yang bisa diuji hanyalah premisnya — ada saudara terdefinisi untuk
-        // prefix itu. Tanpa hal ini, penjaga menuntut aturan untuk "bi-".
+        // prefix itu. Tanpa hal ini, penjaga menuntut aturan untuk "ri-".
         if (str_ends_with($nama, '-')) {
             foreach (array_keys($punyaAturan) as $def) {
                 if (str_starts_with($def, $nama)) {

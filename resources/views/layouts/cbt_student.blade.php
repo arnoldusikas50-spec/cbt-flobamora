@@ -20,8 +20,8 @@
     <!-- Tailwind CSS (local build via Vite) -->
     @vite(['resources/css/app.css'])
     
-    <!-- Bootstrap Icons (salinan lokal, sama seperti layout admin) -->
-    <link rel="stylesheet" href="{{ asset('assets/plugins/bootstrap-icon/bootstrap-icons.css') }}">
+    <!-- RemixIcon (salinan lokal, sama seperti layout admin) -->
+    <link rel="stylesheet" href="{{ asset('assets/plugins/remixicon/remixicon.css') }}">
 
     <!-- KaTeX for Math Expressions (salinan lokal 0.16.10 — font-nya ikut di plugins/katex/fonts) -->
     <link rel="stylesheet" href="{{ asset('assets/plugins/katex/katex.css') }}">
@@ -183,22 +183,22 @@
     <!-- Mobile Bottom Navigation Bar (CI4 Parity) -->
     <nav class="fixed bottom-0 left-0 w-full lg:hidden bg-white border-t border-slate-200 shadow-lg z-40 py-2 px-3 flex justify-around items-center">
         <a href="{{ route('cbt.siswa.dashboard') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.dashboard') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
-            <i class="bi bi-house-door-fill text-base"></i>
+            <i class="ri ri-home-gear-line text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Beranda</span>
         </a>
 
         <a href="{{ route('cbt.siswa.jadwal') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.jadwal', 'cbt.view_konfirmasi', 'cbt.view_ujian', 'cbt.view_hasil', 'cbt.praktik_siswa.*') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
-            <i class="bi bi-pencil-square text-base"></i>
+            <i class="ri ri-edit-box-line text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Ujian</span>
         </a>
 
         <a href="{{ route('cbt.akun_siswa.index') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.akun_siswa.*') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
-            <i class="bi bi-person-gear text-base"></i>
+            <i class="ri ri-user-settings-line text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Akun</span>
         </a>
 
         <button type="button" onclick="handleLogoutAction()" class="flex flex-col items-center text-rose-500 hover:text-rose-600 py-1 px-3 rounded-xl transition text-center min-w-[56px]">
-            <i class="bi bi-box-arrow-right text-base"></i>
+            <i class="ri ri-logout-box-r-line text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Keluar</span>
         </button>
     </nav>

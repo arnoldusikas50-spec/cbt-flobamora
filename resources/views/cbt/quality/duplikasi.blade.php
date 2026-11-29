@@ -2,18 +2,18 @@
 
 @section('title', 'Deteksi Duplikasi Soal')
 @section('page-title', 'Deteksi Duplikasi Soal')
-@section('page-icon', 'bi-copy')
+@section('page-icon', 'ri-file-copy-line')
 @section('page-subtitle', 'Audit & Temukan Butir Soal Identik Lintas Bank Menggunakan Fingerprint Hash')
 
 @section('page-actions')
     <a href="{{ route('cbt.quality.summary', ['view' => 'html']) }}"
         class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
-        <i class="bi bi-arrow-left"></i>Dashboard
+        <i class="ri ri-arrow-left-line"></i>Dashboard
     </a>
     <button type="button" id="btn-rehash-missing"
         class="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 shadow-sm transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:cursor-not-allowed disabled:opacity-60">
         <span id="spin-rehash" class="mr-1 hidden inline-block h-3 w-3 animate-spin rounded-full border-2 border-amber-500/40 border-t-amber-600 align-[-2px]"></span>
-        <i class="bi bi-hash"></i>Rehash Semua Soal
+        <i class="ri ri-hashtag"></i>Rehash Semua Soal
     </button>
 @endsection
 
@@ -32,7 +32,7 @@
 <x-admin::card class="mb-4" padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <i class="bi bi-building text-primary-600"></i>Rehash per Bank Soal
+            <i class="ri ri-building-line text-primary-600"></i>Rehash per Bank Soal
         </h6>
     </div>
     <div class="px-4 py-3">
@@ -51,7 +51,7 @@
             <div class="col-span-12 md:col-span-3">
                 <button type="button" id="btn-rehash-bank" class="{{ $btnPrimary }}">
                     <span id="spin-rehash-bank" class="{{ $spinner }}"></span>
-                    <i class="bi bi-arrow-repeat"></i>Rehash Bank Ini
+                    <i class="ri ri-refresh-line"></i>Rehash Bank Ini
                 </button>
             </div>
         </div>
@@ -61,16 +61,16 @@
 <x-admin::card padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <i class="bi bi-copy text-red-500"></i>Soal Duplikat Lintas Bank
+            <i class="ri ri-file-copy-line text-red-500"></i>Soal Duplikat Lintas Bank
         </h6>
         <button type="button" id="btn-load-laporan" class="{{ $btnOutlinePrimary }}">
             <span id="spin-laporan" class="mr-1 hidden inline-block h-3 w-3 animate-spin rounded-full border-2 border-primary-300 border-t-primary-600 align-[-2px]"></span>
-            <i class="bi bi-search"></i>Muat Laporan
+            <i class="ri ri-search-line"></i>Muat Laporan
         </button>
     </div>
     <div id="hasil-laporan">
         <div class="px-4 py-10 text-center text-slate-500">
-            <i class="bi bi-search mb-2 block text-[1.75rem] text-slate-300"></i>
+            <i class="ri ri-search-line mb-2 block text-[1.75rem] text-slate-300"></i>
             Klik <strong>Muat Laporan</strong> untuk mencari duplikasi butir soal antar bank.
         </div>
     </div>
@@ -193,13 +193,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (groups.length === 0) {
                     hasil.innerHTML =
                         '<div class="px-4 py-10 text-center text-emerald-600">' +
-                        '<i class="bi bi-check-circle mb-2 block text-[1.75rem]"></i>' +
+                        '<i class="ri ri-checkbox-circle-line mb-2 block text-[1.75rem]"></i>' +
                         '<strong>Tidak ditemukan duplikasi butir soal lintas bank!</strong></div>';
                     return;
                 }
 
                 var html = '<div class="mx-4 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">'
-                    + '<i class="bi bi-exclamation-triangle mr-1"></i>'
+                    + '<i class="ri ri-error-warning-line mr-1"></i>'
                     + '<strong>' + groups.length + ' kelompok butir duplikat</strong> (' + body.data.duplicate_questions + ' soal) ditemukan. '
                     + 'Tinjau bank soal terkait untuk memastikan integritas bank soal.'
                     + '</div>';

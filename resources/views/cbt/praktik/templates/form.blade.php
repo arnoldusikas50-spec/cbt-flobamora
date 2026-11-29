@@ -6,11 +6,11 @@
 @section('page-title')
     {{ $isEdit ? 'Edit' : 'Buat' }} Template Rubrik
 @endsection
-@section('page-icon', 'bi-grid-3x3-gap')
+@section('page-icon', 'ri-grid-line')
 @section('page-subtitle', 'Rancang kriteria penilaian, pembobotan, dan tingkatan skor rubrik')
 
 @section('page-actions')
-    <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.praktik.templates.index') }}">
+    <x-admin::button variant="secondary" size="sm" icon="ri ri-arrow-left-line" href="{{ route('cbt.praktik.templates.index') }}">
         Kembali ke Daftar
     </x-admin::button>
 @endsection
@@ -63,7 +63,7 @@
 
             {{-- Kolom Kiri: Info Utama --}}
             <div class="col-span-12 lg:col-span-4 space-y-5">
-                <x-admin::card title="Info Utama" icon="bi bi-info-circle" padding="p-4">
+                <x-admin::card title="Info Utama" icon="ri ri-information-line" padding="p-4">
                     <div class="space-y-3.5">
                         <div>
                             <label for="nama_template" class="{{ $lbl }}">Nama Template <span class="text-rose-600">*</span></label>
@@ -118,18 +118,18 @@
                     </div>
                 </x-admin::card>
 
-                <x-admin::card title="Panduan Cepat" icon="bi bi-lightbulb" padding="p-4">
+                <x-admin::card title="Panduan Cepat" icon="ri ri-lightbulb-line" padding="p-4">
                     <ul class="mb-0 grid list-none gap-2.5 pl-0 text-xs text-ink-muted">
                         <li class="flex items-start gap-2">
-                            <i class="bi bi-check2-circle text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <i class="ri ri-checkbox-circle-line text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true"></i>
                             <span>Buat minimal 1 <strong class="text-ink-strong">Kriteria</strong> penilaian.</span>
                         </li>
                         <li class="flex items-start gap-2">
-                            <i class="bi bi-check2-circle text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <i class="ri ri-checkbox-circle-line text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true"></i>
                             <span>Pastikan total <strong class="text-ink-strong">Bobot</strong> tepat 100%.</span>
                         </li>
                         <li class="flex items-start gap-2">
-                            <i class="bi bi-check2-circle text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <i class="ri ri-checkbox-circle-line text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true"></i>
                             <span>Tentukan rentang <strong class="text-ink-strong">Level Skor</strong> untuk memandu penilaian.</span>
                         </li>
                     </ul>
@@ -138,13 +138,13 @@
 
             {{-- Kolom Kanan: Kriteria & Pembobotan --}}
             <div class="col-span-12 lg:col-span-8">
-                <x-admin::card title="Kriteria & Pembobotan" icon="bi bi-list-stars" padding="p-0" class="overflow-hidden">
+                <x-admin::card title="Kriteria & Pembobotan" icon="ri ri-star-smile-line" padding="p-0" class="overflow-hidden">
                     <x-slot:actions>
                         <div class="flex flex-wrap gap-2">
-                            <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" @click="addKriteria()">
+                            <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" @click="addKriteria()">
                                 Tambah Kriteria
                             </x-admin::button>
-                            <x-admin::button variant="success" size="sm" icon="bi bi-magic" @click="openAiModal()">
+                            <x-admin::button variant="success" size="sm" icon="ri ri-magic-line" @click="openAiModal()">
                                 AI Generate
                             </x-admin::button>
                         </div>
@@ -162,7 +162,7 @@
                                 {{-- Header Kriteria --}}
                                 <div class="mb-3.5 flex items-center justify-between border-b border-line pb-2.5">
                                     <h6 class="mb-0 flex items-center text-sm font-bold text-ink-strong">
-                                        <i class="bi bi-tag-fill mr-1.5 text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                                        <i class="ri ri-price-tag-3-fill mr-1.5 text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                                         <span>Kriteria Penilaian</span>
                                     </h6>
                                     <button type="button"
@@ -170,7 +170,7 @@
                                             @click="removeKriteria(itemIdx)"
                                             title="Hapus Kriteria"
                                             aria-label="Hapus kriteria">
-                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                        <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                     </button>
                                 </div>
 
@@ -204,12 +204,12 @@
                                     <div class="col-span-12 mt-1">
                                         <div class="mb-2 flex items-center justify-between px-1">
                                             <span class="text-[0.68rem] font-bold uppercase tracking-wider text-ink-muted">
-                                                <i class="bi bi-bar-chart-steps mr-1 text-primary-600 dark:text-primary-400" aria-hidden="true"></i>Tingkatan Skor
+                                                <i class="ri ri-bar-chart-line mr-1 text-primary-600 dark:text-primary-400" aria-hidden="true"></i>Tingkatan Skor
                                             </span>
                                             <button type="button"
                                                     @click="addLevel(itemIdx)"
                                                     class="inline-flex items-center gap-1 rounded-lg border border-primary-500/40 bg-surface px-2.5 py-1 text-xs font-semibold text-primary-600 dark:text-primary-400 shadow-xs transition hover:bg-primary-600 hover:text-white cursor-pointer">
-                                                <i class="bi bi-plus-lg" aria-hidden="true"></i> Skor
+                                                <i class="ri ri-add-line" aria-hidden="true"></i> Skor
                                             </button>
                                         </div>
 
@@ -241,7 +241,7 @@
                                                             class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-rose-500 transition hover:bg-rose-500/10 hover:text-rose-600 cursor-pointer"
                                                             title="Hapus Level"
                                                             aria-label="Hapus level skor">
-                                                        <i class="bi bi-trash text-xs" aria-hidden="true"></i>
+                                                        <i class="ri ri-delete-bin-line text-xs" aria-hidden="true"></i>
                                                     </button>
                                                 </div>
                                             </template>
@@ -256,7 +256,7 @@
 
                         {{-- Empty State --}}
                         <div x-show="items.length === 0" x-cloak class="py-6">
-                            <x-admin::empty-state icon="bi-journal-plus"
+                            <x-admin::empty-state icon="ri-book-open-line"
                                 title="Belum Ada Kriteria"
                                 text="Klik 'Tambah Kriteria' atau gunakan 'AI Generate' untuk merancang rubrik secara otomatis."
                                 size="sm" />
@@ -276,7 +276,7 @@
                                       x-text="totalBobot === 100 ? 'Sesuai' : (totalBobot > 100 ? 'Lebih ' + (totalBobot - 100) + '%' : 'Kurang ' + (100 - totalBobot) + '%')"></span>
                             </div>
 
-                            <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-save" x-bind:disabled="isSaving">
+                            <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-save-line" x-bind:disabled="isSaving">
                                 <span x-text="isSaving ? 'Menyimpan...' : 'Simpan Template'"></span>
                             </x-admin::button>
                         </div>
@@ -288,7 +288,7 @@
     </form>
 
     {{-- Modal AI Auto Generate Rubrik --}}
-    <x-admin::modal id="modalAiGenerate" title="AI Auto Generate Rubrik" header-icon="bi bi-magic" size="modal-md" open="aiModalOpen" dismiss="aiModalOpen = false">
+    <x-admin::modal id="modalAiGenerate" title="AI Auto Generate Rubrik" header-icon="ri ri-magic-line" size="modal-md" open="aiModalOpen" dismiss="aiModalOpen = false">
         <div class="space-y-3 p-1">
             <div>
                 <label for="ai_topik" class="{{ $lbl }}">Topik / Deskripsi Praktik</label>
@@ -297,7 +297,7 @@
                        @keydown.enter.prevent="runAiGenerate()">
             </div>
             <div class="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200">
-                <i class="bi bi-info-circle-fill mt-0.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                <i class="ri ri-information-fill mt-0.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                 <span>
                     AI akan menyusun kriteria standar kompetensi sesuai jenis praktik
                     (<strong x-text="form.jenis_praktik"></strong>) dengan total bobot pas 100%.
@@ -307,7 +307,7 @@
 
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" size="sm" @click="aiModalOpen = false" x-bind:disabled="aiLoading">Batal</x-admin::button>
-            <x-admin::button type="button" variant="success" size="sm" icon="bi bi-magic" @click="runAiGenerate()" x-bind:disabled="aiLoading">
+            <x-admin::button type="button" variant="success" size="sm" icon="ri ri-magic-line" @click="runAiGenerate()" x-bind:disabled="aiLoading">
                 <span x-text="aiLoading ? 'Menyusun...' : 'Generate Rubrik'"></span>
             </x-admin::button>
         </x-slot:footer>

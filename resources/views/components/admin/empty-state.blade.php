@@ -1,4 +1,4 @@
-@props(['icon' => 'bi-folder-x', 'title' => 'Tidak Ada Data', 'text' => 'Tidak ada data yang tersedia.', 'action' => null, 'class' => null, 'iconClass' => null, 'size' => 'md'])
+@props(['icon' => 'ri-folder-line', 'title' => 'Tidak Ada Data', 'text' => 'Tidak ada data yang tersedia.', 'action' => null, 'class' => null, 'iconClass' => null, 'size' => 'md'])
 
 @php
     $sizeClasses = [
@@ -12,7 +12,7 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => $cls]) }}>
-    <i class="bi {{ $icon }} {{ $s['icon'] }} {{ $iconClass }} mb-1 text-ink-muted/70" aria-hidden="true"></i>
+    <i class="ri {{ $icon }} {{ $s['icon'] }} {{ $iconClass }} mb-1 text-ink-muted/70" aria-hidden="true"></i>
     <div class="text-sm font-semibold text-ink">{{ $title }}</div>
     <p class="max-w-md text-sm text-ink-muted">{{ $text }}</p>
 

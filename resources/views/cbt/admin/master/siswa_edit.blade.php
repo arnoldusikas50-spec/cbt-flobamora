@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Edit Profil Siswa')
 @section('page-title', 'Edit Data Siswa')
-@section('page-icon', 'bi-person-gear')
+@section('page-icon', 'ri-user-settings-line')
 @section('page-subtitle', 'Kelola informasi biodata peserta didik, data orang tua, dan akses akun')
 
 @section('content')
@@ -41,7 +41,7 @@
             </div>
 
             <h5 class="mb-1 text-base font-bold text-ink-strong">{{ $siswa->name }}</h5>
-            <p class="mb-2 text-xs text-slate-400"><i class="bi bi-hash"></i> NIS: {{ $siswa->nis }} | NISN: {{ $siswa->nisn ?: '-' }}</p>
+            <p class="mb-2 text-xs text-slate-400"><i class="ri ri-hashtag"></i> NIS: {{ $siswa->nis }} | NISN: {{ $siswa->nisn ?: '-' }}</p>
 
             <div class="mb-3 flex justify-center gap-1.5">
                 <x-admin::badge variant="primary">
@@ -58,10 +58,10 @@
                     @csrf
                     <input type="file" name="foto" id="inputFotoSiswa" class="{{ $inpFile }} mb-2" accept="image/*">
                     <div class="flex justify-between gap-2">
-                        <x-admin::button type="button" variant="danger" size="sm" id="btnHapusFoto" icon="bi bi-trash">
+                        <x-admin::button type="button" variant="danger" size="sm" id="btnHapusFoto" icon="ri ri-delete-bin-line">
                             Hapus Foto
                         </x-admin::button>
-                        <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-upload">
+                        <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-upload-line">
                             Unggah
                         </x-admin::button>
                     </div>
@@ -78,22 +78,22 @@
                     <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
                             :class="tab === 'akademik' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                             @click="tab = 'akademik'">
-                        <i class="bi bi-mortarboard-fill"></i> Akademik &amp; Status
+                        <i class="ri ri-graduation-cap-fill"></i> Akademik &amp; Status
                     </button>
                     <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
                             :class="tab === 'biodata' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                             @click="tab = 'biodata'">
-                        <i class="bi bi-person-lines-fill"></i> Biodata Diri
+                        <i class="ri ri-profile-fill"></i> Biodata Diri
                     </button>
                     <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
                             :class="tab === 'ortu' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                             @click="tab = 'ortu'">
-                        <i class="bi bi-people-fill"></i> Orang Tua &amp; Wali
+                        <i class="ri ri-group-fill"></i> Orang Tua &amp; Wali
                     </button>
                     <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
                             :class="tab === 'akun' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                             @click="tab = 'akun'">
-                        <i class="bi bi-shield-lock-fill"></i> Akun Ujian
+                        <i class="ri ri-shield-keyhole-fill"></i> Akun Ujian
                     </button>
                 </div>
             </div>
@@ -276,7 +276,7 @@
                     {{-- Tab 4: Akun & Login --}}
                     <div x-show="tab === 'akun'" x-cloak x-transition.opacity>
                         <div class="mb-3 flex items-center gap-2.5 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-primary">
-                            <i class="bi bi-info-circle-fill text-base"></i>
+                            <i class="ri ri-information-fill text-base"></i>
                             <div>Username siswa otomatis terikat dengan NIS. Ubah kata sandi portal jika siswa lupa password.</div>
                         </div>
                         <div class="grid grid-cols-12 gap-3">
@@ -292,10 +292,10 @@
                     </div>
 
                     <div class="mt-4 flex items-center justify-between border-t border-line pt-3">
-                        <x-admin::button variant="secondary" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.siswa.index') }}">
+                        <x-admin::button variant="secondary" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.master.siswa.index') }}">
                             Kembali ke Daftar Siswa
                         </x-admin::button>
-                        <x-admin::button type="submit" variant="primary" icon="bi bi-save">
+                        <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">
                             Simpan
                         </x-admin::button>
                     </div>

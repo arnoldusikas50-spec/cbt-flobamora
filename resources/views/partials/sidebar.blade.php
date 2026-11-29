@@ -41,7 +41,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                  onerror="this.onerror=null;this.src='{{ asset('assets/img/logo.png') }}'">
         </a>
         <button type="button" id="sidebar-close" class="sidebar-close-btn lg:hidden flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition cursor-pointer" @click="mobileSidebarOpen = false" aria-label="Tutup menu samping">
-            <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
+            <i class="ri ri-close-line text-sm" aria-hidden="true"></i>
         </button>
     </div>
 
@@ -98,9 +98,9 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                                             <i class="nav-icon {{ $item['icon'] ?? '' }} text-base w-5 text-center shrink-0 {{ $grupAktif ? 'text-white' : 'text-slate-400' }}" aria-hidden="true"></i>
                                             <span class="nav-label truncate">{{ $label }}</span>
                                         </div>
-                                        {{-- bi-chevron-down, bukan -left: tertutup diputar ke kanan,
+                                        {{-- ri-arrow-down-s-line, bukan -left: tertutup diputar ke kanan,
                                              terbuka menunjuk ke bawah (arah submenu-nya). --}}
-                                        <i class="nav-chevron bi bi-chevron-down text-[11px] shrink-0 transition-transform duration-200 {{ $grupAktif ? 'text-white' : 'text-slate-400/80' }}" aria-hidden="true"></i>
+                                        <i class="nav-chevron ri ri-arrow-down-s-line text-[11px] shrink-0 transition-transform duration-200 {{ $grupAktif ? 'text-white' : 'text-slate-400/80' }}" aria-hidden="true"></i>
                                     </summary>
 
                                     <ul class="sidebar-submenu list-none mt-1 ml-4 pl-3 border-l border-white/10 space-y-1 p-0" role="list">

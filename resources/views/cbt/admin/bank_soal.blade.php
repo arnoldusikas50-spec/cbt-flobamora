@@ -2,7 +2,7 @@
 
 @section('title', 'Manajemen Bank Soal')
 @section('page-title', 'Manajemen Bank Soal')
-@section('page-icon', 'bi-folder2-open')
+@section('page-icon', 'ri-folder-open-line')
 @section('page-subtitle', 'Kelola paket bank soal, distribusi butir soal, dan komposisi kisi-kisi')
 
 @section('content')
@@ -42,18 +42,18 @@
          id="deadline-header-bar">
         <div class="flex items-center gap-3">
             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-xs">
-                <i class="bi bi-clock-history text-lg" aria-hidden="true"></i>
+                <i class="ri ri-history-line text-lg" aria-hidden="true"></i>
             </span>
             <div class="min-w-0">
                 <span class="inline-flex items-center rounded-full bg-white/20 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider backdrop-blur-xs">
-                    <i class="bi bi-clock-fill me-1" aria-hidden="true"></i> DEADLINE PENGISIAN SOAL
+                    <i class="ri ri-time-fill me-1" aria-hidden="true"></i> DEADLINE PENGISIAN SOAL
                 </span>
                 <span class="mt-0.5 block truncate text-sm font-bold" id="deadline-text">
                     {{ \Carbon\Carbon::parse($deadlineDate)->isoFormat('dddd, D MMMM Y HH:mm') }}
                 </span>
             </div>
         </div>
-        <i class="bi bi-alarm pointer-events-none text-3xl opacity-20 sm:text-4xl" aria-hidden="true"></i>
+        <i class="ri ri-alarm-line pointer-events-none text-3xl opacity-20 sm:text-4xl" aria-hidden="true"></i>
     </div>
 
     <div class="bg-surface p-4">
@@ -83,14 +83,14 @@
 
         <div id="expired-container" class="py-2 text-center {{ $isExpired ? '' : 'hidden' }}">
             <p class="mb-1 text-sm font-bold text-rose-600 dark:text-rose-400">
-                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Waktu Telah Habis
+                <i class="ri ri-lock-fill me-1" aria-hidden="true"></i>Waktu Telah Habis
             </p>
             <p class="text-xs text-slate-500 dark:text-slate-400">Pengisian butir soal ditutup otomatis. Hubungi panitia untuk perpanjangan.</p>
         </div>
 
         <div class="mt-3 flex items-start gap-2.5 rounded-xl border border-primary-200/80 bg-primary-50/70 px-3.5 py-2.5 text-xs text-primary-700 shadow-xs dark:border-primary-900/60 dark:bg-primary-950/30 dark:text-primary-300"
              id="deadline-alert-msg" role="status">
-            <i class="bi {{ $isExpired ? 'bi-lock-fill text-rose-600 dark:text-rose-400' : 'bi-info-circle-fill text-primary-600 dark:text-primary-400' }} mt-0.5 text-sm" aria-hidden="true"></i>
+            <i class="ri {{ $isExpired ? 'ri-lock-fill text-rose-600 dark:text-rose-400' : 'ri-information-fill text-primary-600 dark:text-primary-400' }} mt-0.5 text-sm" aria-hidden="true"></i>
             <span class="font-medium leading-relaxed" id="deadline-alert-text">
                 @if ($isExpired)
                     Selesai! Tidak dapat ubah data.
@@ -116,24 +116,24 @@
     <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-surface">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
             <span class="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                <i class="bi bi-palette-fill" aria-hidden="true"></i> Kode Status
+                <i class="ri ri-palette-fill" aria-hidden="true"></i> Kode Status
             </span>
             <span class="inline-flex items-center gap-1.5 font-medium">
-                <i class="bi bi-square-fill text-slate-400 dark:text-slate-500" aria-hidden="true"></i> Tidak Digunakan
+                <i class="ri ri-checkbox-blank-fill text-slate-400 dark:text-slate-500" aria-hidden="true"></i> Tidak Digunakan
             </span>
             <span class="inline-flex items-center gap-1.5 font-medium">
-                <i class="bi bi-square-fill text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Terjadwal
+                <i class="ri ri-checkbox-blank-fill text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Terjadwal
             </span>
             <span class="inline-flex items-center gap-1.5 font-medium">
-                <i class="bi bi-square-fill text-rose-500" aria-hidden="true"></i> Ujian Aktif
+                <i class="ri ri-checkbox-blank-fill text-rose-500" aria-hidden="true"></i> Ujian Aktif
             </span>
         </div>
 
         <div class="ms-auto flex flex-wrap items-center gap-2">
-            <x-admin::button variant="ghost" size="sm" icon="bi bi-arrow-repeat" onclick="location.reload()">Reload</x-admin::button>
-            <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.question_banks.create') }}">Tambah Bank</x-admin::button>
-            <x-admin::button variant="success" size="sm" icon="bi bi-copy" @click="copyModalOpen = true">Copy</x-admin::button>
-            <x-admin::button variant="info" size="sm" icon="bi bi-file-earmark-zip" @click="restoreModalOpen = true">Restore</x-admin::button>
+            <x-admin::button variant="ghost" size="sm" icon="ri ri-refresh-line" onclick="location.reload()">Reload</x-admin::button>
+            <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" href="{{ route('cbt.question_banks.create') }}">Tambah Bank</x-admin::button>
+            <x-admin::button variant="success" size="sm" icon="ri ri-file-copy-line" @click="copyModalOpen = true">Copy</x-admin::button>
+            <x-admin::button variant="info" size="sm" icon="ri ri-file-zip-line" @click="restoreModalOpen = true">Restore</x-admin::button>
         </div>
     </div>
 </x-admin::card>
@@ -146,7 +146,7 @@
 
             <div class="flex flex-wrap items-center gap-2">
                 <span class="me-1 inline-flex items-center text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    <i class="bi bi-funnel-fill me-1 text-primary-600 dark:text-primary-400" aria-hidden="true"></i>Filter
+                    <i class="ri ri-filter-fill me-1 text-primary-600 dark:text-primary-400" aria-hidden="true"></i>Filter
                 </span>
 
                 <label class="sr-only" for="filter_type">Kategori filter</label>
@@ -207,20 +207,20 @@
 
                 <div class="relative">
                     <label class="sr-only" for="filter_search">Cari kode atau nama bank soal</label>
-                    <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>
+                    <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>
                     <input type="text" name="search" id="filter_search" value="{{ request('search') }}"
                            placeholder="Cari kode atau nama..."
                            class="w-52 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-2.5 text-xs text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 </div>
 
-                <x-admin::button variant="primary" size="sm" icon="bi bi-funnel" type="submit">Terapkan</x-admin::button>
+                <x-admin::button variant="primary" size="sm" icon="ri ri-filter-3-line" type="submit">Terapkan</x-admin::button>
                 @if (request()->anyFilled(['search', 'level', 'guru', 'mapel', 'subtes']))
-                    <x-admin::button variant="secondary" size="sm" icon="bi bi-x-circle" href="{{ route('cbt.admin.bank_soal') }}" title="Reset filter">Reset</x-admin::button>
+                    <x-admin::button variant="secondary" size="sm" icon="ri ri-close-circle-line" href="{{ route('cbt.admin.bank_soal') }}" title="Reset filter">Reset</x-admin::button>
                 @endif
             </div>
 
             <div class="flex items-center gap-2">
-                <x-admin::button variant="danger" size="sm" icon="bi bi-trash-fill" x-bind:disabled="selectedBanks.length === 0" x-bind:class="selectedBanks.length === 0 ? 'cursor-not-allowed opacity-50' : ''" @click="bulkDeleteAction()">Hapus Terpilih (<span x-text="selectedBanks.length"></span>)</x-admin::button>
+                <x-admin::button variant="danger" size="sm" icon="ri ri-delete-bin-fill" x-bind:disabled="selectedBanks.length === 0" x-bind:class="selectedBanks.length === 0 ? 'cursor-not-allowed opacity-50' : ''" @click="bulkDeleteAction()">Hapus Terpilih (<span x-text="selectedBanks.length"></span>)</x-admin::button>
             </div>
         </form>
     </div>
@@ -265,7 +265,7 @@
 
                             <td class="px-3 py-3">
                                 <div class="flex items-start gap-2.5">
-                                    <i class="bi bi-square-fill mt-1 shrink-0 text-sm {{ $warnaTitik }}" title="{{ $judulTitik }}" aria-hidden="true"></i>
+                                    <i class="ri ri-checkbox-blank-fill mt-1 shrink-0 text-sm {{ $warnaTitik }}" title="{{ $judulTitik }}" aria-hidden="true"></i>
                                     <div class="min-w-0">
                                         <div class="font-mono text-sm font-bold leading-tight text-primary-700 dark:text-primary-400">{{ $bank->code }}</div>
                                         <div class="mt-0.5 text-xs font-semibold text-slate-800 dark:text-slate-100">{{ $bank->name }}</div>
@@ -283,17 +283,17 @@
                             </td>
 
                             <td class="px-3 py-3">
-                                <x-admin::badge variant="warning"><i class="bi bi-journal-bookmark" aria-hidden="true"></i> {{ $bank->subject?->name ?? '—' }}</x-admin::badge>
+                                <x-admin::badge variant="warning"><i class="ri ri-bookmark-line" aria-hidden="true"></i> {{ $bank->subject?->name ?? '—' }}</x-admin::badge>
                                 <div class="mt-1 text-[0.72rem] font-medium text-slate-600 dark:text-slate-300">
-                                    <i class="bi bi-person me-1 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>{{ $bank->teacher?->name ?? 'Admin / Umum' }}
+                                    <i class="ri ri-user-line me-1 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>{{ $bank->teacher?->name ?? 'Admin / Umum' }}
                                 </div>
                                 <div class="mt-1 flex flex-wrap gap-1">
                                     <x-admin::badge variant="success">{{ $bank->soal_agama ?: 'Umum' }}</x-admin::badge>
                                     @if ($bank->kartuSoal)
-                                        <x-admin::badge variant="danger" title="Kisi-kisi Kartu Soal"><i class="bi bi-credit-card" aria-hidden="true"></i> {{ $bank->kartuSoal->judul }}</x-admin::badge>
+                                        <x-admin::badge variant="danger" title="Kisi-kisi Kartu Soal"><i class="ri ri-bank-card-line" aria-hidden="true"></i> {{ $bank->kartuSoal->judul }}</x-admin::badge>
                                     @endif
                                     @if ($bank->subtes_code && $bank->subtes_code !== 'GENERAL')
-                                        <x-admin::badge variant="primary"><i class="bi bi-diagram-2" aria-hidden="true"></i> {{ $bank->subtes_code }}</x-admin::badge>
+                                        <x-admin::badge variant="primary"><i class="ri ri-flow-chart" aria-hidden="true"></i> {{ $bank->subtes_code }}</x-admin::badge>
                                     @endif
                                 </div>
                             </td>
@@ -323,37 +323,37 @@
                                     <a href="{{ route('cbt.question_banks.edit', $bank->id) }}"
                                        class="btn-action btn-action-edit {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                                        title="Edit konfigurasi bank soal" aria-label="Edit bank soal">
-                                        <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                                        <i class="ri ri-edit-fill" aria-hidden="true"></i>
                                     </a>
 
                                     <a href="{{ route('cbt.question_banks.questions.import', $bank->id) }}"
                                        class="btn-action btn-action-warning {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                                        title="Import soal dari Word (.docx)" aria-label="Import soal Word">
-                                        <i class="bi bi-upload" aria-hidden="true"></i>
+                                        <i class="ri ri-upload-line" aria-hidden="true"></i>
                                     </a>
 
                                     <a href="{{ route('cbt.question_banks.detail', $bank->id) }}"
                                        class="btn-action btn-action-magic"
                                        title="Kelola &amp; detail butir soal" aria-label="Kelola butir soal">
-                                        <i class="bi {{ $butirNyata == 0 ? 'bi-plus-lg' : 'bi-magic' }}" aria-hidden="true"></i>
+                                        <i class="ri {{ $butirNyata == 0 ? 'ri-add-line' : 'ri-magic-line' }}" aria-hidden="true"></i>
                                     </a>
 
                                     <a href="{{ route('cbt.question_banks.export_backup', $bank->id) }}"
                                        class="btn-action btn-action-info"
                                        title="Backup bank soal (JSON)" aria-label="Backup bank soal">
-                                        <i class="bi bi-file-earmark-zip" aria-hidden="true"></i>
+                                        <i class="ri ri-file-zip-line" aria-hidden="true"></i>
                                     </a>
 
                                     <button type="button" onclick="exportBankSoalToWord({{ $bank->id }})"
                                             class="btn-action btn-action-status"
                                             title="Download naskah soal Word (.docx)" aria-label="Download naskah Word">
-                                        <i class="bi bi-download" aria-hidden="true"></i>
+                                        <i class="ri ri-download-line" aria-hidden="true"></i>
                                     </button>
 
                                     <button type="button" @click="quickCopy({{ $bank->id }})"
                                             class="btn-action btn-action-success"
                                             title="Duplikasi bank soal ini" aria-label="Duplikasi bank soal">
-                                        <i class="bi bi-copy" aria-hidden="true"></i>
+                                        <i class="ri ri-file-copy-line" aria-hidden="true"></i>
                                     </button>
 
                                     <button type="button"
@@ -361,7 +361,7 @@
                                             data-name="{{ $bank->name }}"
                                             class="btn-action btn-action-delete {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                                             title="Hapus bank soal" aria-label="Hapus bank soal">
-                                        <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                                        <i class="ri ri-delete-bin-fill" aria-hidden="true"></i>
                                     </button>
                                 </div>
                             </td>
@@ -377,7 +377,7 @@
                             <td colspan="8">
                                 <div class="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
                                     <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
-                                        <i class="bi bi-folder-x text-2xl" aria-hidden="true"></i>
+                                        <i class="ri ri-folder-line text-2xl" aria-hidden="true"></i>
                                     </div>
                                     <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Belum ada paket bank soal yang sesuai filter pencarian.</p>
                                     <p class="text-xs text-slate-400">Silakan sesuaikan kriteria filter atau buat paket baru.</p>
@@ -399,7 +399,7 @@
 </x-admin::card>
 
 {{-- ── 5. Modal duplikasi bank soal ────────────────────────────────────────── --}}
-<x-admin::modal id="modalCopyBank" open="copyModalOpen" title="Salin / Duplikasi Bank Soal" headerIcon="bi-copy" size="modal-lg">
+<x-admin::modal id="modalCopyBank" open="copyModalOpen" title="Salin / Duplikasi Bank Soal" headerIcon="ri-file-copy-line" size="modal-lg">
     <form id="formCopyBank" @submit.prevent="submitCopyBank()" class="text-xs">
         <label for="copy_source_bank" class="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-200">
             Pilih Paket Bank Soal Asal <span class="text-rose-600">*</span>
@@ -412,25 +412,25 @@
             @endforeach
         </select>
         <p class="mt-2.5 flex items-start gap-1.5 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">
-            <i class="bi bi-info-circle mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
+            <i class="ri ri-information-line mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
             <span>Semua butir soal, opsi jawaban, gambar, dan bobot akan disalin secara otomatis ke paket baru dengan kode unik.</span>
         </p>
     </form>
 
     <x-slot:footer>
         <x-admin::button variant="secondary" size="sm" @click="copyModalOpen = false">Batal</x-admin::button>
-        <x-admin::button variant="success" size="sm" icon="bi bi-copy" type="submit" form="formCopyBank" id="btnSubmitCopy" x-bind:disabled="isCopying">Duplikasi Sekarang</x-admin::button>
+        <x-admin::button variant="success" size="sm" icon="ri ri-file-copy-line" type="submit" form="formCopyBank" id="btnSubmitCopy" x-bind:disabled="isCopying">Duplikasi Sekarang</x-admin::button>
     </x-slot:footer>
 </x-admin::modal>
 
 {{-- ── 6. Modal restore bank soal ──────────────────────────────────────────── --}}
-<x-admin::modal id="modalRestoreBank" open="restoreModalOpen" title="Restore Bank Soal (JSON)" headerIcon="bi-file-earmark-zip" size="modal-lg">
+<x-admin::modal id="modalRestoreBank" open="restoreModalOpen" title="Restore Bank Soal (JSON)" headerIcon="ri-file-zip-line" size="modal-lg">
     <form id="formRestoreBank" @submit.prevent="submitRestoreBank()" class="text-xs">
         <label for="restore_file_input" class="mb-2 block text-xs font-bold text-slate-700 dark:text-slate-200">
             File Backup (.json) <span class="text-rose-600">*</span>
         </label>
         <div class="rounded-xl border-2 border-dashed border-line bg-slate-50/50 p-6 text-center transition-colors hover:border-cyan-500 hover:bg-cyan-50/20 dark:border-slate-700 dark:hover:border-cyan-400">
-            <i class="bi bi-cloud-arrow-up text-4xl text-cyan-600 dark:text-cyan-400" aria-hidden="true"></i>
+            <i class="ri ri-upload-cloud-2-line text-4xl text-cyan-600 dark:text-cyan-400" aria-hidden="true"></i>
             <p class="mb-1 mt-2 font-semibold text-slate-700 dark:text-slate-200">Pilih file backup hasil ekspor bank soal</p>
             <p class="mb-3 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">
                 Bank beserta seluruh butir soalnya ikut dipulihkan dengan kode unik baru.
@@ -442,7 +442,7 @@
 
     <x-slot:footer>
         <x-admin::button variant="secondary" size="sm" @click="restoreModalOpen = false">Batal</x-admin::button>
-        <x-admin::button variant="info" size="sm" icon="bi bi-upload" type="submit" form="formRestoreBank" id="btnSubmitRestore" x-bind:disabled="isRestoring">Restore Paket</x-admin::button>
+        <x-admin::button variant="info" size="sm" icon="ri ri-upload-line" type="submit" form="formRestoreBank" id="btnSubmitRestore" x-bind:disabled="isRestoring">Restore Paket</x-admin::button>
     </x-slot:footer>
 </x-admin::modal>
 
@@ -525,7 +525,7 @@
                     // bukan innerHTML pada wadahnya: mengganti seluruh anak akan menghapus
                     // jangkar label yang dibuat markup server.
                     const ikon = alertMsg.querySelector('i');
-                    if (ikon) ikon.className = 'bi bi-lock-fill mt-0.5';
+                    if (ikon) ikon.className = 'ri ri-lock-fill mt-0.5';
                     if (alertText) alertText.textContent = 'Selesai! Tidak dapat ubah data. Simpan butir ditolak server sampai panitia menggeser batas waktu.';
                 }
                 return;

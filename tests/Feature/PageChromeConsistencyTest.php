@@ -724,7 +724,7 @@ test('setiap kelas pada layar yang dirapikan ke gaya rumah punya aturan css yang
     foreach ($target as $path) {
         $isi = buang_komentar(file_get_contents($path));
         foreach (kelas_dari($isi) as $kelas) {
-            if ($kelas === 'bi' || str_starts_with($kelas, 'bi-') || str_starts_with($kelas, 'x-') || $kelas === 'katex') {
+            if ($kelas === 'ri' || str_starts_with($kelas, 'ri-') || str_starts_with($kelas, 'x-') || $kelas === 'katex') {
                 continue; // ikon & KaTeX dari CDN, atribut Alpine bukan kelas gaya
             }
             if (preg_match('/\.'.preg_quote($kelas, '/').'(?![\w-])\s*[,{]/', $isi) === 1) {

@@ -12,22 +12,22 @@
         <p class="mb-3 text-xs text-ink-muted">{{ $template->deskripsi ?: 'Tidak ada deskripsi' }}</p>
 
         <div class="flex flex-wrap gap-2">
-            <x-admin::badge variant="secondary" icon="bi-tag">{{ strtoupper($template->jenis_praktik) }}</x-admin::badge>
+            <x-admin::badge variant="secondary" icon="ri-price-tag-3-line">{{ strtoupper($template->jenis_praktik) }}</x-admin::badge>
             @if ($template->is_public)
-                <x-admin::badge variant="success" icon="bi-globe">Publik</x-admin::badge>
+                <x-admin::badge variant="success" icon="ri-global-line">Publik</x-admin::badge>
             @else
-                <x-admin::badge variant="secondary" icon="bi-lock">Privat</x-admin::badge>
+                <x-admin::badge variant="secondary" icon="ri-lock-line">Privat</x-admin::badge>
             @endif
-            <x-admin::badge variant="info" icon="bi-card-checklist">{{ $items->count() }} Kriteria</x-admin::badge>
+            <x-admin::badge variant="info" icon="ri-checkbox-multiple-line">{{ $items->count() }} Kriteria</x-admin::badge>
         </div>
     </div>
 
     <h6 class="mb-3 border-b border-line pb-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
-        <i class="bi bi-list-stars mr-1.5 text-amber-500"></i>Kriteria Penilaian
+        <i class="ri ri-star-smile-line mr-1.5 text-amber-500"></i>Kriteria Penilaian
     </h6>
 
     @if ($items->isEmpty())
-        <x-admin::empty-state icon="bi-inbox" title="Belum Ada Kriteria" text="Belum ada kriteria penilaian pada template ini." size="sm" />
+        <x-admin::empty-state icon="ri-inbox-line" title="Belum Ada Kriteria" text="Belum ada kriteria penilaian pada template ini." size="sm" />
     @else
         <div class="space-y-2.5">
             @foreach ($items as $item)
@@ -40,12 +40,12 @@
                         <span class="inline-flex items-center rounded-md bg-primary-600 px-2 py-0.5 font-mono text-[0.7rem] font-semibold text-white">{{ $item->kode_kriteria }}</span>
                         <span class="flex-1">{{ $item->nama_kriteria }}</span>
                         <x-admin::badge variant="warning" size="xs">Bobot: {{ $item->bobot_persen }}%</x-admin::badge>
-                        <i class="bi text-ink-muted" :class="$store.collapse.isOpen('kriteria{{ $item->id }}') ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+                        <i class="ri text-ink-muted" :class="$store.collapse.isOpen('kriteria{{ $item->id }}') ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i>
                     </button>
                     <div id="collapse{{ $item->id }}" x-show="$store.collapse.isOpen('kriteria{{ $item->id }}')" x-cloak x-transition>
                         <div class="border-t border-line bg-surface px-3.5 py-3">
                             @if ($item->deskripsi)
-                                <p class="mb-3 text-xs text-ink-muted"><i class="bi bi-info-circle mr-1"></i>{{ $item->deskripsi }}</p>
+                                <p class="mb-3 text-xs text-ink-muted"><i class="ri ri-information-line mr-1"></i>{{ $item->deskripsi }}</p>
                             @endif
 
                             @php

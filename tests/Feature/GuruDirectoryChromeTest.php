@@ -42,7 +42,7 @@ function guru_skrip(string $isi): string
 
 /**
  * Nilai atribut class yang sudah dinormalisasi: bagian dinamis ({{ ... }} Blade dan
- * ${ ... } JS) dibuang, spasi dirapatkan. Kelas ikon (bi / bi-*) ikut dibuang — nama ikon
+ * ${ ... } JS) dibuang, spasi dirapatkan. Kelas ikon (ri / ri-*) ikut dibuang — nama ikon
  * di JS lewat parameter barisPesan(), jadi memaksanya identik hanya menghasilkan merah palsu.
  * Yang tersisa perbandingan yang jujur antara baris server dan baris AJAX.
  */
@@ -55,7 +55,7 @@ function guru_kelas(string $isi): array
         $bersih = preg_replace(['/{{.*?}}/s', '/\$\{.*?\}/s'], ' ', $attr);
         $tokens = array_values(array_filter(
             explode(' ', trim((string) $bersih)),
-            fn (string $t): bool => $t !== '' && $t !== 'bi' && ! str_starts_with($t, 'bi-')
+            fn (string $t): bool => $t !== '' && $t !== 'ri' && $t !== 'bi' && ! str_starts_with($t, 'ri-') && ! str_starts_with($t, 'bi-')
         ));
         $bersih = implode(' ', $tokens);
         if ($bersih !== '') {

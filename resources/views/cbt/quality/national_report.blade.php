@@ -2,13 +2,13 @@
 
 @section('title', 'Laporan Standar Bank Soal')
 @section('page-title', 'Laporan Standar Bank Soal')
-@section('page-icon', 'bi-bar-chart-line')
+@section('page-icon', 'ri-bar-chart-line')
 @section('page-subtitle', 'Rekap bank soal + parameter psikometri (standar asesmen nasional)')
 
 @section('page-actions')
     <a href="{{ route('cbt.quality.national_report') }}"
         class="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100">
-        <i class="bi bi-file-earmark-excel"></i>Ekspor Excel
+        <i class="ri ri-file-excel-2-line"></i>Ekspor Excel
     </a>
 @endsection
 

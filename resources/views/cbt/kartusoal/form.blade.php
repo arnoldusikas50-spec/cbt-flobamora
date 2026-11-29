@@ -7,11 +7,11 @@
     // Peta status → [teks lencana, kelas lencana, ikon]
     $wf = strtolower($kartu->status ?? 'draft');
     $wfProps = [
-        'approved'  => ['Disetujui', 'border-emerald-300 bg-emerald-50 text-emerald-700', 'check-circle-fill'],
-        'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700', 'hourglass-split'],
-        'revisi'    => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700', 'exclamation-circle-fill'],
-        'draft'     => ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'pencil-fill'],
-    ][$wf] ?? ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'pencil-fill'];
+        'approved'  => ['Disetujui', 'border-emerald-300 bg-emerald-50 text-emerald-700', 'checkbox-circle-fill'],
+        'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700', 'timer-flash-line'],
+        'revisi'    => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700', 'error-warning-fill'],
+        'draft'     => ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'edit-fill'],
+    ][$wf] ?? ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'edit-fill'];
 
     // Level tersimpan ikut jadi pilihan walau tidak ada di daftar rombel (hasil impor lama).
     $opsiLevel = collect($levels ?? ['10', '11', '12'])
@@ -35,9 +35,9 @@
 @section('page-title')
     {{ $isEdit ? 'Edit' : 'Buat' }} Kartu Soal
 @endsection
-@section('page-icon', 'bi-journal-check')
+@section('page-icon', 'ri-file-check-line')
 @section('page-subtitle')
-    <i class="bi bi-journal-check mr-1"></i>{{ $isEdit
+    <i class="ri ri-file-check-line mr-1"></i>{{ $isEdit
         ? 'Perbarui identitas, judul, dan catatan kartu soal'
         : 'Lengkapi identitas kartu soal, lalu lanjutkan menyusun butir kisi-kisi' }}
 @endsection
@@ -61,7 +61,7 @@
     text-transform: uppercase;
     color: #475569;
 }
-.ks-section-title .bi { color: #4f46e5; }
+.ks-section-title .ri { color: #4f46e5; }
 .ks-hint {
     margin-top: 0.35rem;
     font-size: 0.72rem;
@@ -94,23 +94,23 @@
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
             <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
-                <i class="bi bi-inboxes"></i><span>{{ $itemCount }}</span> Butir Terkait
+                <i class="ri ri-inbox-2-line"></i><span>{{ $itemCount }}</span> Butir Terkait
             </span>
             <span class="{{ $badgePill }} border-sky-300 bg-sky-50 text-sky-700">
-                <i class="bi bi-info-circle"></i>{{ $isEdit ? 'Mode Edit Kartu' : 'Mode Buat Kartu Baru' }}
+                <i class="ri ri-information-line"></i>{{ $isEdit ? 'Mode Edit Kartu' : 'Mode Buat Kartu Baru' }}
             </span>
             <span class="{{ $badgePill }} {{ $wfProps[1] }}">
-                <i class="bi bi-{{ $wfProps[2] }}"></i>Status: {{ $wfProps[0] }}
+                <i class="ri ri-{{ $wfProps[2] }}"></i>Status: {{ $wfProps[0] }}
             </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('cbt.kartu_soal.index') }}" class="{{ $btnGhost }}">
-                <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+                <i class="ri ri-arrow-left-line"></i> Kembali ke Daftar
             </a>
             @if($isEdit)
                 <a href="{{ route('cbt.kartu_soal.show', ['id' => $kartu->id, 'view' => 'html']) }}" class="{{ $btnPrimary }}">
-                    <i class="bi bi-list-check"></i> Kelola Butir Soal &amp; Kisi-kisi &rarr;
+                    <i class="ri ri-list-check"></i> Kelola Butir Soal &amp; Kisi-kisi &rarr;
                 </a>
             @endif
         </div>
@@ -121,7 +121,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
             <div class="flex items-center gap-2">
                 <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-primary-600">
-                    <i class="bi bi-info-square text-base"></i>
+                    <i class="ri ri-information-line text-base"></i>
                 </span>
                 <div>
                     <h6 class="text-sm font-bold text-slate-800">Form Data Master Kartu Soal</h6>
@@ -138,13 +138,13 @@
 
             {{-- Bagian 1: Identitas --}}
             <div class="ks-form-section">
-                <div class="ks-section-title"><i class="bi bi-tag"></i>Identitas Kartu</div>
+                <div class="ks-section-title"><i class="ri ri-price-tag-3-line"></i>Identitas Kartu</div>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
                         <label class="{{ $lbl }}" for="subject_id">Mata Pelajaran</label>
                         <div class="relative">
-                            <i class="bi bi-book pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
+                            <i class="ri ri-book-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
                             <select class="{{ $inp }} pl-9" name="subject_id" id="subject_id">
                                 <option value="">Pilih Mapel (Opsional)...</option>
                                 @foreach($mapels ?? [] as $m)
@@ -160,7 +160,7 @@
                     <div>
                         <label class="{{ $lbl }}" for="level">Tingkat / Kelas Target</label>
                         <div class="relative">
-                            <i class="bi bi-mortarboard pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
+                            <i class="ri ri-graduation-cap-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
                             <select class="{{ $inp }} pl-9" name="level" id="level">
                                 <option value="">Pilih Tingkat...</option>
                                 @foreach($opsiLevel as $l)
@@ -177,7 +177,7 @@
 
             {{-- Bagian 2: Judul & deskripsi --}}
             <div class="ks-form-section">
-                <div class="ks-section-title"><i class="bi bi-card-heading"></i>Judul &amp; Deskripsi</div>
+                <div class="ks-section-title"><i class="ri ri-article-line"></i>Judul &amp; Deskripsi</div>
 
                 <div class="mb-3">
                     <div class="flex items-center justify-between gap-2">
@@ -188,11 +188,11 @@
                     </div>
                     <div class="mt-1 flex flex-wrap items-stretch gap-2">
                         <div class="relative min-w-[240px] flex-1">
-                            <i class="bi bi-pencil pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
+                            <i class="ri ri-edit-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"></i>
                             <input type="text" class="{{ $inp }} pl-9" name="judul" id="judul" value="{{ $kartu->judul ?? '' }}" maxlength="150" placeholder="Contoh: Kisi-kisi PAS Matematika Kelas 11 Ganjil" required>
                         </div>
                         <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-2 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" id="btnAutoJudul" title="Buat judul otomatis dari mapel &amp; tingkat">
-                            <i class="bi bi-magic"></i> Buat Otomatis
+                            <i class="ri ri-magic-line"></i> Buat Otomatis
                         </button>
                     </div>
                     <p class="ks-hint">Judul dipakai sebagai nama paket saat kisi-kisi dikloning ke bank soal.</p>
@@ -210,11 +210,11 @@
                 <p class="ks-hint">Kolom bertanda <span class="ks-req">*</span> wajib diisi.</p>
                 <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ $isEdit ? route('cbt.kartu_soal.show', ['id' => $kartu->id, 'view' => 'html']) : route('cbt.kartu_soal.index') }}" class="{{ $btnGhost }}">
-                        <i class="bi bi-x-lg"></i> Batal
+                        <i class="ri ri-close-line"></i> Batal
                     </a>
                     <button type="submit" class="{{ $btnPrimary }} px-4" id="btnSave">
                         <span class="hidden h-3 w-3 animate-spin rounded-full border-2 border-white/40 border-t-white" id="saveSpinner"></span>
-                        <i class="bi bi-check-lg" id="saveIcon"></i>
+                        <i class="ri ri-check-line" id="saveIcon"></i>
                         <span id="saveText">{{ $isEdit ? 'Simpan Master' : 'Simpan &amp; Lanjutkan' }}</span>
                     </button>
                 </div>

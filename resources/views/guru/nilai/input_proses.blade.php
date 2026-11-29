@@ -2,24 +2,24 @@
 
 @section('title'){{ $judul ?? 'Input Nilai Formatif' }}@endsection
 @section('page-title'){{ $judul ?? 'Input Nilai Formatif' }}@endsection
-@section('page-icon', 'bi-pencil-square')
+@section('page-icon', 'ri-edit-box-line')
 
 @if($namaMapel && $namaKelas)
 @section('page-meta')
     <span class="mr-1 inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-[0.7rem] font-semibold text-primary-700">{{ $namaMapel }}</span>
     <span class="mr-1 inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold text-slate-600">{{ $namaKelas }}</span>
     <small class="text-slate-500">
-        <i class="bi bi-calendar3 mr-1"></i>{{ $periode['tahun'] > 0 ? 'periode aktif' : 'periode belum dipilih (disimpan sebagai 0)' }}
+        <i class="ri ri-calendar-2-line mr-1"></i>{{ $periode['tahun'] > 0 ? 'periode aktif' : 'periode belum dipilih (disimpan sebagai 0)' }}
     </small>
 @endsection
 @endif
 
 @section('page-actions')
     <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" id="btnSaveAll">
-        <i class="bi bi-cloud-upload"></i> Simpan Semua
+        <i class="ri ri-upload-cloud-2-line"></i> Simpan Semua
     </button>
     <a href="{{ route('cbt.guru.nilai.index', ['id_guru' => $idGuruSelected]) }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
-        <i class="bi bi-arrow-left"></i> Kembali
+        <i class="ri ri-arrow-left-line"></i> Kembali
     </a>
 @endsection
 
@@ -28,7 +28,7 @@
     <div class="p-3">
         <div class="flex items-center gap-3">
             <div class="text-[1.75rem] text-primary-600">
-                <i class="bi bi-lightbulb-fill"></i>
+                <i class="ri ri-lightbulb-fill"></i>
             </div>
             <div>
                 <h6 class="mb-1 font-bold text-slate-800">Petunjuk Penilaian Formatif (Proses)</h6>
@@ -44,7 +44,7 @@
 
 @if($listTp->isEmpty())
     <div class="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800 shadow-xs dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
-        <i class="bi bi-exclamation-triangle-fill text-amber-600 dark:text-amber-400"></i>
+        <i class="ri ri-error-warning-fill text-amber-600 dark:text-amber-400"></i>
         <span>Belum ada Tujuan Pembelajaran pada mapel ini. Isi dulu di
         <a href="{{ route('cbt.guru.tujuan.index') }}" class="font-semibold underline">Tujuan Pembelajaran</a> supaya kolom nilai tersedia.</span>
     </div>
@@ -53,13 +53,13 @@
 <x-admin::card padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
         <h6 class="font-bold text-slate-800">
-            <i class="bi bi-table mr-2 text-primary-600"></i>Daftar Siswa Kelas {{ $namaKelas }}
+            <i class="ri ri-table-line mr-2 text-primary-600"></i>Daftar Siswa Kelas {{ $namaKelas }}
         </h6>
         <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[0.7rem] font-semibold text-sky-700">{{ $siswa->count() }} Siswa</span>
     </div>
     @if($siswa->isEmpty())
         <div class="py-5 text-center text-slate-500">
-            <i class="bi bi-people mb-2 block text-[2.5rem] text-slate-300"></i>
+            <i class="ri ri-group-line mb-2 block text-[2.5rem] text-slate-300"></i>
             Belum ada siswa terdaftar pada kelas ini.
         </div>
     @elseif($listTp->isEmpty())
@@ -156,7 +156,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .finally(function () {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-cloud-upload mr-1"></i> Simpan Semua';
+                btn.innerHTML = '<i class="ri ri-upload-cloud-2-line mr-1"></i> Simpan Semua';
             });
     });
 });

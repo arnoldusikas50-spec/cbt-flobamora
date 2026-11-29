@@ -67,13 +67,10 @@
          sebelumnya dari CDN, bertentangan dengan prinsip lokal di atas) â”€â”€ --}}
     @vite(['resources/js/app.js'])
 
-    {{-- â”€â”€ Bootstrap Icons (local only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
-    <link rel="stylesheet" href="{{ asset('assets/plugins/bootstrap-icon/bootstrap-icons.css') }}">
-
-    {{-- â”€â”€ Ynex icon fonts (local copies from the Ynex build) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-         Melengkapi bootstrap-icons supaya markup ikon demo Ynex bisa dipakai
-         apa adanya: RemixIcon (ri-). Semua berkas font-nya ikut di-vendor lokal â€” tidak ada rujukan
-         CDN, jadi ikon tetap tampil di lab tanpa jalur internet. --}}
+    {{-- ── RemixIcon (local only) ────────────────────────────────────────────
+         Satu-satunya font ikon: semua markup memakai kelas ri-*. Font-nya
+         di-vendor lokal — tidak ada rujukan CDN, jadi ikon tetap tampil di
+         lab tanpa jalur internet. --}}
     <link rel="stylesheet" href="{{ asset('assets/plugins/remixicon/remixicon.css') }}">
 
     {{-- â”€â”€ Plugins CSS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
@@ -248,7 +245,7 @@
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-3">
                         <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary text-xl shrink-0">
-                            <i class="bi @yield('page-icon', 'bi-speedometer2')" aria-hidden="true"></i>
+                            <i class="ri @yield('page-icon', 'ri-speed-line')" aria-hidden="true"></i>
                         </span>
                         <div class="min-w-0 flex-1">
                             <h3 class="text-xl font-extrabold font-heading text-slate-900 dark:text-white tracking-tight m-0 leading-tight">

@@ -2,7 +2,7 @@
 
 @section('title'){{ $judul ?? 'Input Nilai STS' }}@endsection
 @section('page-title'){{ $judul ?? 'Input Nilai STS' }}@endsection
-@section('page-icon', 'bi-calendar-check-fill')
+@section('page-icon', 'ri-calendar-check-fill')
 
 @if($namaMapel && $namaKelas)
 @section('page-meta')
@@ -14,13 +14,13 @@
 
 @section('page-actions')
     <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" id="btnImportCbt">
-        <i class="bi bi-lightning-charge-fill"></i> Ambil Nilai Ujian CBT
+        <i class="ri ri-flashlight-fill"></i> Ambil Nilai Ujian CBT
     </button>
     <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" id="btnSaveAll">
-        <i class="bi bi-cloud-upload"></i> Simpan Semua
+        <i class="ri ri-upload-cloud-2-line"></i> Simpan Semua
     </button>
     <a href="{{ route('cbt.guru.nilai.index', ['id_guru' => $idGuruSelected]) }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
-        <i class="bi bi-arrow-left"></i> Kembali
+        <i class="ri ri-arrow-left-line"></i> Kembali
     </a>
 @endsection
 
@@ -57,13 +57,13 @@
 <x-admin::card padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
         <h6 class="font-bold text-slate-800">
-            <i class="bi bi-table mr-2 text-primary-600"></i>Daftar Siswa Kelas {{ $namaKelas }}
+            <i class="ri ri-table-line mr-2 text-primary-600"></i>Daftar Siswa Kelas {{ $namaKelas }}
         </h6>
         <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[0.7rem] font-semibold text-sky-700">{{ $siswa->count() }} Siswa</span>
     </div>
     @if($siswa->isEmpty())
         <div class="py-5 text-center text-slate-500">
-            <i class="bi bi-people mb-2 block text-[2.5rem] text-slate-300"></i>
+            <i class="ri ri-group-line mb-2 block text-[2.5rem] text-slate-300"></i>
             Belum ada siswa terdaftar pada kelas ini.
         </div>
     @else
@@ -99,7 +99,7 @@
                                     @else
                                         {{ number_format((float) $darCbt['nilai'], 2, ',', '.') }}
                                         @if($row?->sumber === 'cbt')
-                                            <i class="bi bi-check2-all ml-1 text-emerald-600" title="Nilai STS ini hasil tarikan CBT"></i>
+                                            <i class="ri ri-check-double-line ml-1 text-emerald-600" title="Nilai STS ini hasil tarikan CBT"></i>
                                         @endif
                                     @endif
                                 </td>
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
             Swal.fire(ok ? 'success' : 'error', ok ? 'Berhasil' : 'Gagal',
                 res.message || res.pesan || (ok ? 'Nilai STS tersimpan.' : 'Gagal menyimpan.'));
             btnSave.disabled = false;
-            btnSave.innerHTML = '<i class="bi bi-cloud-upload mr-1"></i> Simpan Semua';
+            btnSave.innerHTML = '<i class="ri ri-upload-cloud-2-line mr-1"></i> Simpan Semua';
         });
     });
 

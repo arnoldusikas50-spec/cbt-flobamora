@@ -7,7 +7,7 @@
     <!-- Top Action Bar -->
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
         <a href="{{ route('cbt.praktik_siswa.index') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2">
-            <i class="bi bi-arrow-left"></i>
+            <i class="ri ri-arrow-left-line"></i>
             <span>Kembali ke Daftar</span>
         </a>
     </div>
@@ -16,7 +16,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
         <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">
-                <i class="bi bi-file-earmark-text"></i>
+                <i class="ri ri-file-text-line"></i>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-slate-800">Detail Ujian Praktik</h3>
@@ -61,7 +61,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-sm font-bold">
-                    <i class="bi bi-list-check"></i>
+                    <i class="ri ri-list-check"></i>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-slate-800">Aspek yang Dinilai</h3>
@@ -87,7 +87,7 @@
     <div class="bg-white rounded-2xl border border-amber-200 shadow-sm p-6 space-y-4">
         <div class="flex items-center gap-2 border-b border-amber-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
-                <i class="bi bi-shield-exclamation"></i>
+                <i class="ri ri-shield-flash-line"></i>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-amber-800">Aturan Pengerjaan</h3>
@@ -124,7 +124,7 @@
                 :disabled="!bisaMulai"
                 class="px-6 py-2.5 rounded-xl text-sm font-bold shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2
                     {{ $gerbang['can_continue'] ? 'bg-amber-500 hover:bg-amber-600 text-amber-950 shadow-amber-500/20' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20' }}">
-            <i class="bi bi-play-fill mr-1"></i>
+            <i class="ri ri-play-fill mr-1"></i>
             {{ $gerbang['can_continue'] ? 'Lanjutkan Ujian' : 'Mulai Ujian' }}
         </button>
     </div>

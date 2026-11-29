@@ -55,7 +55,7 @@ function siswa_kelas(string $isi): array
         $bersih = preg_replace(['/{{.*?}}/s', '/\$\{.*?\}/s'], ' ', $attr);
         $tokens = array_values(array_filter(
             explode(' ', trim((string) $bersih)),
-            fn (string $t): bool => $t !== '' && $t !== 'bi' && ! str_starts_with($t, 'bi-')
+            fn (string $t): bool => $t !== '' && $t !== 'ri' && $t !== 'bi' && ! str_starts_with($t, 'ri-') && ! str_starts_with($t, 'bi-')
         ));
         $bersih = implode(' ', $tokens);
         if ($bersih !== '') {
@@ -117,7 +117,7 @@ test('setiap nilai data siswa masuk ke innerHTML sebagai teks yang di-escape', f
             continue;
         }
 
-        // Perbandingan atas kolom (`s.jenis_kelamin === 'L' ? 'gender-male' : ...`) hanya bisa
+        // Perbandingan atas kolom (`s.jenis_kelamin === 'L' ? 'men-line' : ...`) hanya bisa
         // menghasilkan salah satu literal yang ditulis developer, bukan isi database.
         $sisa = preg_replace('/\bs\.\w+\s*(?:===?|!==)\s*(?:\'[^\']*\'|"[^"]*")/', ' ', $satu);
 

@@ -2,19 +2,19 @@
 
 @section('title', 'Pengumuman')
 @section('page-title', 'Pengumuman')
-@section('page-icon', 'bi-megaphone-fill')
+@section('page-icon', 'ri-megaphone-fill')
 @section('page-subtitle', 'Informasi & pengumuman sekolah untuk guru, siswa, dan rombel')
 
 @section('page-actions')
     <button type="button" onclick="window.location.reload()"
             class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted shadow-xs transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
             aria-label="Muat ulang daftar pengumuman">
-        <i class="bi bi-arrow-repeat"></i> Muat Ulang
+        <i class="ri ri-refresh-line"></i> Muat Ulang
     </button>
     @if($isAdmin)
     <button type="button" onclick="tambahPost()"
             class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-        <i class="bi bi-plus-lg"></i> Tulis Pengumuman
+        <i class="ri ri-add-line"></i> Tulis Pengumuman
     </button>
     @endif
 @endsection
@@ -98,7 +98,7 @@
         <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
             <div class="flex items-center gap-2.5">
                 <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                    <i class="bi bi-megaphone-fill text-sm"></i>
+                    <i class="ri ri-megaphone-fill text-sm"></i>
                 </div>
                 <div>
                     <div class="text-lg font-bold text-ink-strong leading-none">{{ $totalPengumuman }}</div>
@@ -109,7 +109,7 @@
         <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
             <div class="flex items-center gap-2.5">
                 <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                    <i class="bi bi-calendar-check text-sm"></i>
+                    <i class="ri ri-calendar-check-line text-sm"></i>
                 </div>
                 <div>
                     <div class="text-lg font-bold text-ink-strong leading-none">{{ $pengumumanHariIni }}</div>
@@ -120,7 +120,7 @@
         <div class="col-span-2 sm:col-span-1 rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
             <div class="flex items-center gap-2.5">
                 <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                    <i class="bi bi-people-fill text-sm"></i>
+                    <i class="ri ri-group-fill text-sm"></i>
                 </div>
                 <div>
                     <div class="text-lg font-bold text-ink-strong leading-none">{{ $kelas->count() }}</div>
@@ -135,7 +135,7 @@
     <div class="filter-sticky rounded-xl border border-line bg-surface/95 px-4 py-3 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="relative flex-1 min-w-[180px] max-w-xs">
-                <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
+                <i class="ri ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
                 <input type="text"
                        x-model.debounce.200ms="search"
                        placeholder="Cari pengumuman atau penulis..."
@@ -143,7 +143,7 @@
                 <button type="button" x-show="search" @click="search = ''"
                         class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-strong"
                         aria-label="Bersihkan pencarian">
-                    <i class="bi bi-x-circle-fill text-xs"></i>
+                    <i class="ri ri-close-circle-fill text-xs"></i>
                 </button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -196,7 +196,7 @@
                                 <x-admin::badge variant="secondary" class="text-[10px]">{{ ucfirst($p->author?->role ?? 'admin') }}</x-admin::badge>
                             </div>
                             <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-muted">
-                                <i class="bi bi-clock"></i>
+                                <i class="ri ri-time-line"></i>
                                 <span>{{ $p->created_at?->translatedFormat('d M Y, H:i') }} WIB</span>
                                 @if($p->created_at?->isToday())
                                     <span class="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">Baru</span>
@@ -220,12 +220,12 @@
                             <button type="button" class="btn-action btn-action-edit"
                                     onclick="editPost({{ $p->id }})" title="Edit pengumuman"
                                     aria-label="Edit pengumuman">
-                                <i class="bi bi-pencil"></i>
+                                <i class="ri ri-edit-line"></i>
                             </button>
                             <button type="button" class="btn-action btn-action-delete"
                                     onclick="hapusPost({{ $p->id }})" title="Hapus pengumuman"
                                     aria-label="Hapus pengumuman">
-                                <i class="bi bi-trash"></i>
+                                <i class="ri ri-delete-bin-line"></i>
                             </button>
                         </div>
                         @endif
@@ -243,7 +243,7 @@
                                 onclick="togglePostLike({{ $p->id }})"
                                 class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition hover:bg-surface {{ $likedByMe ? 'text-rose-600' : 'text-ink-muted hover:text-rose-600' }}"
                                 aria-label="Sukai pengumuman">
-                            <i class="bi {{ $likedByMe ? 'bi-heart-fill' : 'bi-heart' }}" id="like-icon-{{ $p->id }}"></i>
+                            <i class="ri {{ $likedByMe ? 'ri-heart-fill' : 'ri-heart-line' }}" id="like-icon-{{ $p->id }}"></i>
                             <span id="like-count-{{ $p->id }}">{{ $postLikesCount }}</span> Suka
                         </button>
 
@@ -253,7 +253,7 @@
                                 data-id="{{ $p->id }}"
                                 onclick="openKomentar({{ $p->id }})"
                                 aria-label="Tulis komentar pada pengumuman ini">
-                            <i class="bi bi-reply-fill"></i>
+                            <i class="ri ri-reply-fill"></i>
                             <span>Tulis Komentar</span>
                         </button>
                         @endif
@@ -263,7 +263,7 @@
                             class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong"
                             aria-expanded="false" aria-controls="collapse-{{ $p->id }}"
                             onclick="toggleComments({{ $p->id }})">
-                        <i class="bi bi-chat-left-text"></i>
+                        <i class="ri ri-chat-1-line"></i>
                         <span class="comment-count-label" data-count="{{ $p->comments_count }}">{{ $p->comments_count }} Komentar</span>
                     </button>
                 </div>
@@ -280,7 +280,7 @@
                     <div id="konten{{ $p->id }}" class="space-y-2 p-4"></div>
                     @if($p->comments_count == 0)
                     <div id="empty-comment-{{ $p->id }}" class="px-4 pb-4 text-center text-xs text-ink-muted">
-                        <i class="bi bi-chat text-ink-muted/50 text-2xl mb-1 block"></i>
+                        <i class="ri ri-chat-1-line text-ink-muted/50 text-2xl mb-1 block"></i>
                         Belum ada komentar. Jadilah yang pertama berkomentar.
                     </div>
                     @else
@@ -289,7 +289,7 @@
                          class="cursor-pointer pb-3 text-center"
                          role="button" tabindex="0">
                         <span class="text-xs font-bold text-primary-600 hover:underline">
-                            Muat komentar <i class="bi bi-chevron-down"></i>
+                            Muat komentar <i class="ri ri-arrow-down-s-line"></i>
                         </span>
                     </div>
                     @endif
@@ -299,9 +299,9 @@
         </article>
         @empty
         <x-admin::card>
-            <x-admin::empty-state icon="bi-megaphone" message="Belum ada pengumuman yang ditujukan untuk Anda.">
+            <x-admin::empty-state icon="ri-megaphone-line" message="Belum ada pengumuman yang ditujukan untuk Anda.">
                 @if($isAdmin)
-                <x-admin::button variant="primary" size="sm" icon="bi bi-plus" class="mt-3" onclick="tambahPost()">
+                <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" class="mt-3" onclick="tambahPost()">
                     Buat Pengumuman Pertama
                 </x-admin::button>
                 @endif
@@ -315,7 +315,7 @@
              class="rounded-2xl border border-line bg-surface py-10 text-center shadow-card"
              id="no-search-result"
              style="display:none">
-            <i class="bi bi-search text-3xl text-ink-muted/40"></i>
+            <i class="ri ri-search-line text-3xl text-ink-muted/40"></i>
             <p class="mt-2 text-sm font-semibold text-ink-muted">Tidak ada pengumuman yang cocok</p>
             <p class="text-xs text-ink-muted/70">Coba kata kunci lain</p>
         </div>
@@ -334,10 +334,10 @@
     <div class="{{ $modalPanel }} my-8 max-w-2xl">
         <div class="{{ $modalHead }}">
             <h5 class="{{ $modalTitle }}" id="pengumumanLabel">
-                <i class="bi bi-megaphone text-primary-600"></i>Tulis Pengumuman
+                <i class="ri ri-megaphone-line text-primary-600"></i>Tulis Pengumuman
             </h5>
             <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup">
-                <i class="bi bi-x-lg"></i>
+                <i class="ri ri-close-line"></i>
             </button>
         </div>
         <form id="formpengumuman">
@@ -359,11 +359,11 @@
                         <div class="flex flex-wrap gap-2">
                             <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-strong shadow-2xs transition hover:border-primary-400 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50 has-[:checked]:text-primary-700">
                                 <input type="checkbox" name="kepada[]" value="guru" class="kepada-chk h-3.5 w-3.5 rounded border-line-strong text-primary-600 focus:ring-primary-500">
-                                <i class="bi bi-person-badge text-primary-600"></i> Semua Guru
+                                <i class="ri ri-id-card-line text-primary-600"></i> Semua Guru
                             </label>
                             <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-strong shadow-2xs transition hover:border-primary-400 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50 has-[:checked]:text-primary-700">
                                 <input type="checkbox" name="kepada[]" value="siswa" class="kepada-chk h-3.5 w-3.5 rounded border-line-strong text-primary-600 focus:ring-primary-500">
-                                <i class="bi bi-people-fill text-emerald-600"></i> Semua Siswa
+                                <i class="ri ri-group-fill text-emerald-600"></i> Semua Siswa
                             </label>
                         </div>
 
@@ -381,20 +381,20 @@
                         </div>
                         @endif
                     </div>
-                    <p class="mt-1.5 text-xs text-ink-muted"><i class="bi bi-info-circle"></i> Pilih minimal satu penerima. Pengumuman hanya tampil untuk penerima yang dipilih.</p>
+                    <p class="mt-1.5 text-xs text-ink-muted"><i class="ri ri-information-line"></i> Pilih minimal satu penerima. Pengumuman hanya tampil untuk penerima yang dipilih.</p>
                 </div>
 
                 <div>
                     <label for="text-pengumuman" class="{{ $lbl }}">Isi Pengumuman <span class="text-red-600">*</span></label>
                     <textarea class="{{ $inp }}" id="text-pengumuman" name="body" rows="6"
                         placeholder="Tulis informasi atau pengumuman di sini..." required></textarea>
-                    <p class="mt-1.5 text-xs text-ink-muted"><i class="bi bi-at"></i> Ketik @ untuk mention seseorang</p>
+                    <p class="mt-1.5 text-xs text-ink-muted"><i class="ri ri-at-line"></i> Ketik @ untuk mention seseorang</p>
                 </div>
             </div>
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" id="btn-submit-pengumuman" class="{{ $btnPrimary }}">
-                    <i class="bi bi-send-fill"></i> <span>Kirim</span>
+                    <i class="ri ri-send-plane-fill"></i> <span>Kirim</span>
                 </button>
             </div>
         </form>
@@ -412,9 +412,9 @@
      @click.self="$store.modals.hide()">
     <div class="{{ $modalPanel }} max-w-xl">
         <div class="{{ $modalHead }}">
-            <h5 class="{{ $modalTitle }}" id="komentarLabel"><i class="bi bi-chat-dots text-primary-600"></i> Tulis Komentar</h5>
+            <h5 class="{{ $modalTitle }}" id="komentarLabel"><i class="ri ri-chat-3-line text-primary-600"></i> Tulis Komentar</h5>
             <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup">
-                <i class="bi bi-x-lg"></i>
+                <i class="ri ri-close-line"></i>
             </button>
         </div>
         <form id="komentar">
@@ -431,7 +431,7 @@
                             class="{{ $inpArea }}"
                             placeholder="Tulis komentar... Gunakan @nama untuk mention" required></textarea>
                         <div class="{{ $help }}">
-                            <i class="bi bi-at"></i> Ketik @ untuk mention seseorang
+                            <i class="ri ri-at-line"></i> Ketik @ untuk mention seseorang
                         </div>
                     </div>
                 </div>
@@ -439,7 +439,7 @@
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" class="{{ $btnPrimary }}">
-                    <i class="bi bi-send"></i> Kirim
+                    <i class="ri ri-send-plane-line"></i> Kirim
                 </button>
             </div>
         </form>
@@ -453,9 +453,9 @@
      @click.self="$store.modals.hide()">
     <div class="{{ $modalPanel }} max-w-xl">
         <div class="{{ $modalHead }}">
-            <h5 class="{{ $modalTitle }}" id="balasanLabel"><i class="bi bi-reply text-sky-600"></i> Tulis Balasan</h5>
+            <h5 class="{{ $modalTitle }}" id="balasanLabel"><i class="ri ri-reply-line text-sky-600"></i> Tulis Balasan</h5>
             <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup">
-                <i class="bi bi-x-lg"></i>
+                <i class="ri ri-close-line"></i>
             </button>
         </div>
         <form id="balasan">
@@ -472,7 +472,7 @@
                             class="{{ $inpArea }}"
                             placeholder="Tulis balasan... Gunakan @nama untuk mention" required></textarea>
                         <div class="{{ $help }}">
-                            <i class="bi bi-at"></i> Ketik @ untuk mention seseorang
+                            <i class="ri ri-at-line"></i> Ketik @ untuk mention seseorang
                         </div>
                     </div>
                 </div>
@@ -480,7 +480,7 @@
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" class="{{ $btnSky }}">
-                    <i class="bi bi-reply"></i> Balas
+                    <i class="ri ri-reply-line"></i> Balas
                 </button>
             </div>
         </form>
@@ -585,7 +585,7 @@ function renderComment(c) {
     var replyBtn = isPengawas ? '' :
         '<button class="inline-flex items-center gap-1 text-xs text-slate-500 transition hover:text-primary-600 ml-2" ' +
         'onclick="openBalasan(' + c.id_comment + ')" aria-label="Balas komentar ini">' +
-        '<i class="bi bi-reply"></i> Balas</button>';
+        '<i class="ri ri-reply-line"></i> Balas</button>';
 
     var repliesHtml = '';
     if (c.replies && c.replies.length > 0) {
@@ -671,8 +671,8 @@ window.togglePostLike = function (idPost) {
         if (res.json.status && data) {
             var liked = !!data.liked;
             byId('like-count-' + idPost).textContent = data.count;
-            byId('like-icon-' + idPost).classList.toggle('bi-heart-fill', liked);
-            byId('like-icon-' + idPost).classList.toggle('bi-heart', !liked);
+            byId('like-icon-' + idPost).classList.toggle('ri-heart-fill', liked);
+            byId('like-icon-' + idPost).classList.toggle('ri-heart-line', !liked);
             var btn = byId('like-btn-' + idPost);
             btn.classList.toggle('text-rose-600', liked);
             btn.classList.toggle('text-ink-muted', !liked);
@@ -699,7 +699,7 @@ window.tambahPost = function () {
     setVal('id-post-pengumuman', '');
     setVal('text-pengumuman', '');
     setKepadaValues([]);
-    byId('pengumumanLabel').innerHTML = '<i class="bi bi-megaphone text-primary-600"></i>Tulis Pengumuman';
+    byId('pengumumanLabel').innerHTML = '<i class="ri ri-megaphone-line text-primary-600"></i>Tulis Pengumuman';
     byId('btn-submit-pengumuman').querySelector('span').textContent = 'Kirim';
     Alpine.store('modals').show('#pengumumanModal');
 };
@@ -711,7 +711,7 @@ window.editPost = function (id) {
             setVal('id-post-pengumuman', p.id);
             setVal('text-pengumuman', p.body);
             setKepadaValues(p.audience || []);
-            byId('pengumumanLabel').innerHTML = '<i class="bi bi-pencil text-amber-500"></i>Edit Pengumuman';
+            byId('pengumumanLabel').innerHTML = '<i class="ri ri-edit-line text-amber-500"></i>Edit Pengumuman';
             byId('btn-submit-pengumuman').querySelector('span').textContent = 'Perbarui';
             Alpine.store('modals').show('#pengumumanModal');
         } else {
@@ -778,7 +778,7 @@ function bindSubmitPengumuman() {
             showDangerToast('Terjadi kesalahan saat menyimpan.');
         }).finally(function () {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-send-fill"></i> <span>' + (isEdit ? 'Perbarui' : 'Kirim') + '</span>';
+            btn.innerHTML = '<i class="ri ri-send-plane-fill"></i> <span>' + (isEdit ? 'Perbarui' : 'Kirim') + '</span>';
         });
     });
 }
@@ -809,7 +809,7 @@ function bindSubmitKomentar() {
             showDangerToast('Gagal mengirim komentar.');
         }).finally(function () {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-send"></i> Kirim';
+            btn.innerHTML = '<i class="ri ri-send-plane-line"></i> Kirim';
         });
     });
 }
@@ -838,7 +838,7 @@ function bindSubmitBalasan() {
             showDangerToast('Gagal mengirim balasan.');
         }).finally(function () {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-reply"></i> Balas';
+            btn.innerHTML = '<i class="ri ri-reply-line"></i> Balas';
         });
     });
 }

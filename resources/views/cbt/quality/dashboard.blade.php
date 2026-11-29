@@ -2,17 +2,17 @@
 
 @section('title', 'Dashboard Kualitas Bank Soal')
 @section('page-title', 'Dashboard Kualitas Bank Soal')
-@section('page-icon', 'bi-shield-check')
+@section('page-icon', 'ri-shield-check-line')
 @section('page-subtitle', 'Monitoring & Analisis Butir Soal, HOTS, dan Daya Beda')
 
 @section('page-actions')
     <a href="{{ route('cbt.quality.duplikasi', ['view' => 'html']) }}"
         class="inline-flex items-center gap-1 rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
-        <i class="bi bi-copy"></i>Deteksi Duplikasi
+        <i class="ri ri-file-copy-line"></i>Deteksi Duplikasi
     </a>
     <a href="{{ route('cbt.quality.capaian.index', ['view' => 'html']) }}"
         class="inline-flex items-center gap-1 rounded-lg border border-primary-300 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 shadow-sm transition hover:bg-primary-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-        <i class="bi bi-book-half"></i>Master CP
+        <i class="ri ri-book-open-line"></i>Master CP
     </a>
 @endsection
 
@@ -86,7 +86,7 @@
             <x-admin::card class="h-full" padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                        <i class="bi bi-bar-chart-fill text-primary-600"></i>Distribusi Taksonomi Bloom
+                        <i class="ri ri-bar-chart-fill text-primary-600"></i>Distribusi Taksonomi Bloom
                     </h6>
                     <span class="{{ $pillNeutral }}">C1 - C6</span>
                 </div>
@@ -120,7 +120,7 @@
             <x-admin::card class="h-full" padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                        <i class="bi bi-exclamation-triangle-fill text-amber-500"></i>Soal dengan Daya Beda Rendah (D &lt; 0.20)
+                        <i class="ri ri-error-warning-fill text-amber-500"></i>Soal dengan Daya Beda Rendah (D &lt; 0.20)
                     </h6>
                 </div>
                 <div class="overflow-x-auto">
@@ -153,11 +153,11 @@
             <x-admin::card padding="p-0">
                 <div class="{{ $cardHead }}">
                     <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                        <i class="bi bi-person-exclamation text-red-500"></i>Guru Belum Input Tujuan Pembelajaran
+                        <i class="ri ri-error-warning-line text-red-500"></i>Guru Belum Input Tujuan Pembelajaran
                     </h6>
                     <a href="{{ route('cbt.quality.capaian.index', ['view' => 'html']) }}"
                         class="inline-flex items-center gap-1 rounded-lg border border-primary-300 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 shadow-sm transition hover:bg-primary-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-                        <i class="bi bi-book"></i>Master CP
+                        <i class="ri ri-book-line"></i>Master CP
                     </a>
                 </div>
                 <div class="px-4 py-3" id="guru-belum-tp">
@@ -260,15 +260,15 @@ document.addEventListener('DOMContentLoaded', function () {
                     + '</tr>';
             });
             var revisiTbody = document.querySelector('#tbl-soal-revisi tbody');
-            revisiTbody.innerHTML = rows || '<tr><td colspan="6" class="px-4 py-6 text-center font-semibold text-emerald-600"><i class="bi bi-check-circle mr-1"></i>Tidak ada butir soal dengan daya beda rendah</td></tr>';
+            revisiTbody.innerHTML = rows || '<tr><td colspan="6" class="px-4 py-6 text-center font-semibold text-emerald-600"><i class="ri ri-checkbox-circle-line mr-1"></i>Tidak ada butir soal dengan daya beda rendah</td></tr>';
 
             // Guru belum TP
             var chips = '';
             (d.guru_belum_tp ?? []).forEach(function (g) {
                 chips += '<span class="mr-1 mb-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">'
-                    + '<i class="bi bi-person text-slate-400"></i>' + esc(g.nama_guru || g.name) + '</span>';
+                    + '<i class="ri ri-user-line text-slate-400"></i>' + esc(g.nama_guru || g.name) + '</span>';
             });
-            document.getElementById('guru-belum-tp').innerHTML = chips || '<span class="font-semibold text-emerald-600"><i class="bi bi-check-circle mr-1"></i>Semua guru aktif telah menginput Tujuan Pembelajaran</span>';
+            document.getElementById('guru-belum-tp').innerHTML = chips || '<span class="font-semibold text-emerald-600"><i class="ri ri-checkbox-circle-line mr-1"></i>Semua guru aktif telah menginput Tujuan Pembelajaran</span>';
 
             var dashContent = document.getElementById('dashboard-content');
             if (dashContent) {

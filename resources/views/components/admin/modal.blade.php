@@ -27,9 +27,9 @@
                     <div class="flex items-center gap-2.5">
                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/15 text-primary-600 dark:text-primary-400">
                             @if($headerIcon)
-                                <i class="bi {{ $headerIcon }}" aria-hidden="true"></i>
+                                <i class="ri {{ $headerIcon }}" aria-hidden="true"></i>
                             @else
-                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                <i class="ri ri-information-line" aria-hidden="true"></i>
                             @endif
                         </div>
                         <div>
@@ -41,7 +41,7 @@
                     </div>
                     <button type="button" @click="{{ $tutup }}" aria-label="{{ $closeLabel }}"
                         class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        <i class="ri ri-close-line" aria-hidden="true"></i>
                     </button>
                 </div>
             @endif

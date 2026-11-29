@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Alokasi Ruang & Sesi Siswa')
 @section('page-title', 'Pembagian Ruang & Sesi Siswa')
-@section('page-icon', 'bi-person-workspace')
+@section('page-icon', 'ri-user-line')
 @section('page-subtitle', 'Atur ruang ujian, sesi, dan nomor meja peserta langsung per siswa atau secara massal')
 
 @section('content')
@@ -48,7 +48,7 @@
 
                 <div class="relative w-full sm:w-52">
                     <label for="cari_siswa_sesi" class="sr-only">Cari siswa</label>
-                    <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-ink-muted" aria-hidden="true"></i>
+                    <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-ink-muted" aria-hidden="true"></i>
                     <input type="text" id="cari_siswa_sesi" x-model="search"
                            placeholder="Cari nama / NIS / no. peserta…"
                            class="w-full rounded-lg border border-line bg-surface py-1.5 pl-8 pr-2.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
@@ -68,10 +68,10 @@
             </div>
 
             <div class="flex shrink-0 flex-wrap items-center gap-2">
-                <x-admin::button type="button" variant="success" size="sm" icon="bi bi-magic" @click="autoModalOpen = true">
+                <x-admin::button type="button" variant="success" size="sm" icon="ri ri-magic-line" @click="autoModalOpen = true">
                     Otomatisasi 1 Kelas
                 </x-admin::button>
-                <x-admin::button type="button" variant="primary" size="sm" icon="bi bi-box-arrow-in-right"
+                <x-admin::button type="button" variant="primary" size="sm" icon="ri ri-login-box-line"
                     @click="manualModalOpen = true" x-bind:disabled="selectedStudents.length === 0">
                     Tetapkan Terpilih (<span x-text="selectedStudents.length"></span>)
                 </x-admin::button>
@@ -98,10 +98,10 @@
     </x-admin::card>
 
     {{-- ── Tabel Alokasi Inline ─────────────────────────────────────────────── --}}
-    <x-admin::card title="Alokasi Ruang &amp; Sesi" icon="bi bi-person-workspace" padding="p-0" class="mb-5">
+    <x-admin::card title="Alokasi Ruang &amp; Sesi" icon="ri ri-user-line" padding="p-0" class="mb-5">
         <x-slot:actions>
             <span class="hidden text-[0.72rem] text-ink-muted sm:inline">
-                <i class="bi bi-lightning-charge-fill text-amber-500" aria-hidden="true"></i> Perubahan per baris tersimpan otomatis saat ruang &amp; sesi dipilih
+                <i class="ri ri-flashlight-fill text-amber-500" aria-hidden="true"></i> Perubahan per baris tersimpan otomatis saat ruang &amp; sesi dipilih
             </span>
             <x-admin::badge variant="secondary">
                 <span x-text="filteredRows.length"></span> / {{ $students->count() }} siswa
@@ -185,12 +185,12 @@
                                 <div class="flex items-center justify-center gap-1.5">
                                     <template x-if="row.saving">
                                         <span class="inline-flex items-center gap-1 text-[0.7rem] font-semibold text-primary">
-                                            <i class="bi bi-arrow-repeat animate-spin" aria-hidden="true"></i> Simpan…
+                                            <i class="ri ri-refresh-line animate-spin" aria-hidden="true"></i> Simpan…
                                         </span>
                                     </template>
                                     <template x-if="!row.saving && row.statusType === 'saved'">
                                         <span class="inline-flex items-center gap-1 text-[0.7rem] font-semibold text-emerald-600">
-                                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Tersimpan
+                                            <i class="ri ri-checkbox-circle-fill" aria-hidden="true"></i> Tersimpan
                                         </span>
                                     </template>
                                     <template x-if="!row.saving && row.statusType === 'pending'">
@@ -201,7 +201,7 @@
                                     </template>
                                     <template x-if="!row.saving && !row.statusType && row.exam_room_id && row.exam_session_id">
                                         <span class="inline-flex items-center gap-1 text-[0.7rem] font-medium text-ink-muted">
-                                            <i class="bi bi-check2 text-emerald-600" aria-hidden="true"></i> Teratur
+                                            <i class="ri ri-check-line text-emerald-600" aria-hidden="true"></i> Teratur
                                         </span>
                                     </template>
                                     <template x-if="!row.saving && !row.statusType && !row.exam_room_id && !row.exam_session_id">
@@ -214,7 +214,7 @@
                                             :disabled="row.saving"
                                             class="btn-action btn-action-delete"
                                             title="Kosongkan alokasi siswa ini">
-                                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                        <i class="ri ri-close-line" aria-hidden="true"></i>
                                         <span class="sr-only">Kosongkan alokasi</span>
                                     </button>
                                 </div>
@@ -224,7 +224,7 @@
 
                     <tr x-show="filteredRows.length === 0" x-cloak>
                         <td colspan="7" class="px-4 py-10 text-center">
-                            <x-admin::empty-state icon="bi-people" message="Tidak ada siswa yang sesuai filter." />
+                            <x-admin::empty-state icon="ri-group-line" message="Tidak ada siswa yang sesuai filter." />
                         </td>
                     </tr>
                 </tbody>
@@ -246,12 +246,12 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
                 <h3 class="flex items-center gap-2 text-sm font-bold text-ink-strong" id="judulAutoAlokasi">
-                    <i class="bi bi-magic text-primary" aria-hidden="true"></i> Otomatisasi Alokasi 1 Rombel
+                    <i class="ri ri-magic-line text-primary" aria-hidden="true"></i> Otomatisasi Alokasi 1 Rombel
                 </h3>
                 <button type="button" @click="autoModalOpen = false"
                         class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong focus:outline-none"
                         aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <form action="{{ route('cbt.admin.exam.sesi_siswa.auto') }}" method="POST">
@@ -278,14 +278,14 @@
                     </div>
                     <div class="col-span-12">
                         <div class="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
-                            <i class="bi bi-info-circle-fill mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <i class="ri ri-information-fill mt-0.5 shrink-0" aria-hidden="true"></i>
                             <span>Seluruh siswa di rombel ini akan dialokasikan dengan nomor meja urut otomatis.</span>
                         </div>
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" size="sm" @click="autoModalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="success" size="sm" icon="bi bi-check2-all">Proses Alokasi</x-admin::button>
+                    <x-admin::button type="submit" variant="success" size="sm" icon="ri ri-check-double-line">Proses Alokasi</x-admin::button>
                 </div>
             </form>
         </div>
@@ -305,13 +305,13 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
                 <h3 class="flex items-center gap-2 text-sm font-bold text-ink-strong" id="judulTetapkanSiswa">
-                    <i class="bi bi-box-arrow-in-right text-primary" aria-hidden="true"></i>
+                    <i class="ri ri-login-box-line text-primary" aria-hidden="true"></i>
                     Tetapkan <span x-text="selectedStudents.length"></span> Siswa Terpilih
                 </h3>
                 <button type="button" @click="manualModalOpen = false"
                         class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong focus:outline-none"
                         aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <form action="{{ route('cbt.admin.exam.sesi_siswa.store') }}" method="POST">
@@ -347,7 +347,7 @@
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" size="sm" @click="manualModalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-check2">Terapkan</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-check-line">Terapkan</x-admin::button>
                 </div>
             </form>
         </div>

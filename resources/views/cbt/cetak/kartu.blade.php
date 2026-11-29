@@ -2,7 +2,7 @@
 
 @section('title', 'Cetak Kartu Peserta Ujian')
 @section('page-title', 'Cetak Kartu Peserta')
-@section('page-icon', 'bi-person-vcard-fill')
+@section('page-icon', 'ri-id-card-fill')
 @section('page-subtitle', 'Generate dan cetak kartu tanda peserta ujian CBT dengan QR code dan kredensial login')
 
 @section('content')
@@ -31,16 +31,16 @@
     <div class="no-print rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-funnel text-primary-600"></i>Filter &amp; Pengaturan Cetak
+                <i class="ri ri-filter-3-line text-primary-600"></i>Filter &amp; Pengaturan Cetak
             </h5>
             <div class="flex items-center gap-2">
                 <button type="button" @click="$store.modals.show('#settingModal')"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
-                    <i class="bi bi-gear-fill text-amber-600"></i> Setting Kartu
+                    <i class="ri ri-settings-3-fill text-amber-600"></i> Setting Kartu
                 </button>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
-                    <i class="bi bi-arrow-left"></i> Kembali ke Pusat Cetak
+                    <i class="ri ri-arrow-left-line"></i> Kembali ke Pusat Cetak
                 </a>
             </div>
         </div>
@@ -51,12 +51,12 @@
                         <button type="button" @click="switchTo('kelas')"
                                 :class="printBy === 'kelas' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
                                 class="inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-semibold transition">
-                            <i class="bi bi-collection"></i> By Kelas
+                            <i class="ri ri-stack-line"></i> By Kelas
                         </button>
                         <button type="button" @click="switchTo('ruang')"
                                 :class="printBy === 'ruang' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
                                 class="inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-semibold transition">
-                            <i class="bi bi-door-open"></i> By Ruang
+                            <i class="ri ri-door-open-line"></i> By Ruang
                         </button>
                     </div>
                 </div>
@@ -88,7 +88,7 @@
                 <div class="col-span-full text-center mt-2">
                     <button type="button" id="btn-print" disabled
                             class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
-                        <i class="bi bi-printer-fill text-lg"></i> Cetak Kartu Peserta
+                        <i class="ri ri-printer-fill text-lg"></i> Cetak Kartu Peserta
                     </button>
                 </div>
             </div>
@@ -99,7 +99,7 @@
     <div class="print-preview-card rounded-xl border border-line bg-surface shadow-card">
         <div class="no-print flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
+                <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
             <span id="preview-status"
                   class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500">
@@ -110,7 +110,7 @@
             <div class="print-preview-center flex justify-center">
                 <div id="print-preview" class="bg-white p-2 shadow-md" style="min-width: 210mm; min-height: 297mm; box-sizing: border-box;">
                     <div class="my-5 py-5 text-center text-slate-400">
-                        <i class="bi bi-arrow-up-circle mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                        <i class="ri ri-arrow-up-circle-line mb-3 block animate-bounce text-4xl text-primary-600"></i>
                         <h6 class="font-bold text-slate-700">Pilih Kelas atau Ruang Ujian</h6>
                         <p class="mb-0 text-sm text-slate-400">Kartu peserta akan dirender di lembar A4 ini lengkap dengan foto, QR code, dan tanda tangan.</p>
                     </div>
@@ -121,7 +121,7 @@
 </div>
 
 {{-- Setting Modal using Admin Modal Component --}}
-<x-admin::modal id="settingModal" title="Pengaturan Kop Kartu Peserta" headerIcon="bi-gear-fill" size="modal-lg">
+<x-admin::modal id="settingModal" title="Pengaturan Kop Kartu Peserta" headerIcon="ri-settings-3-fill" size="modal-lg">
     <form id="form-setting-kartu" class="space-y-3">
         @csrf
         <input type="hidden" name="type" value="kartu">
@@ -150,7 +150,7 @@
     <x-slot:footer>
         <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" @click="$store.modals.hide()">Batal</button>
         <button type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700" id="btn-save-setting">
-            <i class="bi bi-save"></i> Simpan Pengaturan
+            <i class="ri ri-save-line"></i> Simpan Pengaturan
         </button>
     </x-slot:footer>
 </x-admin::modal>
@@ -494,7 +494,7 @@
         function resetPreview() {
             previewContainer.innerHTML = `
                 <div class="my-5 py-5 text-center text-slate-400">
-                    <i class="bi bi-arrow-up-circle mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                    <i class="ri ri-arrow-up-circle-line mb-3 block animate-bounce text-4xl text-primary-600"></i>
                     <h6 class="font-bold text-slate-700">Pilih Kelas atau Ruang Ujian</h6>
                     <p class="mb-0 text-sm text-slate-400">Kartu peserta akan dirender di lembar A4 ini lengkap dengan foto, QR code, dan tanda tangan.</p>
                 </div>

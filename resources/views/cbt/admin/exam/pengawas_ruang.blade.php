@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Pembagian Pengawas Ruang')
 @section('page-title', 'Pembagian Pengawas Ruang')
-@section('page-icon', 'bi-person-badge-fill')
+@section('page-icon', 'ri-id-card-fill')
 @section('page-subtitle', 'Plotting guru pengawas per mata pelajaran, ruang, dan sesi ujian')
 
 @section('content')
@@ -20,14 +20,14 @@
                 @endforeach
             </select>
         </form>
-        <x-admin::button type="button" variant="primary" size="sm" icon="bi bi-person-badge-fill"
+        <x-admin::button type="button" variant="primary" size="sm" icon="ri ri-id-card-fill"
             @click="modalOpen = true" :disabled="! $selectedSchedule">
             Tugaskan Pengawas
         </x-admin::button>
     </div>
 
     {{-- ── Daftar Penugasan Pengawas ────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Penugasan Pengawas" icon="bi bi-person-badge-fill" padding="p-0" class="mb-5">
+    <x-admin::card title="Daftar Penugasan Pengawas" icon="ri ri-id-card-fill" padding="p-0" class="mb-5">
         <x-slot:actions>
             @if ($selectedSchedule)
                 <x-admin::badge variant="info">{{ $selectedSchedule->title }}</x-admin::badge>
@@ -62,7 +62,7 @@
                                       class="inline-flex" data-confirm="Hapus penugasan pengawas ini?">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus penugasan pengawas">
-                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                        <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             </td>
@@ -70,7 +70,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-person-badge" message="Belum ada pengawas yang ditugaskan untuk jadwal ini." />
+                                <x-admin::empty-state icon="ri-id-card-line" message="Belum ada pengawas yang ditugaskan untuk jadwal ini." />
                             </td>
                         </tr>
                     @endforelse
@@ -95,12 +95,12 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
                 <h3 class="text-sm font-bold text-ink-strong flex items-center gap-2" id="judulTugaskanPengawas">
-                    <i class="bi bi-person-badge-fill text-primary" aria-hidden="true"></i> Tugaskan Pengawas Ruang
+                    <i class="ri ri-id-card-fill text-primary" aria-hidden="true"></i> Tugaskan Pengawas Ruang
                 </h3>
                 <button type="button" @click="modalOpen = false"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink-strong transition focus:outline-none"
                         aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <form action="{{ route('cbt.admin.exam.pengawas_ruang.store') }}" method="POST">
@@ -138,7 +138,7 @@
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan Penugasan</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">Simpan Penugasan</x-admin::button>
                 </div>
             </form>
         </div>

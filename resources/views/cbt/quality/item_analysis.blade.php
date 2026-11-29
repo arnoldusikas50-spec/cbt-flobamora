@@ -2,7 +2,7 @@
 
 @section('title', 'Item Analysis Bank Soal')
 @section('page-title', 'Item Analysis Butir Soal')
-@section('page-icon', 'bi-graph-up-arrow')
+@section('page-icon', 'ri-line-chart-line')
 @section('page-subtitle')
     Indeks Kesulitan (p) &bull; Daya Beda (D) &bull; Tag Empiris
 @endsection
@@ -10,7 +10,7 @@
 @section('page-actions')
     <a href="{{ route('cbt.quality.summary', ['view' => 'html']) }}"
         class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
-        <i class="bi bi-arrow-left"></i>Kembali
+        <i class="ri ri-arrow-left-line"></i>Kembali
     </a>
 @endsection
 
@@ -66,7 +66,7 @@
 <x-admin::card id="card-soal-table" padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <i class="bi bi-table text-primary-600"></i>Statistik Parameter Butir Soal
+            <i class="ri ri-table-line text-primary-600"></i>Statistik Parameter Butir Soal
         </h6>
     </div>
     <div class="overflow-x-auto">
@@ -77,10 +77,10 @@
                     <th class="w-[70px] px-4 py-2.5 text-center font-bold">Jenis</th>
                     <th class="px-4 py-2.5 text-left font-bold">Cuplikan Butir Soal</th>
                     <th class="w-[80px] px-4 py-2.5 text-center font-bold">
-                        p <i class="bi bi-info-circle text-slate-400" title="Indeks Kesulitan: 0=sulit, 1=mudah. Ideal: 0.30-0.70"></i>
+                        p <i class="ri ri-information-line text-slate-400" title="Indeks Kesulitan: 0=sulit, 1=mudah. Ideal: 0.30-0.70"></i>
                     </th>
                     <th class="w-[80px] px-4 py-2.5 text-center font-bold">
-                        D <i class="bi bi-info-circle text-slate-400" title="Daya Beda: <0.20=jelek, 0.20-0.39=cukup, >=0.40=baik"></i>
+                        D <i class="ri ri-information-line text-slate-400" title="Daya Beda: <0.20=jelek, 0.20-0.39=cukup, >=0.40=baik"></i>
                     </th>
                     <th class="w-[110px] px-4 py-2.5 text-center font-bold">Tag Kesulitan</th>
                     <th class="w-[120px] px-4 py-2.5 text-center font-bold">Kualitas Daya Beda</th>
@@ -132,7 +132,7 @@
                 @empty
                 <tr>
                     <td colspan="7" class="px-4 py-10 text-center text-slate-500">
-                        <i class="bi bi-info-circle mb-1 block text-[1.75rem] text-slate-300"></i>
+                        <i class="ri ri-information-line mb-1 block text-[1.75rem] text-slate-300"></i>
                         Belum ada data butir soal untuk jadwal ini.
                     </td>
                 </tr>

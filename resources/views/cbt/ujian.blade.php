@@ -6,12 +6,12 @@
 <!-- Timer & Palette Toggle in Header -->
 <div class="flex items-center gap-2 sm:gap-4">
     <button type="button" onclick="document.body.classList.toggle('high-contrast'); this.setAttribute('aria-pressed', document.body.classList.contains('high-contrast'));" aria-pressed="false" aria-label="Aktifkan kontras tinggi" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-xl text-xs shadow-sm transition-all">
-        <i class="bi bi-circle-half"></i>
+        <i class="ri ri-checkbox-blank-circle-line"></i>
     </button>
     <!-- Remedial Mode Badge (G18 / FR-EX-05) -->
     @if($isRemedial ?? false)
     <div class="flex items-center gap-1.5 bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm">
-        <i class="bi bi-arrow-repeat"></i>
+        <i class="ri ri-refresh-line"></i>
         <span class="hidden sm:inline">Mode Remedial</span>
     </div>
     @endif
@@ -19,7 +19,7 @@
     <!-- Server Countdown Timer -->
     <div class="flex items-center gap-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl font-mono text-sm sm:text-base font-bold shadow-inner"
          :class="{'text-red-600 bg-red-50 border-red-200 animate-pulse': remainingSeconds < 300, 'text-slate-800': remainingSeconds >= 300}">
-        <i class="bi bi-clock-history"></i>
+        <i class="ri ri-history-line"></i>
         <span x-text="formatTime(remainingSeconds)">00:00:00</span>
     </div>
 
@@ -27,7 +27,7 @@
     <button type="button" 
             @click="paletteOpen = !paletteOpen"
             class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all">
-        <i class="bi bi-grid-3x3-gap-fill"></i>
+        <i class="ri ri-grid-fill"></i>
         <span class="hidden sm:inline">Daftar Soal</span>
     </button>
 </div>
@@ -59,7 +59,7 @@
     <!-- Banner Mode Remedial (G18) -->
     <template x-if="isRemedial">
         <div class="mb-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
-            <span><i class="bi bi-info-circle-fill mr-1"></i>Mode Remedial: kerjakan kembali soal yang salah atau kosong. Soal yang sudah benar terkunci.</span>
+            <span><i class="ri ri-information-fill mr-1"></i>Mode Remedial: kerjakan kembali soal yang salah atau kosong. Soal yang sudah benar terkunci.</span>
             <span class="font-bold" x-text="remedialSummary"></span>
         </div>
     </template>
@@ -91,7 +91,7 @@
                         </div>
 
                         <div x-show="isDoubtful" x-cloak class="flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl">
-                            <i class="bi bi-flag-fill"></i>
+                            <i class="ri ri-flag-fill"></i>
                             <span>Ragu-Ragu</span>
                         </div>
                     </div>
@@ -109,7 +109,7 @@
             <template x-if="currentQuestion.simulation_url">
                 <div class="mb-4 rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
                     <div class="px-3 py-2 text-xs font-bold text-slate-600 border-b border-slate-200 flex items-center gap-2">
-                        <i class="bi bi-play-circle-fill text-primary-600"></i> Simulasi Interaktif
+                        <i class="ri ri-play-circle-fill text-primary-600"></i> Simulasi Interaktif
                     </div>
                     <iframe :src="currentQuestion.simulation_url" class="w-full" style="height:420px;border:0;" loading="lazy" allowfullscreen></iframe>
                 </div>
@@ -186,7 +186,7 @@
                 <div class="space-y-3 pt-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
                         <p class="text-xs font-semibold text-slate-600">
-                            <i class="bi bi-arrow-left-right mr-1"></i>
+                            <i class="ri ri-arrow-left-right-line mr-1"></i>
                             <span x-text="currentQuestion.menjodohkan?.type === 'checkbox'
                                 ? 'Satu baris boleh memiliki lebih dari satu pasangan.'
                                 : 'Tandai satu huruf jawaban untuk setiap baris.'"></span>
@@ -227,7 +227,7 @@
                     <!-- Pool jawaban yang dapat diseret (drag & drop) -->
                     <div class="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
                         <p class="text-xs font-bold text-slate-500 mb-2">
-                            <i class="bi bi-hand-index-thumb mr-1"></i>Pilihan jawaban — seret ke baris yang sesuai
+                            <i class="ri ri-hand mr-1"></i>Pilihan jawaban — seret ke baris yang sesuai
                         </p>
                         <div class="flex flex-wrap gap-2">
                             <template x-for="opsi in currentQuestion.menjodohkan?.pool || []" :key="opsi.kode">
@@ -249,7 +249,7 @@
                 <div class="space-y-3 pt-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
                         <p class="text-xs font-semibold text-slate-600">
-                            <i class="bi bi-check2-square mr-1"></i>
+                            <i class="ri ri-checkbox-line mr-1"></i>
                             <span>Tandai Benar atau Salah pada setiap pernyataan. Setiap baris dinilai terpisah.</span>
                         </p>
                         <span class="text-[.68rem] font-bold text-slate-500" x-text="ringkasanPgkk()"></span>
@@ -308,7 +308,7 @@
                         @click="prevQuestion()"
                         :disabled="currentIndex === 0"
                         class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-all">
-                    <i class="bi bi-chevron-left"></i>
+                    <i class="ri ri-arrow-left-s-line"></i>
                     <span>Soal Sebelumnya</span>
                 </button>
 
@@ -318,7 +318,7 @@
                         x-show="!isRemedial"
                         class="font-bold px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-sm"
                         :class="isDoubtful ? 'bg-amber-500 hover:bg-amber-600 text-amber-950' : 'bg-amber-400 hover:bg-amber-500 text-amber-950'">
-                    <i class="bi bi-flag-fill"></i>
+                    <i class="ri ri-flag-fill"></i>
                     <span x-text="isDoubtful ? 'Batal Ragu' : 'Ragu-Ragu'"></span>
                 </button>
 
@@ -328,7 +328,7 @@
                             @click="nextQuestion()"
                             class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all">
                         <span>Soal Berikutnya</span>
-                        <i class="bi bi-chevron-right"></i>
+                        <i class="ri ri-arrow-right-s-line"></i>
                     </button>
                 </template>
 
@@ -336,7 +336,7 @@
                     <button type="button" 
                             @click="modalFinishOpen = true"
                             class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all animate-pulse">
-                        <i class="bi bi-check-circle-fill"></i>
+                        <i class="ri ri-checkbox-circle-fill"></i>
                         <span x-text="isRemedial ? 'Selesai Remedial' : 'Selesai Ujian'"></span>
                     </button>
                 </template>
@@ -352,7 +352,7 @@
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="font-bold text-slate-800 text-sm">Nomor Soal</h3>
                     <button type="button" class="lg:hidden text-slate-400 hover:text-slate-600 text-lg" @click="paletteOpen = false">
-                        <i class="bi bi-x-lg"></i>
+                        <i class="ri ri-close-line"></i>
                     </button>
                 </div>
 
@@ -388,7 +388,7 @@
                 <button type="button" 
                         @click="modalFinishOpen = true; paletteOpen = false"
                         class="w-full mt-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition-all">
-                    <i class="bi bi-box-arrow-right"></i>
+                    <i class="ri ri-logout-box-r-line"></i>
                     <span>Selesaikan Ujian</span>
                 </button>
             </div>
@@ -400,7 +400,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-slate-100" @click.away="modalFinishOpen = false">
             <div class="text-center space-y-2">
                 <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
-                    <i class="bi bi-question-circle-fill"></i>
+                    <i class="ri ri-question-fill"></i>
                 </div>
                 <h3 class="text-lg font-bold text-slate-900" x-text="isRemedial ? 'Konfirmasi Selesai Remedial' : 'Konfirmasi Selesai'"></h3>
                 <p class="text-xs text-slate-500" x-text="isRemedial
@@ -438,7 +438,7 @@
     <div x-show="modalBlockedOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-red-100">
             <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl">
-                <i class="bi bi-lock-fill"></i>
+                <i class="ri ri-lock-fill"></i>
             </div>
             <h3 class="text-lg font-bold text-slate-900 text-center">Sesi Ujian Terkunci</h3>
             <p class="text-xs text-slate-500 text-center" x-text="blockedMessage"></p>
@@ -1245,7 +1245,7 @@
 </script>
 <div id="lockdown-banner" class="hidden fixed inset-0 z-[9999] bg-slate-900/90 flex items-center justify-center p-6">
     <div class="bg-white rounded-2xl p-6 max-w-md text-center shadow-2xl">
-        <i class="bi bi-shield-lock-fill text-4xl text-red-600"></i>
+        <i class="ri ri-shield-keyhole-fill text-4xl text-red-600"></i>
         <h3 class="mt-3 font-bold text-slate-800">Mode Ujian Aman Aktif</h3>
         <p class="mt-2 text-sm text-slate-600">Ujian harus dijalankan dalam layar penuh. Klik tombol di bawah untuk melanjutkan.</p>
         <button type="button" onclick="(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl font-bold text-sm">Masuk Layar Penuh</button>

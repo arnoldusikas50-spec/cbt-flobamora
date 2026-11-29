@@ -21,7 +21,7 @@
  *      "sudah sunting admin.css tapi lupa npm run build"),
  *   5. urutan muat: overlay SETELAH backend.css, tanpa CDN,
  *   6. sakelar tema: skrip <head> sebelum stylesheet pertama (anti kedip), tombol
- *      di navbar, glyph-nya ada di bootstrap-icons lokal.
+ *      di navbar, glyph-nya ada di remixicon lokal.
  *
  * Nama fungsi di berkas test bersifat global untuk proses Pest — semua di bawah
  * berprefiks `ynx_` supaya tidak bertabrakan dengan `css_*` (LocalCssAssetTest)
@@ -431,9 +431,9 @@ test('tombol tema ada di navbar, persisten, dan glyph-nya tersedia lokal', funct
     // Vanilla JS, bukan x-data: Alpine layout ini masih di CDN (keputusan #111).
     expect($navbar)->not->toMatch('/x-data[^>]*theme-toggle/i', 'tombol tema tidak boleh bergantung pada Alpine yang masih di-CDN');
 
-    $ikon = (string) file_get_contents(base_path('public/assets/plugins/bootstrap-icon/bootstrap-icons.css'));
-    foreach (['bi-moon-stars', 'bi-sun'] as $g) {
+    $ikon = (string) file_get_contents(base_path('public/assets/plugins/remixicon/remixicon.css'));
+    foreach (['ri-moon-line', 'ri-sun-line'] as $g) {
         expect(str_contains($navbar, $g))->toBeTrue("tombol tema tidak memakai {$g} padahal salah satu sakelar harus terLABELi ikon");
-        expect(str_contains($ikon, ".{$g}::before"))->toBeTrue("{$g} tidak ada di bootstrap-icons lokal → glyph kotak kosong");
+        expect(str_contains($ikon, ".{$g}:before"))->toBeTrue("{$g} tidak ada di remixicon lokal → glyph kotak kosong");
     }
 });

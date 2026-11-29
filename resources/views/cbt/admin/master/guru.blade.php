@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Direktori Data Guru & GTK')
 @section('page-title', 'Manajemen Data Guru')
-@section('page-icon', 'bi-person-video3')
+@section('page-icon', 'ri-vidicon-line')
 @section('page-subtitle', 'Kelola profil pendidik, kepegawaian, penugasan, & sinkronisasi Dapodik')
 
 @section('page-actions')
@@ -9,9 +9,9 @@
      bar header saat layar menyempit (wrapper inline-flex mengalahkan flex-wrap
      milik .page-actions di layout). --}}
 <div class="flex flex-wrap items-center gap-2">
-    <x-admin::button variant="secondary" size="sm" icon="bi bi-file-earmark-arrow-down" href="{{ route('cbt.admin.master.guru.template') }}" title="Unduh format impor CSV">Format</x-admin::button>
-    <x-admin::button variant="secondary" size="sm" icon="bi bi-cloud-arrow-down-fill" href="{{ route('cbt.admin.dapodik.index') }}" title="Buka pusat sinkronisasi Dapodik">Sinkron Dapodik</x-admin::button>
-    <x-admin::button variant="primary" size="sm" icon="bi bi-person-plus-fill" href="{{ route('cbt.admin.master.guru.create') }}" title="Tambah guru baru atau impor massal">Tambah / Import</x-admin::button>
+    <x-admin::button variant="secondary" size="sm" icon="ri ri-file-download-line" href="{{ route('cbt.admin.master.guru.template') }}" title="Unduh format impor CSV">Format</x-admin::button>
+    <x-admin::button variant="secondary" size="sm" icon="ri ri-download-cloud-2-fill" href="{{ route('cbt.admin.dapodik.index') }}" title="Buka pusat sinkronisasi Dapodik">Sinkron Dapodik</x-admin::button>
+    <x-admin::button variant="primary" size="sm" icon="ri ri-user-add-fill" href="{{ route('cbt.admin.master.guru.create') }}" title="Tambah guru baru atau impor massal">Tambah / Import</x-admin::button>
 </div>
 @endsection
 
@@ -26,35 +26,35 @@
         <x-admin::stat-card
             label="Total Guru"
             :value="$totalGuru"
-            icon="bi-person-badge"
+            icon="ri-id-card-line"
             tone="var(--ynex-primary, #0b5fef)"
             soft="color-mix(in srgb, var(--ynex-primary, #0b5fef) 12%, transparent)"
         />
         <x-admin::stat-card
             label="Guru Aktif"
             :value="$guruAktif"
-            icon="bi-check-circle-fill"
+            icon="ri-checkbox-circle-fill"
             tone="var(--ynex-success, #26bf94)"
             soft="color-mix(in srgb, var(--ynex-success, #26bf94) 12%, transparent)"
         />
         <x-admin::stat-card
             label="Sinkron Dapodik"
             :value="$guruDapodik"
-            icon="bi-cloud-check-fill"
+            icon="ri-cloud-fill"
             tone="var(--ynex-info, #49b6f5)"
             soft="color-mix(in srgb, var(--ynex-info, #49b6f5) 12%, transparent)"
         />
         <x-admin::stat-card
             label="Mata Pelajaran"
             :value="$totalMapel"
-            icon="bi-book-fill"
+            icon="ri-book-fill"
             tone="var(--ynex-warning, #f5b849)"
             soft="color-mix(in srgb, var(--ynex-warning, #f5b849) 12%, transparent)"
         />
     </div>
 
     {{-- ── Daftar Guru ──────────────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Tenaga Pendidik" icon="bi bi-person-lines-fill" class="mb-5 overflow-hidden" padding="p-0">
+    <x-admin::card title="Daftar Tenaga Pendidik" icon="ri ri-profile-fill" class="mb-5 overflow-hidden" padding="p-0">
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <select id="dapodik-filter-guru"
@@ -65,7 +65,7 @@
                     <option value="local" @selected($dapodik === 'local')>Hanya Data Lokal</option>
                 </select>
                 <div class="relative w-full sm:w-60">
-                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none"></i>
+                    <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none"></i>
                     <input type="text" id="guruSearch" value="{{ $search }}"
                            @input.debounce.350ms="fetchGuruData(1)"
                            @keydown.enter.prevent="fetchGuruData(1)"
@@ -105,10 +105,10 @@
                                         </div>
                                         <div class="min-w-0">
                                             <div class="font-semibold text-ink-strong text-sm mb-0.5">{{ $guru->name }}</div>
-                                            <div class="text-xs text-ink-muted font-mono"><i class="bi bi-person-badge mr-1"></i>NIP: {{ $guru->nip ?: '-' }}</div>
+                                            <div class="text-xs text-ink-muted font-mono"><i class="ri ri-id-card-line mr-1"></i>NIP: {{ $guru->nip ?: '-' }}</div>
                                             <div class="flex flex-wrap gap-1 mt-1">
                                                 @if ($guru->dapodik_id)
-                                                    <x-admin::badge variant="success" size="xs" icon="bi bi-cloud-check-fill">Dapodik</x-admin::badge>
+                                                    <x-admin::badge variant="success" size="xs" icon="ri ri-cloud-fill">Dapodik</x-admin::badge>
                                                 @endif
                                                 @if ($guru->level)
                                                     <x-admin::badge variant="primary" size="xs">{{ \App\Http\Controllers\Master\TeacherController::JABATAN_LEVELS[$guru->level] ?? $guru->level }}</x-admin::badge>
@@ -126,7 +126,7 @@
                                             @foreach ($mapelsList as $m)
                                                 <div class="mb-1.5 last:mb-0">
                                                     <div class="font-semibold text-ink-strong text-xs mb-0.5">
-                                                        <i class="bi bi-book-fill text-primary-600 dark:text-primary-400 mr-1"></i>{{ $m['nama_mapel'] ?? 'Mapel' }}
+                                                        <i class="ri ri-book-fill text-primary-600 dark:text-primary-400 mr-1"></i>{{ $m['nama_mapel'] ?? 'Mapel' }}
                                                     </div>
                                                     @if (!empty($m['nama_kelas']))
                                                         <div class="flex flex-wrap gap-1">
@@ -152,20 +152,20 @@
                                         <button type="button" data-aksi="detail" data-guru-id="{{ $guru->id }}"
                                                 class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                 title="Detail Profil" aria-label="Detail profil {{ $guru->name }}">
-                                            <i class="bi bi-eye"></i>
+                                            <i class="ri ri-eye-line"></i>
                                         </button>
                                         <a class="btn-action btn-action-edit"
                                            href="{{ route('cbt.admin.master.guru.edit', $guru->id) }}" title="Edit Profil" aria-label="Edit profil {{ $guru->name }}">
-                                            <i class="bi bi-pencil"></i>
+                                            <i class="ri ri-edit-line"></i>
                                         </a>
                                         <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                                            href="{{ route('cbt.admin.master.guru.edit_mapel', $guru->id) }}" title="Penugasan Mapel & Kelas" aria-label="Penugasan mapel {{ $guru->name }}">
-                                            <i class="bi bi-sliders"></i>
+                                            <i class="ri ri-equalizer-line"></i>
                                         </a>
                                         <button type="button" data-aksi="hapus" data-guru-id="{{ $guru->id }}" data-guru-nama="{{ $guru->name }}"
                                                 class="btn-action btn-action-delete"
                                                 title="Hapus" aria-label="Hapus data {{ $guru->name }}">
-                                            <i class="bi bi-trash"></i>
+                                            <i class="ri ri-delete-bin-line"></i>
                                         </button>
                                     </div>
                                 </td>
@@ -173,7 +173,7 @@
                         @empty
                             <tr>
                                 <td colspan="5" class="px-4 py-10 text-center">
-                                    <x-admin::empty-state icon="bi-person-workspace"
+                                    <x-admin::empty-state icon="ri-user-line"
                                                           title="Belum Ada Data Guru"
                                                           text="Belum ada data guru untuk filter ini."
                                                           size="sm" />
@@ -200,7 +200,7 @@
         </x-admin::card>
 
     {{-- Modal Detail Guru --}}
-    <x-admin::modal id="modalDetailGuru" title="Detail Profil & Data Dapodik Guru" subtitle="" header-icon="bi bi-person-badge-fill">
+    <x-admin::modal id="modalDetailGuru" title="Detail Profil & Data Dapodik Guru" subtitle="" header-icon="ri ri-id-card-fill">
         <x-slot:body>
             <div id="modalDetailBody" class="text-center py-4">
                 <div class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-primary-100 border-t-primary-600" role="status">
@@ -274,7 +274,7 @@
             return `
                 <div class="mb-1.5 last:mb-0">
                     <div class="font-semibold text-ink-strong text-xs mb-0.5">
-                        <i class="bi bi-book-fill text-primary-600 dark:text-primary-400 mr-1"></i>${nama}
+                        <i class="ri ri-book-fill text-primary-600 dark:text-primary-400 mr-1"></i>${nama}
                     </div>
                     ${kelas}
                 </div>
@@ -289,7 +289,7 @@
         const lencana = [];
 
         if (guru.dapo_id || guru.ptk_id) {
-            lencana.push(badge('success', '<i class="bi bi-cloud-check-fill" aria-hidden="true"></i>Dapodik'));
+            lencana.push(badge('success', '<i class="ri ri-cloud-fill" aria-hidden="true"></i>Dapodik'));
         }
         if (guru.level) {
             lencana.push(badge('primary', esc(guru.level)));
@@ -309,7 +309,7 @@
                         </div>
                         <div class="min-w-0">
                             <div class="font-semibold text-ink-strong text-sm mb-0.5">${nama}</div>
-                            <div class="text-xs text-ink-muted font-mono"><i class="bi bi-person-badge mr-1"></i>NIP: ${esc(guru.nip || '-')}</div>
+                            <div class="text-xs text-ink-muted font-mono"><i class="ri ri-id-card-line mr-1"></i>NIP: ${esc(guru.nip || '-')}</div>
                             <div class="flex flex-wrap gap-1 mt-1">${lencana.join('')}</div>
                         </div>
                     </div>
@@ -326,17 +326,17 @@
                     <div class="flex items-center justify-center gap-1">
                         <button type="button" data-aksi="detail" data-guru-id="${esc(guru.id_guru)}"
                                 class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" title="Detail Profil" aria-label="Detail profil ${nama}">
-                            <i class="bi bi-eye"></i>
+                            <i class="ri ri-eye-line"></i>
                         </button>
                         <a class="btn-action btn-action-edit" href="${urlTautan(URL_EDIT, guru.id_guru)}" title="Edit Profil" aria-label="Edit profil ${nama}">
-                            <i class="bi bi-pencil"></i>
+                            <i class="ri ri-edit-line"></i>
                         </a>
                         <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" href="${urlTautan(URL_MAPEL, guru.id_guru)}" title="Penugasan Mapel & Kelas" aria-label="Penugasan mapel ${nama}">
-                            <i class="bi bi-sliders"></i>
+                            <i class="ri ri-equalizer-line"></i>
                         </a>
                         <button type="button" data-aksi="hapus" data-guru-id="${esc(guru.id_guru)}" data-guru-nama="${esc(guru.nama_guru)}"
                                 class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus data ${nama}">
-                            <i class="bi bi-trash"></i>
+                            <i class="ri ri-delete-bin-line"></i>
                         </button>
                     </div>
                 </td>
@@ -349,7 +349,7 @@
             <tr>
                 <td colspan="5" class="px-4 py-10 text-center">
                     <div class="flex flex-col items-center justify-center gap-1 text-center px-4 py-8">
-                        <i class="bi ${esc(ikon)} text-3xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
+                        <i class="ri ${esc(ikon)} text-3xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
                         <p class="text-sm text-ink-muted mb-0">${esc(isi)}</p>
                     </div>
                 </td>
@@ -431,7 +431,7 @@
                 const total = Math.max(1, Number(pagination.total_pages) || 1);
                 const halaman = Math.min(Math.max(1, Number(pagination.page) || 1), total);
 
-                let item = this.tombolHalaman(Math.max(1, halaman - 1), '<i class="bi bi-chevron-left"></i>', halaman <= 1 ? 'is-disabled' : '', 'Halaman sebelumnya');
+                let item = this.tombolHalaman(Math.max(1, halaman - 1), '<i class="ri ri-arrow-left-s-line"></i>', halaman <= 1 ? 'is-disabled' : '', 'Halaman sebelumnya');
 
                 for (let i = 1; i <= total; i++) {
                     if (total > 7 && i > 2 && i < total - 1 && Math.abs(i - halaman) > 1) {
@@ -443,14 +443,14 @@
                     item += this.tombolHalaman(i, String(i), i === halaman ? 'is-active' : '');
                 }
 
-                item += this.tombolHalaman(Math.min(total, halaman + 1), '<i class="bi bi-chevron-right"></i>', halaman >= total ? 'is-disabled' : '', 'Halaman berikutnya');
+                item += this.tombolHalaman(Math.min(total, halaman + 1), '<i class="ri ri-arrow-right-s-line"></i>', halaman >= total ? 'is-disabled' : '', 'Halaman berikutnya');
 
                 wadah.innerHTML = `<ul class="cbt-pager">${item}</ul>`;
             },
 
             async fetchGuruData(page) {
                 this.currentPage = page;
-                document.getElementById('guruTableBody').innerHTML = barisPesan('bi-arrow-repeat', 'Memuat data guru...');
+                document.getElementById('guruTableBody').innerHTML = barisPesan('ri-refresh-line', 'Memuat data guru...');
 
                 const filter = this.nilaiFilter();
                 const param = new URLSearchParams({
@@ -467,7 +467,7 @@
                     const response = await res.json();
 
                     if (!response.status) {
-                        document.getElementById('guruTableBody').innerHTML = barisPesan('bi-exclamation-triangle', 'Data guru tidak dapat dimuat.');
+                        document.getElementById('guruTableBody').innerHTML = barisPesan('ri-error-warning-line', 'Data guru tidak dapat dimuat.');
 
                         return;
                     }
@@ -481,12 +481,12 @@
 
                     document.getElementById('guruTableBody').innerHTML = this.guruData.length > 0
                         ? this.guruData.map((g, i) => barisGuru(g, (Number(pag.offset) || 0) + i + 1)).join('')
-                        : barisPesan('bi-person-workspace', 'Belum ada data guru untuk filter ini.');
+                        : barisPesan('ri-user-line', 'Belum ada data guru untuk filter ini.');
 
                     document.getElementById('total-entri').textContent = `Menampilkan ${pag.from} - ${pag.to} dari ${pag.total} entri`;
                     this.renderPager(pag);
                 } catch (e) {
-                    document.getElementById('guruTableBody').innerHTML = barisPesan('bi-wifi-off', 'Koneksi ke server terputus. Data guru tidak dimuat.');
+                    document.getElementById('guruTableBody').innerHTML = barisPesan('ri-wifi-off-line', 'Koneksi ke server terputus. Data guru tidak dimuat.');
                 }
             },
 
@@ -516,7 +516,7 @@
                     const g = jawab.data;
                     const aktif = g.active === '1';
                     const dapodik = (g.dapo_id || g.ptk_id)
-                        ? '<span class="text-emerald-600 font-bold"><i class="bi bi-cloud-check-fill mr-1"></i>Terhubung Dapodik</span>'
+                        ? '<span class="text-emerald-600 font-bold"><i class="ri ri-cloud-fill mr-1"></i>Terhubung Dapodik</span>'
                         : '<span class="text-slate-500">Hanya Data Lokal</span>';
 
                     document.getElementById('modalDetailBody').innerHTML = `

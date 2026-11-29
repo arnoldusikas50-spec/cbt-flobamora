@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'User Administrator')
 @section('page-title', 'Manajemen User Administrator')
-@section('page-icon', 'bi-person-badge')
+@section('page-icon', 'ri-id-card-line')
 @section('page-subtitle', 'Kelola akun administrator portal CBT')
 
 @section('page-actions')
-<x-admin::button variant="primary" size="sm" icon="bi bi-person-plus-fill"
+<x-admin::button variant="primary" size="sm" icon="ri ri-user-add-fill"
     @click="window.dispatchEvent(new CustomEvent('admin-open-create'))">
     Tambah Admin
 </x-admin::button>
@@ -29,7 +29,7 @@
 }" @admin-open-create.window="openCreate()">
 
     {{-- ── Daftar Administrator ─────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Administrator" icon="bi bi-person-badge" padding="p-0" class="mb-5">
+    <x-admin::card title="Daftar Administrator" icon="ri ri-id-card-line" padding="p-0" class="mb-5">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $admins->total() }} akun</x-admin::badge>
         </x-slot:actions>
@@ -53,7 +53,7 @@
                             <td class="px-4 py-2.5 text-ink-muted">{{ $admin->email ?? '—' }}</td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($admin->is_active)
-                                    <x-admin::badge variant="success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Aktif</x-admin::badge>
+                                    <x-admin::badge variant="success"><i class="ri ri-checkbox-circle-fill" aria-hidden="true"></i> Aktif</x-admin::badge>
                                 @else
                                     <x-admin::badge variant="secondary">Nonaktif</x-admin::badge>
                                 @endif
@@ -64,13 +64,13 @@
                                             @click="openEdit({{ $admin->id }}, @js($admin->name), @js($admin->username), @js($admin->email ?? ''))"
                                             class="btn-action btn-action-edit"
                                             title="Edit">
-                                        <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                                        <i class="ri ri-edit-fill" aria-hidden="true"></i>
                                     </button>
                                     <form method="POST" action="{{ route('cbt.admin.users.admin.destroy', $admin->id) }}"
                                           class="inline-flex" data-confirm="Hapus administrator &quot;{{ addslashes($admin->name) }}&quot;?">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn-action btn-action-delete" title="Hapus">
-                                            <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                                            <i class="ri ri-delete-bin-fill" aria-hidden="true"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -79,7 +79,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-person-badge" message="Belum ada akun administrator." />
+                                <x-admin::empty-state icon="ri-id-card-line" message="Belum ada akun administrator." />
                             </td>
                         </tr>
                     @endforelse
@@ -113,12 +113,12 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between gap-3 border-b border-line bg-surface-muted px-5 py-3">
                 <h4 class="flex items-center gap-2 text-sm font-bold text-ink-strong" id="modalAdminTitle">
-                    <i class="bi bi-person-plus-fill text-primary" aria-hidden="true"></i>
+                    <i class="ri ri-user-add-fill text-primary" aria-hidden="true"></i>
                     <span x-text="editing ? 'Edit Administrator' : 'Tambah Administrator'"></span>
                 </h4>
                 <button type="button" @click="modalOpen = false" aria-label="Tutup"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <form :action="editing
@@ -148,7 +148,7 @@
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">Simpan</x-admin::button>
                 </div>
             </form>
         </div>

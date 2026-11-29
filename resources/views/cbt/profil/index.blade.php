@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Profil Saya')
 @section('page-title', 'Profil Saya')
-@section('page-icon', 'bi-person-circle')
+@section('page-icon', 'ri-account-circle-line')
 @section('page-subtitle', 'Kelola identitas pribadi, foto profil, tanda tangan digital, dan keamanan akun')
 
 @section('content')
@@ -21,10 +21,10 @@
 
     $tabAktif = request('tab', $defaultTab);
     $tab = array_values(array_filter([
-        ['key' => 'identitas', 'label' => 'Identitas & Biodata', 'icon' => 'bi-person-vcard'],
-        ['key' => 'berkas', 'label' => 'Foto & Tanda Tangan', 'icon' => 'bi-image'],
-        ['key' => 'akun', 'label' => 'Keamanan Akun', 'icon' => 'bi-shield-lock'],
-        $bolehAi ? ['key' => 'ai', 'label' => 'Kunci AI Gemini', 'icon' => 'bi-robot'] : null,
+        ['key' => 'identitas', 'label' => 'Identitas & Biodata', 'icon' => 'ri-id-card-line'],
+        ['key' => 'berkas', 'label' => 'Foto & Tanda Tangan', 'icon' => 'ri-image-line'],
+        ['key' => 'akun', 'label' => 'Keamanan Akun', 'icon' => 'ri-shield-keyhole-line'],
+        $bolehAi ? ['key' => 'ai', 'label' => 'Kunci AI Gemini', 'icon' => 'ri-robot-line'] : null,
     ]));
 
     $roleLabel = match ($user->role) {
@@ -87,17 +87,17 @@
                     <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
                         @if ($user->username)
                             <span class="inline-flex items-center gap-1 font-mono">
-                                <i class="bi bi-at" aria-hidden="true"></i>{{ $user->username }}
+                                <i class="ri ri-at-line" aria-hidden="true"></i>{{ $user->username }}
                             </span>
                         @endif
                         @if ($user->email)
                             <span class="inline-flex items-center gap-1">
-                                <i class="bi bi-envelope" aria-hidden="true"></i>{{ $user->email }}
+                                <i class="ri ri-mail-line" aria-hidden="true"></i>{{ $user->email }}
                             </span>
                         @endif
                         @if ($dataProfil->phone)
                             <span class="inline-flex items-center gap-1">
-                                <i class="bi bi-telephone" aria-hidden="true"></i>{{ $dataProfil->phone }}
+                                <i class="ri ri-phone-line" aria-hidden="true"></i>{{ $dataProfil->phone }}
                             </span>
                         @endif
                     </div>
@@ -113,10 +113,10 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <x-admin::button variant="secondary" size="sm" icon="bi-camera" @click="activeTab = 'berkas'">
+                <x-admin::button variant="secondary" size="sm" icon="ri-camera-line" @click="activeTab = 'berkas'">
                     Ubah Foto &amp; TTD
                 </x-admin::button>
-                <x-admin::button variant="outline" size="sm" icon="bi-key" @click="activeTab = 'akun'">
+                <x-admin::button variant="outline" size="sm" icon="ri-key-line" @click="activeTab = 'akun'">
                     Keamanan Akun
                 </x-admin::button>
             </div>
@@ -137,7 +137,7 @@
                             :class="activeTab === '{{ $item['key'] }}'
                                 ? 'border-primary-600 text-primary-700 dark:border-primary-400 dark:text-primary-400 bg-surface rounded-t-lg'
                                 : 'border-transparent text-ink-muted hover:text-ink-strong hover:border-line-strong'">
-                        <i class="bi {{ $item['icon'] }}" aria-hidden="true"></i>
+                        <i class="ri {{ $item['icon'] }}" aria-hidden="true"></i>
                         <span>{{ $item['label'] }}</span>
                     </button>
                 @endforeach
@@ -150,7 +150,7 @@
                 @csrf
                 <div class="p-5">
                     <div class="mb-4 flex items-center gap-2 border-b border-line pb-3">
-                        <i class="bi bi-person-vcard text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                        <i class="ri ri-id-card-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                         <h5 class="text-sm font-bold text-ink-strong">Identitas &amp; Biodata</h5>
                     </div>
 
@@ -213,7 +213,7 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 px-5 py-3">
-                    <x-admin::button variant="primary" size="sm" icon="bi-save" type="submit">
+                    <x-admin::button variant="primary" size="sm" icon="ri-save-line" type="submit">
                         Simpan
                     </x-admin::button>
                 </div>
@@ -224,7 +224,7 @@
         <div x-show="activeTab === 'berkas'" x-cloak>
             <div class="p-5">
                 <div class="mb-4 flex items-center gap-2 border-b border-line pb-3">
-                    <i class="bi bi-image text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                    <i class="ri ri-image-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                     <h5 class="text-sm font-bold text-ink-strong">Foto Profil &amp; Tanda Tangan Digital</h5>
                 </div>
 
@@ -232,7 +232,7 @@
                     {{-- Kolom 1: Foto Profil --}}
                     <div class="min-w-0 rounded-xl border border-line bg-surface-muted/50 p-4">
                         <h6 class="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-strong">
-                            <i class="bi bi-person-bounding-box text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Foto Profil
+                            <i class="ri ri-user-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Foto Profil
                         </h6>
 
                         <div class="mb-3 flex flex-col items-center justify-center rounded-xl border border-line bg-surface p-4 text-center min-h-[172px]">
@@ -246,7 +246,7 @@
                                         <img src="{{ $foto }}" alt="Foto profil"
                                              class="h-32 w-32 rounded-full object-cover border border-line-strong shadow-xs mx-auto">
                                     @else
-                                        <i class="bi bi-person-circle text-6xl text-ink-muted/60 block mb-1" aria-hidden="true"></i>
+                                        <i class="ri ri-account-circle-line text-6xl text-ink-muted/60 block mb-1" aria-hidden="true"></i>
                                         <p class="mb-0 text-xs text-ink-muted">Belum ada foto profil</p>
                                     @endif
                                 </div>
@@ -260,7 +260,7 @@
                             <p class="{{ $help }}">
                                 Format: {{ strtoupper(implode(', ', $batas['foto']['extensions'])) }} · Maks {{ $batas['foto']['max_kb'] }} KB.
                             </p>
-                            <x-admin::button variant="primary" size="sm" icon="bi-upload" type="submit" class="w-full">
+                            <x-admin::button variant="primary" size="sm" icon="ri-upload-line" type="submit" class="w-full">
                                 Unggah Foto
                             </x-admin::button>
                         </form>
@@ -269,7 +269,7 @@
                             <form method="POST" action="{{ route('cbt.profil.foto.hapus', ['tab' => 'berkas']) }}" class="mt-2">
                                 @csrf
                                 @method('DELETE')
-                                <x-admin::button variant="outline" size="sm" icon="bi-trash" type="submit"
+                                <x-admin::button variant="outline" size="sm" icon="ri-delete-bin-line" type="submit"
                                     class="w-full border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800/70 dark:text-rose-400 dark:hover:bg-rose-950/30">
                                     Hapus Foto
                                 </x-admin::button>
@@ -280,7 +280,7 @@
                     {{-- Kolom 2: Tanda Tangan Digital --}}
                     <div class="min-w-0 rounded-xl border border-line bg-surface-muted/50 p-4">
                         <h6 class="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-strong">
-                            <i class="bi bi-pen text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Tanda Tangan Digital
+                            <i class="ri ri-edit-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Tanda Tangan Digital
                         </h6>
 
                         <div class="mb-2 rounded-xl border border-line-strong bg-white p-2 shadow-xs">
@@ -290,13 +290,13 @@
                         <p class="{{ $help }} mb-2.5">Goreskan tanda tangan Anda pada kotak putih di atas.</p>
 
                         <div class="flex items-center gap-2 mb-2">
-                            <x-admin::button variant="secondary" size="sm" icon="bi-eraser" id="ttdBersih" class="shrink-0">
+                            <x-admin::button variant="secondary" size="sm" icon="ri-eraser-line" id="ttdBersih" class="shrink-0">
                                 Bersihkan
                             </x-admin::button>
                             <form method="POST" action="{{ route('cbt.profil.tanda_tangan', ['tab' => 'berkas']) }}" id="formTtd" class="flex-1">
                                 @csrf
                                 <input type="hidden" name="data_uri" id="ttdData" value="">
-                                <x-admin::button variant="primary" size="sm" icon="bi-check2-circle" type="submit" class="w-full">
+                                <x-admin::button variant="primary" size="sm" icon="ri-checkbox-circle-line" type="submit" class="w-full">
                                     Simpan TTD
                                 </x-admin::button>
                             </form>
@@ -309,7 +309,7 @@
                             </div>
                             <form method="POST" action="{{ route('cbt.profil.tanda_tangan', ['tab' => 'berkas']) }}" class="mt-2">
                                 @csrf
-                                <x-admin::button variant="outline" size="sm" icon="bi-trash" type="submit"
+                                <x-admin::button variant="outline" size="sm" icon="ri-delete-bin-line" type="submit"
                                     class="w-full border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800/70 dark:text-rose-400 dark:hover:bg-rose-950/30">
                                     Hapus TTD
                                 </x-admin::button>
@@ -326,7 +326,7 @@
                 @csrf
                 <div class="p-5">
                     <div class="mb-4 flex items-center gap-2 border-b border-line pb-3">
-                        <i class="bi bi-shield-lock text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                        <i class="ri ri-shield-keyhole-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                         <h5 class="text-sm font-bold text-ink-strong">Keamanan Akun &amp; Kredensial Login</h5>
                     </div>
 
@@ -345,7 +345,7 @@
                                 <button type="button" @click="showCurrentPwd = !showCurrentPwd"
                                         aria-label="Tampilkan atau sembunyikan password saat ini"
                                         class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-strong cursor-pointer">
-                                    <i class="bi" :class="showCurrentPwd ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+                                    <i class="ri" :class="showCurrentPwd ? 'ri-eye-close-line' : 'ri-eye-line'" aria-hidden="true"></i>
                                 </button>
                             </div>
                             <div class="{{ $help }}">Wajib diisi untuk memverifikasi perubahan.</div>
@@ -358,7 +358,7 @@
                                 <button type="button" @click="showNewPwd = !showNewPwd"
                                         aria-label="Tampilkan atau sembunyikan password baru"
                                         class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-strong cursor-pointer">
-                                    <i class="bi" :class="showNewPwd ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+                                    <i class="ri" :class="showNewPwd ? 'ri-eye-close-line' : 'ri-eye-line'" aria-hidden="true"></i>
                                 </button>
                             </div>
                             <div class="{{ $help }}">Minimal {{ $batas['password_min'] }} karakter. Kosongkan bila tidak ingin mengganti.</div>
@@ -367,7 +367,7 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 px-5 py-3">
-                    <x-admin::button variant="primary" size="sm" icon="bi-key" type="submit">
+                    <x-admin::button variant="primary" size="sm" icon="ri-key-line" type="submit">
                         Perbarui Kredensial
                     </x-admin::button>
                 </div>
@@ -381,12 +381,12 @@
                     @csrf
                     <div class="p-5">
                         <div class="mb-4 flex items-center gap-2 border-b border-line pb-3">
-                            <i class="bi bi-robot text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                            <i class="ri ri-robot-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                             <h5 class="text-sm font-bold text-ink-strong">Kunci API Gemini Pribadi</h5>
                         </div>
 
                         <div class="mb-4 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-xs text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200" role="status">
-                            <i class="bi bi-shield-check mt-0.5 text-base text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                            <i class="ri ri-shield-check-line mt-0.5 text-base text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                             <div>
                                 <div class="font-semibold">Penyimpanan Terenkripsi</div>
                                 <p class="mt-0.5 mb-0 leading-relaxed">
@@ -409,7 +409,7 @@
                                     <button type="button" @click="showApiKey = !showApiKey"
                                             aria-label="Tampilkan atau sembunyikan kunci API"
                                             class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-strong cursor-pointer">
-                                        <i class="bi" :class="showApiKey ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+                                        <i class="ri" :class="showApiKey ? 'ri-eye-close-line' : 'ri-eye-line'" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 @if ($kunciSamaran)
@@ -425,7 +425,7 @@
                     </div>
 
                     <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 px-5 py-3">
-                        <x-admin::button variant="primary" size="sm" icon="bi-save" type="submit">
+                        <x-admin::button variant="primary" size="sm" icon="ri-save-line" type="submit">
                             Simpan Kunci
                         </x-admin::button>
                     </div>

@@ -2,7 +2,7 @@
 
 @section('title')Hasil Ujian Praktik - {{ $hasil->siswa->name ?? 'Siswa' }}@endsection
 @section('page-title', 'Hasil Ujian Praktik')
-@section('page-icon', 'bi-file-earmark-person')
+@section('page-icon', 'ri-file-user-line')
 @section('page-subtitle', 'Detail pengerjaan, jawaban, dan evaluasi hasil ujian praktik siswa')
 
 @section('content')
@@ -25,7 +25,7 @@
 
 <div class="mb-2 flex justify-end">
     <a href="{{ route('cbt.praktik.hasil.index', ['id' => $hasil->praktik_id, 'view' => 'html']) }}" class="{{ $btnGhost }}">
-        <i class="bi bi-arrow-left"></i> Kembali ke Penilaian
+        <i class="ri ri-arrow-left-line"></i> Kembali ke Penilaian
     </a>
 </div>
 
@@ -67,7 +67,7 @@
 
         <x-admin::card padding="p-0">
             <div class="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
-                <h6 class="text-[0.9rem] font-bold text-slate-700"><i class="bi bi-star mr-2"></i>Penilaian</h6>
+                <h6 class="text-[0.9rem] font-bold text-slate-700"><i class="ri ri-star-line mr-2"></i>Penilaian</h6>
             </div>
             <div class="p-4 text-center">
                 <div class="text-[3rem] font-bold leading-none {{ $lulus ? 'text-emerald-600' : 'text-red-600' }}">
@@ -77,7 +77,7 @@
                 <span class="{{ $lulus ? $pillOk : $pillDanger }}">{{ $kktp }}</span>
                 <div class="mt-3">
                     <a href="{{ route('cbt.praktik.hasil.index', ['id' => $hasil->praktik_id, 'view' => 'html']) }}" class="{{ $btnPrimary }}">
-                        <i class="bi bi-pencil-square"></i> Beri/Ubah Nilai
+                        <i class="ri ri-edit-box-line"></i> Beri/Ubah Nilai
                     </a>
                 </div>
             </div>
@@ -88,7 +88,7 @@
     <div class="col-span-12 lg:col-span-8">
         <x-admin::card class="mb-4" padding="p-0">
             <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
-                <h5 class="text-base font-bold text-slate-700"><i class="bi bi-journal-text mr-2"></i>Jawaban &amp; Pengumpulan</h5>
+                <h5 class="text-base font-bold text-slate-700"><i class="ri ri-file-text-line mr-2"></i>Jawaban &amp; Pengumpulan</h5>
                 <span class="{{ $isSelesai ? $pillOk : $pillWarn }}">
                     {{ strtoupper(str_replace('_', ' ', $hasil->status_pengerjaan)) }}
                 </span>
@@ -114,7 +114,7 @@
                     <div class="mb-4">
                         <label class="{{ $label }}">URL Simulasi / Project</label>
                         <div class="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                            <i class="bi bi-link-45deg text-[1.5rem] text-primary-600"></i>
+                            <i class="ri ri-link text-[1.5rem] text-primary-600"></i>
                             <a href="{{ $hasil->url_simulasi }}" target="_blank" class="font-semibold text-primary-600 no-underline hover:underline">{{ $hasil->url_simulasi }}</a>
                         </div>
                     </div>
@@ -126,7 +126,7 @@
                         <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
                             @foreach ($hasil->files as $file)
                             <div class="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
-                                <i class="bi bi-file-earmark-arrow-down text-[1.5rem] text-primary-600"></i>
+                                <i class="ri ri-file-download-line text-[1.5rem] text-primary-600"></i>
                                 <div class="min-w-0 flex-1">
                                     <span class="block truncate text-xs font-bold text-slate-700">{{ $file->nama_file ?? $file->nama_file_asli ?? 'Berkas' }}</span>
                                     <a href="{{ asset($file->path_file ?? '') }}" target="_blank" class="text-[0.875em] font-semibold text-primary-600 no-underline hover:underline">Unduh Berkas</a>
@@ -139,7 +139,7 @@
 
                 @if (!$hasil->jawaban_teks && !$hasil->kode_jawaban && !$hasil->url_simulasi && empty($hasil->files))
                     <div class="py-5 text-center text-slate-500">
-                        <i class="bi bi-inbox mb-3 block text-[2.5rem] opacity-50"></i>
+                        <i class="ri ri-inbox-line mb-3 block text-[2.5rem] opacity-50"></i>
                         Belum ada data jawaban yang dikumpulkan oleh peserta.
                     </div>
                 @endif
@@ -150,7 +150,7 @@
         @if ($hasil->feedback_guru)
         <x-admin::card class="mb-4" style="border-left: 4px solid #0ea5e9;" padding="p-0">
             <div class="p-4">
-                <h6 class="mb-2 font-bold text-sky-600"><i class="bi bi-chat-left-dots mr-2"></i>Catatan / Feedback Guru</h6>
+                <h6 class="mb-2 font-bold text-sky-600"><i class="ri ri-chat-1-line mr-2"></i>Catatan / Feedback Guru</h6>
                 <p class="mb-0 text-slate-800">{!! nl2br(e($hasil->feedback_guru)) !!}</p>
             </div>
         </x-admin::card>

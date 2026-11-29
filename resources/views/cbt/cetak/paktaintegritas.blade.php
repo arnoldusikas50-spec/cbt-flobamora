@@ -2,7 +2,7 @@
 
 @section('title', 'Cetak Pakta Integritas')
 @section('page-title', 'Cetak Pakta Integritas')
-@section('page-icon', 'bi-shield-check')
+@section('page-icon', 'ri-shield-check-line')
 @section('page-subtitle', 'Generate surat pernyataan dan pakta integritas pengawas dan panitia ujian CBT')
 
 @section('content')
@@ -11,22 +11,22 @@
     <div class="rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-shield-lock-fill text-primary-600"></i>Komitmen Kejujuran &amp; Integritas Pengawas
+                <i class="ri ri-shield-keyhole-fill text-primary-600"></i>Komitmen Kejujuran &amp; Integritas Pengawas
             </h5>
             <div class="flex items-center gap-2">
                 <button type="button" id="btn-print"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">
-                    <i class="bi bi-printer-fill"></i> Cetak Dokumen
+                    <i class="ri ri-printer-fill"></i> Cetak Dokumen
                 </button>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
-                    <i class="bi bi-arrow-left"></i> Kembali ke Pusat Cetak
+                    <i class="ri ri-arrow-left-line"></i> Kembali ke Pusat Cetak
                 </a>
             </div>
         </div>
         <div class="p-4">
             <div class="flex items-center gap-3 rounded-lg bg-sky-50 border border-sky-200 p-3 text-sky-800">
-                <i class="bi bi-info-circle-fill text-2xl text-sky-600 shrink-0"></i>
+                <i class="ri ri-information-fill text-2xl text-sky-600 shrink-0"></i>
                 <div class="text-xs">
                     Pakta Integritas ini merupakan pernyataan resmi kesanggupan mematuhi tata tertib, menjaga kerahasiaan soal, serta menjunjung tinggi objektivitas pelaksanaan asesmen.
                 </div>
@@ -38,7 +38,7 @@
     <div class="rounded-xl border border-line bg-surface shadow-card">
         <div class="flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
+                <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
             <x-admin::badge variant="success">Siap Cetak</x-admin::badge>
         </div>

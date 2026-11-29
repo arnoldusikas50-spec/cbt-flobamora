@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Jenis Ujian')
 @section('page-title', 'Manajemen Jenis Ujian')
-@section('page-icon', 'bi-diagram-2')
+@section('page-icon', 'ri-flow-chart')
 @section('page-subtitle', 'Kelola tipe asesmen: STS, SAS, USBK, Tryout, dll.')
 
 @section('page-actions')
-<x-admin::button variant="primary" size="sm" icon="bi bi-plus-circle-fill"
+<x-admin::button variant="primary" size="sm" icon="ri ri-add-circle-fill"
     @click="window.dispatchEvent(new CustomEvent('jenis-open-create'))">
     Tambah Jenis
 </x-admin::button>
@@ -32,7 +32,7 @@
 }" @jenis-open-create.window="openCreate()">
 
     {{-- ── Daftar Jenis Ujian ───────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Jenis Ujian" icon="bi bi-diagram-2" padding="p-0" class="mb-5">
+    <x-admin::card title="Daftar Jenis Ujian" icon="ri ri-flow-chart" padding="p-0" class="mb-5">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $types->count() }} jenis</x-admin::badge>
         </x-slot:actions>
@@ -55,7 +55,7 @@
                             <td class="px-3 py-2.5 font-bold text-ink-strong">{{ $t->name }}</td>
                             <td class="px-3 py-2.5 text-center">
                                 @if ($t->is_active)
-                                    <x-admin::badge variant="success"><i class="bi bi-check-circle-fill"></i> Aktif</x-admin::badge>
+                                    <x-admin::badge variant="success"><i class="ri ri-checkbox-circle-fill"></i> Aktif</x-admin::badge>
                                 @else
                                     <x-admin::badge variant="secondary">Nonaktif</x-admin::badge>
                                 @endif
@@ -68,13 +68,13 @@
                                     <button type="button"
                                             @click="openEdit({{ $t->id }}, { code: @js($t->code), name: @js($t->name), is_active: {{ $t->is_active ? 'true' : 'false' }} })"
                                             class="btn-action btn-action-edit" title="Edit" aria-label="Edit jenis ujian">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        <i class="ri ri-edit-line" aria-hidden="true"></i>
                                     </button>
                                     <form method="POST" action="{{ route('cbt.admin.exam.jenis.destroy', $t->id) }}"
                                           class="inline-flex" data-confirm="Hapus jenis ujian &quot;{{ addslashes($t->name) }}&quot;?">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus jenis ujian">
-                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -83,7 +83,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-diagram-2" message="Belum ada jenis ujian terdaftar." />
+                                <x-admin::empty-state icon="ri-flow-chart" message="Belum ada jenis ujian terdaftar." />
                             </td>
                         </tr>
                     @endforelse
@@ -107,13 +107,13 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
                 <h3 class="text-sm font-bold text-ink-strong flex items-center gap-2" id="judulFormJenis">
-                    <i class="bi bi-diagram-2 text-primary" aria-hidden="true"></i>
+                    <i class="ri ri-flow-chart text-primary" aria-hidden="true"></i>
                     <span x-text="editMode ? 'Edit Jenis Ujian' : 'Tambah Jenis Ujian'"></span>
                 </h3>
                 <button type="button" @click="modalOpen = false"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink-strong transition focus:outline-none"
                         aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <form :action="editMode ? '/cbt/admin/exam/jenis/' + currentId : '{{ route('cbt.admin.exam.jenis.store') }}'" method="POST">
@@ -138,7 +138,7 @@
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">Simpan</x-admin::button>
                 </div>
             </form>
         </div>

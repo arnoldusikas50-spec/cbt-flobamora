@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Ruang Ujian')
 @section('page-title', 'Manajemen Ruang Ujian')
-@section('page-icon', 'bi-door-open-fill')
+@section('page-icon', 'ri-door-open-fill')
 @section('page-subtitle', 'Kelola data laboratorium komputer dan ruang kelas pelaksanaan CBT')
 
 @section('page-actions')
-<x-admin::button variant="primary" size="sm" icon="bi bi-door-open-fill"
+<x-admin::button variant="primary" size="sm" icon="ri ri-door-open-fill"
     @click="window.dispatchEvent(new CustomEvent('ruang-open-create'))">
     Tambah Ruang
 </x-admin::button>
@@ -44,7 +44,7 @@
     @if ($errors->any())
         <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
             <div class="font-bold mb-1 flex items-center gap-1.5">
-                <i class="bi bi-exclamation-triangle-fill"></i> Gagal menyimpan ruang ujian:
+                <i class="ri ri-error-warning-fill"></i> Gagal menyimpan ruang ujian:
             </div>
             <ul class="list-disc pl-5 space-y-0.5 mb-0">
                 @foreach ($errors->all() as $err)
@@ -55,7 +55,7 @@
     @endif
 
     {{-- ── Daftar Ruang Ujian ───────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Ruang Ujian" icon="bi bi-door-open-fill" padding="p-0" class="mb-5">
+    <x-admin::card title="Daftar Ruang Ujian" icon="ri ri-door-open-fill" padding="p-0" class="mb-5">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $rooms->count() }} ruang</x-admin::badge>
         </x-slot:actions>
@@ -88,13 +88,13 @@
                                     <button type="button"
                                             @click="openEdit({{ $r->id }}, { code: @js($r->code), name: @js($r->name), capacity: {{ (int) $r->capacity }} })"
                                             class="btn-action btn-action-edit" title="Edit" aria-label="Edit ruang ujian">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        <i class="ri ri-edit-line" aria-hidden="true"></i>
                                     </button>
                                     <form method="POST" action="{{ route('cbt.admin.exam.ruang.destroy', $r->id) }}"
                                           class="inline-flex" data-confirm="Hapus ruang ujian &quot;{{ addslashes($r->name) }}&quot;?">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus ruang ujian">
-                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -103,7 +103,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-door-open" message="Belum ada ruang ujian terdaftar." />
+                                <x-admin::empty-state icon="ri-door-open-line" message="Belum ada ruang ujian terdaftar." />
                             </td>
                         </tr>
                     @endforelse
@@ -127,13 +127,13 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
                 <h3 class="text-sm font-bold text-ink-strong flex items-center gap-2" id="judulFormRuang">
-                    <i class="bi bi-door-open-fill text-primary" aria-hidden="true"></i>
+                    <i class="ri ri-door-open-fill text-primary" aria-hidden="true"></i>
                     <span x-text="editMode ? 'Edit Ruang Ujian' : 'Tambah Ruang Ujian'"></span>
                 </h3>
                 <button type="button" @click="modalOpen = false"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink-strong transition focus:outline-none"
                         aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <form :action="editMode ? updateUrlTemplate.replace('__ID__', currentId) : storeUrl" method="POST">
@@ -158,7 +158,7 @@
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">Simpan</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">Simpan</x-admin::button>
                 </div>
             </form>
         </div>

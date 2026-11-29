@@ -1,11 +1,11 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Sesi Ujian')
 @section('page-title', 'Manajemen Sesi Ujian')
-@section('page-icon', 'bi-clock')
+@section('page-icon', 'ri-time-line')
 @section('page-subtitle', 'Atur shift pelaksanaan ujian harian beserta jam mulai dan selesai')
 
 @section('page-actions')
-<x-admin::button variant="primary" size="sm" icon="bi bi-clock-fill"
+<x-admin::button variant="primary" size="sm" icon="ri ri-time-fill"
     @click="window.dispatchEvent(new CustomEvent('sesi-open-create'))">
     Tambah Sesi
 </x-admin::button>
@@ -55,7 +55,7 @@
     @if ($errors->any())
         <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
             <div class="font-bold mb-1 flex items-center gap-1.5">
-                <i class="bi bi-exclamation-triangle-fill"></i> Gagal menyimpan sesi ujian:
+                <i class="ri ri-error-warning-fill"></i> Gagal menyimpan sesi ujian:
             </div>
             <ul class="list-disc pl-5 space-y-0.5 mb-0">
                 @foreach ($errors->all() as $err)
@@ -66,7 +66,7 @@
     @endif
 
     {{-- ── Daftar Sesi Ujian ────────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Sesi Ujian" icon="bi bi-clock" padding="p-0" class="mb-5">
+    <x-admin::card title="Daftar Sesi Ujian" icon="ri ri-time-line" padding="p-0" class="mb-5">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $sessions->count() }} sesi</x-admin::badge>
         </x-slot:actions>
@@ -115,13 +115,13 @@
                                     <button type="button"
                                             @click="openEdit({{ $s->id }}, { code: @js($s->code), name: @js($s->name), start_time: '{{ $startStr }}', end_time: '{{ $endStr }}' })"
                                             class="btn-action btn-action-edit" title="Edit" aria-label="Edit sesi ujian">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        <i class="ri ri-edit-line" aria-hidden="true"></i>
                                     </button>
                                     <form method="POST" action="{{ route('cbt.admin.exam.sesi.destroy', $s->id) }}"
                                           class="inline-flex" data-confirm="Hapus sesi ujian &quot;{{ addslashes($s->name) }}&quot;?">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus sesi ujian">
-                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -130,7 +130,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-clock" message="Belum ada sesi ujian terdaftar." />
+                                <x-admin::empty-state icon="ri-time-line" message="Belum ada sesi ujian terdaftar." />
                             </td>
                         </tr>
                     @endforelse
@@ -154,13 +154,13 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
                 <h3 class="text-sm font-bold text-ink-strong flex items-center gap-2" id="judulFormSesi">
-                    <i class="bi bi-clock text-primary" aria-hidden="true"></i>
+                    <i class="ri ri-time-line text-primary" aria-hidden="true"></i>
                     <span x-text="editMode ? 'Edit Sesi Ujian' : 'Tambah Sesi Ujian'"></span>
                 </h3>
                 <button type="button" @click="modalOpen = false"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink-strong transition focus:outline-none"
                         aria-label="Tutup">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <form :action="editMode ? updateUrlTemplate.replace('__ID__', currentId) : storeUrl" method="POST">
@@ -199,7 +199,7 @@
                         <div class="rounded-lg border px-3 py-2 text-xs flex items-center justify-between"
                              :class="waktuValid ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'">
                             <span class="flex items-center gap-1.5 font-medium">
-                                <i class="bi" :class="waktuValid ? 'bi-hourglass-split' : 'bi-exclamation-circle-fill'"></i>
+                                <i class="ri" :class="waktuValid ? 'ri-timer-flash-line' : 'ri-error-warning-fill'"></i>
                                 <span x-text="waktuValid ? 'Durasi sesi: ' + durasiMenit + ' menit' : 'Jam selesai harus lebih lambat dari jam mulai.'"></span>
                             </span>
                         </div>
@@ -207,7 +207,7 @@
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-save" x-bind:disabled="!waktuValid">Simpan</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line" x-bind:disabled="!waktuValid">Simpan</x-admin::button>
                 </div>
             </form>
         </div>

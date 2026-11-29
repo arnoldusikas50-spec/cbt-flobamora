@@ -2,7 +2,7 @@
 
 @section('title', 'Cetak Daftar Nominasi Peserta Ujian')
 @section('page-title', 'Cetak Data Peserta Ujian')
-@section('page-icon', 'bi-people-fill')
+@section('page-icon', 'ri-group-fill')
 @section('page-subtitle', 'Generate dan cetak daftar nominasi peserta ujian CBT per ruang/sesi atau per kelas')
 
 @section('content')
@@ -17,28 +17,28 @@
     <div class="rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-funnel text-primary-600"></i>Filter Data Nominasi Peserta
+                <i class="ri ri-filter-3-line text-primary-600"></i>Filter Data Nominasi Peserta
             </h5>
             <div class="flex items-center gap-2">
                 <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 shadow-xs" role="group">
                     <button type="button" @click="setMode('1')"
                             :class="mode === '1' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
                             class="inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition">
-                        <i class="bi bi-door-open"></i> By Ruang
+                        <i class="ri ri-door-open-line"></i> By Ruang
                     </button>
                     <button type="button" @click="setMode('2')"
                             :class="mode === '2' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
                             class="inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition">
-                        <i class="bi bi-collection"></i> By Kelas
+                        <i class="ri ri-stack-line"></i> By Kelas
                     </button>
                 </div>
                 <button type="button" id="btn-print" disabled
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
-                    <i class="bi bi-printer-fill"></i> Cetak Dokumen
+                    <i class="ri ri-printer-fill"></i> Cetak Dokumen
                 </button>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
-                    <i class="bi bi-arrow-left"></i> Kembali
+                    <i class="ri ri-arrow-left-line"></i> Kembali
                 </a>
             </div>
         </div>
@@ -84,7 +84,7 @@
     <div class="rounded-xl border border-line bg-surface shadow-card">
         <div class="flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
+                <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
             <span id="preview-status"
                   class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500">
@@ -95,7 +95,7 @@
             <div class="flex justify-center">
                 <div id="print-preview" class="bg-white p-5 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
                     <div class="my-5 py-5 text-center text-slate-400">
-                        <i class="bi bi-arrow-up-circle mb-3 block animate-bounce text-4xl text-primary-600"></i>
+                        <i class="ri ri-arrow-up-circle-line mb-3 block animate-bounce text-4xl text-primary-600"></i>
                         <h6 class="font-bold text-slate-700">Pilih Ruang atau Kelas Ujian</h6>
                         <p class="mb-0 text-sm text-slate-400">Daftar nominasi peserta ujian lengkap akan otomatis dirender di lembar ini.</p>
                     </div>
@@ -309,7 +309,7 @@
 
                 <div class="pu-title">DAFTAR NOMINASI PESERTA UJIAN ASESMEN</div>
                 <div class="text-center mb-3">
-                    <span class="pu-group-badge"><i class="bi bi-tag-fill me-1"></i> Cakupan: ${escapeHtml(labelGroup)}</span>
+                    <span class="pu-group-badge"><i class="ri ri-price-tag-3-fill me-1"></i> Cakupan: ${escapeHtml(labelGroup)}</span>
                 </div>
 
                 <table class="pu-table">

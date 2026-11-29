@@ -4,7 +4,7 @@
     Detail Impor | {{ $import->file_name }}
 @endsection
 @section('page-title', 'Detail Impor')
-@section('page-icon', 'bi bi-file-earmark-text')
+@section('page-icon', 'ri ri-file-text-line')
 @section('page-subtitle', 'Lihat hasil validasi dan rincian baris yang gagal diimpor')
 
 @section('content')
@@ -76,7 +76,7 @@
 
         <div class="mt-4">
             <a href="{{ route('cbt.documents.index') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
-                <i class="bi bi-arrow-left"></i> Kembali
+                <i class="ri ri-arrow-left-line"></i> Kembali
             </a>
         </div>
     </div>

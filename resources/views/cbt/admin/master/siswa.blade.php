@@ -1,13 +1,13 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Manajemen Siswa | Direktori Data Siswa')
 @section('page-title', 'Manajemen Data Siswa')
-@section('page-icon', 'bi-people-fill')
+@section('page-icon', 'ri-group-fill')
 @section('page-subtitle', 'Kelola basis data peserta didik, status akademik, dan sinkronisasi Dapodik')
 
 @section('page-actions')
 <div class="inline-flex items-center gap-2">
-    <x-admin::button variant="secondary" size="sm" icon="bi bi-cloud-arrow-down-fill" href="{{ route('cbt.admin.dapodik.index') }}">Sinkron Dapodik</x-admin::button>
-    <x-admin::button variant="primary" size="sm" icon="bi bi-person-plus-fill" @click="$store.modals.show('#createSiswaModal')">Tambah Siswa</x-admin::button>
+    <x-admin::button variant="secondary" size="sm" icon="ri ri-download-cloud-2-fill" href="{{ route('cbt.admin.dapodik.index') }}">Sinkron Dapodik</x-admin::button>
+    <x-admin::button variant="primary" size="sm" icon="ri ri-user-add-fill" @click="$store.modals.show('#createSiswaModal')">Tambah Siswa</x-admin::button>
 </div>
 @endsection
 
@@ -26,28 +26,28 @@
         <x-admin::stat-card
             label="Total Siswa"
             :value="$totalAll"
-            icon="bi-people-fill"
+            icon="ri-group-fill"
             tone="var(--ynex-primary, #0b5fef)"
             soft="color-mix(in srgb, var(--ynex-primary, #0b5fef) 12%, transparent)"
         />
         <x-admin::stat-card
             label="Siswa Aktif"
             :value="$totalAktif"
-            icon="bi-person-check-fill"
+            icon="ri-user-follow-fill"
             tone="var(--ynex-success, #26bf94)"
             soft="color-mix(in srgb, var(--ynex-success, #26bf94) 12%, transparent)"
         />
         <x-admin::stat-card
             label="Sinkron Dapodik"
             :value="$totalDapo"
-            icon="bi-cloud-check-fill"
+            icon="ri-cloud-fill"
             tone="var(--ynex-info, #49b6f5)"
             soft="color-mix(in srgb, var(--ynex-info, #49b6f5) 12%, transparent)"
         />
         <x-admin::stat-card
             label="Total Rombel"
             :value="$classrooms->count()"
-            icon="bi-building"
+            icon="ri-building-line"
             tone="var(--ynex-warning, #f5b849)"
             soft="color-mix(in srgb, var(--ynex-warning, #f5b849) 12%, transparent)"
         />
@@ -64,21 +64,21 @@
                             class="h-[34px] inline-flex items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-rose-300 dark:border-rose-800/70 text-rose-700 dark:text-rose-400 bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             :disabled="selectedIds.length === 0"
                             @click="open = !open" @click.outside="open = false">
-                        <i class="bi bi-check2-square"></i>
+                        <i class="ri ri-checkbox-line"></i>
                         <span x-text="selectedIds.length > 0 ? `Aksi (${selectedIds.length})` : 'Aksi Massal'"></span>
-                        <i class="bi bi-chevron-down ml-1 text-[0.65rem]"></i>
+                        <i class="ri ri-arrow-down-s-line ml-1 text-[0.65rem]"></i>
                     </button>
                     <div class="absolute top-full mt-1 left-0 min-w-[200px] bg-surface border border-line-strong rounded-xl shadow-pop z-[100] p-1.5"
                          x-show="open" x-cloak x-transition.opacity>
                         <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-ink-strong hover:bg-surface-muted transition cursor-pointer" @click.prevent="bulkAction('pindah'); open=false">
-                            <i class="bi bi-box-arrow-right text-amber-500"></i> Set sebagai PINDAH
+                            <i class="ri ri-logout-box-r-line text-amber-500"></i> Set sebagai PINDAH
                         </a>
                         <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-ink-strong hover:bg-surface-muted transition cursor-pointer" @click.prevent="bulkAction('keluar'); open=false">
-                            <i class="bi bi-person-x text-rose-500"></i> Set sebagai KELUAR
+                            <i class="ri ri-user-unfollow-line text-rose-500"></i> Set sebagai KELUAR
                         </a>
                         <div class="border-t border-line my-1"></div>
                         <a href="#" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer" @click.prevent="bulkAction('hapus'); open=false">
-                            <i class="bi bi-trash3-fill"></i> Hapus Data Terpilih
+                            <i class="ri ri-delete-bin-fill"></i> Hapus Data Terpilih
                         </a>
                     </div>
                 </div>
@@ -117,10 +117,10 @@
 
             {{-- Right: Import + Search + Refresh --}}
             <div class="flex items-center gap-2 flex-wrap">
-                <x-admin::button variant="info" size="sm" icon="bi bi-cloud-arrow-up" href="{{ route('cbt.admin.master.siswa.create') }}">Import</x-admin::button>
-                <x-admin::button variant="secondary" size="sm" icon="bi bi-file-earmark-arrow-down" href="{{ route('cbt.admin.master.siswa.template') }}" title="Unduh Format Template CSV">Template</x-admin::button>
+                <x-admin::button variant="info" size="sm" icon="ri ri-upload-cloud-2-line" href="{{ route('cbt.admin.master.siswa.create') }}">Import</x-admin::button>
+                <x-admin::button variant="secondary" size="sm" icon="ri ri-file-download-line" href="{{ route('cbt.admin.master.siswa.template') }}" title="Unduh Format Template CSV">Template</x-admin::button>
                 <div class="relative w-60">
-                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none"></i>
+                    <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none"></i>
                     <input id="input-search" type="text"
                            class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line-strong bg-surface text-ink-strong placeholder:text-ink-muted focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition"
                            value="{{ $search }}"
@@ -128,7 +128,7 @@
                            @input.debounce.400ms="onSearch($event.target.value)">
                 </div>
                 <button type="button" class="h-[34px] w-9 inline-flex items-center justify-center text-xs font-semibold rounded-lg border border-line-strong bg-surface text-ink-muted hover:text-primary-600 dark:hover:text-primary-400 hover:bg-surface-muted transition cursor-pointer" @click="loadSiswa()" title="Refresh">
-                    <i class="bi bi-arrow-clockwise"></i>
+                    <i class="ri ri-refresh-line"></i>
                 </button>
             </div>
         </div>
@@ -138,7 +138,7 @@
     <x-admin::card padding="p-0" class="mb-5 overflow-hidden">
         <div class="border-b border-line bg-surface px-4 py-3 flex items-center justify-between flex-wrap gap-2">
             <div class="text-sm font-bold text-ink-strong flex items-center gap-2">
-                <i class="bi bi-people-fill text-primary-500 text-sm"></i>
+                <i class="ri ri-group-fill text-primary-500 text-sm"></i>
                 Direktori Data Siswa
             </div>
             <div class="text-xs text-ink-muted" id="total-entri">
@@ -210,14 +210,14 @@
                                                     @endif
                                                     <x-admin::badge :variant="$stInfo['cls']">{{ $stInfo['label'] }}</x-admin::badge>
                                                     @if ($s->gender)
-                                                        <x-admin::badge variant="secondary" :icon="'bi ' . ($s->gender === 'L' ? 'gender-male' : 'gender-female')">
+                                                        <x-admin::badge variant="secondary" :icon="($s->gender === 'L' ? 'ri-men-line' : 'ri-women-line')">
                                                             {{ $s->gender === 'L' ? 'L' : 'P' }}
                                                         </x-admin::badge>
                                                     @endif
                                                     @if ($s->dapodik_id)
-                                                        <x-admin::badge variant="success" icon="bi bi-cloud-check-fill" title="ID Dapodik: {{ $s->dapodik_id }}">Dapodik</x-admin::badge>
+                                                        <x-admin::badge variant="success" icon="ri ri-cloud-fill" title="ID Dapodik: {{ $s->dapodik_id }}">Dapodik</x-admin::badge>
                                                     @else
-                                                        <x-admin::badge variant="secondary" icon="bi bi-cloud-slash" class="opacity-75">Lokal</x-admin::badge>
+                                                        <x-admin::badge variant="secondary" icon="ri ri-cloud-off-line" class="opacity-75">Lokal</x-admin::badge>
                                                     @endif
                                                 </div>
                                             </div>
@@ -240,19 +240,19 @@
                                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                     data-aksi="detail" data-siswa-id="{{ $s->id }}"
                                                     title="Detail Profil" aria-label="Detail profil {{ $s->name }}">
-                                                <i class="bi bi-eye"></i>
+                                                <i class="ri ri-eye-line"></i>
                                             </button>
                                             <a class="btn-action btn-action-edit"
                                                href="{{ route('cbt.admin.master.siswa.edit', $s->id) }}"
                                                title="Edit Profil Siswa" aria-label="Edit profil {{ $s->name }}">
-                                                <i class="bi bi-pencil"></i>
+                                                <i class="ri ri-edit-line"></i>
                                             </a>
                                             <button type="button"
                                                     class="btn-action btn-action-delete"
                                                     data-aksi="hapus" data-siswa-id="{{ $s->id }}"
                                                     data-siswa-nama="{{ $s->name }}"
                                                     title="Hapus" aria-label="Hapus {{ $s->name }}">
-                                                <i class="bi bi-trash"></i>
+                                                <i class="ri ri-delete-bin-line"></i>
                                             </button>
                                         </div>
                                     </td>
@@ -260,7 +260,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5" class="px-4 py-10 text-center">
-                                        <x-admin::empty-state icon="bi-person-x"
+                                        <x-admin::empty-state icon="ri-user-unfollow-line"
                                                               title="Database Siswa Kosong"
                                                               text="Tidak ada record siswa yang sesuai dengan kriteria filter."
                                                               size="sm" />
@@ -305,7 +305,7 @@
 {{-- ════════════════════════════════════════════════════════════════════════════
      Modal: Tambah Peserta Didik Baru
      ════════════════════════════════════════════════════════════════════════════ --}}
-<x-admin::modal id="createSiswaModal" title="Tambah Peserta Didik Baru" subtitle="Isi data dasar siswa untuk mendaftarkan ke sistem" header-icon="bi bi-person-plus-fill">
+<x-admin::modal id="createSiswaModal" title="Tambah Peserta Didik Baru" subtitle="Isi data dasar siswa untuk mendaftarkan ke sistem" header-icon="ri ri-user-add-fill">
     <x-slot:footer>
         <x-admin::button variant="secondary" size="sm" @click="$store.modals.hide()">Batal</x-admin::button>
         <x-admin::button variant="primary" size="sm" form="createSiswaForm">Simpan Siswa</x-admin::button>
@@ -313,11 +313,11 @@
     <form id="createSiswaForm" action="{{ route('cbt.admin.master.siswa.store') }}" method="POST">
         @csrf
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            <x-admin::form-input name="nama_siswa" label="Nama Lengkap" required placeholder="Contoh: Achmad Rifai" icon="bi bi-person" />
-            <x-admin::form-input name="nis" label="NIS" required placeholder="NIS Siswa" icon="bi bi-hash" />
-            <x-admin::form-input name="nisn" label="NISN" placeholder="NISN Siswa" icon="bi bi-hash" />
-            <x-admin::form-input name="username" label="Username Login" placeholder="Kosongkan = sama dengan NIS" icon="bi bi-person" />
-            <x-admin::form-input name="password" label="Password Login" type="password" placeholder="Default: password123" icon="bi bi-key" />
+            <x-admin::form-input name="nama_siswa" label="Nama Lengkap" required placeholder="Contoh: Achmad Rifai" icon="ri ri-user-line" />
+            <x-admin::form-input name="nis" label="NIS" required placeholder="NIS Siswa" icon="ri ri-hashtag" />
+            <x-admin::form-input name="nisn" label="NISN" placeholder="NISN Siswa" icon="ri ri-hashtag" />
+            <x-admin::form-input name="username" label="Username Login" placeholder="Kosongkan = sama dengan NIS" icon="ri ri-user-line" />
+            <x-admin::form-input name="password" label="Password Login" type="password" placeholder="Default: password123" icon="ri ri-key-line" />
             <x-admin::form-input name="classroom_id" type="select" label="Kelas / Rombel" :options="[0 => '-- Pilih Kelas --'] + $classrooms->pluck('name', 'id')->toArray()" />
             <x-admin::form-input name="jenis_kelamin" type="select" label="Jenis Kelamin" :options="['L' => 'Laki-laki (L)', 'P' => 'Perempuan (P)']" />
             <x-admin::form-input name="agama" type="select" label="Agama" :options="['Islam' => 'Islam', 'Kristen' => 'Kristen', 'Katolik' => 'Katolik', 'Hindu' => 'Hindu', 'Buddha' => 'Buddha', 'Khonghucu' => 'Khonghucu', 'Lainnya' => 'Lainnya']" />
@@ -328,7 +328,7 @@
 {{-- ════════════════════════════════════════════════════════════════════════════
      Modal: Detail Profil & Dapodik Siswa
      ════════════════════════════════════════════════════════════════════════════ --}}
-<x-admin::modal id="modalDetailSiswa" title="Detail Profil & Data Dapodik" subtitle="Informasi lengkap peserta didik" header-icon="bi bi-person-badge-fill">
+<x-admin::modal id="modalDetailSiswa" title="Detail Profil & Data Dapodik" subtitle="Informasi lengkap peserta didik" header-icon="ri ri-id-card-fill">
     <x-slot:body>
         <div id="detailSiswaBody" class="text-center py-4">
             <div class="inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" role="status">
@@ -390,7 +390,7 @@ function barisPesan(ikon, judul, isi) {
     return `<tr><td colspan="5" class="px-4 py-10 text-center">
                 <div class="empty-state">
                     <div class="flex flex-col items-center justify-center gap-1 text-center py-12">
-                        <i class="bi ${esc(ikon)} text-5xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
+                        <i class="ri ${esc(ikon)} text-5xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
                         <div class="text-sm font-semibold text-ink">${esc(judul)}</div>
                         <p class="max-w-md text-sm text-ink-muted">${esc(isi)}</p>
                     </div>
@@ -446,7 +446,7 @@ function renderPaginasi(data, pesan) {
         return;
     }
 
-    let item = tombolHalaman(Math.max(1, halaman - 1), '<i class="bi bi-chevron-left"></i>',
+    let item = tombolHalaman(Math.max(1, halaman - 1), '<i class="ri ri-arrow-left-s-line"></i>',
         halaman <= 1 ? 'is-disabled' : '', 'Halaman sebelumnya');
 
     for (let i = 1; i <= terakhir; i++) {
@@ -459,7 +459,7 @@ function renderPaginasi(data, pesan) {
         item += tombolHalaman(i, String(i), i === halaman ? 'is-active' : '');
     }
 
-    item += tombolHalaman(Math.min(terakhir, halaman + 1), '<i class="bi bi-chevron-right"></i>',
+    item += tombolHalaman(Math.min(terakhir, halaman + 1), '<i class="ri ri-arrow-right-s-line"></i>',
         halaman >= terakhir ? 'is-disabled' : '', 'Halaman berikutnya');
 
     wadah.innerHTML = `<ul class="cbt-pager">${item}</ul>`;
@@ -582,7 +582,7 @@ function siswaManager() {
                 // Tanpa pesan, layar hanya berhenti berputar dan admin tidak tahu
                 // filternya gagal atau memang kosong.
                 const tbody = document.getElementById('table-body');
-                if (tbody) tbody.innerHTML = barisPesan('bi-wifi-off', 'Daftar siswa tidak bisa dimuat', 'Koneksi ke server terputus — coba muat ulang.');
+                if (tbody) tbody.innerHTML = barisPesan('ri-wifi-off-line', 'Daftar siswa tidak bisa dimuat', 'Koneksi ke server terputus — coba muat ulang.');
                 renderPaginasi({}, 'Jumlah entri tidak diketahui — muat ulang.');
             } finally {
                 if (loading) loading.classList.add('hidden');
@@ -594,7 +594,7 @@ function siswaManager() {
             const info  = document.getElementById('total-entri');
 
             if (!data.lists || data.lists.length === 0) {
-                tbody.innerHTML = barisPesan('bi-person-x', 'Database Siswa Kosong', 'Tidak ada record siswa yang sesuai dengan kriteria filter.');
+                tbody.innerHTML = barisPesan('ri-user-unfollow-line', 'Database Siswa Kosong', 'Tidak ada record siswa yang sesuai dengan kriteria filter.');
                 if (info) info.innerHTML = 'Tidak ada entri';
                 return;
             }
@@ -619,11 +619,11 @@ function siswaManager() {
                 const klsBadge = s.nama_kelas ? badge('info', esc(s.nama_kelas)) : '';
                 const stBadge = badge(st.cls, esc(st.label));
                 const genderBadge = s.jenis_kelamin
-                    ? badge('secondary', `<i class="bi bi-${s.jenis_kelamin === 'L' ? 'gender-male' : 'gender-female'}" aria-hidden="true"></i>${esc(s.jenis_kelamin)}`)
+                    ? badge('secondary', `<i class="ri ri-${s.jenis_kelamin === 'L' ? 'men-line' : 'women-line'}" aria-hidden="true"></i>${esc(s.jenis_kelamin)}`)
                     : '';
                 const dapoBadge = s.dapo_id
-                    ? badge('success', `<i class="bi bi-cloud-check-fill" aria-hidden="true"></i>Dapodik`)
-                    : `<span class="opacity-75">${badge('secondary', '<i class="bi bi-cloud-slash" aria-hidden="true"></i>Lokal')}</span>`;
+                    ? badge('success', `<i class="ri ri-cloud-fill" aria-hidden="true"></i>Dapodik`)
+                    : `<span class="opacity-75">${badge('secondary', '<i class="ri ri-cloud-off-line" aria-hidden="true"></i>Lokal')}</span>`;
 
                 const nama = esc(s.nama);
                 const initials = s.nama ? String(s.nama).charAt(0).toUpperCase() : '?';
@@ -668,19 +668,19 @@ function siswaManager() {
                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                     data-aksi="detail" data-siswa-id="${esc(s.id_siswa)}"
                                     title="Detail Profil" aria-label="Detail profil ${nama}">
-                                <i class="bi bi-eye"></i>
+                                <i class="ri ri-eye-line"></i>
                             </button>
                             <a class="btn-action btn-action-edit"
                                href="${urlTautan(URL_EDIT, s.id_siswa)}"
                                title="Edit Profil Siswa" aria-label="Edit profil ${nama}">
-                                <i class="bi bi-pencil"></i>
+                                <i class="ri ri-edit-line"></i>
                             </a>
                             <button type="button"
                                     class="btn-action btn-action-delete"
                                     data-aksi="hapus" data-siswa-id="${esc(s.id_siswa)}"
                                     data-siswa-nama="${nama}"
                                     title="Hapus" aria-label="Hapus ${nama}">
-                                <i class="bi bi-trash"></i>
+                                <i class="ri ri-delete-bin-line"></i>
                             </button>
                         </div>
                     </td>
@@ -826,14 +826,14 @@ async function tampilDetail(id) {
         const s = jawab.data;
         const dapoHtml = s.dapo_id
             ? `<div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900/40">
-                   <i class="bi bi-cloud-check-fill text-green-600 dark:text-green-400 text-xl"></i>
+                   <i class="ri ri-cloud-fill text-green-600 dark:text-green-400 text-xl"></i>
                    <div>
                        <strong class="text-green-600 dark:text-green-400 block text-xs">Terhubung Web Service Dapodik</strong>
                        <span class="text-xs text-slate-500">ID Dapodik: <code class="bg-surface px-1.5 py-0.5 rounded border border-line">${esc(s.dapo_id)}</code></span>
                    </div>
                </div>`
             : `<div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-line">
-                   <i class="bi bi-cloud-slash text-slate-400 text-xl"></i>
+                   <i class="ri ri-cloud-off-line text-slate-400 text-xl"></i>
                    <div>
                        <strong class="text-slate-500 block text-xs">Belum Terhubung Dapodik</strong>
                        <span class="text-xs text-slate-400">Buka menu Sinkron Dapodik untuk menyelaraskan data siswa ini.</span>
@@ -856,7 +856,7 @@ async function tampilDetail(id) {
                 </div>
                 <div class="md:col-span-8">
                     <h6 class="font-bold text-primary pb-2 mb-3 border-b border-line text-xs uppercase tracking-wider flex items-center gap-1.5">
-                        <i class="bi bi-person-lines-fill"></i> Identitas Peserta Didik
+                        <i class="ri ri-profile-fill"></i> Identitas Peserta Didik
                     </h6>
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <div><span class="text-slate-400">NIS:</span> <strong class="text-ink-strong">${esc(s.nis || '—')}</strong></div>
@@ -869,7 +869,7 @@ async function tampilDetail(id) {
                         <div><span class="text-slate-400">Username:</span> <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-ink-strong">${esc(s.username || '—')}</code></div>
                     </div>
                     <h6 class="font-bold text-primary pb-2 mt-4 mb-2 border-b border-line text-xs uppercase tracking-wider flex items-center gap-1.5">
-                        <i class="bi bi-people"></i> Data Orang Tua &amp; Alamat
+                        <i class="ri ri-group-line"></i> Data Orang Tua &amp; Alamat
                     </h6>
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         ${isian('Nama Ayah', s.nama_ayah)}

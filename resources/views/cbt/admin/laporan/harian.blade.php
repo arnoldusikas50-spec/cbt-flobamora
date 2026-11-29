@@ -2,7 +2,7 @@
 
 @section('title', 'Laporan Harian Pelaksanaan Ujian')
 @section('page-title', 'Laporan Harian')
-@section('page-icon', 'bi-calendar-day')
+@section('page-icon', 'ri-calendar-line')
 @section('page-subtitle', 'Rekap kehadiran, kendala, dan pengawas per sesi pada satu tanggal')
 
 @section('content')
@@ -17,21 +17,21 @@
                     <div class="flex items-center gap-1">
                         <button type="button" @click="geserHari(-1)" title="Hari sebelumnya"
                                 class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong">
-                            <i class="bi bi-chevron-left"></i>
+                            <i class="ri ri-arrow-left-s-line"></i>
                         </button>
                         <input type="date" id="harian_tanggal"
                                class="w-[155px] rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                                x-model="tanggal" @change="muat()">
                         <button type="button" @click="geserHari(1)" title="Hari berikutnya"
                                 class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong">
-                            <i class="bi bi-chevron-right"></i>
+                            <i class="ri ri-arrow-right-s-line"></i>
                         </button>
                     </div>
                 </div>
                 <x-admin::button type="button" variant="secondary" size="sm" @click="keHariIni()">
                     Hari Ini
                 </x-admin::button>
-                <x-admin::button type="button" variant="outline" size="sm" icon="bi bi-arrow-clockwise" @click="muat()" x-bind:disabled="loading">
+                <x-admin::button type="button" variant="outline" size="sm" icon="ri ri-refresh-line" @click="muat()" x-bind:disabled="loading">
                     Muat Ulang
                 </x-admin::button>
             </div>
@@ -41,7 +41,7 @@
                       x-show="judulTanggal" x-text="judulTanggal"></span>
                 <a :href="cetakUrl" target="_blank" rel="noopener"
                    class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-700 no-underline">
-                    <i class="bi bi-printer-fill"></i> Cetak Laporan
+                    <i class="ri ri-printer-fill"></i> Cetak Laporan
                 </a>
             </div>
         </div>
@@ -68,7 +68,7 @@
 
     <x-admin::card x-show="!loading && error" class="border-rose-200 dark:border-rose-900/50" padding="p-4">
         <div class="flex items-center gap-2 text-xs font-medium text-rose-600 dark:text-rose-400">
-            <i class="bi bi-exclamation-circle-fill"></i>
+            <i class="ri ri-error-warning-fill"></i>
             <span x-text="error"></span>
         </div>
     </x-admin::card>
@@ -80,7 +80,7 @@
                 <x-admin::card padding="p-3.5">
                     <div class="flex items-center justify-between text-xs text-ink-muted">
                         <span>Seharusnya Hadir</span>
-                        <i class="bi bi-people text-primary-500"></i>
+                        <i class="ri ri-group-line text-primary-500"></i>
                     </div>
                     <div class="mt-1 text-2xl font-bold text-ink-strong" x-text="data.total.total_seharusnya"></div>
                     <div class="mt-0.5 text-[11px] text-ink-muted">Alokasi sistem: <span class="font-semibold" x-text="data.total.total_sistem"></span> peserta</div>
@@ -89,7 +89,7 @@
                 <x-admin::card padding="p-3.5">
                     <div class="flex items-center justify-between text-xs text-ink-muted">
                         <span>Hadir</span>
-                        <i class="bi bi-check-circle text-emerald-500"></i>
+                        <i class="ri ri-checkbox-circle-line text-emerald-500"></i>
                     </div>
                     <div class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400" x-text="data.total.total_hadir"></div>
                     <div class="mt-0.5 text-[11px] text-ink-muted" x-text="persentase"></div>
@@ -98,7 +98,7 @@
                 <x-admin::card padding="p-3.5">
                     <div class="flex items-center justify-between text-xs text-ink-muted">
                         <span>Tidak Hadir</span>
-                        <i class="bi bi-person-x text-rose-500"></i>
+                        <i class="ri ri-user-unfollow-line text-rose-500"></i>
                     </div>
                     <div class="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400" x-text="data.total.total_tidak_hadir"></div>
                     <div class="mt-0.5 text-[11px] text-ink-muted"><span class="font-semibold" x-text="data.total.total_mulai"></span> mulai di CBT</div>
@@ -107,7 +107,7 @@
                 <x-admin::card padding="p-3.5">
                     <div class="flex items-center justify-between text-xs text-ink-muted">
                         <span>Berita Acara</span>
-                        <i class="bi bi-file-earmark-check text-sky-500"></i>
+                        <i class="ri ri-file-check-line text-sky-500"></i>
                     </div>
                     <div class="mt-1 text-2xl font-bold text-ink-strong" x-text="`${data.total.sesi_terisi}/${data.total.sesi_terisi + data.total.sesi_kosong}`"></div>
                     <div class="mt-0.5 text-[11px]"
@@ -118,7 +118,7 @@
                 <x-admin::card padding="p-3.5" class="col-span-2 md:col-span-1">
                     <div class="flex items-center justify-between text-xs text-ink-muted">
                         <span>Rentang Waktu</span>
-                        <i class="bi bi-clock text-amber-500"></i>
+                        <i class="ri ri-time-line text-amber-500"></i>
                     </div>
                     <div class="mt-1 text-base font-bold font-mono text-ink-strong" x-text="`${data.rentang_waktu.jam_mulai || '-'} – ${data.rentang_waktu.jam_selesai || '-'}`"></div>
                     <div class="mt-0.5 truncate text-[11px] text-ink-muted" x-text="(data.rentang_waktu.jenis_ujian || []).join(', ') || 'Belum ada jenis ujian'"></div>
@@ -129,14 +129,14 @@
                  :class="data.total.selisih !== 0 || data.total.sesi_kosong > 0
                     ? 'border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200'
                     : 'border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-200'">
-                <i class="bi bi-journals"></i>
+                <i class="ri ri-book-2-line"></i>
                 <span x-text="data.catatan"></span>
                 <span class="font-semibold text-rose-600 dark:text-rose-400" x-show="data.total.selisih !== 0"
                       x-text="` Selisih hadir + tidak hadir terhadap seharusnya: ${data.total.selisih}.`"></span>
             </div>
 
             {{-- ── Rekap per Mata Pelajaran ────────────────────────────────── --}}
-            <x-admin::card title="Rekap per Mata Pelajaran" icon="bi bi-book" padding="p-0">
+            <x-admin::card title="Rekap per Mata Pelajaran" icon="ri ri-book-line" padding="p-0">
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-xs">
                         <thead class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
@@ -173,7 +173,7 @@
             </x-admin::card>
 
             {{-- ── Rinci per Sesi ──────────────────────────────────────────── --}}
-            <x-admin::card title="Rinci per Sesi (Ruang &amp; Sesi)" icon="bi bi-person-workspace" padding="p-0">
+            <x-admin::card title="Rinci per Sesi (Ruang &amp; Sesi)" icon="ri ri-user-line" padding="p-0">
                 <x-slot:actions>
                     <div class="inline-flex rounded-lg border border-line bg-surface-muted p-0.5 text-[11px] font-semibold">
                         <button type="button" @click="filterStatus = 'semua'"
@@ -228,7 +228,7 @@
                                         <template x-if="!u.ada_berita_acara">
                                             <a class="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[0.7rem] font-semibold text-ink-muted no-underline transition hover:bg-surface hover:text-primary-600"
                                                :href="arsipUrl" title="Isikan Berita Acara untuk sesi ini">
-                                                <i class="bi bi-plus-circle"></i> Belum diisi
+                                                <i class="ri ri-add-circle-line"></i> Belum diisi
                                             </a>
                                         </template>
                                         <span class="ml-1 text-xs text-rose-600 dark:text-rose-400" x-show="u.selisih !== 0"
@@ -250,7 +250,7 @@
             <x-admin::card padding="p-0">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted/40 px-4 py-3">
                     <h4 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                        <i class="bi bi-person-x text-primary"></i> Peserta Tidak Hadir
+                        <i class="ri ri-user-unfollow-line text-primary"></i> Peserta Tidak Hadir
                         (<span x-text="data.absen_rinci.length"></span>)
                     </h4>
                 </div>
@@ -288,7 +288,7 @@
 
             {{-- ── Pengawas & Kendala ──────────────────────────────────────── --}}
             <div class="grid grid-cols-12 gap-4">
-                <x-admin::card title="Pengawas Bertugas" icon="bi bi-shield-check" class="col-span-12 lg:col-span-6" padding="p-0">
+                <x-admin::card title="Pengawas Bertugas" icon="ri ri-shield-check-line" class="col-span-12 lg:col-span-6" padding="p-0">
                     <div class="overflow-x-auto">
                         <table class="w-full border-collapse text-xs">
                             <tbody class="divide-y divide-line">
@@ -310,7 +310,7 @@
                     </div>
                 </x-admin::card>
 
-                <x-admin::card title="Kendala &amp; Tindak Lanjut" icon="bi bi-exclamation-triangle" class="col-span-12 lg:col-span-6" padding="p-0">
+                <x-admin::card title="Kendala &amp; Tindak Lanjut" icon="ri ri-error-warning-line" class="col-span-12 lg:col-span-6" padding="p-0">
                     <div class="p-4">
                         <template x-if="data.kendala.length === 0">
                             <div class="text-xs text-emerald-600 dark:text-emerald-400">Tidak ada kendala dilaporkan.</div>
@@ -327,7 +327,7 @@
             </div>
 
             {{-- ── Berita Acara di luar jadwal + lampiran ──────────────────── --}}
-            <x-admin::card title="Berita Acara Tidak Cocok dengan Jadwal Hari Ini" icon="bi bi-file-earmark-x" x-show="data.berita_acara_luar_jadwal.length > 0" padding="p-0">
+            <x-admin::card title="Berita Acara Tidak Cocok dengan Jadwal Hari Ini" icon="ri ri-file-close-line" x-show="data.berita_acara_luar_jadwal.length > 0" padding="p-0">
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-xs">
                         <tbody class="divide-y divide-line">
@@ -343,7 +343,7 @@
                 </div>
             </x-admin::card>
 
-            <x-admin::card title="Dokumentasi" icon="bi bi-images" x-show="(data.lampiran_foto || []).length > 0" padding="p-0">
+            <x-admin::card title="Dokumentasi" icon="ri ri-gallery-line" x-show="(data.lampiran_foto || []).length > 0" padding="p-0">
                 <div class="flex flex-wrap gap-2 p-4">
                     <template x-for="(foto, i) in data.lampiran_foto" :key="i">
                         <a :href="fotoUrl(foto)" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg border border-line shadow-xs transition hover:opacity-90">

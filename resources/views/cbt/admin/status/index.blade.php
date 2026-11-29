@@ -3,7 +3,7 @@
 @section('title', 'Monitoring Status Ujian Siswa')
 @section('body_attrs', 'data-cbt-monitoring')
 @section('page-title', 'Status Ujian Real-time')
-@section('page-icon', 'bi-display')
+@section('page-icon', 'ri-computer-line')
 @section('page-subtitle', 'Pantau aktivitas pengerjaan ujian, token, dan kendala login siswa')
 
 @section('content')
@@ -47,16 +47,16 @@
 
             {{-- ── Input Pencarian ── --}}
             <div class="relative flex-1 min-w-[190px] max-w-[300px]">
-                <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                 <input type="text" name="q" value="{{ request('q') }}"
                        placeholder="Cari nama, NIS, token…"
                        class="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-surface text-ink shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
             </div>
 
-            <x-admin::button variant="primary" size="sm" icon="bi bi-funnel" type="submit" class="px-3.5">Filter</x-admin::button>
+            <x-admin::button variant="primary" size="sm" icon="ri ri-filter-3-line" type="submit" class="px-3.5">Filter</x-admin::button>
 
             @if (request()->filled('tgl') || request()->filled('ruang_id') || request()->filled('sesi_id') || request()->filled('q'))
-                <x-admin::button variant="outline" size="sm" icon="bi bi-x-circle" href="{{ route('cbt.status.index') }}" title="Reset filter">Reset</x-admin::button>
+                <x-admin::button variant="outline" size="sm" icon="ri ri-close-circle-line" href="{{ route('cbt.status.index') }}" title="Reset filter">Reset</x-admin::button>
             @endif
         </div>
 
@@ -70,7 +70,7 @@
     </form>
 </x-admin::card>
 {{-- ── Tabel Status ── --}}
-<x-admin::card title="Daftar Status Peserta" icon="bi bi-display" padding="p-0" class="mb-5">
+<x-admin::card title="Daftar Status Peserta" icon="ri ri-computer-line" padding="p-0" class="mb-5">
     <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-sm">
             <thead>
@@ -113,14 +113,14 @@
                             <button type="button"
                                     class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-slate-500 hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition focus:outline-none"
                                     title="Detail">
-                                <i class="bi bi-eye"></i>
+                                <i class="ri ri-eye-line"></i>
                             </button>
                         </td>
                     </tr>
                 @empty
                     <tr>
                         <td colspan="5" class="py-10 text-center">
-                            <x-admin::empty-state icon="bi bi-display" title="Tidak Ada Data Peserta" text="Tidak ada data peserta ujian untuk filter yang dipilih." size="sm" />
+                            <x-admin::empty-state icon="ri ri-computer-line" title="Tidak Ada Data Peserta" text="Tidak ada data peserta ujian untuk filter yang dipilih." size="sm" />
                         </td>
                     </tr>
                 @endforelse

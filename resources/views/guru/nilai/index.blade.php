@@ -2,7 +2,7 @@
 
 @section('title'){{ $judul ?? 'Pengelolaan Nilai' }}@endsection
 @section('page-title'){{ $judul ?? 'Pengelolaan Nilai' }}@endsection
-@section('page-icon', 'bi-calculator')
+@section('page-icon', 'ri-calculator-line')
 @section('page-subtitle'){{ $subjudul ?? 'Penilaian Kurikulum Merdeka' }}@endsection
 
 @section('content')
@@ -53,13 +53,13 @@
 <x-admin::card class="mb-4" padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
         <h5 class="flex items-center gap-2 text-base font-bold text-primary-600">
-            <i class="bi bi-mortarboard"></i>
+            <i class="ri ri-graduation-cap-line"></i>
             <span>Penilaian Kurikulum Merdeka</span>
         </h5>
         <div class="flex flex-wrap items-center gap-2">
             @if($isAdmin || $isPanitia)
                 <div class="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2">
-                    <i class="bi bi-person-workspace text-primary-600"></i>
+                    <i class="ri ri-user-line text-primary-600"></i>
                     <select id="id_guru_monitor" @change="changeGuru($event.target.value)"
                         class="h-[32px] max-w-[190px] border-0 bg-transparent pr-1 text-sm text-slate-700 focus:outline-none">
                         <option value="">-- Pilih Guru --</option>
@@ -72,18 +72,18 @@
                 </div>
             @endif
             <a href="javascript:location.reload()" class="{{ $btnWarn }}">
-                <i class="bi bi-arrow-repeat"></i> Reload
+                <i class="ri ri-refresh-line"></i> Reload
             </a>
             <div class="inline-flex overflow-hidden rounded-lg border border-slate-300 shadow-sm">
                 <button type="button" id="btnModeList" @click="mode = 'list'" title="Tampilan List/Tabel"
                     class="inline-flex h-8 w-9 items-center justify-center border-r border-slate-300 transition"
                     :class="mode === 'list' ? modeOn : modeOff">
-                    <i class="bi bi-list"></i>
+                    <i class="ri ri-list-unordered"></i>
                 </button>
                 <button type="button" id="btnModeGrid" @click="mode = 'grid'" title="Tampilan Grid/Kartu"
                     class="inline-flex h-8 w-9 items-center justify-center transition"
                     :class="mode === 'grid' ? modeOn : modeOff">
-                    <i class="bi bi-grid-fill"></i>
+                    <i class="ri ri-grid-fill"></i>
                 </button>
             </div>
         </div>
@@ -94,14 +94,14 @@
         <div class="grid grid-cols-12 gap-x-4 text-sm text-slate-600">
             <div class="col-span-12 md:col-span-6">
                 <ul class="space-y-1">
-                    <li class="flex items-center gap-2"><i class="bi bi-square-fill text-slate-400"></i> Belum Diisi / Nilai Kosong (0%)</li>
-                    <li class="flex items-center gap-2"><i class="bi bi-square-fill text-amber-500"></i> Dalam Proses Pengisian / Belum Selesai</li>
+                    <li class="flex items-center gap-2"><i class="ri ri-checkbox-blank-fill text-slate-400"></i> Belum Diisi / Nilai Kosong (0%)</li>
+                    <li class="flex items-center gap-2"><i class="ri ri-checkbox-blank-fill text-amber-500"></i> Dalam Proses Pengisian / Belum Selesai</li>
                 </ul>
             </div>
             <div class="col-span-12 md:col-span-6">
                 <ul class="space-y-1">
-                    <li class="flex items-center gap-2"><i class="bi bi-square-fill text-emerald-500"></i> Tuntas / Selesai (100%)</li>
-                    <li class="flex items-center gap-2"><i class="bi bi-square-fill text-primary-600"></i> Formatif &amp; Sumatif Aktif</li>
+                    <li class="flex items-center gap-2"><i class="ri ri-checkbox-blank-fill text-emerald-500"></i> Tuntas / Selesai (100%)</li>
+                    <li class="flex items-center gap-2"><i class="ri ri-checkbox-blank-fill text-primary-600"></i> Formatif &amp; Sumatif Aktif</li>
                 </ul>
             </div>
         </div>
@@ -112,13 +112,13 @@
 <div class="mb-3 grid grid-cols-12 items-center gap-2">
     <div class="col-span-12 md:col-span-5">
         <div class="relative">
-            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400"><i class="bi bi-search"></i></span>
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400"><i class="ri ri-search-line"></i></span>
             <input type="text" id="searchMapelInput" x-model="keyword" class="h-[34px] w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" placeholder="Cari mata pelajaran, kelas, atau kode...">
         </div>
     </div>
     <div class="col-span-12 flex flex-wrap items-center gap-1 md:col-span-7 md:justify-end" id="filterPills">
         <span class="filter-pill" :class="filter === 'all' ? pillOnCls : pillOffCls" @click="filter = 'all'">
-            <i class="bi bi-grid-fill"></i>Semua Kelas
+            <i class="ri ri-grid-fill"></i>Semua Kelas
         </span>
         @php
             $uniqueClasses = [];
@@ -144,13 +144,13 @@
     <x-admin::card class="mb-4" padding="p-0">
         <div class="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
             <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                <i class="bi bi-list-task text-primary-600"></i>
+                <i class="ri ri-task-line text-primary-600"></i>
                 <span>Daftar Penugasan Penilaian</span>
             </h6>
         </div>
         @if($mapelKelas->isEmpty())
             <div class="m-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800 shadow-xs dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200" role="alert">
-                <i class="bi bi-exclamation-triangle-fill text-amber-600 dark:text-amber-400"></i> <span>Belum ada penugasan kelas yang diampu pada semester ini.</span>
+                <i class="ri ri-error-warning-fill text-amber-600 dark:text-amber-400"></i> <span>Belum ada penugasan kelas yang diampu pada semester ini.</span>
             </div>
         @else
             <div class="overflow-x-auto">
@@ -181,7 +181,7 @@
                                 <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $index + 1 }}</td>
                                 <td class="px-3 py-2.5">
                                     <div class="flex items-center gap-1.5">
-                                        <i class="bi bi-square-fill {{ $harianSquareColor }}"></i>
+                                        <i class="ri ri-checkbox-blank-fill {{ $harianSquareColor }}"></i>
                                         <span class="{{ $toneMuted }}">{{ $mk->kode_mapel ?? '-' }}</span>
                                         <b class="text-slate-800">{{ $mk->nama_mapel }}</b>
                                     </div>
@@ -199,7 +199,7 @@
                                         </div>
                                         <span class="text-[0.875em] font-bold text-slate-700">{{ $harianPct }}%</span>
                                     </div>
-                                    <small class="text-[0.72rem] text-slate-500"><i class="bi bi-bullseye mr-1"></i>{{ $progress['total_tp'] }} TP Terdaftar</small>
+                                    <small class="text-[0.72rem] text-slate-500"><i class="ri ri-focus-3-line mr-1"></i>{{ $progress['total_tp'] }} TP Terdaftar</small>
                                 </td>
                                 <td class="px-3 py-2.5">
                                     <div class="flex items-center gap-2">
@@ -208,25 +208,25 @@
                                         </div>
                                         <span class="text-[0.875em] font-bold text-slate-700">{{ $akhirPct }}%</span>
                                     </div>
-                                    <small class="text-[0.72rem] text-slate-500"><i class="bi bi-check2-circle mr-1"></i>{{ $progress['sudah_akhir'] ?? 0 }}/{{ $progress['total_siswa'] }} Selesai</small>
+                                    <small class="text-[0.72rem] text-slate-500"><i class="ri ri-checkbox-circle-line mr-1"></i>{{ $progress['sudah_akhir'] ?? 0 }}/{{ $progress['total_siswa'] }} Selesai</small>
                                 </td>
                                 <td class="px-3 py-2.5 text-center">
                                     <div class="inline-flex flex-wrap justify-center gap-1">
                                         <a href="{{ route('cbt.guru.nilai.proses', ['mapel' => $mk->id_mapel, 'kelas' => $mk->id_kelas, 'id_guru' => $idGuruSelected]) }}"
                                             class="{{ $actInfo }}" title="Input Nilai Harian / Proses">
-                                            <i class="bi bi-pencil-fill"></i> Harian
+                                            <i class="ri ri-edit-fill"></i> Harian
                                         </a>
                                         <a href="{{ route('cbt.guru.nilai.sts', ['mapel' => $mk->id_mapel, 'kelas' => $mk->id_kelas, 'id_guru' => $idGuruSelected]) }}"
                                             class="{{ $actWarn }}" title="Input Nilai STS">
-                                            <i class="bi bi-calendar-check-fill"></i> STS
+                                            <i class="ri ri-calendar-check-fill"></i> STS
                                         </a>
                                         <a href="{{ route('cbt.guru.nilai.akhir', ['mapel' => $mk->id_mapel, 'kelas' => $mk->id_kelas, 'id_guru' => $idGuruSelected]) }}"
                                             class="{{ $actPrimary }}" title="Input Nilai Akhir & Rapor">
-                                            <i class="bi bi-calculator-fill"></i> Akhir
+                                            <i class="ri ri-calculator-fill"></i> Akhir
                                         </a>
                                         <a href="{{ route('cbt.guru.nilai.rekap', ['mapel' => $mk->id_mapel, 'kelas' => $mk->id_kelas, 'id_guru' => $idGuruSelected]) }}"
                                             class="{{ $actGhost }}" title="Cetak rekap">
-                                            <i class="bi bi-printer"></i>
+                                            <i class="ri ri-printer-line"></i>
                                         </a>
                                     </div>
                                 </td>
@@ -257,7 +257,7 @@
                     <div>
                         <div class="mb-2 flex items-center justify-between gap-2">
                             <h6 class="truncate text-sm font-bold text-slate-800">
-                                <i class="bi bi-square-fill mr-1 {{ $harianSquareColor }}"></i>
+                                <i class="ri ri-checkbox-blank-fill mr-1 {{ $harianSquareColor }}"></i>
                                 {{ $mk->nama_mapel }}
                             </h6>
                             <span class="{{ $toneInfo }}">{{ $mk->nama_kelas }}</span>
@@ -290,15 +290,15 @@
                     <div class="flex justify-between gap-1 border-t border-slate-200 pt-2">
                         <a href="{{ route('cbt.guru.nilai.proses', ['mapel' => $mk->id_mapel, 'kelas' => $mk->id_kelas, 'id_guru' => $idGuruSelected]) }}"
                             class="{{ $actInfo }} flex-1">
-                            <i class="bi bi-pencil-fill"></i> Harian
+                            <i class="ri ri-edit-fill"></i> Harian
                         </a>
                         <a href="{{ route('cbt.guru.nilai.sts', ['mapel' => $mk->id_mapel, 'kelas' => $mk->id_kelas, 'id_guru' => $idGuruSelected]) }}"
                             class="{{ $actWarn }} flex-1">
-                            <i class="bi bi-calendar-check-fill"></i> STS
+                            <i class="ri ri-calendar-check-fill"></i> STS
                         </a>
                         <a href="{{ route('cbt.guru.nilai.akhir', ['mapel' => $mk->id_mapel, 'kelas' => $mk->id_kelas, 'id_guru' => $idGuruSelected]) }}"
                             class="{{ $actPrimary }} flex-1">
-                            <i class="bi bi-calculator-fill"></i> Akhir
+                            <i class="ri ri-calculator-fill"></i> Akhir
                         </a>
                     </div>
                 </div>

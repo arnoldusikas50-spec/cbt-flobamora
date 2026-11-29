@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Alokasi Waktu')
 @section('page-title', 'Alokasi Waktu Ujian')
-@section('page-icon', 'bi-clock')
+@section('page-icon', 'ri-time-line')
 @section('page-subtitle', 'Tentukan slot jam tiap jadwal ujian dan lihat perkiraan waktu pelaksanaannya di setiap sesi')
 
 @section('content')
@@ -33,23 +33,23 @@
     </div>
 
     <x-admin::badge variant="secondary" class="text-[0.75rem]">
-        <i class="bi bi-clock mr-1"></i>{{ $sessions->count() }} sesi · {{ $groups->flatten(1)->count() }} jadwal
+        <i class="ri ri-time-line mr-1"></i>{{ $sessions->count() }} sesi · {{ $groups->flatten(1)->count() }} jadwal
     </x-admin::badge>
 </form>
 
 @if ($groups->isEmpty())
     <x-admin::card class="mb-5" padding="p-6">
-        <x-admin::empty-state icon="bi-clock-history" message="Belum ada jadwal ujian untuk dialokasikan waktunya." />
+        <x-admin::empty-state icon="ri-history-line" message="Belum ada jadwal ujian untuk dialokasikan waktunya." />
     </x-admin::card>
 @elseif ($sessions->isEmpty())
     <x-admin::card class="mb-5" padding="p-6">
-        <x-admin::empty-state icon="bi-clock" message="Belum ada sesi ujian. Buat sesi dulu agar perkiraan waktu bisa dihitung." />
+        <x-admin::empty-state icon="ri-time-line" message="Belum ada sesi ujian. Buat sesi dulu agar perkiraan waktu bisa dihitung." />
     </x-admin::card>
 @else
 <form method="POST" action="{{ route('cbt.admin.exam.alokasi.save') }}" id="form-alokasi" data-sessions="{{ $sessionsJson->toJson() }}">
     @csrf
 
-    <x-admin::card title="Perkiraan Waktu Pelaksanaan" icon="bi bi-clock" padding="p-0" class="mb-5">
+    <x-admin::card title="Perkiraan Waktu Pelaksanaan" icon="ri ri-time-line" padding="p-0" class="mb-5">
         <x-slot:actions>
             <x-admin::badge variant="info">Maks. slot: <span id="badge-max">{{ $maxJamKe }}</span></x-admin::badge>
         </x-slot:actions>
@@ -106,7 +106,7 @@
         </div>
 
         <div class="flex justify-end border-t border-line bg-surface-muted/40 px-4 py-3">
-            <x-admin::button type="submit" variant="primary" size="sm" icon="bi bi-save">Simpan Alokasi</x-admin::button>
+            <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-save-line">Simpan Alokasi</x-admin::button>
         </div>
     </x-admin::card>
 </form>

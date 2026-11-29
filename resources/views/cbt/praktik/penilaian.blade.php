@@ -15,7 +15,7 @@
 
 @section('title')Penilaian Ujian Praktik - {{ $praktik->judul }}@endsection
 @section('page-title', 'Penilaian Ujian Praktik')
-@section('page-icon', 'bi-check2-square')
+@section('page-icon', 'ri-checkbox-line')
 @section('page-subtitle')
     {{ $praktik->judul }}
 @endsection
@@ -53,17 +53,17 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('cbt.praktik.index') }}" class="{{ $btnGhost }}">
-                <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+                <i class="ri ri-arrow-left-line"></i> Kembali ke Daftar
             </a>
             <a href="{{ route('cbt.praktik.audit.index', ['id' => $praktik->id, 'view' => 'html']) }}" class="{{ $btnWarnSoft }}">
-                <i class="bi bi-clock-history"></i> Audit Nilai
+                <i class="ri ri-history-line"></i> Audit Nilai
             </a>
             <a href="{{ route('cbt.praktik.hasil.cetak', $tautanLaporan) }}"
                 target="_blank" rel="noopener" class="{{ $btnSoft }}">
-                <i class="bi bi-printer"></i> Cetak Laporan
+                <i class="ri ri-printer-line"></i> Cetak Laporan
             </a>
             <a href="{{ route('cbt.praktik.hasil.export', $tautanLaporan) }}" class="{{ $btnPrimary }}">
-                <i class="bi bi-file-earmark-spreadsheet"></i> Unduh CSV
+                <i class="ri ri-file-excel-2-line"></i> Unduh CSV
             </a>
         </div>
     </div>
@@ -109,7 +109,7 @@
 <x-admin::card padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <i class="bi bi-people text-primary-600"></i>
+            <i class="ri ri-group-line text-primary-600"></i>
             <span>Daftar Pengumpulan &amp; Penilaian Siswa</span>
         </h6>
         <span class="{{ $badgeNeutral }}">{{ $hasils->count() }} Ditampilkan</span>
@@ -159,18 +159,18 @@
                     <td class="px-3 py-2.5">
                         <div class="inline-flex items-center gap-1">
                             <a href="{{ route('cbt.praktik.hasil.show', ['hasilId' => $h->id, 'view' => 'html']) }}" class="{{ $iconBtn }} border-sky-300 text-sky-600 hover:bg-sky-50 focus-visible:ring-sky-400" title="Lihat Hasil Lengkap">
-                                <i class="bi bi-eye"></i>
+                                <i class="ri ri-eye-line"></i>
                             </a>
                             <button type="button" class="{{ $iconBtn }} border-slate-300 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400 btn-riwayat-nilai"
                                 data-hasil-id="{{ $h->id }}"
                                 data-siswa="{{ $h->siswa->name ?? 'Siswa' }}"
                                 title="Riwayat perubahan nilai">
-                                <i class="bi bi-clock-history"></i>
+                                <i class="ri ri-history-line"></i>
                             </button>
                             <button type="button" class="{{ $btnPrimary }}"
                                 onclick="bukaModalNilai({{ $h->id }}, '{{ addslashes($h->siswa->name ?? 'Siswa') }}', '{{ $h->nilai_akhir ?? 85 }}')"
                                 title="Input Nilai">
-                                <i class="bi bi-pencil-square"></i> Nilai
+                                <i class="ri ri-edit-box-line"></i> Nilai
                             </button>
                         </div>
                     </td>
@@ -178,7 +178,7 @@
                 @empty
                 <tr>
                     <td colspan="7" class="px-3 py-5 text-center text-slate-500">
-                        <i class="bi bi-inbox mb-2 block text-[2.5rem] text-slate-300"></i>
+                        <i class="ri ri-inbox-line mb-2 block text-[2.5rem] text-slate-300"></i>
                         Belum ada hasil pengerjaan siswa untuk ujian praktik ini.
                     </td>
                 </tr>
@@ -199,9 +199,9 @@
     <div class="{{ $modalPanel }} my-8 max-w-[520px]">
         <div class="flex items-center justify-between gap-2 bg-primary-600 px-5 py-3 text-white">
             <h5 class="flex items-center gap-1 text-base font-bold" id="modalInputNilaiTitle">
-                <i class="bi bi-award" aria-hidden="true"></i> Input Nilai Praktik Siswa
+                <i class="ri ri-award-line" aria-hidden="true"></i> Input Nilai Praktik Siswa
             </h5>
-            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
         </div>
         <form id="formInputNilai">
             @csrf
@@ -225,7 +225,7 @@
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" id="btnSubmitNilai" class="{{ $btnPrimary }}">
-                    <i class="bi bi-save"></i> Simpan
+                    <i class="ri ri-save-line"></i> Simpan
                 </button>
             </div>
         </form>
@@ -237,9 +237,9 @@
     <div class="{{ $modalPanel }} my-8 max-w-[960px]">
         <div class="flex items-center justify-between gap-2 bg-amber-400 px-5 py-3 text-slate-900">
             <h5 class="flex items-center gap-1 text-base font-bold" id="modalRiwayatNilaiTitle">
-                <i class="bi bi-clock-history" aria-hidden="true"></i> Riwayat Perubahan Nilai
+                <i class="ri ri-history-line" aria-hidden="true"></i> Riwayat Perubahan Nilai
             </h5>
-            <button type="button" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-900/70 transition hover:bg-slate-900/10 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-900/70 transition hover:bg-slate-900/10 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
         </div>
         <div class="p-4">
             <div class="mb-4 flex flex-wrap items-center gap-3">
@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .catch(function () {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-save mr-1"></i> Simpan';
+                btn.innerHTML = '<i class="ri ri-save-line mr-1"></i> Simpan';
                 Swal.fire('Gagal', 'Gagal menyimpan nilai.', 'error');
             });
     });

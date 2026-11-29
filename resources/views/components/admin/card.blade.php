@@ -28,7 +28,7 @@
             <div class="flex min-w-0 items-center gap-2">
                 @if($title)
                     <h6 class="flex items-center gap-2 truncate text-sm font-bold text-ink-strong">
-                        @if($icon)<i class="{{ str_starts_with($icon, 'bi ') ? $icon : 'bi ' . $icon }} text-primary-500" aria-hidden="true"></i>@endif
+                        @if($icon)<i class="{{ str_starts_with($icon, 'ri ') ? $icon : 'ri ' . $icon }} text-primary-500" aria-hidden="true"></i>@endif
                         <span class="truncate">{{ $title }}</span>
                     </h6>
                 @endif

@@ -2,7 +2,7 @@
 
 @section('title')Audit Nilai Praktik - {{ $praktik->judul }}@endsection
 @section('page-title', 'Audit Nilai Ujian Praktik')
-@section('page-icon', 'bi-clock-history')
+@section('page-icon', 'ri-history-line')
 @section('page-subtitle')
     {{ $praktik->judul }}
 @endsection
@@ -71,7 +71,7 @@
                         <input type="number" name="limit" id="filter_limit" min="1" max="{{ \App\Services\PraktikAuditService::MAX_LIMIT }}"
                             value="{{ $limit }}" class="{{ $inpSm }} w-[90px]">
                     </div>
-                    <button type="submit" class="{{ $btnPrimary }}"><i class="bi bi-funnel"></i> Terapkan</button>
+                    <button type="submit" class="{{ $btnPrimary }}"><i class="ri ri-filter-3-line"></i> Terapkan</button>
                 </form>
             </div>
         </x-admin::card>
@@ -83,7 +83,7 @@
 <x-admin::card class="mb-4 border-l-4 border-red-400" padding="p-0">
     <div class="{{ $cardHead }}">
         <h6 class="{{ $cardTitle }}">
-            <i class="bi bi-exclamation-triangle text-red-600"></i>
+            <i class="ri ri-error-warning-line text-red-600"></i>
             Perubahan nilai di atas ambang {{ $ambang_anomali }} poin
         </h6>
     </div>
@@ -131,7 +131,7 @@
         <x-admin::card class="h-full" padding="p-0">
             <div class="{{ $cardHead }}">
                 <h6 class="{{ $cardTitle }}">
-                    <i class="bi bi-person-lines-fill text-primary-600"></i> Rekap per Penilai
+                    <i class="ri ri-profile-fill text-primary-600"></i> Rekap per Penilai
                 </h6>
             </div>
             <div class="overflow-x-auto">
@@ -171,11 +171,11 @@
         <x-admin::card class="h-full" padding="p-0">
             <div class="{{ $cardHead }}">
                 <h6 class="{{ $cardTitle }}">
-                    <i class="bi bi-list-ul text-primary-600"></i> Riwayat Perubahan Nilai
+                    <i class="ri ri-list-unordered text-primary-600"></i> Riwayat Perubahan Nilai
                     @if($tipeAksi) <span class="{{ $badgePrimary }}">{{ $tipeAksi }}</span> @endif
                 </h6>
                 <a href="{{ route('cbt.praktik.hasil.index', $tautanDasar) }}" class="{{ $btnGhost }}">
-                    <i class="bi bi-arrow-left"></i> Kembali ke Penilaian
+                    <i class="ri ri-arrow-left-line"></i> Kembali ke Penilaian
                 </a>
             </div>
             <div class="overflow-x-auto">
@@ -205,7 +205,7 @@
                             </td>
                             <td class="px-3 py-2.5 text-center">
                                 <span class="font-mono">{{ $a['nilai_lama'] === null ? '—' : number_format($a['nilai_lama'], 1) }}</span>
-                                <i class="bi bi-arrow-right mx-1 text-slate-400"></i>
+                                <i class="ri ri-arrow-right-line mx-1 text-slate-400"></i>
                                 <span class="font-mono font-bold">{{ $a['nilai_baru'] === null ? '—' : number_format($a['nilai_baru'], 1) }}</span>
                                 @if($a['selisih'] !== null)
                                     <div class="text-xs text-slate-500 {{ abs($a['selisih']) > $ambang_anomali ? 'font-bold text-red-600' : '' }}">
@@ -223,7 +223,7 @@
                         @empty
                         <tr>
                             <td colspan="6" class="px-3 py-5 text-center text-slate-500">
-                                <i class="bi bi-inbox mb-2 block text-[2.5rem] text-slate-300"></i>
+                                <i class="ri ri-inbox-line mb-2 block text-[2.5rem] text-slate-300"></i>
                                 {{ $tipeAksi ? 'Tidak ada perubahan bertipe "' . $tipeAksi . '" pada ujian praktik ini.' : 'Belum ada perubahan nilai yang tercatat pada ujian praktik ini.' }}
                             </td>
                         </tr>

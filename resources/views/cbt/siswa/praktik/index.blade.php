@@ -7,13 +7,13 @@
     <!-- Top Action Bar (Consistent with other student pages) -->
     <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
         <a href="{{ route('cbt.siswa.dashboard') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2">
-            <i class="bi bi-arrow-left"></i>
+            <i class="ri ri-arrow-left-line"></i>
             <span>Kembali</span>
         </a>
 
         <div class="flex items-center gap-2">
             <a href="{{ route('cbt.siswa.jadwal') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2">
-                <i class="bi bi-pencil-square"></i>
+                <i class="ri ri-edit-box-line"></i>
                 <span class="hidden sm:inline">Ujian Teori</span>
             </a>
         </div>
@@ -21,7 +21,7 @@
 
     @error('praktik')
         <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center gap-3 text-rose-800 text-xs shadow-xs">
-            <i class="bi bi-exclamation-triangle-fill text-rose-600 text-base shrink-0"></i>
+            <i class="ri ri-error-warning-fill text-rose-600 text-base shrink-0"></i>
             <span>{{ $message }}</span>
         </div>
     @enderror
@@ -30,7 +30,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
         <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
             <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">
-                <i class="bi bi-braces-asterisk"></i>
+                <i class="ri ri-braces-line"></i>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-slate-800">Daftar Ujian Praktik</h3>
@@ -58,7 +58,7 @@
                             </span>
                             @if($praktik->wajib_fullscreen)
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                    <i class="bi bi-aspect-ratio-fill mr-0.5"></i>Fullscreen
+                                    <i class="ri ri-aspect-ratio-fill mr-0.5"></i>Fullscreen
                                 </span>
                             @endif
                         </div>
@@ -70,12 +70,12 @@
 
                         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
                             <div class="flex items-center gap-1.5">
-                                <i class="bi bi-calendar-event text-slate-400"></i>
+                                <i class="ri ri-calendar-event-line text-slate-400"></i>
                                 <span>{{ \Carbon\Carbon::parse($praktik->tanggal_mulai)->translatedFormat('d M Y') }}</span>
                             </div>
                             @if((int) $praktik->durasi_menit > 0)
                             <div class="flex items-center gap-1.5">
-                                <i class="bi bi-stopwatch text-slate-400"></i>
+                                <i class="ri ri-timer-line text-slate-400"></i>
                                 <span>{{ $praktik->durasi_menit }} Menit</span>
                             </div>
                             @endif
@@ -123,7 +123,7 @@
                                     'bg-amber-500 hover:bg-amber-600 text-amber-950 shadow-md shadow-amber-500/20' => $status === 'sedang_mengerjakan',
                                     'bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20' => $status === 'belum_mulai',
                                 ])">
-                                <i class="bi {{ $sudahSelesai ? 'bi-bar-chart-fill' : ($status === 'sedang_mengerjakan' ? 'bi-play-circle-fill' : 'bi-box-arrow-in-right') }}"></i>
+                                <i class="ri {{ $sudahSelesai ? 'ri-bar-chart-fill' : ($status === 'sedang_mengerjakan' ? 'ri-play-circle-fill' : 'ri-login-box-line') }}"></i>
                                 <span>{{ $sudahSelesai ? 'Lihat Hasil' : ($status === 'sedang_mengerjakan' ? 'Lanjutkan' : 'Buka Ujian') }}</span>
                             </a>
                         @endif
@@ -131,7 +131,7 @@
                 </div>
             @empty
                 <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-400 space-y-2">
-                    <i class="bi bi-inboxes text-4xl text-slate-300 block"></i>
+                    <i class="ri ri-inbox-2-line text-4xl text-slate-300 block"></i>
                     <p class="text-xs font-semibold text-slate-600">Tidak ada ujian praktik</p>
                     <p class="text-[11px]">Ujian praktik yang dibuka guru untuk kelas Anda akan muncul di daftar ini.</p>
                 </div>

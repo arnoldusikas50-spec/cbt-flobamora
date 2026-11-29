@@ -26,7 +26,7 @@
             <a class="cbt-pager-link {{ $halamanAktif <= 1 ? 'is-disabled' : '' }}"
                href="{{ $paginator->url(max(1, $halamanAktif - 1)) }}"
                data-halaman="{{ max(1, $halamanAktif - 1) }}" aria-label="Halaman sebelumnya">
-                <i class="bi bi-chevron-left"></i>
+                <i class="ri ri-arrow-left-s-line"></i>
             </a>
         </li>
         @for ($i = 1; $i <= $halamanTerakhir; $i++)
@@ -46,7 +46,7 @@
             <a class="cbt-pager-link {{ $halamanAktif >= $halamanTerakhir ? 'is-disabled' : '' }}"
                href="{{ $paginator->url(min($halamanTerakhir, $halamanAktif + 1)) }}"
                data-halaman="{{ min($halamanTerakhir, $halamanAktif + 1) }}" aria-label="Halaman berikutnya">
-                <i class="bi bi-chevron-right"></i>
+                <i class="ri ri-arrow-right-s-line"></i>
             </a>
         </li>
     </ul>

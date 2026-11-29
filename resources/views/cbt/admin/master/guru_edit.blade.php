@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Edit Profil Guru')
 @section('page-title', 'Edit Profil Guru')
-@section('page-icon', 'bi-person-gear')
+@section('page-icon', 'ri-user-settings-line')
 @section('page-subtitle', 'Kelola informasi personal, data biodata, dokumen, dan akses akun')
 
 {{-- Remah lebih pendek dari page-title: roti panjang "Edit Profil Guru"
@@ -36,7 +36,7 @@
                             :disabled="mengunggah"
                             title="Ganti Foto Profil"
                             class="absolute bottom-0 right-0 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-surface bg-primary-600 text-white shadow-sm transition hover:bg-primary-700 disabled:opacity-60">
-                        <i class="bi" :class="mengunggah ? 'bi-hourglass-split animate-spin' : 'bi-camera-fill'" aria-hidden="true"></i>
+                        <i class="ri" :class="mengunggah ? 'ri-timer-flash-line animate-spin' : 'ri-camera-fill'" aria-hidden="true"></i>
                         <span class="sr-only">Ganti Foto</span>
                     </button>
                 </div>
@@ -49,7 +49,7 @@
 
                 <h5 class="mb-0.5 text-base font-bold text-ink-strong" id="display-nama">{{ $guru->name }}</h5>
                 <p class="mb-2.5 text-xs text-ink-muted font-mono">
-                    <i class="bi bi-hash"></i>NIP: {{ $guru->nip ?: '-' }}
+                    <i class="ri ri-hashtag"></i>NIP: {{ $guru->nip ?: '-' }}
                 </p>
 
                 <div class="mb-3 flex flex-wrap justify-center gap-1.5">
@@ -64,12 +64,12 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-center gap-2">
-                    <x-admin::button type="button" variant="secondary" size="xs" icon="bi bi-upload"
+                    <x-admin::button type="button" variant="secondary" size="xs" icon="ri ri-upload-line"
                                      @click="$refs.inputFoto.click()" x-bind:disabled="mengunggah">
                         <span x-text="mengunggah ? 'Mengunggah...' : 'Ganti Foto'"></span>
                     </x-admin::button>
                     <template x-if="punyaFoto">
-                        <x-admin::button type="button" variant="danger" size="xs" icon="bi bi-trash"
+                        <x-admin::button type="button" variant="danger" size="xs" icon="ri ri-delete-bin-line"
                                          @click="hapus()" x-bind:disabled="mengunggah">
                             Hapus Foto
                         </x-admin::button>
@@ -85,7 +85,7 @@
                     <template x-if="savedUrl">
                         <button type="button" @click="hapusTtd()" :disabled="menyimpan"
                                 class="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700">
-                            <i class="bi bi-trash"></i> Hapus TTD
+                            <i class="ri ri-delete-bin-line"></i> Hapus TTD
                         </button>
                     </template>
                 </div>
@@ -100,10 +100,10 @@
                     </template>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                    <x-admin::button type="button" variant="secondary" size="sm" id="btn-clear-sig" icon="bi bi-eraser" @click="bersihkan()">
+                    <x-admin::button type="button" variant="secondary" size="sm" id="btn-clear-sig" icon="ri ri-eraser-line" @click="bersihkan()">
                         Bersihkan
                     </x-admin::button>
-                    <x-admin::button type="button" variant="primary" size="sm" id="btn-save-sig" icon="bi bi-check2-circle" @click="simpan()" x-bind:disabled="menyimpan">
+                    <x-admin::button type="button" variant="primary" size="sm" id="btn-save-sig" icon="ri ri-checkbox-circle-line" @click="simpan()" x-bind:disabled="menyimpan">
                         Simpan TTD
                     </x-admin::button>
                 </div>
@@ -119,17 +119,17 @@
                     <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
                             :class="tab === 'profil' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                             @click="tab = 'profil'" id="tab-profil-btn">
-                        <i class="bi bi-person-lines-fill"></i> Data Pribadi
+                        <i class="ri ri-profile-fill"></i> Data Pribadi
                     </button>
                     <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
                             :class="tab === 'akun' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                             @click="tab = 'akun'" id="tab-akun-btn">
-                        <i class="bi bi-shield-lock-fill"></i> Akun &amp; Login
+                        <i class="ri ri-shield-keyhole-fill"></i> Akun &amp; Login
                     </button>
                     <button type="button" role="tab" class="{{ $tabBase }} -mb-px"
                             :class="tab === 'alamat' ? '{{ $tabOn }}' : '{{ $tabOff }}'"
                             @click="tab = 'alamat'" id="tab-alamat-btn">
-                        <i class="bi bi-geo-alt-fill"></i> Alamat &amp; Domisili
+                        <i class="ri ri-map-pin-fill"></i> Alamat &amp; Domisili
                     </button>
                 </div>
             </div>
@@ -207,7 +207,7 @@
                     <!-- Tab 2: Akun & Login -->
                     <div x-show="tab === 'akun'" id="tab-akun" role="tabpanel">
                         <div class="mb-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-primary" role="alert">
-                            <i class="bi bi-info-circle-fill"></i> Kelola username dan password akun portal untuk guru ini.
+                            <i class="ri ri-information-fill"></i> Kelola username dan password akun portal untuk guru ini.
                         </div>
                         <div class="grid grid-cols-12 gap-3">
                             <div class="col-span-12">
@@ -221,7 +221,7 @@
                                     <button type="button" @click="showPass = !showPass"
                                             class="absolute inset-y-0 right-0 flex items-center px-2.5 text-ink-muted hover:text-ink-strong"
                                             aria-label="Tampilkan atau sembunyikan password">
-                                        <i class="bi" :class="showPass ? 'bi-eye-slash' : 'bi-eye'"></i>
+                                        <i class="ri" :class="showPass ? 'ri-eye-close-line' : 'ri-eye-line'"></i>
                                     </button>
                                 </div>
                             </div>
@@ -275,10 +275,10 @@
                 </div>
 
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 pb-4 pt-3">
-                    <x-admin::button variant="secondary" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.guru.index') }}">
+                    <x-admin::button variant="secondary" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.master.guru.index') }}">
                         Kembali ke Daftar Guru
                     </x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="bi bi-save">
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">
                         Simpan Profil
                     </x-admin::button>
                 </div>

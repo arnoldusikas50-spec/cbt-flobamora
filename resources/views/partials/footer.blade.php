@@ -20,7 +20,7 @@
                     </div>
                     <div class="hidden sm:flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500">
                         <span class="inline-flex items-center gap-1.5 font-medium">
-                            <i class="bi bi-cpu text-slate-400" aria-hidden="true"></i>
+                            <i class="ri ri-cpu-line text-slate-400" aria-hidden="true"></i>
                             PHP <strong class="text-slate-600 dark:text-slate-300 font-mono">{{ PHP_VERSION }}</strong>
                         </span>
                         <span class="text-slate-300 dark:text-slate-700">·</span>

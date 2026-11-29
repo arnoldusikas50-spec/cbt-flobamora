@@ -10,15 +10,15 @@
 
 @section('title', 'Dasbor CBT')
 @section('page-title', 'Dasbor Utama')
-@section('page-icon', 'bi-grid-1x2-fill')
+@section('page-icon', 'ri-layout-column-fill')
 @section('page-subtitle', 'Ringkasan operasional CBT: bank soal, jadwal ujian, peserta, dan aktivitas terbaru')
 
 @section('page-actions')
     <div class="flex flex-wrap items-center gap-2">
         @if ($bolehLihatLog)
-            <x-admin::button variant="outline" size="sm" icon="bi bi-graph-up-arrow" href="{{ route('cbt.quality.summary') }}" title="Buka Dashboard KPI & Kualitas Bank Soal">Analisis KPI Mutu</x-admin::button>
+            <x-admin::button variant="outline" size="sm" icon="ri ri-line-chart-line" href="{{ route('cbt.quality.summary') }}" title="Buka Dashboard KPI & Kualitas Bank Soal">Analisis KPI Mutu</x-admin::button>
         @endif
-        <x-admin::button variant="primary" size="sm" icon="bi bi-display" href="{{ route('cbt.status.index') }}" title="Monitoring realtime ujian">Live Monitor</x-admin::button>
+        <x-admin::button variant="primary" size="sm" icon="ri ri-computer-line" href="{{ route('cbt.status.index') }}" title="Monitoring realtime ujian">Live Monitor</x-admin::button>
     </div>
 @endsection
 
@@ -33,7 +33,7 @@
             'meta'  => ($totalBanks ?? 0) > 0
                 ? number_format($totalQuestions ?? 0).' butir soal tersimpan'
                 : 'Belum ada bank soal',
-            'ikon'  => 'bi-journal-text',
+            'ikon'  => 'ri-file-text-line',
             'tone'  => 'var(--ynex-primary, #0b5fef)',
             'soft'  => 'color-mix(in srgb, var(--ynex-primary, #0b5fef) 12%, transparent)',
             'url'   => route('cbt.admin.bank_soal'),
@@ -45,7 +45,7 @@
             'meta'  => ($totalBanks ?? 0) > 0
                 ? 'Rata-rata '.number_format(($totalQuestions ?? 0) / $totalBanks, 1).' butir per bank'
                 : 'Belum ada butir soal',
-            'ikon'  => 'bi-question-circle',
+            'ikon'  => 'ri-question-line',
             'tone'  => 'var(--ynex-info, #49b6f5)',
             'soft'  => 'color-mix(in srgb, var(--ynex-info, #49b6f5) 12%, transparent)',
             'url'   => $bisaAnalisisMutu ? route('cbt.quality.summary') : route('cbt.admin.bank_soal'),
@@ -55,7 +55,7 @@
             'label' => 'Jadwal Aktif',
             'nilai' => $activeSchedules ?? 0,
             'meta'  => 'Dari total '.number_format($totalSchedules ?? 0).' jadwal ujian',
-            'ikon'  => 'bi-calendar2-check',
+            'ikon'  => 'ri-calendar-check-line',
             'tone'  => 'var(--ynex-warning, #f5b849)',
             'soft'  => 'color-mix(in srgb, var(--ynex-warning, #f5b849) 12%, transparent)',
             'url'   => route('cbt.admin.jadwal'),
@@ -65,7 +65,7 @@
             'label' => 'Ujian Hari Ini',
             'nilai' => $todayAttempts ?? 0,
             'meta'  => number_format($completedToday ?? 0).' selesai · '.number_format($runningAttempts ?? 0).' sedang berjalan',
-            'ikon'  => 'bi-people-fill',
+            'ikon'  => 'ri-group-fill',
             'tone'  => 'var(--ynex-danger, #e6533c)',
             'soft'  => 'color-mix(in srgb, var(--ynex-danger, #e6533c) 12%, transparent)',
             'url'   => route('cbt.status.index'),
@@ -74,25 +74,25 @@
     ];
 
     $ikonSapaan = match ($sapaan) {
-        'Selamat pagi' => 'bi-sun',
-        'Selamat siang' => 'bi-sun-fill',
-        'Selamat sore' => 'bi-cloud-sun',
-        default => 'bi-moon-stars',
+        'Selamat pagi' => 'ri-sun-line',
+        'Selamat siang' => 'ri-sun-fill',
+        'Selamat sore' => 'ri-sun-cloudy-line',
+        default => 'ri-moon-line',
     };
 
     $petaEvent = [
-        'LOGIN_SUCCESS'     => ['bi-box-arrow-in-right', 'sukses'],
-        'LOGIN_FAILED'      => ['bi-slash-circle', 'bahaya'],
-        'LOGOUT'            => ['bi-box-arrow-right', 'netral'],
-        'EXAM_STARTED'      => ['bi-play-circle', 'info'],
-        'ANSWER_SAVED'      => ['bi-save', 'brand'],
-        'EXAM_COMPLETED'    => ['bi-check-circle', 'sukses'],
-        'EXAM_FINISHED'     => ['bi-check-circle', 'sukses'],
-        'SESSION_RESET'     => ['bi-arrow-counterclockwise', 'peringatan'],
-        'EXTRA_TIME_ADDED'  => ['bi-clock-history', 'info'],
-        'STUDENT_UNBLOCKED' => ['bi-unlock', 'sukses'],
-        'FORCE_COMPLETED'   => ['bi-stop-circle', 'bahaya'],
-        'VIOLATION_LOGGED'  => ['bi-exclamation-triangle', 'bahaya'],
+        'LOGIN_SUCCESS'     => ['ri-login-box-line', 'sukses'],
+        'LOGIN_FAILED'      => ['ri-forbid-line', 'bahaya'],
+        'LOGOUT'            => ['ri-logout-box-r-line', 'netral'],
+        'EXAM_STARTED'      => ['ri-play-circle-line', 'info'],
+        'ANSWER_SAVED'      => ['ri-save-line', 'brand'],
+        'EXAM_COMPLETED'    => ['ri-checkbox-circle-line', 'sukses'],
+        'EXAM_FINISHED'     => ['ri-checkbox-circle-line', 'sukses'],
+        'SESSION_RESET'     => ['ri-arrow-go-back-line', 'peringatan'],
+        'EXTRA_TIME_ADDED'  => ['ri-history-line', 'info'],
+        'STUDENT_UNBLOCKED' => ['ri-lock-unlock-line', 'sukses'],
+        'FORCE_COMPLETED'   => ['ri-stop-circle-line', 'bahaya'],
+        'VIOLATION_LOGGED'  => ['ri-error-warning-line', 'bahaya'],
     ];
     $paletKategori = [
         'sukses'     => 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
@@ -127,7 +127,7 @@
             <section class="flex flex-wrap items-center justify-between gap-6" aria-labelledby="cbt-dash-hero-judul">
                 <div class="min-w-0 flex-1 basis-[22rem]">
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-primary-500/15 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-primary-700 dark:text-primary-400">
-                        <i class="bi {{ $ikonSapaan }}" aria-hidden="true"></i>
+                        <i class="ri {{ $ikonSapaan }}" aria-hidden="true"></i>
                         {{ $sapaan }}
                     </span>
 
@@ -143,18 +143,18 @@
                     <nav class="mt-4 flex flex-wrap gap-2" aria-label="Akses cepat">
                         @php
                             $aksesCepat = [
-                                ['url' => route('cbt.admin.jadwal'), 'icon' => 'bi-calendar2-week', 'label' => 'Jadwal Ujian'],
-                                ['url' => route('cbt.status.index'), 'icon' => 'bi-display', 'label' => 'Live Monitor'],
-                                ['url' => route('cbt.admin.bank_soal'), 'icon' => 'bi-journal-text', 'label' => 'Bank Soal'],
-                                ['url' => route('cbt.admin.pengawas'), 'icon' => 'bi-person-badge', 'label' => 'Pengawas'],
-                                ['url' => route('cbt.admin.nilai'), 'icon' => 'bi-clipboard-check', 'label' => 'Nilai'],
-                                ['url' => route('cbt.pengumuman.index'), 'icon' => 'bi-megaphone', 'label' => 'Pengumuman'],
+                                ['url' => route('cbt.admin.jadwal'), 'icon' => 'ri-calendar-line', 'label' => 'Jadwal Ujian'],
+                                ['url' => route('cbt.status.index'), 'icon' => 'ri-computer-line', 'label' => 'Live Monitor'],
+                                ['url' => route('cbt.admin.bank_soal'), 'icon' => 'ri-file-text-line', 'label' => 'Bank Soal'],
+                                ['url' => route('cbt.admin.pengawas'), 'icon' => 'ri-id-card-line', 'label' => 'Pengawas'],
+                                ['url' => route('cbt.admin.nilai'), 'icon' => 'ri-clipboard-line', 'label' => 'Nilai'],
+                                ['url' => route('cbt.pengumuman.index'), 'icon' => 'ri-megaphone-line', 'label' => 'Pengumuman'],
                             ];
                         @endphp
                         @foreach ($aksesCepat as $item)
                             <a class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink no-underline transition hover:-translate-y-0.5 hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-400"
                                href="{{ $item['url'] }}">
-                                <i class="bi {{ $item['icon'] }} text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                                <i class="ri {{ $item['icon'] }} text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                                 <span>{{ $item['label'] }}</span>
                             </a>
                         @endforeach
@@ -164,7 +164,7 @@
                 {{-- Jadwal aktif berikutnya --}}
                 <div class="w-full sm:w-72 shrink-0 rounded-xl border border-line bg-surface-muted p-4">
                     <span class="flex items-center gap-1.5 text-[0.68rem] font-bold uppercase tracking-wider text-ink-muted">
-                        <i class="bi bi-alarm text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Ujian Aktif Berikutnya
+                        <i class="ri ri-alarm-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Ujian Aktif Berikutnya
                     </span>
                     @if ($nextSchedule)
                         <p class="mt-2 mb-1.5 text-sm font-bold leading-snug text-ink-strong">{{ $nextSchedule->title }}</p>
@@ -176,7 +176,7 @@
                             </span>
                         </div>
                         <p class="mt-2 mb-0 flex items-center gap-1.5 text-xs text-ink-muted">
-                            <i class="bi bi-hourglass-split text-primary-500" aria-hidden="true"></i>
+                            <i class="ri ri-timer-flash-line text-primary-500" aria-hidden="true"></i>
                             <span>{{ \Carbon\Carbon::now()->diffForHumans($nextSchedule->start_time, true) ?: 'berlangsung sekarang' }}</span>
                         </p>
                     @else
@@ -184,7 +184,7 @@
                         <p class="mb-3 text-xs leading-relaxed text-ink-muted">
                             Buat jadwal baru agar peserta dapat mulai ujian.
                         </p>
-                        <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal</x-admin::button>
+                        <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal</x-admin::button>
                     @endif
                 </div>
             </section>
@@ -209,9 +209,9 @@
 
     {{-- ══ Jadwal ujian terkini ═══════════════════════════════════════════ --}}
     <div class="col-span-12 fade-in-up">
-        <x-admin::card title="Jadwal Ujian Terkini" icon="bi bi-calendar3-range" shadow padding="p-0" class="overflow-hidden">
+        <x-admin::card title="Jadwal Ujian Terkini" icon="ri ri-calendar-2-line" shadow padding="p-0" class="overflow-hidden">
             <x-slot:actions>
-                <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
+                <x-admin::button variant="outline" size="sm" icon="ri ri-list-unordered" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
             </x-slot:actions>
 
             @if ($recentSchedules && $recentSchedules->isNotEmpty())
@@ -242,7 +242,7 @@
                                             {{ $schedule->title }}
                                         </a>
                                         <div class="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
-                                            <i class="bi bi-book" aria-hidden="true"></i>
+                                            <i class="ri ri-book-line" aria-hidden="true"></i>
                                             <span>{{ $schedule->questionBank?->name ?? 'Tanpa bank soal' }}</span>
                                         </div>
                                     </td>
@@ -267,15 +267,15 @@
                                     </td>
                                     <td class="px-4 py-3 text-center align-middle">
                                         @if ($sedangBerlangsung)
-                                            <x-admin::badge variant="success" icon="bi bi-broadcast-pin">Berlangsung</x-admin::badge>
+                                            <x-admin::badge variant="success" icon="ri ri-map-pin-2-line">Berlangsung</x-admin::badge>
                                         @elseif ($schedule->status === 'active')
-                                            <x-admin::badge variant="success" icon="bi bi-check-circle-fill">Aktif</x-admin::badge>
+                                            <x-admin::badge variant="success" icon="ri ri-checkbox-circle-fill">Aktif</x-admin::badge>
                                         @elseif ($schedule->status === 'draft')
-                                            <x-admin::badge variant="secondary" icon="bi bi-pause-circle-fill">Draft</x-admin::badge>
+                                            <x-admin::badge variant="secondary" icon="ri ri-pause-circle-fill">Draft</x-admin::badge>
                                         @elseif ($schedule->status === 'archived')
-                                            <x-admin::badge variant="warning" icon="bi bi-archive-fill">Diarsipkan</x-admin::badge>
+                                            <x-admin::badge variant="warning" icon="ri ri-archive-fill">Diarsipkan</x-admin::badge>
                                         @else
-                                            <x-admin::badge variant="danger" icon="bi bi-x-circle-fill">Selesai</x-admin::badge>
+                                            <x-admin::badge variant="danger" icon="ri ri-close-circle-fill">Selesai</x-admin::badge>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-center align-middle">
@@ -285,7 +285,7 @@
                                                     ? route('cbt.admin.pengawas', ['schedule_id' => $schedule->id])
                                                     : route('cbt.status.index');
                                             @endphp
-                                            <x-admin::button variant="primary" size="xs" icon="bi bi-display" href="{{ $pantauUrl }}" title="Pantau ujian {{ $schedule->title }}">
+                                            <x-admin::button variant="primary" size="xs" icon="ri ri-computer-line" href="{{ $pantauUrl }}" title="Pantau ujian {{ $schedule->title }}">
                                                 Pantau
                                             </x-admin::button>
                                             @if ($schedule->token)
@@ -294,14 +294,14 @@
                                                         data-copy-token="{{ $schedule->token }}"
                                                         title="Salin token {{ $schedule->token }}"
                                                         aria-label="Salin token {{ $schedule->token }}">
-                                                    <i class="bi bi-clipboard" aria-hidden="true"></i>
+                                                    <i class="ri ri-clipboard-line" aria-hidden="true"></i>
                                                 </button>
                                             @endif
                                             <a href="{{ route('cbt.admin.jadwal', ['q' => $schedule->token]) }}"
                                                class="btn-action btn-action-edit"
                                                title="Detail dan edit {{ $schedule->title }}"
                                                aria-label="Detail dan edit {{ $schedule->title }}">
-                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                <i class="ri ri-edit-line" aria-hidden="true"></i>
                                             </a>
                                         </div>
                                     </td>
@@ -312,9 +312,9 @@
                 </div>
             @else
                 <div class="py-10 px-4">
-                    <x-admin::empty-state icon="bi bi-calendar-x" title="Belum Ada Jadwal Ujian" text="Buat jadwal pertama untuk memulai ujian." size="sm">
+                    <x-admin::empty-state icon="ri ri-calendar-close-line" title="Belum Ada Jadwal Ujian" text="Buat jadwal pertama untuk memulai ujian." size="sm">
                         <x-slot:action>
-                            <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal Ujian</x-admin::button>
+                            <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal Ujian</x-admin::button>
                         </x-slot:action>
                     </x-admin::empty-state>
                 </div>
@@ -325,19 +325,19 @@
     {{-- ══ Log aktivitas & pengumuman ═════════════════════════════════════ --}}
     @if ($bolehLihatLog)
         <div class="col-span-12 md:col-span-6 lg:col-span-7 fade-in-up">
-            <x-admin::card title="Log Aktivitas Terkini" icon="bi bi-clock-history" class="h-full flex flex-col overflow-hidden" shadow padding="p-0">
+            <x-admin::card title="Log Aktivitas Terkini" icon="ri ri-history-line" class="h-full flex flex-col overflow-hidden" shadow padding="p-0">
                 <x-slot:actions>
-                    <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.admin.logs.index') }}">Lihat Semua</x-admin::button>
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-list-unordered" href="{{ route('cbt.admin.logs.index') }}">Lihat Semua</x-admin::button>
                 </x-slot:actions>
 
                 <div class="flex-1">
                     @if ($recentLogs->isEmpty())
-                        <x-admin::empty-state icon="bi-clock-history" title="Belum Ada Aktivitas" text="Belum ada rekaman aktivitas pada hari ini." size="sm" />
+                        <x-admin::empty-state icon="ri-history-line" title="Belum Ada Aktivitas" text="Belum ada rekaman aktivitas pada hari ini." size="sm" />
                     @else
                         <div class="max-h-[380px] overflow-y-auto divide-y divide-line"
                             @foreach ($recentLogs as $log)
                                 @php
-                                    $peta = $petaEvent[$log->event_type] ?? ['bi-dot', 'netral'];
+                                    $peta = $petaEvent[$log->event_type] ?? ['ri-circle-fill', 'netral'];
                                     [$ikonEvent, $kategori] = $peta;
                                     $kelasIkon = $paletKategori[$kategori] ?? $paletKategori['netral'];
 
@@ -356,7 +356,7 @@
                                 @endphp
                                 <div class="flex items-start gap-3.5 px-5 py-3.5 transition hover:bg-surface-muted">
                                     <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg text-sm {{ $kelasIkon }}" aria-hidden="true">
-                                        <i class="bi {{ $ikonEvent }}"></i>
+                                        <i class="ri {{ $ikonEvent }}"></i>
                                     </span>
 
                                     <div class="min-w-0 flex-1">
@@ -381,7 +381,7 @@
 
                 @if ($recentLogs->isNotEmpty())
                     <div class="border-t border-line px-4 py-2.5 bg-surface-muted/50">
-                        <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.admin.logs.index') }}">Buka Log Aktivitas Lengkap <i class="bi bi-chevron-right ml-1" aria-hidden="true"></i></x-admin::button>
+                        <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.admin.logs.index') }}">Buka Log Aktivitas Lengkap <i class="ri ri-arrow-right-s-line ml-1" aria-hidden="true"></i></x-admin::button>
                     </div>
                 @endif
             </x-admin::card>
@@ -390,14 +390,14 @@
 
     {{-- Panel pengumuman memakai lebar penuh kalau panel log tidak ditampilkan. --}}
     <div class="col-span-12 {{ $bolehLihatLog ? 'md:col-span-6 lg:col-span-5' : '' }} fade-in-up">
-        <x-admin::card title="Pengumuman" icon="bi bi-megaphone-fill" class="h-full flex flex-col overflow-hidden" shadow padding="p-0">
+        <x-admin::card title="Pengumuman" icon="ri ri-megaphone-fill" class="h-full flex flex-col overflow-hidden" shadow padding="p-0">
             <x-slot:actions>
-                <x-admin::button variant="outline" size="sm" icon="bi bi-list-ul" href="{{ route('cbt.pengumuman.index') }}">Lihat Semua</x-admin::button>
+                <x-admin::button variant="outline" size="sm" icon="ri ri-list-unordered" href="{{ route('cbt.pengumuman.index') }}">Lihat Semua</x-admin::button>
             </x-slot:actions>
 
             <div class="flex-1">
                 @if ($recentAnnouncements->isEmpty())
-                    <x-admin::empty-state icon="bi-megaphone" title="Belum Ada Pengumuman" text="Belum ada pengumuman yang diterbitkan." size="sm" />
+                    <x-admin::empty-state icon="ri-megaphone-line" title="Belum Ada Pengumuman" text="Belum ada pengumuman yang diterbitkan." size="sm" />
                 @else
                     <div class="max-h-[380px] overflow-y-auto divide-y divide-line"
                         @foreach ($recentAnnouncements as $post)
@@ -425,7 +425,7 @@
                                         <span class="truncate">{{ $post->author?->name ?? 'Administrator' }}</span>
                                     </span>
                                     <span class="inline-flex items-center gap-1 shrink-0">
-                                        <i class="bi bi-chat-dots" aria-hidden="true"></i>
+                                        <i class="ri ri-chat-3-line" aria-hidden="true"></i>
                                         {{ $post->comments_count ?? 0 }}
                                     </span>
                                 </div>
@@ -437,7 +437,7 @@
 
             @if ($recentAnnouncements->isNotEmpty())
                 <div class="border-t border-line px-4 py-2.5 bg-surface-muted/50">
-                    <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.pengumuman.index') }}">Lihat Seluruh Pengumuman <i class="bi bi-chevron-right ml-1" aria-hidden="true"></i></x-admin::button>
+                    <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.pengumuman.index') }}">Lihat Seluruh Pengumuman <i class="ri ri-arrow-right-s-line ml-1" aria-hidden="true"></i></x-admin::button>
                 </div>
             @endif
         </x-admin::card>

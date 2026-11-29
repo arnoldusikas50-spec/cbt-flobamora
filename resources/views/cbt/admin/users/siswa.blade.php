@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'User Siswa')
 @section('page-title', 'Manajemen User Siswa')
-@section('page-icon', 'bi-people-fill')
+@section('page-icon', 'ri-group-fill')
 @section('page-subtitle', 'Kelola akun siswa, status aktivasi, dan sesi ujian berjalan')
 
 @section('content')
@@ -22,19 +22,19 @@
                       data-confirm="Reset seluruh sesi login siswa?">
                     @csrf
                     @if ($classroomId) <input type="hidden" name="classroom_id" value="{{ $classroomId }}"> @endif
-                    <x-admin::button type="submit" variant="warning" size="sm" icon="bi bi-arrow-clockwise">Reset Semua Sesi</x-admin::button>
+                    <x-admin::button type="submit" variant="warning" size="sm" icon="ri ri-refresh-line">Reset Semua Sesi</x-admin::button>
                 </form>
                 <form method="POST" action="{{ route('cbt.admin.users.siswa.batch_activate') }}" class="inline-flex"
                       data-confirm="Aktifkan seluruh akun siswa?">
                     @csrf <input type="hidden" name="action" value="activate_all">
                     @if ($classroomId) <input type="hidden" name="classroom_id" value="{{ $classroomId }}"> @endif
-                    <x-admin::button type="submit" variant="success" size="sm" icon="bi bi-check-all">Aktifkan Semua</x-admin::button>
+                    <x-admin::button type="submit" variant="success" size="sm" icon="ri ri-check-double-line">Aktifkan Semua</x-admin::button>
                 </form>
                 <form method="POST" action="{{ route('cbt.admin.users.siswa.batch_activate') }}" class="inline-flex"
                       data-confirm="Nonaktifkan seluruh akun siswa?">
                     @csrf <input type="hidden" name="action" value="deactivate_all">
                     @if ($classroomId) <input type="hidden" name="classroom_id" value="{{ $classroomId }}"> @endif
-                    <x-admin::button type="submit" variant="danger" size="sm" icon="bi bi-slash-circle">Nonaktifkan Semua</x-admin::button>
+                    <x-admin::button type="submit" variant="danger" size="sm" icon="ri ri-forbid-line">Nonaktifkan Semua</x-admin::button>
                 </form>
             </div>
 
@@ -61,7 +61,7 @@
                 </select>
 
                 <div class="relative w-full sm:w-[220px]">
-                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
+                    <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
                     <input type="text"
                            name="search"
                            value="{{ $search }}"
@@ -70,16 +70,16 @@
                            class="w-full h-[34px] rounded-lg border border-line-strong bg-surface pl-8 pr-3 text-xs text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
                 </div>
 
-                <x-admin::button type="submit" variant="secondary" size="sm" icon="bi bi-funnel" class="h-[34px]">Filter</x-admin::button>
+                <x-admin::button type="submit" variant="secondary" size="sm" icon="ri ri-filter-3-line" class="h-[34px]">Filter</x-admin::button>
                 @if ($search || $classroomId || $sessionFilter)
-                    <x-admin::button variant="ghost" size="sm" icon="bi bi-x-circle" href="{{ route('cbt.admin.users.siswa.index') }}" class="h-[34px]">Reset</x-admin::button>
+                    <x-admin::button variant="ghost" size="sm" icon="ri ri-close-circle-line" href="{{ route('cbt.admin.users.siswa.index') }}" class="h-[34px]">Reset</x-admin::button>
                 @endif
             </form>
         </div>
     </x-admin::card>
 
     {{-- ── Table Card ──────────────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Akun Siswa" icon="bi bi-people-fill" padding="p-0" class="mb-5 overflow-hidden">
+    <x-admin::card title="Daftar Akun Siswa" icon="ri ri-group-fill" padding="p-0" class="mb-5 overflow-hidden">
         <x-slot:actions>
             <x-admin::badge variant="secondary">{{ $students->total() }} siswa</x-admin::badge>
         </x-slot:actions>
@@ -120,14 +120,14 @@
                                 @if (! $st->user)
                                     <x-admin::badge variant="secondary">Tanpa Akun</x-admin::badge>
                                 @elseif ($st->user->is_active)
-                                    <x-admin::badge variant="success" icon="bi-check-circle-fill">Aktif</x-admin::badge>
+                                    <x-admin::badge variant="success" icon="ri-checkbox-circle-fill">Aktif</x-admin::badge>
                                 @else
-                                    <x-admin::badge variant="danger" icon="bi-x-circle-fill">Nonaktif</x-admin::badge>
+                                    <x-admin::badge variant="danger" icon="ri-close-circle-fill">Nonaktif</x-admin::badge>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-center">
                                 @if ($st->user && $st->user->current_session_id)
-                                    <x-admin::badge variant="warning"><i class="bi bi-circle-fill text-[0.4rem]" aria-hidden="true"></i> Online</x-admin::badge>
+                                    <x-admin::badge variant="warning"><i class="ri ri-circle-fill text-[0.4rem]" aria-hidden="true"></i> Online</x-admin::badge>
                                 @else
                                     <span class="text-xs text-ink-muted">Idle</span>
                                 @endif
@@ -137,7 +137,7 @@
                                     @if (! $st->user)
                                         <form method="POST" action="{{ route('cbt.admin.users.siswa.activate', $st->id) }}" class="inline-flex">
                                             @csrf
-                                            <x-admin::button type="submit" variant="primary" size="xs" icon="bi bi-plus-circle">Buat</x-admin::button>
+                                            <x-admin::button type="submit" variant="primary" size="xs" icon="ri ri-add-circle-line">Buat</x-admin::button>
                                         </form>
                                     @else
                                         <form method="POST" action="{{ route('cbt.admin.users.siswa.toggle_status', $st->user->id) }}" class="inline-flex">
@@ -146,7 +146,7 @@
                                                     class="btn-action {{ $st->user->is_active ? 'btn-action-delete' : 'btn-action-status' }}"
                                                     title="{{ $st->user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}"
                                                     aria-label="{{ $st->user->is_active ? 'Nonaktifkan' : 'Aktifkan' }} {{ $st->name }}">
-                                                <i class="bi {{ $st->user->is_active ? 'bi-toggle-on' : 'bi-toggle-off' }}" aria-hidden="true"></i>
+                                                <i class="ri {{ $st->user->is_active ? 'ri-toggle-fill' : 'ri-toggle-line' }}" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                         @if ($st->user->current_session_id)
@@ -156,14 +156,14 @@
                                                   data-confirm="Paksa logout {{ $st->name }}?">
                                                 @csrf
                                                 <button type="submit" class="btn-action btn-action-edit" title="Reset Sesi" aria-label="Reset sesi {{ $st->name }}">
-                                                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                                                    <i class="ri ri-refresh-line" aria-hidden="true"></i>
                                                 </button>
                                             </form>
                                         @endif
                                         <button type="button"
                                                 @click="openPassword({{ $st->user->id }}, @js($st->name), @js($st->user->username), @js($st->nis ?: '123456'))"
                                                 class="btn-action btn-action-view" title="Reset Password" aria-label="Reset password {{ $st->name }}">
-                                            <i class="bi bi-key-fill" aria-hidden="true"></i>
+                                            <i class="ri ri-key-fill" aria-hidden="true"></i>
                                         </button>
                                     @endif
                                 </div>
@@ -172,7 +172,7 @@
                     @empty
                         <tr>
                             <td colspan="9" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-people"
+                                <x-admin::empty-state icon="ri-group-line"
                                     title="Tidak Ada Data"
                                     text="Tidak ada data siswa ditemukan."
                                     size="sm" />
@@ -195,7 +195,7 @@
     </x-admin::card>
 
     {{-- ── Modal Reset Password ─────────────────────────────────────────────── --}}
-    <x-admin::modal id="modalResetSiswaPass" title="Reset Kata Sandi Siswa" header-icon="bi bi-key-fill" size="modal-sm" open="modalPasswordOpen" dismiss="modalPasswordOpen = false">
+    <x-admin::modal id="modalResetSiswaPass" title="Reset Kata Sandi Siswa" header-icon="ri ri-key-fill" size="modal-sm" open="modalPasswordOpen" dismiss="modalPasswordOpen = false">
         <form id="formResetSiswaPass" :action="'{{ url('cbt/admin/users/siswa') }}/' + currentUser.id + '/reset-password'" method="POST">
             @csrf
             <div class="space-y-3 p-1">
@@ -212,7 +212,7 @@
         </form>
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" size="sm" @click="modalPasswordOpen = false">Batal</x-admin::button>
-            <x-admin::button type="submit" form="formResetSiswaPass" variant="warning" size="sm" icon="bi bi-save">Simpan Password</x-admin::button>
+            <x-admin::button type="submit" form="formResetSiswaPass" variant="warning" size="sm" icon="ri ri-save-line">Simpan Password</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 

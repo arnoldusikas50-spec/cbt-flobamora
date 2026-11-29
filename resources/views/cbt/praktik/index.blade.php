@@ -2,15 +2,15 @@
 
 @section('title', 'Manajemen Ujian Praktik')
 @section('page-title', 'Manajemen Ujian Praktik')
-@section('page-icon', 'bi-laptop')
+@section('page-icon', 'ri-computer-line')
 @section('page-subtitle', 'Penilaian berbasis rubrik kompetensi, multi-penilai, dan observasi langsung')
 
 @section('page-actions')
     <div class="flex flex-wrap items-center gap-2">
-        <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-repeat" onclick="location.reload()">
+        <x-admin::button variant="secondary" size="sm" icon="ri ri-refresh-line" onclick="location.reload()">
             Reload
         </x-admin::button>
-        <x-admin::button variant="primary" size="sm" icon="bi bi-plus-lg" @click="$store.modals.show('#modalTambahPraktik')">
+        <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" @click="$store.modals.show('#modalTambahPraktik')">
             Buat Praktik Baru
         </x-admin::button>
     </div>
@@ -25,11 +25,11 @@
 <div class="fade-in-up">
 
     {{-- ── Card Filter & Tabel Utama Ujian Praktik ─────────────────────────── --}}
-    <x-admin::card title="Daftar Ujian Praktik" icon="bi bi-laptop" class="mb-5 overflow-hidden" padding="p-0">
+    <x-admin::card title="Daftar Ujian Praktik" icon="ri ri-computer-line" class="mb-5 overflow-hidden" padding="p-0">
         <x-slot:actions>
             <form method="GET" action="{{ route('cbt.praktik.index') }}" class="flex flex-wrap items-center gap-2">
                 <div class="relative w-full sm:w-56">
-                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
+                    <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
                     <input type="text" name="search" value="{{ request('search') }}"
                            class="{{ $inpSm }} h-[34px] pl-8"
                            placeholder="Cari judul praktik..."
@@ -44,9 +44,9 @@
                     <option value="aktif" {{ request('status') == 'aktif' ? 'selected' : '' }}>Aktif</option>
                     <option value="selesai" {{ request('status') == 'selesai' ? 'selected' : '' }}>Selesai</option>
                 </select>
-                <x-admin::button type="submit" variant="secondary" size="sm" icon="bi bi-funnel">Filter</x-admin::button>
+                <x-admin::button type="submit" variant="secondary" size="sm" icon="ri ri-filter-3-line">Filter</x-admin::button>
                 @if(request()->anyFilled(['search', 'status']))
-                    <x-admin::button variant="ghost" size="sm" icon="bi bi-x-circle" href="{{ route('cbt.praktik.index') }}" title="Reset Filter">
+                    <x-admin::button variant="ghost" size="sm" icon="ri ri-close-circle-line" href="{{ route('cbt.praktik.index') }}" title="Reset Filter">
                         Reset
                     </x-admin::button>
                 @endif
@@ -74,9 +74,9 @@
                                 default => 'secondary'
                             };
                             $statusIcon = match($p->status) {
-                                'aktif' => 'bi-play-circle-fill',
-                                'selesai' => 'bi-check-circle-fill',
-                                default => 'bi-pause-circle-fill'
+                                'aktif' => 'ri-play-circle-fill',
+                                'selesai' => 'ri-checkbox-circle-fill',
+                                default => 'ri-pause-circle-fill'
                             };
                             $badgeLabel = match($p->status) {
                                 'aktif' => 'Aktif Berjalan',
@@ -90,7 +90,7 @@
                             </td>
                             <td class="px-4 py-3">
                                 <div class="mb-1 font-semibold text-ink-strong">{{ $p->judul }}</div>
-                                <x-admin::badge variant="primary" size="xs" icon="bi-journal-bookmark">
+                                <x-admin::badge variant="primary" size="xs" icon="ri-bookmark-line">
                                     {{ $p->mapel->name ?? '-' }}
                                 </x-admin::badge>
                             </td>
@@ -103,7 +103,7 @@
                             </td>
                             <td class="px-4 py-3">
                                 <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
-                                    <i class="bi bi-person text-ink-muted" aria-hidden="true"></i>
+                                    <i class="ri ri-user-line text-ink-muted" aria-hidden="true"></i>
                                     {{ $p->creator->name ?? 'Admin' }}
                                 </span>
                             </td>
@@ -115,16 +115,16 @@
                             <td class="px-4 py-3 text-center">
                                 <div class="inline-flex flex-wrap items-center justify-center gap-1.5" role="group">
                                     @if($p->status === 'draft')
-                                        <x-admin::button variant="success" size="xs" icon="bi bi-play-circle"
+                                        <x-admin::button variant="success" size="xs" icon="ri ri-play-circle-line"
                                             onclick="aktivasiPraktik({{ $p->id }})" title="Aktifkan Ujian Praktik">
                                             Aktifkan
                                         </x-admin::button>
                                     @endif
-                                    <x-admin::button variant="outline" size="xs" icon="bi bi-display"
+                                    <x-admin::button variant="outline" size="xs" icon="ri ri-computer-line"
                                         href="{{ route('cbt.praktik.monitor', $p->id) }}" title="Live Monitor Ujian Praktik">
                                         Monitor
                                     </x-admin::button>
-                                    <x-admin::button variant="info" size="xs" icon="bi bi-clipboard2-check"
+                                    <x-admin::button variant="info" size="xs" icon="ri ri-clipboard-line"
                                         href="{{ route('cbt.praktik.hasil.index', ['id' => $p->id, 'view' => 'html']) }}" title="Hasil & Penilaian Siswa">
                                         Nilai
                                     </x-admin::button>
@@ -133,7 +133,7 @@
                                             onclick="hapusPraktik({{ $p->id }}, '{{ addslashes($p->judul) }}')"
                                             title="Hapus Praktik"
                                             aria-label="Hapus {{ $p->judul }}">
-                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                        <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                     </button>
                                 </div>
                             </td>
@@ -141,7 +141,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="bi-laptop"
+                                <x-admin::empty-state icon="ri-computer-line"
                                     title="Belum Ada Ujian Praktik"
                                     text="Belum ada ujian praktik yang terdaftar. Klik 'Buat Praktik Baru' untuk memulai."
                                     size="sm" />
@@ -168,7 +168,7 @@
 </div>
 
 {{-- ── Modal Buat Ujian Praktik Baru ────────────────────────────────────────── --}}
-<x-admin::modal id="modalTambahPraktik" title="Buat Ujian Praktik Baru" header-icon="bi bi-plus-lg" size="modal-lg">
+<x-admin::modal id="modalTambahPraktik" title="Buat Ujian Praktik Baru" header-icon="ri ri-add-line" size="modal-lg">
     <form id="formTambahPraktik">
         @csrf
         <div class="grid grid-cols-1 gap-3.5 p-1 md:grid-cols-12">
@@ -211,7 +211,7 @@
 
     <x-slot:footer>
         <x-admin::button type="button" variant="secondary" size="sm" @click="$store.modals.hide()">Batal</x-admin::button>
-        <x-admin::button type="submit" form="formTambahPraktik" id="btnSubmitPraktik" variant="primary" size="sm" icon="bi bi-save">
+        <x-admin::button type="submit" form="formTambahPraktik" id="btnSubmitPraktik" variant="primary" size="sm" icon="ri ri-save-line">
             Simpan Ujian Praktik
         </x-admin::button>
     </x-slot:footer>
@@ -239,7 +239,7 @@
         .then(r => r.json())
         .then(data => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-save"></i> Simpan Ujian Praktik';
+            btn.innerHTML = '<i class="ri ri-save-line"></i> Simpan Ujian Praktik';
 
             if (data.success) {
                 Swal.fire({
@@ -255,7 +255,7 @@
         })
         .catch(() => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-save"></i> Simpan Ujian Praktik';
+            btn.innerHTML = '<i class="ri ri-save-line"></i> Simpan Ujian Praktik';
             Swal.fire('Kesalahan', 'Terjadi kesalahan jaringan.', 'error');
         });
     });

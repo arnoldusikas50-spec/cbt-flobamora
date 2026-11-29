@@ -2,11 +2,11 @@
 
 @section('title', 'Import Bank Soal')
 @section('page-title', 'Import Bank Soal')
-@section('page-icon', 'bi-cloud-arrow-up')
+@section('page-icon', 'ri-upload-cloud-2-line')
 @section('page-subtitle', 'Unggah naskah soal Word (.docx) dan pratinjau hasil pembacaan sebelum disimpan ke bank soal')
 
 @section('page-actions')
-    <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.admin.bank_soal') }}">
+    <x-admin::button variant="secondary" size="sm" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.bank_soal') }}">
         Kembali ke Daftar Bank
     </x-admin::button>
 @endsection
@@ -18,7 +18,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3.5">
         <div class="flex items-center gap-3">
             <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/15 font-bold text-primary-600 dark:text-primary-400">
-                <i class="bi bi-file-earmark-word text-lg" aria-hidden="true"></i>
+                <i class="ri ri-file-word-2-line text-lg" aria-hidden="true"></i>
             </div>
             <div>
                 <h5 class="mb-0 text-sm sm:text-base font-bold text-ink-strong">
@@ -36,7 +36,7 @@
         <!-- Baris Kontrol Import: Download Template, Pilih File, dan Upload DB -->
         <div class="mb-4 grid grid-cols-12 items-center gap-3">
             <div class="col-span-12 md:col-span-4">
-                <x-admin::button variant="success" size="md" icon="bi bi-download"
+                <x-admin::button variant="success" size="md" icon="ri ri-download-line"
                     href="{{ asset('assets/format/format_soal_akm.docx') }}"
                     download="Template_Soal_{{ $bank->code }}.docx"
                     class="w-full h-[38px]">
@@ -46,14 +46,14 @@
             <div class="col-span-12 md:col-span-5">
                 <form id="formPreviewWord" class="m-0">
                     <div class="flex h-[38px] w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 text-xs text-ink shadow-xs transition hover:border-primary-500/60 focus-within:ring-2 focus-within:ring-primary-500/20">
-                        <i class="bi bi-file-earmark-word text-primary-600 dark:text-primary-400 text-base shrink-0" aria-hidden="true"></i>
+                        <i class="ri ri-file-word-2-line text-primary-600 dark:text-primary-400 text-base shrink-0" aria-hidden="true"></i>
                         <input type="file" name="upload_file" id="upload-word" accept=".docx" aria-label="Pilih file Word (.docx)"
                                class="w-full min-w-0 cursor-pointer text-xs text-ink-muted file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary-600 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-primary-700 focus:outline-none">
                     </div>
                 </form>
             </div>
             <div class="col-span-12 md:col-span-3">
-                <x-admin::button type="button" variant="primary" size="md" icon="bi bi-cloud-arrow-up-fill" id="btnUploadDb" disabled class="w-full h-[38px]">
+                <x-admin::button type="button" variant="primary" size="md" icon="ri ri-upload-cloud-2-fill" id="btnUploadDb" disabled class="w-full h-[38px]">
                     <span id="btnUploadDbLabel">Upload Ke Database</span>
                 </x-admin::button>
             </div>
@@ -68,7 +68,7 @@
         <!-- Wadah Preview File Word yang Diparse Mammoth JS -->
         <div id="file-preview" class="relative mt-1 min-h-[380px] max-h-[650px] overflow-y-auto rounded-xl border border-dashed border-line-strong bg-surface-muted/50 p-4 text-ink [&>table]:my-3 [&>table]:w-full [&>table]:border-collapse [&>table]:bg-surface [&>table]:text-[0.82rem] [&_th]:border [&_th]:border-line-strong [&_th]:bg-surface-muted [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-ink-strong [&_td]:border [&_td]:border-line-strong [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_img]:my-1.5 [&_img]:inline-block [&_img]:h-auto [&_img]:max-h-[250px] [&_img]:max-w-full [&_img]:rounded-md">
             <div class="flex flex-col items-center justify-center py-14 text-ink-muted" id="preview-placeholder">
-                <i class="bi bi-file-earmark-text text-5xl mb-2 opacity-30" aria-hidden="true"></i>
+                <i class="ri ri-file-text-line text-5xl mb-2 opacity-30" aria-hidden="true"></i>
                 <p class="mb-0 font-semibold text-sm text-ink-strong">Belum ada file yang dipilih untuk dipreview.</p>
                 <small class="text-xs text-ink-muted mt-0.5">Pilih file .docx pada formulir di atas untuk melihat pratinjau soal.</small>
             </div>
@@ -147,7 +147,7 @@
         const box = document.createElement('div');
         box.className = 'flex flex-col items-center justify-center py-14 text-ink-muted';
         box.id = 'preview-placeholder';
-        box.innerHTML = '<i class="bi bi-file-earmark-text text-5xl mb-2 opacity-30" aria-hidden="true"></i>'
+        box.innerHTML = '<i class="ri ri-file-text-line text-5xl mb-2 opacity-30" aria-hidden="true"></i>'
             + '<p class="mb-0 font-semibold text-sm text-ink-strong">Belum ada file yang dipilih untuk dipreview.</p>'
             + '<small class="text-xs text-ink-muted mt-0.5">Pilih file .docx pada formulir di atas untuk melihat pratinjau soal.</small>';
         return box;
@@ -509,7 +509,7 @@
         }).join('');
 
         const peringatan = hasil.peringatan.slice(0, 8)
-            .map(p => '<li class="text-amber-700 dark:text-amber-400"><i class="bi bi-exclamation-triangle-fill mr-1"></i>' + escapeHtml(p) + '</li>')
+            .map(p => '<li class="text-amber-700 dark:text-amber-400"><i class="ri ri-error-warning-fill mr-1"></i>' + escapeHtml(p) + '</li>')
             .join('');
         const sisa = hasil.peringatan.length > 8
             ? '<li class="text-ink-muted">… ' + (hasil.peringatan.length - 8) + ' peringatan lainnya tidak ditampilkan.</li>'
@@ -517,7 +517,7 @@
 
         return `
         <div class="mb-4 rounded-xl border border-line-strong bg-surface p-4 shadow-xs" role="status">
-            <h6 class="mb-3 flex items-center text-sm font-bold text-ink-strong"><i class="bi bi-clipboard2-data mr-2 text-primary-600 dark:text-primary-400"></i>Hasil Analisa Preview</h6>
+            <h6 class="mb-3 flex items-center text-sm font-bold text-ink-strong"><i class="ri ri-clipboard-line mr-2 text-primary-600 dark:text-primary-400"></i>Hasil Analisa Preview</h6>
             <div class="grid grid-cols-12 items-start gap-4">
                 <div class="col-span-12 md:col-span-5">
                     <div class="mb-1 flex justify-between text-xs font-bold text-ink-strong"><span>Total butir terbaca</span><span>${total}</span></div>
@@ -533,7 +533,7 @@
                 <div class="col-span-12 md:col-span-7">
                     ${hasil.peringatan.length
                         ? '<ul class="mb-2 list-none space-y-1 text-xs">' + peringatan + sisa + '</ul>'
-                        : '<p class="mb-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400"><i class="bi bi-check-circle-fill mr-1"></i>Tidak ada masalah format yang ditemukan.</p>'}
+                        : '<p class="mb-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400"><i class="ri ri-checkbox-circle-fill mr-1"></i>Tidak ada masalah format yang ditemukan.</p>'}
                     <p class="mb-0 text-xs text-ink-muted leading-relaxed">
                         Butir tanpa kunci tetap diimpor dan bisa dilengkapi lewat editor. Nomor soal mengikuti kolom NO pada dokumen,
                         per jenis soal.

@@ -1,7 +1,7 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Rekap Nilai')
 @section('page-title', 'Rekap Nilai & Koreksi Esai')
-@section('page-icon', 'bi-file-earmark-text')
+@section('page-icon', 'ri-file-text-line')
 @section('page-subtitle', 'Hasil ujian peserta, penilaian manual esai, dan ekspor lembar nilai')
 
 @section('content')
@@ -22,8 +22,8 @@
 
     @if ($selectedSchedule)
     <div class="flex items-center gap-2">
-        <x-admin::button variant="outline" size="sm" icon="bi bi-arrow-repeat" @click="recalculate()" x-bind:disabled="calculating"><span x-text="calculating ? 'Menghitung…' : 'Hitung Ulang Nilai'"></span></x-admin::button>
-        <x-admin::button variant="success" size="sm" icon="bi bi-download" href="{{ route('cbt.grades.export_csv', $selectedSchedule->id) }}">Ekspor CSV</x-admin::button>
+        <x-admin::button variant="outline" size="sm" icon="ri ri-refresh-line" @click="recalculate()" x-bind:disabled="calculating"><span x-text="calculating ? 'Menghitung…' : 'Hitung Ulang Nilai'"></span></x-admin::button>
+        <x-admin::button variant="success" size="sm" icon="ri ri-download-line" href="{{ route('cbt.grades.export_csv', $selectedSchedule->id) }}">Ekspor CSV</x-admin::button>
     </div>
     @endif
 </div>
@@ -31,7 +31,7 @@
 @if (! $selectedSchedule)
     <x-admin::card padding="p-0">
         <div class="empty-state py-12 text-center">
-            <i class="bi bi-file-earmark-text text-4xl text-slate-300 mb-2 block"></i>
+            <i class="ri ri-file-text-line text-4xl text-slate-300 mb-2 block"></i>
             <p class="text-sm text-slate-500">Pilih jadwal ujian di atas untuk meninjau rekapitulasi nilai peserta.</p>
         </div>
     </x-admin::card>
@@ -50,28 +50,28 @@
         <x-admin::stat-card
             label="Peserta Terdata"
             :value="$count"
-            icon="bi-people-fill"
+            icon="ri-group-fill"
             tone="#1d4ed8"
             soft="#dbeafe"
         />
         <x-admin::stat-card
             label="Rata-Rata Nilai"
             :value="$avgScore"
-            icon="bi-graph-up"
+            icon="ri-line-chart-line"
             tone="#7c3aed"
             soft="#ede9fe"
         />
         <x-admin::stat-card
             label="Nilai Tertinggi"
             :value="$maxScore"
-            icon="bi-trophy-fill"
+            icon="ri-trophy-fill"
             tone="#15803d"
             soft="#dcfce7"
         />
         <x-admin::stat-card
             label="Nilai Terendah"
             :value="$minScore"
-            icon="bi-graph-down"
+            icon="ri-line-chart-line"
             tone="#a16207"
             soft="#fef9c3"
         />
@@ -81,7 +81,7 @@
     <x-admin::card padding="p-0">
         <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
             <div class="flex items-center gap-2">
-                <i class="bi bi-file-earmark-text text-primary"></i>
+                <i class="ri ri-file-text-line text-primary"></i>
                 <h4 class="font-semibold text-sm text-ink">Daftar Hasil Nilai Siswa</h4>
             </div>
             <span class="text-xs text-slate-500 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">KKM: <strong class="text-slate-700 dark:text-slate-300">{{ $kkm }}</strong></span>
@@ -117,22 +117,22 @@
                             </td>
                             <td class="px-4 py-3 text-center">
                                 @if ($res->final_score >= $kkm)
-                                    <x-admin::badge variant="success"><i class="bi bi-check-circle-fill"></i> LULUS</x-admin::badge>
+                                    <x-admin::badge variant="success"><i class="ri ri-checkbox-circle-fill"></i> LULUS</x-admin::badge>
                                 @else
-                                    <x-admin::badge variant="danger"><i class="bi bi-x-circle-fill"></i> REMIDI</x-admin::badge>
+                                    <x-admin::badge variant="danger"><i class="ri ri-close-circle-fill"></i> REMIDI</x-admin::badge>
                                 @endif
                             </td>
                             <td class="pe-5 py-3 text-center">
                                 <button @click="openEssayModal({{ $res->exam_attempt_id }}, '{{ addslashes($res->student?->name ?? 'Peserta') }}')"
                                         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-primary border border-primary/30 hover:bg-primary/10 transition-colors">
-                                    <i class="bi bi-pencil-square"></i> Jawaban Siswa
+                                    <i class="ri ri-edit-box-line"></i> Jawaban Siswa
                                 </button>
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="7" class="py-10 text-center">
-                                <i class="bi bi-file-earmark-text text-3xl text-slate-300 mb-2 block"></i>
+                                <i class="ri ri-file-text-line text-3xl text-slate-300 mb-2 block"></i>
                                 <p class="text-sm text-slate-500">Belum ada hasil nilai untuk jadwal ini.</p>
                             </td>
                         </tr>
@@ -151,18 +151,18 @@
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-line bg-surface">
                 <div>
                     <h4 class="font-semibold text-sm text-ink flex items-center gap-2">
-                        <i class="bi bi-pencil-square text-primary"></i> Jawaban Siswa
+                        <i class="ri ri-edit-box-line text-primary"></i> Jawaban Siswa
                     </h4>
                     <p class="text-xs text-slate-500 mt-0.5">Siswa: <strong x-text="currentStudentName" class="text-primary font-semibold"></strong></p>
                 </div>
                 <button type="button" @click="modalOpen=false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors" aria-label="Tutup">
-                    <i class="bi bi-x-lg text-sm"></i>
+                    <i class="ri ri-close-line text-sm"></i>
                 </button>
             </div>
             <div class="p-5 overflow-y-auto space-y-4">
 
                 <div x-show="loadingAnswers" class="py-8 text-center text-slate-500">
-                    <i class="bi bi-hourglass-split text-2xl animate-spin inline-block mb-2"></i>
+                    <i class="ri ri-timer-flash-line text-2xl animate-spin inline-block mb-2"></i>
                     <p class="text-xs">Memuat jawaban siswa…</p>
                 </div>
 
@@ -258,14 +258,14 @@
                                            class="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-mono font-bold text-center text-primary focus:border-primary focus:ring-1 focus:ring-primary w-20">
                                     <button @click="saveEssayScore(ans.answer_id, ans.skor_manual)"
                                             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-primary text-white hover:bg-primary-dark transition-colors">
-                                        <i class="bi bi-save"></i> Simpan
+                                        <i class="ri ri-save-line"></i> Simpan
                                     </button>
                                 </div>
                             </div>
                         </div>
                     </template>
                     <div x-show="essayAnswers.length===0" class="py-6 text-center text-slate-500">
-                        <i class="bi bi-journal-x text-2xl text-slate-400 mb-1 block"></i>
+                        <i class="ri ri-file-close-line text-2xl text-slate-400 mb-1 block"></i>
                         <p class="text-xs">Tidak ada soal esai yang memerlukan penilaian manual.</p>
                     </div>
                 </div>

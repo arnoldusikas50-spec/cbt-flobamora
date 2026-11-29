@@ -61,11 +61,11 @@ test('kelas komponen yang hanya dimuat layout admin tidak dipakai halaman siswa'
     foreach ($this->viewsSiswa as $f) {
         $isi = file_get_contents($f);
         foreach (paritas_token_class($isi) as $token) {
-            // bootstrap-icons & KaTeX dimuat lewat <link> CDN di KEDUA layout.
+            // RemixIcon & KaTeX dimuat lewat <link> lokal di KEDUA layout.
             // Helper pembaca CSS di atas hanya melihat aset lokal + bundel Vite,
             // jadi nama glyph terbaca sebagai "khusus admin" padahal tersedia di
             // halaman siswa juga. Bukan pelonggaran acak: hanya prefiks font ikon.
-            if (str_starts_with($token, 'bi-') || $token === 'katex') {
+            if ($token === 'ri' || str_starts_with($token, 'ri-') || $token === 'katex') {
                 continue;
             }
             $dipakaiJs = str_contains($isi, '.'.$token) || str_contains($this->jsPublik, '.'.$token);
@@ -143,7 +143,7 @@ test('setiap kelas yang dipakai halaman siswa benar-benar ada di bundel siswa', 
     foreach ($this->viewsSiswa as $f) {
         $isi = file_get_contents($f);
         foreach (paritas_token_class($isi) as $token) {
-            if ($token === 'bi' || str_starts_with($token, 'bi-') || $token === 'katex' || str_starts_with($token, 'x-')) {
+            if ($token === 'ri' || str_starts_with($token, 'ri-') || $token === 'katex' || str_starts_with($token, 'x-')) {
                 continue; // font ikon, KaTeX, dan atribut Alpine: semuanya dari CDN
             }
             // Kelas hook selector (dipakai .closest('.hapusBerkas')) memang tidak

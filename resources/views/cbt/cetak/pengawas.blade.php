@@ -2,7 +2,7 @@
 
 @section('title', 'Cetak Jadwal Tugas Pengawas')
 @section('page-title', 'Cetak Jadwal Pengawas')
-@section('page-icon', 'bi-calendar-check')
+@section('page-icon', 'ri-calendar-check-line')
 @section('page-subtitle', 'Generate dan cetak jadwal penugasan pengawas ruang CBT dan pembagian ruang')
 
 @section('content')
@@ -11,16 +11,16 @@
     <div class="rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-funnel text-primary-600"></i>Filter Jadwal Penugasan Pengawas
+                <i class="ri ri-filter-3-line text-primary-600"></i>Filter Jadwal Penugasan Pengawas
             </h5>
             <div class="flex items-center gap-2">
                 <button type="button" id="btn-print"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-sky-700">
-                    <i class="bi bi-printer-fill"></i> Cetak / PDF
+                    <i class="ri ri-printer-fill"></i> Cetak / PDF
                 </button>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
-                    <i class="bi bi-arrow-left"></i> Kembali ke Pusat Cetak
+                    <i class="ri ri-arrow-left-line"></i> Kembali ke Pusat Cetak
                 </a>
             </div>
         </div>
@@ -54,7 +54,7 @@
     <div class="rounded-xl border border-line bg-surface shadow-card">
         <div class="flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                <i class="bi bi-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
+                <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
             <x-admin::badge variant="success">Siap Cetak</x-admin::badge>
         </div>

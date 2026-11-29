@@ -18,10 +18,10 @@
 --}}
 @php
     $gayaFlash = [
-        'success' => ['kelas' => 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800/60 dark:text-emerald-200', 'ikon' => 'bi-check-circle-fill text-emerald-600 dark:text-emerald-400'],
-        'danger'  => ['kelas' => 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/40 dark:border-rose-800/60 dark:text-rose-200',           'ikon' => 'bi-exclamation-triangle-fill text-rose-600 dark:text-rose-400'],
-        'warning' => ['kelas' => 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800/60 dark:text-amber-200',      'ikon' => 'bi-exclamation-circle-fill text-amber-600 dark:text-amber-400'],
-        'info'    => ['kelas' => 'bg-sky-50 border-sky-200 text-sky-800 dark:bg-sky-950/40 dark:border-sky-800/60 dark:text-sky-200',                  'ikon' => 'bi-info-circle-fill text-sky-600 dark:text-sky-400'],
+        'success' => ['kelas' => 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800/60 dark:text-emerald-200', 'ikon' => 'ri-checkbox-circle-fill text-emerald-600 dark:text-emerald-400'],
+        'danger'  => ['kelas' => 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/40 dark:border-rose-800/60 dark:text-rose-200',           'ikon' => 'ri-error-warning-fill text-rose-600 dark:text-rose-400'],
+        'warning' => ['kelas' => 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800/60 dark:text-amber-200',      'ikon' => 'ri-error-warning-fill text-amber-600 dark:text-amber-400'],
+        'info'    => ['kelas' => 'bg-sky-50 border-sky-200 text-sky-800 dark:bg-sky-950/40 dark:border-sky-800/60 dark:text-sky-200',                  'ikon' => 'ri-information-fill text-sky-600 dark:text-sky-400'],
     ];
 
     $flashItems = [];
@@ -50,11 +50,11 @@
                  x-show="shown"
                  x-transition.opacity
                  @if ($flash['auto']) x-init="setTimeout(() => shown = false, 5000)" @endif>
-                <i class="bi {{ $g['ikon'] }} mt-0.5 shrink-0" aria-hidden="true"></i>
+                <i class="ri {{ $g['ikon'] }} mt-0.5 shrink-0" aria-hidden="true"></i>
                 <span class="flex-1 text-xs font-medium leading-relaxed">{{ $flash['text'] }}</span>
                 <button type="button" @click="shown = false" class="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-65 transition hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
                         aria-label="Tutup notifikasi">
-                    <i class="bi bi-x-lg text-[0.7rem]" aria-hidden="true"></i>
+                    <i class="ri ri-close-line text-[0.7rem]" aria-hidden="true"></i>
                 </button>
             </div>
         @endforeach
@@ -65,7 +65,7 @@
                  x-data="{ shown: true }"
                  x-show="shown"
                  x-transition.opacity>
-                <i class="bi bi-exclamation-triangle-fill mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
+                <i class="ri ri-error-warning-fill mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
                 <div class="flex-1 text-xs">
                     <strong class="mb-1 block font-bold">Terdapat kesalahan input:</strong>
                     <ul class="mb-0 list-disc space-y-0.5 pl-4">
@@ -76,7 +76,7 @@
                 </div>
                 <button type="button" @click="shown = false" class="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-65 transition hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
                         aria-label="Tutup notifikasi">
-                    <i class="bi bi-x-lg text-[0.7rem]" aria-hidden="true"></i>
+                    <i class="ri ri-close-line text-[0.7rem]" aria-hidden="true"></i>
                 </button>
             </div>
         @endif

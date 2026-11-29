@@ -26,16 +26,16 @@
 
                 <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-2 sm:gap-6 mt-3.5 sm:mt-4 text-[11px] sm:text-xs font-medium text-slate-600">
                     <div class="flex items-center gap-1.5">
-                        <i class="bi bi-person-vcard text-primary-600 text-sm"></i>
+                        <i class="ri ri-id-card-line text-primary-600 text-sm"></i>
                         <span>NIS <strong class="text-slate-900 font-mono font-bold">{{ $student?->nis ?? '-' }}</strong></span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <i class="bi bi-person-badge text-primary-600 text-sm"></i>
+                        <i class="ri ri-id-card-line text-primary-600 text-sm"></i>
                         <span>ID <strong class="text-slate-900 font-mono font-bold">{{ auth()->user()->username }}</strong></span>
                     </div>
                     @if($student?->participant_number)
                     <div class="flex items-center gap-1.5">
-                        <i class="bi bi-hash text-primary-600 text-sm font-bold"></i>
+                        <i class="ri ri-hashtag text-primary-600 text-sm font-bold"></i>
                         <span>No. Peserta <strong class="text-slate-900 font-mono font-bold">{{ $student->participant_number }}</strong></span>
                     </div>
                     @endif
@@ -64,7 +64,7 @@
     @if(!empty($runningText) && !empty($runningText->text))
     <div class="bg-white border border-sky-200 rounded-2xl flex items-center gap-3 py-2.5 px-4 shadow-xs">
         <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0 text-sm">
-            <i class="bi bi-megaphone-fill"></i>
+            <i class="ri ri-megaphone-fill"></i>
         </div>
         <div class="flex-1 overflow-hidden relative">
             <div class="text-xs font-bold text-sky-800 uppercase tracking-wider mb-0.5">Pengumuman</div>
@@ -85,7 +85,7 @@
     <div x-show="!isExamBrowser" x-cloak class="bg-[#e0f2fe]/80 border border-sky-200 rounded-2xl p-3.5 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3.5 sm:gap-4 shadow-xs">
         <div class="flex items-start sm:items-center gap-3 sm:gap-3.5">
             <div class="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-full bg-primary-600 text-white flex items-center justify-center text-base sm:text-lg shadow-xs">
-                <i class="bi bi-display"></i>
+                <i class="ri ri-computer-line"></i>
             </div>
             <div>
                 <h4 class="text-xs sm:text-sm font-bold text-slate-900">Gunakan Aplikasi Resmi CBT Exam Browser</h4>
@@ -97,14 +97,14 @@
                 @if ($unduhExe)
                     <a href="{{ asset('downloads/TKA-Exam-Browser-Setup-2.0.1-x64.exe') }}"
                        class="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-full shadow-xs transition">
-                        <i class="bi bi-download"></i>
+                        <i class="ri ri-download-line"></i>
                         <span>Installer (.exe)</span>
                     </a>
                 @endif
                 @if ($unduhZip)
                     <a href="{{ asset('downloads/TKA-Exam-Browser-Portable-2.0.1-win-x64.zip') }}"
                        class="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-primary-600 border border-primary-200 text-xs font-bold rounded-full shadow-xs transition">
-                        <i class="bi bi-file-earmark-zip"></i>
+                        <i class="ri ri-file-zip-line"></i>
                         <span>Portable (.zip)</span>
                     </a>
                 @endif
@@ -118,7 +118,7 @@
     @if ($allocation)
         <div class="bg-white border border-slate-200 rounded-2xl px-4 sm:px-5 py-3 sm:py-3.5 flex flex-wrap items-center gap-2 gap-x-4 text-xs text-slate-600 shadow-2xs">
             <span class="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-500 w-full sm:w-auto">
-                <i class="bi bi-geo-alt text-primary-600"></i> Penugasan Anda
+                <i class="ri ri-map-pin-line text-primary-600"></i> Penugasan Anda
             </span>
             <span class="inline-flex items-center gap-1.5">Ruang: <strong class="text-slate-800">{{ $allocation->examRoom?->name ?? '-' }}</strong></span>
             <span class="inline-flex items-center gap-1.5">Sesi: <strong class="text-slate-800">{{ $allocation->examSession?->name ?? '-' }}</strong></span>
@@ -128,7 +128,7 @@
         </div>
     @else
         <div class="bg-amber-50/80 border border-amber-200 rounded-2xl px-4 sm:px-5 py-3 sm:py-3.5 flex items-start sm:items-center gap-2.5 text-xs text-amber-900 shadow-2xs">
-            <i class="bi bi-exclamation-triangle-fill text-amber-600 text-sm shrink-0 mt-0.5 sm:mt-0"></i>
+            <i class="ri ri-error-warning-fill text-amber-600 text-sm shrink-0 mt-0.5 sm:mt-0"></i>
             <span>Anda belum terdaftar dalam alokasi ruang dan sesi ujian. Hubungi panitia.</span>
         </div>
     @endif
@@ -136,7 +136,7 @@
     <!-- Badge Kiosk Aktif -->
     <div x-show="isExamBrowser" x-cloak class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 px-4 flex items-center justify-between shadow-xs">
         <div class="flex items-center gap-2 text-emerald-800 text-xs font-bold">
-            <i class="bi bi-shield-fill-check text-base text-emerald-600"></i>
+            <i class="ri ri-shield-check-fill text-base text-emerald-600"></i>
             <span>Lingkungan Ujian Terproteksi: <strong>CBT Exam Browser Kiosk Aktif</strong></span>
         </div>
         <span class="px-2.5 py-0.5 rounded-full border border-emerald-200 bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">Terverifikasi</span>
@@ -163,7 +163,7 @@
                         <img src="{{ asset('assets/app/img/absen.png') }}" alt="Absensi" class="w-6 h-6 sm:w-8 sm:h-8 object-contain group-hover:animate-float">
                     </div>
                     <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary-100/60 group-hover:bg-primary-600 text-primary-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
-                        <i class="bi bi-arrow-up-right text-[11px] sm:text-xs"></i>
+                        <i class="ri ri-arrow-right-up-line text-[11px] sm:text-xs"></i>
                     </span>
                 </div>
                 <div class="relative z-10">
@@ -182,7 +182,7 @@
                         <img src="{{ asset('assets/app/img/asesmen.png') }}" alt="Asesmen CBT" class="w-6 h-6 sm:w-8 sm:h-8 object-contain group-hover:animate-float">
                     </div>
                     <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-rose-100/60 group-hover:bg-rose-600 text-rose-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
-                        <i class="bi bi-arrow-up-right text-[11px] sm:text-xs"></i>
+                        <i class="ri ri-arrow-right-up-line text-[11px] sm:text-xs"></i>
                     </span>
                 </div>
                 <div class="relative z-10">
@@ -201,7 +201,7 @@
                         <img src="{{ asset('assets/app/img/hasil.png') }}" alt="Daftar Nilai" class="w-6 h-6 sm:w-8 sm:h-8 object-contain group-hover:animate-float">
                     </div>
                     <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-teal-100/60 group-hover:bg-teal-600 text-teal-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
-                        <i class="bi bi-arrow-up-right text-[11px] sm:text-xs"></i>
+                        <i class="ri ri-arrow-right-up-line text-[11px] sm:text-xs"></i>
                     </span>
                 </div>
                 <div class="relative z-10">
@@ -220,7 +220,7 @@
                         <img src="{{ asset('assets/app/img/praktik.png') }}" alt="Praktikum" class="w-6 h-6 sm:w-8 sm:h-8 object-contain group-hover:animate-float">
                     </div>
                     <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-100/60 group-hover:bg-amber-600 text-amber-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shadow-xs">
-                        <i class="bi bi-arrow-up-right text-[11px] sm:text-xs"></i>
+                        <i class="ri ri-arrow-right-up-line text-[11px] sm:text-xs"></i>
                     </span>
                 </div>
                 <div class="relative z-10">
