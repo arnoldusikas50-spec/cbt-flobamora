@@ -1030,10 +1030,10 @@
                 .then(r => r.json())
                 .then(data => {
                     if (data.success) {
-                        toastr.success('Urutan butir soal berhasil diperbarui');
+                        Swal.fire({ icon: "success", title: "Berhasil", text: 'Urutan butir soal berhasil diperbarui', timer: 1500, showConfirmButton: false });
                     }
                 })
-                .catch(() => toastr.error('Gagal memperbarui urutan'));
+                .catch(() => Swal.fire("Gagal", 'Gagal memperbarui urutan', "error"));
             });
         }
     });

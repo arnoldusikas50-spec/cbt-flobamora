@@ -79,8 +79,6 @@
     {{-- â”€â”€ Plugins CSS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <link rel="stylesheet" href="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/katex/katex.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/plugins/simplebar/simplebar.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/plugins/pickr/themes/nano.min.css') }}">
 
     {{-- â”€â”€ CBT design system â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     {{-- ── CBT design system ────────────────────────────────────────────────
@@ -284,18 +282,6 @@
     {{-- â”€â”€ Footer JS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     {{-- SweetAlert2 --}}
     <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
-
-    {{-- â”€â”€ Ynex interactive libs (local copies from the Ynex build) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-         Tersedia untuk halaman yang membutuhkannya, tanpa CDN. jsVectorMap wajib
-         dimuat sebelum berkas peta-nya karena world-merc.js mendaftarkan peta ke
-         objek global jsVectorMap. Preline memakai `defer` supaya auto-init-nya
-         menunggu DOM selesai diparse. --}}
-    <script src="{{ asset('assets/plugins/apexcharts/apexcharts.min.js') }}"></script>
-    <script src="{{ asset('assets/plugins/jsvectormap/jsvectormap.min.js') }}"></script>
-    <script src="{{ asset('assets/plugins/jsvectormap/maps/world-merc.js') }}"></script>
-    <script src="{{ asset('assets/plugins/simplebar/simplebar.min.js') }}"></script>
-    <script src="{{ asset('assets/plugins/pickr/pickr.es5.min.js') }}"></script>
-    <script defer src="{{ asset('assets/plugins/preline/preline.js') }}"></script>
 
     {{-- â”€â”€ Global UI helpers: konfirmasi & umpan balik submit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <script>

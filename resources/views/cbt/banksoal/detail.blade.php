@@ -568,7 +568,7 @@
                     tbody.classList.remove('opacity-50');
 
                     if (!ok || !data.success) {
-                        toastr.error(data.message || 'Gagal memperbarui urutan, tampilan dikembalikan.');
+                        Swal.fire("Gagal", data.message || 'Gagal memperbarui urutan, tampilan dikembalikan.', "error");
                         location.reload();
                         return;
                     }
@@ -583,11 +583,11 @@
                         }
                     });
 
-                    toastr.success(data.message || 'Urutan butir soal berhasil diperbarui.');
+                    Swal.fire({ icon: "success", title: "Berhasil", text: data.message || 'Urutan butir soal berhasil diperbarui.', timer: 1500, showConfirmButton: false });
                 })
                 .catch(() => {
                     tbody.classList.remove('opacity-50');
-                    toastr.error('Gagal berkomunikasi dengan server, tampilan dikembalikan.');
+                    Swal.fire("Gagal", 'Gagal berkomunikasi dengan server, tampilan dikembalikan.', "error");
                     location.reload();
                 });
             });
