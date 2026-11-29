@@ -23,7 +23,7 @@
     @foreach ($scopes as $key => $scope)
         <x-admin::card class="h-full flex flex-col">
             <div class="flex items-center justify-between mb-3">
-                <h4 class="card-title flex items-center gap-2 mb-0">
+                <h4 class="flex items-center gap-2 mb-0">
                     <i class="bi bi-trash3 text-red-500"></i>
                     <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $scope['name'] }}</span>
                 </h4>

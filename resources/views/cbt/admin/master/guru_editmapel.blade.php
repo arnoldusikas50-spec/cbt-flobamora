@@ -4,10 +4,6 @@
 @section('page-icon', 'bi-briefcase-fill')
 @section('page-subtitle', 'Manajemen jabatan fungsional dan mapping mata pelajaran & rombel')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item active">Penugasan Mapel</li>
-@endsection
-
 @section('content')
 @php
     $assignedMapels = collect($guru->mapels)->keyBy('id_mapel');

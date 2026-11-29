@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-people-fill')
 @section('page-subtitle', 'Generate dan cetak daftar nominasi peserta ujian CBT per ruang/sesi atau per kelas')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.cetak') }}">Cetak</a></li>
-    <li class="breadcrumb-item active">Data Peserta Ujian</li>
-@endsection
-
 @section('content')
 <div x-data="{
     mode: '{{ $mode ?? '1' }}',

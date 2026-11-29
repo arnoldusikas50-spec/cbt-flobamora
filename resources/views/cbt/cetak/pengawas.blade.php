@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-calendar-check')
 @section('page-subtitle', 'Generate dan cetak jadwal penugasan pengawas ruang CBT dan pembagian ruang')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.cetak') }}">Cetak</a></li>
-    <li class="breadcrumb-item active">Jadwal Pengawas</li>
-@endsection
-
 @section('content')
 <div class="space-y-4">
     {{-- Filter Card --}}

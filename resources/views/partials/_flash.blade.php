@@ -10,8 +10,8 @@
     1) Tanpa `x-cloak`. Kelasnya disembunyikan oleh `[x-cloak] { display:none }`
        di kedua layout, padahal Alpine diambil dari CDN — kalau CDN-nya mati,
        pesannya tidak pernah tampil sama sekali.
-    2) Gaya dipakai lewat utilitas Tailwind, bukan `.cbt-alert` milik backend.css,
-       karena layout siswa tidak memuat stylesheet admin. Kedua Tailwind build
+    2) Gaya dipakai lewat utilitas Tailwind, bukan `.cbt-alert` milik stylesheet
+       admin, karena layout siswa tidak memuat stylesheet admin. Kedua Tailwind build
        memindai seluruh berkas Blade, jadi utilitas ini tersedia di keduanya.
     Alpine hanya dipakai untuk menutup & menyembunyikan otomatis; tanpa Alpine
     pesan tetap terbaca dan hilang sendiri saat halaman dimuat ulang.

@@ -546,6 +546,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::post('/restore', [QuestionBankController::class, 'restoreBackup'])->name('restore_backup');
             Route::post('/save-soal-ajax', [QuestionBankController::class, 'saveSoalAjax'])->name('save_soal_ajax');
             Route::post('/upload-image', [QuestionBankController::class, 'uploadImage'])->name('upload_image');
+            Route::post('/upload-remote-image', [QuestionBankController::class, 'uploadRemoteImage'])->name('upload_remote_image');
 
             Route::get('/{id}', [QuestionBankController::class, 'show'])->name('show');
             Route::get('/{id}/detail', [QuestionBankController::class, 'detailView'])->name('detail');

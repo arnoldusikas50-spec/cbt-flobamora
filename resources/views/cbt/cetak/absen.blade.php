@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-card-checklist')
 @section('page-subtitle', 'Generate dan cetak lembar daftar hadir / presensi peserta ujian CBT fisik per ruang & sesi')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.cetak') }}">Cetak</a></li>
-    <li class="breadcrumb-item active">Daftar Hadir</li>
-@endsection
-
 @section('content')
 <div x-data="{
     printBy: 'ruang',

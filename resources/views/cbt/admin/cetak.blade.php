@@ -5,10 +5,6 @@
 @section('page-icon', 'bi-printer-fill')
 @section('page-subtitle', 'Pilih dokumen untuk membuka layar cetak interaktif — kelengkapan administrasi pelaksanaan CBT')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item active">Pusat Cetak</li>
-@endsection
-
 @section('page-actions')
     <x-admin::button variant="outline" size="sm" icon="bi bi-gear" href="{{ route('cbt.admin.setting.index') }}">Pengaturan Aplikasi</x-admin::button>
     <x-admin::button variant="outline" size="sm" icon="bi bi-arrow-left" onclick="window.history.back();">Kembali</x-admin::button>

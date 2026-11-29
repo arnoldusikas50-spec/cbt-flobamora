@@ -20,11 +20,6 @@
     {{ $praktik->judul }}
 @endsection
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.praktik.index') }}">Ujian Praktik</a></li>
-    <li class="breadcrumb-item active">Penilaian</li>
-@endsection
-
 @section('content')
 @php
     $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';

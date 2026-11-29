@@ -6,9 +6,6 @@
 
 {{-- Remah lebih pendek dari page-title: roti panjang "Edit Profil Guru"
      mengulang judul h3 tepat di baris berikutnya. --}}
-@section('breadcrumbs')
-    <li class="breadcrumb-item active">Edit Guru</li>
-@endsection
 
 @section('content')
 @php

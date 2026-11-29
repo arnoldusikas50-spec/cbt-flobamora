@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-file-earmark-text-fill')
 @section('page-subtitle', 'Generate dan cetak dokumen resmi berita acara pelaksanaan sesi ujian CBT')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.cetak') }}">Cetak</a></li>
-    <li class="breadcrumb-item active">Berita Acara</li>
-@endsection
-
 @section('content')
 <div x-data="{
     printBy: 'ruang',

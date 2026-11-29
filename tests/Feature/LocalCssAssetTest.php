@@ -171,7 +171,7 @@ test('setiap stylesheet yang ditautkan view benar-benar ada di public/', functio
     // Anti "hijau kosong": parser harus menemukan tautan, dan tautan yang
     // ditemukan harus mencakup stylesheet yang benar-benar dipakai rumah.
     expect(array_keys($dimuat))->not->toBeEmpty('Tidak ada satu pun stylesheet yang terbaca — parsernya yang rusak, bukan halamannya.');
-    foreach (['assets/app/css/backend.css', 'assets/plugins/bootstrap-icon/bootstrap-icons.css', 'assets/plugins/katex/katex.css', 'assets/app/css/google-fonts.css'] as $uri) {
+    foreach (['assets/app/css/ynex-theme.css', 'assets/plugins/bootstrap-icon/bootstrap-icons.css', 'assets/plugins/katex/katex.css', 'assets/app/css/google-fonts.css'] as $uri) {
         expect(array_key_exists($uri, $dimuat))->toBeTrue("{$uri} harus ikut diperiksa");
     }
 

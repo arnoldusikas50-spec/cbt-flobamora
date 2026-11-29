@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-shield-check')
 @section('page-subtitle', 'Generate surat pernyataan dan pakta integritas pengawas dan panitia ujian CBT')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.cetak') }}">Cetak</a></li>
-    <li class="breadcrumb-item active">Pakta Integritas</li>
-@endsection
-
 @section('content')
 <div class="space-y-4">
     {{-- Top Action Card --}}

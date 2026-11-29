@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-book-half')
 @section('page-subtitle', 'Master CP Kurikulum Merdeka & Standar Capaian')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.quality.summary', ['view' => 'html']) }}">Kualitas</a></li>
-    <li class="breadcrumb-item active">Master CP</li>
-@endsection
-
 @section('content')
 @php
     $pill = 'inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';

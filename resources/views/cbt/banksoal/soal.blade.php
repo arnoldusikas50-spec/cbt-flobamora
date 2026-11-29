@@ -138,47 +138,59 @@
 @section('page-subtitle')Penyusunan dan pengeditan interaktif butir soal paket {{ $bank->code }}@endsection
 
 @section('styles')
-<link rel="stylesheet" href="{{ asset('assets/plugins/summernote/summernote-lite.min.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/plugins/tinymce/skins/ui/oxide/skin.min.css') }}">
 <style>
-    /* Summernote Lite Toolbar Polish */
-    .note-editor.note-frame {
+    /* TinyMCE polish agar selaras tema admin */
+    .tox-tinymce {
         border: 1px solid var(--line-strong, #cbd5e1) !important;
-        border-radius: 8px !important;
+        border-radius: 10px !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
         overflow: hidden;
         background-color: var(--surface, #ffffff) !important;
     }
-    .note-toolbar {
+    .tox .tox-toolbar,
+    .tox .tox-toolbar__primary,
+    .tox .tox-toolbar-overlord {
         background-color: var(--surface-muted, #f8fafc) !important;
         border-bottom: 1px solid var(--line, #e2e8f0) !important;
-        padding: 4px 6px !important;
+        padding: 3px 6px !important;
     }
-    .note-btn {
-        background: var(--surface, #ffffff) !important;
-        border: 1px solid var(--line, #e2e8f0) !important;
+    .tox .tox-toolbar__group {
+        padding: 0 3px !important;
+    }
+    .tox .tox-tbtn {
+        width: 27px !important;
+        height: 27px !important;
+        border-radius: 6px !important;
         color: var(--ink-strong, #334155) !important;
-        padding: 3px 7px !important;
-        font-size: 12px !important;
-        border-radius: 4px !important;
+        margin: 0 1px !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
     }
-    .note-btn:hover {
-        background: var(--surface-muted, #f1f5f9) !important;
-    }
-    .note-editable {
-        font-size: 14px;
-        line-height: 1.6;
-        min-height: 140px;
+    .tox .tox-tbtn:hover {
         background-color: var(--surface, #ffffff) !important;
-        color: var(--ink-strong, #1e293b) !important;
     }
-    .note-statusbar {
-        background-color: var(--surface-muted, #f8fafc) !important;
-        border-top: 1px solid var(--line, #e2e8f0) !important;
+    .tox .tox-tbtn--enabled,
+    .tox .tox-tbtn--enabled:hover {
+        background-color: #eef2ff !important;
+        color: #4f46e5 !important;
     }
-    .note-editable img {
-        max-width: 100% !important;
-        height: auto !important;
-        max-height: 380px;
-        border-radius: 4px;
+    .tox .tox-tbtn svg {
+        fill: currentColor;
+    }
+    .tox .tox-edit-area__iframe {
+        background-color: var(--surface, #ffffff) !important;
+    }
+    .tox .tox-sidebar-wrap,
+    .tox .tox-pop {
+        border-radius: 10px !important;
+    }
+    /* Dialog math & popup lain: sudut & bayangan halus */
+    .tox .tox-dialog,
+    .tox .tox-menu,
+    .tox .tox-pop__dialog {
+        border-radius: 12px !important;
     }
 
     /* Palette Nomor — band ramping di dalam kartu editor */
@@ -922,7 +934,7 @@
                                             <label class="mb-1 block text-xs font-bold text-ink-strong" for="kunci_pg2_{{ strtolower($huruf) }}">
                                                 <span x-text="bentukPg2 === 'pgkk' ? 'Pernyataan' : 'Pernyataan / Opsi'">Pernyataan / Opsi</span> {{ $huruf }}
                                             </label>
-                                            <textarea name="options[{{ $huruf }}]" rows="2" class="{{ $inp }} text-xs"
+                                            <textarea name="options[{{ $huruf }}]" id="opsi2_{{ strtolower($huruf) }}" rows="2" class="{{ $inp }} text-xs"
                                                       x-model="optionsMap['{{ $huruf }}']"
                                                       :disabled="{{ $idx }} >= opsiCount"
                                                       placeholder="Teks opsi / pernyataan {{ $huruf }}...">{{ $currentData['options'][$huruf] ?? '' }}</textarea>
@@ -960,13 +972,13 @@
                                     <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
                                         <div>
                                             <span class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Premis (Kiri):</span>
-                                            <input type="text" name="matching_pairs[left][]" class="{{ $inpSm }} w-full"
-                                                   x-model="pasangan.kiri" placeholder="Contoh: Ibukota Indonesia">
+                                            <textarea name="matching_pairs[left][]" rows="2" class="{{ $inpSm }} tp-pair-field w-full"
+                                                   x-model="pasangan.kiri" placeholder="Contoh: Ibukota Indonesia"></textarea>
                                         </div>
                                         <div>
                                             <span class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Jawaban Pasangan (Kanan):</span>
-                                            <input type="text" name="matching_pairs[right][]" class="{{ $inpSm }} w-full"
-                                                   x-model="pasangan.kanan" placeholder="Contoh: Nusantara">
+                                            <textarea name="matching_pairs[right][]" rows="2" class="{{ $inpSm }} tp-pair-field w-full"
+                                                   x-model="pasangan.kanan" placeholder="Contoh: Nusantara"></textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -1297,8 +1309,7 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/plugins/summernote/summernote-lite.min.js') }}"></script>
-<script src="{{ asset('assets/plugins/summernote/plugin/math/summernote-math.js') }}"></script>
+<script src="{{ asset('assets/plugins/tinymce/tinymce.min.js') }}"></script>
 <script>
     // ── Akses state Alpine pada root editor (bukan <body>) ──────────────────
     function getEditorData() {
@@ -1329,95 +1340,326 @@
         }
     }
 
-    // ── Inisialisasi Summernote Lite dengan Fitur Upload Gambar & Rumus Math ──
-    function uploadSummernoteImage(file, $editor) {
+    // ── Upload gambar editor → endpoint yang sama dengan Summernote ────────
+    function uploadEditorImage(blobInfo) {
         const data = new FormData();
-        data.append('file', file);
+        data.append('file', blobInfo.blob(), blobInfo.filename());
         data.append('_token', '{{ csrf_token() }}');
 
-        $.ajax({
-            url: '{{ route("cbt.question_banks.upload_image") }}',
-            cache: false,
-            contentType: false,
-            processData: false,
-            data: data,
-            type: 'POST',
-            success: function(res) {
-                if (res.url || res.location) {
-                    $editor.summernote('insertImage', res.url || res.location);
-                } else {
-                    cbtToast('error', 'Gagal mengunggah gambar.');
-                }
-            },
-            error: function() {
-                cbtToast('error', 'Error saat menghubungi server untuk upload gambar.');
-            }
+        return fetch('{{ route("cbt.question_banks.upload_image") }}', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json' },
+            body: data
+        })
+        .then(r => r.json())
+        .then(res => {
+            const url = res.url || res.location;
+            if (!url) return Promise.reject(new Error(res.message || 'Gagal mengunggah gambar.'));
+            return url;
+        })
+        .catch(() => {
+            cbtToast('error', 'Error saat menghubungi server untuk upload gambar.');
+            return Promise.reject(new Error('Upload gambar gagal.'));
         });
     }
 
-    function initSummernoteEditors() {
-        const toolbarConfig = [
-            ['font', ['bold', 'italic', 'underline', 'clear']],
-            ['fontsize', ['fontsize']],
-            ['color', ['color']],
-            ['para', ['ul', 'ol', 'paragraph']],
-            ['table', ['table']],
-            ['insert', ['picture', 'math', 'link']],
-            ['view', ['codeview']]
-        ];
-
-        // Editor Soal Utama (kolom kiri, dibuat tinggi agar seimbang dengan daftar opsi di kanan)
-        $('#editor_soal').summernote({
-            placeholder: 'Tulis stimulus atau teks pertanyaan di sini...',
-            tabsize: 2,
-            height: 420,
-            toolbar: toolbarConfig,
-            callbacks: {
-                onChange: function() { markDirty(); },
-                onImageUpload: function(files) {
-                    uploadSummernoteImage(files[0], $('#editor_soal'));
-                }
-            }
-        });
-
-        // Editor Opsi Jawaban PG A s/d E
-        ['a','b','c','d','e'].forEach(k => {
-            const $el = $('#opsi_' + k);
-            if ($el.length) {
-                $el.summernote({
-                    placeholder: 'Tulis teks opsi ' + k.toUpperCase() + ' di sini...',
-                    tabsize: 2,
-                    height: 70,
-                    toolbar: [
-                        ['font', ['bold', 'italic', 'underline', 'clear']],
-                        ['insert', ['picture', 'math']]
-                    ],
-                    callbacks: {
-                        onChange: function() { markDirty(); },
-                        onImageUpload: function(files) {
-                            uploadSummernoteImage(files[0], $el);
+    // Gambar http(s) eksternal hasil copy-paste: unduh lewat server lalu ganti
+    // src dengan URL lokal (otomatis tervalidasi & terkompresi).
+    function watchExternalImages(ed) {
+        const appOrigin = '{{ url('/') }}';
+        ed.on('paste', function() {
+            window.setTimeout(function() {
+                let body;
+                try { body = ed.getBody(); } catch (e) { return; }
+                if (!body) return;
+                body.querySelectorAll('img').forEach(function(img) {
+                    const src = img.getAttribute('src') || '';
+                    if (!/^https?:\/\//i.test(src)) return;
+                    if (src.indexOf(appOrigin) === 0) return;
+                    if (img.dataset.tpRemoteDone) return;
+                    img.dataset.tpRemoteDone = '1';
+                    fetch('{{ route("cbt.question_banks.upload_remote_image") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ url: src })
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res && res.url) {
+                            img.setAttribute('src', res.url);
+                            ed.nodeChanged();
                         }
+                    })
+                    .catch(function() {
+                        delete img.dataset.tpRemoteDone;
+                    });
+                });
+            }, 300);
+        });
+    }
+
+    function escapeHtmlMath(s) {
+        return String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    // Tombol Math kustom: dialog LaTeX + preview KaTeX, hasilnya disisipkan
+    // sebagai markup .note-math yang sama dengan plugin summernote-math lama.
+    function registerTpMathButton(ed) {
+        ed.ui.registry.addButton('tpMath', {
+            icon: 'math-equation',
+            tooltip: 'Insert Math',
+            onAction: function() {
+                let previewEl = null;
+                const renderPreview = function(latex) {
+                    if (!previewEl) return;
+                    const tex = (latex || '').trim();
+                    if (!tex) { previewEl.innerHTML = ''; return; }
+                    try {
+                        previewEl.innerHTML = katex.renderToString(tex, { throwOnError: false });
+                    } catch (e) {
+                        previewEl.innerHTML = '<span style="color:#dc2626;font-size:12px;">' + escapeHtmlMath(e.message || 'LaTeX error') + '</span>';
+                    }
+                };
+                ed.windowManager.open({
+                    title: 'Insert Math',
+                    size: 'medium',
+                    body: {
+                        type: 'panel',
+                        items: [
+                            { type: 'textarea', name: 'latex', label: 'Ketik markup LaTeX di sini:' },
+                            {
+                                type: 'htmlpanel',
+                                name: 'preview',
+                                html: '<div class="tp-math-preview" style="min-height:28px;padding:8px;border:1px dashed #cbd5e1;border-radius:6px;background:#fff;"></div>',
+                                onInit: function(el) { previewEl = el.querySelector('.tp-math-preview'); }
+                            }
+                        ]
+                    },
+                    buttons: [
+                        { type: 'cancel', text: 'Batal' },
+                        { type: 'submit', text: 'Insert', primary: true }
+                    ],
+                    onChange: function(api, details) {
+                        if (details.name === 'latex') renderPreview(api.getData().latex);
+                    },
+                    onSubmit: function(api) {
+                        const latex = (api.getData().latex || '').trim();
+                        if (!latex) return;
+                        let rendered;
+                        try {
+                            rendered = katex.renderToString(latex, { throwOnError: false });
+                        } catch (e) {
+                            ed.notificationManager.open({ text: 'LaTeX tidak dapat dirender.', type: 'error' });
+                            return;
+                        }
+                        ed.insertContent(
+                            '<span class="note-math">' + rendered +
+                            '<span class="note-latex" style="display:none">' + escapeHtmlMath(latex) + '</span></span>'
+                        );
+                        ed.nodeChanged();
                     }
                 });
             }
         });
     }
 
-    // ── Helper baca/tulis nilai editor (Summernote atau textarea biasa) ─────
+    // ── Inisialisasi TinyMCE (pengganti Summernote, tanpa jQuery) ──────────
+    function initTinyEditors() {
+        if (!window.tinymce) return;
+
+        const shared = {
+            license_key: 'gpl',
+            promotion: false,
+            menubar: false,
+            branding: false,
+            statusbar: false,
+            resize: false,
+            plugins: 'lists link image table code',
+            font_size_formats: '10px 11px 12px 13px 14px 16px 18px 20px 24px 28px 32px 36px 48px',
+            // verify_html false menjaga markup KaTeX (.note-math dkk) apa adanya.
+            verify_html: false,
+            content_css: ['default', '{{ asset('assets/plugins/katex/katex.css') }}'],
+            content_style: 'body{font-family:Manrope,Inter,system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.65;color:#1e293b;margin:0;padding:10px 12px} p{margin:.35em 0} img{max-width:100%;height:auto;border-radius:4px} table{border-collapse:collapse;margin:6px 0} td,th{border:1px solid #cbd5e1;padding:5px 9px} .note-math{white-space:nowrap} .note-latex{display:none}',
+            images_upload_handler: uploadEditorImage,
+            setup: function(ed) {
+                registerTpMathButton(ed);
+                watchExternalImages(ed);
+                ed.on('change input undo redo', function() {
+                    // Sinkronkan konten editor kembali ke textarea asal supaya
+                    // x-model Alpine dan FormData ikut ter-update. Event 'input'
+                    // tidak di-bubble agar tidak memicu @input form (isDirty).
+                    const ta = ed.getElement();
+                    if (ta && ta.value !== undefined) {
+                        const html = ed.getContent({ format: 'html' });
+                        if (ta.value !== html) {
+                            ta.value = html;
+                            ta.dispatchEvent(new Event('input'));
+                        }
+                    }
+                    markDirty();
+                });
+            }
+        };
+
+        // Editor Soal Utama (kolom kiri, dibuat tinggi agar seimbang dengan daftar opsi di kanan)
+        tinymce.init(Object.assign({}, shared, {
+            selector: '#editor_soal',
+            height: 420,
+            placeholder: 'Tulis stimulus atau teks pertanyaan di sini...',
+            toolbar: 'undo redo | bold italic underline strikethrough removeformat | fontsizeselect forecolor backcolor | bullist numlist | alignleft aligncenter alignright | blockquote | link image tpMath | table | code'
+        }));
+
+        // Editor Opsi Jawaban PG A s/d E
+        ['a','b','c','d','e'].forEach(k => {
+            const el = document.getElementById('opsi_' + k);
+            if (!el) return;
+            tinymce.init(Object.assign({}, shared, {
+                target: el,
+                height: 70,
+                placeholder: 'Tulis teks opsi ' + k.toUpperCase() + ' di sini...',
+                toolbar: 'bold italic underline strikethrough removeformat | image tpMath'
+            }));
+        });
+
+        // Editor Opsi PG Kompleks (multikunci / benar-salah) — id opsi2_*
+        ['a','b','c','d','e'].forEach(k => {
+            const el = document.getElementById('opsi2_' + k);
+            if (!el) return;
+            tinymce.init(Object.assign({}, shared, {
+                target: el,
+                height: 64,
+                placeholder: 'Tulis teks opsi / pernyataan ' + k.toUpperCase() + '...',
+                toolbar: 'bold italic underline strikethrough removeformat | image tpMath'
+            }));
+        });
+
+        // Editor Rubrik / Pedoman Esai
+        const rubrikEl = document.getElementById('rubrik');
+        if (rubrikEl) {
+            tinymce.init(Object.assign({}, shared, {
+                target: rubrikEl,
+                height: 180,
+                placeholder: 'Ketik pedoman penilaian / poin-poin jawaban yang diharapkan di sini...',
+                toolbar: 'undo redo | bold italic underline strikethrough removeformat | fontsizeselect forecolor | bullist numlist | link image tpMath'
+            }));
+        }
+
+        // Editor pasangan Menjodohkan — baris dibuat dinamis oleh Alpine x-for,
+        // jadi inisialisasi lewat MutationObserver.
+        initPairFieldEditors();
+    }
+
+    function initPairFieldEditors() {
+        const container = document.getElementById('matching-pairs-container');
+        if (!container || !window.tinymce) return;
+
+        const pairConfig = function(el) {
+            return Object.assign({}, {
+                license_key: 'gpl',
+                promotion: false,
+                menubar: false,
+                branding: false,
+                statusbar: false,
+                resize: false,
+                plugins: 'image',
+                verify_html: false,
+                content_css: ['default', '{{ asset('assets/plugins/katex/katex.css') }}'],
+                content_style: 'body{font-family:Manrope,Inter,system-ui,sans-serif;font-size:13px;line-height:1.6;color:#1e293b;margin:0;padding:6px 8px} img{max-width:100%;height:auto}',
+                images_upload_handler: uploadEditorImage,
+                setup: function(ed) {
+                    registerTpMathButton(ed);
+                    watchExternalImages(ed);
+                    ed.on('change input undo redo', function() {
+                        const ta = ed.getElement();
+                        if (ta && ta.value !== undefined) {
+                            const html = ed.getContent({ format: 'html' });
+                            if (ta.value !== html) {
+                                ta.value = html;
+                                ta.dispatchEvent(new Event('input'));
+                            }
+                        }
+                        markDirty();
+                    });
+                }
+            });
+        };
+
+        const initOne = function(el) {
+            if (!el || el._tpEditorInit || !window.tinymce) return;
+            el._tpEditorInit = true;
+            if (!el.id) el.id = 'tppair_' + (++window._tpPairSeq || (window._tpPairSeq = 1));
+            // Tunggu satu tick agar x-model Alpine sempat mengisi nilai awal.
+            window.setTimeout(function() {
+                if (!el.isConnected) return;
+                tinymce.init(Object.assign(pairConfig(el), {
+                    target: el,
+                    height: 56,
+                    toolbar: 'bold italic underline removeformat | image tpMath'
+                }));
+            }, 0);
+        };
+
+        const destroyIn = function(root) {
+            const tas = (root.matches && root.matches('textarea.tp-pair-field'))
+                ? [root]
+                : (root.querySelectorAll ? Array.from(root.querySelectorAll('textarea.tp-pair-field')) : []);
+            tas.forEach(function(t) {
+                try { if (window.tinymce && t.id) tinymce.remove(t.id); } catch (e) {}
+            });
+        };
+
+        // Inisialisasi yang sudah ada saat halaman dimuat
+        container.querySelectorAll('textarea.tp-pair-field').forEach(initOne);
+
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(m) {
+                m.addedNodes.forEach(function(n) {
+                    if (n.nodeType !== 1) return;
+                    if (n.matches && n.matches('textarea.tp-pair-field')) initOne(n);
+                    if (n.querySelectorAll) n.querySelectorAll('textarea.tp-pair-field').forEach(initOne);
+                });
+                m.removedNodes.forEach(function(n) {
+                    if (n.nodeType === 1) destroyIn(n);
+                });
+            });
+        });
+        observer.observe(container, { childList: true, subtree: true });
+    }
+
+    // ── Helper baca/tulis nilai editor (TinyMCE atau textarea biasa) ────────
+    function tpEditorInstance(el) {
+        if (!window.tinymce || !el || !el.id) return null;
+        const ed = tinymce.get(el.id);
+        return (ed && ed.initialized) ? ed : null;
+    }
+
+    function richEditorAktif(el) {
+        return !!tpEditorInstance(el);
+    }
+
     function setEditorValue(selector, value) {
-        const $el = $(selector);
-        if (!$el.length) return;
-        if ($el.next('.note-editor').length) {
-            $el.summernote('code', value || '');
+        const el = document.querySelector(selector);
+        if (!el) return;
+        const ed = tpEditorInstance(el);
+        if (ed) {
+            ed.setContent(value || '', { format: 'html' });
         } else {
-            $el.val(value || '');
+            el.value = value || '';
         }
     }
 
     function getEditorValue(selector) {
-        const $el = $(selector);
-        if (!$el.length) return '';
-        return $el.next('.note-editor').length ? $el.summernote('code') : $el.val();
+        const el = document.querySelector(selector);
+        if (!el) return '';
+        const ed = tpEditorInstance(el);
+        return ed ? ed.getContent({ format: 'html' }) : el.value;
     }
 
     // ── Data semua butir soal (preload sekali, dipakai saat pindah nomor) ────
@@ -1463,6 +1705,12 @@
         data.currentWeight   = Number(q.weight || 1);
         data.currentTujuan   = Number(q.tujuan_id || 0);
 
+        // Samakan editor PG Kompleks & rubrik esai dengan data butir
+        ['a','b','c','d','e'].forEach(k => {
+            setEditorValue('#opsi2_' + k, ((q.options || {})[k.toUpperCase()]) || '');
+        });
+        setEditorValue('#rubrik', data.rubrikText);
+
         if (syncContent) {
             setEditorValue('#editor_soal', q.content || '');
             ['a','b','c','d','e'].forEach(k => {
@@ -1487,6 +1735,8 @@
             data.jawabanIsian    = '';
             data.rubrikText      = '';
             data.optionsMap      = {};
+            ['a','b','c','d','e'].forEach(k => setEditorValue('#opsi2_' + k, ''));
+            setEditorValue('#rubrik', '');
             data.currentAudioUrl = null;
             data.audioDihapus    = false;
             data.currentTujuan   = 0;
@@ -1589,6 +1839,11 @@
             return;
         }
 
+        // Pastikan semua editor menulis konten terbarunya ke textarea asal
+        // sebelum form dibaca (opsi PG Kompleks, pasangan, rubrik ikut terbawa).
+        if (window.tinymce) {
+            try { tinymce.triggerSave(); } catch (e) {}
+        }
         const formData = new FormData(form);
 
         // Sync Summernote content to FormData
@@ -1835,15 +2090,21 @@
         });
     }
 
-    $(document).ready(function() {
-        initSummernoteEditors();
+    function initSoalEditor() {
+        initTinyEditors();
         // Aktifkan pelacakan perubahan setelah inisialisasi editor selesai.
         window.setTimeout(function() {
             dirtyTrackingEnabled = true;
             const data = getEditorData();
             if (data) data.isDirty = false;
         }, 300);
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSoalEditor);
+    } else {
+        initSoalEditor();
+    }
 
     // ── Peringatkan bila meninggalkan halaman dengan perubahan belum disimpan ─
     window.addEventListener('beforeunload', function(e) {

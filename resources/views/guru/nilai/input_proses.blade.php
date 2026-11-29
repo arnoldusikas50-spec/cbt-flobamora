@@ -43,10 +43,10 @@
 </x-admin::card>
 
 @if($listTp->isEmpty())
-    <div class="cbt-alert cbt-alert-warning">
-        <i class="bi bi-exclamation-triangle mr-1"></i>
-        Belum ada Tujuan Pembelajaran pada mapel ini. Isi dulu di
-        <a href="{{ route('cbt.guru.tujuan.index') }}" class="font-semibold underline">Tujuan Pembelajaran</a> supaya kolom nilai tersedia.
+    <div class="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800 shadow-xs dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+        <i class="bi bi-exclamation-triangle-fill text-amber-600 dark:text-amber-400"></i>
+        <span>Belum ada Tujuan Pembelajaran pada mapel ini. Isi dulu di
+        <a href="{{ route('cbt.guru.tujuan.index') }}" class="font-semibold underline">Tujuan Pembelajaran</a> supaya kolom nilai tersedia.</span>
     </div>
 @endif
 

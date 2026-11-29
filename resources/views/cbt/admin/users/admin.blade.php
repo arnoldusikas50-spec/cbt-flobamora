@@ -35,7 +35,7 @@
         </x-slot:actions>
 
         <div class="overflow-x-auto">
-            <table class="w-full border-collapse cbt-admin-table text-sm">
+            <table class="w-full border-collapse text-sm">
                 <thead class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
                     <tr>
                         <th scope="col" class="w-[25%] px-4 py-2.5 text-left font-semibold">Nama Lengkap</th>

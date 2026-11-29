@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-person-workspace')
 @section('page-subtitle', 'Generate dan cetak label meja ujian peserta CBT per kelas atau per ruang & sesi')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.cetak') }}">Cetak</a></li>
-    <li class="breadcrumb-item active">Kartu Meja</li>
-@endsection
-
 @section('content')
 <div x-data="{
     printBy: 'kelas',

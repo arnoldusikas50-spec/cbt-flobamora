@@ -2,7 +2,7 @@
 
 /* Variabel tema (:root & html.dark) sudah dipindah ke resources/css/admin.css —
  * satu sumber Tailwind. Berkas ini hanya menyimpan override komponen yang harus
- * tetap dimuat SETELAH backend.css. */
+ * tetap dimuat SETELAH bundel Tailwind admin.css. */
 
 body {
     font-family: var(--font-sans);

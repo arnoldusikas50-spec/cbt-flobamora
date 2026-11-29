@@ -17,9 +17,6 @@
 
 {{-- Remah yang lebih pendek dari page-title: roti panjang "Manajemen Data Guru"
      mengulang judul h3 tepat di baris berikutnya. --}}
-@section('breadcrumbs')
-    <li class="breadcrumb-item active">Data Guru</li>
-@endsection
 
 @section('content')
 <div class="fade-in-up" x-data="guruManager()">

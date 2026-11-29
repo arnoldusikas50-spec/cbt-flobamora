@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-person-badge-fill')
 @section('page-subtitle', 'Generate dan cetak tanda pengenal (ID card) pengawas ruang dan panitia ujian CBT')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.cetak') }}">Cetak</a></li>
-    <li class="breadcrumb-item active">Kartu Pengawas</li>
-@endsection
-
 @section('content')
 <div class="space-y-4">
     {{-- Filter & Action Card --}}

@@ -93,7 +93,56 @@ class QuestionAssetService
             );
         }
 
-        return $this->tulis(self::DIREKTORI, $ekstensi, $isi, $awalan);
+        return $this->tulis(self::DIREKTORI, $ekstensi, $this->kompresGambar($isi, $ekstensi), $awalan);
+    }
+
+    /**
+     * Perkecil gambar hasil unggah: sisi terpanjang maks 1600px dan recompress
+     * ulang (JPEG/WebP q80, PNG level 6). GIF dibiarkan apa adanya agar
+     * animasinya tidak rusak. Tanpa GD, berkas asli dikembalikan.
+     */
+    private function kompresGambar(string $isi, string $ekstensi): string
+    {
+        if ($ekstensi === 'gif' || ! function_exists('imagecreatefromstring')) {
+            return $isi;
+        }
+
+        $sumber = @imagecreatefromstring($isi);
+        if ($sumber === false) {
+            return $isi;
+        }
+
+        $lebar = imagesx($sumber);
+        $tinggi = imagesy($sumber);
+        $maks = 1600;
+
+        if (max($lebar, $tinggi) > $maks) {
+            $rasio = $maks / max($lebar, $tinggi);
+            $baruLebar = max(1, (int) round($lebar * $rasio));
+            $baruTinggi = max(1, (int) round($tinggi * $rasio));
+            $tujuan = imagecreatetruecolor($baruLebar, $baruTinggi);
+
+            if ($ekstensi === 'png') {
+                imagealphablending($tujuan, false);
+                imagesavealpha($tujuan, true);
+            }
+
+            imagecopyresampled($tujuan, $sumber, 0, 0, 0, 0, $baruLebar, $baruTinggi, $lebar, $tinggi);
+            imagedestroy($sumber);
+            $sumber = $tujuan;
+        }
+
+        ob_start();
+        $ok = match ($ekstensi) {
+            'jpg', 'jpeg' => imagejpeg($sumber, null, 80),
+            'webp' => imagewebp($sumber, null, 80),
+            'png' => imagepng($sumber, null, 6),
+            default => false,
+        };
+        $hasil = (string) ob_get_clean();
+        imagedestroy($sumber);
+
+        return ($ok && $hasil !== '') ? $hasil : $isi;
     }
 
     /**

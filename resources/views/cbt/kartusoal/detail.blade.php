@@ -59,13 +59,6 @@
     </span>
 @endsection
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item">
-        <a href="{{ route('cbt.kartu_soal.index') }}" class="no-underline">Kartu Soal</a>
-    </li>
-    <li class="breadcrumb-item active">Kelola Butir</li>
-@endsection
-
 @section('styles')
 <style>
     .ks-clamp-2 {

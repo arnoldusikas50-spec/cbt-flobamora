@@ -55,10 +55,6 @@
     Semester {{ $smt_active->semester ?? ($smt_active->name ?? '-') }} &bull; Kelola Kisi-kisi Kartu Soal dan Paket Butir Ujian
 @endsection
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item active">Kartu Soal</li>
-@endsection
-
 @section('styles')
 <style>
 /* Sticky thead + area gulir tabel */

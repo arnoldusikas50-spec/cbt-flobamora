@@ -7,10 +7,6 @@
     <i class="bi bi-calendar-event me-1"></i>{{ $tp_active->year ?? '-' }} &mdash; Semester {{ $smt_active->semester ?? '-' }} &bull; Atur periode, token, aktivasi jadwal, dan pantau durasi pengerjaan
 @endsection
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item active">Jadwal Ujian</li>
-@endsection
-
 @section('content')
 @php
     $canManage = (bool) ($canManage ?? false);

@@ -11,7 +11,7 @@
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
     <form method="GET" action="{{ route('cbt.admin.nilai') }}" class="flex items-center gap-2.5">
         <label for="schedule_id" class="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Pilih Jadwal:</label>
-        <select id="schedule_id" name="schedule_id" onchange="this.form.submit()" class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-default focus:border-primary focus:ring-1 focus:ring-primary min-w-[220px]">
+        <select id="schedule_id" name="schedule_id" onchange="this.form.submit()" class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink focus:border-primary focus:ring-1 focus:ring-primary min-w-[220px]">
             @forelse ($schedules as $sch)
                 <option value="{{ $sch->id }}" {{ $selectedSchedule?->id == $sch->id ? 'selected' : '' }}>{{ $sch->title }}</option>
             @empty
@@ -82,7 +82,7 @@
         <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
             <div class="flex items-center gap-2">
                 <i class="bi bi-file-earmark-text text-primary"></i>
-                <h4 class="font-semibold text-sm text-default">Daftar Hasil Nilai Siswa</h4>
+                <h4 class="font-semibold text-sm text-ink">Daftar Hasil Nilai Siswa</h4>
             </div>
             <span class="text-xs text-slate-500 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">KKM: <strong class="text-slate-700 dark:text-slate-300">{{ $kkm }}</strong></span>
         </div>
@@ -150,7 +150,7 @@
         <div @click.away="modalOpen=false" class="w-full max-w-2xl max-h-[90vh] flex flex-col bg-surface border border-line rounded-xl shadow-xl overflow-hidden">
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-line bg-surface">
                 <div>
-                    <h4 class="font-semibold text-sm text-default flex items-center gap-2">
+                    <h4 class="font-semibold text-sm text-ink flex items-center gap-2">
                         <i class="bi bi-pencil-square text-primary"></i> Jawaban Siswa
                     </h4>
                     <p class="text-xs text-slate-500 mt-0.5">Siswa: <strong x-text="currentStudentName" class="text-primary font-semibold"></strong></p>

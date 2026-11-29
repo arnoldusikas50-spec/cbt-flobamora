@@ -17,7 +17,7 @@
         <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
             {{-- ── Filter Hari Pelaksanaan ── --}}
             <div class="relative min-w-[170px]">
-                <select name="tgl" class="w-full text-xs rounded-lg border border-line bg-surface py-2 pl-3 pr-8 text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                <select name="tgl" class="w-full text-xs rounded-lg border border-line bg-surface py-2 pl-3 pr-8 text-ink shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                     <option value="">Hari Pelaksanaan</option>
                     @foreach (($jadwals ?? collect())->pluck('start_time')->filter()->map(fn ($t) => $t->format('Y-m-d'))->unique()->sort() as $tgl)
                         <option value="{{ $tgl }}" {{ request('tgl') === $tgl ? 'selected' : '' }}>{{ \Illuminate\Support\Carbon::parse($tgl)->translatedFormat('d M Y') }}</option>
@@ -27,7 +27,7 @@
 
             {{-- ── Filter Ruang ── --}}
             <div class="relative min-w-[150px]">
-                <select name="ruang_id" class="w-full text-xs rounded-lg border border-line bg-surface py-2 pl-3 pr-8 text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                <select name="ruang_id" class="w-full text-xs rounded-lg border border-line bg-surface py-2 pl-3 pr-8 text-ink shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                     <option value="">Semua Ruang</option>
                     @foreach ($ruangs ?? [] as $r)
                         <option value="{{ $r->id }}" {{ (string) request('ruang_id') === (string) $r->id ? 'selected' : '' }}>{{ $r->name }}</option>
@@ -37,7 +37,7 @@
 
             {{-- ── Filter Sesi ── --}}
             <div class="relative min-w-[150px]">
-                <select name="sesi_id" class="w-full text-xs rounded-lg border border-line bg-surface py-2 pl-3 pr-8 text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                <select name="sesi_id" class="w-full text-xs rounded-lg border border-line bg-surface py-2 pl-3 pr-8 text-ink shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                     <option value="">Semua Sesi</option>
                     @foreach ($sesis ?? [] as $s)
                         <option value="{{ $s->id }}" {{ (string) request('sesi_id') === (string) $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
@@ -50,7 +50,7 @@
                 <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
                 <input type="text" name="q" value="{{ request('q') }}"
                        placeholder="Cari nama, NIS, token…"
-                       class="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-surface text-default shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                       class="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-surface text-ink shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
             </div>
 
             <x-admin::button variant="primary" size="sm" icon="bi bi-funnel" type="submit" class="px-3.5">Filter</x-admin::button>

@@ -752,6 +752,48 @@ class QuestionBankController extends Controller
     }
 
     /**
+     * Unduh gambar dari URL eksternal (mis. hasil copy-paste web) lalu simpan
+     * lokal lewat jalur yang sama — tervalidasi & terkompresi otomatis.
+     */
+    public function uploadRemoteImage(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'url' => ['required', 'string', 'max:2048'],
+        ]);
+
+        $url = $validated['url'];
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return response()->json(['success' => false, 'message' => 'URL tidak valid.'], 422);
+        }
+
+        try {
+            $res = Http::timeout(15)
+                ->withOptions(['allow_redirects' => true])
+                ->withHeaders(['Accept' => 'image/*,*/*;q=0.8'])
+                ->get($url);
+
+            if (! $res->successful() || strlen($res->body()) > 10 * 1024 * 1024) {
+                return response()->json(['success' => false, 'message' => 'Gagal mengunduh gambar dari URL.'], 422);
+            }
+
+            $path = $this->assets->simpanGambarBytes($res->body());
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal mengunduh gambar.'], 422);
+        }
+
+        $urlLokal = asset('storage/'.$path);
+
+        return response()->json([
+            'success' => true,
+            'url' => $urlLokal,
+            'location' => $urlLokal,
+        ]);
+    }
+
+    /**
      * Cleanup Unused Images View (CI4 parity: cleanup_images).
      */
     public function cleanupView(): View

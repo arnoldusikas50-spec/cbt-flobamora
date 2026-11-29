@@ -1360,6 +1360,68 @@ const ROUTES = {
 const CSRF_TOKEN = '{{ csrf_token() }}';
 const ID_GURU_SELECTED = '{{ $idGuruSelected ?: '' }}';
 
+/* ---------- Vanilla JS helpers (pengganti jQuery) ---------- */
+function tpEl(id) {
+    return document.getElementById(id);
+}
+function tpVal(id) {
+    const el = tpEl(id);
+    return el ? el.value : '';
+}
+function tpVisible(el) {
+    return !!el && el.style.display !== 'none';
+}
+
+// Pengganti $.ajax — data: object (form-urlencoded), json: true (JSON body),
+// atau formData: FormData (multipart, mis. upload file).
+async function tpApi(url, options = {}) {
+    const { data, formData, json, method = 'POST', headers = {} } = options;
+    const h = Object.assign(
+        { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+        headers
+    );
+    let body;
+    if (formData) {
+        body = formData;
+    } else if (json) {
+        h['Content-Type'] = 'application/json';
+        body = JSON.stringify(data || {});
+    } else {
+        const params = new URLSearchParams();
+        Object.entries(data || {}).forEach(([k, v]) => {
+            if (Array.isArray(v)) {
+                v.forEach(item => params.append(k + '[]', item));
+            } else if (v !== null && v !== undefined) {
+                params.append(k, v);
+            }
+        });
+        h['Content-Type'] = 'application/x-www-form-urlencoded; charset=UTF-8';
+        body = params.toString();
+    }
+    const res = await fetch(url, { method, headers: h, body, credentials: 'same-origin' });
+    let jsonRes = null;
+    try { jsonRes = await res.json(); } catch (e) { /* respons non-JSON */ }
+    return { ok: res.ok, status: res.status, json: jsonRes };
+}
+
+// Pengganti $.get — GET dengan query string, return JSON (null bila gagal).
+async function tpGet(url, params = {}) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+        if (v !== null && v !== undefined && v !== '') qs.append(k, v);
+    });
+    const query = qs.toString();
+    try {
+        const res = await fetch(url + (query ? '?' + query : ''), {
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin'
+        });
+        return await res.json();
+    } catch (e) {
+        return null;
+    }
+}
+
 function toggleTpSort(key) {
     if (tpSortKey !== key) {
         tpSortKey = key;
@@ -1436,298 +1498,329 @@ function getFaseFromTingkat(tingkat) {
     return '';
 }
 
-$(document).ready(function() {
-    $('#tp-per-page').val(tpPageSize.toString());
+function tpInit() {
+    const perPage = tpEl('tp-per-page');
+    if (perPage) perPage.value = tpPageSize.toString();
     renderTpTable();
 
-    $(document).on('change', '#tingkat', function() {
-        const val = $(this).val();
-        const fase = getFaseFromTingkat(val);
-        if (fase) {
-            $('#fase').val(fase);
-        }
-    });
+    const tingkatEl = tpEl('tingkat');
+    if (tingkatEl) {
+        tingkatEl.addEventListener('change', function() {
+            const fase = getFaseFromTingkat(this.value);
+            if (fase) {
+                const faseEl = tpEl('fase');
+                if (faseEl) faseEl.value = fase;
+            }
+        });
+    }
 
-    $(document).on('change', '#id_mapel', function() {
-        if (!$('#kode').val()) {
-            const mapel = $(this).val();
-            const tingkat = $('#tingkat').val();
+    const mapelEl = tpEl('id_mapel');
+    if (mapelEl) {
+        mapelEl.addEventListener('change', async function() {
+            const kodeEl = tpEl('kode');
+            if (!kodeEl || kodeEl.value) return;
+            const mapel = this.value;
+            const tingkat = tpVal('tingkat');
             if (!mapel) return;
-            $.get(ROUTES.nextKode, { mapel_id: mapel, tingkat: tingkat, id_guru: ID_GURU_SELECTED }, function(res) {
-                if ((res.status || res.success) && res.kode && !$('#kode').val()) {
-                    $('#kode').val(res.kode);
-                }
-            });
-        }
-    });
+            const res = await tpGet(ROUTES.nextKode, { mapel_id: mapel, tingkat: tingkat, id_guru: ID_GURU_SELECTED });
+            if (res && (res.status || res.success) && res.kode && !kodeEl.value) {
+                kodeEl.value = res.kode;
+            }
+        });
+    }
 
-    $(document).on('keydown', '#tujuan', function(e) {
-        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-            e.preventDefault();
-            $('#formTp').trigger('submit');
-        }
-    });
+    const tujuanEl = tpEl('tujuan');
+    if (tujuanEl) {
+        tujuanEl.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                const form = tpEl('formTp');
+                if (form) form.requestSubmit();
+            }
+        });
+    }
 
-    $(document).on('keydown', function(e) {
+    document.addEventListener('keydown', function(e) {
         const tag = (e.target.tagName || '').toLowerCase();
         const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
         if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) {
             e.preventDefault();
-            $('#live-search-tp').trigger('focus');
+            const el = tpEl('live-search-tp');
+            if (el) el.focus();
         } else if (e.key === 'Escape' && document.activeElement && document.activeElement.id === 'live-search-tp') {
             clearLiveSearch();
-            $('#live-search-tp').trigger('blur');
+            document.activeElement.blur();
         }
     });
 
     // Submit form Tambah / Edit TP
-    $('#formTp').submit(function(e) {
-        e.preventDefault();
-        const tujuanTxt = ($('#tujuan').val() || '').trim();
-        if (tujuanTxt.length < 10) {
-            Swal.fire('Belum lengkap', 'Tulis rumusan TP minimal 10 karakter: diawali kata kerja operasional + materi yang jelas.', 'warning');
-            return;
-        }
+    const formTp = tpEl('formTp');
+    if (formTp) {
+        formTp.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const tujuanTxt = (tpVal('tujuan') || '').trim();
+            if (tujuanTxt.length < 10) {
+                Swal.fire('Belum lengkap', 'Tulis rumusan TP minimal 10 karakter: diawali kata kerja operasional + materi yang jelas.', 'warning');
+                return;
+            }
 
-        const idTujuan = $('#id_tujuan').val();
-        let targetUrl = ROUTES.store;
-        let method = 'POST';
+            const idTujuan = tpVal('id_tujuan');
+            let targetUrl = ROUTES.store;
 
-        if (idTujuan) {
-            targetUrl = ROUTES.update.replace('__ID__', idTujuan);
-            method = 'POST'; // Laravel route can receive PUT or POST with _method
-        }
+            if (idTujuan) {
+                targetUrl = ROUTES.update.replace('__ID__', idTujuan);
+            }
 
-        const formData = $(this).serializeArray();
-        if (idTujuan) {
-            formData.push({ name: '_method', value: 'PUT' });
-        }
+            const formData = new FormData(this);
+            if (idTujuan) {
+                formData.append('_method', 'PUT');
+            }
 
-        Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-        $.ajax({
-            url: targetUrl,
-            type: 'POST',
-            data: $.param(formData),
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-            success: function(res) {
-                if (res.status || res.success) {
+            try {
+                const res = await tpApi(targetUrl, { formData: formData });
+                const data = res.json || {};
+                if (data.status || data.success) {
                     tpClearDirty();
-                    Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message || 'Data berhasil disimpan', timer: 1400, showConfirmButton: false })
+                    Swal.fire({ icon: 'success', title: 'Berhasil', text: data.message || 'Data berhasil disimpan', timer: 1400, showConfirmButton: false })
                         .then(() => location.reload());
+                } else if (res.ok) {
+                    Swal.fire('Gagal', data.message || 'Terjadi kesalahan', 'error');
                 } else {
-                    Swal.fire('Gagal', res.message || 'Terjadi kesalahan', 'error');
+                    let msg = data.message || 'Gagal menyimpan data';
+                    if (data.errors) {
+                        msg = Object.values(data.errors).flat().join('<br>');
+                    }
+                    Swal.fire('Error', msg, 'error');
                 }
-            },
-            error: function(xhr) {
-                let msg = 'Gagal menyimpan data';
-                if (xhr.responseJSON && xhr.responseJSON.message) {
-                    msg = xhr.responseJSON.message;
-                } else if (xhr.responseJSON && xhr.responseJSON.errors) {
-                    msg = Object.values(xhr.responseJSON.errors).flat().join('<br>');
-                }
-                Swal.fire('Error', msg, 'error');
+            } catch (err) {
+                Swal.fire('Error', 'Gagal menghubungi server', 'error');
             }
         });
-    });
+    }
 
     // Check All Checkbox Handler
-    $(document).on('change', '#check-all', function() {
-        const isChecked = this.checked;
-        $('.tp-row:visible .check-item').prop('checked', isChecked);
-        updateBulkState();
-    });
+    const checkAll = tpEl('check-all');
+    if (checkAll) {
+        checkAll.addEventListener('change', function() {
+            const isChecked = this.checked;
+            document.querySelectorAll('.tp-row').forEach(function(tr) {
+                if (!tpVisible(tr)) return;
+                const cb = tr.querySelector('.check-item');
+                if (cb) cb.checked = isChecked;
+            });
+            updateBulkState();
+        });
+    }
 
-    $(document).on('change', '.check-item', function() {
-        updateBulkState();
+    document.addEventListener('change', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('check-item')) {
+            updateBulkState();
+        }
     });
 
     // Handler Form Import CSV
-    $('#formImport').submit(function(e) {
-        e.preventDefault();
-        const btn = $('#btn-submit-import');
-        const origText = btn.html();
-        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Mengimpor...');
+    const formImport = tpEl('formImport');
+    if (formImport) {
+        formImport.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = tpEl('btn-submit-import');
+            const origText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Mengimpor...';
 
-        const formData = new FormData(this);
-        if (ID_GURU_SELECTED) formData.append('id_guru', ID_GURU_SELECTED);
+            const formData = new FormData(this);
+            if (ID_GURU_SELECTED) formData.append('id_guru', ID_GURU_SELECTED);
 
-        $.ajax({
-            url: ROUTES.import,
-            type: 'POST',
-            data: formData,
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-            processData: false,
-            contentType: false,
-            success: function(res) {
-                btn.prop('disabled', false).html(origText);
-                if (res.status || res.success) {
-                    tpToast('success', 'Import Berhasil', res.message || 'Data berhasil diimpor');
+            try {
+                const res = await tpApi(ROUTES.import, { formData: formData });
+                const data = res.json || {};
+                btn.disabled = false;
+                btn.innerHTML = origText;
+                if (data.status || data.success) {
+                    tpToast('success', 'Import Berhasil', data.message || 'Data berhasil diimpor');
                     setTimeout(() => location.reload(), 1200);
                 } else {
-                    Swal.fire('Gagal Import', res.message || 'Import gagal dilakukan', 'error');
+                    Swal.fire('Gagal Import', data.message || 'Import gagal dilakukan', 'error');
                 }
-            },
-            error: function(xhr) {
-                btn.prop('disabled', false).html(origText);
-                const msg = xhr.responseJSON?.message || 'Gagal menghubungi server saat import.';
-                Swal.fire('Error', msg, 'error');
+            } catch (err) {
+                btn.disabled = false;
+                btn.innerHTML = origText;
+                Swal.fire('Error', 'Gagal menghubungi server saat import.', 'error');
             }
         });
-    });
+    }
 
     // Handler Form Salin TP
-    $('#formCopy').submit(function(e) {
-        e.preventDefault();
-        const btn = $('#btn-submit-copy');
-        const origText = btn.html();
-        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyalin...');
+    const formCopy = tpEl('formCopy');
+    if (formCopy) {
+        formCopy.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = tpEl('btn-submit-copy');
+            const origText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyalin...';
 
-        $.ajax({
-            url: ROUTES.copyFrom,
-            type: 'POST',
-            data: {
-                mapel_id: $('#copy-id-mapel').val(),
-                semester_asal: $('#copy-id-smt-source').val(),
-                id_guru: ID_GURU_SELECTED,
-                _token: CSRF_TOKEN
-            },
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-            success: function(res) {
-                btn.prop('disabled', false).html(origText);
-                if (res.status || res.success) {
-                    tpToast('success', 'Berhasil Menyalin', res.message || 'TP berhasil disalin');
+            try {
+                const res = await tpApi(ROUTES.copyFrom, {
+                    data: {
+                        mapel_id: tpVal('copy-id-mapel'),
+                        semester_asal: tpVal('copy-id-smt-source'),
+                        id_guru: ID_GURU_SELECTED,
+                        _token: CSRF_TOKEN
+                    }
+                });
+                const data = res.json || {};
+                btn.disabled = false;
+                btn.innerHTML = origText;
+                if (data.status || data.success) {
+                    tpToast('success', 'Berhasil Menyalin', data.message || 'TP berhasil disalin');
                     setTimeout(() => location.reload(), 1200);
                 } else {
-                    Swal.fire('Gagal Menyalin', res.message || 'Gagal menyalin TP', 'error');
+                    Swal.fire('Gagal Menyalin', data.message || 'Gagal menyalin TP', 'error');
                 }
-            },
-            error: function(xhr) {
-                btn.prop('disabled', false).html(origText);
-                const msg = xhr.responseJSON?.message || 'Gagal menghubungi server.';
-                Swal.fire('Error', msg, 'error');
+            } catch (err) {
+                btn.disabled = false;
+                btn.innerHTML = origText;
+                Swal.fire('Error', 'Gagal menghubungi server.', 'error');
             }
         });
-    });
+    }
 
     // Handler Form Tambah Massal
-    $('#formBatch').submit(function(e) {
-        e.preventDefault();
-        const mapelId = $('#batchMapel').val();
-        const tingkat = $('#batchTingkat').val();
-        const semesterId = $('#batchSemester').val();
-        const teks = $('#batchTeks').val() || '';
+    const formBatch = tpEl('formBatch');
+    if (formBatch) {
+        formBatch.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const mapelId = tpVal('batchMapel');
+            const tingkat = tpVal('batchTingkat');
+            const semesterId = tpVal('batchSemester');
+            const teks = tpVal('batchTeks') || '';
 
-        const baris = teks.split('\n').map(s => s.trim()).filter(s => s.length > 0);
-        if (baris.length === 0) {
-            Swal.fire('Peringatan', 'Tuliskan minimal satu rumusan TP pada kotak isian.', 'warning');
-            return;
-        }
+            const baris = teks.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+            if (baris.length === 0) {
+                Swal.fire('Peringatan', 'Tuliskan minimal satu rumusan TP pada kotak isian.', 'warning');
+                return;
+            }
 
-        const dataArray = baris.map((deskripsi, idx) => ({
-            mapel_id: mapelId,
-            tingkat: tingkat || null,
-            academic_semester_id: semesterId || null,
-            deskripsi: deskripsi
-        }));
+            const dataArray = baris.map((deskripsi) => ({
+                mapel_id: mapelId,
+                tingkat: tingkat || null,
+                academic_semester_id: semesterId || null,
+                deskripsi: deskripsi
+            }));
 
-        const btn = $('#btn-submit-batch');
-        const origText = btn.html();
-        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...');
+            const btn = tpEl('btn-submit-batch');
+            const origText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...';
 
-        $.ajax({
-            url: ROUTES.batch,
-            type: 'POST',
-            data: JSON.stringify({
-                data: dataArray,
-                skip_duplicates: $('#batchSkip').is(':checked'),
-                replace: $('#batchReplace').is(':checked'),
-                id_guru: ID_GURU_SELECTED
-            }),
-            contentType: 'application/json',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-            success: function(res) {
-                btn.prop('disabled', false).html(origText);
-                if (res.status || res.success) {
-                    tpToast('success', 'Berhasil!', res.message || 'Data massal berhasil disimpan');
+            const batchSkip = tpEl('batchSkip');
+            const batchReplace = tpEl('batchReplace');
+            try {
+                const res = await tpApi(ROUTES.batch, {
+                    json: true,
+                    data: {
+                        data: dataArray,
+                        skip_duplicates: batchSkip ? batchSkip.checked : false,
+                        replace: batchReplace ? batchReplace.checked : false,
+                        id_guru: ID_GURU_SELECTED
+                    }
+                });
+                const data = res.json || {};
+                btn.disabled = false;
+                btn.innerHTML = origText;
+                if (data.status || data.success) {
+                    tpToast('success', 'Berhasil!', data.message || 'Data massal berhasil disimpan');
                     setTimeout(() => location.reload(), 1200);
                 } else {
-                    Swal.fire('Gagal', res.message || 'Gagal menyimpan massal', 'error');
+                    Swal.fire('Gagal', data.message || 'Gagal menyimpan massal', 'error');
                 }
-            },
-            error: function(xhr) {
-                btn.prop('disabled', false).html(origText);
-                const msg = xhr.responseJSON?.message || 'Terjadi kesalahan sistem.';
-                Swal.fire('Error', msg, 'error');
+            } catch (err) {
+                btn.disabled = false;
+                btn.innerHTML = origText;
+                Swal.fire('Error', 'Terjadi kesalahan sistem.', 'error');
             }
         });
-    });
-});
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', tpInit);
+} else {
+    tpInit();
+}
 
 let tpSearchTimer = null;
 function onLiveSearchInput() {
     clearTimeout(tpSearchTimer);
     tpSearchTimer = setTimeout(function() {
-        const q = ($('#live-search-tp').val() || '').trim();
-        if (q.length > 0) {
-            $('#btn-clear-search').removeClass('hidden');
-        } else {
-            $('#btn-clear-search').addClass('hidden');
-        }
+        const q = (tpVal('live-search-tp') || '').trim();
+        const clearBtn = tpEl('btn-clear-search');
+        if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
         currentTpPage = 1;
         renderTpTable();
     }, 180);
 }
 
 function clearLiveSearch() {
-    $('#live-search-tp').val('');
-    $('#btn-clear-search').addClass('hidden');
+    const searchEl = tpEl('live-search-tp');
+    if (searchEl) searchEl.value = '';
+    const clearBtn = tpEl('btn-clear-search');
+    if (clearBtn) clearBtn.classList.add('hidden');
     currentTpPage = 1;
     renderTpTable();
 }
 
 function renderTpTable() {
-    const q = ($('#live-search-tp').val() || '').toLowerCase().trim();
-    const allRows = $('.tp-row');
-    
+    const q = (tpVal('live-search-tp') || '').toLowerCase().trim();
+    const allRows = Array.from(document.querySelectorAll('.tp-row'));
+
     if (allRows.length === 0) {
-        $('#tp-pagination-container').hide();
+        const pag = tpEl('tp-pagination-container');
+        if (pag) pag.style.display = 'none';
         return;
     }
 
     filteredTpRows = [];
-    allRows.each(function() {
-        const searchText = $(this).attr('data-search') || '';
+    allRows.forEach(function(row) {
+        const searchText = row.getAttribute('data-search') || '';
         if (q === '' || searchText.indexOf(q) !== -1) {
-            filteredTpRows.push(this);
+            filteredTpRows.push(row);
         }
     });
 
     if (tpSortKey) {
         const attr = tpSortKey === 'nama' ? 'nama' : 'kode';
         filteredTpRows.sort(function(a, b) {
-            const va = ($(a).data(attr) || '').toString();
-            const vb = ($(b).data(attr) || '').toString();
+            const va = (a.dataset[attr] || '').toString();
+            const vb = (b.dataset[attr] || '').toString();
             return va.localeCompare(vb, 'id', { numeric: true, sensitivity: 'base' }) * tpSortDir;
         });
     }
 
     const totalMatches = filteredTpRows.length;
-    $('#tp-count-badge').text(totalMatches);
+    const countBadge = tpEl('tp-count-badge');
+    if (countBadge) countBadge.textContent = totalMatches;
+
+    const emptySearch = tpEl('tp-empty-search');
+    const pagContainer = tpEl('tp-pagination-container');
+    const pagNav = tpEl('tp-pagination-nav');
 
     if (totalMatches === 0) {
-        allRows.hide();
-        $('#tp-empty-search').show();
-        $('#pagination-from').text('0');
-        $('#pagination-to').text('0');
-        $('#pagination-total').text('0');
-        $('#tp-pagination-nav').html('');
-        $('#tp-pagination-container').hide();
+        allRows.forEach(function(r) { r.style.display = 'none'; });
+        if (emptySearch) emptySearch.style.display = '';
+        const pf = tpEl('pagination-from'); if (pf) pf.textContent = '0';
+        const pt = tpEl('pagination-to'); if (pt) pt.textContent = '0';
+        const ptt = tpEl('pagination-total'); if (ptt) ptt.textContent = '0';
+        if (pagNav) pagNav.innerHTML = '';
+        if (pagContainer) pagContainer.style.display = 'none';
         updateBulkState();
         return;
     } else {
-        $('#tp-empty-search').hide();
-        $('#tp-pagination-container').show();
+        if (emptySearch) emptySearch.style.display = 'none';
+        if (pagContainer) pagContainer.style.display = '';
     }
 
     let effectivePageSize = tpPageSize;
@@ -1742,26 +1835,28 @@ function renderTpTable() {
     const startIndex = (currentTpPage - 1) * effectivePageSize;
     const endIndex = Math.min(startIndex + effectivePageSize, totalMatches);
 
-    allRows.hide();
+    allRows.forEach(function(r) { r.style.display = 'none'; });
 
     for (let i = startIndex; i < endIndex; i++) {
         const row = filteredTpRows[i];
-        $(row).show();
-        $(row).find('.tp-num').text(i + 1);
-        syncMoreLabel($(row).find('.tp-text')[0]);
+        row.style.display = '';
+        const numEl = row.querySelector('.tp-num');
+        if (numEl) numEl.textContent = i + 1;
+        syncMoreLabel(row.querySelector('.tp-text'));
     }
 
-    $('#pagination-from').text(startIndex + 1);
-    $('#pagination-to').text(endIndex);
-    $('#pagination-total').text(totalMatches);
+    const pf = tpEl('pagination-from'); if (pf) pf.textContent = startIndex + 1;
+    const pt = tpEl('pagination-to'); if (pt) pt.textContent = endIndex;
+    const ptt = tpEl('pagination-total'); if (ptt) ptt.textContent = totalMatches;
 
     buildPaginationNav(totalPages, currentTpPage);
     updateBulkState();
 }
 
 function buildPaginationNav(totalPages, page) {
-    const $nav = $('#tp-pagination-nav');
-    $nav.empty();
+    const nav = tpEl('tp-pagination-nav');
+    if (!nav) return;
+    nav.innerHTML = '';
 
     if (totalPages <= 1) return;
 
@@ -1773,30 +1868,33 @@ function buildPaginationNav(totalPages, page) {
     };
     const gap = '<li><span class="tp-page-btn is-disabled">&hellip;</span></li>';
 
+    let html = '';
     const prevDisabled = page <= 1;
-    $nav.append(btn('<i class="bi bi-chevron-double-left"></i>', 1, { disabled: prevDisabled, title: 'Halaman Pertama' }));
-    $nav.append(btn('<i class="bi bi-chevron-left"></i>', page - 1, { disabled: prevDisabled, title: 'Halaman Sebelumnya' }));
+    html += btn('<i class="bi bi-chevron-double-left"></i>', 1, { disabled: prevDisabled, title: 'Halaman Pertama' });
+    html += btn('<i class="bi bi-chevron-left"></i>', page - 1, { disabled: prevDisabled, title: 'Halaman Sebelumnya' });
 
     let startPage = Math.max(1, page - 2);
     let endPage = Math.min(totalPages, page + 2);
 
     if (startPage > 1) {
-        $nav.append(btn('1', 1));
-        if (startPage > 2) $nav.append(gap);
+        html += btn('1', 1);
+        if (startPage > 2) html += gap;
     }
 
     for (let p = startPage; p <= endPage; p++) {
-        $nav.append(btn(p, p, { active: p === page }));
+        html += btn(p, p, { active: p === page });
     }
 
     if (endPage < totalPages) {
-        if (endPage < totalPages - 1) $nav.append(gap);
-        $nav.append(btn(totalPages, totalPages));
+        if (endPage < totalPages - 1) html += gap;
+        html += btn(totalPages, totalPages);
     }
 
     const nextDisabled = page >= totalPages;
-    $nav.append(btn('<i class="bi bi-chevron-right"></i>', page + 1, { disabled: nextDisabled, title: 'Halaman Selanjutnya' }));
-    $nav.append(btn('<i class="bi bi-chevron-double-right"></i>', totalPages, { disabled: nextDisabled, title: 'Halaman Terakhir' }));
+    html += btn('<i class="bi bi-chevron-right"></i>', page + 1, { disabled: nextDisabled, title: 'Halaman Selanjutnya' });
+    html += btn('<i class="bi bi-chevron-double-right"></i>', totalPages, { disabled: nextDisabled, title: 'Halaman Terakhir' });
+
+    nav.innerHTML = html;
 }
 
 function goToTpPage(page) {
@@ -1820,67 +1918,72 @@ function changeTpPageSize(size) {
 }
 
 function updateBulkState() {
-    const checkedItems = $('.check-item:checked');
+    const checkedItems = Array.from(document.querySelectorAll('.check-item:checked'));
     const count = checkedItems.length;
-    const totalVisible = $('.tp-row:visible .check-item').length;
+    const visibleChecks = Array.from(document.querySelectorAll('.tp-row'))
+        .filter(tpVisible)
+        .map(tr => tr.querySelector('.check-item'))
+        .filter(Boolean);
+    const totalVisible = visibleChecks.length;
 
-    $('#count-checked').text(count);
+    const countEl = tpEl('count-checked');
+    if (countEl) countEl.textContent = count;
 
-    const $bulkActions = $('#bulk-actions');
-    if (count > 0) {
-        $bulkActions.removeClass('hidden').addClass('flex');
-    } else {
-        $bulkActions.addClass('hidden').removeClass('flex');
+    const bulkActions = tpEl('bulk-actions');
+    if (bulkActions) {
+        bulkActions.classList.toggle('hidden', count === 0);
+        bulkActions.classList.toggle('flex', count > 0);
     }
 
-    $('.tp-row').removeClass('row-selected');
-    checkedItems.each(function() {
-        $(this).closest('tr').addClass('row-selected');
+    document.querySelectorAll('.tp-row').forEach(tr => tr.classList.remove('row-selected'));
+    checkedItems.forEach(function(cb) {
+        const tr = cb.closest('tr');
+        if (tr) tr.classList.add('row-selected');
     });
 
-    const checkedVisibleCount = $('.tp-row:visible .check-item:checked').length;
-    if (totalVisible > 0 && checkedVisibleCount === totalVisible) {
-        $('#check-all').prop('checked', true).prop('indeterminate', false);
-    } else if (checkedVisibleCount > 0) {
-        $('#check-all').prop('checked', false).prop('indeterminate', true);
-    } else {
-        $('#check-all').prop('checked', false).prop('indeterminate', false);
+    const checkedVisibleCount = visibleChecks.filter(cb => cb.checked).length;
+    const checkAll = tpEl('check-all');
+    if (checkAll) {
+        checkAll.checked = totalVisible > 0 && checkedVisibleCount === totalVisible;
+        checkAll.indeterminate = checkedVisibleCount > 0 && checkedVisibleCount < totalVisible;
     }
 }
 
 function hintKkoTp() {
-    const txt = ($('#tujuan').val() || '').trim();
-    $('#tujuan-count').text(txt.length);
+    const txt = (tpVal('tujuan') || '').trim();
+    const countEl = tpEl('tujuan-count');
+    if (countEl) countEl.textContent = txt.length;
     const kko = ['menyebutkan','mengidentifikasi','menjelaskan','membandingkan','mengklasifikasikan','merangkum','menghitung','menerapkan','menggunakan','melaksanakan','menganalisis','membedakan','menghubungkan','menilai','menyimpulkan','membuktikan','mengevaluasi','merancang','merumuskan','menciptakan','menyusun','membuat','mendeskripsikan','menguraikan','memecahkan'];
     const lower = txt.toLowerCase();
     const found = kko.find(k => lower.startsWith(k) || lower.includes(' ' + k + ' '));
-    const hint = $('#tujuan-hint');
+    const hint = tpEl('tujuan-hint');
+    if (!hint) return;
     if (!txt) {
-        hint.text('Tips: KKO + materi jelas + dapat diamati/diukur.');
+        hint.textContent = 'Tips: KKO + materi jelas + dapat diamati/diukur.';
     } else if (!found) {
-        hint.html('<span class="text-amber-600">Belum terdeteksi kata kerja operasional di awal kalimat. Contoh: <em>Menganalisis ..., Menjelaskan ..., Menerapkan ...</em></span>');
+        hint.innerHTML = '<span class="text-amber-600">Belum terdeteksi kata kerja operasional di awal kalimat. Contoh: <em>Menganalisis ..., Menjelaskan ..., Menerapkan ...</em></span>';
     } else if (txt.length < 20) {
-        hint.html('<span class="text-amber-600">Tambahkan konten/materi yang jelas agar terukur. Contoh: <em>"... struktur teks eksplanasi melalui diskusi kelompok"</em></span>');
+        hint.innerHTML = '<span class="text-amber-600">Tambahkan konten/materi yang jelas agar terukur. Contoh: <em>"... struktur teks eksplanasi melalui diskusi kelompok"</em></span>';
     } else {
-        hint.html('<span class="text-emerald-600">Bagus — TP diawali KKO (' + found + ') dan cukup spesifik.</span>');
+        hint.innerHTML = '<span class="text-emerald-600">Bagus — TP diawali KKO (' + found + ') dan cukup spesifik.</span>';
     }
 }
 
-function autoGenerateNextKode() {
-    const mapel = $('#id_mapel').val();
-    const tingkat = $('#tingkat').val();
+async function autoGenerateNextKode() {
+    const mapel = tpVal('id_mapel');
+    const tingkat = tpVal('tingkat');
 
     if (!mapel) {
         Swal.fire('Pemberitahuan', 'Pilih Mata Pelajaran terlebih dahulu.', 'info');
         return;
     }
 
-    $.get(ROUTES.nextKode, { mapel_id: mapel, tingkat: tingkat, id_guru: ID_GURU_SELECTED }, function(res) {
-        if ((res.status || res.success) && res.kode) {
-            $('#kode').val(res.kode);
-            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Kode disarankan: ' + res.kode, timer: 1500, showConfirmButton: false });
-        }
-    });
+    const res = await tpGet(ROUTES.nextKode, { mapel_id: mapel, tingkat: tingkat, id_guru: ID_GURU_SELECTED });
+    if (res && (res.status || res.success) && res.kode) {
+        const kodeEl = tpEl('kode');
+        if (kodeEl) kodeEl.value = res.kode;
+        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Kode disarankan: ' + res.kode, timer: 1500, showConfirmButton: false });
+    }
 }
 
 function duplicateTp(id) {
@@ -1892,58 +1995,70 @@ function duplicateTp(id) {
         confirmButtonText: 'Ya, Duplikat!',
         cancelButtonText: 'Batal',
         confirmButtonColor: '#4f46e5'
-    }).then((res) => {
+    }).then(async (res) => {
         if (res.isConfirmed) {
             Swal.fire({ title: 'Menduplikasi...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            $.ajax({
-                url: ROUTES.duplicate.replace('__ID__', id),
-                type: 'POST',
-                data: { id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN },
-                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-                success: function(resp) {
-                    if (resp.status || resp.success) {
-                        tpToast('success', 'Berhasil', resp.message || 'TP berhasil diduplikasi');
-                        setTimeout(() => location.reload(), 1200);
-                    } else {
-                        Swal.fire('Gagal', resp.message || 'Gagal menduplikasi TP', 'error');
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire('Error', xhr.responseJSON?.message || 'Gagal menduplikasi TP.', 'error');
+            try {
+                const r = await tpApi(ROUTES.duplicate.replace('__ID__', id), {
+                    data: { id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN }
+                });
+                const resp = r.json || {};
+                if (resp.status || resp.success) {
+                    tpToast('success', 'Berhasil', resp.message || 'TP berhasil diduplikasi');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    Swal.fire('Gagal', resp.message || 'Gagal menduplikasi TP', 'error');
                 }
-            });
+            } catch (err) {
+                Swal.fire('Error', 'Gagal menduplikasi TP.', 'error');
+            }
         }
     });
 }
 
 function modalAdd() {
-    $('#formTp')[0].reset();
-    $('#id_tujuan').val('');
-    $('#tingkat').val('10').trigger('change');
-    $('#id_smt').val('{{ $periode['semester'] ?? '' }}');
-    $('#fase').val(getFaseFromTingkat('10'));
-    $('#modalTitle').text('Tambah Tujuan Pembelajaran');
+    const form = tpEl('formTp');
+    if (form) form.reset();
+    const idTujuanEl = tpEl('id_tujuan');
+    if (idTujuanEl) idTujuanEl.value = '';
+    const tingkatEl = tpEl('tingkat');
+    if (tingkatEl) {
+        tingkatEl.value = '10';
+        tingkatEl.dispatchEvent(new Event('change'));
+    }
+    const smtEl = tpEl('id_smt');
+    if (smtEl) smtEl.value = '{{ $periode['semester'] ?? '' }}';
+    const faseEl = tpEl('fase');
+    if (faseEl) faseEl.value = getFaseFromTingkat('10');
+    const titleEl = tpEl('modalTitle');
+    if (titleEl) titleEl.textContent = 'Tambah Tujuan Pembelajaran';
     hintKkoTp();
     showModalById('modalTp');
 }
 
 function editTp(data) {
-    $('#formTp')[0].reset();
-    $('#id_tujuan').val(data.id || data.id_tujuan || '');
-    $('#id_mapel').val(data.mapel_id || data.id_mapel || '');
-    $('#tingkat').val(data.tingkat || '');
-    $('#id_smt').val(data.academic_semester_id || data.id_smt || '');
-    $('#fase').val(data.fase || getFaseFromTingkat(data.tingkat || '10'));
-    $('#kode').val(data.kode || '');
-    $('#kode_cp').val(data.kode_cp || '');
-    $('#elemen_cp').val(data.elemen_cp || '');
-    $('#level_kognitif').val(data.level_kognitif || '');
-    $('#materi_pokok').val(data.materi_pokok || '');
-    $('#tujuan').val(data.deskripsi || data.tujuan || '');
-    $('#tp_sikap').val(data.tp_sikap || '');
-    $('#tp_keterampilan').val(data.tp_keterampilan || '');
-    $('#kriteria_ketercapaian').val(data.kriteria_ketercapaian || '');
-    $('#modalTitle').text('Edit Tujuan Pembelajaran');
+    const form = tpEl('formTp');
+    if (form) form.reset();
+    const setVal = function(id, v) {
+        const el = tpEl(id);
+        if (el) el.value = v;
+    };
+    setVal('id_tujuan', data.id || data.id_tujuan || '');
+    setVal('id_mapel', data.mapel_id || data.id_mapel || '');
+    setVal('tingkat', data.tingkat || '');
+    setVal('id_smt', data.academic_semester_id || data.id_smt || '');
+    setVal('fase', data.fase || getFaseFromTingkat(data.tingkat || '10'));
+    setVal('kode', data.kode || '');
+    setVal('kode_cp', data.kode_cp || '');
+    setVal('elemen_cp', data.elemen_cp || '');
+    setVal('level_kognitif', data.level_kognitif || '');
+    setVal('materi_pokok', data.materi_pokok || '');
+    setVal('tujuan', data.deskripsi || data.tujuan || '');
+    setVal('tp_sikap', data.tp_sikap || '');
+    setVal('tp_keterampilan', data.tp_keterampilan || '');
+    setVal('kriteria_ketercapaian', data.kriteria_ketercapaian || '');
+    const titleEl = tpEl('modalTitle');
+    if (titleEl) titleEl.textContent = 'Edit Tujuan Pembelajaran';
     hintKkoTp();
     showModalById('modalTp');
 }
@@ -1959,25 +2074,22 @@ function hapus(id) {
         confirmButtonText: 'Ya, Hapus!',
         cancelButtonText: 'Batal',
         reverseButtons: true
-    }).then((res) => {
+    }).then(async (res) => {
         if (res.isConfirmed) {
-            $.ajax({
-                url: ROUTES.destroy.replace('__ID__', id),
-                type: 'POST',
-                data: { _method: 'DELETE', id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN },
-                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-                success: function(resp) {
-                    if (resp.status || resp.success) {
-                        tpToast('success', 'Terhapus', resp.message || 'TP berhasil dihapus');
-                        setTimeout(() => location.reload(), 1200);
-                    } else {
-                        Swal.fire('Gagal', resp.message || 'Gagal menghapus', 'error');
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire('Gagal', xhr.responseJSON?.message || 'Gagal menghapus TP', 'error');
+            try {
+                const r = await tpApi(ROUTES.destroy.replace('__ID__', id), {
+                    data: { _method: 'DELETE', id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN }
+                });
+                const resp = r.json || {};
+                if (resp.status || resp.success) {
+                    tpToast('success', 'Terhapus', resp.message || 'TP berhasil dihapus');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    Swal.fire('Gagal', resp.message || 'Gagal menghapus', 'error');
                 }
-            });
+            } catch (err) {
+                Swal.fire('Gagal', 'Gagal menghapus TP', 'error');
+            }
         }
     });
 }
@@ -1985,11 +2097,11 @@ function hapus(id) {
 function bulkDelete() {
     let selected = [];
     let usedItems = 0;
-    $('.check-item:checked').each(function() {
-        if ($(this).data('used')) {
+    document.querySelectorAll('.check-item:checked').forEach(function(cb) {
+        if (cb.dataset.used) {
             usedItems++;
         } else {
-            selected.push($(this).val());
+            selected.push(cb.value);
         }
     });
 
@@ -2018,81 +2130,75 @@ function bulkDelete() {
         confirmButtonText: 'Ya, Hapus Semua!',
         cancelButtonText: 'Batal',
         reverseButtons: true
-    }).then((res) => {
+    }).then(async (res) => {
         if (res.isConfirmed) {
-            $.ajax({
-                url: ROUTES.bulkDestroy,
-                type: 'POST',
-                data: { ids: selected, id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN },
-                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-                success: function(resp) {
-                    if (resp.status || resp.success) {
-                        tpToast('success', 'Terhapus', resp.message || 'Data berhasil dihapus');
-                        setTimeout(() => location.reload(), 1200);
-                    } else {
-                        Swal.fire('Gagal', resp.message || 'Gagal menghapus', 'error');
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire('Gagal', xhr.responseJSON?.message || 'Terjadi kesalahan sistem saat menghapus data.', 'error');
+            try {
+                const r = await tpApi(ROUTES.bulkDestroy, {
+                    data: { ids: selected, id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN }
+                });
+                const resp = r.json || {};
+                if (resp.status || resp.success) {
+                    tpToast('success', 'Terhapus', resp.message || 'Data berhasil dihapus');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    Swal.fire('Gagal', resp.message || 'Gagal menghapus', 'error');
                 }
-            });
+            } catch (err) {
+                Swal.fire('Gagal', 'Terjadi kesalahan sistem saat menghapus data.', 'error');
+            }
         }
     });
 }
 
 function toggleStatusSwitch(el, id) {
-    const btn = $(el);
+    const btn = el;
     const tr = btn.closest('tr');
-    const currentlyOn = btn.attr('aria-checked') === 'true';
+    const currentlyOn = btn.getAttribute('aria-checked') === 'true';
     const newStatus = currentlyOn ? 'nonaktif' : 'aktif';
     const willBeOn = !currentlyOn;
 
-    btn.attr('aria-checked', willBeOn ? 'true' : 'false');
-    btn.find('.lbl').text(willBeOn ? 'Aktif' : 'Nonaktif');
-    btn.attr('title', willBeOn ? 'Klik untuk menonaktifkan' : 'Klik untuk mengaktifkan');
-    btn.addClass('is-busy');
-    tr.attr('data-status', newStatus);
+    btn.setAttribute('aria-checked', willBeOn ? 'true' : 'false');
+    const lbl = btn.querySelector('.lbl');
+    if (lbl) lbl.textContent = willBeOn ? 'Aktif' : 'Nonaktif';
+    btn.setAttribute('title', willBeOn ? 'Klik untuk menonaktifkan' : 'Klik untuk mengaktifkan');
+    btn.classList.add('is-busy');
+    if (tr) tr.setAttribute('data-status', newStatus);
 
     function rollback() {
-        btn.attr('aria-checked', currentlyOn ? 'true' : 'false');
-        btn.find('.lbl').text(currentlyOn ? 'Aktif' : 'Nonaktif');
-        btn.attr('title', currentlyOn ? 'Klik untuk menonaktifkan' : 'Klik untuk mengaktifkan');
-        tr.attr('data-status', currentlyOn ? 'aktif' : 'nonaktif');
+        btn.setAttribute('aria-checked', currentlyOn ? 'true' : 'false');
+        if (lbl) lbl.textContent = currentlyOn ? 'Aktif' : 'Nonaktif';
+        btn.setAttribute('title', currentlyOn ? 'Klik untuk menonaktifkan' : 'Klik untuk mengaktifkan');
+        if (tr) tr.setAttribute('data-status', currentlyOn ? 'aktif' : 'nonaktif');
     }
 
-    $.ajax({
-        url: ROUTES.toggle.replace('__ID__', id),
-        type: 'POST',
-        data: { status: newStatus, id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN },
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-        success: function(resp) {
-            btn.removeClass('is-busy');
-            if (resp.status || resp.success) {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil',
-                    text: resp.message || 'Status TP diperbarui',
-                    timer: 1200,
-                    showConfirmButton: false,
-                    toast: true,
-                    position: 'top-end'
-                });
-            } else {
-                rollback();
-                Swal.fire('Gagal', resp.message || 'Gagal mengubah status', 'error');
-            }
-        },
-        error: function(xhr) {
-            btn.removeClass('is-busy');
+    tpApi(ROUTES.toggle.replace('__ID__', id), {
+        data: { status: newStatus, id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN }
+    }).then(function(r) {
+        const resp = r.json || {};
+        btn.classList.remove('is-busy');
+        if (resp.status || resp.success) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil',
+                text: resp.message || 'Status TP diperbarui',
+                timer: 1200,
+                showConfirmButton: false,
+                toast: true,
+                position: 'top-end'
+            });
+        } else {
             rollback();
-            Swal.fire('Error', xhr.responseJSON?.message || 'Gagal mengubah status', 'error');
+            Swal.fire('Gagal', resp.message || 'Gagal mengubah status', 'error');
         }
+    }).catch(function() {
+        btn.classList.remove('is-busy');
+        rollback();
+        Swal.fire('Error', 'Gagal mengubah status', 'error');
     });
 }
 
 function clearTpSelection() {
-    $('.check-item').prop('checked', false);
+    document.querySelectorAll('.check-item').forEach(function(cb) { cb.checked = false; });
     updateBulkState();
 }
 
@@ -2115,7 +2221,7 @@ function syncMoreLabel(textEl) {
 
 function fillContohTp() {
     const contoh = 'Menganalisis struktur teks eksplanasi dan menentukan hubungan kausalitas antar paragraf melalui diskusi kelompok';
-    const cur = ($('#tujuan').val() || '').trim();
+    const cur = (tpVal('tujuan') || '').trim();
     if (cur) {
         Swal.fire({
             title: 'Ganti dengan contoh?',
@@ -2126,34 +2232,37 @@ function fillContohTp() {
             cancelButtonText: 'Batal'
         }).then((res) => {
             if (res.isConfirmed) {
-                $('#tujuan').val(contoh);
+                const ta = tpEl('tujuan');
+                if (ta) ta.value = contoh;
                 hintKkoTp();
-                $('#tujuan').trigger('focus');
+                if (ta) ta.focus();
             }
         });
     } else {
-        $('#tujuan').val(contoh);
+        const ta = tpEl('tujuan');
+        if (ta) ta.value = contoh;
         hintKkoTp();
     }
 }
 
 function pickKko(word) {
-    const ta = $('#tujuan');
-    const cur = (ta.val() || '').trim();
+    const ta = tpEl('tujuan');
+    if (!ta) return;
+    const cur = (ta.value || '').trim();
     const known = ['menyebutkan','mengidentifikasi','mendaftar','mengenali','memilih','menjelaskan','membandingkan','mengklasifikasikan','merangkum','menguraikan','mendeskripsikan','menafsirkan','menghitung','menerapkan','menggunakan','melaksanakan','melakukan','memecahkan','mengoperasikan','menganalisis','membedakan','mengorganisasikan','menghubungkan','mengkategorikan','menilai','mengkritisi','menyimpulkan','membuktikan','mempertahankan','mengevaluasi','mengkritik','merancang','menghasilkan','merumuskan','menciptakan','membangun','mengembangkan','menyusun','membuat'];
     if (!cur) {
-        ta.val(word + ' ');
+        ta.value = word + ' ';
     } else {
         const parts = cur.split(/\s+/);
         if (known.includes(parts[0].toLowerCase())) {
             parts[0] = word;
-            ta.val(parts.join(' '));
+            ta.value = parts.join(' ');
         } else {
-            ta.val(word + ' ' + cur.charAt(0).toLowerCase() + cur.slice(1));
+            ta.value = word + ' ' + cur.charAt(0).toLowerCase() + cur.slice(1);
         }
     }
     hintKkoTp();
-    ta.trigger('focus');
+    ta.focus();
 }
 
 function copyTpText(btn) {
@@ -2193,11 +2302,11 @@ function bulkToggleStatus(status) {
 
     let selected = [];
     let usedItems = 0;
-    $('.check-item:checked').each(function() {
-        if (status === 'nonaktif' && $(this).data('used')) {
+    document.querySelectorAll('.check-item:checked').forEach(function(cb) {
+        if (status === 'nonaktif' && cb.dataset.used) {
             usedItems++;
         } else {
-            selected.push($(this).val());
+            selected.push(cb.value);
         }
     });
 
@@ -2234,40 +2343,39 @@ function bulkToggleStatus(status) {
                 didOpen: () => Swal.showLoading()
             });
 
-            $.ajax({
-                url: ROUTES.bulkToggle,
-                type: 'POST',
-                data: { ids: selected, status: status, id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN },
-                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-                success: function(resp) {
-                    Swal.close();
-                    if (resp.status || resp.success) {
-                        tpToast('success', 'Berhasil!', resp.message || 'Status berhasil diperbarui');
-                        setTimeout(() => location.reload(), 1200);
-                    } else {
-                        Swal.fire('Gagal', resp.message || 'Gagal mengubah status', 'error');
-                    }
-                },
-                error: function(xhr) {
-                    Swal.fire('Gagal', xhr.responseJSON?.message || 'Terjadi kesalahan sistem saat mengubah status.', 'error');
+            tpApi(ROUTES.bulkToggle, {
+                data: { ids: selected, status: status, id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN }
+            }).then(function(r) {
+                const resp = r.json || {};
+                Swal.close();
+                if (resp.status || resp.success) {
+                    tpToast('success', 'Berhasil!', resp.message || 'Status berhasil diperbarui');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    Swal.fire('Gagal', resp.message || 'Gagal mengubah status', 'error');
                 }
+            }).catch(function() {
+                Swal.fire('Gagal', 'Terjadi kesalahan sistem saat mengubah status.', 'error');
             });
         }
     });
 }
 
 function openImportModal() {
-    $('#formImport')[0].reset();
+    const form = tpEl('formImport');
+    if (form) form.reset();
     showModalById('modalImport');
 }
 
 function openCopyModal() {
-    $('#formCopy')[0].reset();
+    const form = tpEl('formCopy');
+    if (form) form.reset();
     showModalById('modalCopy');
 }
 
 function openBatchModal() {
-    $('#formBatch')[0].reset();
+    const form = tpEl('formBatch');
+    if (form) form.reset();
     showModalById('modalBatchTP');
 }
 
@@ -2283,33 +2391,46 @@ function faseDariTingkatJs(t) {
 }
 
 function syncFaseDariTingkat() {
-    const fase = faseDariTingkatJs($('#aiTpTingkat').val());
+    const fase = faseDariTingkatJs(tpVal('aiTpTingkat'));
     if (fase) {
-        $('#aiTpFase').val(fase);
+        const faseEl = tpEl('aiTpFase');
+        if (faseEl) faseEl.value = fase;
     }
 }
 
 function setAiTpStep(step) {
     const isStep2 = step === 2;
-    $('#aiTpStep1').toggleClass('hidden', isStep2);
-    $('#aiTpStep2').toggleClass('hidden', !isStep2);
-    $('#btnAiTpGenerate').toggleClass('hidden', isStep2);
-    $('#btnAiTpBack').toggleClass('hidden', !isStep2);
-    $('#btnAiTpSave').toggleClass('hidden', !isStep2);
-    $('#modalAiTpPanel').toggleClass('max-w-xl', !isStep2).toggleClass('max-w-4xl', isStep2);
-    $('#aiTpStepBadge').text(isStep2 ? 'Langkah 2 / 2' : 'Langkah 1 / 2');
-    $('#aiTpSubtitle').text(isStep2
+    const toggle = function(id, hidden) {
+        const el = tpEl(id);
+        if (el) el.classList.toggle('hidden', hidden);
+    };
+    toggle('aiTpStep1', isStep2);
+    toggle('aiTpStep2', !isStep2);
+    toggle('btnAiTpGenerate', isStep2);
+    toggle('btnAiTpBack', !isStep2);
+    toggle('btnAiTpSave', !isStep2);
+    const panel = tpEl('modalAiTpPanel');
+    if (panel) {
+        panel.classList.toggle('max-w-xl', !isStep2);
+        panel.classList.toggle('max-w-4xl', isStep2);
+    }
+    const badge = tpEl('aiTpStepBadge');
+    if (badge) badge.textContent = isStep2 ? 'Langkah 2 / 2' : 'Langkah 1 / 2';
+    const subtitle = tpEl('aiTpSubtitle');
+    if (subtitle) subtitle.textContent = isStep2
         ? 'Tinjau, sunting, dan pilih rumusan TP sebelum disimpan ke daftar.'
-        : 'Susun rumusan TP terukur sesuai CP 046 (Kepka BSKAP No. 046/H/KR/2025).');
+        : 'Susun rumusan TP terukur sesuai CP 046 (Kepka BSKAP No. 046/H/KR/2025).';
 }
 
 function openAiTpModal() {
     aiTpItems = [];
-    const filterMapel = $('#filter-mapel').val();
-    const filterTingkat = $('#filter-tingkat').val();
-    if (filterMapel) $('#aiTpMapel').val(filterMapel);
-    if (filterTingkat) {
-        $('#aiTpTingkat').val(filterTingkat);
+    const filterMapel = tpVal('filter-mapel');
+    const filterTingkat = tpVal('filter-tingkat');
+    const mapelEl = tpEl('aiTpMapel');
+    if (mapelEl && filterMapel) mapelEl.value = filterMapel;
+    const tingkatEl = tpEl('aiTpTingkat');
+    if (tingkatEl && filterTingkat) {
+        tingkatEl.value = filterTingkat;
         syncFaseDariTingkat();
     }
     setAiTpStep(1);
@@ -2317,43 +2438,52 @@ function openAiTpModal() {
     showModalById('modalAiTp');
 }
 
-function loadMasterCpOpsi() {
-    const mapelId = $('#aiTpMapel').val();
-    const fase = $('#aiTpFase').val() || faseDariTingkatJs($('#aiTpTingkat').val());
-    const $wrap = $('#aiTpMasterWrap');
-    const $sel = $('#aiTpMasterSelect');
+async function loadMasterCpOpsi() {
+    const mapelId = tpVal('aiTpMapel');
+    const fase = tpVal('aiTpFase') || faseDariTingkatJs(tpVal('aiTpTingkat'));
+    const wrap = tpEl('aiTpMasterWrap');
+    const sel = tpEl('aiTpMasterSelect');
     if (!mapelId) {
-        $wrap.addClass('hidden');
+        if (wrap) wrap.classList.add('hidden');
         aiTpMasterList = [];
         return;
     }
 
-    $.get(ROUTES.cpOpsi, { mapel_id: mapelId, fase: fase }, function(res) {
-        aiTpMasterList = (res && res.success && Array.isArray(res.data)) ? res.data : [];
-        $sel.empty().append('<option value="">— Generate otomatis dari Mapel &amp; Fase atau pilih master CP —</option>');
+    const res = await tpGet(ROUTES.cpOpsi, { mapel_id: mapelId, fase: fase });
+    aiTpMasterList = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+    if (sel) {
+        sel.innerHTML = '<option value="">— Generate otomatis dari Mapel &amp; Fase atau pilih master CP —</option>';
         aiTpMasterList.forEach(function(cp, idx) {
             const label = (cp.kode ? cp.kode + ' — ' : '') + (cp.elemen_cp ? '[' + cp.elemen_cp + '] ' : '') + (cp.deskripsi || '').slice(0, 90);
-            $sel.append($('<option>').val(idx).text(label));
+            const opt = document.createElement('option');
+            opt.value = idx;
+            opt.textContent = label;
+            sel.appendChild(opt);
         });
-        $wrap.toggleClass('hidden', aiTpMasterList.length === 0);
-    });
+    }
+    if (wrap) wrap.classList.toggle('hidden', aiTpMasterList.length === 0);
 }
 
 function applyMasterCpOpsi() {
-    const idx = $('#aiTpMasterSelect').val();
+    const sel = tpEl('aiTpMasterSelect');
+    const idx = sel ? sel.value : '';
     if (idx === '' || !aiTpMasterList[idx]) return;
     const cp = aiTpMasterList[idx];
-    if (cp.kode) $('#aiTpKodeCp').val(cp.kode);
-    if (cp.elemen_cp) $('#aiTpElemen').val(cp.elemen_cp);
-    if (cp.deskripsi) $('#aiTpCp').val(cp.deskripsi);
+    const setVal = function(id, v) {
+        const el = tpEl(id);
+        if (el && v) el.value = v;
+    };
+    setVal('aiTpKodeCp', cp.kode);
+    setVal('aiTpElemen', cp.elemen_cp);
+    setVal('aiTpCp', cp.deskripsi);
 }
 
 function runGenerateTpAi() {
-    const mapelId = $('#aiTpMapel').val();
-    const tingkat = $('#aiTpTingkat').val();
-    const fase = $('#aiTpFase').val() || faseDariTingkatJs(tingkat);
-    const cpText = ($('#aiTpCp').val() || '').trim();
-    const elemen = ($('#aiTpElemen').val() || '').trim();
+    const mapelId = tpVal('aiTpMapel');
+    const tingkat = tpVal('aiTpTingkat');
+    const fase = tpVal('aiTpFase') || faseDariTingkatJs(tingkat);
+    const cpText = (tpVal('aiTpCp') || '').trim();
+    const elemen = (tpVal('aiTpElemen') || '').trim();
 
     if (!mapelId) {
         Swal.fire('Peringatan', 'Pilih Mata Pelajaran terlebih dahulu.', 'warning');
@@ -2364,50 +2494,49 @@ function runGenerateTpAi() {
         return;
     }
 
-    const $btn = $('#btnAiTpGenerate');
-    const orig = $btn.html();
-    $btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyusun AI...');
+    const btn = tpEl('btnAiTpGenerate');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyusun AI...';
 
-    $.ajax({
-        url: ROUTES.generateTp,
-        type: 'POST',
+    const kktpEl = tpEl('aiTpKktp');
+    tpApi(ROUTES.generateTp, {
         data: {
             mapel_id: mapelId,
             tingkat: tingkat,
             fase: fase,
-            kode_cp: ($('#aiTpKodeCp').val() || '').trim(),
+            kode_cp: (tpVal('aiTpKodeCp') || '').trim(),
             elemen_cp: elemen,
             cp: cpText,
-            jumlah: $('#aiTpJumlah').val(),
-            sertakan_kktp: $('#aiTpKktp').is(':checked') ? 1 : 0,
+            jumlah: tpVal('aiTpJumlah'),
+            sertakan_kktp: kktpEl && kktpEl.checked ? 1 : 0,
             _token: CSRF_TOKEN
-        },
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-        success: function(res) {
-            $btn.prop('disabled', false).html(orig);
-            if (!res || !res.success || !Array.isArray(res.data) || res.data.length === 0) {
-                Swal.fire('Pemberitahuan', res?.message || 'AI tidak menghasilkan TP.', 'info');
-                return;
-            }
-            aiTpItems = res.data.map(function(item) {
-                return {
-                    selected: true,
-                    kode: item.kode || '',
-                    elemen_cp: item.elemen_cp || elemen,
-                    tujuan: item.tujuan || '',
-                    level_kognitif: item.level_kognitif || 'C4',
-                    materi_pokok: item.materi_pokok || '',
-                    kriteria_ketercapaian: item.kriteria_ketercapaian || ''
-                };
-            });
-            renderAiTpPreview();
-            setAiTpStep(2);
-        },
-        error: function(xhr) {
-            $btn.prop('disabled', false).html(orig);
-            const msg = xhr.responseJSON?.message || 'Gagal menghubungi generator AI.';
-            Swal.fire('Error AI', msg, 'error');
         }
+    }).then(function(r) {
+        const res = r.json;
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        if (!res || !res.success || !Array.isArray(res.data) || res.data.length === 0) {
+            Swal.fire('Pemberitahuan', (res && res.message) || 'AI tidak menghasilkan TP.', 'info');
+            return;
+        }
+        aiTpItems = res.data.map(function(item) {
+            return {
+                selected: true,
+                kode: item.kode || '',
+                elemen_cp: item.elemen_cp || elemen,
+                tujuan: item.tujuan || '',
+                level_kognitif: item.level_kognitif || 'C4',
+                materi_pokok: item.materi_pokok || '',
+                kriteria_ketercapaian: item.kriteria_ketercapaian || ''
+            };
+        });
+        renderAiTpPreview();
+        setAiTpStep(2);
+    }).catch(function() {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        Swal.fire('Error AI', 'Gagal menghubungi generator AI.', 'error');
     });
 }
 
@@ -2422,9 +2551,15 @@ function escapeAiHtml(s) {
 function updateAiTpSelectionBadge() {
     const total = aiTpItems.length;
     const selected = aiTpItems.filter(i => i.selected).length;
-    $('#aiTpSelectedBadge').text(selected + ' / ' + total + ' TP dipilih');
-    $('#aiTpToggleAllText').text(selected === total && total > 0 ? 'Batal Pilih Semua' : 'Pilih Semua');
-    $('#btnAiTpSave').prop('disabled', selected === 0).html('<i class="bi bi-save"></i>Simpan ' + selected + ' TP Terpilih');
+    const badge = tpEl('aiTpSelectedBadge');
+    if (badge) badge.textContent = selected + ' / ' + total + ' TP dipilih';
+    const toggleText = tpEl('aiTpToggleAllText');
+    if (toggleText) toggleText.textContent = selected === total && total > 0 ? 'Batal Pilih Semua' : 'Pilih Semua';
+    const saveBtn = tpEl('btnAiTpSave');
+    if (saveBtn) {
+        saveBtn.disabled = selected === 0;
+        saveBtn.innerHTML = '<i class="bi bi-save"></i>Simpan ' + selected + ' TP Terpilih';
+    }
 }
 
 function toggleAiTpAll() {
@@ -2438,15 +2573,21 @@ function toggleAiTpAll() {
 }
 
 function renderAiTpPreview() {
-    const $list = $('#aiTpPreviewList').empty();
+    const list = tpEl('aiTpPreviewList');
     const levels = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
+    if (!list) return;
 
-    aiTpItems.forEach(function(item, idx) {
+    const kktpChecked = (function() {
+        const el = tpEl('aiTpKktp');
+        return el ? el.checked : false;
+    })();
+
+    list.innerHTML = aiTpItems.map(function(item, idx) {
         const levelOpts = levels.map(lv =>
             '<option value="' + lv + '"' + (item.level_kognitif === lv ? ' selected' : '') + '>' + lv + '</option>'
         ).join('');
 
-        const kktpBlock = item.kriteria_ketercapaian !== '' || $('#aiTpKktp').is(':checked')
+        const kktpBlock = item.kriteria_ketercapaian !== '' || kktpChecked
             ? '<div class="mt-2">'
               + '<label class="mb-1 block text-[0.68rem] font-semibold text-slate-500">KKTP (opsional)</label>'
               + '<textarea rows="2" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700" oninput="aiTpItems[' + idx + '].kriteria_ketercapaian = this.value">' + escapeAiHtml(item.kriteria_ketercapaian) + '</textarea>'
@@ -2482,8 +2623,8 @@ function renderAiTpPreview() {
             + kktpBlock
             + '</div>';
 
-        $list.append(card);
-    });
+        return card;
+    }).join('');
 
     updateAiTpSelectionBadge();
 }
@@ -2495,11 +2636,11 @@ function saveAiTpSelected() {
         return;
     }
 
-    const mapelId = $('#aiTpMapel').val();
-    const tingkat = $('#aiTpTingkat').val() || null;
-    const fase = $('#aiTpFase').val() || faseDariTingkatJs(tingkat) || null;
-    const semesterId = $('#aiTpSemester').val() || null;
-    const kodeCp = ($('#aiTpKodeCp').val() || '').trim() || null;
+    const mapelId = tpVal('aiTpMapel');
+    const tingkat = tpVal('aiTpTingkat') || null;
+    const fase = tpVal('aiTpFase') || faseDariTingkatJs(tingkat) || null;
+    const semesterId = tpVal('aiTpSemester') || null;
+    const kodeCp = (tpVal('aiTpKodeCp') || '').trim() || null;
 
     const dataArray = chosen.map(function(item) {
         return {
@@ -2517,74 +2658,72 @@ function saveAiTpSelected() {
         };
     });
 
-    const $btn = $('#btnAiTpSave');
-    const orig = $btn.html();
-    $btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...');
+    const btn = tpEl('btnAiTpSave');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...';
 
-    $.ajax({
-        url: ROUTES.batch,
-        type: 'POST',
-        data: JSON.stringify({
+    const skipDupEl = tpEl('aiTpSkipDup');
+    tpApi(ROUTES.batch, {
+        json: true,
+        data: {
             data: dataArray,
-            skip_duplicates: $('#aiTpSkipDup').is(':checked'),
+            skip_duplicates: skipDupEl ? skipDupEl.checked : false,
             replace: false,
             id_guru: ID_GURU_SELECTED
-        }),
-        contentType: 'application/json',
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-        success: function(res) {
-            $btn.prop('disabled', false).html(orig);
-            if (res.status || res.success) {
-                tpToast('success', 'Berhasil!', res.message || 'TP hasil AI berhasil disimpan');
-                setTimeout(() => location.reload(), 1000);
-            } else {
-                Swal.fire('Gagal', res.message || 'Gagal menyimpan TP', 'error');
-            }
-        },
-        error: function(xhr) {
-            $btn.prop('disabled', false).html(orig);
-            const msg = xhr.responseJSON?.message || 'Terjadi kesalahan saat menyimpan TP.';
-            Swal.fire('Error', msg, 'error');
         }
+    }).then(function(r) {
+        const res = r.json || {};
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        if (res.status || res.success) {
+            tpToast('success', 'Berhasil!', res.message || 'TP hasil AI berhasil disimpan');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            Swal.fire('Gagal', res.message || 'Gagal menyimpan TP', 'error');
+        }
+    }).catch(function() {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        Swal.fire('Error', 'Terjadi kesalahan saat menyimpan TP.', 'error');
     });
 }
 
 function generateKktpAi(btn) {
-    const deskripsi = ($('#tujuan').val() || '').trim();
+    const deskripsi = (tpVal('tujuan') || '').trim();
     if (deskripsi.length < 10) {
         Swal.fire('Peringatan', 'Isi rumusan TP terlebih dahulu (minimal 10 karakter) sebelum menyusun KKTP.', 'warning');
         return;
     }
 
-    const $b = $(btn);
-    const orig = $b.html();
-    $b.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyusun AI...');
+    const b = btn;
+    const orig = b.innerHTML;
+    b.disabled = true;
+    b.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyusun AI...';
 
-    $.ajax({
-        url: ROUTES.kktp,
-        type: 'POST',
+    tpApi(ROUTES.kktp, {
         data: {
             deskripsi: deskripsi,
-            level_kognitif: $('#level_kognitif').val(),
-            materi_pokok: $('#materi_pokok').val(),
+            level_kognitif: tpVal('level_kognitif'),
+            materi_pokok: tpVal('materi_pokok'),
             id_guru: ID_GURU_SELECTED,
             _token: CSRF_TOKEN
-        },
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-        success: function(res) {
-            $b.prop('disabled', false).html(orig);
-            if ((res.status || res.success) && res.kktp) {
-                $('#kriteria_ketercapaian').val(res.kktp);
-                Swal.fire({ icon: 'success', title: 'KKTP Tersusun', text: 'KKTP berhasil disusun dengan AI.', timer: 1500, showConfirmButton: false });
-            } else {
-                Swal.fire('Pemberitahuan', res.message || 'Tidak ada respons dari AI', 'info');
-            }
-        },
-        error: function(xhr) {
-            $b.prop('disabled', false).html(orig);
-            const msg = xhr.responseJSON?.message || 'Gagal menghubungi generator AI.';
-            Swal.fire('Error AI', msg, 'error');
         }
+    }).then(function(r) {
+        const res = r.json || {};
+        b.disabled = false;
+        b.innerHTML = orig;
+        if ((res.status || res.success) && res.kktp) {
+            const kktpEl = tpEl('kriteria_ketercapaian');
+            if (kktpEl) kktpEl.value = res.kktp;
+            Swal.fire({ icon: 'success', title: 'KKTP Tersusun', text: 'KKTP berhasil disusun dengan AI.', timer: 1500, showConfirmButton: false });
+        } else {
+            Swal.fire('Pemberitahuan', res.message || 'Tidak ada respons dari AI', 'info');
+        }
+    }).catch(function() {
+        b.disabled = false;
+        b.innerHTML = orig;
+        Swal.fire('Error AI', 'Gagal menghubungi generator AI.', 'error');
     });
 }
 
@@ -2754,10 +2893,8 @@ function removeTpFilter(type) {
     window.location.href = url.toString();
 }
 
-/* ---------- Hook into existing $(document).ready ---------- */
-$(document).ready(function() {
-    updateFilterChips();
-    tpInitDirtyTracking();
-});
+/* ---------- Init tambahan (chips filter & dirty tracking) ---------- */
+updateFilterChips();
+tpInitDirtyTracking();
 </script>
 @endpush

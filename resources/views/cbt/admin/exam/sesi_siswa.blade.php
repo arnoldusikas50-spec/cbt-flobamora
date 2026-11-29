@@ -4,11 +4,6 @@
 @section('page-icon', 'bi-person-workspace')
 @section('page-subtitle', 'Atur ruang ujian, sesi, dan nomor meja peserta langsung per siswa atau secara massal')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.exam.ruang.index') }}">Pengaturan Ujian</a></li>
-    <li class="breadcrumb-item active">Sesi &amp; Ruang Siswa</li>
-@endsection
-
 @section('content')
 @php
     $siswaAwal = $students->map(function ($st) {

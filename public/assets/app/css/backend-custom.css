@@ -1,7 +1,0 @@
-/* backend-custom.css — SUDAH DIKOSONGKAN.
- *
- * Seluruh aturan shell (sidebar / navbar / page-header / app-*) dan token
- * runtime dipindah ke resources/css/admin.css — satu sumber Tailwind.
- * Berkas ini tetap ada karena scripts/build-backend-css.mjs merangkainya
- * ke backend.css; backend.css kini = backend-base.css + stub kelas.
- */

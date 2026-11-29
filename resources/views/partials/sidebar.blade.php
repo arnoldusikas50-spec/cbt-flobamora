@@ -51,7 +51,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
             <div class="school-card-icon flex items-center justify-center w-8 h-8 rounded-lg bg-primary-500/20 text-primary-300 ring-1 ring-primary-400/25 shrink-0">
                 <i class="ri-government-line text-base" aria-hidden="true"></i>
             </div>
-            <div class="school-card-text min-w-0 flex-1">
+            <div class="min-w-0 flex-1">
                 <p class="school-name text-xs font-semibold text-white/95 truncate m-0 leading-tight">{{ $schoolName }}</p>
                 <span class="school-label block text-[10px] font-bold tracking-wider text-primary-300/80 uppercase mt-0.5">Sistem Ujian Sekolah</span>
             </div>
@@ -59,7 +59,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
     </div>
 
     {{-- ── Scrollable nav ───────────────────────────────────────────────── --}}
-    {{-- Scrollbar natif tipis (::-webkit-scrollbar di backend.css). SimpleBar
+    {{-- Scrollbar natif tipis (::-webkit-scrollbar di admin.css). SimpleBar
          sengaja tidak dipakai di sini: inisialisasinya tidak selalu jalan dan
          meninggalkan dua scrollbar sekaligus. --}}
     <div class="sidebar-scroll flex-1 overflow-x-hidden overflow-y-auto px-2.5 py-3 space-y-4">

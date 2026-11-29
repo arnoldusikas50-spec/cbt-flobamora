@@ -6,9 +6,6 @@
 
 {{-- Remah lebih pendek dari page-title: roti panjang "Registrasi & Import Data
      Guru" mengulang judul h3 tepat di baris berikutnya. --}}
-@section('breadcrumbs')
-    <li class="breadcrumb-item active">Tambah Guru</li>
-@endsection
 
 @section('content')
 @php

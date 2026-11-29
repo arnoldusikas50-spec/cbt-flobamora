@@ -39,6 +39,128 @@ button,
     }
 }
 
+/* =============================================================================
+   BASE — port reboot backend-base.css (Bootstrap 5.3 subset)
+   -----------------------------------------------------------------------------
+   Dulu backend.css (reboot + stub) dimuat SETELAH bundel ini, sehingga gaya
+   elemen di bawah yang menang atas preflight Tailwind. Bagian itu kini hidup di
+   sini dengan token tema; hanya aturan yang masih berdampak visual yang dibawa
+   (heading scale, margin list/paragraf, hr, mono, dst). Sisanya — reset
+   form/input, tabel, dan kelas komponen Bootstrap — sudah dicover preflight
+   Tailwind atau tidak dipakai view.
+   ============================================================================= */
+@layer base {
+    /* Heading: preflight mereset h1–h6 ke inherit; reboot lama memberi skala
+       Bootstrap. h5/h6 memang tidak punya font-size di backend-base (ikut
+       inherit) — perilaku itu dipertahankan. */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        margin-top: 0;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        line-height: 1.2;
+        color: var(--ink-strong, inherit);
+    }
+    h1 { font-size: 2.5rem; }
+    h2 { font-size: 2rem; }
+    h3 { font-size: 1.75rem; }
+    h4 { font-size: 1.5rem; }
+
+    p {
+        margin-top: 0;
+        margin-bottom: 1rem;
+    }
+
+    ul,
+    ol {
+        padding-left: 2rem;
+    }
+
+    dl {
+        margin-top: 0;
+        margin-bottom: 1rem;
+    }
+    dt {
+        font-weight: 700;
+    }
+    dd {
+        margin-bottom: 0.5rem;
+        margin-left: 0;
+    }
+
+    blockquote {
+        margin: 0 0 1rem;
+    }
+    figure {
+        margin: 0 0 1rem;
+    }
+    address {
+        margin-bottom: 1rem;
+        font-style: normal;
+        line-height: inherit;
+    }
+
+    hr {
+        margin: 1rem 0;
+        color: inherit;
+        border: 0;
+        border-top: 1px solid var(--color-line, #e2e8f0);
+        opacity: 0.25;
+    }
+
+    /* Reboot menulis `.small, small` — kelas .small masih dipakai halaman cetak. */
+    .small,
+    small {
+        font-size: 0.875em;
+    }
+    sub,
+    sup {
+        position: relative;
+        font-size: 0.75em;
+        line-height: 0;
+        vertical-align: baseline;
+    }
+    mark {
+        padding: 0.1875em;
+        color: #212529;
+        background-color: #fff3cd;
+    }
+
+    code,
+    kbd,
+    pre,
+    samp {
+        font-family: var(--font-mono);
+        font-size: 1em;
+    }
+
+    table {
+        caption-side: bottom;
+    }
+    caption {
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+        color: var(--ink-muted, #64748b);
+        text-align: left;
+    }
+    th {
+        text-align: inherit;
+    }
+
+    label {
+        display: inline-block;
+    }
+    abbr[title] {
+        text-decoration: underline dotted;
+        cursor: help;
+        text-decoration-skip-ink: none;
+    }
+}
+
 /* ── Scan Blade & JS files for utility class names ─────────────────────────── */
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
@@ -530,7 +652,16 @@ html.dark {
     transition: margin-left 0.18s ease;
 }
 
+/* Backdrop modal & sidebar mobile — dipindah dari backend-base.css
+   (.modal-backdrop Bootstrap). z-index tetap di-inline style pemakai. */
 .modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1050;
+    width: 100vw;
+    height: 100vh;
+    background-color: #000;
     opacity: 0.5;
 }
 

@@ -35,11 +35,6 @@
     {{ $isEdit ? 'Perbarui detail pelaksanaan, waktu, token, dan pengaturan ujian' : 'Buat jadwal penyelenggaraan ujian baru' }}
 @endsection
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.jadwal') }}">Jadwal Ujian</a></li>
-    <li class="breadcrumb-item active">{{ $isEdit ? 'Ubah Jadwal' : 'Tambah Jadwal' }}</li>
-@endsection
-
 @section('content')
 <div class="fade-in-up" x-data="jadwalFormPage()">
 

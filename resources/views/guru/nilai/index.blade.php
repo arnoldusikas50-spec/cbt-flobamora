@@ -5,10 +5,6 @@
 @section('page-icon', 'bi-calculator')
 @section('page-subtitle'){{ $subjudul ?? 'Penilaian Kurikulum Merdeka' }}@endsection
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item active">{{ $subjudul ?? 'Penilaian' }}</li>
-@endsection
-
 @section('content')
 @php
     $btnBase = 'inline-flex items-center justify-center gap-1 rounded-lg text-xs font-semibold shadow-sm transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
@@ -153,8 +149,8 @@
             </h6>
         </div>
         @if($mapelKelas->isEmpty())
-            <div class="cbt-alert cbt-alert-warning m-3" role="alert">
-                <i class="bi bi-exclamation-triangle mr-1"></i> Belum ada penugasan kelas yang diampu pada semester ini.
+            <div class="m-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800 shadow-xs dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200" role="alert">
+                <i class="bi bi-exclamation-triangle-fill text-amber-600 dark:text-amber-400"></i> <span>Belum ada penugasan kelas yang diampu pada semester ini.</span>
             </div>
         @else
             <div class="overflow-x-auto">
@@ -181,7 +177,7 @@
                                 $parts = explode(' ', trim($mk->nama_kelas));
                                 $classPrefix = strtolower($parts[0] ?? $mk->nama_kelas);
                             @endphp
-                            <tr class="mapel-item-row align-middle transition hover:bg-slate-50/70" data-keywords="{{ $searchKeywords }}" data-class-prefix="{{ $classPrefix }}" x-show="matches($el)">
+                            <tr class="align-middle transition hover:bg-slate-50/70" data-keywords="{{ $searchKeywords }}" data-class-prefix="{{ $classPrefix }}" x-show="matches($el)">
                                 <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $index + 1 }}</td>
                                 <td class="px-3 py-2.5">
                                     <div class="flex items-center gap-1.5">
@@ -256,7 +252,7 @@
                 $parts = explode(' ', trim($mk->nama_kelas));
                 $classPrefix = strtolower($parts[0] ?? $mk->nama_kelas);
             @endphp
-            <div class="mapel-item-grid col-span-12 md:col-span-6 lg:col-span-4" data-keywords="{{ $searchKeywords }}" data-class-prefix="{{ $classPrefix }}" x-show="matches($el)">
+            <div class="col-span-12 md:col-span-6 lg:col-span-4" data-keywords="{{ $searchKeywords }}" data-class-prefix="{{ $classPrefix }}" x-show="matches($el)">
                 <div class="flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                     <div>
                         <div class="mb-2 flex items-center justify-between gap-2">

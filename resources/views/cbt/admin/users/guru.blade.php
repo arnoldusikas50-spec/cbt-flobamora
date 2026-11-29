@@ -4,10 +4,6 @@
 @section('page-icon', 'bi-person-video3')
 @section('page-subtitle', 'Kelola akun akses portal guru, status aktivasi, kata sandi, dan sesi login')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item active">User Guru</li>
-@endsection
-
 @section('content')
 <div class="fade-in-up" x-data="userGuruPage()">
 

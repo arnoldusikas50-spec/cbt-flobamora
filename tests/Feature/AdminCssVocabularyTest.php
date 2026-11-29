@@ -35,7 +35,8 @@ function voc_css(string $berkas): string
 {
     static $cache = [];
     if (! isset($cache[$berkas])) {
-        $cache[$berkas] = (string) file_get_contents(base_path('public/assets/app/css/'.$berkas));
+        $path = base_path('public/assets/app/css/'.$berkas);
+        $cache[$berkas] = is_file($path) ? (string) file_get_contents($path) : '';
     }
 
     return $cache[$berkas];
@@ -280,7 +281,9 @@ function voc_aturan_inti(): array
     }
 
     $hasil = [];
-    foreach (['backend.css', 'ynex-theme.css'] as $berkas) {
+    // backend.css sudah dipensiunkan; daftarnya dinamis supaya berkas yang
+    // dihapus tidak meninggalkan guard membaca file yang tidak ada.
+    foreach (array_filter(['backend.css', 'ynex-theme.css'], fn (string $b): bool => is_file(base_path('public/assets/app/css/'.$b))) as $berkas) {
         $hasil = array_merge($hasil, voc_aturan_css(voc_css($berkas), $berkas));
     }
 
@@ -555,7 +558,7 @@ function voc_bagian21_tanpa_pendamping(): array
 // ── 1. Struktur kedua stylesheet inti ────────────────────────────────────────
 test('kurung dan komentar stylesheet inti utuh dan tidak ada kepala aturan yang berisi prosa', function () {
     $temuan = [];
-    foreach (['backend.css', 'ynex-theme.css'] as $berkas) {
+    foreach (array_filter(['backend.css', 'ynex-theme.css'], fn (string $b): bool => is_file(base_path('public/assets/app/css/'.$b))) as $berkas) {
         $s = voc_struktur(voc_css($berkas));
         if ($s['kedalaman'] !== 0) {
             $temuan[] = $berkas.': kedalaman kurung akhir '.$s['kedalaman'];
@@ -826,7 +829,8 @@ test('aturan kosakata baru yang menulis warna punya pendamping di ynex-theme.css
 test('stylesheet inti ditautkan dengan query versi supaya browser LAN tidak menyajikan berkas lama', function () {
     $layout = (string) file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php'));
 
-    foreach (['backend.css', 'ynex-theme.css'] as $berkas) {
+    // backend.css sudah dipensiunkan — stylesheet inti yang tersisa hanya overlay Ynex.
+    foreach (['ynex-theme.css'] as $berkas) {
         $pola = '/'.preg_quote('assets/app/css/'.$berkas.'?v=', '/').'[0-9][0-9.]*/';
         expect(preg_match($pola, $layout))->toBe(1, $berkas.' ditautkan tanpa ?v= — setelah CSS dirapikan, browser LAN tetap memuat salinan lamanya.');
     }

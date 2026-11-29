@@ -5,11 +5,6 @@
 @section('page-icon', 'bi-person-vcard-fill')
 @section('page-subtitle', 'Generate dan cetak kartu tanda peserta ujian CBT dengan QR code dan kredensial login')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.cetak') }}">Cetak</a></li>
-    <li class="breadcrumb-item active">Kartu Peserta</li>
-@endsection
-
 @section('content')
 <div x-data="{
     printBy: 'kelas',

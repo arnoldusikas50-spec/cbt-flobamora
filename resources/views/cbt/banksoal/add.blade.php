@@ -39,11 +39,6 @@
 @section('page-icon', 'bi-pencil-square')
 @section('page-subtitle'){{ $isEdit ? 'Ubah pengaturan paket bank soal dan komposisi bobot' : 'Buat paket bank soal baru dengan komposisi kuota butir soal' }}@endsection
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.admin.bank_soal') }}">Bank Soal</a></li>
-    <li class="breadcrumb-item active">{{ $pageTitle }}</li>
-@endsection
-
 @section('page-actions')
     <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.admin.bank_soal') }}">
         Kembali

@@ -4,10 +4,6 @@
 @section('page-icon', 'bi-shield-exclamation')
 @section('page-subtitle', 'Verifikasi beban kerja, data terkait, dan opsi penghapusan permanen')
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item active" aria-current="page">Integritas Data</li>
-@endsection
-
 @section('page-actions')
     <x-admin::button variant="secondary" size="sm" icon="bi bi-arrow-left" href="{{ route('cbt.admin.master.guru.index') }}">
         Kembali ke Daftar Guru

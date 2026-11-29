@@ -7,12 +7,6 @@
     {{ $praktik->judul }}
 @endsection
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('cbt.praktik.index') }}">Ujian Praktik</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('cbt.praktik.hasil.index', ['id' => $praktik->id, 'view' => 'html']) }}">Penilaian</a></li>
-    <li class="breadcrumb-item active">Audit Nilai</li>
-@endsection
-
 @section('content')
 @php
     $tautanDasar = ['id' => $praktik->id, 'view' => 'html'];

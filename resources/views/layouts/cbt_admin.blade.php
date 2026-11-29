@@ -87,21 +87,18 @@
     <link rel="stylesheet" href="{{ asset('assets/plugins/pickr/themes/nano.min.css') }}">
 
     {{-- â”€â”€ CBT design system â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/backend.css?v=7.0.0') }}">
+    {{-- backend.css (reboot Bootstrap + stub kelas) sudah dipensiunkan — base
+         element & komponen yang masih dipakai dipindah ke resources/css/admin.css. --}}
 
     {{-- â”€â”€ Ynex theme overlay (ports Ynex Tailwind admin visual language) â”€â”€â”€â”€â”€â”€â”€
-         Loaded AFTER backend.css so Ynex color palette, sidebar treatment, card
-         polish, button refinements, and the html.dark token swap take precedence
-         without breaking the Bootstrap-compat class system used across all views.
-         ?v dinaikkan tiap kali overlay disunting: lab ini memakai komputer yang
-         sama berbulan-bulan, dan meta no-cache di atas tidak terbukti mengusir
-         CSS yang sudah di-cache browser. --}}
-    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=3.0.0') }}">
-
-    {{-- â”€â”€ jQuery (dipakai view untuk AJAX & plugin kecil) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
-    <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>
+         Ynex color palette, sidebar treatment, card polish, dan swap token
+         html.dark. ?v dinaikkan tiap kali overlay disunting: lab ini memakai
+         komputer yang sama berbulan-bulan, dan meta no-cache di atas tidak
+         terbukti mengusir CSS yang sudah di-cache browser. --}}
+    <link rel="stylesheet" href="{{ asset('assets/app/css/ynex-theme.css?v=4.0.0') }}">
 
     {{-- â”€â”€ KaTeX auto-render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
+    <script defer src="{{ asset('assets/plugins/katex/katex.min.js') }}"></script>
     <script defer src="{{ asset('assets/plugins/katex/contrib/auto-render.min.js') }}"
         onload="renderMathInElement(document.body);"></script>
 

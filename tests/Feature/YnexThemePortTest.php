@@ -244,9 +244,8 @@ test('kelas semantik Bootstrap dilayani palet Ynex, bukan biru stok', function (
     $overlay = ynex_tanpa_komentar(ynex_overlay());
     $root = ynex_blok(ynex_token(), ':root');
 
-    // bg-primary/text-primary TANPA jenjang tidak pernah dihasilkan Tailwind
-    // (tidak ada --color-primary polos di @theme), jadi yang melayani 113 view
-    // adalah backend.css dengan warna Bootstrap 5 stok.
+    // bg-primary/text-primary TANPA jenjang jarang ditulis view, jadi yang
+    // melayani sisanya adalah overlay ini dengan token Ynex (bukan biru stok).
     $peta = [
         '.bg-primary' => 'var(--ynex-primary)',
         '.text-primary' => 'var(--ynex-primary)',
@@ -386,14 +385,16 @@ test('utilitas netral memakai var, jadi satu penukaran cukup untuk 113 view', fu
     }
 });
 
-test('overlay dimuat SETELAH backend.css dan tidak menarik apa pun dari jaringan', function () {
+test('overlay dimuat SETELAH bundel Tailwind dan tidak menarik apa pun dari jaringan', function () {
     $layout = ynex_layout();
 
-    $posisiBackend = strpos($layout, 'backend.css');
+    // backend.css sudah dipensiunkan; overlay Ynex harus tetap dimuat setelah
+    // @vite(admin.css) supaya token & polish komponennya yang menang.
+    $posisiVite = strpos($layout, "@vite(['resources/css/admin.css']");
     $posisiYnex = strpos($layout, 'ynex-theme.css');
-    expect($posisiBackend)->not->toBeFalse();
+    expect($posisiVite)->not->toBeFalse();
     expect($posisiYnex)->not->toBeFalse();
-    expect($posisiYnex)->toBeGreaterThan($posisiBackend, 'ynex-theme.css dimuat sebelum backend.css → override kelas semantik kalah oleh backend.css');
+    expect($posisiYnex)->toBeGreaterThan($posisiVite, 'ynex-theme.css dimuat sebelum bundel admin.css → override komponen kalah oleh utilitas Tailwind');
 
     expect($layout)->toMatch('/ynex-theme\.css\?v=\d+\.\d+\.\d+/', 'overlay butuh cache-buster: lab memakai komputer yang sama berbulan-bulan');
 

@@ -42,13 +42,6 @@
         : 'Lengkapi identitas kartu soal, lalu lanjutkan menyusun butir kisi-kisi' }}
 @endsection
 
-@section('breadcrumbs')
-    <li class="breadcrumb-item">
-        <a href="{{ route('cbt.kartu_soal.index') }}" class="no-underline">Kartu Soal</a>
-    </li>
-    <li class="breadcrumb-item active">{{ $isEdit ? 'Edit' : 'Baru' }}</li>
-@endsection
-
 @section('styles')
 <style>
 /* ── Form Kartu Soal ───────────────────────────────────────────── */

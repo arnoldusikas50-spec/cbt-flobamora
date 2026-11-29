@@ -41,13 +41,13 @@ beforeEach(function () {
     // Komentar dibuang: teks penjelas menyebut pola lama yang sedang diawasi
     // (`:has(.app-sidebar.mini)`, `rotate(90deg)`) dan akan dibaca sebagai selektor.
     // Shell CSS sudah pindah dari backend-custom.css ke sumber Tailwind admin.css,
-    // jadi ketiganya dibaca bersama — backend.css kini hanya reset + stub.
+    // dan backend.css sendiri sudah dipensiunkan — sisanya ynex-theme + admin.css.
     $this->css = '';
-    foreach ([
+    foreach (array_filter([
         'public/assets/app/css/backend.css',
         'public/assets/app/css/ynex-theme.css',
         'resources/css/admin.css',
-    ] as $rel) {
+    ], fn (string $rel): bool => is_file(base_path($rel))) as $rel) {
         $this->css .= preg_replace('/\/\*.*?\*\//s', '', (string) file_get_contents(base_path($rel)));
     }
 });
