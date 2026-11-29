@@ -334,7 +334,7 @@
                     @if ($recentLogs->isEmpty())
                         <x-admin::empty-state icon="ri-history-line" title="Belum Ada Aktivitas" text="Belum ada rekaman aktivitas pada hari ini." size="sm" />
                     @else
-                        <div class="max-h-[380px] overflow-y-auto divide-y divide-line"
+                        <div class="max-h-[380px] overflow-y-auto divide-y divide-line">
                             @foreach ($recentLogs as $log)
                                 @php
                                     $peta = $petaEvent[$log->event_type] ?? ['ri-circle-fill', 'netral'];
@@ -399,7 +399,7 @@
                 @if ($recentAnnouncements->isEmpty())
                     <x-admin::empty-state icon="ri-megaphone-line" title="Belum Ada Pengumuman" text="Belum ada pengumuman yang diterbitkan." size="sm" />
                 @else
-                    <div class="max-h-[380px] overflow-y-auto divide-y divide-line"
+                    <div class="max-h-[380px] overflow-y-auto divide-y divide-line">
                         @foreach ($recentAnnouncements as $post)
                             @php
                                 $labelTujuan = $post->audienceLabels();
