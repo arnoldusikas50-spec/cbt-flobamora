@@ -224,21 +224,21 @@
 
     @if($mode == '1')
         {{-- ── Mode 1: tabel ─────────────────────────────────────────────── --}}
-        <x-admin::card title="Daftar Jadwal Penyelenggaraan Ujian" icon="ri ri-calendar-2-line" class="mb-5" padding="p-0">
+        <x-admin::card title="Jadwal Ujian" icon="ri ri-calendar-2-line" class="mb-5" padding="p-0">
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-xs">
                     <thead>
                         <tr class="border-b border-line bg-surface-muted/60 text-left text-[0.7rem] uppercase tracking-wide text-ink-muted">
-                            <th scope="col" class="w-12 px-3 py-2.5 text-center font-bold">No.</th>
-                            <th scope="col" class="px-3 py-2.5 font-bold">Kode Bank Soal &amp; Judul Ujian</th>
-                            <th scope="col" class="px-3 py-2.5 font-bold">Mata Pelajaran</th>
-                            <th scope="col" class="px-3 py-2.5 font-bold">Kelas Target</th>
-                            <th scope="col" class="w-16 px-3 py-2.5 text-center font-bold">KKM</th>
-                            <th scope="col" class="w-28 px-3 py-2.5 text-center font-bold">Token</th>
-                            <th scope="col" class="w-36 px-3 py-2.5 text-center font-bold">Status &amp; Alokasi</th>
-                            <th scope="col" class="px-3 py-2.5 text-center font-bold">Aksi</th>
+                            <th scope="col" class="w-12 whitespace-nowrap px-3 py-2.5 text-center font-bold">No.</th>
+                            <th scope="col" class="px-3 py-2.5 font-bold">Bank Soal &amp; Jadwal</th>
+                            <th scope="col" class="whitespace-nowrap px-3 py-2.5 font-bold">Mata Pelajaran</th>
+                            <th scope="col" class="whitespace-nowrap px-3 py-2.5 text-center font-bold">Kelas Target</th>
+                            <th scope="col" class="w-16 whitespace-nowrap px-3 py-2.5 text-center font-bold">KKM</th>
+                            <th scope="col" class="w-24 whitespace-nowrap px-3 py-2.5 text-center font-bold">Token</th>
+                            <th scope="col" class="w-36 whitespace-nowrap px-3 py-2.5 text-center font-bold">Status &amp; Alokasi</th>
+                            <th scope="col" class="whitespace-nowrap px-3 py-2.5 text-center font-bold">Aksi</th>
                             @if($canManage)
-                                <th scope="col" class="w-12 px-3 py-2.5 text-center font-bold">
+                                <th scope="col" class="w-10 px-3 py-2.5 text-center font-bold">
                                     <span class="sr-only">Pilih</span>
                                 </th>
                             @endif
@@ -255,26 +255,33 @@
                             @endphp
                             <tr class="transition-colors hover:bg-surface-muted/60">
                                 <td class="px-3 py-3 text-center font-mono font-semibold text-slate-400">#{{ str_pad($no++, 2, '0', STR_PAD_LEFT) }}</td>
-                                <td class="px-3 py-3">
-                                    <div class="mb-1 flex items-center gap-1.5">
+                                <td class="px-3 py-2.5">
+                                    <div class="mb-0.5 flex flex-wrap items-center gap-1.5">
                                         <i class="ri ri-checkbox-blank-fill {{ $nada[$status['nada']]['dot'] }}" aria-hidden="true"
                                            title="{{ $status['teks'] }}"></i>
                                         <span class="font-mono font-bold text-ink-strong">{{ $bank?->code ?? 'PTS2026' }}</span>
+                                        @if($s->examType?->name)
+                                            <span class="rounded bg-surface-muted px-1.5 py-0.5 text-[0.65rem] font-semibold text-ink-muted">{{ $s->examType->name }}</span>
+                                        @endif
                                     </div>
-                                    <div class="max-w-[280px] truncate text-xs font-semibold text-ink-muted" title="{{ $s->title }}">
-                                        {{ $s->title }}
-                                    </div>
-                                    <div class="text-[0.72rem] text-ink-muted">
-                                        <i class="ri ri-calendar-event-line me-1" aria-hidden="true"></i>{{ $s->start_time?->format('d/m/Y H:i') }} s.d. {{ $s->end_time?->format('d/m/Y H:i') }} &bull; {{ $s->duration_minutes }} mnt &bull; Jam ke-{{ (int) $s->jam_ke }}
+                                    @if($s->title && mb_strtolower(trim($s->title)) !== mb_strtolower(trim((string) ($bank?->subject?->name ?? ''))))
+                                        <div class="max-w-[280px] truncate text-xs font-semibold text-ink-muted" title="{{ $s->title }}">
+                                            {{ $s->title }}
+                                        </div>
+                                    @endif
+                                    <div class="whitespace-nowrap text-[0.7rem] text-ink-muted">
+                                        <i class="ri ri-calendar-event-line me-1" aria-hidden="true"></i>{{ $s->start_time?->format('d/m/Y H:i') }} s.d. {{ $s->end_time?->format('d/m/Y H:i') }}
+                                        <span class="mx-1">&bull;</span>{{ $s->duration_minutes }} mnt
+                                        <span class="mx-1">&bull;</span>Jam ke-{{ (int) $s->jam_ke }}
                                     </div>
                                 </td>
-                                <td class="px-3 py-3">
-                                    <x-admin::badge variant="primary">
-                                        <i class="ri ri-book-line" aria-hidden="true"></i>{{ $bank?->subject?->name ?? '—' }}
+                                <td class="px-3 py-2.5">
+                                    <x-admin::badge variant="primary" class="whitespace-nowrap">
+                                        <i class="ri ri-book-line" aria-hidden="true"></i>{{ $bank?->subject?->name ?? $s->title ?? '—' }}
                                     </x-admin::badge>
                                 </td>
-                                <td class="px-3 py-3">
-                                    <x-admin::badge variant="warning">
+                                <td class="px-3 py-2.5 text-center">
+                                    <x-admin::badge variant="warning" class="whitespace-nowrap">
                                         <i class="ri ri-building-line" aria-hidden="true"></i>{{ $bank?->level ? 'Kelas '.$bank->level : 'Umum' }}
                                     </x-admin::badge>
                                 </td>
@@ -302,8 +309,8 @@
                                         </x-admin::badge>
                                     </div>
                                 </td>
-                                <td class="px-3 py-3">
-                                    <div class="btn-action-group justify-center">
+                                <td class="whitespace-nowrap px-3 py-2.5">
+                                    <div class="btn-action-group flex flex-nowrap items-center justify-center gap-1">
                                         @if($canManage)
                                             <button type="button" class="btn-action btn-action-status"
                                                     @click="gantiStatus({{ $s->id }}, '{{ $statusActive ? 'closed' : 'active' }}')"

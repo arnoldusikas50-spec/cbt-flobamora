@@ -257,7 +257,7 @@ class StudentExamController extends Controller
      */
     public function showUjian(Request $request, int $attemptId): View|RedirectResponse
     {
-        $attempt = ExamAttempt::with(['examSchedule.questionBank', 'student'])->findOrFail($attemptId);
+        $attempt = ExamAttempt::with(['examSchedule.questionBank.subject', 'student.classroom', 'answers'])->findOrFail($attemptId);
         $this->authorizeAttempt($request, $attempt);
 
         // Mode remedial (G18): attempt sudah completed tetapi sesi remedial sedang terbuka
@@ -268,7 +268,14 @@ class StudentExamController extends Controller
             return redirect()->route('cbt.view_hasil', ['attemptId' => $attempt->id]);
         }
 
-        return view('cbt.ujian', compact('attempt', 'isRemedial'));
+        $savedAnswersMap = $attempt->answers->mapWithKeys(fn ($ans) => [
+            $ans->question_id => [
+                'answer' => $ans->answer,
+                'is_doubtful' => (bool) $ans->is_doubtful,
+            ],
+        ])->all();
+
+        return view('cbt.ujian', compact('attempt', 'isRemedial', 'savedAnswersMap'));
     }
 
     /**
@@ -387,7 +394,7 @@ class StudentExamController extends Controller
                 'type' => $question->question_type->value,
                 'number' => $question->number,
                 'stimulus' => $question->stimulus ?: $question->parent?->stimulus,
-                'simulation_url' => $question->simulation_url ?: $question->parent?->simulation_url,
+                'simulation_url' => $this->safeSimulationUrl($question->simulation_url ?: $question->parent?->simulation_url),
                 'interaction_type' => $question->interaction_type ?: $question->parent?->interaction_type,
                 'interaction_data' => $this->safeInteractionData($question),
                 'content' => $question->content,
@@ -404,6 +411,32 @@ class StudentExamController extends Controller
     /**
      * Save/autosave an answer atomically with idempotency.
      */
+    /**
+     * Validasi URL simulasi agar hanya skema http/https atau path relatif lokal yang diizinkan.
+     */
+    protected function safeSimulationUrl(?string $url): ?string
+    {
+        if (! is_string($url)) {
+            return null;
+        }
+
+        $trimmed = trim($url);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (str_starts_with($trimmed, '/') && ! str_starts_with($trimmed, '//')) {
+            return $trimmed;
+        }
+
+        $scheme = strtolower((string) parse_url($trimmed, PHP_URL_SCHEME));
+        if (in_array($scheme, ['http', 'https'], true)) {
+            return $trimmed;
+        }
+
+        return null;
+    }
+
     /**
      * Data interaktif yang aman dikirim ke siswa (tanpa kunci jawaban).
      */

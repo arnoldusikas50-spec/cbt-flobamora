@@ -12,7 +12,7 @@
     
     <!-- SweetAlert2 (salinan lokal, sama seperti layout admin) -->
     <link rel="stylesheet" href="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.css') }}">
-    <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
+    <script defer src="{{ asset('assets/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
 
     <!-- Font lokal (Manrope / Inter / Outfit / Fira Code) -->
     <link rel="stylesheet" href="{{ asset('assets/app/css/google-fonts.css') }}">
@@ -43,10 +43,14 @@
             background-color: #ffffff !important;
             color: #000000 !important;
         }
-        body.high-contrast .bg-white { background-color: #ffffff !important; }
+        body.high-contrast .bg-white,
+        body.high-contrast .bg-slate-50,
+        body.high-contrast .bg-slate-100 { background-color: #ffffff !important; }
+        body.high-contrast .text-slate-400,
         body.high-contrast .text-slate-500,
         body.high-contrast .text-slate-600,
         body.high-contrast .text-slate-700 { color: #000000 !important; }
+        body.high-contrast .border-slate-300,
         body.high-contrast .border-slate-200,
         body.high-contrast .border-slate-100 { border-color: #000000 !important; }
         /* Skip link */
@@ -110,7 +114,10 @@
     </style>
     @stack('styles')
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col font-sans pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0"@yield('body-alpine-attrs')>
+@php
+    $hideMobileNav = request()->routeIs('cbt.view_konfirmasi', 'cbt.view_ujian');
+@endphp
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col font-sans {{ $hideMobileNav ? '' : 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0' }}"@yield('body-alpine-attrs')>
 <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
     
     <!-- Top Navigation Header (CI4 Authentic Deep Blue Theme with Background Pattern) -->
@@ -143,6 +150,18 @@
                         <span class="block text-[11px] text-blue-100 font-medium mt-0.5">NISN: {{ $loggedStudent?->nisn ?? '-' }} • Kelas: {{ $className }}</span>
                     </div>
 
+                    @if($hideMobileNav)
+                    <div class="flex flex-col items-center cursor-default select-none" aria-label="Profil Peserta">
+                        <div class="w-10 h-10 rounded-full border-2 border-amber-300 p-0.5 bg-white/20 flex items-center justify-center shadow-xs overflow-hidden shrink-0">
+                            @if($loggedStudent?->foto_url)
+                                <img src="{{ $loggedStudent->foto_url }}" alt="Foto Siswa" class="w-full h-full object-cover rounded-full">
+                            @else
+                                <img src="{{ asset('assets/img/siswa.png') }}" alt="Foto Siswa" class="w-full h-full object-contain rounded-full" onerror="this.onerror=null; this.src='{{ asset('assets/img/favicon.png') }}';">
+                            @endif
+                        </div>
+                        <span class="text-[9px] font-bold text-white opacity-90 sm:hidden uppercase tracking-wider mt-0.5">{{ $firstName }}</span>
+                    </div>
+                    @else
                     <a href="{{ route('cbt.akun_siswa.index') }}" title="Akun Saya" aria-label="Buka halaman Akun Saya" class="flex flex-col items-center group">
                         <div class="w-10 h-10 rounded-full border-2 border-amber-300 p-0.5 bg-white/20 flex items-center justify-center shadow-xs overflow-hidden shrink-0 transition group-hover:scale-105 group-hover:ring-2 group-hover:ring-white/40">
                             @if($loggedStudent?->foto_url)
@@ -153,6 +172,7 @@
                         </div>
                         <span class="text-[9px] font-bold text-white opacity-90 sm:hidden uppercase tracking-wider mt-0.5">{{ $firstName }}</span>
                     </a>
+                    @endif
 
                     <form id="form-logout" method="POST" action="{{ route('logout') }}" class="hidden">
                         @csrf
@@ -180,6 +200,7 @@
         &copy; {{ date('Y') }} <strong>CBT</strong> by IKASMEDIA &bull; All Rights Reserved.
     </footer>
 
+    @unless($hideMobileNav)
     <!-- Mobile Bottom Navigation Bar (CI4 Parity) -->
     <nav class="fixed bottom-0 left-0 w-full lg:hidden bg-white border-t border-slate-200 shadow-lg z-40 pt-2 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex justify-around items-center">
         <a href="{{ route('cbt.siswa.dashboard') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.dashboard') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
@@ -202,6 +223,7 @@
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Keluar</span>
         </button>
     </nav>
+    @endunless
 
     @include('partials._notifications')
 

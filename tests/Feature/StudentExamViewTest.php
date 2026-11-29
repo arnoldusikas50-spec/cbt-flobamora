@@ -202,3 +202,36 @@ test('halaman nilai membaca is_passed sehingga status Tuntas tidak jatuh ke Reme
     $this->assertStringContainsString('bg-rose-50 text-rose-700', $html);
     $this->assertStringNotContainsString('bg-emerald-50 text-emerald-700', $html);
 });
+
+test('ujian view renders security hardening and Alpine caching helpers', function () {
+    $html = $this->actingAs($this->studentUser)
+        ->get(route('cbt.view_ujian', ['attemptId' => $this->attempt->id]))
+        ->assertOk()
+        ->getContent();
+
+    $this->assertStringContainsString('sandbox="allow-scripts allow-same-origin allow-forms"', $html);
+    $this->assertStringContainsString('sanitizeHtml(', $html);
+    $this->assertStringContainsString('questionCache:', $html);
+    $this->assertStringContainsString('prefetchNextQuestion()', $html);
+    $this->assertStringContainsString('X-Exam-Token', $html);
+});
+
+test('getQuestion accepts X-Exam-Token header and strips unsafe simulation_url schemes', function () {
+    $this->attempt->update(['session_token' => 'secret-exam-token-123']);
+    $this->q1->update(['simulation_url' => 'javascript:alert(1)']);
+
+    $this->actingAs($this->studentUser)
+        ->withHeader('X-Exam-Token', 'secret-exam-token-123')
+        ->getJson(route('cbt.question', ['attemptId' => $this->attempt->id, 'questionId' => $this->q1->id]))
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.simulation_url', null);
+
+    $this->q1->update(['simulation_url' => 'https://phet.colorado.edu/sims/html/example.html']);
+
+    $this->actingAs($this->studentUser)
+        ->withHeader('X-Exam-Token', 'secret-exam-token-123')
+        ->getJson(route('cbt.question', ['attemptId' => $this->attempt->id, 'questionId' => $this->q1->id]))
+        ->assertOk()
+        ->assertJsonPath('data.simulation_url', 'https://phet.colorado.edu/sims/html/example.html');
+});

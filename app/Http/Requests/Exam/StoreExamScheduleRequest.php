@@ -3,8 +3,11 @@
 namespace App\Http\Requests\Exam;
 
 use App\Models\ExamSchedule;
+use App\Models\QuestionBank;
+use App\Models\Subject;
 use App\Rules\PeriodeSelaras;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreExamScheduleRequest extends FormRequest
 {
@@ -33,11 +36,19 @@ class StoreExamScheduleRequest extends FormRequest
                 }
             }
         }
+
+        if ($this->filled('subject_id') && ! $this->filled('title')) {
+            $mapel = Subject::find((int) $this->input('subject_id'));
+            if ($mapel) {
+                $this->merge(['title' => $mapel->name]);
+            }
+        }
     }
 
     public function rules(): array
     {
         return [
+            'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
             'question_bank_id' => ['required', 'integer', 'exists:question_banks,id'],
             'exam_type_id' => ['nullable', 'integer', 'exists:exam_types,id'],
             'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
@@ -60,6 +71,22 @@ class StoreExamScheduleRequest extends FormRequest
             'require_token' => ['nullable', 'boolean'],
             'token' => ['nullable', 'string', 'max:10'],
             'remedial_max_attempts' => ['nullable', 'integer', 'min:0', 'max:5'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $subjectId = (int) $this->input('subject_id');
+                $bankId = (int) $this->input('question_bank_id');
+                if ($subjectId > 0 && $bankId > 0) {
+                    $bank = QuestionBank::find($bankId);
+                    if ($bank && (int) $bank->subject_id !== $subjectId) {
+                        $validator->errors()->add('question_bank_id', 'Bank soal yang dipilih tidak sesuai dengan mata pelajaran terpilih.');
+                    }
+                }
+            },
         ];
     }
 }

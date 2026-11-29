@@ -364,11 +364,13 @@ class AdminCbtController extends Controller
      */
     private function renderJadwalForm(Request $request, ?ExamSchedule $schedule = null): View
     {
+        $schedule?->loadMissing('questionBank');
         $tpActive = AcademicYear::where('is_active', true)->first();
         $smtActive = AcademicSemester::where('is_active', true)->first();
 
         return view('cbt.admin.jadwal_form', [
             'schedule'          => $schedule,
+            'subjects'          => Subject::orderBy('name')->get(),
             'banks'             => QuestionBank::dapatDilihat($request->user())->with('subject')->orderBy('code')->get(),
             'examTypes'         => ExamType::orderBy('name')->get(),
             'academicYears'     => AcademicYear::orderByDesc('year')->get(),

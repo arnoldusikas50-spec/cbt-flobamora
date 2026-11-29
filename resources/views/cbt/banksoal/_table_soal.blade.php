@@ -67,11 +67,31 @@
                 $isJodoh = $normalJodoh !== null && ($jodohKiri !== [] || $jodohKanan !== []);
 
                 $jodohColors = ['#2563eb', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
-                $jodohUsedCodes = [];
-                foreach ($jodohKunci as $kRow) {
-                    foreach ((array) $kRow as $kd) {
-                        $jodohUsedCodes[strtoupper(trim((string) $kd))] = true;
+                $jodohTextToCode = [];
+                $jodohCodeSet = [];
+                foreach ($jodohKanan as $cIdx => $teksKanan) {
+                    $kode = $hurufKanan[$cIdx] ?? (string) ($cIdx + 1);
+                    $normText = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $teksKanan))));
+                    if ($normText !== '' && !isset($jodohTextToCode[$normText])) {
+                        $jodohTextToCode[$normText] = $kode;
                     }
+                    $jodohCodeSet[$kode] = true;
+                }
+
+                $jodohKunciKode = [];
+                $jodohUsedCodes = [];
+                foreach ($jodohKiri as $rIdx => $teksKiri) {
+                    $mapped = [];
+                    foreach ((array) ($jodohKunci[$rIdx] ?? []) as $rawVal) {
+                        $normVal = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $rawVal))));
+                        $upperVal = strtoupper(trim(strip_tags((string) $rawVal)));
+                        $resolved = $jodohTextToCode[$normVal] ?? (isset($jodohCodeSet[$upperVal]) ? $upperVal : null);
+                        if ($resolved !== null && !in_array($resolved, $mapped, true)) {
+                            $mapped[] = $resolved;
+                            $jodohUsedCodes[$resolved] = true;
+                        }
+                    }
+                    $jodohKunciKode[$rIdx] = $mapped;
                 }
 
                 // pgkk: kunci per pernyataan (huruf → 'B'|'S'), bukan daftar huruf kunci.
@@ -164,27 +184,45 @@
                             {{-- Mode 1: List / Tarik Garis (SVG) --}}
                             <div x-show="viewMode === 'line'" class="detail-matching-line-box relative">
                                 <svg class="detail-m-svg pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true"></svg>
-                                <div class="grid grid-cols-[1fr_44px_1fr] items-start gap-0 sm:grid-cols-[1fr_68px_1fr]">
+                                <div class="grid grid-cols-[1fr_52px_1fr] items-start gap-0 sm:grid-cols-[1fr_72px_1fr]">
                                     <div class="space-y-2">
                                         @foreach($jodohKiri as $rIdx => $teksKiri)
                                             @php
                                                 $rowColor = $jodohColors[$rIdx % count($jodohColors)];
-                                                $kunciRow = array_values(array_filter(array_map(fn ($v) => strtoupper(trim((string) $v)), (array) ($jodohKunci[$rIdx] ?? []))));
+                                                $kunciRow = $jodohKunciKode[$rIdx] ?? [];
                                                 $kunciStr = implode(',', $kunciRow);
                                             @endphp
-                                            <div class="detail-m-left relative flex items-center gap-2 rounded-xl border-2 bg-white px-2.5 py-2 shadow-2xs dark:bg-slate-900"
+                                            <div class="detail-m-left relative flex flex-col gap-1.5 rounded-xl border-2 bg-white px-2.5 py-2 shadow-2xs dark:bg-slate-900"
                                                  style="border-color: {{ $kunciRow !== [] ? $rowColor : '#cbd5e1' }}">
-                                                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[0.68rem] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                                                    {{ $rIdx + 1 }}
-                                                </span>
-                                                <div class="min-w-0 flex-1 text-xs leading-relaxed text-slate-800 dark:text-slate-200 [&>p]:m-0">
-                                                    {!! trim(strip_tags((string) $teksKiri)) !== '' ? $teksKiri : '<span class="italic text-slate-400">(pernyataan kosong)</span>' !!}
+                                                <div class="flex items-center gap-2">
+                                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[0.68rem] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                                        {{ $rIdx + 1 }}
+                                                    </span>
+                                                    <div class="min-w-0 flex-1 text-xs leading-relaxed text-slate-800 dark:text-slate-200 [&>p]:m-0">
+                                                        {!! trim(strip_tags((string) $teksKiri)) !== '' ? $teksKiri : '<span class="italic text-slate-400">(pernyataan kosong)</span>' !!}
+                                                    </div>
+                                                    <span class="detail-m-dot-l h-2.5 w-2.5 shrink-0 rounded-full"
+                                                          data-row-idx="{{ $rIdx }}"
+                                                          data-color="{{ $rowColor }}"
+                                                          data-keys="{{ $kunciStr }}"
+                                                          style="background: {{ $kunciRow !== [] ? $rowColor : '#cbd5e1' }}"></span>
                                                 </div>
-                                                <span class="detail-m-dot-l h-2.5 w-2.5 shrink-0 rounded-full"
-                                                      data-row-idx="{{ $rIdx }}"
-                                                      data-color="{{ $rowColor }}"
-                                                      data-keys="{{ $kunciStr }}"
-                                                      style="background: {{ $kunciRow !== [] ? $rowColor : '#cbd5e1' }}"></span>
+                                                {{-- Chip jawaban benar --}}
+                                                @if($kunciRow !== [])
+                                                    <div class="flex flex-wrap gap-1 pl-7">
+                                                        @foreach($kunciRow as $kodeKunci)
+                                                            @php
+                                                                $cIdxK = array_search($kodeKunci, array_map(fn ($ci) => $hurufKanan[$ci] ?? (string)($ci+1), array_keys($jodohKanan)));
+                                                                $teksKunciPasangan = $cIdxK !== false ? ($jodohKanan[$cIdxK] ?? '') : '';
+                                                                $teksKunciPlain = trim(strip_tags((string) $teksKunciPasangan));
+                                                            @endphp
+                                                            <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-bold text-white"
+                                                                  style="background: {{ $rowColor }}">
+                                                                {{ $kodeKunci }}{{ $teksKunciPlain !== '' ? ': ' . \Illuminate\Support\Str::limit($teksKunciPlain, 30) : '' }}
+                                                            </span>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
                                             </div>
                                         @endforeach
                                     </div>
@@ -196,16 +234,28 @@
                                             @php
                                                 $kode = $hurufKanan[$cIdx] ?? (string) ($cIdx + 1);
                                                 $isUsed = isset($jodohUsedCodes[$kode]);
+                                                // Cari warna baris yang menghubungkan ke kode ini (untuk one_to_one)
+                                                $dotColor = '#059669';
+                                                if ($isUsed) {
+                                                    foreach ($jodohKunciKode as $rk => $kArr2) {
+                                                        if (in_array($kode, $kArr2, true)) {
+                                                            $dotColor = $jodohColors[$rk % count($jodohColors)];
+                                                            break;
+                                                        }
+                                                    }
+                                                }
                                             @endphp
-                                            <div class="detail-m-right flex items-center gap-2 rounded-xl border-2 px-2.5 py-2 shadow-2xs {{ $isUsed ? 'border-emerald-500/80 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900' }}"
+                                            <div class="detail-m-right flex items-center gap-2 rounded-xl border-2 px-2.5 py-2 shadow-2xs"
+                                                 style="{{ $isUsed ? 'border-color:'.$dotColor.';background:'.($dotColor === '#059669' ? '#f0fdf4' : 'color-mix(in srgb,'.$dotColor.' 8%,white)') : 'border-color:#e2e8f0;background:white' }}"
                                                  data-opt-kode="{{ $kode }}">
                                                 <span class="detail-m-dot-r h-2.5 w-2.5 shrink-0 rounded-full"
                                                       data-opt-kode="{{ $kode }}"
-                                                      style="background: {{ $isUsed ? '#059669' : '#cbd5e1' }}"></span>
-                                                <div class="min-w-0 flex-1 text-xs leading-relaxed text-slate-800 dark:text-slate-200 [&>p]:m-0">
+                                                      style="background: {{ $isUsed ? $dotColor : '#cbd5e1' }}"></span>
+                                                <div class="min-w-0 flex-1 text-xs leading-relaxed text-slate-800 [&>p]:m-0">
                                                     {!! trim(strip_tags((string) $teksKanan)) !== '' ? $teksKanan : '<span class="italic text-slate-400">(pilihan kosong)</span>' !!}
                                                 </div>
-                                                <span class="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-[0.68rem] font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                <span class="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[0.68rem] font-bold"
+                                                      style="{{ $isUsed ? 'background:'.$dotColor.';color:white;border-color:'.$dotColor : 'background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1' }}">
                                                     {{ $kode }}
                                                 </span>
                                             </div>
@@ -233,12 +283,13 @@
                                     <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800">
                                         @foreach($jodohKiri as $rIdx => $teksKiri)
                                             @php
-                                                $kunciRow = array_values(array_filter(array_map(fn ($v) => strtoupper(trim((string) $v)), (array) ($jodohKunci[$rIdx] ?? []))));
+                                                $kunciRow = $jodohKunciKode[$rIdx] ?? [];
+                                                $rowHasAnswer = $kunciRow !== [];
                                             @endphp
-                                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                            <tr class="{{ $rowHasAnswer ? 'bg-emerald-50/40 dark:bg-emerald-950/10' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40' }}">
                                                 <td class="px-3 py-2 text-slate-800 dark:text-slate-200">
                                                     <div class="flex items-start gap-2">
-                                                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-[0.68rem] font-bold text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                                                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border {{ $rowHasAnswer ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200' }} text-[0.68rem] font-bold">
                                                             {{ $rIdx + 1 }}
                                                         </span>
                                                         <div class="leading-relaxed [&>p]:m-0">{!! $teksKiri !!}</div>
@@ -249,17 +300,17 @@
                                                         $kode = $hurufKanan[$cIdx] ?? (string) ($cIdx + 1);
                                                         $checked = in_array($kode, $kunciRow, true);
                                                     @endphp
-                                                    <td class="px-2.5 py-2 text-center">
+                                                    <td class="px-2.5 py-2 text-center {{ $checked ? 'bg-emerald-100/60 dark:bg-emerald-900/20' : '' }}">
                                                         @if($jodohMatchType === 'one_to_many')
-                                                            <span class="inline-flex h-4 w-4 items-center justify-center rounded border {{ $checked ? 'border-primary-600 bg-primary-600 text-white' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800' }}">
+                                                            <span class="inline-flex h-5 w-5 items-center justify-center rounded border-2 {{ $checked ? 'border-emerald-600 bg-emerald-500 text-white shadow-sm' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800' }}">
                                                                 @if($checked)
-                                                                    <i class="ri ri-check-line text-[0.65rem] leading-none"></i>
+                                                                    <i class="ri ri-check-line text-[0.7rem] leading-none"></i>
                                                                 @endif
                                                             </span>
                                                         @else
-                                                            <span class="inline-flex h-4 w-4 items-center justify-center rounded-full border {{ $checked ? 'border-primary-600 bg-primary-600 text-white' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800' }}">
+                                                            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 {{ $checked ? 'border-emerald-600 bg-emerald-500 shadow-sm' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800' }}">
                                                                 @if($checked)
-                                                                    <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                                                    <span class="h-2 w-2 rounded-full bg-white"></span>
                                                                 @endif
                                                             </span>
                                                         @endif

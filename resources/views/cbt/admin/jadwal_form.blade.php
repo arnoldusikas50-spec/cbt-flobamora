@@ -4,12 +4,29 @@
     $isEdit = $schedule !== null;
     $judulHalaman = $isEdit ? 'Ubah Jadwal Ujian' : 'Tambah Jadwal Ujian';
 
+    $initialSubjectId = $schedule?->questionBank?->subject_id
+        ? (string) $schedule->questionBank->subject_id
+        : (string) ($subjects->firstWhere('name', $schedule?->title)?->id ?? '');
+
+    $subjectsList = $subjects->map(fn ($s) => [
+        'id'   => (string) $s->id,
+        'name' => (string) $s->name,
+    ])->values();
+
+    $banksList = $banks->map(fn ($b) => [
+        'id'           => (string) $b->id,
+        'code'         => (string) $b->code,
+        'name'         => (string) $b->name,
+        'subject_id'   => $b->subject_id ? (string) $b->subject_id : '',
+        'subject_name' => (string) ($b->subject?->name ?? '-'),
+    ])->values();
+
     $dataForm = [
         'title'                 => $schedule?->title ?? '',
         'question_bank_id'      => $schedule?->question_bank_id ? (string) $schedule->question_bank_id : '',
         'exam_type_id'          => $schedule?->exam_type_id ? (string) $schedule->exam_type_id : '',
-        'academic_year_id'      => (string) ($schedule?->academic_year_id ?? $tp_active?->id ?? ''),
-        'academic_semester_id'  => (string) ($schedule?->academic_semester_id ?? $smt_active?->id ?? ''),
+        'academic_year_id'      => (string) ($tp_active?->id ?? $schedule?->academic_year_id ?? ''),
+        'academic_semester_id'  => (string) ($smt_active?->id ?? $schedule?->academic_semester_id ?? ''),
         'start_time'            => $schedule?->start_time?->format('Y-m-d\TH:i') ?? '',
         'end_time'              => $schedule?->end_time?->format('Y-m-d\TH:i') ?? '',
         'duration_minutes'      => (int) ($schedule?->duration_minutes ?? 60),
@@ -55,31 +72,40 @@
                     </div>
                 </div>
 
-                {{-- Judul & Bank Soal --}}
-                <div class="col-span-12">
-                    <label for="jadwal_title" class="mb-1 block text-xs font-bold text-ink-strong">
-                        Nama Jadwal / Judul Ujian <span class="text-red-600">*</span>
+                {{-- Baris 1: Nama Mapel & Pilih Bank Soal --}}
+                <div class="col-span-12 sm:col-span-6">
+                    <label for="jadwal_mapel" class="mb-1 block text-xs font-bold text-ink-strong">
+                        Nama Mapel <span class="text-red-600">*</span>
                     </label>
-                    <input type="text" id="jadwal_title" name="title" x-model="form.title" required
-                           class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                           placeholder="Contoh: Asesmen Sumatif Tengah Semester Ganjil">
+                    <select id="jadwal_mapel" name="subject_id" x-model="selectedSubjectId" @change="onSubjectChange()" required
+                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                        <option value="">— Pilih Mata Pelajaran —</option>
+                        @foreach ($subjects as $sub)
+                            <option value="{{ $sub->id }}">{{ $sub->name }}</option>
+                        @endforeach
+                    </select>
+                    <input type="hidden" name="title" :value="form.title">
                 </div>
 
-                <div class="col-span-12">
+                <div class="col-span-12 sm:col-span-6">
                     <label for="jadwal_bank" class="mb-1 block text-xs font-bold text-ink-strong">
                         Pilih Bank Soal <span class="text-red-600">*</span>
                     </label>
                     <select id="jadwal_bank" name="question_bank_id" x-model="form.question_bank_id" required
-                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                        <option value="">— Pilih Paket Soal —</option>
-                        @foreach ($banks as $b)
-                            <option value="{{ $b->id }}">{{ $b->code }} — {{ $b->name }} ({{ $b->subject?->name ?? '-' }})</option>
-                        @endforeach
+                            :disabled="!selectedSubjectId || filteredBanks.length === 0"
+                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-75">
+                        <option value="" x-text="!selectedSubjectId ? '— Pilih Nama Mapel terlebih dahulu —' : (filteredBanks.length === 0 ? '— Belum ada bank soal untuk mapel ini —' : '— Pilih Paket Soal —')"></option>
+                        <template x-for="b in filteredBanks" :key="b.id">
+                            <option :value="b.id" :selected="String(form.question_bank_id) === String(b.id)" x-text="`${b.code} — ${b.name} (${b.subject_name})`"></option>
+                        </template>
                     </select>
+                    <p class="mt-1 text-[0.7rem] text-amber-600" x-show="selectedSubjectId && filteredBanks.length === 0" x-cloak>
+                        <i class="ri ri-information-line mr-0.5"></i> Belum ada bank soal untuk mata pelajaran terpilih.
+                    </p>
                 </div>
 
-                {{-- Jenis Ujian, Tahun Pelajaran, Semester --}}
-                <div class="col-span-12 sm:col-span-4">
+                {{-- Baris 2: Jenis Ujian & Status (Tahun Pelajaran & Semester otomatis pakai periode aktif) --}}
+                <div class="col-span-12 sm:col-span-6">
                     <label for="jadwal_jenis" class="mb-1 block text-xs font-bold text-ink-strong">Jenis Ujian</label>
                     <select id="jadwal_jenis" name="exam_type_id" x-model="form.exam_type_id"
                             class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
@@ -88,31 +114,21 @@
                             <option value="{{ $jt->id }}">{{ $jt->name }}</option>
                         @endforeach
                     </select>
+                    <input type="hidden" name="academic_year_id" x-model="form.academic_year_id">
+                    <input type="hidden" name="academic_semester_id" x-model="form.academic_semester_id">
                 </div>
 
-                <div class="col-span-12 sm:col-span-4">
-                    <label for="jadwal_tahun" class="mb-1 block text-xs font-bold text-ink-strong">Tahun Pelajaran</label>
-                    <select id="jadwal_tahun" name="academic_year_id" x-model="form.academic_year_id"
+                <div class="col-span-12 sm:col-span-6">
+                    <label for="jadwal_status" class="mb-1 block text-xs font-bold text-ink-strong">Status</label>
+                    <select id="jadwal_status" name="status" x-model="form.status"
                             class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                        <option value="">— Pilih —</option>
-                        @foreach ($academicYears as $th)
-                            <option value="{{ $th->id }}">{{ $th->year ?? $th->name }}</option>
-                        @endforeach
+                        <option value="draft">Draft</option>
+                        <option value="active">Aktif</option>
+                        <option value="closed">Ditutup</option>
                     </select>
                 </div>
 
-                <div class="col-span-12 sm:col-span-4">
-                    <label for="jadwal_semester" class="mb-1 block text-xs font-bold text-ink-strong">Semester</label>
-                    <select id="jadwal_semester" name="academic_semester_id" x-model="form.academic_semester_id"
-                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                        <option value="">— Pilih —</option>
-                        @foreach ($academicSemesters as $sm)
-                            <option value="{{ $sm->id }}">{{ $sm->semester ?? '-' }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Waktu Mulai & Selesai --}}
+                {{-- Baris 3: Waktu Mulai & Selesai --}}
                 <div class="col-span-12 sm:col-span-6">
                     <label for="jadwal_start" class="mb-1 block text-xs font-bold text-ink-strong">
                         Waktu Mulai <span class="text-red-600">*</span>
@@ -129,8 +145,8 @@
                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                 </div>
 
-                {{-- Durasi, Jam Ke-, KKM --}}
-                <div class="col-span-12 sm:col-span-4">
+                {{-- Baris 4: Durasi & Jam Ke- --}}
+                <div class="col-span-12 sm:col-span-6">
                     <label for="jadwal_duration" class="mb-1 block text-xs font-bold text-ink-strong">
                         Durasi (Menit) <span class="text-red-600">*</span>
                     </label>
@@ -138,19 +154,19 @@
                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                 </div>
 
-                <div class="col-span-12 sm:col-span-4">
+                <div class="col-span-12 sm:col-span-6">
                     <label for="jadwal_jamke" class="mb-1 block text-xs font-bold text-ink-strong">Jam Ke-</label>
                     <input type="number" id="jadwal_jamke" name="jam_ke" x-model="form.jam_ke" min="1" max="24"
                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                 </div>
 
-                <div class="col-span-12 sm:col-span-4">
+                {{-- Baris 5: KKM / SKB & Token Ujian --}}
+                <div class="col-span-12 sm:col-span-6">
                     <label for="jadwal_kkm" class="mb-1 block text-xs font-bold text-ink-strong">KKM / SKB</label>
                     <input type="number" id="jadwal_kkm" name="kkm" x-model="form.kkm" min="0" max="100" step="0.01"
                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                 </div>
 
-                {{-- Token & Status --}}
                 <div class="col-span-12 sm:col-span-6">
                     <label for="jadwal_token" class="mb-1 block text-xs font-bold text-ink-strong">Token Ujian</label>
                     <div class="flex items-stretch">
@@ -165,16 +181,6 @@
                             <span class="sr-only">Buat token acak</span>
                         </button>
                     </div>
-                </div>
-
-                <div class="col-span-12 sm:col-span-6">
-                    <label for="jadwal_status" class="mb-1 block text-xs font-bold text-ink-strong">Status</label>
-                    <select id="jadwal_status" name="status" x-model="form.status"
-                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                        <option value="draft">Draft</option>
-                        <option value="active">Aktif</option>
-                        <option value="closed">Ditutup</option>
-                    </select>
                 </div>
 
                 {{-- Pengaturan Ujian --}}
@@ -230,14 +236,36 @@ function jadwalFormPage() {
     const isEdit = @json($isEdit);
     const submitUrl = @json($isEdit ? route('cbt.schedules.update', ['id' => $schedule->id]) : route('cbt.schedules.store'));
     const redirectUrl = @json(route('cbt.admin.jadwal'));
+    const allSubjects = @json($subjectsList);
+    const allBanks = @json($banksList);
 
     return {
         loading: false,
         errorMsg: '',
+        selectedSubjectId: @json($initialSubjectId),
         form: @json($dataForm),
+
+        get filteredBanks() {
+            if (!this.selectedSubjectId) return [];
+            return allBanks.filter(b => String(b.subject_id) === String(this.selectedSubjectId));
+        },
+
+        onSubjectChange() {
+            const sub = allSubjects.find(s => String(s.id) === String(this.selectedSubjectId));
+            this.form.title = sub ? sub.name : '';
+            const stillValid = this.filteredBanks.some(b => String(b.id) === String(this.form.question_bank_id));
+            if (!stillValid) {
+                this.form.question_bank_id = '';
+            }
+        },
 
         payload() {
             const p = Object.assign({}, this.form);
+            p.subject_id = this.selectedSubjectId ? Number(this.selectedSubjectId) : null;
+            if (!p.title && this.selectedSubjectId) {
+                const sub = allSubjects.find(s => String(s.id) === String(this.selectedSubjectId));
+                if (sub) p.title = sub.name;
+            }
             ['exam_type_id', 'academic_year_id', 'academic_semester_id'].forEach(k => {
                 if (p[k] === '' || p[k] === undefined) p[k] = null;
             });
