@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Guest yang sesinya habis diarahkan ke portal login yang sesuai dengan
-        // perannya: siswa -> /login, admin/guru/panitia/pengawas -> /admin/auth.
+        // perannya: siswa -> /login, admin/guru/panitia/pengawas -> /auth.
         // Bagian yang diminta dan cookie `cbt_login_portal` (diisi saat login)
         // dipakai untuk menebak portal; lihat App\Support\AuthRedirect.
         $middleware->redirectGuestsTo(fn (\Illuminate\Http\Request $request) => AuthRedirect::guestUrl($request));
@@ -55,7 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // 401 JSON: selain pesan, sertakan URL portal login yang tepat untuk peran
-        // user (siswa -> /login, staf -> /admin/auth) supaya klien bisa langsung
+        // user (siswa -> /login, staf -> /auth) supaya klien bisa langsung
         // mengalihkan. Dipakai oleh layout admin/siswa & handler 401 global.
         $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, \Illuminate\Http\Request $request) {
             if ($request->expectsJson()) {

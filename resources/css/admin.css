@@ -1433,14 +1433,19 @@ body {
     background-color: var(--page-bg);
 }
 
-a {
-    color: var(--ynex-link, var(--ynex-primary, #0b5fef));
-    text-decoration: none;
-}
+/* Warna tautan bawaan hidup di layer base, bukan unlayered: aturan `a` telanjang
+   yang unlayered mengalahkan utilitas text-* apa pun, sehingga tombol-<a>
+   (mis. "Tambah Bank") berhuruf primary di atas latar primary — tulisan hilang. */
+@layer base {
+    a {
+        color: var(--ynex-link, var(--ynex-primary, #0b5fef));
+        text-decoration: none;
+    }
 
-a:hover {
-    color: var(--ynex-primary-600, #0a53d3);
-    text-decoration: none;
+    a:hover {
+        color: var(--ynex-primary-600, #0a53d3);
+        text-decoration: none;
+    }
 }
 
 button,

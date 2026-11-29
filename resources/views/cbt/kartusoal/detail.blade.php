@@ -27,11 +27,11 @@
     $badgePill = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold';
     $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
     $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
-    $modalHead = 'flex items-start justify-between gap-3 bg-slate-800 px-5 py-3 text-white';
+    $modalHead = 'flex items-start justify-between gap-3 bg-primary-600 px-5 py-3 text-white';
     $modalBody = 'p-4';
     $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-2.5';
     $modalTitle = 'flex items-center gap-2 text-sm font-bold';
-    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-100 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 @endphp
 
 @section('title', 'Kelola Butir Kartu Soal')
@@ -97,7 +97,7 @@
                         </a>
                         {{-- <details> biasa, bukan dropdown Alpine: layout ini memuat Alpine dari CDN,
                              jadi kontrol cetak tidak boleh ikut mati saat aset CDN tidak terjangkau. --}}
-                        <details class="relative">
+                        <details class="ks-print-menu relative">
                             <summary class="ks-print-summary {{ $btnBase }} cursor-pointer list-none border border-sky-300 bg-white px-3 py-1.5 text-sky-700 hover:bg-sky-50 focus-visible:ring-sky-400"
                                      title="Cetak kisi-kisi atau salah satu paket soal">
                                 <i class="ri ri-printer-line"></i> Cetak <i class="ri ri-arrow-down-s-line"></i>
@@ -247,21 +247,22 @@
                     <table class="w-full text-xs" id="itemsTable">
                         <thead class="border-b border-slate-200 text-slate-700">
                             <tr>
-                                <th style="width: 40px" class="p-2 text-center">
+                                <th class="w-10 p-2 text-center">
                                     <input type="checkbox" id="checkAll" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" onclick="toggleCheckAll(this)">
                                 </th>
-                                <th style="width: 50px" class="text-center">No.</th>
-                                <th style="width: 200px">Bank Asal</th>
-                                <th style="width: 80px" class="text-center">No. Bank</th>
-                                <th style="width: 90px" class="text-center">Bentuk</th>
+                                <th class="w-[50px] text-center">No.</th>
+                                <th class="w-[200px]">Bank Asal</th>
+                                <th class="w-20 text-center">No. Bank</th>
+                                <th class="w-[90px] text-center">Bentuk</th>
                                 <th>Cuplikan Butir Soal</th>
-                                <th style="width: 80px" class="text-center">Bobot / Lvl</th>
-                                <th style="width: 100px" class="px-3 text-center">Aksi</th>
+                                <th class="w-20 text-center">Bobot / Lvl</th>
+                                <th class="w-[100px] px-3 text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="draggable-tbody" id="tbodyItems">
-                            @forelse($kartu->items as $idx => $item)
+                            @forelse($kartu->items as $item)
                             @php
+                                $pos = $loop->index;
                                 $itemSoal = $item->asQuestion();
                                 $qType = strtolower($item->resolved_question_type);
                                 $bloom = strtoupper($item->level_kognitif ?: ($itemSoal?->bloom_level ?? 'C3'));
@@ -271,7 +272,7 @@
                             <tr class="draggable-row item-row cursor-move border-t border-slate-100 transition-colors hover:bg-slate-50"
                                 draggable="{{ $isEditable ? 'true' : 'false' }}"
                                 data-id="{{ $item->id }}"
-                                data-number="{{ $item->nomor ?? ($idx + 1) }}"
+                                data-number="{{ $item->nomor ?? ($pos + 1) }}"
                                 data-type="{{ $qType }}"
                                 data-bank="{{ $item->bank->code ?? '' }}">
                                 <td class="p-2 text-center">
@@ -279,7 +280,7 @@
                                 </td>
                                 <td class="text-center align-middle font-bold text-slate-600">
                                     <span class="inline-flex items-center justify-center gap-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700">
-                                        <i class="ri ri-more-2-fill text-slate-400"></i>{{ $item->nomor ?? ($idx + 1) }}
+                                        <i class="ri ri-more-2-fill text-slate-400"></i>{{ $item->nomor ?? ($pos + 1) }}
                                     </span>
                                 </td>
                                 <td>
@@ -327,7 +328,7 @@
                                 </td>
                                 <td class="px-3 text-center">
                                     <div class="btn-action-group justify-center">
-                                        <button type="button" class="btn-action btn-action-status" onclick="previewSoal({{ $idx }})" title="Pratinjau Butir Soal">
+                                        <button type="button" class="btn-action btn-action-status" onclick="previewSoal({{ $pos }})" title="Pratinjau Butir Soal">
                                             <i class="ri ri-eye-line"></i>
                                         </button>
                                         @if($isEditable)
@@ -686,7 +687,7 @@
                 html += `<li class="p-2 rounded-lg flex items-start gap-2.5 ${isCorrect ? 'bg-emerald-50 border border-emerald-300 font-bold text-emerald-800' : 'bg-slate-50 border border-slate-200 text-slate-700'}">
                     <span class="inline-flex items-center justify-center w-5 h-5 rounded-full ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'} font-bold text-xs shrink-0">${key.toUpperCase()}</span>
                     <div class="flex-1 text-xs">${val}</div>
-                    ${isCorrect ? '<x-admin::badge variant="success" class="text-[0.65rem] ml-auto">Kunci Benar</x-admin::badge>' : ''}
+                    ${isCorrect ? '<span class="ml-auto inline-flex items-center rounded-full border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[0.65rem] font-bold text-emerald-700">Kunci Benar</span>' : ''}
                 </li>`;
             }
             html += `</ul>`;
@@ -1039,6 +1040,19 @@
     });
 
 document.addEventListener('DOMContentLoaded', function () {
+    // Menu Cetak (<details>): tutup saat klik di luar atau tekan Escape.
+    document.querySelectorAll('details.ks-print-menu').forEach(function (menu) {
+        document.addEventListener('click', function (e) {
+            if (menu.open && !menu.contains(e.target)) menu.open = false;
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && menu.open) {
+                menu.open = false;
+                menu.querySelector('summary')?.focus();
+            }
+        });
+    });
+
     const CSRF = document.querySelector('meta[name="csrf-token"]').content;
 
     function apiJson(url, method, data) {

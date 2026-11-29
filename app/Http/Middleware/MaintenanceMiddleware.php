@@ -29,6 +29,7 @@ class MaintenanceMiddleware
         'logout',
         'admin/login',
         'admin/auth',
+        'auth',
         'cbt/api',
         'api',
         'maintenance',

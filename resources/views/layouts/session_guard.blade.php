@@ -1,6 +1,6 @@
 {{-- Penjaga sesi sisi klien: kalau sesi kedaluwarsa, request fetch/XHR yang
      menjawab 401 otomatis membawa pengguna ke portal login perannya
-     (staf -> /admin/auth, siswa -> /login) lewat meta[name="auth-redirect"].
+     (staf -> /auth, siswa -> /login) lewat meta[name="auth-redirect"].
      Server ikut mengirim `redirect` pada body JSON 401; nilai itu dipakai
      lebih dulu, meta jadi cadangan bila body bukan JSON. --}}
 <meta name="auth-redirect" content="{{ $authRedirect ?? route('login') }}">

@@ -39,8 +39,9 @@ Route::get('/', function (\Illuminate\Http\Request $request) {
 // Web Authentication (Terpisah Siswa & Admin/Staf)
 Route::get('/login', [AuthController::class, 'showStudentLogin'])->name('login');
 Route::get('/login/siswa', [AuthController::class, 'showStudentLogin'])->name('login.student');
-Route::get('/admin/auth', [AuthController::class, 'showAdminLogin'])->name('login.admin');
-Route::get('/admin/login', [AuthController::class, 'showAdminLogin']);
+Route::get('/auth', [AuthController::class, 'showAdminLogin'])->name('login.admin');
+Route::get('/admin/auth', fn () => redirect()->route('login.admin'));
+Route::get('/admin/login', fn () => redirect()->route('login.admin'));
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 

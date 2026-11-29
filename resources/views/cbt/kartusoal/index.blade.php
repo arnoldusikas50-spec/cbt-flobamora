@@ -158,7 +158,8 @@
                             <option value="draft"     {{ ($filter_status ?? '') === 'draft'     ? 'selected' : '' }}>Draft</option>
                             <option value="submitted" {{ ($filter_status ?? '') === 'submitted' ? 'selected' : '' }}>Menunggu Review</option>
                             <option value="approved"  {{ ($filter_status ?? '') === 'approved'  ? 'selected' : '' }}>Disetujui</option>
-                            <option value="revisi"    {{ ($filter_status ?? '') === 'revisi'    ? 'selected' : '' }}>Perlu Revisi</option>
+                            <option value="revision"  {{ ($filter_status ?? '') === 'revision'  ? 'selected' : '' }}>Perlu Revisi</option>
+                            <option value="rejected"  {{ ($filter_status ?? '') === 'rejected'  ? 'selected' : '' }}>Ditolak</option>
                         </select>
 
                         {{-- Tahun + Semester --}}
@@ -286,11 +287,12 @@
                                 [$wfText, $wfBadge, $wfIcon] = match($wf) {
                                     'approved'  => ['Disetujui',         'border-emerald-300 bg-emerald-50 text-emerald-700', 'checkbox-circle-fill'],
                                     'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700',             'timer-flash-line'],
-                                    'revisi'    => ['Perlu Revisi',      'border-amber-300 bg-amber-50 text-amber-700',       'error-warning-fill'],
+                                    'revision', 'revisi' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700', 'error-warning-fill'],
+                                    'rejected'  => ['Ditolak',            'border-red-300 bg-red-50 text-red-700',             'close-circle-fill'],
                                     default     => ['Draft',             'border-slate-300 bg-slate-100 text-slate-600',      'edit-fill'],
                                 };
                                 $bankUsage     = (int) ($c->total_bank_dipakai ?? 0);
-                                $revisiNote    = $wf === 'revisi' ? trim((string)($c->approval_note ?? '')) : '';
+                                $revisiNote    = in_array($wf, ['revision', 'revisi'], true) ? trim((string)($c->approval_note ?? '')) : '';
                                 $revisiNoteShort = $revisiNote !== '' ? mb_strimwidth($revisiNote, 0, 110, '…') : '';
                                 $uuid          = $c->sync_uuid ?? $c->id;
                                 $namaMapel     = $c->subject->name ?? '-';

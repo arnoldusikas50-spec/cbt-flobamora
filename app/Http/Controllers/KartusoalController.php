@@ -83,6 +83,10 @@ class KartusoalController extends Controller
         $tpFilter    = (int) $request->input('tp_id', 0);
         $smtFilter   = (int) $request->input('smt_id', 0);
         $statusFilter = strtolower(trim((string) $request->input('status', '')));
+        // Enum DB memakai 'revision'; 'revisi' hanya alias dari tautan lama.
+        if ($statusFilter === 'revisi') {
+            $statusFilter = 'revision';
+        }
         $perPage     = (int) $request->input('per_page', 15);
         if (! in_array($perPage, [10, 15, 20, 25, 50, 100], true)) {
             $perPage = 15;

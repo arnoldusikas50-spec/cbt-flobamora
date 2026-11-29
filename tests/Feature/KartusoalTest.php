@@ -682,10 +682,11 @@ test('pilihan tingkat kelas pada form kartu soal memakai kolom level, bukan ting
         ->assertSee('value="11"', false)
         ->assertSee('value="12"', false);
 
-    // Nama field harus sama dengan yang dibaca jQuery pembuat judul otomatis.
+    // Nama field harus sama dengan yang dibaca pembuat judul otomatis (vanilla JS,
+    // tanpa jQuery — lihat form.blade.php btnAutoJudul).
     $form = file_get_contents(resource_path('views/cbt/kartusoal/form.blade.php'));
-    expect($form)->toContain("$('#level').val()")
-        ->not->toContain("$('#tingkat')");
+    expect($form)->toContain("getElementById('level')")
+        ->not->toContain("getElementById('tingkat')");
 });
 
 test('tingkat kelas tersimpan bertahan lewat simpan dan terisi ulang saat edit', function () {

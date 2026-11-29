@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 /**
  * Menentukan ke mana pengunjung yang sesinya sudah habis (atau memang tamu)
  * harus diarahkan, berdasarkan portal login yang relevan dengan perannya:
- * portal siswa (/login) atau portal staf admin/guru/panitia/pengawas (/admin/auth).
+ * portal siswa (/login) atau portal staf admin/guru/panitia/pengawas (/auth).
  *
  * Sesi yang sudah kedaluwarsa tidak bisa lagi menjawab "siapa peran user ini"
  * dari database, maka redirect tamu ditetapkan dari, berurutan:

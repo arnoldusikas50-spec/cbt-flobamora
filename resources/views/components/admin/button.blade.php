@@ -22,6 +22,9 @@
     $base = 'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg font-semibold transition duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:opacity-50 no-underline';
     $cls  = $base . ' ' . ($variantClasses[$variant] ?? $variantClasses['primary']) . ' ' . ($sizeClasses[$size] ?? $sizeClasses['sm']);
     $tag  = $href ? 'a' : 'button';
+    // Pemanggil mengirim "ri-add-line" maupun "ri ri-add-line"; normalkan jadi
+    // satu prefiks supaya tidak jadi "ri ri ri-…".
+    $ikon  = fn ($i) => 'ri ' . preg_replace('/^(ri\s+)+/', '', trim((string) $i));
     // Atribut di luar props wajib diteruskan: @click, title, x-bind:disabled,
     // dan type="submit" adalah milik pemanggil. Tanpa ini modal/massal tak jalan.
     $tipe  = $attributes->get('type', $tag === 'button' ? 'button' : null);
@@ -41,8 +44,8 @@
         <i class="ri ri-timer-flash-line animate-spin" aria-hidden="true"></i>
         <span class="sr-only">Memuat…</span>
     @else
-        @if($icon) <i class="ri {{ $icon }}" aria-hidden="true"></i> @endif
+        @if($icon) <i class="{{ $ikon($icon) }}" aria-hidden="true"></i> @endif
         {{ $slot }}
-        @if($iconRight) <i class="ri {{ $iconRight }}" aria-hidden="true"></i> @endif
+        @if($iconRight) <i class="{{ $ikon($iconRight) }}" aria-hidden="true"></i> @endif
     @endif
 </{{ $tag }}>
