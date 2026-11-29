@@ -825,13 +825,14 @@ test('aturan kosakata baru yang menulis warna punya pendamping di ynex-theme.css
     }
 });
 
-// ── 8. Penjaga versi aset: berkas inti berubah, query string ikut naik ───────
-test('stylesheet inti ditautkan dengan query versi supaya browser LAN tidak menyajikan berkas lama', function () {
+// ── 8. Penjaga versi aset ────────────────────────────────────────────────────
+test('stylesheet inti memakai bundel Vite (nama di-hash) dan tidak menautkan berkas legacy', function () {
     $layout = (string) file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php'));
 
-    // backend.css sudah dipensiunkan — stylesheet inti yang tersisa hanya overlay Ynex.
-    foreach (['ynex-theme.css'] as $berkas) {
-        $pola = '/'.preg_quote('assets/app/css/'.$berkas.'?v=', '/').'[0-9][0-9.]*/';
-        expect(preg_match($pola, $layout))->toBe(1, $berkas.' ditautkan tanpa ?v= — setelah CSS dirapikan, browser LAN tetap memuat salinan lamanya.');
-    }
+    // backend.css & ynex-theme.css sudah dipensiunkan — seluruh CSS admin hidup
+    // di bundel @vite yang namanya di-hash tiap build, jadi cache-buster ?v=
+    // tidak lagi diperlukan untuk stylesheet inti.
+    expect($layout)->toContain("@vite(['resources/css/admin.css']");
+    expect(strpos($layout, 'assets/app/css/backend.css'))->toBeFalse('layout masih menautkan backend.css yang sudah dihapus');
+    expect(strpos($layout, 'assets/app/css/ynex-theme.css'))->toBeFalse('layout masih menautkan ynex-theme.css yang sudah dihapus');
 });

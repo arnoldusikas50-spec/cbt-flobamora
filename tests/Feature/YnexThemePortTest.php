@@ -28,10 +28,15 @@
  * dan `pc_*` (PageChromeConsistencyTest).
  */
 
-/** Isi overlay Ynex apa adanya. */
+/** Section Ynex Theme di dalam admin.css — ditandai /* YNEX-THEME-START/END. */
 function ynex_overlay(): string
 {
-    return (string) file_get_contents(base_path('public/assets/app/css/ynex-theme.css'));
+    $admin = (string) file_get_contents(base_path('resources/css/admin.css'));
+    if (preg_match('/\/\* YNEX-THEME-START \*\/([\s\S]*?)\/\* YNEX-THEME-END \*\//', $admin, $m)) {
+        return $m[1];
+    }
+
+    return '';
 }
 
 /** Sumber token tema: blok :root & html.dark sudah dikonsolidasikan ke admin.css
@@ -385,18 +390,15 @@ test('utilitas netral memakai var, jadi satu penukaran cukup untuk 113 view', fu
     }
 });
 
-test('overlay dimuat SETELAH bundel Tailwind dan tidak menarik apa pun dari jaringan', function () {
+test('tema Ynex hidup di dalam bundel admin.css dan layout tidak menautkan stylesheet legacy', function () {
     $layout = ynex_layout();
 
-    // backend.css sudah dipensiunkan; overlay Ynex harus tetap dimuat setelah
-    // @vite(admin.css) supaya token & polish komponennya yang menang.
-    $posisiVite = strpos($layout, "@vite(['resources/css/admin.css']");
-    $posisiYnex = strpos($layout, 'ynex-theme.css');
-    expect($posisiVite)->not->toBeFalse();
-    expect($posisiYnex)->not->toBeFalse();
-    expect($posisiYnex)->toBeGreaterThan($posisiVite, 'ynex-theme.css dimuat sebelum bundel admin.css → override komponen kalah oleh utilitas Tailwind');
-
-    expect($layout)->toMatch('/ynex-theme\.css\?v=\d+\.\d+\.\d+/', 'overlay butuh cache-buster: lab memakai komputer yang sama berbulan-bulan');
+    // ynex-theme.css & backend.css sudah dipensiunkan — temanya adalah ekor
+    // admin.css (section YNEX-THEME), sehingga ordering vs bundel tidak relevan.
+    expect(ynex_overlay())->not->toBeEmpty('Section YNEX-THEME hilang dari admin.css');
+    expect(strpos($layout, 'assets/app/css/ynex-theme.css'))->toBeFalse('layout masih menautkan ynex-theme.css yang sudah dihapus');
+    expect(strpos($layout, 'assets/app/css/backend.css'))->toBeFalse('layout masih menautkan backend.css yang sudah dihapus');
+    expect(strpos($layout, "@vite(['resources/css/admin.css']"))->not->toBeFalse('bundel admin.css tidak dimuat');
 
     $overlay = ynex_overlay();
     expect(preg_match_all('#https?://#i', $overlay))->toBe(0, 'overlay menarik aset dari CDN, melanggar aturan LAN offline');
