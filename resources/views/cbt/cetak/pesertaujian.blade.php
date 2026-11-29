@@ -283,7 +283,7 @@
                         <td class="text-center">${escapeHtml(s.nama_kelas)}</td>
                         <td class="text-center">${escapeHtml(s.ruang_kelas)}</td>
                         <td class="text-center">${escapeHtml(s.sesi_kelas)}</td>
-                        <td class="text-center font-mono fw-bold">${escapeHtml(s.nomor_meja || '-')}</td>
+                        <td class="text-center font-mono font-bold">${escapeHtml(s.nomor_meja || '-')}</td>
                     </tr>
                 `;
             });

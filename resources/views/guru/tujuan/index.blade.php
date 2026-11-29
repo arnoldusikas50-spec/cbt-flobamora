@@ -526,7 +526,7 @@
 
             <!-- Generate AI (CP 046) -->
             <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-primary-500/10 px-3 py-1.5 text-primary-700 hover:bg-primary-500/20 focus-visible:ring-primary-500 dark:text-primary-300" onclick="openAiTpModal()" title="Generate Tujuan Pembelajaran dengan AI sesuai CP 046">
-                <i class="bi bi-stars"></i>Generate AI (CP 046)
+                <i class="bi bi-stars"></i>Generate AI
             </button>
 
             <!-- Tambah Massal -->
@@ -1192,10 +1192,10 @@
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <h5 class="{{ $modalTitle }}" id="modalAiTpTitle">Generator Tujuan Pembelajaran AI</h5>
-                        <span id="aiTpStepBadge" class="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-[0.68rem] font-bold text-primary-700">Langkah 1 / 2</span>
+                        <h5 class="{{ $modalTitle }}" id="modalAiTpTitle">Generator Tujuan Pembelajaran</h5>
+                        <span id="aiTpStepBadge" class="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-[0.68rem] font-bold text-primary-700"></span>
                     </div>
-                    <p id="aiTpSubtitle" class="mt-0.5 text-[0.72rem] text-slate-500">Susun rumusan TP terukur sesuai CP 046 (Kepka BSKAP No. 046/H/KR/2025).</p>
+                    <p id="aiTpSubtitle" class="mt-0.5 text-[0.72rem] text-slate-500">Langkah 1 / 2</p>
                 </div>
             </div>
             <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
@@ -1317,13 +1317,13 @@
         <div class="{{ $modalFoot }} shrink-0">
             <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
             <button type="button" id="btnAiTpGenerate" class="{{ $btnBase }} bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" onclick="runGenerateTpAi()">
-                <i class="bi bi-stars"></i>Generate TP AI
+                <i class="bi bi-stars"></i>Generate
             </button>
             <button type="button" id="btnAiTpBack" class="{{ $btnGhost }} hidden" onclick="setAiTpStep(1)">
                 <i class="bi bi-arrow-left"></i>Kembali
             </button>
             <button type="button" id="btnAiTpSave" class="{{ $btnBase }} hidden bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="saveAiTpSelected()">
-                <i class="bi bi-save"></i>Simpan TP Terpilih
+                <i class="bi bi-save"></i>Simpan
             </button>
         </div>
     </div>

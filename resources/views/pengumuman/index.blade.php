@@ -422,7 +422,7 @@
             <div class="{{ $modalBody }}">
                 <input type="hidden" id="id-post" name="id_post" value="">
                 <div class="flex items-start gap-3">
-                    <div class="post-author-avatar h-10 w-10 text-sm flex-shrink-0">
+                    <div class="post-author-avatar h-10 w-10 text-sm shrink-0">
                         {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
                     </div>
                     <div class="min-w-0 flex-1">
@@ -463,7 +463,7 @@
             <div class="{{ $modalBody }}">
                 <input type="hidden" id="id-comment" name="id_comment" value="">
                 <div class="flex items-start gap-3">
-                    <div class="post-author-avatar h-10 w-10 text-sm flex-shrink-0">
+                    <div class="post-author-avatar h-10 w-10 text-sm shrink-0">
                         {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
                     </div>
                     <div class="min-w-0 flex-1">

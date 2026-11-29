@@ -167,7 +167,7 @@
                                    class="sr-only peer">
                             
                             <!-- Circle Option Letter (A, B, C, D, E) matching CI4 -->
-                            <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-xs uppercase transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400 peer-focus-visible:ring-offset-2"
+                            <div class="w-7 h-7 rounded-full shrink-0 flex items-center justify-center font-bold text-xs uppercase transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400 peer-focus-visible:ring-offset-2"
                                  :class="isSelected(optKey) ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-300' : 'bg-slate-100 text-slate-700 border border-slate-300'">
                                 <span x-text="optKey"></span>
                             </div>
@@ -199,7 +199,7 @@
                             <div class="rounded-xl border-2 transition-colors"
                                  :class="barisTerjawab(baris.no) ? 'border-blue-300 bg-blue-50/40' : 'border-slate-200 bg-white'">
                                 <div class="flex items-start gap-3 px-3.5 pt-3 pb-2">
-                                    <span class="w-7 h-7 flex-shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center"
+                                    <span class="w-7 h-7 shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center"
                                           x-text="baris.no">1</span>
                                     <div class="flex-1 text-sm leading-relaxed text-slate-800"
                                          :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
@@ -260,7 +260,7 @@
                             <div class="rounded-xl border-2 transition-colors px-3.5 py-3"
                                  :class="pgkkTerjawab(nyata.kode) ? 'border-blue-300 bg-blue-50/40' : 'border-slate-200 bg-white'">
                                 <div class="flex items-start gap-3">
-                                    <span class="w-7 h-7 flex-shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center"
+                                    <span class="w-7 h-7 shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center"
                                           x-text="nyata.kode"></span>
                                     <div class="flex-1 text-sm leading-relaxed text-slate-800"
                                          :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"

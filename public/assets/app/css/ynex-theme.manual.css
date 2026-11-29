@@ -112,30 +112,6 @@ pre,
     background: var(--surface);
 }
 
-.btn-primary {
-    background-color: var(--ynex-primary) !important;
-    border-color: var(--ynex-primary) !important;
-    color: #ffffff !important;
-    box-shadow: 0 1px 2px 0 rgba(5, 28, 69, 0.12);
-}
-
-.btn-primary:hover,
-.btn-primary:focus-visible {
-    background-color: var(--ynex-primary-600) !important;
-    border-color: var(--ynex-primary-600) !important;
-}
-
-.btn-primary:active {
-    background-color: var(--ynex-primary-700) !important;
-    border-color: var(--ynex-primary-700) !important;
-}
-
-.form-control:focus,
-.form-select:focus {
-    border-color: var(--ynex-primary);
-    box-shadow: 0 0 0 3px rgba(11, 95, 239, 0.14);
-}
-
 .table thead th {
     background-color: var(--surface-muted);
     color: var(--ink);
@@ -262,55 +238,6 @@ html.dark .text-dark {
     background: var(--line-strong);
 }
 
-.navbar-search-wrap {
-    flex: 1 1 auto;
-    display: flex;
-    justify-content: center;
-    min-width: 0;
-    position: relative;
-}
-
-.navbar-search-box {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    width: 100%;
-    max-width: 420px;
-    padding: 0.42rem 0.85rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 0.55rem;
-    background: var(--surface-muted);
-    color: var(--ink-muted);
-    transition: all 0.15s ease;
-}
-
-.navbar-search-box:focus-within {
-    border-color: var(--ynex-primary);
-    background: var(--surface);
-    box-shadow: 0 0 0 3px rgba(11, 95, 239, 0.14);
-}
-
-.navbar-search-input {
-    flex: 1 1 auto;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font-size: 0.8rem;
-    outline: none;
-}
-
-.navbar-search-kbd {
-    padding: 0.1rem 0.4rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 0.3rem;
-    background: var(--surface);
-    color: var(--ink-muted);
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    font-weight: 600;
-}
-
 .navbar-actions {
     display: flex;
     align-items: center;
@@ -403,13 +330,6 @@ html.dark .app-sidebar {
     border-right-color: var(--line);
 }
 
-html.dark .form-control,
-html.dark .form-select {
-    background-color: var(--surface);
-    border-color: var(--line-strong);
-    color: var(--ink-strong);
-}
-
 html.dark .navbar-active-pill {
     background: var(--surface-muted);
     border-color: var(--line-strong);
@@ -435,14 +355,6 @@ html.dark .app-footer {
     }
 
     .navbar-period {
-        display: none;
-    }
-
-    .navbar-search-wrap {
-        max-width: none;
-    }
-
-    .navbar-search-kbd {
         display: none;
     }
 
