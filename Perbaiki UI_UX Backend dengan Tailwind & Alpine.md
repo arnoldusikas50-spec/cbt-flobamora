@@ -2,6 +2,28 @@
 
 > **Workspace:** c:\Users\USER\Documents\GitHub\cbt-flobamora
 
+> **STATUS: SELESAI ✅** — Dokumen ini adalah log sesi kerja, bukan dokumentasi
+> final. Keadaan akhir migrasi (per commit `01f2ca3`):
+>
+> - **CSS**: satu bundel `resources/css/admin.css` (Tailwind v4 + token Ynex +
+>   reboot port + tema Ynex di section `YNEX-THEME`). `backend.css`,
+>   `backend-base.css`, `backend-custom.css`, dan `ynex-theme.css` sudah
+>   **dihapus** — layout admin hanya memuat `@vite(admin.css)` + plugin CSS.
+>   Layout siswa memakai `resources/css/app.css`.
+> - **JS**: Alpine.js dibundle via Vite (`resources/js/app.js`), store global
+>   `modals`/`collapse`. Nol jQuery, nol Bootstrap JS, nol `data-bs-*`.
+> - **Ikon**: **hanya RemixIcon** (`ri-*`). Bootstrap Icons, Tabler, Boxicons,
+>   dan Line Awesome sudah dihapus dari repo.
+> - **Editor**: TinyMCE 8 (bukan Summernote/jQuery); plugin JS mati
+>   (apexcharts, jsvectormap, pickr, preline, simplebar, toastr) sudah dicabut —
+>   notifikasi memakai SweetAlert2.
+> - **Dead code**: `@section('breadcrumbs')` di 26 view, kelas stub CSS, dan
+>   komputasi grafik dashboard (`trenUjian`, `periodeLalu`, `statusJadwal` di
+>   `AdminCbtController`) sudah dibersihkan.
+>
+> Deskripsi "kondisi saat ini" di bawah adalah **snapshot historis** dari awal
+> sesi — jangan jadikan rujukan arsitektur terkini.
+
 ---
 
 **User**

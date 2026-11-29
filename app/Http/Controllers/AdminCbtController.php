@@ -48,33 +48,6 @@ class AdminCbtController extends Controller
         $runningAttempts = ExamAttempt::where('status', 'in_progress')->count();
         $totalStudents = Student::count();
 
-        // Data grafik dasbor (ApexCharts). Dihitung di server, bukan lewat endpoint AJAX:
-        // layar admin harus tetap berisi saat lab tidak punya jalur ke internet.
-        $tujuhHari = collect(range(6, 0))->map(fn (int $mundur) => Carbon::today()->subDays($mundur));
-
-        $attemptPerHari = ExamAttempt::query()
-            ->where('created_at', '>=', $tujuhHari->first()->copy()->startOfDay())
-            ->selectRaw('DATE(created_at) AS tanggal, COUNT(*) AS jumlah')
-            ->groupBy('tanggal')
-            ->pluck('jumlah', 'tanggal');
-
-        $trenUjian = $tujuhHari->map(fn (Carbon $tanggal) => [
-            'label' => $tanggal->translatedFormat('d M'),
-            'jumlah' => (int) ($attemptPerHari[$tanggal->toDateString()] ?? 0),
-        ])->values();
-
-        // Tujuh hari sebelumnya — dipakai sebagai pembanding ("naik/turun dari
-        // periode lalu") pada kartu grafik aktivitas.
-        $periodeLalu = ExamAttempt::query()
-            ->where('created_at', '>=', $tujuhHari->first()->copy()->subDays(7)->startOfDay())
-            ->where('created_at', '<', $tujuhHari->first()->copy()->startOfDay())
-            ->count();
-
-        $statusJadwal = ExamSchedule::query()
-            ->selectRaw('status, COUNT(*) AS jumlah')
-            ->groupBy('status')
-            ->pluck('jumlah', 'status');
-
         // Jadwal aktif yang paling dekat — kartu hero menampilkan sisa waktunya.
         $nextSchedule = ExamSchedule::query()
             ->where('status', 'active')
@@ -128,9 +101,6 @@ class AdminCbtController extends Controller
             'completedToday',
             'runningAttempts',
             'totalStudents',
-            'trenUjian',
-            'periodeLalu',
-            'statusJadwal',
             'nextSchedule',
             'recentSchedules',
             'recentLogs',
