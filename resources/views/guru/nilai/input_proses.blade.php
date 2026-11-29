@@ -119,22 +119,26 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
-$(function () {
-    $('#btnSaveAll').on('click', function () {
-        const btn = $(this);
-        btn.prop('disabled', true).html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent align-[-2px]"></span> Menyimpan...');
+document.addEventListener('DOMContentLoaded', function () {
+    const btn = document.getElementById('btnSaveAll');
+    if (!btn) return;
 
-        $.ajax({
-            url: '{{ route('cbt.guru.nilai.save_proses') }}',
-            type: 'POST',
-            data: $('#formNilaiProses').serialize(),
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Accept': 'application/json'
-            },
-            success: function (res) {
+    btn.addEventListener('click', function () {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent align-[-2px]"></span> Menyimpan...';
+
+        fetch('{{ route('cbt.guru.nilai.save_proses') }}', {
+            method: 'POST',
+            body: new FormData(document.getElementById('formNilaiProses')),
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                if (!res.ok) throw res;
+                return res.json();
+            })
+            .then(function (res) {
                 Swal.fire({
                     icon: 'success',
                     title: 'Berhasil',
@@ -142,31 +146,35 @@ $(function () {
                     timer: 1600,
                     showConfirmButton: false
                 });
-            },
-            error: function (xhr) {
-                Swal.fire('Gagal', (xhr.responseJSON && xhr.responseJSON.message) || 'Terjadi kesalahan sistem saat menyimpan nilai.', 'error');
-            },
-            complete: function () {
-                btn.prop('disabled', false).html('<i class="bi bi-cloud-upload mr-1"></i> Simpan Semua');
-            }
-        });
+            })
+            .catch(function (xhr) {
+                const fallback = 'Terjadi kesalahan sistem saat menyimpan nilai.';
+                const msgPromise = (xhr && typeof xhr.json === 'function')
+                    ? xhr.json().then(function (j) { return (j && j.message) || fallback; }).catch(function () { return fallback; })
+                    : Promise.resolve(fallback);
+                msgPromise.then(function (m) { Swal.fire('Gagal', m, 'error'); });
+            })
+            .finally(function () {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-cloud-upload mr-1"></i> Simpan Semua';
+            });
     });
 });
 
 function hitungRerata(inputEl) {
-    const row = $(inputEl).closest('tr');
+    const row = inputEl.closest('tr');
     let total = 0;
     let count = 0;
 
-    row.find('.nilai-input').each(function () {
-        const val = parseFloat($(this).val());
+    row.querySelectorAll('.nilai-input').forEach(function (el) {
+        const val = parseFloat(el.value);
         if (!isNaN(val)) {
             total += val;
             count++;
         }
     });
 
-    row.find('.rerata-cell').text(count > 0 ? (total / count).toFixed(2) : '-');
+    row.querySelector('.rerata-cell').textContent = count > 0 ? (total / count).toFixed(2) : '-';
 }
 </script>
 @endpush

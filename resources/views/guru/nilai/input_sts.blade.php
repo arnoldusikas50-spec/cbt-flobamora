@@ -124,9 +124,8 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
-$(function () {
+document.addEventListener('DOMContentLoaded', function () {
     const kkm = {{ (int) $kkm }};
     const STATUS_BASE = 'status-badge inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold ';
     const STATUS_TONES = {
@@ -135,50 +134,61 @@ $(function () {
         gagal: STATUS_BASE + 'border-red-300 bg-red-50 text-red-700'
     };
     const SPINNER = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent align-[-2px]"></span> Menyimpan...';
+    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
 
     window.hitungStatus = function (inputEl) {
-        const row = $(inputEl).closest('tr');
-        const val = parseFloat($(inputEl).val());
-        const badge = row.find('.status-badge');
+        const row = inputEl.closest('tr');
+        const val = parseFloat(inputEl.value);
+        const badge = row.querySelector('.status-badge');
 
         if (isNaN(val)) {
-            badge.text('Belum diisi').attr('class', STATUS_TONES.belum);
+            badge.textContent = 'Belum diisi';
+            badge.className = STATUS_TONES.belum;
         } else if (val >= kkm) {
-            badge.text('Tuntas').attr('class', STATUS_TONES.tuntas);
+            badge.textContent = 'Tuntas';
+            badge.className = STATUS_TONES.tuntas;
         } else {
-            badge.text('Belum Tuntas').attr('class', STATUS_TONES.gagal);
+            badge.textContent = 'Belum Tuntas';
+            badge.className = STATUS_TONES.gagal;
         }
     };
 
-    $('.nilai-input').each(function () { hitungStatus(this); });
+    document.querySelectorAll('.nilai-input').forEach(function (el) { hitungStatus(el); });
 
     function postJson(url, data, then) {
-        $.ajax({
-            url: url,
-            type: 'POST',
-            data: data,
+        const body = data instanceof FormData ? data : new URLSearchParams(data);
+        fetch(url, {
+            method: 'POST',
+            body: body,
             headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'X-CSRF-TOKEN': CSRF,
                 'Accept': 'application/json'
             },
-            success: function (res) { then(true, res); },
-            error: function (xhr) { then(false, xhr.responseJSON || {}); }
-        });
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) {
+                    then(res.ok, json);
+                });
+            })
+            .catch(function () { then(false, {}); });
     }
 
-    $('#btnSaveAll').on('click', function () {
-        const btn = $(this);
-        btn.prop('disabled', true).html(SPINNER);
+    const btnSave = document.getElementById('btnSaveAll');
+    btnSave.addEventListener('click', function () {
+        btnSave.disabled = true;
+        btnSave.innerHTML = SPINNER;
 
-        postJson('{{ route('cbt.guru.nilai.save_sts') }}', $('#formNilaiSts').serialize(), function (ok, res) {
+        postJson('{{ route('cbt.guru.nilai.save_sts') }}', new FormData(document.getElementById('formNilaiSts')), function (ok, res) {
             Swal.fire(ok ? 'success' : 'error', ok ? 'Berhasil' : 'Gagal',
                 res.message || res.pesan || (ok ? 'Nilai STS tersimpan.' : 'Gagal menyimpan.'));
-            btn.prop('disabled', false).html('<i class="bi bi-cloud-upload mr-1"></i> Simpan Semua');
+            btnSave.disabled = false;
+            btnSave.innerHTML = '<i class="bi bi-cloud-upload mr-1"></i> Simpan Semua';
         });
     });
 
-    $('#btnImportCbt').on('click', function () {
-        const jadwalId = $('#pilihJadwal').val();
+    document.getElementById('btnImportCbt').addEventListener('click', function () {
+        const jadwalId = document.getElementById('pilihJadwal').value;
 
         if (!jadwalId) {
             Swal.fire('Tidak ada sumber', 'Belum ada jadwal ujian CBT Anda pada mapel dan kelas ini.', 'info');
@@ -200,7 +210,7 @@ $(function () {
                 kelas: '{{ $classroom_id }}',
                 jenis: 'sts',
                 jadwal: jadwalId,
-                timpa: $('#timpaManual').is(':checked') ? 1 : 0
+                timpa: document.getElementById('timpaManual').checked ? 1 : 0
             }, function (ok, hasil) {
                 if (!ok) {
                     Swal.fire('Gagal', hasil.message || 'Nilai CBT tidak dapat diambil.', 'error');
@@ -213,7 +223,7 @@ $(function () {
                     text: hasil.message || hasil.pesan || 'Nilai CBT tersinkron.',
                     timer: 1600,
                     showConfirmButton: false
-                }).then(() => window.location.reload());
+                }).then(function () { window.location.reload(); });
             });
         });
     });

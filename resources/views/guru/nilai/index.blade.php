@@ -32,6 +32,27 @@
     $barBase = 'h-1.5 min-w-[80px] flex-1 overflow-hidden rounded-full bg-slate-200';
 @endphp
 
+<div x-data="{
+    mode: 'list',
+    filter: 'all',
+    keyword: '',
+    modeOn: 'bg-primary-600 text-white hover:bg-primary-700',
+    modeOff: 'bg-white text-slate-600 hover:bg-slate-50',
+    pillOnCls: '{{ $pillOn }}',
+    pillOffCls: '{{ $pillOff }}',
+    changeGuru(id) {
+        const url = new URL(window.location.href);
+        if (id) { url.searchParams.set('id_guru', id); } else { url.searchParams.delete('id_guru'); }
+        window.location.href = url.toString();
+    },
+    matches(el) {
+        const kw = this.keyword.toLowerCase().trim();
+        const keywords = (el.dataset.keywords || '').toLowerCase();
+        const cls = el.dataset.classPrefix || '';
+        return (kw === '' || keywords.includes(kw)) && (this.filter === 'all' || cls.includes(this.filter));
+    },
+}">
+
 {{-- Outline Card with Legend & Controls --}}
 <x-admin::card class="mb-4" padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
@@ -43,7 +64,7 @@
             @if($isAdmin || $isPanitia)
                 <div class="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2">
                     <i class="bi bi-person-workspace text-primary-600"></i>
-                    <select id="id_guru_monitor" onchange="changeGuru(this.value)"
+                    <select id="id_guru_monitor" @change="changeGuru($event.target.value)"
                         class="h-[32px] max-w-[190px] border-0 bg-transparent pr-1 text-sm text-slate-700 focus:outline-none">
                         <option value="">-- Pilih Guru --</option>
                         @foreach($gurus as $g)
@@ -58,12 +79,14 @@
                 <i class="bi bi-arrow-repeat"></i> Reload
             </a>
             <div class="inline-flex overflow-hidden rounded-lg border border-slate-300 shadow-sm">
-                <button type="button" id="btnModeList" onclick="switchViewMode('list')" title="Tampilan List/Tabel"
-                    class="inline-flex h-8 w-9 items-center justify-center border-r border-slate-300 bg-primary-600 text-white transition hover:bg-primary-700">
+                <button type="button" id="btnModeList" @click="mode = 'list'" title="Tampilan List/Tabel"
+                    class="inline-flex h-8 w-9 items-center justify-center border-r border-slate-300 transition"
+                    :class="mode === 'list' ? modeOn : modeOff">
                     <i class="bi bi-list"></i>
                 </button>
-                <button type="button" id="btnModeGrid" onclick="switchViewMode('grid')" title="Tampilan Grid/Kartu"
-                    class="inline-flex h-8 w-9 items-center justify-center bg-white text-slate-600 transition hover:bg-slate-50">
+                <button type="button" id="btnModeGrid" @click="mode = 'grid'" title="Tampilan Grid/Kartu"
+                    class="inline-flex h-8 w-9 items-center justify-center transition"
+                    :class="mode === 'grid' ? modeOn : modeOff">
                     <i class="bi bi-grid-fill"></i>
                 </button>
             </div>
@@ -94,11 +117,11 @@
     <div class="col-span-12 md:col-span-5">
         <div class="relative">
             <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400"><i class="bi bi-search"></i></span>
-            <input type="text" id="searchMapelInput" class="h-[34px] w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" placeholder="Cari mata pelajaran, kelas, atau kode..." onkeyup="filterItems()">
+            <input type="text" id="searchMapelInput" x-model="keyword" class="h-[34px] w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" placeholder="Cari mata pelajaran, kelas, atau kode...">
         </div>
     </div>
     <div class="col-span-12 flex flex-wrap items-center gap-1 md:col-span-7 md:justify-end" id="filterPills">
-        <span class="{{ $pillOn }}" data-filter="all" onclick="setFilterClass('all', this)">
+        <span class="filter-pill" :class="filter === 'all' ? pillOnCls : pillOffCls" @click="filter = 'all'">
             <i class="bi bi-grid-fill"></i>Semua Kelas
         </span>
         @php
@@ -113,7 +136,7 @@
             sort($uniqueClasses);
         @endphp
         @foreach($uniqueClasses as $uc)
-            <span class="{{ $pillOff }}" data-filter="{{ strtolower($uc) }}" onclick="setFilterClass('{{ strtolower($uc) }}', this)">
+            <span class="filter-pill" :class="filter === '{{ strtolower($uc) }}' ? pillOnCls : pillOffCls" @click="filter = '{{ strtolower($uc) }}'">
                 Kelas {{ $uc }}
             </span>
         @endforeach
@@ -121,7 +144,7 @@
 </div>
 
 {{-- List Mode View --}}
-<div id="viewListContainer">
+<div id="viewListContainer" x-show="mode === 'list'">
     <x-admin::card class="mb-4" padding="p-0">
         <div class="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
             <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
@@ -158,7 +181,7 @@
                                 $parts = explode(' ', trim($mk->nama_kelas));
                                 $classPrefix = strtolower($parts[0] ?? $mk->nama_kelas);
                             @endphp
-                            <tr class="mapel-item-row align-middle transition hover:bg-slate-50/70" data-keywords="{{ $searchKeywords }}" data-class-prefix="{{ $classPrefix }}">
+                            <tr class="mapel-item-row align-middle transition hover:bg-slate-50/70" data-keywords="{{ $searchKeywords }}" data-class-prefix="{{ $classPrefix }}" x-show="matches($el)">
                                 <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $index + 1 }}</td>
                                 <td class="px-3 py-2.5">
                                     <div class="flex items-center gap-1.5">
@@ -221,7 +244,7 @@
 </div>
 
 {{-- Grid Mode View --}}
-<div id="viewGridContainer" class="hidden">
+<div id="viewGridContainer" x-show="mode === 'grid'" x-cloak>
     <div class="mb-4 grid grid-cols-12 gap-4">
         @foreach($mapelKelas as $mk)
             @php
@@ -233,7 +256,7 @@
                 $parts = explode(' ', trim($mk->nama_kelas));
                 $classPrefix = strtolower($parts[0] ?? $mk->nama_kelas);
             @endphp
-            <div class="mapel-item-grid col-span-12 md:col-span-6 lg:col-span-4" data-keywords="{{ $searchKeywords }}" data-class-prefix="{{ $classPrefix }}">
+            <div class="mapel-item-grid col-span-12 md:col-span-6 lg:col-span-4" data-keywords="{{ $searchKeywords }}" data-class-prefix="{{ $classPrefix }}" x-show="matches($el)">
                 <div class="flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                     <div>
                         <div class="mb-2 flex items-center justify-between gap-2">
@@ -287,64 +310,5 @@
         @endforeach
     </div>
 </div>
+</div>
 @endsection
-
-@push('scripts')
-<script>
-    let currentFilterClass = 'all';
-
-    const MODE_ON = 'bg-primary-600 text-white hover:bg-primary-700';
-    const MODE_OFF = 'bg-white text-slate-600 hover:bg-slate-50';
-    const PILL_ON = 'bg-primary-600 text-white shadow-sm';
-    const PILL_OFF = 'bg-slate-100 text-slate-600 hover:bg-slate-200';
-
-    function switchViewMode(mode) {
-        if (mode === 'grid') {
-            $('#viewListContainer').addClass('hidden');
-            $('#viewGridContainer').removeClass('hidden');
-            $('#btnModeGrid').removeClass(MODE_OFF).addClass(MODE_ON);
-            $('#btnModeList').removeClass(MODE_ON).addClass(MODE_OFF);
-        } else {
-            $('#viewGridContainer').addClass('hidden');
-            $('#viewListContainer').removeClass('hidden');
-            $('#btnModeList').removeClass(MODE_OFF).addClass(MODE_ON);
-            $('#btnModeGrid').removeClass(MODE_ON).addClass(MODE_OFF);
-        }
-    }
-
-    function changeGuru(guruId) {
-        let url = new URL(window.location.href);
-        if (guruId) {
-            url.searchParams.set('id_guru', guruId);
-        } else {
-            url.searchParams.delete('id_guru');
-        }
-        window.location.href = url.toString();
-    }
-
-    function setFilterClass(prefix, el) {
-        currentFilterClass = prefix;
-        $('#filterPills .filter-pill').removeClass(PILL_ON).addClass(PILL_OFF);
-        $(el).removeClass(PILL_OFF).addClass(PILL_ON);
-        filterItems();
-    }
-
-    function filterItems() {
-        let keyword = $('#searchMapelInput').val().toLowerCase().trim();
-
-        $('.mapel-item-row, .mapel-item-grid').each(function () {
-            let itemKeywords = $(this).data('keywords') || '';
-            let itemClass = $(this).data('class-prefix') || '';
-
-            let matchKeyword = keyword === '' || itemKeywords.includes(keyword);
-            let matchClass = currentFilterClass === 'all' || itemClass.includes(currentFilterClass);
-
-            if (matchKeyword && matchClass) {
-                $(this).show();
-            } else {
-                $(this).hide();
-            }
-        });
-    }
-</script>
-@endpush

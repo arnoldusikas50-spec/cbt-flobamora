@@ -138,27 +138,33 @@
 
 @push('scripts')
 <script>
-    $('#searchTemplate').on('keyup', function() {
-        var value = $(this).val().toLowerCase();
-        $("#tableTemplates tbody tr").filter(function() {
-            $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+    document.getElementById('searchTemplate').addEventListener('keyup', function() {
+        var value = this.value.toLowerCase();
+        document.querySelectorAll("#tableTemplates tbody tr").forEach(function(row) {
+            row.style.display = row.textContent.toLowerCase().indexOf(value) > -1 ? '' : 'none';
         });
     });
 
     function viewDetail(id) {
-        $('#modalDetailContent').html(`
+        document.getElementById('modalDetailContent').innerHTML = `
             <div class="py-8 text-center">
                 <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-primary-600" role="status"></div>
                 <p class="mt-2 text-xs text-ink-muted">Memuat data...</p>
             </div>
-        `);
+        `;
         Alpine.store('modals').show('#modalDetailTemplate');
 
-        $.get(`{{ url('/cbt/praktik/templates') }}/${id}?view=modal`, function(html) {
-            $('#modalDetailContent').html(html);
-        }).fail(function() {
-            $('#modalDetailContent').html('<div class="rounded-lg border border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">Gagal memuat data detail template.</div>');
-        });
+        fetch(`{{ url('/cbt/praktik/templates') }}/${id}?view=modal`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+            .then(function(res) { return res.ok ? res.text() : Promise.reject(res); })
+            .then(function(html) {
+                document.getElementById('modalDetailContent').innerHTML = html;
+            })
+            .catch(function() {
+                document.getElementById('modalDetailContent').innerHTML = '<div class="rounded-lg border border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">Gagal memuat data detail template.</div>';
+            });
     }
 
     function deleteTemplate(id, name) {
@@ -173,21 +179,26 @@
             cancelButtonText: 'Batal'
         }).then((result) => {
             if (result.isConfirmed) {
-                $.ajax({
-                    url: `{{ url('/cbt/praktik/templates') }}/${id}`,
-                    type: 'DELETE',
-                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                    success: function(res) {
-                        if (res.status) {
-                            Swal.fire('Terhapus!', res.message, 'success').then(() => location.reload());
-                        } else {
-                            Swal.fire('Gagal!', res.message || 'Gagal menghapus template', 'error');
-                        }
+                fetch(`{{ url('/cbt/praktik/templates') }}/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
                     },
-                    error: function() {
+                    credentials: 'same-origin',
+                })
+                    .then(function(res) { return res.json().catch(function() { return {}; }).then(function(json) { return { ok: res.ok, json: json }; }); })
+                    .then(function(res) {
+                        if (res.json.status) {
+                            Swal.fire('Terhapus!', res.json.message, 'success').then(() => location.reload());
+                        } else {
+                            Swal.fire('Gagal!', res.json.message || 'Gagal menghapus template', 'error');
+                        }
+                    })
+                    .catch(function() {
                         Swal.fire('Error!', 'Terjadi kesalahan sistem', 'error');
-                    }
-                });
+                    });
             }
         });
     }

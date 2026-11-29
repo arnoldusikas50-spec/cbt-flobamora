@@ -150,11 +150,8 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
-$(function () {
-    // Bobot yang dipakai kalkulasi server; kolom read-only di kirim sebagai data tersembunyi
-    // tidak ada — formatif, STS, dan praktik selalu dihitung ulang dari buku nilai.
+document.addEventListener('DOMContentLoaded', function () {
     const PREDIKAT_BASE = 'cell-predikat inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold ';
     const PREDIKAT_TONES = {
         primary: PREDIKAT_BASE + 'border-primary-300 bg-primary-50 text-primary-700',
@@ -164,14 +161,14 @@ $(function () {
         secondary: PREDIKAT_BASE + 'border-slate-300 bg-slate-100 text-slate-600'
     };
     const SPINNER = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent align-[-2px]"></span> Menyimpan...';
+    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
 
     function bobot() {
-        return {
-            proses: parseFloat($('#formBobot input[name="bobot[proses]"]').val()) || 0,
-            sts: parseFloat($('#formBobot input[name="bobot[sts]"]').val()) || 0,
-            sas: parseFloat($('#formBobot input[name="bobot[sas]"]').val()) || 0,
-            praktik: parseFloat($('#formBobot input[name="bobot[praktik]"]').val()) || 0
+        const ambil = function (key) {
+            const el = document.querySelector('#formBobot input[name="bobot[' + key + ']"]');
+            return el ? (parseFloat(el.value) || 0) : 0;
         };
+        return { proses: ambil('proses'), sts: ambil('sts'), sas: ambil('sas'), praktik: ambil('praktik') };
     }
 
     function angkaSel(teks) {
@@ -182,14 +179,14 @@ $(function () {
     }
 
     window.hitungNA = function (el) {
-        const row = $(el).closest('tr');
+        const row = el.closest('tr');
         const b = bobot();
 
         const nilai = {
-            proses: angkaSel(row.find('.val-proses').text()),
-            sts: angkaSel(row.find('.val-sts').text()),
-            sas: parseFloat(row.find('.val-sas').val()),
-            praktik: angkaSel(row.find('.val-praktik').text())
+            proses: angkaSel(row.querySelector('.val-proses').textContent),
+            sts: angkaSel(row.querySelector('.val-sts').textContent),
+            sas: parseFloat(el.value),
+            praktik: angkaSel(row.querySelector('.val-praktik').textContent)
         };
 
         let total = 0, pakai = 0;
@@ -201,7 +198,7 @@ $(function () {
         });
 
         const na = pakai > 0 ? Math.round((total / pakai) * 100) / 100 : null;
-        row.find('.cell-na').text(na === null ? '—' : na.toFixed(2));
+        row.querySelector('.cell-na').textContent = na === null ? '—' : na.toFixed(2);
 
         let label = 'Belum lengkap', warna = 'secondary';
         if (na !== null) {
@@ -210,38 +207,47 @@ $(function () {
             else if (na >= 70) { label = 'C (Cukup)'; warna = 'warning'; }
             else { label = 'D (Perlu Bimbingan)'; warna = 'danger'; }
         }
-        row.find('.cell-predikat').text(label).attr('class', PREDIKAT_TONES[warna] || 'cell-predikat');
+        const predikat = row.querySelector('.cell-predikat');
+        predikat.textContent = label;
+        predikat.className = PREDIKAT_TONES[warna] || 'cell-predikat';
     };
 
-    $('#btnSaveAll').on('click', function () {
-        const btn = $(this);
+    const btnSave = document.getElementById('btnSaveAll');
+    btnSave.addEventListener('click', function () {
         const b = bobot();
+        const totalBobot = b.proses + b.sts + b.sas + b.praktik;
 
-        if (b.proses + b.sts + b.sas + b.praktik !== 100) {
-            Swal.fire('Bobot tidak sah', 'Total bobot harus 100, sekarang ' + (b.proses + b.sts + b.sas + b.praktik) + '.', 'error');
+        if (totalBobot !== 100) {
+            Swal.fire('Bobot tidak sah', 'Total bobot harus 100, sekarang ' + totalBobot + '.', 'error');
             return;
         }
 
         // Kartu bobot berada di luar tabel, jadi angkanya disalin ke input tersembunyi
         // dalam form sebelum dikirim — kalau tidak, server menerima nilai awal halaman.
-        $('input[data-bobot-hidden]').each(function () {
-            const nama = $(this).attr('name').replace(/[^\]]+\]$/, '').replace('bobot[', '');
-            $(this).val(b[nama] ?? 0);
+        document.querySelectorAll('input[data-bobot-hidden]').forEach(function (input) {
+            const kunci = input.name.replace(/^bobot\[/, '').replace(/\]$/, '');
+            input.value = b[kunci] ?? 0;
         });
 
-        const data = $('#formNilaiAkhir').serialize();
+        btnSave.disabled = true;
+        btnSave.innerHTML = SPINNER;
 
-        btn.prop('disabled', true).html(SPINNER);
-
-        $.ajax({
-            url: '{{ route('cbt.guru.nilai.save_akhir') }}',
-            type: 'POST',
-            data: data,
+        fetch('{{ route('cbt.guru.nilai.save_akhir') }}', {
+            method: 'POST',
+            body: new FormData(document.getElementById('formNilaiAkhir')),
             headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'X-CSRF-TOKEN': CSRF,
                 'Accept': 'application/json'
             },
-            success: function (res) {
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) {
+                    if (!res.ok) throw json;
+                    return json;
+                });
+            })
+            .then(function (res) {
                 Swal.fire({
                     icon: 'success',
                     title: 'Berhasil',
@@ -249,19 +255,23 @@ $(function () {
                     timer: 1600,
                     showConfirmButton: false
                 });
-            },
-            error: function (xhr) {
-                Swal.fire('Gagal', (xhr.responseJSON && xhr.responseJSON.message) || 'Terjadi kesalahan sistem saat menyimpan nilai akhir.', 'error');
-            },
-            complete: function () {
-                btn.prop('disabled', false).html('<i class="bi bi-cloud-upload mr-1"></i> Simpan Akhir');
-            }
-        });
+            })
+            .catch(function (xhr) {
+                const fallback = 'Terjadi kesalahan sistem saat menyimpan nilai akhir.';
+                const msg = (xhr && xhr.message) || fallback;
+                Swal.fire('Gagal', msg, 'error');
+            })
+            .finally(function () {
+                btnSave.disabled = false;
+                btnSave.innerHTML = '<i class="bi bi-cloud-upload mr-1"></i> Simpan Akhir';
+            });
     });
 
-    $('.val-sas').each(function () { hitungNA(this); });
-    $('#formBobot input').on('change', function () {
-        $('.val-sas').each(function () { hitungNA(this); });
+    document.querySelectorAll('.val-sas').forEach(function (el) { hitungNA(el); });
+    document.querySelectorAll('#formBobot input').forEach(function (el) {
+        el.addEventListener('change', function () {
+            document.querySelectorAll('.val-sas').forEach(function (sas) { hitungNA(sas); });
+        });
     });
 });
 </script>

@@ -516,6 +516,49 @@ var isPengawas = {{ $isPengawas ? 'true' : 'false' }};
 function showSuccessToast(msg) { if (window.cbtToast) cbtToast('success', msg); else console.log(msg); }
 function showDangerToast(msg)   { if (window.cbtToast) cbtToast('error', msg);   else console.log(msg); }
 
+/* ── Fetch helpers (pengganti $.ajax / $.get / $.post) ── */
+function apiGet(url, params) {
+    var qs = new URLSearchParams(params || {}).toString();
+    return fetch(qs ? url + '?' + qs : url, {
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+    }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (json) {
+            return { ok: res.ok, status: res.status, json: json };
+        });
+    });
+}
+
+function apiSend(url, method, data) {
+    var body;
+    if (data instanceof FormData) {
+        body = data;
+        if (!body.has('_token')) body.append('_token', CSRF_TOKEN);
+    } else {
+        body = new URLSearchParams(data || {});
+        if (!body.has('_token')) body.set('_token', CSRF_TOKEN);
+    }
+    return fetch(url, {
+        method: method,
+        body: body,
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': CSRF_TOKEN,
+        },
+        credentials: 'same-origin',
+    }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (json) {
+            return { ok: res.ok, status: res.status, json: json };
+        });
+    });
+}
+
+function byId(id) { return document.getElementById(id); }
+function val(id) { var el = byId(id); return el ? el.value : ''; }
+function setVal(id, v) { var el = byId(id); if (el) el.value = v; }
+function formData(id) { return new FormData(byId(id)); }
+
 /* ── Escape HTML ── */
 function esc(s) {
     return String(s == null ? '' : s)
@@ -584,50 +627,56 @@ function renderReply(r) {
 
 /* ── Ambil komentar ── */
 function getComments(idPost) {
-    $('#loading' + idPost).removeClass('hidden');
-    $('#loadmore' + idPost).hide();
-    $.get(AKSI.getComments, { id_post: idPost }, function (res) {
-        $('#loading' + idPost).addClass('hidden');
-        if (res.status) {
-            addComments(idPost, res.data, true);
+    byId('loading' + idPost).classList.remove('hidden');
+    byId('loadmore' + idPost).style.display = 'none';
+    apiGet(AKSI.getComments, { id_post: idPost }).then(function (res) {
+        byId('loading' + idPost).classList.add('hidden');
+        if (res.status === 403) {
+            showDangerToast('Anda tidak berhak melihat komentar pengumuman ini.');
+            return;
         }
-    }, 'json').fail(function (xhr) {
-        $('#loading' + idPost).addClass('hidden');
-        if (xhr.status === 403) showDangerToast('Anda tidak berhak melihat komentar pengumuman ini.');
+        if (res.ok && res.json.status) {
+            addComments(idPost, res.json.data, true);
+        }
     });
 }
 
 function addComments(idPost, comments, replace) {
-    var $container = $('#konten' + idPost);
-    if (replace) $container.empty();
-    $('#empty-comment-' + idPost).hide();
-    comments.forEach(function (c) { $container.append(renderComment(c)); });
-    var $label = $('#trigger' + idPost).find('.comment-count-label');
-    var nextCount = replace ? comments.length : ((parseInt($label.attr('data-count'), 10) || 0) + comments.length);
-    $label.attr('data-count', nextCount).text(nextCount + ' Komentar');
+    var container = byId('konten' + idPost);
+    if (replace) container.innerHTML = '';
+    var empty = byId('empty-comment-' + idPost);
+    if (empty) empty.style.display = 'none';
+    comments.forEach(function (c) { container.insertAdjacentHTML('beforeend', renderComment(c)); });
+    var label = document.querySelector('#trigger' + idPost + ' .comment-count-label');
+    if (label) {
+        var nextCount = replace ? comments.length : ((parseInt(label.dataset.count, 10) || 0) + comments.length);
+        label.dataset.count = nextCount;
+        label.textContent = nextCount + ' Komentar';
+    }
 }
 
 function addReplies(idComment, replies, replace) {
-    var $container = $('#comment-' + idComment + ' .replies-container');
-    if (replace) $container.empty();
-    replies.forEach(function (r) { $container.append(renderReply(r)); });
+    var comment = byId('comment-' + idComment);
+    if (!comment) return;
+    var container = comment.querySelector('.replies-container');
+    if (replace) container.innerHTML = '';
+    replies.forEach(function (r) { container.insertAdjacentHTML('beforeend', renderReply(r)); });
 }
 
 /* ── Like pengumuman ── */
 window.togglePostLike = function (idPost) {
-    $.post(AKSI.toggleLike, { _token: CSRF_TOKEN, id_post: idPost }, function (res) {
-        if (res.status && res.data) {
-            var liked = !!res.data.liked;
-            $('#like-count-' + idPost).text(res.data.count);
-            $('#like-icon-' + idPost)
-                .toggleClass('bi-heart-fill', liked)
-                .toggleClass('bi-heart', !liked);
-            $('#like-btn-' + idPost)
-                .toggleClass('text-rose-600', liked)
-                .toggleClass('text-ink-muted', !liked);
+    apiSend(AKSI.toggleLike, 'POST', { id_post: idPost }).then(function (res) {
+        if (!res.ok) { showDangerToast('Gagal memproses suka.'); return; }
+        var data = res.json.data;
+        if (res.json.status && data) {
+            var liked = !!data.liked;
+            byId('like-count-' + idPost).textContent = data.count;
+            byId('like-icon-' + idPost).classList.toggle('bi-heart-fill', liked);
+            byId('like-icon-' + idPost).classList.toggle('bi-heart', !liked);
+            var btn = byId('like-btn-' + idPost);
+            btn.classList.toggle('text-rose-600', liked);
+            btn.classList.toggle('text-ink-muted', !liked);
         }
-    }, 'json').fail(function () {
-        showDangerToast('Gagal memproses suka.');
     });
 };
 
@@ -646,32 +695,34 @@ function setKepadaValues(values) {
 }
 
 /* ── Tambah / Edit Post ── */
-function tambahPost() {
-    $('#id-post-pengumuman').val('');
-    $('#text-pengumuman').val('');
+window.tambahPost = function () {
+    setVal('id-post-pengumuman', '');
+    setVal('text-pengumuman', '');
     setKepadaValues([]);
-    $('#pengumumanLabel').html('<i class="bi bi-megaphone text-primary-600"></i>Tulis Pengumuman');
-    $('#btn-submit-pengumuman span').text('Kirim');
+    byId('pengumumanLabel').innerHTML = '<i class="bi bi-megaphone text-primary-600"></i>Tulis Pengumuman';
+    byId('btn-submit-pengumuman').querySelector('span').textContent = 'Kirim';
     Alpine.store('modals').show('#pengumumanModal');
-}
+};
 
-function editPost(id) {
-    $.get(aksiId('show', id), function (res) {
-        if (res.status) {
-            var p = res.data;
-            $('#id-post-pengumuman').val(p.id);
-            $('#text-pengumuman').val(p.body);
+window.editPost = function (id) {
+    apiGet(aksiId('show', id)).then(function (res) {
+        if (res.ok && res.json.status) {
+            var p = res.json.data;
+            setVal('id-post-pengumuman', p.id);
+            setVal('text-pengumuman', p.body);
             setKepadaValues(p.audience || []);
-            $('#pengumumanLabel').html('<i class="bi bi-pencil text-amber-500"></i>Edit Pengumuman');
-            $('#btn-submit-pengumuman span').text('Perbarui');
+            byId('pengumumanLabel').innerHTML = '<i class="bi bi-pencil text-amber-500"></i>Edit Pengumuman';
+            byId('btn-submit-pengumuman').querySelector('span').textContent = 'Perbarui';
             Alpine.store('modals').show('#pengumumanModal');
+        } else {
+            showDangerToast('Gagal memuat data pengumuman.');
         }
-    }, 'json').fail(function () {
+    }).catch(function () {
         showDangerToast('Gagal memuat data pengumuman.');
     });
-}
+};
 
-async function hapusPost(id) {
+window.hapusPost = async function (id) {
     var ok = window.cbtConfirm
         ? await cbtConfirm('Komentar & suka pada pengumuman ini ikut terhapus. Data tidak dapat dikembalikan!', {
             title: 'Hapus Pengumuman?',
@@ -681,138 +732,124 @@ async function hapusPost(id) {
         : confirm('Hapus pengumuman ini?');
     if (!ok) return;
 
-    $.ajax({
-        url: aksiId('destroy', id),
-        type: 'DELETE',
-        data: { _token: CSRF_TOKEN },
-        success: function (res) {
-            if (res.status) {
-                showSuccessToast(res.message);
-                $('#parent' + id).closest('.post-card').fadeOut(350, function () { $(this).remove(); });
-            } else {
-                showDangerToast(res.message);
+    apiSend(aksiId('destroy', id), 'DELETE').then(function (res) {
+        if (res.json.status) {
+            showSuccessToast(res.json.message);
+            var card = byId('parent' + id) ? byId('parent' + id).closest('.post-card') : null;
+            if (card) {
+                card.style.transition = 'opacity .35s';
+                card.style.opacity = '0';
+                setTimeout(function () { card.remove(); }, 360);
             }
-        },
-        error: function (xhr) {
-            showDangerToast((xhr.responseJSON && xhr.responseJSON.message) || 'Gagal menghapus pengumuman.');
+        } else {
+            showDangerToast(res.json.message);
         }
+    });
+};
+
+/* ── Submit form pengumuman ── */
+function bindSubmitPengumuman() {
+    var form = byId('formpengumuman');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var idPost = val('id-post-pengumuman');
+        var isEdit = idPost !== '';
+        var url    = isEdit ? aksiId('update', idPost) : AKSI.store;
+        var method = isEdit ? 'PUT' : 'POST';
+
+        if (document.querySelectorAll('#kepada-picker .kepada-chk:checked').length === 0) {
+            showDangerToast('Pilih minimal satu penerima (Kepada).');
+            return;
+        }
+
+        var btn = byId('btn-submit-pengumuman');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Mengirim...';
+
+        apiSend(url, method, formData('formpengumuman')).then(function (res) {
+            if (res.ok && res.json.status) {
+                showSuccessToast(res.json.message);
+                setTimeout(function () { location.reload(); }, 800);
+            } else {
+                showDangerToast(res.json.message || 'Gagal');
+            }
+        }).catch(function () {
+            showDangerToast('Terjadi kesalahan saat menyimpan.');
+        }).finally(function () {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send-fill"></i> <span>' + (isEdit ? 'Perbarui' : 'Kirim') + '</span>';
+        });
     });
 }
 
-/* ── Submit form pengumuman ── */
-$('#formpengumuman').on('submit', function (e) {
-    e.preventDefault();
-    var $form  = $(this);
-    var idPost = $('#id-post-pengumuman').val();
-    var isEdit = idPost !== '';
-    var url    = isEdit ? aksiId('update', idPost) : AKSI.store;
-    var method = isEdit ? 'PUT' : 'POST';
-
-    if (document.querySelectorAll('#kepada-picker .kepada-chk:checked').length === 0) {
-        showDangerToast('Pilih minimal satu penerima (Kepada).');
-        return;
-    }
-
-    $('#btn-submit-pengumuman').prop('disabled', true)
-        .html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Mengirim...');
-
-    $.ajax({
-        url: url, type: method, data: $form.serialize(), dataType: 'json',
-        success: function (res) {
-            if (res.status) {
-                showSuccessToast(res.message);
-                setTimeout(function () { location.reload(); }, 800);
-            } else {
-                showDangerToast(res.message || 'Gagal');
-            }
-        },
-        error: function (xhr) {
-            var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Terjadi kesalahan saat menyimpan.';
-            showDangerToast(msg);
-        },
-        complete: function () {
-            $('#btn-submit-pengumuman').prop('disabled', false)
-                .html('<i class="bi bi-send-fill"></i> <span>' + (isEdit ? 'Perbarui' : 'Kirim') + '</span>');
-        }
-    });
-});
-
 /* ── Submit komentar ── */
-$('#komentar').on('submit', function (e) {
-    e.preventDefault();
-    var $form  = $(this);
-    var idPost = $form.find('#id-post').val();
-    $.ajax({
-        url: AKSI.komentar,
-        type: 'POST',
-        data: $form.serialize(),
-        dataType: 'json',
-        beforeSend: function () {
-            $form.find('button[type="submit"]').prop('disabled', true)
-                .html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Mengirim...');
-        },
-        success: function (res) {
-            if (res.status) {
-                $('#empty-comment-' + idPost).hide();
-                addComments(idPost, [res.data], false);
+function bindSubmitKomentar() {
+    var form = byId('komentar');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var idPost = form.querySelector('#id-post').value;
+        var btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Mengirim...';
+
+        apiSend(AKSI.komentar, 'POST', formData('komentar')).then(function (res) {
+            if (res.json.status) {
+                var empty = byId('empty-comment-' + idPost);
+                if (empty) empty.style.display = 'none';
+                addComments(idPost, [res.json.data], false);
                 Alpine.store('modals').hide();
-                $form[0].reset();
+                form.reset();
                 showSuccessToast('Komentar berhasil ditambahkan');
             } else {
-                showDangerToast(res.message || 'Gagal');
+                showDangerToast(res.json.message || 'Gagal');
             }
-        },
-        error: function (xhr) {
-            showDangerToast((xhr.responseJSON && xhr.responseJSON.message) || 'Gagal mengirim komentar.');
-        },
-        complete: function () {
-            $form.find('button[type="submit"]').prop('disabled', false)
-                .html('<i class="bi bi-send"></i> Kirim');
-        }
+        }).catch(function () {
+            showDangerToast('Gagal mengirim komentar.');
+        }).finally(function () {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send"></i> Kirim';
+        });
     });
-});
+}
 
 /* ── Submit balasan ── */
-$('#balasan').on('submit', function (e) {
-    e.preventDefault();
-    var $form     = $(this);
-    var idComment = $form.find('#id-comment').val();
-    $.ajax({
-        url: AKSI.balasan,
-        type: 'POST',
-        data: $form.serialize(),
-        dataType: 'json',
-        beforeSend: function () {
-            $form.find('button[type="submit"]').prop('disabled', true)
-                .html('<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Mengirim...');
-        },
-        success: function (res) {
-            if (res.status) {
-                addReplies(idComment, [res.data], false);
+function bindSubmitBalasan() {
+    var form = byId('balasan');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var idComment = form.querySelector('#id-comment').value;
+        var btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Mengirim...';
+
+        apiSend(AKSI.balasan, 'POST', formData('balasan')).then(function (res) {
+            if (res.json.status) {
+                addReplies(idComment, [res.json.data], false);
                 Alpine.store('modals').hide();
-                $form[0].reset();
+                form.reset();
                 showSuccessToast('Balasan berhasil ditambahkan');
             } else {
-                showDangerToast(res.message || 'Gagal');
+                showDangerToast(res.json.message || 'Gagal');
             }
-        },
-        error: function (xhr) {
-            showDangerToast((xhr.responseJSON && xhr.responseJSON.message) || 'Gagal mengirim balasan.');
-        },
-        complete: function () {
-            $form.find('button[type="submit"]').prop('disabled', false)
-                .html('<i class="bi bi-reply"></i> Balas');
-        }
+        }).catch(function () {
+            showDangerToast('Gagal mengirim balasan.');
+        }).finally(function () {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-reply"></i> Balas';
+        });
     });
-});
+}
 
 /* ── Modal komentar / balasan ── */
 window.openKomentar = function (idPost) {
-    document.getElementById('id-post').value = idPost;
+    setVal('id-post', idPost);
     Alpine.store('modals').show('#komentarModal');
 };
 window.openBalasan = function (idComment) {
-    document.getElementById('id-comment').value = idComment;
+    setVal('id-comment', idComment);
     Alpine.store('modals').show('#balasanModal');
 };
 
@@ -822,9 +859,9 @@ if (typeof Tribute === 'function') {
     var mentionTribute = new Tribute({
         trigger: '@',
         values: function (text, cb) {
-            $.get(AKSI.searchUsers, { query: text }, function (res) {
-                cb(res.data || []);
-            }, 'json');
+            apiGet(AKSI.searchUsers, { query: text }).then(function (res) {
+                cb(res.json.data || []);
+            });
         },
         lookup: 'key',
         fillAttr: 'key',
@@ -850,9 +887,16 @@ window.toggleComments = function (idPost) {
     var open = store.isOpen(idPost);
     var trigger = document.getElementById('trigger' + idPost);
     if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open && $('#konten' + idPost).children().length === 0) {
+    var konten = byId('konten' + idPost);
+    if (open && konten && konten.childElementCount === 0) {
         getComments(idPost);
     }
 };
+
+document.addEventListener('DOMContentLoaded', function () {
+    bindSubmitPengumuman();
+    bindSubmitKomentar();
+    bindSubmitBalasan();
+});
 </script>
 @endpush
