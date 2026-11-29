@@ -6,6 +6,7 @@ use App\Models\AppSetting;
 use App\Models\Kartusoal;
 use App\Rules\PeriodeSelaras;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 /**
  * Validasi CRUD Kartu Soal / Kisi-kisi (FR-QB-07).
@@ -32,6 +33,23 @@ class StoreKartusoalRequest extends FormRequest
                 $this->merge([$kolom => $sumber->{$kolom}]);
             }
         }
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            $user = $this->user();
+
+            // Guru hanya boleh memilih mapel yang diampukan; admin/panitia bebas.
+            // subject_id nullable, jadi kartu "Umum" tanpa mapel tetap sah.
+            if ($user?->hasRole('guru') && ! $user->hasRole(['admin', 'panitia'])) {
+                $subjectId = (int) $this->input('subject_id');
+
+                if ($subjectId > 0 && ! in_array($subjectId, $user->teacher?->mapelDiampuIds() ?? [], true)) {
+                    $validator->errors()->add('subject_id', 'Anda hanya dapat memilih mata pelajaran yang diampukan.');
+                }
+            }
+        });
     }
 
     public function rules(): array

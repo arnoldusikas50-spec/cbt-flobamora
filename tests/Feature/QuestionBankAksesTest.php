@@ -4,6 +4,7 @@ use App\Models\Kartusoal;
 use App\Models\KartusoalItem;
 use App\Models\Question;
 use App\Models\QuestionBank;
+use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -467,4 +468,55 @@ test('rehash fingerprint hanya untuk bank milik guru yang login', function () {
     $this->actingAs($this->admin)
         ->postJson(route('cbt.quality.rehash_bank', $this->bankAsing->id))
         ->assertOk();
+});
+
+test('guru hanya boleh memilih mapel yang diampukan saat membuat bank soal', function () {
+    $mapel = Subject::create(['code' => 'BNK-DAMP', 'name' => 'Mapel Diampu Bank']);
+    $mapelAsing = Subject::create(['code' => 'BNK-ASG', 'name' => 'Mapel Asing Bank']);
+
+    $this->teacherPemilik->update(['assignments' => [
+        'mapel_kelas' => [
+            ['id_mapel' => $mapel->id, 'nama_mapel' => $mapel->name, 'kelas' => [], 'kelas_id' => []],
+        ],
+        'ekstra_kelas' => [],
+    ]]);
+
+    $this->actingAs($this->guruPemilik)
+        ->postJson(route('cbt.question_banks.store'), [
+            'code' => 'BNK-DAMP-01',
+            'name' => 'Bank mapel diampu',
+            'subject_id' => $mapel->id,
+        ])
+        ->assertStatus(201);
+
+    $tolak = $this->actingAs($this->guruPemilik)
+        ->postJson(route('cbt.question_banks.store'), [
+            'code' => 'BNK-ASG-01',
+            'name' => 'Bank mapel asing',
+            'subject_id' => $mapelAsing->id,
+        ]);
+
+    $tolak->assertStatus(422)
+        ->assertJsonValidationErrors('subject_id');
+
+    expect(QuestionBank::where('code', 'BNK-ASG-01')->exists())->toBeFalse();
+});
+
+test('guru tidak bisa memulihkan bank untuk mapel di luar penugasannya', function () {
+    $mapelAsing = Subject::create(['code' => 'RST-ASG', 'name' => 'Mapel Asing Restore']);
+
+    $this->teacherPemilik->update(['assignments' => ['mapel_kelas' => [], 'ekstra_kelas' => []]]);
+
+    $this->actingAs($this->guruPemilik)
+        ->postJson(route('cbt.question_banks.restore_backup'), [
+            'bank' => [
+                'code' => 'RST-ASG-01',
+                'name' => 'Bank restore mapel asing',
+                'subject_id' => $mapelAsing->id,
+            ],
+            'questions' => [['content' => 'Soal hasil restore']],
+        ])
+        ->assertStatus(422);
+
+    expect(QuestionBank::where('code', 'RST-ASG-01')->exists())->toBeFalse();
 });

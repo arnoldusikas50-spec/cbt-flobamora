@@ -60,14 +60,25 @@ class StoreQuestionBankRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
+            $user = $this->user();
+            $isStaff = (bool) $user?->hasRole(['admin', 'panitia']);
+
+            // Guru hanya boleh memilih mapel yang diampukan; admin/panitia bebas.
+            // Divalidasi setelah prepareForValidation sehingga mapel yang diwarisi
+            // dari kartu soal ikut diperiksa — dan tetap berlaku tanpa kartu soal.
+            if ($user?->hasRole('guru') && ! $isStaff) {
+                $subjectId = (int) $this->input('subject_id');
+
+                if ($subjectId > 0 && ! in_array($subjectId, $user->teacher?->mapelDiampuIds() ?? [], true)) {
+                    $validator->errors()->add('subject_id', 'Anda hanya dapat memilih mata pelajaran yang diampukan.');
+                }
+            }
+
             $kartu = $this->linkedKartu();
 
             if (! $kartu) {
                 return;
             }
-
-            $user = $this->user();
-            $isStaff = (bool) $user?->hasRole(['admin', 'panitia']);
 
             if (! $isStaff && $user?->hasRole('guru') && (int) $kartu->created_by !== (int) $user->id) {
                 $validator->errors()->add('kartu_soal_id', 'Kartu Soal bukan milik Anda.');

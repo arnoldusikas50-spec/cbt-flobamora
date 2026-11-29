@@ -146,7 +146,7 @@ class QuestionBankController extends Controller
     public function createView(): View
     {
         $teachers = Teacher::orderBy('name')->get();
-        $subjects = Subject::orderBy('name')->get();
+        $subjects = $this->subjectsDropdown();
         $classrooms = Classroom::orderBy('level')->orderBy('name')->get();
         $levels = Classroom::select('level')->distinct()->orderBy('level')->pluck('level')->filter()->values()->all();
         if (empty($levels)) {
@@ -183,7 +183,7 @@ class QuestionBankController extends Controller
         }
 
         $teachers = Teacher::orderBy('name')->get();
-        $subjects = Subject::orderBy('name')->get();
+        $subjects = $this->subjectsDropdown();
         $classrooms = Classroom::orderBy('level')->orderBy('name')->get();
         $levels = Classroom::select('level')->distinct()->orderBy('level')->pluck('level')->filter()->values()->all();
         if (empty($levels)) {
@@ -206,6 +206,24 @@ class QuestionBankController extends Controller
             'subtesOptions',
             'isLocked'
         ));
+    }
+
+    /**
+     * Daftar mapel untuk dropdown form bank soal: guru hanya melihat mapel yang
+     * diampukan (assignments.mapel_kelas); admin/panitia tetap melihat semua.
+     *
+     * @return Collection<int, Subject>
+     */
+    private function subjectsDropdown(): Collection
+    {
+        $subjects = Subject::orderBy('name')->get();
+        $user = auth()->user();
+
+        if ($user?->hasRole('guru') && ! $user->hasRole(['admin', 'panitia'])) {
+            $subjects = $subjects->whereIn('id', $user->teacher?->mapelDiampuIds() ?? [])->values();
+        }
+
+        return $subjects;
     }
 
     /**
@@ -922,6 +940,16 @@ class QuestionBankController extends Controller
                 422,
                 'Akun Anda belum terhubung ke data guru (master). Hubungi admin sebelum memulihkan bank soal.'
             );
+
+            // Mapel pada berkas backup tetap tunduk pada penugasan guru.
+            $subjectId = (int) ($header['subject_id'] ?? 0);
+            if ($subjectId > 0) {
+                abort_unless(
+                    in_array($subjectId, $request->user()->teacher?->mapelDiampuIds() ?? [], true),
+                    422,
+                    'Anda hanya dapat memulihkan bank soal untuk mata pelajaran yang diampukan.'
+                );
+            }
         }
 
         $bank = DB::transaction(function () use ($header, $butir, $teacherId) {

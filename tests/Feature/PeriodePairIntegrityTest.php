@@ -92,6 +92,15 @@ beforeEach(function () {
     ]);
 
     $this->mapel = Subject::create(['code' => 'PSG', 'name' => 'Mapel Pasangan']);
+
+    // Guru hanya boleh menulis TP untuk mapel yang diampukan.
+    $this->teacher->update(['assignments' => [
+        'mapel_kelas' => [
+            ['id_mapel' => $this->mapel->id, 'nama_mapel' => $this->mapel->name, 'kelas' => [], 'kelas_id' => []],
+        ],
+        'ekstra_kelas' => [],
+    ]]);
+
     $this->kelas = Classroom::create(['name' => 'X-PSG', 'level' => '10']);
 
     $this->tahun = AcademicYear::create(['year' => '2026/2027', 'name' => 'TA Aktif', 'is_active' => true]);

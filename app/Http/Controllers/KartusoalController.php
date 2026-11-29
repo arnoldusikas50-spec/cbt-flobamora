@@ -163,7 +163,7 @@ class KartusoalController extends Controller
         $kartus  = $cards; // compat alias
 
         // ── Sidebar / filter dropdowns ────────────────────────────────────────
-        $mapels     = \App\Models\Subject::orderBy('name')->get();
+        $mapels     = $this->mapelsDropdown();
         $jenisUjian = \App\Models\ExamType::orderBy('id')->get();
         $tpOptions  = \App\Models\AcademicYear::orderByDesc('year')->get();
         $smtOptions = \App\Models\AcademicSemester::orderBy('id')->get();
@@ -222,7 +222,7 @@ class KartusoalController extends Controller
     public function create(): View
     {
         $kartu = new Kartusoal;
-        $mapels = Subject::orderBy('name')->get();
+        $mapels = $this->mapelsDropdown();
         $levels = $this->tingkatTersedia();
 
         return view('cbt.kartusoal.form', compact('kartu', 'mapels', 'levels'));
@@ -231,10 +231,28 @@ class KartusoalController extends Controller
     public function edit(int $id): View
     {
         $kartu = Kartusoal::with('items')->findOrFail($id);
-        $mapels = Subject::orderBy('name')->get();
+        $mapels = $this->mapelsDropdown();
         $levels = $this->tingkatTersedia();
 
         return view('cbt.kartusoal.form', compact('kartu', 'mapels', 'levels'));
+    }
+
+    /**
+     * Daftar mapel untuk dropdown filter/form: guru hanya melihat mapel yang
+     * diampukan (assignments.mapel_kelas); admin/panitia tetap melihat semua.
+     *
+     * @return \Illuminate\Support\Collection<int, Subject>
+     */
+    private function mapelsDropdown(): \Illuminate\Support\Collection
+    {
+        $mapels = Subject::orderBy('name')->get();
+        $user = auth()->user();
+
+        if ($user?->hasRole('guru') && ! $user->hasRole(['admin', 'panitia'])) {
+            $mapels = $mapels->whereIn('id', $user->teacher?->mapelDiampuIds() ?? [])->values();
+        }
+
+        return $mapels;
     }
 
     /** Tingkat yang benar-benar punya rombel, sama dengan sumber pilihan di form bank soal. */

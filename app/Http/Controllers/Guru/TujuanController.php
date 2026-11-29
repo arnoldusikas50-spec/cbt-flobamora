@@ -83,10 +83,18 @@ class TujuanController extends Controller
         $activeYear = AcademicYear::query()->where('is_active', true)->first();
         $activeSemester = AcademicSemester::query()->where('is_active', true)->first();
 
+        $subjects = Subject::query()->orderBy('name')->get();
+
+        // Guru hanya memilih mapel yang diampukan (assignments.mapel_kelas);
+        // admin/panitia tetap melihat seluruh mapel.
+        if (! $bebas && $guru !== null) {
+            $subjects = $subjects->whereIn('id', $guru->mapelDiampuIds())->values();
+        }
+
         return view('guru.tujuan.index', [
             'tujuanList' => $tujuanList,
             'stats' => $stats,
-            'subjects' => Subject::query()->orderBy('name')->get(),
+            'subjects' => $subjects,
             'semesters' => AcademicSemester::query()->orderByDesc('id')->get(),
             'gurus' => $bebas ? Teacher::query()->orderBy('name')->get() : collect(),
             'idGuruSelected' => (int) ($guru?->id ?? 0),
@@ -138,6 +146,7 @@ class TujuanController extends Controller
 
         return $this->jalankan(function () use ($request, $input, $levelWarning) {
             $guru = $this->guruTulis($request);
+            $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
 
             return [
                 'message' => 'Berhasil disimpan',
@@ -161,6 +170,7 @@ class TujuanController extends Controller
 
         return $this->jalankan(function () use ($request, $input, $id, $levelWarning) {
             $guru = $this->guruTulis($request);
+            $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
 
             return [
                 'message' => 'Berhasil diperbarui',
@@ -234,11 +244,16 @@ class TujuanController extends Controller
             'semester_asal' => ['required', 'integer'],
         ]);
 
-        return $this->jalankan(fn () => $this->salin->execute(
-            $this->guruTulis($request),
-            (int) $input['mapel_id'],
-            (int) $input['semester_asal']
-        ));
+        return $this->jalankan(function () use ($request, $input) {
+            $guru = $this->guruTulis($request);
+            $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
+
+            return $this->salin->execute(
+                $guru,
+                (int) $input['mapel_id'],
+                (int) $input['semester_asal']
+            );
+        });
     }
 
     public function batchStore(Request $request): JsonResponse
@@ -268,12 +283,20 @@ class TujuanController extends Controller
             'replace' => ['nullable', 'boolean'],
         ]);
 
-        return $this->jalankan(fn () => $this->batch->execute(
-            $this->guruTulis($request),
-            $input['data'],
-            filter_var($input['skip_duplicates'] ?? true, FILTER_VALIDATE_BOOLEAN),
-            filter_var($input['replace'] ?? false, FILTER_VALIDATE_BOOLEAN)
-        ));
+        return $this->jalankan(function () use ($request, $input) {
+            $guru = $this->guruTulis($request);
+
+            foreach ($input['data'] as $baris) {
+                $this->pastikanMapelDiampu($request, $guru, (int) ($baris['mapel_id'] ?? 0));
+            }
+
+            return $this->batch->execute(
+                $guru,
+                $input['data'],
+                filter_var($input['skip_duplicates'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                filter_var($input['replace'] ?? false, FILTER_VALIDATE_BOOLEAN)
+            );
+        });
     }
 
     public function nextKode(Request $request): JsonResponse
@@ -290,6 +313,7 @@ class TujuanController extends Controller
 
         try {
             $guru = $this->guruTulis($request);
+            $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
         } catch (InvalidArgumentException $e) {
             return response()->json(['success' => false, 'status' => false, 'kode' => '', 'message' => $e->getMessage()], 422);
         }
@@ -374,6 +398,19 @@ class TujuanController extends Controller
                 'success' => false,
                 'message' => 'Pilih Fase atau Tingkat Kelas terlebih dahulu.',
             ], 422);
+        }
+
+        // Preview AI tidak menyimpan TP, jadi tidak wajib ada baris guru —
+        // pembatasan mapel hanya ditegakkan untuk guru (non admin/panitia).
+        $user = $request->user();
+        if ($user !== null && ! $this->penugasan->bebas($user)) {
+            $guru = Teacher::query()->where('user_id', $user->id)->first();
+
+            try {
+                $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
+            } catch (InvalidArgumentException $e) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            }
         }
 
         $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
@@ -533,6 +570,7 @@ PROMPT;
 
         return $this->jalankan(function () use ($request, $input) {
             $guru = $this->guruTulis($request);
+            $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
             $isi = (string) file_get_contents($input['file_csv']->getRealPath());
 
             return $this->impor->execute($guru, (int) $input['mapel_id'], $isi);
@@ -644,6 +682,24 @@ PROMPT;
         }
 
         return $guru;
+    }
+
+    /**
+     * Guru dibatasi ke mapel yang diampukan; admin/panitia (bebas) tidak.
+     * Berbeda dengan CI4 yang jatuh ke "semua mapel" saat penugasan kosong —
+     * di sini guru tanpa penugasan tidak bisa memilih mapel sama sekali.
+     */
+    private function pastikanMapelDiampu(Request $request, ?Teacher $guru, int $mapelId): void
+    {
+        $user = $request->user();
+
+        if ($user !== null && $this->penugasan->bebas($user)) {
+            return;
+        }
+
+        if ($guru === null || ! in_array($mapelId, $guru->mapelDiampuIds(), true)) {
+            throw new InvalidArgumentException('Anda hanya dapat memilih mata pelajaran yang diampukan.');
+        }
     }
 
     /**

@@ -91,6 +91,15 @@ beforeEach(function () {
     $this->mapel = Subject::create(['code' => 'MTK', 'name' => 'Matematika']);
     $this->mapelLain = Subject::create(['code' => 'BIA', 'name' => 'Bahasa Indonesia']);
 
+    // Guru hanya boleh menulis TP untuk mapel yang diampukan (assignments.mapel_kelas).
+    $this->teacher->update(['assignments' => [
+        'mapel_kelas' => [
+            ['id_mapel' => $this->mapel->id, 'nama_mapel' => $this->mapel->name, 'kelas' => [], 'kelas_id' => []],
+            ['id_mapel' => $this->mapelLain->id, 'nama_mapel' => $this->mapelLain->name, 'kelas' => [], 'kelas_id' => []],
+        ],
+        'ekstra_kelas' => [],
+    ]]);
+
     $this->tahun = AcademicYear::create(['year' => '2026/2027', 'name' => '2026/2027', 'is_active' => true]);
     $this->semester = AcademicSemester::create([
         'academic_year_id' => $this->tahun->id,
@@ -209,6 +218,40 @@ test('rumusan di bawah sepuluh karakter ditolak', function () {
         'mapel_id' => $this->mapel->id,
         'deskripsi' => 'TP pendek',
     ])->assertStatus(422);
+});
+
+test('guru ditolak menulis TP untuk mapel yang tidak diampukan', function () {
+    $mapelAsing = Subject::create(['code' => 'SEJ', 'name' => 'Sejarah']);
+
+    $tolak = $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.store'), [
+        'mapel_id' => $mapelAsing->id,
+        'deskripsi' => 'Menganalisis struktur teks eksplanasi yang dibaca',
+    ]);
+
+    $tolak->assertStatus(422);
+    expect($tolak->json('message'))->toContain('mata pelajaran yang diampukan')
+        ->and(CapaianPembelajaran::count())->toBe(0);
+});
+
+test('guru tanpa penugasan mapel tidak bisa menulis TP sama sekali', function () {
+    $this->teacher->update(['assignments' => ['mapel_kelas' => [], 'ekstra_kelas' => []]]);
+
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.store'), [
+        'mapel_id' => $this->mapel->id,
+        'deskripsi' => 'Menganalisis struktur teks eksplanasi yang dibaca',
+    ])->assertStatus(422);
+});
+
+test('admin tetap boleh menulis TP untuk mapel di luar penugasan guru', function () {
+    $mapelAsing = Subject::create(['code' => 'SEJ', 'name' => 'Sejarah']);
+
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.guru.tujuan.store', ['id_guru' => $this->teacher->id]), [
+            'mapel_id' => $mapelAsing->id,
+            'deskripsi' => 'Menganalisis struktur teks eksplanasi yang dibaca',
+        ])
+        ->assertOk()
+        ->assertJson(['success' => true]);
 });
 
 test('update hanya boleh pada baris milik sendiri', function () {

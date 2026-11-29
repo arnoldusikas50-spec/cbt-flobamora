@@ -776,3 +776,45 @@ test('detail kartu soal menampilkan mapel dan tingkat yang baru disimpan', funct
         ->assertSee('Tingkat belum diatur')
         ->assertSee('Lintas mapel');
 });
+
+test('guru hanya boleh memilih mapel yang diampukan saat membuat kartu soal', function () {
+    $mapel = Subject::create(['code' => 'KRT-DAMP', 'name' => 'Mapel Diampu Kartu']);
+    $mapelAsing = Subject::create(['code' => 'KRT-ASG', 'name' => 'Mapel Asing Kartu']);
+
+    $this->teacherOwner->update(['assignments' => [
+        'mapel_kelas' => [
+            ['id_mapel' => $mapel->id, 'nama_mapel' => $mapel->name, 'kelas' => [], 'kelas_id' => []],
+        ],
+        'ekstra_kelas' => [],
+    ]]);
+
+    $this->actingAs($this->guruOwner)
+        ->postJson(route('cbt.kartu_soal.store'), [
+            'judul' => 'Kartu Mapel Diampu',
+            'subject_id' => $mapel->id,
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('success', true);
+
+    $tolak = $this->actingAs($this->guruOwner)
+        ->postJson(route('cbt.kartu_soal.store'), [
+            'judul' => 'Kartu Mapel Asing',
+            'subject_id' => $mapelAsing->id,
+        ]);
+
+    $tolak->assertStatus(422)
+        ->assertJsonValidationErrors('subject_id');
+
+    expect(Kartusoal::where('judul', 'Kartu Mapel Asing')->exists())->toBeFalse();
+});
+
+test('admin tetap boleh membuat kartu soal untuk mapel di luar penugasan guru', function () {
+    $mapelAsing = Subject::create(['code' => 'KRT-ADM', 'name' => 'Mapel Bebas Admin']);
+
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.kartu_soal.store', ['id_guru' => $this->teacherOwner->id]), [
+            'judul' => 'Kartu Bebas Admin',
+            'subject_id' => $mapelAsing->id,
+        ])
+        ->assertStatus(201);
+});

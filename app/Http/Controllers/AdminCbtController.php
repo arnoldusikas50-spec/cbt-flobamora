@@ -144,6 +144,12 @@ class AdminCbtController extends Controller
         $banks = $query->latest()->paginate(15)->withQueryString();
         $teachers = Teacher::orderBy('name')->get();
         $subjects = Subject::orderBy('name')->get();
+
+        // Guru hanya memfilter mapel yang diampukan; admin/panitia melihat semua.
+        $user = $request->user();
+        if ($user?->hasRole('guru') && ! $user->hasRole(['admin', 'panitia'])) {
+            $subjects = $subjects->whereIn('id', $user->teacher?->mapelDiampuIds() ?? [])->values();
+        }
         $classrooms = Classroom::orderBy('level')->orderBy('name')->get();
         $levels = Classroom::select('level')->distinct()->orderBy('level')->pluck('level')->filter()->values()->all();
         if (empty($levels)) {

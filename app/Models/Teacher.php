@@ -177,6 +177,22 @@ class Teacher extends Model
         return $hasil;
     }
 
+    /**
+     * Id mapel yang diampukan guru, dari `assignments.mapel_kelas`
+     * (diisi form penugasan admin dan sync Dapodik — kunci `id_mapel`).
+     *
+     * @return array<int, int>
+     */
+    public function mapelDiampuIds(): array
+    {
+        return collect($this->mapels)
+            ->map(fn ($m) => (int) ($m['id_mapel'] ?? $m['mapel_id'] ?? 0))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     public function getEkstrasAttribute(): array
     {
         $assignments = $this->assignments ?? [];
