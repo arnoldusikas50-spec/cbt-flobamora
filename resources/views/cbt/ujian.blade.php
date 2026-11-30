@@ -857,6 +857,19 @@
             },
 
             async initExam() {
+                // Nonaktifkan navigasi Back browser selama sesi ujian berlangsung
+                if (window.history && window.history.pushState) {
+                    window.history.pushState({ examLock: true }, '', window.location.href);
+                    window.addEventListener('popstate', () => {
+                        window.history.pushState({ examLock: true }, '', window.location.href);
+                    });
+                }
+                window.addEventListener('pageshow', (event) => {
+                    if (event.persisted) {
+                        window.location.reload();
+                    }
+                });
+
                 // Antrean dari sesi sebelumnya harus hidup lagi sebelum soal dimuat.
                 this.pulihkanAntreanLokal();
 
@@ -1666,7 +1679,7 @@
                         const data = await res.json();
                         if (data.success) {
                             this.hapusAntreanLokal();
-                            window.location.href = data.data.redirect || `/cbt/hasil/${this.attemptId}`;
+                            window.location.replace(data.data.redirect || `/cbt/hasil/${this.attemptId}`);
                         } else {
                             await cbtAlert(data.message || 'Gagal menyelesaikan remedial.', { title: 'Gagal', icon: 'error' });
                         }
@@ -1685,7 +1698,7 @@
                     const data = await res.json();
                     if (data.success) {
                         this.hapusAntreanLokal();
-                        window.location.href = `/cbt/hasil/${this.attemptId}`;
+                        window.location.replace(data.data?.redirect || "{{ route('cbt.view_hasil_aktif') }}");
                     } else {
                         await cbtAlert(data.message || 'Gagal menyelesaikan ujian.', { title: 'Gagal', icon: 'error' });
                     }

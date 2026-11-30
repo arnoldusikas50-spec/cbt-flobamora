@@ -115,7 +115,7 @@
     @stack('styles')
 </head>
 @php
-    $hideMobileNav = request()->routeIs('cbt.view_konfirmasi', 'cbt.view_ujian');
+    $hideMobileNav = request()->routeIs('cbt.view_konfirmasi', 'cbt.view_konfirmasi_aktif', 'cbt.view_ujian', 'cbt.view_ujian_aktif');
 @endphp
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col font-sans {{ $hideMobileNav ? '' : 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0' }}"@yield('body-alpine-attrs')>
 <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
@@ -208,7 +208,7 @@
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Beranda</span>
         </a>
 
-        <a href="{{ route('cbt.siswa.jadwal') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.jadwal', 'cbt.view_konfirmasi', 'cbt.view_ujian', 'cbt.view_hasil', 'cbt.praktik_siswa.*') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
+        <a href="{{ route('cbt.siswa.jadwal') }}" class="flex flex-col items-center {{ request()->routeIs('cbt.siswa.jadwal', 'cbt.view_konfirmasi', 'cbt.view_konfirmasi_aktif', 'cbt.view_ujian', 'cbt.view_ujian_aktif', 'cbt.view_hasil', 'cbt.view_hasil_aktif', 'cbt.praktik_siswa.*') ? 'text-primary-600 bg-primary-50' : 'text-slate-500 hover:text-primary-600' }} py-1 px-3 rounded-xl transition text-center min-w-[56px]">
             <i class="ri ri-edit-box-line text-base"></i>
             <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Ujian</span>
         </a>

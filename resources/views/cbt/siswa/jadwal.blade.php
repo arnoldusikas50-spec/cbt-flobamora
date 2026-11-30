@@ -5,21 +5,21 @@
 @section('content')
 <div class="space-y-4 sm:space-y-6" x-data="jadwalSiswa()">
 
-    <!-- ══ TOP ACTION BAR (CI4 Parity: Kembali + Perbarui + Ujian Praktik) ══ -->
+    <!-- ══ TOP ACTION BAR (Konsisten dengan /cbt/ujian/, /cbt/konfirmasi/, /cbt/hasil/) ══ -->
     <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-xs">
-        <a href="{{ route('cbt.siswa.dashboard') }}" class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
-            <i class="ri ri-arrow-left-line"></i>
+        <a href="{{ route('cbt.siswa.dashboard') }}" class="inline-flex items-center gap-1.5 sm:gap-2 px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full text-xs font-bold transition min-h-[36px]">
+            <i class="ri ri-arrow-left-line text-primary-600"></i>
             <span>Kembali</span>
         </a>
 
         <div class="flex items-center gap-2">
-            <a href="{{ route('cbt.praktik_siswa.index') }}" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-bold shadow-xs transition">
+            <a href="{{ route('cbt.praktik_siswa.index') }}" class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-primary-700 hover:bg-primary-800 text-white rounded-full text-xs font-bold shadow-xs transition min-h-[36px]">
                 <i class="ri ri-braces-line"></i>
                 <span class="sm:hidden">Praktik</span>
                 <span class="hidden sm:inline">Ujian Praktik</span>
             </a>
-            <button type="button" @click="reloadPage()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2">
-                <i class="ri ri-refresh-line"></i>
+            <button type="button" @click="reloadPage()" class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-full text-xs font-bold shadow-xs transition min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2">
+                <i class="ri ri-refresh-line text-primary-600"></i>
                 <span class="hidden sm:inline">Perbarui</span>
             </button>
         </div>
@@ -62,68 +62,101 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             @forelse($jadwalSaya as $schedule)
                 @php
                     $attempt = $schedule->current_attempt;
                     $isCompleted = $attempt && $attempt->status === 'completed';
                     $isInProgress = $attempt && $attempt->status === 'in_progress';
+                    $accentBar = $isCompleted ? 'bg-emerald-500' : ($isInProgress ? 'bg-amber-400' : 'bg-primary-500');
                 @endphp
-                <div class="group bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
-                    <div class="space-y-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase {{ $schedule->examType ? 'bg-primary-50 text-primary-700 border border-primary-100' : 'bg-slate-100 text-slate-700' }}">
-                                {{ $schedule->examType?->name ?? 'Ujian Standar' }}
-                            </span>
+                <div class="group bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all relative overflow-hidden flex flex-col justify-between">
+                    {{-- Top accent bar (konsisten dengan card soal & hasil) --}}
+                    <div class="h-1 w-full {{ $accentBar }} relative z-10"></div>
+
+                    {{-- Watermark halus --}}
+                    <img src="{{ asset('assets/img/logo-card.png') }}" alt="" aria-hidden="true"
+                         class="pointer-events-none select-none absolute -bottom-4 -right-4 w-36 h-auto opacity-[0.045] z-0"
+                         onerror="this.style.display='none'">
+
+                    <div class="relative z-10 p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div class="space-y-3.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide {{ $schedule->examType ? 'bg-primary-50 text-primary-700 border border-primary-100' : 'bg-slate-100 text-slate-700' }}">
+                                    {{ $schedule->examType?->name ?? 'Ujian Standar' }}
+                                </span>
+                                @if($isCompleted)
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shrink-0">
+                                        <i class="ri ri-checkbox-circle-fill"></i> Selesai
+                                    </span>
+                                @elseif($isInProgress)
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1 animate-pulse shrink-0">
+                                        <i class="ri ri-timer-flash-line"></i> Mengerjakan
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-primary-50 text-primary-700 border border-primary-200 shrink-0">
+                                        Tersedia
+                                    </span>
+                                @endif
+                            </div>
+
+                            <div>
+                                <h4 class="text-sm sm:text-[15px] font-extrabold text-slate-900 group-hover:text-primary-600 transition leading-snug">{{ $schedule->title }}</h4>
+                                <p class="text-xs text-slate-500 mt-1 font-medium flex items-center gap-1.5">
+                                    <i class="ri ri-bookmark-3-line text-slate-400"></i>
+                                    <span class="truncate">{{ $schedule->questionBank?->name }}</span>
+                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
+                                <div class="bg-slate-50/90 border border-slate-200/70 rounded-xl px-3 py-2 flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
+                                        <i class="ri ri-time-line text-sm"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="block text-[10px] text-slate-400 font-medium leading-none">Durasi</span>
+                                        <span class="font-bold text-slate-800 tabular-nums mt-0.5 block">{{ $schedule->duration_minutes }} Menit</span>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-50/90 border border-slate-200/70 rounded-xl px-3 py-2 flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
+                                        <i class="ri ri-file-text-line text-sm"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="block text-[10px] text-slate-400 font-medium leading-none">Jumlah</span>
+                                        <span class="font-bold text-slate-800 tabular-nums mt-0.5 block">{{ $schedule->questionBank?->jumlah_tampil ?? 0 }} Butir Soal</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100">
                             @if($isCompleted)
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shrink-0">
-                                    <i class="ri ri-checkbox-circle-fill"></i> Selesai
-                                </span>
+                                <a href="{{ route('cbt.view_hasil', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 rounded-full text-xs font-bold transition min-h-[40px]">
+                                    <i class="ri ri-bar-chart-fill"></i>
+                                    <span>Lihat Hasil Ujian</span>
+                                </a>
                             @elseif($isInProgress)
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1 animate-pulse shrink-0">
-                                    <i class="ri ri-timer-flash-line"></i> Mengerjakan
-                                </span>
+                                <form method="POST" action="{{ route('cbt.prepare_konfirmasi') }}">
+                                    @csrf
+                                    <input type="hidden" name="schedule_id" value="{{ $schedule->id }}">
+                                    <input type="hidden" name="resume" value="1">
+                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-full text-xs font-bold shadow-sm transition cursor-pointer min-h-[40px]">
+                                        <i class="ri ri-play-circle-fill"></i>
+                                        <span>Lanjutkan Pengerjaan</span>
+                                    </button>
+                                </form>
                             @else
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-primary-50 text-primary-700 border border-primary-200 shrink-0">
-                                    Tersedia
-                                </span>
+                                <form method="POST" action="{{ route('cbt.prepare_konfirmasi') }}">
+                                    @csrf
+                                    <input type="hidden" name="schedule_id" value="{{ $schedule->id }}">
+                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-primary-500 hover:bg-primary-600 text-white rounded-full text-xs font-bold shadow-sm transition cursor-pointer min-h-[40px]">
+                                        <i class="ri ri-login-box-line"></i>
+                                        <span>Masuk Ujian</span>
+                                    </button>
+                                </form>
                             @endif
                         </div>
-
-                        <div>
-                            <h4 class="text-sm font-bold text-slate-900 group-hover:text-primary-600 transition">{{ $schedule->title }}</h4>
-                            <p class="text-xs text-slate-500 mt-0.5 font-medium">{{ $schedule->questionBank?->name }}</p>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
-                            <div class="flex items-center gap-1.5">
-                                <i class="ri ri-time-line text-slate-400"></i>
-                                <span>{{ $schedule->duration_minutes }} Menit</span>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <i class="ri ri-file-text-line text-slate-400"></i>
-                                <span>{{ $schedule->questionBank?->jumlah_tampil ?? 0 }} Butir Soal</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="pt-3.5 sm:pt-4 mt-3.5 sm:mt-4 border-t border-slate-100">
-                        @if($isCompleted)
-                            <a href="{{ route('cbt.view_hasil', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-xs font-bold transition">
-                                <i class="ri ri-bar-chart-fill"></i>
-                                <span>Lihat Hasil Ujian</span>
-                            </a>
-                        @elseif($isInProgress)
-                            <a href="{{ route('cbt.view_ujian', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-amber-950 rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 transition">
-                                <i class="ri ri-play-circle-fill"></i>
-                                <span>Lanjutkan Pengerjaan</span>
-                            </a>
-                        @else
-                            <a href="{{ route('cbt.view_konfirmasi', ['scheduleId' => $schedule->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-bold shadow-md shadow-primary-600/20 transition">
-                                <i class="ri ri-login-box-line"></i>
-                                <span>Masuk Ujian</span>
-                            </a>
-                        @endif
                     </div>
                 </div>
             @empty
@@ -165,9 +198,13 @@
                 @endphp
                 <div class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <h4 class="text-xs font-bold text-slate-900 leading-snug">{{ $hist->examSchedule?->title ?? '-' }}</h4>
-                            <p class="text-[11px] text-slate-500 mt-0.5">{{ $hist->examSchedule?->questionBank?->name ?? '-' }}</p>
+                        <div class="min-w-0 space-y-1">
+                            @if($hist->examSchedule?->examType?->name)
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-primary-50 text-primary-700 border border-primary-100">
+                                    {{ $hist->examSchedule->examType->name }}
+                                </span>
+                            @endif
+                            <p class="text-[11px] text-slate-500 leading-snug">{{ $hist->examSchedule?->questionBank?->name ?? '-' }}</p>
                         </div>
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 {{ $statusClass }}">
                             {{ $statusLabel }}
@@ -202,10 +239,22 @@
                                 <span>Terkunci</span>
                             </span>
                         @else
-                            <a href="{{ route('cbt.view_ujian', ['attemptId' => $hist->id]) }}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs">
-                                <i class="ri ri-arrow-right-line"></i>
-                                <span>Lanjutkan Ujian</span>
-                            </a>
+                            @if($hist->exam_schedule_id)
+                                <form method="POST" action="{{ route('cbt.prepare_konfirmasi') }}">
+                                    @csrf
+                                    <input type="hidden" name="schedule_id" value="{{ $hist->exam_schedule_id }}">
+                                    <input type="hidden" name="resume" value="1">
+                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs cursor-pointer">
+                                        <i class="ri ri-arrow-right-line"></i>
+                                        <span>Lanjutkan Ujian</span>
+                                    </button>
+                                </form>
+                            @else
+                                <a href="{{ route('cbt.view_ujian', ['attemptId' => $hist->id]) }}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs">
+                                    <i class="ri ri-arrow-right-line"></i>
+                                    <span>Lanjutkan Ujian</span>
+                                </a>
+                            @endif
                         @endif
                     </div>
                 </div>
@@ -222,7 +271,7 @@
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
-                        <th class="py-3 px-4">Judul Jadwal</th>
+                        <th class="py-3 px-4">Jenis Ujian</th>
                         <th class="py-3 px-4">Mata Pelajaran</th>
                         <th class="py-3 px-4">Waktu Mulai</th>
                         <th class="py-3 px-4 text-center">Status</th>
@@ -245,7 +294,15 @@
                             ][$hist->status] ?? 'bg-slate-100 text-slate-600';
                         @endphp
                         <tr class="hover:bg-slate-50/70 transition">
-                            <td class="py-3 px-4 font-semibold text-slate-800">{{ $hist->examSchedule?->title ?? '-' }}</td>
+                            <td class="py-3 px-4">
+                                @if($hist->examSchedule?->examType?->name)
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-primary-50 text-primary-700 border border-primary-100">
+                                        {{ $hist->examSchedule->examType->name }}
+                                    </span>
+                                @else
+                                    <span class="text-slate-400 text-xs">-</span>
+                                @endif
+                            </td>
                             <td class="py-3 px-4 text-slate-600">{{ $hist->examSchedule?->questionBank?->name ?? '-' }}</td>
                             <td class="py-3 px-4 text-slate-500 whitespace-nowrap">{{ $hist->started_at?->format('d/m/Y H:i') ?? '-' }}</td>
                             <td class="py-3 px-4 text-center">
@@ -274,10 +331,22 @@
                                         <span>Terkunci</span>
                                     </span>
                                 @else
-                                    <a href="{{ route('cbt.view_ujian', ['attemptId' => $hist->id]) }}" class="inline-flex items-center gap-1 px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs">
-                                        <i class="ri ri-arrow-right-line"></i>
-                                        <span>Lanjut</span>
-                                    </a>
+                                    @if($hist->exam_schedule_id)
+                                        <form method="POST" action="{{ route('cbt.prepare_konfirmasi') }}" class="inline">
+                                            @csrf
+                                            <input type="hidden" name="schedule_id" value="{{ $hist->exam_schedule_id }}">
+                                            <input type="hidden" name="resume" value="1">
+                                            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs cursor-pointer">
+                                                <i class="ri ri-arrow-right-line"></i>
+                                                <span>Lanjut</span>
+                                            </button>
+                                        </form>
+                                    @else
+                                        <a href="{{ route('cbt.view_ujian', ['attemptId' => $hist->id]) }}" class="inline-flex items-center gap-1 px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-semibold transition text-xs">
+                                            <i class="ri ri-arrow-right-line"></i>
+                                            <span>Lanjut</span>
+                                        </a>
+                                    @endif
                                 @endif
                             </td>
                         </tr>

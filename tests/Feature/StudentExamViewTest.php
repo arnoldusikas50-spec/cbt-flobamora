@@ -69,6 +69,8 @@ beforeEach(function () {
 });
 
 test('renders Konfirmasi Ujian View with schedule details & token input', function () {
+    $this->attempt->delete();
+
     $response = $this->actingAs($this->studentUser)
         ->get(route('cbt.view_konfirmasi', ['scheduleId' => $this->schedule->id]));
 
@@ -78,7 +80,33 @@ test('renders Konfirmasi Ujian View with schedule details & token input', functi
         ->assertSee('Fisika Terapan')
         ->assertSee('90 Menit')
         ->assertSee('Masukkan Token Ujian')
-        ->assertSee('GITA GUTAWA');
+        ->assertSee('GITA GUTAWA')
+        ->assertSee('window.location.replace(');
+});
+
+test('in_progress student cannot return to konfirmasi view and is redirected to ujian', function () {
+    $this->actingAs($this->studentUser)
+        ->get(route('cbt.view_konfirmasi', ['scheduleId' => $this->schedule->id]))
+        ->assertRedirect(route('cbt.view_ujian', ['attemptId' => $this->attempt->id]));
+});
+
+test('in_progress student resuming from jadwal via resume=1 sees konfirmasi view', function () {
+    $this->actingAs($this->studentUser)
+        ->get(route('cbt.view_konfirmasi', ['scheduleId' => $this->schedule->id, 'resume' => 1]))
+        ->assertOk()
+        ->assertSee('Konfirmasi Tes')
+        ->assertSee('Asesmen Fisika XI');
+});
+
+test('completed student cannot return to konfirmasi view and is redirected to hasil', function () {
+    $this->attempt->update([
+        'status' => 'completed',
+        'completed_at' => Carbon::now(),
+    ]);
+
+    $this->actingAs($this->studentUser)
+        ->get(route('cbt.view_konfirmasi', ['scheduleId' => $this->schedule->id]))
+        ->assertRedirect(route('cbt.view_hasil', ['attemptId' => $this->attempt->id]));
 });
 
 test('renders Layar Ujian Interaktif View with timer and question palette', function () {
@@ -234,4 +262,35 @@ test('getQuestion accepts X-Exam-Token header and strips unsafe simulation_url s
         ->getJson(route('cbt.question', ['attemptId' => $this->attempt->id, 'questionId' => $this->q1->id]))
         ->assertOk()
         ->assertJsonPath('data.simulation_url', 'https://phet.colorado.edu/sims/html/example.html');
+});
+
+test('session-bound URLs /cbt/konfirmasi and /cbt/ujian hide IDs and block direct access without active session', function () {
+    // Akses langsung tanpa sesi diarahkan kembali ke jadwal
+    $this->actingAs($this->studentUser)
+        ->get(route('cbt.view_konfirmasi_aktif'))
+        ->assertRedirect(route('cbt.siswa.jadwal'));
+
+    $this->actingAs($this->studentUser)
+        ->get(route('cbt.view_ujian_aktif'))
+        ->assertRedirect(route('cbt.siswa.jadwal'));
+
+    // Masuk lewat prepare_konfirmasi + resume=1 membuka /cbt/konfirmasi tanpa ID di URL
+    $this->actingAs($this->studentUser)
+        ->post(route('cbt.prepare_konfirmasi'), [
+            'schedule_id' => $this->schedule->id,
+            'resume' => 1,
+        ])
+        ->assertRedirect(route('cbt.view_konfirmasi_aktif'));
+
+    $this->actingAs($this->studentUser)
+        ->get(route('cbt.view_konfirmasi_aktif'))
+        ->assertOk()
+        ->assertSee('Konfirmasi Tes');
+
+    // Dengan sesi cbt_active_attempt_id, /cbt/ujian merender layar ujian tanpa ID di URL
+    $this->actingAs($this->studentUser)
+        ->withSession(['cbt_active_attempt_id' => $this->attempt->id])
+        ->get(route('cbt.view_ujian_aktif'))
+        ->assertOk()
+        ->assertSee('Fisika Terapan');
 });

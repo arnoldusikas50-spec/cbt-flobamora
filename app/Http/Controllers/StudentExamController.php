@@ -31,6 +31,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 
@@ -109,7 +110,7 @@ class StudentExamController extends Controller
             ->latest('id')
             ->first();
 
-        $attempts = ExamAttempt::with(['examSchedule.questionBank', 'result'])
+        $attempts = ExamAttempt::with(['examSchedule.questionBank', 'examSchedule.examType', 'result'])
             ->where('student_id', $student->id)
             ->orderBy('id', 'desc')
             ->get();
@@ -199,14 +200,94 @@ class StudentExamController extends Controller
     }
 
     /**
+     * Siapkan sesi konfirmasi ujian tanpa mengekspos scheduleId di URL.
+     */
+    public function prepareKonfirmasi(Request $request): RedirectResponse
+    {
+        $scheduleId = (int) $request->input('schedule_id');
+        ExamSchedule::findOrFail($scheduleId);
+
+        if ($request->hasSession()) {
+            $request->session()->put('cbt_konfirmasi_schedule_id', $scheduleId);
+            $request->session()->put('cbt_konfirmasi_resume', $request->boolean('resume'));
+        }
+
+        return redirect()->route('cbt.view_konfirmasi_aktif');
+    }
+
+    /**
+     * Render Halaman Konfirmasi Ujian dari sesi aktif (URL tanpa ID).
+     */
+    public function showActiveKonfirmasi(Request $request): View|Response|RedirectResponse
+    {
+        $scheduleId = (int) ($request->hasSession() ? $request->session()->get('cbt_konfirmasi_schedule_id') : 0);
+        if ($scheduleId <= 0) {
+            return redirect()->route('cbt.siswa.jadwal');
+        }
+
+        if ($request->hasSession() && $request->session()->get('cbt_konfirmasi_resume')) {
+            $request->query->set('resume', '1');
+        }
+
+        return $this->showKonfirmasi($request, $scheduleId);
+    }
+
+    /**
+     * Render Layar Ujian Interaktif dari sesi aktif (URL tanpa attemptId).
+     */
+    public function showActiveUjian(Request $request): View|Response|RedirectResponse
+    {
+        $attemptId = (int) ($request->hasSession() ? $request->session()->get('cbt_active_attempt_id') : 0);
+        if ($attemptId <= 0) {
+            return redirect()->route('cbt.siswa.jadwal');
+        }
+
+        return $this->showUjian($request, $attemptId);
+    }
+
+    /**
+     * Render Halaman Hasil Ujian dari sesi terakhir (URL tanpa attemptId).
+     */
+    public function showActiveHasil(Request $request): View|RedirectResponse
+    {
+        $attemptId = (int) ($request->hasSession() ? $request->session()->get('cbt_last_result_attempt_id') : 0);
+        if ($attemptId <= 0) {
+            return redirect()->route('cbt.siswa.nilai');
+        }
+
+        return $this->showHasil($request, $attemptId);
+    }
+
+    /**
      * Render Konfirmasi Ujian View (UI Siswa).
      */
-    public function showKonfirmasi(Request $request, int $scheduleId): View
+    public function showKonfirmasi(Request $request, int $scheduleId): View|Response|RedirectResponse
     {
         $schedule = ExamSchedule::with('questionBank')->findOrFail($scheduleId);
 
         // Hanya siswa milik user login (tanpa fallback demo — G15)
         $student = $this->studentFor($request);
+
+        // Jika siswa sudah pernah memulai ujian untuk jadwal ini, cegah kembali ke
+        // halaman konfirmasi — arahkan langsung ke layar ujian atau hasil.
+        if ($student) {
+            $existingAttempt = ExamAttempt::where('exam_schedule_id', $schedule->id)
+                ->where('student_id', $student->id)
+                ->latest('id')
+                ->first();
+
+            if ($existingAttempt) {
+                if ($existingAttempt->status === 'completed') {
+                    return redirect()->route('cbt.view_hasil', ['attemptId' => $existingAttempt->id]);
+                }
+
+                // Izinkan tampilkan ulang konfirmasi hanya jika datang dari tombol
+                // "Lanjutkan Pengerjaan" di /cbt/siswa/jadwal (?resume=1).
+                if (! $request->boolean('resume')) {
+                    return redirect()->route('cbt.view_ujian', ['attemptId' => $existingAttempt->id]);
+                }
+            }
+        }
 
         // Load student allocation (Room & Session)
         $allocation = $student?->studentExamAllocations()
@@ -249,13 +330,19 @@ class StudentExamController extends Controller
 
         $totalSoal = $schedule->questionBank?->questions()->ditampilkan()->count() ?? 0;
 
-        return view('cbt.konfirmasi', compact('schedule', 'student', 'allocation', 'sessionStatus', 'totalSoal'));
+        return response()
+            ->view('cbt.konfirmasi', compact('schedule', 'student', 'allocation', 'sessionStatus', 'totalSoal'))
+            ->withHeaders([
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+            ]);
     }
 
     /**
      * Render Layar Ujian Interaktif View (UI Siswa / Alpine.js).
      */
-    public function showUjian(Request $request, int $attemptId): View|RedirectResponse
+    public function showUjian(Request $request, int $attemptId): View|Response|RedirectResponse
     {
         $attempt = ExamAttempt::with(['examSchedule.questionBank.subject', 'student.classroom', 'answers'])->findOrFail($attemptId);
         $this->authorizeAttempt($request, $attempt);
@@ -275,7 +362,13 @@ class StudentExamController extends Controller
             ],
         ])->all();
 
-        return view('cbt.ujian', compact('attempt', 'isRemedial', 'savedAnswersMap'));
+        return response()
+            ->view('cbt.ujian', compact('attempt', 'isRemedial', 'savedAnswersMap'))
+            ->withHeaders([
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+            ]);
     }
 
     /**
@@ -283,7 +376,7 @@ class StudentExamController extends Controller
      */
     public function showHasil(Request $request, int $attemptId): View
     {
-        $attempt = ExamAttempt::with(['examSchedule.questionBank', 'student', 'result'])->findOrFail($attemptId);
+        $attempt = ExamAttempt::with(['examSchedule.questionBank.subject', 'examSchedule.examType', 'student', 'result'])->findOrFail($attemptId);
         $this->authorizeAttempt($request, $attempt);
         $result = $attempt->result;
 
@@ -318,6 +411,11 @@ class StudentExamController extends Controller
                 $request->userAgent()
             );
 
+            if ($request->hasSession()) {
+                $request->session()->forget(['cbt_konfirmasi_schedule_id', 'cbt_konfirmasi_resume']);
+                $request->session()->put('cbt_active_attempt_id', $attempt->id);
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Sesi ujian berhasil dimulai.',
@@ -327,6 +425,7 @@ class StudentExamController extends Controller
                     'remaining_seconds' => $attempt->getRemainingSeconds(),
                     'question_order' => $attempt->question_order_seed,
                     'status' => $attempt->status,
+                    'redirect' => route('cbt.view_ujian_aktif'),
                 ],
             ]);
         } catch (InvalidArgumentException $e) {
@@ -601,6 +700,11 @@ class StudentExamController extends Controller
 
         $schedule = $attempt->examSchedule;
 
+        if ($request->hasSession()) {
+            $request->session()->forget('cbt_active_attempt_id');
+            $request->session()->put('cbt_last_result_attempt_id', $attempt->id);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Ujian telah selesai.',
@@ -611,6 +715,7 @@ class StudentExamController extends Controller
                 'total_answered' => $result->total_answered,
                 'show_results' => (bool) $schedule?->show_results,
                 'score' => $schedule?->show_results ? $result->final_score : null,
+                'redirect' => route('cbt.view_hasil_aktif'),
             ],
         ]);
     }

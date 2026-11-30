@@ -322,8 +322,12 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('/siswa', [StudentExamController::class, 'dashboard'])->name('siswa.dashboard');
         Route::get('/siswa/jadwal', [StudentExamController::class, 'jadwal'])->name('siswa.jadwal');
         Route::get('/siswa/nilai', [StudentExamController::class, 'nilai'])->name('siswa.nilai');
+        Route::post('/konfirmasi/siapkan', [StudentExamController::class, 'prepareKonfirmasi'])->name('prepare_konfirmasi');
+        Route::get('/konfirmasi', [StudentExamController::class, 'showActiveKonfirmasi'])->name('view_konfirmasi_aktif');
         Route::get('/konfirmasi/{scheduleId}', [StudentExamController::class, 'showKonfirmasi'])->name('view_konfirmasi');
+        Route::get('/ujian', [StudentExamController::class, 'showActiveUjian'])->name('view_ujian_aktif');
         Route::get('/ujian/{attemptId}', [StudentExamController::class, 'showUjian'])->name('view_ujian');
+        Route::get('/hasil', [StudentExamController::class, 'showActiveHasil'])->name('view_hasil_aktif');
         Route::get('/hasil/{attemptId}', [StudentExamController::class, 'showHasil'])->name('view_hasil');
 
         // 1. Start / Resume exam session (rate-limited — resume me-rotate seed & token)
