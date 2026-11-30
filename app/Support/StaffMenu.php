@@ -114,6 +114,7 @@ final class StaffMenu
                             ['label' => 'Ruang', 'link' => self::url('cbt.admin.exam.ruang.index'), 'icon' => 'ri-door-open-fill'],
                             ['label' => 'Nomor Peserta', 'link' => self::url('cbt.admin.exam.nomor_peserta.index'), 'icon' => 'ri-profile-fill'],
                             ['label' => 'Ruang/Sesi', 'link' => self::url('cbt.admin.exam.sesi_siswa.index'), 'icon' => 'ri-user-settings-fill'],
+                            ['label' => 'Pembagian Pengawas', 'link' => self::url('cbt.admin.exam.pengawas_ruang.index'), 'icon' => 'ri-id-card-fill'],
                             ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],
                             ['label' => 'Kartu Soal', 'link' => self::url('cbt.kartu_soal.index'), 'icon' => 'ri-stack-fill', 'badge' => $badge],
                             ['label' => 'Bank Soal', 'link' => self::url('cbt.admin.bank_soal'), 'icon' => 'ri-folder-open-fill'],
@@ -135,7 +136,6 @@ final class StaffMenu
                             ['label' => 'Ujian Praktik', 'link' => self::url('cbt.praktik.index'), 'icon' => 'ri-macbook-fill'],
                             ['label' => 'Template Rubrik', 'link' => self::url('cbt.praktik.templates.index'), 'icon' => 'ri-list-check-2'],
                             ['label' => 'Alokasi Waktu', 'link' => self::url('cbt.admin.exam.alokasi.index'), 'icon' => 'ri-time-fill'],
-                            ['label' => 'Pengawas', 'link' => self::url('cbt.admin.pengawas'), 'icon' => 'ri-briefcase-fill'],
                             ['label' => 'Cetak Adm', 'link' => self::url('cbt.admin.cetak'), 'icon' => 'ri-printer-fill'],
                             ['label' => 'Aktivasi Peserta', 'link' => self::url('cbt.activation.siswa_ruang'), 'icon' => 'ri-admin-fill'],
                             ['label' => 'Status Siswa', 'link' => self::url('cbt.status.index'), 'icon' => 'ri-user-follow-fill'],
@@ -245,6 +245,7 @@ final class StaffMenu
                 'items' => [
                     ['label' => 'Monitoring Ujian', 'link' => self::url('cbt.status.index'), 'icon' => 'ri-user-settings-fill'],
                     ['label' => 'Jadwal Ujian', 'link' => self::url('cbt.admin.jadwal'), 'icon' => 'ri-calendar-fill'],
+                    ['label' => 'Pembagian Pengawas', 'link' => self::url('cbt.admin.exam.pengawas_ruang.index'), 'icon' => 'ri-id-card-fill'],
                     ['label' => 'Administrasi Ujian', 'link' => self::url('cbt.admin.cetak'), 'icon' => 'ri-file-text-fill'],
                     ['label' => 'Data Siswa (Reset Login)', 'link' => self::url('cbt.admin.users.siswa.index'), 'icon' => 'ri-group-fill'],
                     ['label' => 'Data Panitia', 'link' => self::url('cbt.admin.users.panitia.index'), 'icon' => 'ri-shield-keyhole-fill'],

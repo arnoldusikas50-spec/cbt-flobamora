@@ -36,6 +36,10 @@
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
                     <i class="ri ri-printer-fill"></i> Cetak Dokumen
                 </button>
+                <button type="button" id="btn-pdf" x-show="mode === '1'"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-sky-700">
+                    <i class="ri ri-file-pdf-2-fill"></i> PDF
+                </button>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
                     <i class="ri ri-arrow-left-line"></i> Kembali
@@ -349,6 +353,18 @@
 
             previewContainer.innerHTML = html;
         }
+
+        // Unduh PDF: dokumen resmi daftar peserta (mode ruang; dokumen server
+        // tidak menerima filter kelas, jadi hanya tampil pada mode ruang).
+        document.getElementById('btn-pdf').addEventListener('click', function () {
+            const jadwal = selectJadwal.value;
+            if (!jadwal) { alert('Pilih jadwal terlebih dahulu.'); return; }
+            if (currentMode !== '1') { alert('Unduh PDF tersedia untuk mode ruang.'); return; }
+            const params = new URLSearchParams({ format: 'pdf' });
+            if (selectRuang.value) params.set('room_id', selectRuang.value);
+            window.location.href = '{{ route('cbt.documents.peserta_ujian', ['scheduleId' => '__ID__']) }}'
+                .replace('__ID__', jadwal) + '?' + params.toString();
+        });
 
         btnPrint.addEventListener('click', function () {
             window.print();

@@ -230,12 +230,12 @@ class AdminCbtViewsTest extends TestCase
 
     public function test_renders_admin_pengawas_page(): void
     {
-        $response = $this->get(route('cbt.admin.pengawas', ['schedule_id' => $this->schedule->id]));
+        $response = $this->followingRedirects()
+            ->get(route('cbt.admin.pengawas', ['schedule_id' => $this->schedule->id]));
 
         $response->assertOk();
-        $response->assertSee('Ruang Pengawas Ujian Realtime');
+        $response->assertSee('Monitoring Ujian Realtime');
         $response->assertSee('PTS2026');
-        $response->assertSee('Daftar Status Peserta');
     }
 
     public function test_renders_admin_nilai_page(): void

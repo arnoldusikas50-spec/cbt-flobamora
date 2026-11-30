@@ -14,10 +14,12 @@ use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\DailyExamReportService;
+use App\Services\DocumentPdfService;
 use App\Services\ExamReportService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -35,6 +37,7 @@ class ExamReportController extends Controller
     public function __construct(
         private readonly ExamReportService $files,
         private readonly DailyExamReportService $daily,
+        private readonly DocumentPdfService $pdf,
     ) {}
 
     public function index(Request $request): View
@@ -52,16 +55,23 @@ class ExamReportController extends Controller
             ->limit(500)
             ->get();
 
+        $periode = $this->periodeLabel();
+
         return view('cbt.admin.laporan.index', [
             'reports' => $reports,
             'types' => ExamOfficialReport::TYPES,
             'reasons' => ExamReportService::REASONS,
-            'schedules' => ExamSchedule::with('questionBank.subject')->orderBy('title')->get(),
-            'rooms' => ExamRoom::orderBy('name')->get(),
-            'sessions' => ExamSession::orderBy('name')->get(),
             'canApprove' => ExamOfficialReport::canApprove($user),
-            'periode' => $this->periodeLabel(),
-            'pakta' => $this->paktaMilik($user),
+            'periode' => $periode,
+            'pakta' => $this->paktaMilik($user, $periode),
+            // Deep-link dari Laporan Harian: ?ba=1&tanggal=&schedule_id=&room_id=&session_id=
+            // membuka langsung modal Berita Acara dengan sesi terisi.
+            'prefillBa' => $request->boolean('ba') ? [
+                'tanggal' => $request->query('tanggal'),
+                'schedule_id' => (int) $request->query('schedule_id'),
+                'room_id' => (int) $request->query('room_id'),
+                'session_id' => (int) $request->query('session_id'),
+            ] : null,
         ]);
     }
 
@@ -110,20 +120,27 @@ class ExamReportController extends Controller
     {
         $schedule = ExamSchedule::findOrFail($scheduleId);
 
+        $user = $request->user();
+
         $pairs = collect($this->daily->roomSessionPairs($schedule))
-            ->map(fn (array $pair) => [
-                'room_id' => $pair['room'],
-                'room_name' => $pair['room_name'],
-                'session_id' => $pair['session'],
-                'session_name' => $pair['session_name'],
-                'existing_report_id' => ExamOfficialReport::query()
+            ->map(function (array $pair) use ($schedule, $request, $user) {
+                $existing = ExamOfficialReport::query()
                     ->where('document_type', ExamOfficialReport::TYPE_BERITA_ACARA)
                     ->where('exam_schedule_id', $schedule->id)
                     ->where('exam_room_id', $pair['room'])
                     ->where('exam_session_id', $pair['session'])
                     ->when($request->filled('tanggal'), fn ($q) => $q->whereDate('exam_date', $request->input('tanggal')))
-                    ->value('id'),
-            ]);
+                    ->first();
+
+                return [
+                    'room_id' => $pair['room'],
+                    'room_name' => $pair['room_name'],
+                    'session_id' => $pair['session'],
+                    'session_name' => $pair['session_name'],
+                    'existing_report_id' => $existing?->id,
+                    'can_edit' => $existing === null || $existing->isEditableBy($user),
+                ];
+            });
 
         return response()->json(['success' => true, 'data' => $pairs->values()]);
     }
@@ -210,10 +227,14 @@ class ExamReportController extends Controller
         $context = $this->beritaAcaraContext($validated);
         $payload = $this->beritaAcaraPayload($context, $validated);
 
-        if ($this->files->findDuplicateBeritaAcara($this->duplicateKeys($context))) {
+        $duplicate = $this->files->findDuplicateBeritaAcara($this->duplicateKeys($context));
+
+        if ($duplicate) {
             return response()->json([
                 'success' => false,
-                'message' => 'Berita Acara untuk jadwal, ruang, sesi, dan tanggal tersebut sudah ada. Gunakan tombol ubah bila perlu dikoreksi.',
+                'message' => $duplicate->isEditableBy($user)
+                    ? 'Berita Acara untuk jadwal, ruang, sesi, dan tanggal tersebut sudah ada. Gunakan tombol ubah bila perlu dikoreksi.'
+                    : 'Berita Acara untuk sesi ini sudah diisi oleh '.($duplicate->uploader?->name ?? 'pengguna lain').' dan tidak dapat Anda ubah. Hubungi panitia untuk melakukan koreksi.',
             ], 422);
         }
 
@@ -255,7 +276,9 @@ class ExamReportController extends Controller
         if ($duplicate) {
             return response()->json([
                 'success' => false,
-                'message' => "Berita Acara tersebut sudah tercatat pada laporan #{$duplicate->id}.",
+                'message' => $duplicate->isEditableBy($request->user())
+                    ? "Berita Acara tersebut sudah tercatat pada laporan #{$duplicate->id}."
+                    : "Sesi ini sudah memiliki Berita Acara pada laporan #{$duplicate->id} yang tidak dapat Anda ubah.",
             ], 422);
         }
 
@@ -363,6 +386,15 @@ class ExamReportController extends Controller
             return response()->json(['success' => false, 'message' => 'Laporan ini sudah disetujui.'], 422);
         }
 
+        // Verifikasi harus independen: admin boleh menyetujui laporannya sendiri,
+        // panitia tidak — laporannya harus diperiksa orang lain.
+        if (! $request->user()->hasRole('admin') && $report->user_id === $request->user()->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan tidak dapat disetujui oleh pengunggahnya sendiri. Mintalah panitia atau admin lain untuk memverifikasi.',
+            ], 422);
+        }
+
         $report->update([
             'status' => ExamOfficialReport::STATUS_APPROVED,
             'approved_by' => $request->user()->id,
@@ -386,6 +418,10 @@ class ExamReportController extends Controller
         ], [], ['alasan' => 'alasan perbaikan']);
 
         $report = ExamOfficialReport::findOrFail($id);
+
+        if ($report->isApproved()) {
+            return response()->json(['success' => false, 'message' => 'Laporan yang sudah disetujui tidak dapat dikembalikan.'], 422);
+        }
 
         $report->update([
             'status' => ExamOfficialReport::STATUS_CORRECTION,
@@ -418,22 +454,28 @@ class ExamReportController extends Controller
         return response()->json(['success' => true, 'message' => 'Laporan dan berkasnya dihapus dari arsip.']);
     }
 
-    public function cetak(Request $request, int $id): View
+    public function cetak(Request $request, int $id): View|Response
     {
         $report = $this->visibleReport($request, $id);
 
         abort_unless($report->content !== null, 404, 'Laporan ini tidak memiliki isian formulir untuk dicetak.');
 
-        $view = $report->document_type === ExamOfficialReport::TYPE_PAKTA_INTEGRITAS
+        $viewName = $report->document_type === ExamOfficialReport::TYPE_PAKTA_INTEGRITAS
             ? 'documents.pakta_arsip'
             : 'documents.berita_acara_arsip';
 
-        return view($view, [
+        $view = view($viewName, [
             'report' => $report,
             'attachmentUrl' => $this->files->url($report->attachment_path),
             'photoUrls' => array_map(fn (?string $p) => $this->files->url($p), $report->photos()),
             'app' => AppSetting::instance(),
         ]);
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'laporan-'.$report->id.'.pdf');
+        }
+
+        return $view;
     }
 
     public function harian(Request $request): View
@@ -487,7 +529,7 @@ class ExamReportController extends Controller
         }
     }
 
-    public function cetakHarian(Request $request): View
+    public function cetakHarian(Request $request): View|Response
     {
         abort_unless(
             ExamOfficialReport::canApprove($request->user()),
@@ -499,10 +541,16 @@ class ExamReportController extends Controller
             'tanggal' => ['required', 'date_format:Y-m-d'],
         ]);
 
-        return view('documents.laporan_harian', [
+        $view = view('documents.laporan_harian', [
             'laporan' => $this->harianArray($validated['tanggal']),
             'app' => AppSetting::instance(),
         ]);
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'laporan-harian-'.$validated['tanggal'].'.pdf', 'landscape');
+        }
+
+        return $view;
     }
 
     /**
@@ -639,29 +687,27 @@ class ExamReportController extends Controller
      */
     private function beritaAcaraPayload(array $context, array $validated): array
     {
-        $requested = collect($validated['absences'] ?? [])
-            ->map(fn (array $row) => (int) ($row['student_id'] ?? 0))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-
-        $errors = $this->files->validateAbsences(
-            $context['schedule']->id,
-            $context['room']->id,
-            $context['session']->id,
-            collect($requested)->map(fn (int $id) => ['student_id' => $id])->all()
-        );
-
-        if ($errors !== []) {
-            abort(422, implode(' ', $errors));
-        }
-
         $peserta = $this->daily->roster(
             $context['schedule'],
             $context['room']->id,
             $context['session']->id
         )->keyBy('id');
+
+        // Absen hanya sah untuk siswa pada roster sesi ini — roster sudah menerapkan
+        // cakupan kelas jadwal, jadi cek di sini tidak bisa lolos lalu hilang diam-diam.
+        $asing = collect($validated['absences'] ?? [])
+            ->pluck('student_id')
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->reject(fn (int $id) => $peserta->has($id))
+            ->values();
+
+        if ($asing->isNotEmpty()) {
+            abort(422, implode(' ', $asing
+                ->map(fn (int $id) => "Siswa #{$id} tidak terdaftar pada ruang dan sesi tersebut.")
+                ->all()));
+        }
 
         $absences = collect($validated['absences'] ?? [])
             ->map(function (array $row) use ($peserta) {

@@ -163,4 +163,48 @@ class ClassroomController extends Controller
 
         return redirect()->route('cbt.admin.master.kelas.index')->with('success', 'Kelas berhasil dihapus.');
     }
+
+    /**
+     * Hapus massal rombel; aturan sama dengan destroy() per baris.
+     */
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $ids = $request->input('ids', []);
+        if (empty($ids) || ! is_array($ids)) {
+            return response()->json([
+                'status' => false,
+                'success' => false,
+                'message' => 'Tidak ada data kelas yang dipilih.',
+            ], 422);
+        }
+
+        $deleted = 0;
+        $tertahan = 0;
+        foreach ($ids as $id) {
+            $classroom = Classroom::find($id);
+            if (! $classroom) {
+                continue;
+            }
+            if ($classroom->students()->exists() || $classroom->nilaiGuru()->exists()) {
+                $tertahan++;
+
+                continue;
+            }
+            $classroom->delete();
+            $deleted++;
+        }
+
+        $pesan = "Sebanyak {$deleted} data kelas berhasil dihapus.";
+        if ($tertahan > 0) {
+            $pesan .= " Sebanyak {$tertahan} kelas dilewati karena masih memiliki siswa aktif atau baris buku nilai guru.";
+        }
+
+        return response()->json([
+            'status' => true,
+            'success' => true,
+            'message' => $pesan,
+            'total' => $deleted,
+            'tertahan' => $tertahan,
+        ]);
+    }
 }

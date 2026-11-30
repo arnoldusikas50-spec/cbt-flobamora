@@ -64,6 +64,6 @@
         <div class="nama">{{ $koordinator['nama'] ?: '..................................' }}</div>
         @if ($koordinator['nip'])NIP. {{ $koordinator['nip'] }}@endif
     </div>
-    <script>window.print();</script>
+    @unless($forPdf ?? false)<script>window.print();</script>@endunless
 </body>
 </html>

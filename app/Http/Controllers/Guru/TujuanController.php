@@ -17,6 +17,7 @@ use App\Models\AppSetting;
 use App\Models\CapaianPembelajaran;
 use App\Models\Subject;
 use App\Models\Teacher;
+use App\Services\DocumentPdfService;
 use App\Services\PenugasanGuruService;
 use App\Services\TujuanGuruService;
 use Illuminate\Contracts\View\View;
@@ -605,7 +606,7 @@ PROMPT;
         return $this->unduh($this->csv($baris), 'Export_Tujuan_Pembelajaran_'.date('Ymd_His').'.csv');
     }
 
-    public function exportPdf(Request $request): View
+    public function exportPdf(Request $request): View|Response
     {
         [$guru] = $this->guruTerpilih($request);
         if ($guru === null) {
@@ -626,7 +627,7 @@ PROMPT;
 
         $sekolah = \App\Models\AppSetting::instance();
 
-        return view('guru.tujuan.export_pdf', [
+        $view = view('guru.tujuan.export_pdf', [
             'list' => $list,
             'guru' => $guru,
             'mapel_nama' => $mapelNama,
@@ -634,6 +635,14 @@ PROMPT;
             'smt' => $activeSemester?->semester ?? ($this->tujuan->periode()['semester'] ?? '-'),
             'sekolah' => $sekolah,
         ]);
+
+        // ?unduh=pdf menghasilkan berkas PDF sungguhan; tanpa itu halaman cetak
+        // browser (tombol "Cetak / Simpan PDF") tetap seperti semula.
+        if ($request->query('unduh') === 'pdf') {
+            return app(DocumentPdfService::class)->download($view, 'tujuan-pembelajaran.pdf', 'landscape');
+        }
+
+        return $view;
     }
 
     /* ------------------------------------------------------------------

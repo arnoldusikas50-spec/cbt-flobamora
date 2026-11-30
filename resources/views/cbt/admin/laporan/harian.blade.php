@@ -178,16 +178,19 @@
                     <div class="inline-flex rounded-lg border border-line bg-surface-muted p-0.5 text-[11px] font-semibold">
                         <button type="button" @click="filterStatus = 'semua'"
                                 :class="filterStatus === 'semua' ? 'bg-surface text-ink-strong shadow-2xs' : 'text-ink-muted'"
-                                class="cursor-pointer rounded-md px-2 py-1 transition">Semua</button>
+                                class="cursor-pointer rounded-md px-2 py-1 transition">Semua <span class="text-ink-muted" x-text="hitungFilter.semua"></span></button>
                         <button type="button" @click="filterStatus = 'belum'"
                                 :class="filterStatus === 'belum' ? 'bg-surface text-ink-strong shadow-2xs' : 'text-ink-muted'"
-                                class="cursor-pointer rounded-md px-2 py-1 transition">Belum Diisi</button>
+                                class="cursor-pointer rounded-md px-2 py-1 transition">Belum Diisi <span class="text-ink-muted" x-text="hitungFilter.belum"></span></button>
                         <button type="button" @click="filterStatus = 'cek'"
                                 :class="filterStatus === 'cek' ? 'bg-surface text-ink-strong shadow-2xs' : 'text-ink-muted'"
-                                class="cursor-pointer rounded-md px-2 py-1 transition">Perlu Dicek</button>
+                                class="cursor-pointer rounded-md px-2 py-1 transition">Perlu Dicek <span class="text-ink-muted" x-text="hitungFilter.cek"></span></button>
+                        <button type="button" @click="filterStatus = 'revisi'"
+                                :class="filterStatus === 'revisi' ? 'bg-surface text-ink-strong shadow-2xs' : 'text-ink-muted'"
+                                class="cursor-pointer rounded-md px-2 py-1 transition">Perlu Perbaikan <span class="text-ink-muted" x-text="hitungFilter.revisi"></span></button>
                         <button type="button" @click="filterStatus = 'lengkap'"
                                 :class="filterStatus === 'lengkap' ? 'bg-surface text-ink-strong shadow-2xs' : 'text-ink-muted'"
-                                class="cursor-pointer rounded-md px-2 py-1 transition">Lengkap</button>
+                                class="cursor-pointer rounded-md px-2 py-1 transition">Lengkap <span class="text-ink-muted" x-text="hitungFilter.lengkap"></span></button>
                     </div>
                 </x-slot:actions>
                 <div class="overflow-x-auto">
@@ -219,19 +222,26 @@
                                     <td class="px-3 py-2.5 text-center text-ink" x-text="u.started"></td>
                                     <td class="px-4 py-2.5">
                                         <template x-if="u.ada_berita_acara">
-                                            <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold"
-                                                  :class="u.lengkap
-                                                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
-                                                      : 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'"
-                                                  x-text="u.lengkap ? 'Lengkap' : 'Perlu dicek'"></span>
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold"
+                                                      :class="u.lengkap
+                                                          ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                                          : 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'"
+                                                      x-text="(u.lengkap ? 'Lengkap' : 'Perlu dicek') + ' · ' + statusLabel(u.status_report)"></span>
+                                                <a class="inline-flex items-center gap-1 rounded-md border border-line bg-surface-muted px-1.5 py-0.5 text-[0.7rem] font-semibold text-ink-muted no-underline transition hover:bg-surface hover:text-primary-600"
+                                                   :href="cetakLaporanUrl(u.report_id)" target="_blank" rel="noopener"
+                                                   title="Cetak Berita Acara">
+                                                    <i class="ri ri-printer-line"></i>
+                                                </a>
+                                            </div>
                                         </template>
                                         <template x-if="!u.ada_berita_acara">
                                             <a class="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[0.7rem] font-semibold text-ink-muted no-underline transition hover:bg-surface hover:text-primary-600"
-                                               :href="arsipUrl" title="Isikan Berita Acara untuk sesi ini">
+                                               :href="isiBeritaAcaraUrl(u)" title="Isikan Berita Acara untuk sesi ini">
                                                 <i class="ri ri-add-circle-line"></i> Belum diisi
                                             </a>
                                         </template>
-                                        <span class="ml-1 text-xs text-rose-600 dark:text-rose-400" x-show="u.selisih !== 0"
+                                        <span class="ml-1 text-xs text-rose-600 dark:text-rose-400" x-show="u.ada_berita_acara && u.selisih !== 0"
                                               x-text="`selisih ${u.selisih}`"></span>
                                     </td>
                                 </tr>
@@ -291,6 +301,12 @@
                 <x-admin::card title="Pengawas Bertugas" icon="ri ri-shield-check-line" class="col-span-12 lg:col-span-6" padding="p-0">
                     <div class="overflow-x-auto">
                         <table class="w-full border-collapse text-xs">
+                            <thead class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
+                                <tr>
+                                    <th scope="col" class="px-4 py-2 text-left font-semibold">Pengawas</th>
+                                    <th scope="col" class="px-4 py-2 text-right font-semibold">Penugasan</th>
+                                </tr>
+                            </thead>
                             <tbody class="divide-y divide-line">
                                 <template x-for="(p, i) in data.pengawas" :key="i">
                                     <tr class="align-middle transition hover:bg-surface-muted">
@@ -370,6 +386,28 @@ function laporanHarian(tanggalAwal, tanggalTersedia = []) {
         loading: false,
         error: '',
         arsipUrl: '{{ route('cbt.laporan.index') }}',
+        cetakBase: '{{ route('cbt.laporan.cetak', '__ID__') }}',
+
+        statusLaporan: { 0: 'Penelaahan', 1: 'Disetujui', 2: 'Perlu Perbaikan' },
+
+        statusLabel(status) {
+            return this.statusLaporan[status] ?? 'Penelaahan';
+        },
+
+        cetakLaporanUrl(id) {
+            return this.cetakBase.replace('__ID__', id);
+        },
+
+        isiBeritaAcaraUrl(u) {
+            const params = new URLSearchParams({
+                ba: '1',
+                tanggal: this.tanggal,
+                schedule_id: u.schedule_id,
+                room_id: u.room_id,
+                session_id: u.session_id,
+            });
+            return `${this.arsipUrl}?${params.toString()}`;
+        },
 
         get judulTanggal() {
             return this.data ? this.data.tanggal_indonesia : '';
@@ -384,10 +422,22 @@ function laporanHarian(tanggalAwal, tanggalTersedia = []) {
             return p === null || p === undefined ? 'Persentase belum tersedia' : `${p}% kehadiran`;
         },
 
+        get hitungFilter() {
+            const units = this.data?.unit || [];
+            return {
+                semua: units.length,
+                belum: units.filter(u => !u.ada_berita_acara).length,
+                cek: units.filter(u => u.ada_berita_acara && !u.lengkap).length,
+                revisi: units.filter(u => u.status_report === 2).length,
+                lengkap: units.filter(u => u.ada_berita_acara && u.lengkap).length,
+            };
+        },
+
         get unitTersaring() {
             const units = this.data?.unit || [];
             if (this.filterStatus === 'belum') return units.filter(u => !u.ada_berita_acara);
             if (this.filterStatus === 'cek') return units.filter(u => u.ada_berita_acara && !u.lengkap);
+            if (this.filterStatus === 'revisi') return units.filter(u => u.status_report === 2);
             if (this.filterStatus === 'lengkap') return units.filter(u => u.ada_berita_acara && u.lengkap);
             return units;
         },

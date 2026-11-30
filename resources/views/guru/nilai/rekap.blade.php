@@ -19,7 +19,11 @@
         .ttd .nama { margin-top: 42px; font-weight: bold; border-top: 1px solid #000; display: inline-block; padding-top: 3px; }
         .bar { display: flex; gap: 8px; margin-bottom: 12px; }
         .bar a, .bar span { font-size: 9pt; padding: 5px 10px; border: 1px solid #666; text-decoration: none; color: #111; }
+        @if($forPdf ?? false)
+        .bar { display: none; }
+        @else
         @media print { .bar { display: none; } }
+        @endif
     </style>
 </head>
 <body>

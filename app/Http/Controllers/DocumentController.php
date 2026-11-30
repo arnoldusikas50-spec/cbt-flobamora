@@ -6,11 +6,13 @@ use App\Models\Classroom;
 use App\Models\ExamRoom;
 use App\Models\ExamSchedule;
 use App\Models\ExamSession;
+use App\Services\DocumentPdfService;
 use App\Services\DocumentPrintService;
 use App\Services\DocumentRosterService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class DocumentController extends Controller
 {
@@ -18,10 +20,16 @@ class DocumentController extends Controller
 
     protected DocumentRosterService $roster;
 
-    public function __construct(DocumentPrintService $printService, DocumentRosterService $roster)
-    {
+    protected DocumentPdfService $pdf;
+
+    public function __construct(
+        DocumentPrintService $printService,
+        DocumentRosterService $roster,
+        DocumentPdfService $pdf
+    ) {
         $this->printService = $printService;
         $this->roster = $roster;
+        $this->pdf = $pdf;
     }
 
     /**
@@ -31,13 +39,18 @@ class DocumentController extends Controller
      * keduanya bisa ditulis ulang di URL. Tanpa keduanya tidak ada peserta yang dicetak
      * — `Student::limit(50)` versi lama menyisipkan 50 siswa acak ke dokumen resmi.
      */
-    public function printKartuPeserta(Request $request): View
+    public function printKartuPeserta(Request $request): View|Response
     {
         $filter = $this->penyaring($request);
-
-        return $this->printService->renderKartuPeserta(
+        $view = $this->printService->renderKartuPeserta(
             $this->roster->punyaPenyaring($filter) ? $this->roster->peserta($filter) : []
         );
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'kartu-peserta.pdf');
+        }
+
+        return $view;
     }
 
     /**
@@ -106,25 +119,29 @@ class DocumentController extends Controller
     /**
      * Print Daftar Hadir Peserta (FR-OP-03).
      */
-    public function printDaftarHadir(Request $request, int $scheduleId): View
+    public function printDaftarHadir(Request $request, int $scheduleId): View|Response
     {
         $schedule = ExamSchedule::findOrFail($scheduleId);
-
-        return $this->printService->renderDaftarHadir(
+        $view = $this->printService->renderDaftarHadir(
             $schedule,
             $this->ruang($request),
             $this->sesi($request)
         );
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'daftar-hadir-'.$scheduleId.'.pdf');
+        }
+
+        return $view;
     }
 
     /**
      * Print Berita Acara Ujian (FR-OP-03).
      */
-    public function printBeritaAcara(Request $request, int $scheduleId): View
+    public function printBeritaAcara(Request $request, int $scheduleId): View|Response
     {
         $schedule = ExamSchedule::findOrFail($scheduleId);
-
-        return $this->printService->renderBeritaAcara(
+        $view = $this->printService->renderBeritaAcara(
             $schedule,
             $this->ruang($request),
             $this->sesi($request),
@@ -132,57 +149,83 @@ class DocumentController extends Controller
             $request->input('supervisor_nip'),
             $request->input('notes')
         );
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'berita-acara-'.$scheduleId.'.pdf');
+        }
+
+        return $view;
     }
 
     /**
      * Print Kartu Meja per peserta (port Cbtcetak::kartuMeja, FR-OP-03).
      */
-    public function printKartuMeja(Request $request, int $scheduleId): View
+    public function printKartuMeja(Request $request, int $scheduleId): View|Response
     {
         $schedule = ExamSchedule::findOrFail($scheduleId);
+        $view = $this->printService->renderKartuMeja($schedule, $this->ruang($request), $this->sesi($request));
 
-        return $this->printService->renderKartuMeja($schedule, $this->ruang($request), $this->sesi($request));
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'kartu-meja-'.$scheduleId.'.pdf');
+        }
+
+        return $view;
     }
 
     /**
      * Print Pakta Integritas Peserta (port Cbtcetak::paktaIntegritas, FR-OP-03).
      */
-    public function printPaktaIntegritas(Request $request, int $scheduleId): View
+    public function printPaktaIntegritas(Request $request, int $scheduleId): View|Response
     {
         $schedule = ExamSchedule::findOrFail($scheduleId);
-
-        return $this->printService->renderPaktaIntegritas(
+        $view = $this->printService->renderPaktaIntegritas(
             $schedule,
             $this->ruang($request),
             $this->sesi($request),
             $request->input('tanggal'),
             $request->input('koordinator_name')
         );
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'pakta-integritas-'.$scheduleId.'.pdf');
+        }
+
+        return $view;
     }
 
     /**
      * Print Kartu Pengawas Ruang (port Cbtcetak::kartuPengawas, FR-OP-03).
      */
-    public function printKartuPengawas(int $scheduleId): View
+    public function printKartuPengawas(Request $request, int $scheduleId): View|Response
     {
         $schedule = ExamSchedule::findOrFail($scheduleId);
+        $view = $this->printService->renderKartuPengawas($schedule);
 
-        return $this->printService->renderKartuPengawas($schedule);
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'kartu-pengawas-'.$scheduleId.'.pdf');
+        }
+
+        return $view;
     }
 
     /**
      * Print Daftar Peserta Ujian per ruang/sesi (port Cbtcetak::pesertaUjian, FR-OP-03).
      */
-    public function printPesertaUjian(Request $request, int $scheduleId): View
+    public function printPesertaUjian(Request $request, int $scheduleId): View|Response
     {
         $schedule = ExamSchedule::findOrFail($scheduleId);
-
-        return $this->printService->renderPesertaUjian(
+        $view = $this->printService->renderPesertaUjian(
             $schedule,
             $this->ruang($request),
             $this->sesi($request),
             $request->input('koordinator_name')
         );
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'daftar-peserta-ujian-'.$scheduleId.'.pdf');
+        }
+
+        return $view;
     }
 
     /**

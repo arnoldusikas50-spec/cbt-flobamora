@@ -119,8 +119,8 @@ test('monitoring index page renders successfully for admin and pengawas', functi
     $this->actingAs($this->admin);
     $resAdmin = $this->get(route('cbt.status.index'));
     $resAdmin->assertOk();
-    $resAdmin->assertSee('Monitoring Status Ujian');
-    $resAdmin->assertSee('Hari Pelaksanaan');
+    $resAdmin->assertSee('Monitoring Ujian Realtime');
+    $resAdmin->assertSee('Pilih Jadwal:');
 
     $this->actingAs($this->pengawas);
     $resPengawas = $this->get(route('cbt.status.index'));

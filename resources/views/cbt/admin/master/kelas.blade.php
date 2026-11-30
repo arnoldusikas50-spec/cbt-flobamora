@@ -17,23 +17,38 @@
     {{-- ── Daftar Kelas & Rombel ────────────────────────────────────────────── --}}
     <x-admin::card title="Daftar Kelas & Rombel" icon="ri ri-building-line" class="mb-5" padding="p-0">
         <x-slot:actions>
-            <x-admin::badge variant="secondary">{{ $classrooms->total() }} rombel</x-admin::badge>
+            <div class="flex items-center gap-2">
+                <x-admin::button variant="danger" size="sm" icon="ri ri-delete-bin-fill"
+                    x-bind:disabled="selectedCount === 0"
+                    @click="bulkDelete()">
+                    Hapus Terpilih (<span x-text="selectedCount"></span>)
+                </x-admin::button>
+                <x-admin::badge variant="secondary">{{ $classrooms->total() }} rombel</x-admin::badge>
+            </div>
         </x-slot:actions>
 
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-sm">
                 <thead class="border-b border-line bg-surface-muted text-xs font-semibold text-ink-muted uppercase tracking-wider">
                     <tr>
-                        <th scope="col" class="w-[32%] px-4 py-2.5 text-left">Nama Kelas / Rombel</th>
-                        <th scope="col" class="w-[14%] px-4 py-2.5 text-center">Tingkat</th>
-                        <th scope="col" class="w-[22%] px-4 py-2.5 text-left">Jurusan</th>
-                        <th scope="col" class="w-[16%] px-4 py-2.5 text-center">Jumlah Siswa</th>
-                        <th scope="col" class="w-[16%] px-4 py-2.5 text-center">Aksi</th>
+                        <th scope="col" class="w-[4%] px-4 py-2.5 text-center">
+                            <input type="checkbox" class="kelas-check-all h-4 w-4 cursor-pointer rounded border-line-strong accent-primary-600 focus:ring-primary-500"
+                                   @change="toggleAll($event)">
+                        </th>
+                        <th scope="col" class="w-[30%] px-4 py-2.5 text-left">Nama Kelas / Rombel</th>
+                        <th scope="col" class="w-[12%] px-4 py-2.5 text-center">Tingkat</th>
+                        <th scope="col" class="w-[20%] px-4 py-2.5 text-left">Jurusan</th>
+                        <th scope="col" class="w-[14%] px-4 py-2.5 text-center">Jumlah Siswa</th>
+                        <th scope="col" class="w-[20%] px-4 py-2.5 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($classrooms as $c)
                         <tr class="transition hover:bg-surface-muted">
+                            <td class="px-4 py-2.5 text-center">
+                                <input type="checkbox" class="kelas-check h-4 w-4 cursor-pointer rounded border-line-strong accent-primary-600 focus:ring-primary-500"
+                                       value="{{ $c->id }}" @change="syncSelected()">
+                            </td>
                             <td class="px-4 py-2.5 font-semibold text-ink-strong">{{ $c->name }}</td>
                             <td class="px-4 py-2.5 text-center">
                                 <x-admin::badge variant="primary">Kelas {{ $c->level }}</x-admin::badge>
@@ -69,7 +84,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-10 text-center">
+                            <td colspan="6" class="px-4 py-10 text-center">
                                 <x-admin::empty-state icon="ri-building-line" message="Belum ada kelas / rombel terdaftar." />
                             </td>
                         </tr>
@@ -138,6 +153,60 @@
 <script>
 function kelasPage() {
     return {
+        selectedCount: 0,
+
+        syncSelected() {
+            this.selectedCount = document.querySelectorAll('.kelas-check:checked').length;
+        },
+
+        toggleAll(e) {
+            document.querySelectorAll('.kelas-check').forEach((cb) => { cb.checked = e.target.checked; });
+            this.syncSelected();
+        },
+
+        async bulkDelete() {
+            const ids = [...document.querySelectorAll('.kelas-check:checked')].map((cb) => cb.value);
+            if (ids.length === 0) return;
+
+            const lanjut = await cbtConfirm(`Hapus ${ids.length} rombel terpilih? Rombel yang masih memiliki siswa aktif atau baris buku nilai guru akan dilewati.`, {
+                title: 'Konfirmasi Hapus Massal',
+                icon: 'warning',
+                okText: 'Ya, Hapus!',
+            });
+            if (!lanjut) return;
+
+            const body = new FormData();
+            body.set('_token', CSRF_NAME);
+            ids.forEach((id) => body.append('ids[]', id));
+
+            try {
+                const res = await fetch(@js(route('cbt.admin.master.kelas.bulk_destroy')), {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    body,
+                });
+                const jawab = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    cbtToast('error', (jawab && jawab.message) || 'Terjadi kesalahan pada server.');
+
+                    return;
+                }
+
+                if (jawab.status) {
+                    cbtToast('success', jawab.message || 'Kelas berhasil dihapus.');
+                    location.reload();
+
+                    return;
+                }
+
+                cbtToast('error', jawab.message || 'Gagal menghapus kelas.');
+            } catch (e) {
+                cbtToast('error', 'Koneksi ke server terputus.');
+            }
+        },
+
         openCreate() {
             const form  = document.getElementById('formEditKelas');
             form.reset();

@@ -17,6 +17,11 @@
         .kartu .nama { font-size: 11pt; margin-top: 2px; }
         .kartu .meja { font-size: 10pt; margin-top: 4px; }
         .kartu .ruang { font-size: 9pt; margin-top: 2px; color: #333; }
+        @if($forPdf ?? false)
+        /* Dompdf tidak mendukung flex: kartu mengalir inline. */
+        .grid { display: block; }
+        .kartu { display: inline-block; margin: 0 3mm 6mm 0; vertical-align: top; }
+        @endif
     </style>
 </head>
 <body>
@@ -34,6 +39,6 @@
             <p>Belum ada data peserta yang teralokasi.</p>
         @endforelse
     </div>
-    <script>window.print();</script>
+    @unless($forPdf ?? false)<script>window.print();</script>@endunless
 </body>
 </html>

@@ -183,13 +183,13 @@ class NilaiController extends Controller
         ]);
     }
 
-    public function rekap(Request $request): View
+    public function rekap(Request $request): View|Response
     {
         [$user, $guru] = $this->guruTarget($request);
         $konteks = $this->konteks($request, $user, $guru);
         $periode = $this->nilai->periode();
 
-        return view('guru.nilai.rekap', $konteks + [
+        $view = view('guru.nilai.rekap', $konteks + [
             'judul' => 'Rekap Nilai '.$konteks['namaMapel'].' — '.$konteks['namaKelas'],
             'rekap' => $this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']),
             'kkm' => $this->kkm($konteks['subject_id']),
@@ -198,6 +198,13 @@ class NilaiController extends Controller
             'tahunAjaran' => AcademicYear::query()->whereKey($periode['tahun'])->value('name'),
             'semesterNama' => AcademicSemester::query()->whereKey($periode['semester'])->value('semester'),
         ]);
+
+        if ($request->query('format') === 'pdf') {
+            return app(\App\Services\DocumentPdfService::class)
+                ->download($view, 'rekap-nilai-'.$konteks['namaMapel'].'-'.$konteks['namaKelas'].'.pdf', 'landscape');
+        }
+
+        return $view;
     }
 
     public function rekapCsv(Request $request): Response

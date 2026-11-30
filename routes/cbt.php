@@ -96,6 +96,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 Route::get('/absen-data', [CbtCetakController::class, 'getAbsenData'])->name('absen_data');
                 Route::get('/berita-data', [CbtCetakController::class, 'getBeritaData'])->name('berita_data');
                 Route::get('/pengawas-data', [CbtCetakController::class, 'getPengawasData'])->name('pengawas_data');
+                Route::get('/jadwal-pengawas', [CbtCetakController::class, 'getJadwalPengawas'])->name('jadwal_pengawas');
                 Route::post('/save-kop', [CbtCetakController::class, 'saveKop'])->name('save_kop');
             });
 
@@ -129,6 +130,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 Route::resource('siswa', StudentController::class)->names('siswa');
                 Route::resource('jurusan', MajorController::class)->names('jurusan');
                 Route::resource('mapel', SubjectController::class)->names('mapel');
+                Route::post('kelas/bulk-destroy', [ClassroomController::class, 'bulkDestroy'])->name('kelas.bulk_destroy');
                 Route::resource('kelas', ClassroomController::class)->names('kelas');
                 Route::resource('tahun', AcademicYearController::class)->names('tahun');
                 Route::post('/tahun/{tahun}/set-active', [AcademicYearController::class, 'setActive'])->name('tahun.set_active');
@@ -474,6 +476,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::post('/attempts/{attemptId}/reset-timer', [ProctorController::class, 'resetTimer'])->name('reset_timer');
             Route::post('/attempts/{attemptId}/unblock', [ProctorController::class, 'bukaKunci'])->name('unblock');
             Route::post('/attempts/{attemptId}/force-finish', [ProctorController::class, 'paksaSelesai'])->name('force_finish');
+            Route::post('/attempts/{attemptId}/retake', [ProctorController::class, 'ulangUjian'])->name('retake');
         });
 
     /*

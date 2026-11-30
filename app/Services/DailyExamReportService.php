@@ -164,7 +164,9 @@ class DailyExamReportService
             'present' => $present,
             'absent' => $absent,
             'started' => $started,
-            'selisih' => ($present + $absent) - $expected,
+            // Sesi tanpa Berita Acara tidak punya angka hadir/absen untuk diselisihkan;
+            // tanpa penjagaan ini nilainya -expected dan terbaca sebagai selisih semu.
+            'selisih' => $report ? ($present + $absent) - $expected : 0,
             'selisih_sistem' => $roster->count() - $expected,
             'alasan_summary' => collect($absences)->groupBy('reason')->map->count()->all(),
             'absences' => $absences,

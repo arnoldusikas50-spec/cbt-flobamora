@@ -56,6 +56,25 @@ class MulaiUjianAction
             if ($attempt->status === 'blocked') {
                 throw new InvalidArgumentException('Sesi ujian terkunci. Hubungi pengawas ruang.');
             }
+
+            // Peserta baru mulai atau baru saja direset lewat aksi "Ulang Ujian"
+            if (in_array($attempt->status, ['not_started', 'reset'], true) || ! $attempt->started_at) {
+                $attempt->exam_room_id = $attempt->exam_room_id ?? $allocation?->exam_room_id;
+                $attempt->exam_session_id = $attempt->exam_session_id ?? $allocation?->exam_session_id;
+                $attempt->session_token = (string) Str::uuid();
+                $attempt->device_fingerprint = $deviceFingerprint;
+                $attempt->ip_address = $ipAddress;
+                $attempt->user_agent = $userAgent;
+                $attempt->started_at = Carbon::now();
+                $attempt->completed_at = null;
+                $attempt->allocated_duration_minutes = $schedule->duration_minutes;
+                $attempt->extra_time_minutes = 0;
+                $attempt->status = 'in_progress';
+                $attempt->save();
+
+                return $attempt;
+            }
+
             if ($attempt->isExpired()) {
                 $attempt->update(['status' => 'completed', 'completed_at' => Carbon::now()]);
                 throw new InvalidArgumentException('Waktu pengerjaan ujian telah habis.');

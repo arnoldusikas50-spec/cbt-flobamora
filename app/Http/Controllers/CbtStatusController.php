@@ -25,41 +25,58 @@ use Illuminate\View\View;
 class CbtStatusController extends Controller
 {
     /**
-     * Tampilan utama monitoring ujian real-time (Port CI4 Cbtstatus::index).
+     * Tampilan utama monitoring ujian real-time (terintegrasi dengan Ruang Pengawas).
      */
     public function index(Request $request): View
     {
         $scope = ProctorScope::resolve($request->user());
 
-        $tp = AcademicYear::where('is_active', true)->first();
-        $smt = AcademicSemester::where('is_active', true)->first();
-
-        $jadwals = ExamSchedule::with(['questionBank.subject'])
+        $schedules = ExamSchedule::with('questionBank.subject')
             ->whereIn('status', ['active', 'draft'])
             ->when(! $scope->unrestricted, fn ($q) => $q->whereIn('id', $scope->scheduleIds() ?: [0]))
-            ->orderBy('start_time', 'asc')
+            ->latest()
             ->get();
 
-        $assignedRuangs = [];
-        $assignedSesis = [];
-        if (! $scope->unrestricted && $jadwals->isNotEmpty()) {
-            $pairs = $scope->pairsForSchedule($jadwals->first()->id);
-            $assignedRuangs = array_unique(array_column($pairs, 'room'));
-            $assignedSesis = array_unique(array_column($pairs, 'session'));
+        $scheduleInput = $request->input('schedule_id');
+        // Default ke 'all' (gabungan jadwal/mapel dalam 1 ruang) jika schedule_id tidak dipilih eksplisit
+        $isAllSchedules = ($scheduleInput === null || $scheduleInput === '' || $scheduleInput === 'all');
+
+        $selectedSchedule = null;
+        if (! $isAllSchedules) {
+            abort_unless(
+                $schedules->contains('id', (int) $scheduleInput),
+                403,
+                'Jadwal tersebut tidak menjadi penugasan Anda.'
+            );
+            $selectedSchedule = ExamSchedule::with('questionBank.subject')->find((int) $scheduleInput);
         }
 
+        if ($selectedSchedule) {
+            $pairs = $scope->pairsForSchedule($selectedSchedule->id);
+            $allowedRoomIds = array_values(array_unique(array_column($pairs, 'room')));
+            $allowedSessionIds = array_values(array_unique(array_column($pairs, 'session')));
+        } else {
+            $allowedRoomIds = $scope->unrestricted ? [] : $scope->roomIds();
+            $allowedSessionIds = $scope->unrestricted ? [] : $scope->sessionIds();
+        }
+
+        $hasSchedules = $schedules->isNotEmpty();
+
         return view('cbt.admin.status.index', [
-            'judul' => 'Monitoring Ujian',
-            'subjudul' => 'Status Siswa Real-time',
-            'tp_active' => $tp,
-            'smt_active' => $smt,
-            'ruangs' => ExamRoom::orderBy('name')->get(),
-            'sesis' => ExamSession::orderBy('name')->get(),
-            'jadwals' => $jadwals,
-            'is_admin' => $request->user()?->hasRole(['admin', 'panitia']) ?? false,
-            'is_pengawas' => $request->user()?->hasRole('pengawas') ?? false,
-            'assigned_ruangs' => $assignedRuangs,
-            'assigned_sesis' => $assignedSesis,
+            'schedules' => $schedules,
+            'selectedSchedule' => $selectedSchedule,
+            'isAllSchedules' => $isAllSchedules && $hasSchedules,
+            'hasSchedules' => $hasSchedules,
+            'scopeLimited' => ! $scope->unrestricted,
+            'canManageTimer' => $request->user()?->hasRole(['admin', 'panitia']) ?? false,
+            'rooms' => $hasSchedules
+                ? ExamRoom::orderBy('name')->when(! $scope->unrestricted, fn ($q) => $q->whereIn('id', $allowedRoomIds ?: [0]))->get()
+                : collect(),
+            'sessions' => $hasSchedules
+                ? ExamSession::orderBy('name')->when(! $scope->unrestricted, fn ($q) => $q->whereIn('id', $allowedSessionIds ?: [0]))->get()
+                : collect(),
+            'roomId' => $request->input('room_id'),
+            'sessionId' => $request->input('session_id'),
         ]);
     }
 

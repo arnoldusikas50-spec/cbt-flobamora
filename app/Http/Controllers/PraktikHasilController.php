@@ -7,6 +7,7 @@ use App\Models\Praktik;
 use App\Models\PraktikHasil;
 use App\Models\PraktikMultiAssessor;
 use App\Models\PraktikNilaiAudit;
+use App\Services\DocumentPdfService;
 use App\Services\PraktikAutoGradeService;
 use App\Services\PraktikReportService;
 use Illuminate\Contracts\View\View;
@@ -115,7 +116,7 @@ class PraktikHasilController extends Controller
     /**
      * Dokumen cetak A4 hasil penilaian, dengan kop dari Pengaturan Aplikasi.
      */
-    public function cetak(int $praktikId, Request $request, PraktikReportService $laporan): View
+    public function cetak(int $praktikId, Request $request, PraktikReportService $laporan, DocumentPdfService $pdf): View|Response
     {
         $praktik = Praktik::with(['mapel', 'kelas', 'creator'])->findOrFail($praktikId);
         abort_unless(
@@ -124,11 +125,17 @@ class PraktikHasilController extends Controller
             'Anda tidak diizinkan mengelola ujian praktik ini.'
         );
 
-        return view('documents.hasil_praktik', $laporan->build(
+        $view = view('documents.hasil_praktik', $laporan->build(
             $praktik,
             $this->hasilQuery($praktikId, $request)->get(),
             $request->only(['status_pengerjaan', 'status_penilaian'])
         ) + ['app' => AppSetting::instance()]);
+
+        if ($request->query('format') === 'pdf') {
+            return $pdf->download($view, 'hasil-praktik-'.$praktikId.'.pdf', 'landscape');
+        }
+
+        return $view;
     }
 
     public function showHasil(Request $request, int $hasilId): JsonResponse|View

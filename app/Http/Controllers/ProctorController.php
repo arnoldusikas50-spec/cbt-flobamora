@@ -7,6 +7,7 @@ use App\Actions\Proctor\PaksaSelesaiPesertaAction;
 use App\Actions\Proctor\ResetLoginPesertaAction;
 use App\Actions\Proctor\ResetTimerPesertaAction;
 use App\Actions\Proctor\TambahWaktuPesertaAction;
+use App\Actions\Proctor\UlangUjianPesertaAction;
 use App\Models\ExamAttempt;
 use App\Models\ExamSchedule;
 use App\Models\Student;
@@ -20,14 +21,92 @@ use InvalidArgumentException;
 class ProctorController extends Controller
 {
     /**
-     * Get real-time status of all participants for a schedule (FR-OP-01).
+     * Get real-time status of all participants for a schedule or all active schedules (FR-OP-01).
+     *
+     * Mendukung $scheduleId = 'all' agar pengawas di ruang gabungan (beberapa kelas & mapel
+     * berbeda pada jam yang sama) dapat memantau seluruh siswa dalam satu layar.
      */
-    public function getMonitorStatus(Request $request, int $scheduleId): JsonResponse
+    public function getMonitorStatus(Request $request, string $scheduleId): JsonResponse
     {
-        $schedule = ExamSchedule::findOrFail($scheduleId);
         $scope = ProctorScope::resolve($request->user());
 
-        $query = ExamAttempt::with(['student.classroom', 'answers', 'examRoom', 'examSession'])
+        if ($scheduleId === 'all') {
+            $schedules = ExamSchedule::with('questionBank.subject')
+                ->whereIn('status', ['active', 'draft'])
+                ->when(! $scope->unrestricted, fn ($q) => $q->whereIn('id', $scope->scheduleIds() ?: [0]))
+                ->latest()
+                ->get()
+                ->keyBy('id');
+
+            $scheduleIds = $schedules->keys()->all();
+
+            $attempts = collect();
+            $notStarted = collect();
+
+            if ($scheduleIds !== []) {
+                $query = ExamAttempt::with([
+                    'student.classroom',
+                    'answers',
+                    'examRoom',
+                    'examSession',
+                    'examSchedule.questionBank.subject',
+                ]);
+
+                $scope->constrainAttemptsAcrossSchedules($query, $scheduleIds);
+
+                if ($request->filled('room_id')) {
+                    $query->where('exam_room_id', $request->input('room_id'));
+                }
+
+                if ($request->filled('session_id')) {
+                    $query->where('exam_session_id', $request->input('session_id'));
+                }
+
+                $attempts = $query->get();
+
+                $attemptedBySchedule = ExamAttempt::whereIn('exam_schedule_id', $scheduleIds)
+                    ->get(['exam_schedule_id', 'student_id'])
+                    ->groupBy('exam_schedule_id')
+                    ->map(fn ($rows) => $rows->pluck('student_id')->all());
+
+                foreach ($schedules as $sch) {
+                    $attemptedIds = $attemptedBySchedule->get($sch->id, []);
+                    $notStarted = $notStarted->merge(
+                        $this->notStartedRoster($sch, $request, $scope, $attemptedIds)
+                    );
+                }
+            }
+
+            $questionCounts = $this->questionCountsByBank($schedules->pluck('question_bank_id')->filter()->unique()->all());
+            $participantsData = $attempts->map(function (ExamAttempt $attempt) use ($questionCounts) {
+                $totalQuestions = $questionCounts[$attempt->examSchedule?->question_bank_id] ?? 0;
+
+                return $this->formatParticipantRow($attempt, $attempt->examSchedule, $totalQuestions);
+            })->values();
+
+            return response()->json([
+                'success' => true,
+                'schedule_id' => 'all',
+                'schedule_title' => 'Semua Jadwal Aktif (Gabungan)',
+                'token' => null,
+                'summary' => [
+                    'total_registered' => $attempts->count() + $notStarted->count(),
+                    'total_participants' => $attempts->count(),
+                    'in_progress' => $attempts->where('status', 'in_progress')->whereNotNull('started_at')->count(),
+                    'completed' => $attempts->where('status', 'completed')->count(),
+                    'blocked' => $attempts->where('status', 'blocked')->count(),
+                    'not_started' => $attempts->whereIn('status', ['not_started', 'reset'])->count()
+                        + $attempts->where('status', 'in_progress')->whereNull('started_at')->count()
+                        + $notStarted->count(),
+                ],
+                'participants' => $participantsData,
+                'not_started' => $notStarted->values(),
+            ]);
+        }
+
+        $schedule = ExamSchedule::with('questionBank.subject')->findOrFail((int) $scheduleId);
+
+        $query = ExamAttempt::with(['student.classroom', 'answers', 'examRoom', 'examSession', 'examSchedule.questionBank.subject'])
             ->where('exam_schedule_id', $schedule->id);
 
         $scope->constrainAttempts($query, $schedule->id);
@@ -50,45 +129,9 @@ class ProctorController extends Controller
 
         $totalQuestions = $schedule->questionBank?->questions()->ditampilkan()->count() ?? 0;
 
-        $participantsData = $attempts->map(function (ExamAttempt $attempt) use ($totalQuestions) {
-            $remainingSeconds = $attempt->getRemainingSeconds();
-            // Attempt yang sudah mulai membawa seed butirnya sendiri; yang belum
-            // (baru dialokasikan) memakai jumlah butir bank yang dikirim ke ujian.
-            $totalButir = $attempt->question_order_seed ? count($attempt->question_order_seed) : $totalQuestions;
-
-            return [
-                'attempt_id' => $attempt->id,
-                'student_id' => $attempt->student_id,
-                'participant_number' => $attempt->student?->participant_number,
-                'student_name' => $attempt->student?->name,
-                'nis' => $attempt->student?->nis,
-                'nisn' => $attempt->student?->nisn,
-                'class_name' => $attempt->student?->classroom?->name,
-                'status' => $attempt->status,
-                'room_id' => $attempt->exam_room_id,
-                'room_name' => $attempt->examRoom?->name,
-                'room_code' => $attempt->examRoom?->code,
-                'session_id' => $attempt->exam_session_id,
-                'session_name' => $attempt->examSession?->name,
-                'session_code' => $attempt->examSession?->code,
-                'started_at' => $attempt->started_at?->toIso8601String(),
-                'remaining_seconds' => $remainingSeconds,
-                'remaining_minutes' => $attempt->status === 'in_progress'
-                    ? (int) ceil($remainingSeconds / 60)
-                    : null,
-                'answered_count' => $attempt->answers->count(),
-                'doubtful_count' => $attempt->answers->where('is_doubtful', true)->count(),
-                'total_questions' => $totalButir,
-                'violations_count' => $attempt->violations_count,
-                'violations_ringan' => $attempt->violations_ringan,
-                'violations_sedang' => $attempt->violations_sedang,
-                'violations_berat' => $attempt->violations_berat,
-                'extra_time_minutes' => $attempt->extra_time_minutes,
-                'ip_address' => $attempt->ip_address,
-                'user_agent' => $attempt->user_agent,
-                'is_online' => ! empty($attempt->session_token),
-            ];
-        });
+        $participantsData = $attempts->map(
+            fn (ExamAttempt $attempt) => $this->formatParticipantRow($attempt, $schedule, $totalQuestions)
+        )->values();
 
         return response()->json([
             'success' => true,
@@ -98,14 +141,88 @@ class ProctorController extends Controller
             'summary' => [
                 'total_registered' => $attempts->count() + $notStarted->count(),
                 'total_participants' => $attempts->count(),
-                'in_progress' => $attempts->where('status', 'in_progress')->count(),
+                'in_progress' => $attempts->where('status', 'in_progress')->whereNotNull('started_at')->count(),
                 'completed' => $attempts->where('status', 'completed')->count(),
                 'blocked' => $attempts->where('status', 'blocked')->count(),
-                'not_started' => $notStarted->count(),
+                'not_started' => $attempts->whereIn('status', ['not_started', 'reset'])->count()
+                    + $attempts->where('status', 'in_progress')->whereNull('started_at')->count()
+                    + $notStarted->count(),
             ],
             'participants' => $participantsData,
             'not_started' => $notStarted,
         ]);
+    }
+
+    /**
+     * Format satu baris data peserta untuk tabel monitoring.
+     */
+    private function formatParticipantRow(ExamAttempt $attempt, ?ExamSchedule $schedule, int $totalQuestions): array
+    {
+        $remainingSeconds = $attempt->getRemainingSeconds();
+        $totalButir = $attempt->question_order_seed ? count($attempt->question_order_seed) : $totalQuestions;
+
+        return [
+            'attempt_id' => $attempt->id,
+            'attempt_number' => (int) ($attempt->attempt_number ?? 1),
+            'student_id' => $attempt->student_id,
+            'schedule_id' => $attempt->exam_schedule_id,
+            'schedule_title' => $schedule?->title,
+            'schedule_status' => $schedule?->status,
+            'schedule_token' => $schedule?->token,
+            'mapel' => $schedule?->questionBank?->subject?->name
+                ?? $schedule?->questionBank?->name
+                ?? '—',
+            'participant_number' => $attempt->student?->participant_number,
+            'student_name' => $attempt->student?->name,
+            'nis' => $attempt->student?->nis,
+            'nisn' => $attempt->student?->nisn,
+            'class_name' => $attempt->student?->classroom?->name,
+            'status' => $attempt->status,
+            'room_id' => $attempt->exam_room_id,
+            'room_name' => $attempt->examRoom?->name,
+            'room_code' => $attempt->examRoom?->code,
+            'session_id' => $attempt->exam_session_id,
+            'session_name' => $attempt->examSession?->name,
+            'session_code' => $attempt->examSession?->code,
+            'started_at' => $attempt->started_at?->toIso8601String(),
+            'allocated_duration_minutes' => $attempt->allocated_duration_minutes,
+            'remaining_seconds' => $remainingSeconds,
+            'remaining_minutes' => $attempt->status === 'in_progress'
+                ? (int) ceil($remainingSeconds / 60)
+                : null,
+            'answered_count' => $attempt->answers->count(),
+            'doubtful_count' => $attempt->answers->where('is_doubtful', true)->count(),
+            'total_questions' => $totalButir,
+            'violations_count' => $attempt->violations_count,
+            'violations_ringan' => $attempt->violations_ringan,
+            'violations_sedang' => $attempt->violations_sedang,
+            'violations_berat' => $attempt->violations_berat,
+            'extra_time_minutes' => $attempt->extra_time_minutes,
+            'ip_address' => $attempt->ip_address,
+            'user_agent' => $attempt->user_agent,
+            'is_online' => ! empty($attempt->session_token),
+        ];
+    }
+
+    /**
+     * Hitung jumlah soal aktif per bank dalam satu query.
+     *
+     * @param  array<int, int>  $bankIds
+     * @return array<int, int>
+     */
+    private function questionCountsByBank(array $bankIds): array
+    {
+        if ($bankIds === []) {
+            return [];
+        }
+
+        return \App\Models\Question::whereIn('question_bank_id', $bankIds)
+            ->ditampilkan()
+            ->selectRaw('question_bank_id, COUNT(*) as total')
+            ->groupBy('question_bank_id')
+            ->pluck('total', 'question_bank_id')
+            ->map(fn ($v) => (int) $v)
+            ->all();
     }
 
     /**
@@ -142,6 +259,12 @@ class ProctorController extends Controller
             ->get()
             ->map(fn (Student $student) => [
                 'student_id' => $student->id,
+                'schedule_id' => $schedule->id,
+                'schedule_title' => $schedule->title,
+                'schedule_token' => $schedule->token,
+                'mapel' => $schedule->questionBank?->subject?->name
+                    ?? $schedule->questionBank?->name
+                    ?? '—',
                 'participant_number' => $student->participant_number,
                 'student_name' => $student->name,
                 'nis' => $student->nis,
@@ -368,6 +491,52 @@ class ProctorController extends Controller
         }
 
         return response()->json($payload)->withHeaders($headers);
+    }
+
+    /**
+     * Action: Ulang Ujian — reset jawaban & timer peserta ke nol (FR-OP-02).
+     *
+     * Hanya admin/panitia yang diizinkan; pengawas biasa tidak memiliki kuasa
+     * untuk menghapus jawaban yang sudah tersimpan.
+     */
+    public function ulangUjian(Request $request, int $attemptId, UlangUjianPesertaAction $action): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && $user->hasRole(['admin', 'panitia']),
+            403,
+            'Hanya admin atau panitia yang dapat mengulang ujian peserta.'
+        );
+
+        $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        $attempt = $this->findScopedAttempt($request, $attemptId);
+
+        try {
+            $updated = $action->execute(
+                $attempt,
+                $request->input('reason'),
+                $user->id,
+                $request->ip()
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => "Ujian peserta berhasil diulang (Ujian ke-{$updated->attempt_number}). Semua jawaban dihapus, status dan waktu ujian direset.",
+                'data' => [
+                    'attempt_id' => $updated->id,
+                    'status' => $updated->status,
+                    'attempt_number' => (int) ($updated->attempt_number ?? 1),
+                ],
+            ]);
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
     }
 
     /**

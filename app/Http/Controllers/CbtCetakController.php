@@ -35,13 +35,8 @@ class CbtCetakController extends Controller
      */
     public function index(Request $request): View
     {
-        $schedules = ExamSchedule::latest()->get();
-        $classes = Classroom::orderBy('name')->get();
-        $rooms = ExamRoom::orderBy('name')->get();
-        $sessions = ExamSession::orderBy('name')->get();
-        $app = AppSetting::instance();
-
-        return view('cbt.admin.cetak', compact('schedules', 'classes', 'rooms', 'sessions', 'app'));
+        // View hanya merender grid dokumen; tidak ada data master yang dipakai.
+        return view('cbt.admin.cetak');
     }
 
     /**
@@ -254,9 +249,15 @@ class CbtCetakController extends Controller
         $session = !empty($sessionId) ? ExamSession::find($sessionId) : null;
         $app = AppSetting::instance();
 
-        // Get students
+        // Get students — cakupan kelas jadwal diterapkan agar daftar hadir konsisten
+        // dengan roster Berita Acara/laporan harian.
         $query = Student::query()
             ->with(['classroom', 'studentExamAllocations.examRoom', 'studentExamAllocations.examSession']);
+
+        $cakupanKelas = array_values(array_filter((array) ($schedule?->questionBank?->classrooms_scope ?? [])));
+        if ($cakupanKelas !== []) {
+            $query->whereIn('classroom_id', $cakupanKelas);
+        }
 
         if (!empty($kelasId)) {
             $query->where('classroom_id', $kelasId);
@@ -278,14 +279,16 @@ class CbtCetakController extends Controller
         // Get proctors assigned to this schedule & room
         $proctors = [];
         if ($schedule && $room) {
-            $proctorAlloc = ExamProctorAllocation::with('user')
+            $proctorAlloc = ExamProctorAllocation::with(['teacher', 'examSession'])
                 ->where('exam_schedule_id', $schedule->id)
                 ->where('exam_room_id', $room->id)
+                ->when($sessionId, fn ($q) => $q->where('exam_session_id', $sessionId))
                 ->get();
             foreach ($proctorAlloc as $pa) {
                 $proctors[] = [
-                    'nama' => $pa->user?->name ?? 'Pengawas Ruang',
-                    'nip' => $pa->user?->nip ?? '-',
+                    'nama' => $pa->teacher?->name ?? 'Pengawas Ruang',
+                    'nip' => $pa->teacher?->nip ?? '-',
+                    'sesi' => $pa->examSession?->name,
                 ];
             }
         }
@@ -351,8 +354,12 @@ class CbtCetakController extends Controller
         $session = !empty($sessionId) ? ExamSession::find($sessionId) : null;
         $app = AppSetting::instance();
 
-        // Query students
+        // Query students — cakupan kelas jadwal diterapkan (lihat getAbsenData).
         $query = Student::query();
+        $cakupanKelas = array_values(array_filter((array) ($schedule?->questionBank?->classrooms_scope ?? [])));
+        if ($cakupanKelas !== []) {
+            $query->whereIn('classroom_id', $cakupanKelas);
+        }
         if (!empty($kelasId)) {
             $query->where('classroom_id', $kelasId);
         }
@@ -369,18 +376,29 @@ class CbtCetakController extends Controller
         $students = $query->get();
         $totalRegistered = $students->count();
 
-        // Proctor info
+        // Proctor info — kumpulkan semua pengawas yang ditugaskan pada jadwal+ruang+sesi
         $proctorName = $app->proctor_name ?: '..........................................';
         $proctorNip = $app->proctor_nip ?: '..........................................';
+        $proctorList = [];
 
         if ($schedule && $room) {
-            $alloc = ExamProctorAllocation::with('user')
+            $allocs = ExamProctorAllocation::with(['teacher', 'examSession'])
                 ->where('exam_schedule_id', $schedule->id)
                 ->where('exam_room_id', $room->id)
-                ->first();
-            if ($alloc?->user) {
-                $proctorName = $alloc->user->name;
-                $proctorNip = $alloc->user->nip ?: '-';
+                ->when($sessionId, fn ($q) => $q->where('exam_session_id', $sessionId))
+                ->get();
+            foreach ($allocs as $alloc) {
+                if ($alloc->teacher) {
+                    $proctorList[] = [
+                        'nama' => $alloc->teacher->name,
+                        'nip' => $alloc->teacher->nip ?: '-',
+                        'sesi' => $alloc->examSession?->name,
+                    ];
+                }
+            }
+            if ($proctorList !== []) {
+                $proctorName = implode(', ', array_column($proctorList, 'nama'));
+                $proctorNip = implode(', ', array_unique(array_filter(array_column($proctorList, 'nip'), fn ($n) => $n !== '-'))) ?: '-';
             }
         }
 
@@ -405,8 +423,47 @@ class CbtCetakController extends Controller
                 'absent_students' => [],
                 'proctor_name' => $proctorName,
                 'proctor_nip' => $proctorNip,
+                'proctor_list' => $proctorList,
             ],
         ]);
+    }
+
+    /**
+     * AJAX endpoint jadwal penugasan pengawas per jadwal+ruang+sesi (untuk Cetak Jadwal Pengawas)
+     */
+    public function getJadwalPengawas(Request $request): JsonResponse
+    {
+        $allocations = ExamProctorAllocation::with([
+                'schedule.questionBank.subject',
+                'examRoom',
+                'examSession',
+                'teacher',
+            ])
+            ->whereHas('schedule', fn ($q) => $q->whereIn('status', ['active', 'completed']))
+            ->orderBy('exam_schedule_id')
+            ->get();
+
+        $rows = $allocations
+            ->filter(fn ($a) => $a->schedule && $a->examRoom && $a->examSession)
+            ->map(fn ($a) => [
+                'schedule_id' => $a->exam_schedule_id,
+                'schedule_title' => $a->schedule->title,
+                'subject' => $a->schedule->questionBank?->subject?->name ?? $a->schedule->title,
+                'date' => $a->schedule->start_time?->translatedFormat('l, d/m/Y'),
+                'start_time' => $a->schedule->start_time?->format('H:i'),
+                'end_time' => $a->schedule->end_time?->format('H:i'),
+                'room_id' => $a->exam_room_id,
+                'room_name' => $a->examRoom->name,
+                'session_id' => $a->exam_session_id,
+                'session_name' => $a->examSession->name,
+                'teacher_id' => $a->teacher_id,
+                'nama' => $a->teacher?->name ?? 'Pengawas Ruang',
+                'nip' => $a->teacher?->nip,
+            ])
+            ->values()
+            ->all();
+
+        return response()->json(['success' => true, 'data' => $rows]);
     }
 
     /**

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\ExamOfficialReport;
-use App\Models\StudentExamAllocation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -147,34 +146,4 @@ class ExamReportService
         ];
     }
 
-    /**
-     * Absen harus benar-benar siswa yang duduk pada ruang+sesi tersebut (CI4 L:574-577).
-     *
-     * @return array<int, string> daftar pesan kesalahan per baris
-     */
-    public function validateAbsences(int $scheduleId, int $roomId, int $sessionId, array $absences): array
-    {
-        $studentIds = collect($absences)
-            ->pluck('student_id')
-            ->filter()
-            ->all();
-
-        if ($studentIds === []) {
-            return [];
-        }
-
-        $allocated = StudentExamAllocation::query()
-            ->whereIn('student_id', $studentIds)
-            ->where('exam_room_id', $roomId)
-            ->where('exam_session_id', $sessionId)
-            ->pluck('student_id')
-            ->all();
-
-        $foreign = array_diff($studentIds, $allocated);
-
-        return array_map(
-            fn ($id) => "Siswa #{$id} tidak terdaftar pada ruang dan sesi tersebut.",
-            array_values($foreign)
-        );
-    }
 }

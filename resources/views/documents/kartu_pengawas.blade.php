@@ -16,6 +16,11 @@
         .kartu table td { padding: 2px 0; vertical-align: top; }
         .kartu .ttd { text-align: center; margin-top: 8px; font-size: 9pt; }
         .kartu .ttd .area { margin-top: 30px; border-top: 1px dotted #555; display: inline-block; padding-top: 2px; }
+        @if($forPdf ?? false)
+        /* Dompdf tidak mendukung flex: kartu mengalir inline. */
+        .grid { display: block; }
+        .kartu { display: inline-block; margin: 0 3mm 6mm 0; vertical-align: top; }
+        @endif
     </style>
 </head>
 <body>
@@ -67,6 +72,6 @@
             <p>Belum ada pengawas yang ditugaskan pada jadwal ini.</p>
         @endforelse
     </div>
-    <script>window.print();</script>
+    @unless($forPdf ?? false)<script>window.print();</script>@endunless
 </body>
 </html>

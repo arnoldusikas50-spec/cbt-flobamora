@@ -13,6 +13,12 @@
         table.meta td { padding: 3px 0; font-size: 10pt; vertical-align: top; }
         .photo-box { width: 60px; height: 75px; border: 1px dashed #666; display: flex; align-items: center; justify-content: center; font-size: 8pt; color: #777; float: right; margin-top: 5px; }
         .footer { margin-top: 10px; font-size: 8pt; text-align: right; }
+        @if($forPdf ?? false)
+        /* Dompdf tidak mendukung grid/flex: kartu mengalir inline 2 kolom. */
+        .grid { display: block; }
+        .card { display: inline-block; width: 47%; margin: 0 1.5% 10px 0; vertical-align: top; box-sizing: border-box; }
+        .photo-box { display: block; text-align: center; line-height: 70px; }
+        @endif
     </style>
 </head>
 <body>
@@ -69,6 +75,6 @@
                 ({{ route('cbt.admin.cetak') }}) agar nomor peserta, meja, dan ruang pada kartu sesuai alokasi siswa.</p>
         @endforelse
     </div>
-    <script>window.print();</script>
+    @unless($forPdf ?? false)<script>window.print();</script>@endunless
 </body>
 </html>

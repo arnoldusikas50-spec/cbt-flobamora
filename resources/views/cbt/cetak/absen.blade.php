@@ -100,10 +100,14 @@
                     </select>
                 </div>
 
-                <div class="flex items-end lg:col-span-1">
+                <div class="flex items-end gap-2 lg:col-span-1">
                     <button type="button" id="btn-print" disabled
                             class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
                         <i class="ri ri-printer-fill"></i> Cetak Presensi
+                    </button>
+                    <button type="button" id="btn-pdf"
+                            class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700">
+                        <i class="ri ri-file-pdf-2-fill"></i> PDF
                     </button>
                 </div>
             </div>
@@ -414,6 +418,17 @@
 
             previewContainer.innerHTML = html;
         }
+
+        // Unduh PDF: dokumen resmi daftar hadir dengan jadwal/ruang/sesi terpilih.
+        document.getElementById('btn-pdf').addEventListener('click', function () {
+            const jadwal = selectJadwal.value;
+            if (!jadwal) { alert('Pilih jadwal terlebih dahulu.'); return; }
+            const params = new URLSearchParams({ format: 'pdf' });
+            if (selectRuang.value) params.set('room_id', selectRuang.value);
+            if (selectSesi.value) params.set('session_id', selectSesi.value);
+            window.location.href = '{{ route('cbt.documents.daftar_hadir', ['scheduleId' => '__ID__']) }}'
+                .replace('__ID__', jadwal) + '?' + params.toString();
+        });
 
         btnPrint.addEventListener('click', function () {
             window.print();

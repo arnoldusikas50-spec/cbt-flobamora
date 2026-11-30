@@ -24,6 +24,7 @@ use App\Models\Teacher;
 use App\Services\ProctorScope;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class AdminCbtController extends Controller
@@ -383,42 +384,9 @@ class AdminCbtController extends Controller
     /**
      * Live Proctor Monitor Page.
      */
-    public function pengawas(Request $request): View
+    public function pengawas(Request $request): RedirectResponse
     {
-        $scope = ProctorScope::resolve($request->user());
-
-        $schedules = ExamSchedule::with('questionBank')
-            ->whereIn('status', ['active', 'draft'])
-            ->when(! $scope->unrestricted, fn ($q) => $q->whereIn('id', $scope->scheduleIds() ?: [0]))
-            ->latest()
-            ->get();
-
-        $selectedScheduleId = $request->input('schedule_id', $schedules->first()?->id);
-
-        abort_unless(
-            $selectedScheduleId === null || $schedules->contains('id', (int) $selectedScheduleId),
-            403,
-            'Jadwal tersebut tidak menjadi penugasan Anda.'
-        );
-
-        $selectedSchedule = $selectedScheduleId ? ExamSchedule::with('questionBank')->find($selectedScheduleId) : null;
-
-        $pairs = $selectedSchedule ? $scope->pairsForSchedule($selectedSchedule->id) : [];
-
-        return view('cbt.admin.pengawas', [
-            'schedules' => $schedules,
-            'selectedSchedule' => $selectedSchedule,
-            'scopeLimited' => ! $scope->unrestricted,
-            'canManageTimer' => $request->user()->hasRole(['admin', 'panitia']),
-            'rooms' => $selectedSchedule
-                ? ExamRoom::orderBy('name')->when($pairs !== [], fn ($q) => $q->whereIn('id', array_column($pairs, 'room')))->get()
-                : collect(),
-            'sessions' => $selectedSchedule
-                ? ExamSession::orderBy('name')->when($pairs !== [], fn ($q) => $q->whereIn('id', array_column($pairs, 'session')))->get()
-                : collect(),
-            'roomId' => $request->input('room_id'),
-            'sessionId' => $request->input('session_id'),
-        ]);
+        return redirect()->route('cbt.status.index', $request->only(['schedule_id', 'room_id', 'session_id']));
     }
 
     /**

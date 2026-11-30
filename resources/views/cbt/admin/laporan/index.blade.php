@@ -30,7 +30,7 @@
     $jmlCorrection = $reports->where('status', \App\Models\ExamOfficialReport::STATUS_CORRECTION)->count();
 @endphp
 
-<div x-data="laporanArsip()" class="space-y-4">
+<div x-data="laporanArsip()" x-init="bukaDariQuery()" class="space-y-4">
 
 {{-- ── Toolbar & Ringkasan ─────────────────────────────────────────────────── --}}
 <x-admin::card padding="p-4">
@@ -50,13 +50,14 @@
                 Laporan Harian
             </x-admin::button>
             @endif
-            <x-admin::button type="button" variant="secondary" size="sm" icon="ri ri-file-user-line" @click="paktaOpen = true">
-                Pakta Integritas
+            <x-admin::button type="button" variant="secondary" size="sm" icon="ri ri-file-user-line"
+                             @click="{{ $pakta ? 'editPakta('.$pakta->id.')' : 'bukaPakta()' }}">
+                {{ $pakta ? 'Ubah Pakta Integritas' : 'Pakta Integritas' }}
             </x-admin::button>
-            <x-admin::button type="button" variant="primary" size="sm" icon="ri ri-clipboard-line" @click="baOpen = true; loadJadwal()">
+            <x-admin::button type="button" variant="primary" size="sm" icon="ri ri-clipboard-line" @click="bukaBeritaAcara()">
                 Berita Acara
             </x-admin::button>
-            <x-admin::button type="button" variant="secondary" size="sm" icon="ri ri-upload-line" @click="uploadOpen = true">
+            <x-admin::button type="button" variant="secondary" size="sm" icon="ri ri-upload-line" @click="bukaUpload()">
                 Unggah Laporan
             </x-admin::button>
         </div>
@@ -309,6 +310,7 @@
                 <div>
                     <label class="{{ $labelCls }}" for="upload_file">Berkas PDF <span class="text-red-500">*</span></label>
                     <input type="file" id="upload_file" class="{{ $field }}" accept="application/pdf"
+                           x-ref="uploadFile"
                            @change="upload.file = $event.target.files[0]" required>
                     <p class="mt-1 text-[0.7rem] text-ink-muted">Maksimal 5 MB, format PDF.</p>
                 </div>
@@ -370,7 +372,8 @@
                             <option value="">— Pilih ruang &amp; sesi —</option>
                             <template x-for="p in pairs" :key="`${p.room_id}-${p.session_id}`">
                                 <option :value="`${p.room_id}-${p.session_id}`"
-                                        x-text="p.room_name + ' / ' + p.session_name + (p.existing_report_id ? ' (sudah ada)' : '')"></option>
+                                        :disabled="p.existing_report_id && p.can_edit === false"
+                                        x-text="p.room_name + ' / ' + p.session_name + (p.existing_report_id ? (p.can_edit === false ? ' (sudah diisi)' : ' (sudah ada)') : '')"></option>
                             </template>
                         </select>
                     </div>
@@ -639,7 +642,7 @@
                 </div>
                 <div>
                     <div class="text-ink-muted">Pengunggah</div>
-                    <div class="mt-0.5 font-semibold text-ink-strong" x-text="detail?.uploader || '-'"></div>
+                    <div class="mt-0.5 font-semibold text-ink-strong" x-text="detail?.uploader_name || '-'"></div>
                 </div>
                 <div>
                     <div class="text-ink-muted">Ruang / Sesi</div>
@@ -647,7 +650,7 @@
                 </div>
                 <div>
                     <div class="text-ink-muted">Verifikator</div>
-                    <div class="mt-0.5 font-semibold text-ink-strong" x-text="detail?.approver || '-'"></div>
+                    <div class="mt-0.5 font-semibold text-ink-strong" x-text="detail?.approver_name || '-'"></div>
                 </div>
             </div>
 
@@ -694,22 +697,22 @@
                 </div>
             </template>
 
-            <template x-if="detail?.attachment_path">
+            <template x-if="detail?.attachment_url">
                 <div>
-                    <a :href="'{{ asset('') }}' + detail.attachment_path" target="_blank" rel="noopener"
+                    <a :href="detail.attachment_url" target="_blank" rel="noopener"
                        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-muted px-3 py-1.5 font-semibold text-ink-strong no-underline hover:bg-surface">
                         <i class="ri ri-file-pdf-2-line text-rose-600"></i> Buka Berkas Lampiran
                     </a>
                 </div>
             </template>
 
-            <template x-if="(detail?.photos || []).length > 0">
+            <template x-if="(detail?.photo_urls || []).length > 0">
                 <div>
                     <div class="mb-1.5 font-semibold text-ink-muted">Dokumentasi Foto</div>
                     <div class="flex flex-wrap gap-2">
-                        <template x-for="(foto, i) in detail.photos" :key="i">
-                            <a :href="'{{ asset('') }}' + foto" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg border border-line">
-                                <img :src="'{{ asset('') }}' + foto" class="h-20 w-28 object-cover" alt="Dokumentasi">
+                        <template x-for="(foto, i) in detail.photo_urls" :key="i">
+                            <a :href="foto" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg border border-line">
+                                <img :src="foto" class="h-20 w-28 object-cover" alt="Dokumentasi">
                             </a>
                         </template>
                     </div>
@@ -750,6 +753,7 @@
 @endphp
 <script>
 const LAPORAN_EP = @json($endpoints);
+const PREFILL_BA = @json($prefillBa ?? null);
 const laporanUrl = (key, id = null) =>
     LAPORAN_EP[key].replace('__S__', id).replace('__ID__', id);
 
@@ -806,6 +810,65 @@ function laporanArsip() {
             if (checked && !this.alasan[id]) this.alasan[id] = 'Sakit';
         },
 
+        bukaUpload() {
+            Object.assign(this.upload, {
+                judul: '', document_type: 'Laporan Pelaksanaan', keterangan: '', file: null,
+            });
+            if (this.$refs.uploadFile) this.$refs.uploadFile.value = '';
+            this.uploadOpen = true;
+        },
+
+        bukaBeritaAcara(tanggal = '') {
+            Object.assign(this.ba, {
+                id: null, tanggal, schedule_id: '', pair: '', start_time: '', end_time: '',
+                proctor_name: '', supervisor_nip: '', obstacles: '', solutions: '',
+                supervisorsText: '', foto: [], cari: '',
+            });
+            this.jadwal = [];
+            this.pairs = [];
+            this.roster = [];
+            this.absensi = {};
+            this.alasan = {};
+            this.catatan = {};
+            this.baOpen = true;
+            return this.loadJadwal();
+        },
+
+        bukaPakta() {
+            Object.assign(this.pakta, {
+                id: null, nama: '{{ $actor->name }}', nip: '', jabatan: '', instansi: '', no_hp: '',
+                email: '{{ $actor->email }}', provinsi: '', kota: '', tempat: '', tanggal_pelaksanaan: '',
+            });
+            this.paktaOpen = true;
+        },
+
+        async bukaDariQuery() {
+            if (!PREFILL_BA || !PREFILL_BA.schedule_id) return;
+
+            await this.bukaBeritaAcara(PREFILL_BA.tanggal || '');
+
+            const jadwalId = String(PREFILL_BA.schedule_id);
+            if (!this.jadwal.some(j => String(j.schedule_id) === jadwalId)) {
+                this.jadwal.unshift({
+                    schedule_id: PREFILL_BA.schedule_id, title: 'Jadwal terpilih',
+                    subject: null, start_time: '', end_time: '',
+                });
+            }
+            this.ba.schedule_id = jadwalId;
+            await this.pilihJadwal();
+
+            const pairKey = `${PREFILL_BA.room_id}-${PREFILL_BA.session_id}`;
+            if (!this.pairs.some(p => `${p.room_id}-${p.session_id}` === pairKey)) {
+                this.pairs.unshift({
+                    room_id: PREFILL_BA.room_id, room_name: `Ruang ${PREFILL_BA.room_id}`,
+                    session_id: PREFILL_BA.session_id, session_name: `Sesi ${PREFILL_BA.session_id}`,
+                    existing_report_id: null, can_edit: true,
+                });
+            }
+            this.ba.pair = pairKey;
+            await this.pilihPair();
+        },
+
         async loadJadwal() {
             this.ba.tanggal = this.ba.tanggal || new Date().toISOString().slice(0, 10);
             await this.pilihTanggal();
@@ -816,6 +879,7 @@ function laporanArsip() {
             this.pairs = [];
             this.roster = [];
             this.ba.schedule_id = '';
+            this.ba.pair = '';
             if (!this.ba.tanggal) return;
 
             const d = await this.getJson(`${laporanUrl("jadwal")}?tanggal=${this.ba.tanggal}`);
@@ -882,7 +946,7 @@ function laporanArsip() {
                 this.pairs.unshift({
                     room_id: r.room_id, room_name: r.room_name,
                     session_id: r.session_id, session_name: r.session_name,
-                    existing_report_id: r.id,
+                    existing_report_id: r.id, can_edit: true,
                 });
             }
             this.ba.pair = pairKey;

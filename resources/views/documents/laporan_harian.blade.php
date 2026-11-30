@@ -27,6 +27,7 @@
 @php
     $total = $laporan['total'];
     $rentang = $laporan['rentang_waktu'];
+    $statusLaporan = [0 => 'Penelaahan', 1 => 'Disetujui', 2 => 'Perlu perbaikan'];
 @endphp
 
 <div class="header">
@@ -120,6 +121,7 @@
                 <td>
                     @if($u['ada_berita_acara'])
                         {{ $u['lengkap'] ? 'Lengkap' : 'Perlu dicek' }}
+                        <span class="kosong">({{ $statusLaporan[$u['status_report'] ?? 0] ?? '-' }})</span>
                         @if($u['selisih'] !== 0)
                             (selisih {{ $u['selisih'] }})
                         @endif

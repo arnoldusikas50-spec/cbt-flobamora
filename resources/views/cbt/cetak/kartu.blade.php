@@ -85,10 +85,14 @@
                     </div>
                 </div>
 
-                <div class="col-span-full text-center mt-2">
+                <div class="col-span-full text-center mt-2 flex items-center justify-center gap-3">
                     <button type="button" id="btn-print" disabled
                             class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
                         <i class="ri ri-printer-fill text-lg"></i> Cetak Kartu Peserta
+                    </button>
+                    <button type="button" id="btn-pdf"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700">
+                        <i class="ri ri-file-pdf-2-fill text-lg"></i> Unduh PDF
                     </button>
                 </div>
             </div>
@@ -322,28 +326,34 @@
     .kp-creds {
         flex: 1;
         padding: 0 8px;
-        font-size: 7.5pt;
+        font-size: 9.5pt;
     }
 
     .kp-cred-item {
         display: flex;
-        gap: 4px;
-        margin-bottom: 2px;
+        gap: 5px;
+        margin-bottom: 3px;
+        align-items: baseline;
     }
 
     .kp-cred-label {
-        width: 55px;
+        width: 62px;
         color: #64748b;
         font-weight: 600;
+        flex-shrink: 0;
     }
 
     .kp-cred-val {
         font-family: monospace;
         font-weight: 700;
+        font-size: 10pt;
         color: #0f172a;
         background: #e2e8f0;
-        padding: 0 4px;
+        padding: 0 5px;
         border-radius: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .kp-signature {
@@ -365,11 +375,11 @@
     }
 
     .kp-sig-img {
-        max-height: 28px;
-        max-width: 90px;
+        max-height: 46px;
+        max-width: 105px;
         object-fit: contain;
         display: block;
-        margin: 1px auto;
+        margin: -4px auto -10px auto;
     }
 
     .kp-sig-name {
@@ -377,6 +387,11 @@
         text-decoration: underline;
         color: #0f172a;
         margin-top: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+        font-size: 5.8pt;
     }
 
     .kp-sig-nip {
@@ -612,7 +627,7 @@
                                 <div class="kp-signature">
                                     <div class="kp-sig-city">${escapeHtml(kota)}, ${escapeHtml(kop.tanggal)}</div>
                                     <div class="kp-sig-title">Kepala Sekolah,</div>
-                                    ${tandaTangan ? `<img src="${tandaTangan}" class="kp-sig-img" onerror="this.style.display='none'">` : '<div style="height:24px;"></div>'}
+                                    ${tandaTangan ? `<img src="${tandaTangan}" class="kp-sig-img" onerror="this.style.display='none'">` : '<div style="height:36px;"></div>'}
                                     <div class="kp-sig-name">${escapeHtml(kepsek)}</div>
                                     ${nipKepsek && nipKepsek !== '-' ? `<div class="kp-sig-nip">NIP. ${escapeHtml(nipKepsek)}</div>` : ''}
                                 </div>
@@ -648,6 +663,18 @@
         // Print handler
         btnPrint.addEventListener('click', function () {
             window.print();
+        });
+
+        // Unduh PDF: dokumen resmi documents.kartu_peserta dengan filter yang sama.
+        document.getElementById('btn-pdf').addEventListener('click', function () {
+            const params = new URLSearchParams({ format: 'pdf' });
+            if (selectKelas.value) params.set('kelas_id', selectKelas.value);
+            if (selectRuang.value) params.set('room_id', selectRuang.value);
+            if (!params.get('kelas_id') && !params.get('room_id')) {
+                alert('Pilih kelas atau ruang ujian terlebih dahulu.');
+                return;
+            }
+            window.location.href = '{{ route('cbt.documents.kartu_peserta') }}?' + params.toString();
         });
 
         // Save setting handler

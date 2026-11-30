@@ -92,21 +92,9 @@
                             </tr>
                         </thead>
                         <tbody id="jp-table-body">
-                            @forelse ($schedules as $idx => $sch)
-                                <tr>
-                                    <td class="text-center">{{ $idx + 1 }}</td>
-                                    <td>{{ $sch->start_time?->translatedFormat('l, d/m/Y') ?? '-' }}</td>
-                                    <td class="text-center">{{ $sch->start_time?->format('H:i') ?? '08:00' }} - {{ $sch->end_time?->format('H:i') ?? '10:00' }}</td>
-                                    <td><strong>{{ $sch->title }}</strong></td>
-                                    <td class="text-center">Ruang 1</td>
-                                    <td>{{ $app->proctor_name ?: 'Pengawas Ruang' }}</td>
-                                    <td class="text-center text-muted small">{{ $idx + 1 }}. ......</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="text-center py-4 text-muted">Belum ada jadwal asesmen aktif.</td>
-                                </tr>
-                            @endforelse
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-muted">Memuat data penugasan…</td>
+                            </tr>
                         </tbody>
                     </table>
 
@@ -206,6 +194,66 @@
 @section('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        var rows = [];
+        var tbody = document.getElementById('jp-table-body');
+        var selectJadwal = document.getElementById('select-jadwal');
+        var selectRuang = document.getElementById('select-ruang');
+
+        function esc(s) {
+            var d = document.createElement('div');
+            d.appendChild(document.createTextNode(s || ''));
+            return d.innerHTML;
+        }
+
+        function render() {
+            var jadwal = selectJadwal.value;
+            var ruang = selectRuang.value;
+            var filtered = rows.filter(function (r) {
+                return (!jadwal || String(r.schedule_id) === jadwal)
+                    && (!ruang || String(r.room_id) === ruang);
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">'
+                    + (rows.length === 0 ? 'Belum ada penugasan pengawas pada jadwal aktif.' : 'Tidak ada penugasan yang cocok dengan filter.')
+                    + '</td></tr>';
+                return;
+            }
+
+            // Satu baris per penugasan; nama pengawas digabung bila satu orang
+            // ditugaskan beberapa sesi pada ruang yang sama.
+            var tbody_html = '';
+            filtered.forEach(function (r, i) {
+                tbody_html += '<tr>'
+                    + '<td class="text-center">' + (i + 1) + '</td>'
+                    + '<td>' + esc(r.date || '-') + '</td>'
+                    + '<td class="text-center">' + esc((r.start_time || '-') + ' - ' + (r.end_time || '-')) + '</td>'
+                    + '<td><strong>' + esc(r.subject || r.schedule_title) + '</strong>'
+                    + '<div class="text-muted" style="font-size:7.5pt">' + esc(r.schedule_title) + '</div></td>'
+                    + '<td class="text-center">' + esc(r.room_name) + '<div class="text-muted" style="font-size:7.5pt">' + esc(r.session_name) + '</div></td>'
+                    + '<td>' + esc(r.nama) + (r.nip ? '<div class="text-muted" style="font-size:7.5pt">NIP ' + esc(r.nip) + '</div>' : '') + '</td>'
+                    + '<td class="text-center text-muted small">' + (i + 1) + '. ......</td>'
+                    + '</tr>';
+            });
+            tbody.innerHTML = tbody_html;
+        }
+
+        fetch('{{ route('cbt.admin.cetak.jadwal_pengawas') }}', {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+            .then(function (res) { return res.json(); })
+            .then(function (json) {
+                rows = (json && json.data) || [];
+                render();
+            })
+            .catch(function () {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Gagal memuat data penugasan. Coba refresh halaman.</td></tr>';
+            });
+
+        selectJadwal.addEventListener('change', render);
+        selectRuang.addEventListener('change', render);
+
         document.getElementById('btn-print').addEventListener('click', function () {
             window.print();
         });

@@ -3,11 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Exports\ItemAnalysisExport;
+use App\Exports\NationalReportExport;
+use App\Models\AcademicSemester;
 use App\Models\CapaianPembelajaran;
 use App\Models\ExamSchedule;
+use App\Models\Kartusoal;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\Subject;
+use App\Models\Teacher;
+use App\Support\StaffRole;
 use App\Services\DuplicateDetectorService;
 use App\Services\ItemAnalysisService;
 use Illuminate\Contracts\View\View;
@@ -56,6 +61,59 @@ class QualityDashboardController extends Controller
         }
 
         $banks = $query->orderBy('code')->get();
+        $bankIds = $banks->pluck('id');
+
+        // Distribusi taksonomi Bloom dihitung dari butir bank yang terlihat user ini;
+        // guru tidak ikut menghitung bank milik guru lain.
+        $bloomRows = Question::query()
+            ->whereIn('question_bank_id', $bankIds)
+            ->whereNotNull('bloom_level')
+            ->selectRaw('UPPER(TRIM(bloom_level)) as lvl, COUNT(*) as n')
+            ->groupBy('lvl')
+            ->pluck('n', 'lvl');
+
+        $bloomMap = ['C1' => 0, 'C2' => 0, 'C3' => 0, 'C4' => 0, 'C5' => 0, 'C6' => 0];
+        foreach ($bloomRows as $lvl => $n) {
+            if (isset($bloomMap[$lvl])) {
+                $bloomMap[$lvl] = (int) $n;
+            }
+        }
+        $totalItemKisi = array_sum($bloomMap);
+        $hots = $bloomMap['C4'] + $bloomMap['C5'] + $bloomMap['C6'];
+        $hotsPct = $totalItemKisi > 0 ? round($hots / $totalItemKisi * 100, 1) : 0.0;
+
+        // Butir dengan daya beda terkalibrasi di bawah ambang revisi (D < 0.20).
+        $soalPerluRevisi = Question::with('questionBank.subject')
+            ->whereIn('question_bank_id', $bankIds)
+            ->whereNotNull('discrimination_index')
+            ->where('discrimination_index', '<', 0.20)
+            ->orderBy('discrimination_index')
+            ->limit(50)
+            ->get()
+            ->map(function (Question $q) {
+                $p = $q->facility_index !== null ? (float) $q->facility_index : null;
+
+                return [
+                    'bank_kode' => $q->questionBank?->code,
+                    'nama_mapel' => $q->questionBank?->subject?->name,
+                    'nomor_soal' => $q->number,
+                    'stat_p' => $p !== null ? round($p, 3) : null,
+                    'stat_d' => round((float) $q->discrimination_index, 3),
+                    'tag_kesulitan' => $p === null ? 'sedang' : ($p >= 0.7 ? 'mudah' : ($p <= 0.3 ? 'sulit' : 'sedang')),
+                ];
+            })
+            ->values()
+            ->all();
+
+        // Kartu soal: guru hanya menghitung kartunya sendiri; admin/panitia melihat semua.
+        $kartusQuery = Kartusoal::query();
+        if (StaffRole::isTeacher($request->user())) {
+            $kartusQuery->where('created_by', $request->user()->id);
+        }
+        $kartus = [
+            'kartu_approved' => (clone $kartusQuery)->where('status', 'approved')->count(),
+            'kartu_pending' => (clone $kartusQuery)->where('status', 'submitted')->count(),
+        ];
 
         $summary = [
             'total_banks' => $banks->count(),
@@ -63,6 +121,14 @@ class QualityDashboardController extends Controller
             'total_displayed' => $banks->sum(function ($b) {
                 return (int) ($b->total_displayed ?? $b->questions_count);
             }),
+            'bank_siap' => $banks->filter(fn ($b) => $b->questions_count > 0
+                && (($b->total_displayed ?? $b->questions_count) / $b->questions_count) >= 1)->count(),
+            'kartus' => $kartus,
+            'hots_pct' => $hotsPct,
+            'total_item_kisi' => $totalItemKisi,
+            'bloom_map' => $bloomMap,
+            'soal_perlu_revisi' => $soalPerluRevisi,
+            'guru_belum_tp' => $this->guruBelumTp($request->user()),
             'banks' => $banks->map(function ($bank) {
                 return [
                     'id' => $bank->id,
@@ -810,6 +876,35 @@ class QualityDashboardController extends Controller
                 'mapel_id' => $mapelId,
             ],
         ]);
+    }
+
+    /**
+     * Guru aktif yang belum punya Tujuan Pembelajaran (TP) pada semester aktif.
+     * Guru biasa hanya melihat dirinya sendiri; admin/panitia melihat seluruh daftar.
+     *
+     * @return array<int, array{nama_guru: string, name: string}>
+     */
+    private function guruBelumTp(\App\Models\User $user): array
+    {
+        $semesterId = AcademicSemester::query()->where('is_active', true)->value('id');
+
+        $denganTp = CapaianPembelajaran::query()
+            ->whereNotNull('teacher_id')
+            ->when($semesterId, fn ($q) => $q->where('academic_semester_id', $semesterId))
+            ->distinct()
+            ->pluck('teacher_id');
+
+        $query = Teacher::query()
+            ->where('is_active', true)
+            ->whereNotIn('id', $denganTp);
+
+        if (StaffRole::isTeacher($user)) {
+            $query->where('user_id', $user->id);
+        }
+
+        return $query->orderBy('name')->limit(50)->get(['id', 'name'])
+            ->map(fn (Teacher $t) => ['nama_guru' => $t->name, 'name' => $t->name])
+            ->all();
     }
 
     /* ------------------------------------------------------------------

@@ -109,11 +109,13 @@
 </head>
 <body>
 
+    @unless($forPdf ?? false)
     <div class="print-btn-bar no-print">
         <button type="button" class="print-btn" onclick="window.print()">
             🖨️ Cetak Dokumen / Simpan PDF
         </button>
     </div>
+    @endunless
 
     <div class="header">
         <h1 class="header-title">DAFTAR TUJUAN PEMBELAJARAN (TP)</h1>

@@ -122,3 +122,27 @@ test('prints Berita Acara Pelaksanaan Ujian correctly (FR-OP-03)', function () {
         ->assertSee('Eni Adriana, S.Pd')
         ->assertSee('1 Orang'); // 1 present
 });
+
+test('format pdf mengunduh Kartu Peserta sebagai berkas PDF (Dompdf)', function () {
+    $response = $this->get(route('cbt.documents.kartu_peserta', [
+        'student_ids' => [$this->student1->id],
+        'format' => 'pdf',
+    ]));
+
+    $response->assertStatus(200)
+        ->assertHeader('content-type', 'application/pdf');
+
+    expect($response->getContent())->toStartWith('%PDF');
+});
+
+test('format pdf mengunduh Daftar Hadir sebagai berkas PDF (Dompdf)', function () {
+    $response = $this->get(route('cbt.documents.daftar_hadir', [
+        'scheduleId' => $this->schedule->id,
+        'format' => 'pdf',
+    ]));
+
+    $response->assertStatus(200)
+        ->assertHeader('content-type', 'application/pdf');
+
+    expect($response->getContent())->toStartWith('%PDF');
+});

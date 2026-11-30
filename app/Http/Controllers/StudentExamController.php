@@ -374,11 +374,22 @@ class StudentExamController extends Controller
     /**
      * Render Hasil Ujian Siswa View.
      */
-    public function showHasil(Request $request, int $attemptId): View
+    public function showHasil(Request $request, int $attemptId): View|Response
     {
-        $attempt = ExamAttempt::with(['examSchedule.questionBank.subject', 'examSchedule.examType', 'student', 'result'])->findOrFail($attemptId);
+        $attempt = ExamAttempt::with(['examSchedule.questionBank.subject', 'examSchedule.examType', 'student.classroom', 'result'])->findOrFail($attemptId);
         $this->authorizeAttempt($request, $attempt);
         $result = $attempt->result;
+
+        if ($request->query('format') === 'pdf') {
+            return app(\App\Services\DocumentPdfService::class)->download(
+                view('documents.hasil_ujian', [
+                    'attempt' => $attempt,
+                    'result' => $result,
+                    'app' => \App\Models\AppSetting::instance(),
+                ]),
+                'hasil-ujian-'.$attemptId.'.pdf'
+            );
+        }
 
         return view('cbt.hasil', compact('attempt', 'result'));
     }
