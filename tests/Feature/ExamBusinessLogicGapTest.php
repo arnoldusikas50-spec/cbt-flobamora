@@ -6,8 +6,9 @@ use App\Actions\Exam\SimpanJawabanAction;
 use App\Actions\Proctor\BukaKunciPesertaAction;
 use App\Actions\Proctor\UlangUjianPesertaAction;
 use App\Enums\QuestionType;
+use App\Models\ExamActivityLog;
 use App\Models\ExamAnswer;
-use App\Models\ExamAttempt;
+use App\Models\ExamProctorAction;
 use App\Models\ExamResult;
 use App\Models\ExamSchedule;
 use App\Models\Question;
@@ -231,7 +232,7 @@ test('pelanggaran pada attempt non-in_progress dicatat audit tetapi tidak mengub
     expect($hasil['dihitung'])->toBeFalse()
         ->and($hasil['diblokir'])->toBeFalse()
         ->and($selesai->fresh()->violations_count)->toBe(0)
-        ->and(\App\Models\ExamActivityLog::where('exam_attempt_id', $selesai->id)->count())->toBe(1);
+        ->and(ExamActivityLog::where('exam_attempt_id', $selesai->id)->count())->toBe(1);
 
     // Attempt terkunci: counter tidak boleh naik tanpa batas oleh spam klien.
     $terkunci = $this->mulaiAction->execute(
@@ -323,5 +324,5 @@ test('buka kunci pengawas hanya berlaku untuk attempt yang benar-benar terkunci'
 
     expect($dibuka->status)->toBe('in_progress')
         ->and($dibuka->violations_count)->toBe(0)
-        ->and(\App\Models\ExamProctorAction::where('exam_attempt_id', $terkunci->id)->where('action_type', 'unblock')->exists())->toBeTrue();
+        ->and(ExamProctorAction::where('exam_attempt_id', $terkunci->id)->where('action_type', 'unblock')->exists())->toBeTrue();
 });

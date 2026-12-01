@@ -16,6 +16,8 @@ use App\Models\QuestionBank;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\Document\OfficeExportService;
+use App\Services\DocumentPdfService;
 use App\Services\NilaiGuruService;
 use App\Services\PenugasanGuruService;
 use Illuminate\Contracts\View\View;
@@ -200,7 +202,7 @@ class NilaiController extends Controller
         ]);
 
         if ($request->query('format') === 'pdf') {
-            return app(\App\Services\DocumentPdfService::class)
+            return app(DocumentPdfService::class)
                 ->download($view, 'rekap-nilai-'.$konteks['namaMapel'].'-'.$konteks['namaKelas'].'.pdf', 'landscape');
         }
 
@@ -238,7 +240,7 @@ class NilaiController extends Controller
         $head = array_shift($baris);
         $rows = $baris;
 
-        return app(\App\Services\Document\OfficeExportService::class)
+        return app(OfficeExportService::class)
             ->xlsx($head, $rows, 'rekap_'.$nama.'.xlsx', 'Rekap Nilai');
     }
 

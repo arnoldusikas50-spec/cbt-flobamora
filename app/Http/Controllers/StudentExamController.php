@@ -18,12 +18,14 @@ use App\Http\Requests\Exam\SaveSignatureRequest;
 use App\Http\Requests\Exam\StartExamRequest;
 use App\Http\Requests\Exam\ToggleRaguRequest;
 use App\Jobs\RecalculateExamScheduleScore;
+use App\Models\AppSetting;
 use App\Models\ExamActivityLog;
 use App\Models\ExamAttempt;
 use App\Models\ExamResult;
 use App\Models\ExamSchedule;
 use App\Models\Question;
 use App\Models\Student;
+use App\Services\DocumentPdfService;
 use App\Services\RemedialService;
 use App\Support\Agama;
 use Carbon\Carbon;
@@ -403,11 +405,11 @@ class StudentExamController extends Controller
         $result = $attempt->result;
 
         if ($request->query('format') === 'pdf') {
-            return app(\App\Services\DocumentPdfService::class)->download(
+            return app(DocumentPdfService::class)->download(
                 view('documents.hasil_ujian', [
                     'attempt' => $attempt,
                     'result' => $result,
-                    'app' => \App\Models\AppSetting::instance(),
+                    'app' => AppSetting::instance(),
                 ]),
                 'hasil-ujian-'.$attemptId.'.pdf'
             );

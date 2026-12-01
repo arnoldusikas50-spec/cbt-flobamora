@@ -17,6 +17,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Testing\TestResponse;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 uses(RefreshDatabase::class);
 
@@ -59,13 +61,13 @@ function ledgerJadwal(QuestionBank $bank, AcademicYear $tahun, AcademicSemester 
  * Endpoint rekap mengekspor .xlsx (OfficeExportService) — bongkar isi selnya
  * menjadi teks pipe-separated supaya assertion tetap membaca data, bukan biner.
  */
-function rekapExportIsi(\Illuminate\Testing\TestResponse $response): string
+function rekapExportIsi(TestResponse $response): string
 {
     $tmp = tempnam(sys_get_temp_dir(), 'rekap');
     file_put_contents($tmp, (string) $response->streamedContent());
 
     try {
-        $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx')->load($tmp)->getActiveSheet();
+        $sheet = IOFactory::createReader('Xlsx')->load($tmp)->getActiveSheet();
     } finally {
         @unlink($tmp);
     }
