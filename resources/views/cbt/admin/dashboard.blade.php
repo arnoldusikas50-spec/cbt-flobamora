@@ -389,6 +389,78 @@
                 </div>
             </x-admin::card>
         </div>
+
+        @if ($konsolRuang->isNotEmpty())
+            {{-- ══ Konsol Ruang (khusus pengawas, §7.5) ════════════════════ --}}
+            {{-- Satu baris per pasangan ruang+sesi dalam penugasan — angka live
+                 dari ProctorScope::roomSummary, bukan estimasi. --}}
+            <div class="col-span-12 fade-in-up">
+                <x-admin::card title="Konsol Ruang" icon="ri ri-door-open-line" subtitle="Live per ruang &amp; sesi penugasan Anda" shadow padding="p-0" class="overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <caption class="sr-only">Ringkasan live peserta per ruang dan sesi</caption>
+                            <thead>
+                                <tr class="border-b border-ink-100 text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
+                                    <th scope="col" class="px-4 py-2.5">Jadwal</th>
+                                    <th scope="col" class="px-3 py-2.5">Ruang</th>
+                                    <th scope="col" class="px-3 py-2.5">Sesi</th>
+                                    <th scope="col" class="px-3 py-2.5 text-right">Terdaftar</th>
+                                    <th scope="col" class="px-3 py-2.5 text-right">Berjalan</th>
+                                    <th scope="col" class="px-3 py-2.5 text-right">Belum</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-ink-100">
+                                @foreach ($konsolRuang as $baris)
+                                    <tr>
+                                        <td class="max-w-40 truncate px-4 py-2.5 font-semibold text-ink-strong" title="{{ $baris['jadwal'] }}">{{ $baris['jadwal'] }}</td>
+                                        <td class="px-3 py-2.5 text-ink-muted">{{ $baris['ruang'] }}</td>
+                                        <td class="px-3 py-2.5 text-ink-muted">
+                                            {{ $baris['sesi'] }}
+                                            @if ($baris['sesi_jam'] !== '')
+                                                <span class="block text-[0.65rem] text-ink-muted/70">{{ $baris['sesi_jam'] }}</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-2.5 text-right tabular-nums text-ink-strong">{{ number_format($baris['terdaftar']) }}</td>
+                                        <td class="px-3 py-2.5 text-right tabular-nums font-bold text-primary-600 dark:text-primary-400">{{ number_format($baris['berjalan']) }}</td>
+                                        <td class="px-3 py-2.5 text-right tabular-nums text-ink-muted">{{ number_format($baris['belum']) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </x-admin::card>
+            </div>
+        @endif
+
+        @if ($perhatian->isNotEmpty())
+            {{-- ══ Perlu Perhatian (khusus pengawas, §7.5) ══════════════════ --}}
+            {{-- Attempt dengan pelanggaran tercatat atau status diblokir. --}}
+            <div class="col-span-12 fade-in-up">
+                <x-admin::card title="Perlu Perhatian" icon="ri ri-error-warning-line" subtitle="Pelanggaran tercatat atau attempt diblokir dalam penugasan Anda" shadow padding="p-0" class="overflow-hidden">
+                    <ul class="divide-y divide-ink-100">
+                        @foreach ($perhatian as $attempt)
+                            <li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-sm font-bold text-ink-strong">{{ $attempt->student?->name ?? 'Siswa #'.$attempt->student_id }}</span>
+                                    <span class="block truncate text-xs text-ink-muted">
+                                        {{ $attempt->examSchedule?->title ?? 'Jadwal #'.$attempt->exam_schedule_id }}
+                                        · {{ $attempt->examRoom?->name ?? 'Ruang #'.$attempt->exam_room_id }}
+                                    </span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 text-xs font-semibold">
+                                    @if ((int) $attempt->violations_count > 0)
+                                        <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-600 dark:text-amber-400">{{ $attempt->violations_count }} pelanggaran</span>
+                                    @endif
+                                    @if ($attempt->status === 'blocked')
+                                        <span class="rounded-full bg-red-500/15 px-2 py-0.5 text-red-600 dark:text-red-400">Diblokir</span>
+                                    @endif
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-admin::card>
+            </div>
+        @endif
     @endif
 
     @if ($peran === 'panitia' && $kesiapanHariIni)

@@ -88,14 +88,35 @@ test('pengawas melihat ringkasan hanya untuk penugasannya', function () {
         // Kolom Peserta tabel jadwal juga terskop: 2 attempt ada di jadwal,
         // tetapi hanya 1 yang berada pada pasangan ruang+sesi penugasan.
         ->and($html)->toContain('data-attempts="1"')
-        ->and($html)->not->toContain('data-attempts="2"');
+        ->and($html)->not->toContain('data-attempts="2"')
+        // Konsol Ruang: hanya pasangan ruang+sesi penugasan yang tampil.
+        ->and($html)->toContain('Konsol Ruang')
+        ->and($html)->toContain('Lab Zona Satu')
+        ->and($html)->not->toContain('Lab Zona Dua');
+});
+
+test('perhatian hanya memuat attempt berskor pelanggaran dalam penugasan', function () {
+    // ZAKI (di dalam penugasan) punya pelanggaran; ZAKI LAIN (di luar) lebih banyak.
+    ExamAttempt::where('student_id', Student::where('name', 'ZAKI')->value('id'))
+        ->update(['violations_count' => 2]);
+    ExamAttempt::where('student_id', Student::where('name', 'ZAKI LAIN')->value('id'))
+        ->update(['violations_count' => 5]);
+
+    $html = $this->actingAs($this->pengawas)->get(route('cbt.admin.dashboard'))->assertOk()->getContent();
+
+    expect($html)->toContain('Perlu Perhatian')
+        ->and($html)->toContain('2 pelanggaran')
+        ->and($html)->not->toContain('5 pelanggaran')
+        ->and($html)->not->toContain('ZAKI LAIN');
 });
 
 test('zona pengawasan tidak dirender untuk peran lain', function () {
     foreach ([$this->admin, $this->guru, $this->panitia] as $user) {
         $html = $this->actingAs($user)->get(route('cbt.admin.dashboard'))->assertOk()->getContent();
 
-        expect($html)->not->toContain('Zona Pengawasan');
+        expect($html)->not->toContain('Zona Pengawasan')
+            ->and($html)->not->toContain('Konsol Ruang')
+            ->and($html)->not->toContain('Perlu Perhatian');
     }
 });
 
@@ -110,8 +131,10 @@ test('dashboard pengawas tidak kembali ke kueri per jadwal', function () {
     $jumlah = count(DB::getQueryLog());
     DB::disableQueryLog();
 
-    // Aktual saat ini 26; regresi ke 3 kueri per jadwal melewati batas ini.
-    expect($jumlah)->toBeLessThanOrEqual(28);
+    // Aktual saat ini 32 (zona 3 + konsol ruang 3 + nama ruang/sesi 2 +
+    // perhatian 1 di atas baseline 23); regresi ke 3 kueri per jadwal
+    // melewati batas ini.
+    expect($jumlah)->toBeLessThanOrEqual(36);
 });
 
 test('pengawas tanpa penugasan mendapat arahan, bukan angka kosong palsu', function () {

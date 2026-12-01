@@ -773,7 +773,7 @@ tata letaknya sendiri, agar backlog tidak tersimpan implisit.
 | Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali (§12.15), KPI 5 responsif, jadwal terkini 7/12 + antrean review 5/12, log aktivitas, pengumuman | Sesi bermasalah & umur backup di alert bar |
 | Guru (§7.3) | Hero, **Tugas Saya** 4 kartu (§12.15), KPI 4 terskop, jadwal, log miliknya, pengumuman | Ringkasan pekerjaan, performa kelas, donut status kartu soal |
 | Panitia (§7.4) | Hero, **strip Kesiapan Hari Ini** (§12.15), panel Kesiapan Hari-H, jadwal, log, pengumuman | Timeline sesi, okupansi ruang, panel aksi cetak, verifikasi laporan |
-| Pengawas (§7.5) | Hero, **bar Penugasan Berikutnya** (§12.15), KPI 3, Zona Pengawasan per jadwal, jadwal, pengumuman | Live count per ruang (aktif/selesai/terblokir/pelanggaran), daftar peserta perlu perhatian + aksi darurat |
+| Pengawas (§7.5) | Hero, **bar Penugasan Berikutnya** (§12.15), **Konsol Ruang** live per ruang+sesi (§12.16), **Perlu Perhatian** pelanggaran/diblokir (§12.16), KPI 3, Zona Pengawasan per jadwal, jadwal, pengumuman | Aksi darurat langsung dari baris perhatian (catatan/block) — butuh endpoint proctor |
 
 Backlog di atas belum memiliki fase tersendiri di §12.5; ia merupakah sisa
 pekerjaan F2–F4 yang ditandai ✅ karena irisan fungsionalnya (skop data + zona
@@ -1318,6 +1318,35 @@ Catatan Deviasi:
 Backlog §7.8 diperbarui; sisa detail per zona tercatat di sana.
 Verifikasi: 34 test hijau (`DashboardPeranTest`, `PengawasZoneTest`,
 `PanitiaReadinessTest`, `RoleVisualIdentityTest`, `AdminCbtViewsTest`).
+
+### 12.16 Konsol Ruang & Perlu Perhatian pengawas (§7.5 — sebagian selesai)
+
+Dua zona terakhir §7.5 diisi lewat method baru di `ProctorScope`:
+
+- **`roomSummary($scheduleIds)`** — `zoneSummary` versi per-RUANG: angka
+  terdaftar/berjalan/belum yang sama, diagregasi per triple
+  (jadwal, ruang, sesi) dengan pola UNION derived table yang sama —
+  tetap 3 kueri agregat untuk semua jadwal, tanpa N+1.
+- **`attentionAttempts($scheduleIds, $limit)`** — attempt dengan
+  `violations_count > 0` atau `status = 'blocked'` dalam scope, diurut
+  pelanggaran terbanyak; eager-load student/jadwal/ruang/sesi.
+
+Keduanya hanya berjalan untuk scope terbatas (pengawas); baris konsol
+diambil maksimal 10 pasangan pertama dari jadwal zona.
+
+Catatan Deviasi:
+
+- Panel "Perlu Perhatian" bersifat baca-saja — aksi darurat (catatan
+  pengawas, blokir) belum ada endpointnya di dashboard.
+- Angka per ruang memakai status attempt `in_progress`/`completed`/
+  `blocked` yang sama dengan `LiveExamStatsService`; status lain
+  (mis. paused) belum dipetakan.
+
+Guardrail: `PengawasZoneTest` kini 5 test (termasuk assertion
+Konsol Ruang tidak membocorkan `Lab Zona Dua` dan perhatian tidak
+memuat attempt luar penugasan); batas kueri dashboard pengawas
+diselaraskan ke ≤36 (aktual 32 — penambahan agregat, bukan N+1).
+Verifikasi: 21 test hijau.
 
 ---
 

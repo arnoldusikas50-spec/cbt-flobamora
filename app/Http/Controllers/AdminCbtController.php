@@ -179,6 +179,8 @@ class AdminCbtController extends Controller
         $pengawasan = collect();
         $pengawasanTerdaftar = 0;
         $pengawasanBerjalan = 0;
+        $konsolRuang = collect();
+        $perhatian = collect();
 
         if ($pengawas && $scope) {
             $jadwalZona = (clone $scheduleQuery)
@@ -208,6 +210,35 @@ class AdminCbtController extends Controller
 
             $pengawasanTerdaftar = (int) $pengawasan->sum('terdaftar');
             $pengawasanBerjalan = (int) $pengawasan->sum('berjalan');
+
+            // Konsol Ruang (§7.5): satu baris per pasangan ruang+sesi dari
+            // roomSummary — tiga kueri agregat lagi, tetap tanpa N+1.
+            $ringkasanRuang = $scope->roomSummary($jadwalZona->pluck('id')->all());
+
+            $pasanganIds = collect($jadwalZona->flatMap(fn ($j) => $scope->pairsForSchedule($j->id)));
+            $namaRuang = ExamRoom::whereIn('id', $pasanganIds->pluck('room')->unique())->pluck('name', 'id');
+            $sesiRows = ExamSession::whereIn('id', $pasanganIds->pluck('session')->unique())->get()->keyBy('id');
+
+            // Dibangun langsung dari model agar tidak bergantung pada pencocokan string.
+            $konsolRuang = collect();
+            foreach ($jadwalZona as $jadwal) {
+                foreach (($ringkasanRuang[$jadwal->id] ?? []) as $r) {
+                    $sesi = $sesiRows->get($r['session']);
+                    $konsolRuang->push([
+                        'jadwal' => $jadwal->title,
+                        'ruang' => $namaRuang[$r['room']] ?? '#'.$r['room'],
+                        'sesi' => $sesi?->name ?? '#'.$r['session'],
+                        'sesi_jam' => $sesi ? trim(($sesi->start_time ?? '').'–'.($sesi->end_time ?? ''), '–') : '',
+                        'terdaftar' => $r['terdaftar'],
+                        'berjalan' => $r['berjalan'],
+                        'belum' => $r['belum'],
+                    ]);
+                }
+            }
+            $konsolRuang = $konsolRuang->take(10)->values();
+
+            // Peserta perlu perhatian: pelanggaran tercatat atau attempt diblokir.
+            $perhatian = $scope->attentionAttempts($jadwalZona->pluck('id')->all(), 5);
         }
 
         // ── Komposisi §7: zona prioritas per peran ─────────────────────────
@@ -328,6 +359,8 @@ class AdminCbtController extends Controller
             'pengawasan',
             'pengawasanTerdaftar',
             'pengawasanBerjalan',
+            'konsolRuang',
+            'perhatian',
             'tugasGuru',
             'kesiapanHariIni',
             'alertAdmin',

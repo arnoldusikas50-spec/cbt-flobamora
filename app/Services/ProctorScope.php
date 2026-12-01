@@ -275,6 +275,137 @@ class ProctorScope
     }
 
     /**
+     * Ringkasan live per pasangan ruang+sesi untuk banyak jadwal sekaligus.
+     *
+     * Versi per-RUANG dari zoneSummary(): angka yang sama (terdaftar/berjalan/
+     * belum) tetapi diagregasi per triple (jadwal, ruang, sesi), sehingga panel
+     * "Konsol Ruang" bisa menampilkan satu baris per ruang tanpa kueri per baris.
+     *
+     * @param  array<int, int>  $scheduleIds
+     * @return array<string, array{terdaftar: int, berjalan: int, belum: int}>
+     *         keyed "{schedule_id}-{room_id}-{session_id}"
+     */
+    public function roomSummary(array $scheduleIds): array
+    {
+        $wanted = array_fill_keys(array_map('intval', $scheduleIds), true);
+
+        $hasil = [];
+        foreach ($scheduleIds as $id) {
+            $hasil[(int) $id] = [];
+        }
+
+        $triples = array_values(array_filter(
+            $this->pairs,
+            fn ($p) => isset($wanted[$p['schedule']])
+        ));
+
+        if ($this->unrestricted || $triples === []) {
+            return [];
+        }
+
+        $union = null;
+        foreach ($triples as $t) {
+            $select = DB::query()->selectRaw(
+                '? AS schedule_id, ? AS room_id, ? AS session_id',
+                [$t['schedule'], $t['room'], $t['session']]
+            );
+            $union = $union === null ? $select : $union->unionAll($select);
+        }
+
+        $joinSesi = function ($j) {
+            $j->on('a.exam_room_id', '=', 't.room_id')
+                ->on('a.exam_session_id', '=', 't.session_id');
+        };
+        $joinSiswa = function ($j) {
+            $j->on('s.id', '=', 'a.student_id')->whereNull('s.deleted_at');
+        };
+
+        $terdaftar = DB::query()->fromSub($union, 't')
+            ->join('student_exam_allocations as a', $joinSesi)
+            ->join('students as s', $joinSiswa)
+            ->groupBy('t.schedule_id', 't.room_id', 't.session_id')
+            ->selectRaw('t.schedule_id, t.room_id, t.session_id, COUNT(DISTINCT a.student_id) AS c')
+            ->get()
+            ->mapWithKeys(fn ($r) => ["{$r->schedule_id}-{$r->room_id}-{$r->session_id}" => (int) $r->c]);
+
+        $belum = DB::query()->fromSub($union, 't')
+            ->join('student_exam_allocations as a', $joinSesi)
+            ->join('students as s', $joinSiswa)
+            ->leftJoin('exam_attempts as ea', function ($j) {
+                $j->on('ea.exam_schedule_id', '=', 't.schedule_id')
+                    ->on('ea.student_id', '=', 'a.student_id');
+            })
+            ->whereNull('ea.id')
+            ->groupBy('t.schedule_id', 't.room_id', 't.session_id')
+            ->selectRaw('t.schedule_id, t.room_id, t.session_id, COUNT(DISTINCT a.student_id) AS c')
+            ->get()
+            ->mapWithKeys(fn ($r) => ["{$r->schedule_id}-{$r->room_id}-{$r->session_id}" => (int) $r->c]);
+
+        $berjalan = $this->constrainAttemptsAcrossSchedules(
+            ExamAttempt::query()
+                ->whereIn('exam_schedule_id', $scheduleIds)
+                ->where('status', 'in_progress')
+                ->whereNotNull('exam_room_id')
+                ->whereNotNull('exam_session_id'),
+            $scheduleIds
+        )->selectRaw('exam_schedule_id, exam_room_id, exam_session_id, COUNT(*) AS c')
+            ->groupBy('exam_schedule_id', 'exam_room_id', 'exam_session_id')
+            ->get()
+            ->mapWithKeys(fn ($r) => ["{$r->exam_schedule_id}-{$r->exam_room_id}-{$r->exam_session_id}" => (int) $r->c]);
+
+        foreach ($triples as $t) {
+            $kunci = "{$t['schedule']}-{$t['room']}-{$t['session']}";
+            $hasil[$t['schedule']][] = [
+                'room' => $t['room'],
+                'session' => $t['session'],
+                'terdaftar' => $terdaftar[$kunci] ?? 0,
+                'berjalan' => $berjalan[$kunci] ?? 0,
+                'belum' => $belum[$kunci] ?? 0,
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Attempt yang perlu perhatian pengawas: pelanggaran tercatat atau diblokir.
+     *
+     * @param  array<int, int>  $scheduleIds
+     * @return \Illuminate\Support\Collection<int, ExamAttempt>
+     */
+    public function attentionAttempts(array $scheduleIds, int $limit = 5)
+    {
+        if ($scheduleIds === [] || (! $this->unrestricted && $this->triplesFor($scheduleIds) === [])) {
+            return collect();
+        }
+
+        return $this->constrainAttemptsAcrossSchedules(
+            ExamAttempt::query()
+                ->with(['student:id,name', 'examSchedule:id,title', 'examRoom:id,name', 'examSession:id,name,start_time,end_time'])
+                ->whereIn('exam_schedule_id', $scheduleIds)
+                ->where(fn ($q) => $q->where('violations_count', '>', 0)->orWhere('status', 'blocked')),
+            $scheduleIds
+        )->orderByDesc('violations_count')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * @param  array<int, int>  $scheduleIds
+     * @return array<int, array{schedule: int, room: int, session: int}>
+     */
+    private function triplesFor(array $scheduleIds): array
+    {
+        $wanted = array_fill_keys(array_map('intval', $scheduleIds), true);
+
+        return array_values(array_filter(
+            $this->pairs,
+            fn ($p) => isset($wanted[$p['schedule']])
+        ));
+    }
+
+    /**
      * WHERE (room = ? AND session = ?) OR (...) — bukan whereIn x whereIn, karena
      * kombinasi silang ruang-sesi akan membuka ruang yang tidak ditugaskan.
      *
