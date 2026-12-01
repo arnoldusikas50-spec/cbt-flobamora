@@ -1426,6 +1426,38 @@ aksi darurat pengawas) dan backlog audit non-dashboard.
 
 Verifikasi: 18 test hijau (`AdminCbtViewsTest`, `DashboardPeranTest`).
 
+### 12.20 Backlog audit UI/UX — S2, L9, L3 selesai
+
+Tiga temuan audit `/dashboard` (§12.11) ditutup:
+
+- **S2 target sentuh ≥44px** — aksi baris jadwal kini 44px: tombol
+  Pantau `min-h-11`, salin token `h-11 w-11`, edit `size-11!`
+  (important karena `.btn-action` global tetap 32px untuk halaman
+  lain); chip akses cepat `min-h-11`. Berlaku juga di kartu mobile.
+- **L9 tabel → kartu <sm** — tabel Jadwal Ujian Terkini dan Kesiapan
+  Hari-H mendapat versi kartu `sm:hidden` dengan informasi setara
+  (judul, bank/waktu, token, peserta, status, aksi); tabel asli
+  `hidden sm:block`. `data-attempts` tetap diekspos di kartu agar
+  guardrail skop tidak berubah.
+- **L3 triple CTA monitoring** — chip "Monitoring" generik dihapus
+  dari aksi cepat admin/panitia/pengawas; yang tersisa "Live Monitor"
+  (header, generik) + "Pantau"/"Buka Monitoring" (kontekstual per
+  jadwal/penugasan). Pengawas mendapat chip "Administrasi Ujian"
+  pengganti — route `cbt.admin.cetak` memang terbuka untuk keempat
+  peran.
+
+Catatan Deviasi:
+
+- `.btn-action` **tidak** dinaikkan global — bump 44px diterapkan
+  per-halaman di dashboard dulu; keputusan globalmenunggu audit halaman
+  lain yang memakai kelas yang sama.
+- Versi kartu mobile menduplikasi badge status (bukan include) —
+  disengaja agar tiap baris mandiri; bila logika status berubah, dua
+  tempat harus disunting.
+
+Verifikasi: 58 test hijau + `npm run build` (`size-11!` dan `min-h-11`
+terkonfirmasi di bundle).
+
 ---
 
 ## 13. Kriteria Keberhasilan

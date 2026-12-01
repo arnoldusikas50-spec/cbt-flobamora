@@ -56,8 +56,10 @@
     $menuTautan = \App\Support\StaffMenu::tautan(\App\Support\StaffMenu::sections(auth()->user()));
 
     $kandidatAksi = [
+        // L3: chip "Monitoring" dihapus — tujuannya sama dengan tombol
+        // "Live Monitor" di header dan "Pantau" per baris jadwal. Yang
+        // tersisa adalah pintu yang masing-masing punya konteks berbeda.
         'admin' => [
-            ['cbt.status.index', 'ri-computer-line', 'Monitoring'],
             ['cbt.admin.bank_soal', 'ri-file-text-line', 'Bank Soal'],
             ['cbt.admin.users.admin.index', 'ri-admin-line', 'Data User'],
             ['cbt.admin.backup.index', 'ri-database-2-line', 'Backup'],
@@ -69,13 +71,12 @@
             ['cbt.admin.jadwal', 'ri-calendar-line', 'Jadwal Ujian'],
         ],
         'panitia' => [
-            ['cbt.status.index', 'ri-computer-line', 'Monitoring'],
             ['cbt.admin.exam.pengawas_ruang.index', 'ri-id-card-line', 'Pembagian Pengawas'],
             ['cbt.admin.cetak', 'ri-printer-line', 'Administrasi Ujian'],
             ['cbt.admin.jadwal', 'ri-calendar-line', 'Jadwal Ujian'],
         ],
         'pengawas' => [
-            ['cbt.status.index', 'ri-computer-line', 'Monitoring'],
+            ['cbt.admin.cetak', 'ri-file-text-line', 'Administrasi Ujian'],
             ['cbt.panduan.pengawas', 'ri-book-open-line', 'Panduan Pengawasan'],
             ['cbt.admin.jadwal', 'ri-calendar-line', 'Jadwal Ujian'],
         ],
@@ -295,7 +296,7 @@
 
                     <nav class="mt-4 flex flex-wrap gap-2" aria-label="Akses cepat">
                         @foreach ($aksesCepat as $item)
-                            <a class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink no-underline transition hover:-translate-y-0.5 hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-400"
+                            <a class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface-muted px-3.5 py-2 text-xs font-semibold text-ink no-underline transition hover:-translate-y-0.5 hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-400"
                                href="{{ $item['url'] }}">
                                 <i class="ri {{ $item['icon'] }} text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                                 <span>{{ $item['label'] }}</span>
@@ -613,7 +614,8 @@
                         <x-admin::empty-state icon="ri ri-calendar-check-line" title="Belum Ada Jadwal Terdekat" text="Jadwal aktif atau draft yang belum berakhir akan muncul di sini." size="sm" />
                     </div>
                 @else
-                    <div class="overflow-x-auto">
+                    {{-- L9: tabel ≥sm, kartu ringkas <sm. --}}
+                    <div class="hidden overflow-x-auto sm:block">
                         <table class="w-full border-collapse text-sm">
                             <caption class="sr-only">Kesiapan jadwal terdekat: butir soal, pembagian ruang dan sesi, pengawas, dan token.</caption>
                             <thead class="border-b border-line bg-surface-muted text-[0.68rem] font-semibold uppercase tracking-wider text-ink-muted">
@@ -682,6 +684,46 @@
                             </tbody>
                         </table>
                     </div>
+
+                    {{-- Versi kartu untuk <sm: judul + mulai + 4 cek + status. --}}
+                    <ul class="divide-y divide-line sm:hidden">
+                        @foreach ($kesiapan as $jadwal)
+                            <li class="px-4 py-3.5">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0 flex-1">
+                                        <a href="{{ route('cbt.admin.jadwal', ['q' => $jadwal->token]) }}"
+                                           class="inline-block truncate text-sm font-bold text-ink-strong no-underline">
+                                            {{ $jadwal->title }}
+                                        </a>
+                                        <p class="m-0 mt-0.5 font-mono text-[0.72rem] text-ink-muted">
+                                            {{ $jadwal->start_time?->format('d M H:i') ?? '-' }}
+                                        </p>
+                                    </div>
+                                    @if ($jadwal->siap)
+                                        <x-admin::badge variant="success" icon="ri ri-check-double-line">Siap</x-admin::badge>
+                                    @else
+                                        <x-admin::badge variant="warning" icon="ri ri-tools-line">Perlu tindakan</x-admin::badge>
+                                    @endif
+                                </div>
+                                <div class="mt-2.5 flex flex-wrap gap-1.5">
+                                    @if ($jadwal->cek_soal > 0)
+                                        <x-admin::badge variant="success" icon="ri ri-checkbox-circle-fill">{{ $jadwal->cek_soal }} butir</x-admin::badge>
+                                    @else
+                                        <x-admin::badge variant="danger" icon="ri ri-error-warning-fill">Soal kosong</x-admin::badge>
+                                    @endif
+                                    <x-admin::badge :variant="$jadwal->cek_pembagian ? 'success' : 'danger'" :icon="$jadwal->cek_pembagian ? 'ri ri-checkbox-circle-fill' : 'ri ri-error-warning-fill'">{{ $jadwal->cek_pembagian ? 'Ruang/sesi dibagi' : 'Belum dibagi' }}</x-admin::badge>
+                                    <x-admin::badge :variant="$jadwal->cek_pengawas ? 'success' : 'danger'" :icon="$jadwal->cek_pengawas ? 'ri ri-checkbox-circle-fill' : 'ri ri-error-warning-fill'">{{ $jadwal->cek_pengawas ? 'Pengawas ada' : 'Pengawas belum' }}</x-admin::badge>
+                                    @if (! $jadwal->require_token)
+                                        <x-admin::badge variant="secondary">Token tidak wajib</x-admin::badge>
+                                    @elseif ($jadwal->cek_token)
+                                        <x-admin::badge variant="success" class="font-mono">{{ $jadwal->token }}</x-admin::badge>
+                                    @else
+                                        <x-admin::badge variant="danger" icon="ri ri-error-warning-fill">Token kosong</x-admin::badge>
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
                 @endif
             </x-admin::card>
         </div>
@@ -735,7 +777,9 @@
             </x-slot:actions>
 
             @if ($recentSchedules && $recentSchedules->isNotEmpty())
-                <div class="overflow-x-auto">
+                {{-- L9: tabel ≥sm, kartu ringkas <sm — 6 kolom tidak terbaca
+                     di perangkat lapangan. --}}
+                <div class="hidden overflow-x-auto sm:block">
                     <table class="w-full border-collapse text-sm">
                         <caption class="sr-only">Lima jadwal ujian terakhir beserta waktu, token, jumlah peserta, dan statusnya.</caption>
                         <thead class="border-b border-line bg-surface-muted text-[0.68rem] font-semibold uppercase tracking-wider text-ink-muted">
@@ -811,12 +855,12 @@
                                                     ? route('cbt.admin.pengawas', ['schedule_id' => $schedule->id])
                                                     : route('cbt.status.index', ['schedule_id' => $schedule->id]);
                                             @endphp
-                                            <x-admin::button variant="primary" size="xs" icon="ri ri-computer-line" href="{{ $pantauUrl }}" title="Pantau ujian {{ $schedule->title }}" aria-label="Pantau ujian {{ $schedule->title }}">
+                                            <x-admin::button variant="primary" size="xs" class="min-h-11" icon="ri ri-computer-line" href="{{ $pantauUrl }}" title="Pantau ujian {{ $schedule->title }}" aria-label="Pantau ujian {{ $schedule->title }}">
                                                 Pantau
                                             </x-admin::button>
                                             @if ($schedule->token)
                                                 <button type="button"
-                                                        class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line-strong bg-surface text-xs text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                                        class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line-strong bg-surface text-xs text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                         data-copy-token="{{ $schedule->token }}"
                                                         title="Salin token {{ $schedule->token }}"
                                                         aria-label="Salin token {{ $schedule->token }}">
@@ -824,7 +868,7 @@
                                                 </button>
                                             @endif
                                             <a href="{{ route('cbt.admin.jadwal', ['q' => $schedule->token]) }}"
-                                               class="btn-action btn-action-edit"
+                                               class="btn-action btn-action-edit size-11!"
                                                title="Detail dan edit {{ $schedule->title }}"
                                                aria-label="Detail dan edit {{ $schedule->title }}">
                                                 <i class="ri ri-edit-line" aria-hidden="true"></i>
@@ -836,6 +880,70 @@
                         </tbody>
                     </table>
                 </div>
+
+                {{-- Versi kartu untuk <sm: informasi yang sama, aksi tetap 44px. --}}
+                <ul class="divide-y divide-line sm:hidden">
+                    @foreach ($recentSchedules as $schedule)
+                        @php
+                            $sedangBerlangsung = $schedule->status === 'active'
+                                && $schedule->start_time?->isPast()
+                                && $schedule->end_time?->isFuture();
+                            $pantauUrl = $peran === 'admin'
+                                ? route('cbt.admin.pengawas', ['schedule_id' => $schedule->id])
+                                : route('cbt.status.index', ['schedule_id' => $schedule->id]);
+                        @endphp
+                        <li class="px-4 py-3.5">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <a href="{{ route('cbt.admin.jadwal', ['q' => $schedule->token]) }}"
+                                       class="inline-block truncate text-sm font-bold text-ink-strong no-underline">
+                                        {{ $schedule->title }}
+                                    </a>
+                                    <p class="m-0 mt-0.5 truncate text-xs text-ink-muted">
+                                        {{ $schedule->questionBank?->name ?? 'Tanpa bank soal' }} ·
+                                        {{ $schedule->start_time?->format('d M H:i') }}–{{ $schedule->end_time?->format('H:i') }} ·
+                                        <span data-attempts="{{ $schedule->attempts_count ?? 0 }}">{{ number_format($schedule->attempts_count ?? 0) }} peserta</span>
+                                    </p>
+                                </div>
+                                <div class="flex shrink-0 items-center gap-1.5">
+                                    @if ($sedangBerlangsung)
+                                        <x-admin::badge variant="success" icon="ri ri-map-pin-2-line">Berlangsung</x-admin::badge>
+                                    @elseif ($schedule->status === 'active')
+                                        <x-admin::badge variant="success" icon="ri ri-checkbox-circle-fill">Aktif</x-admin::badge>
+                                    @elseif ($schedule->status === 'draft')
+                                        <x-admin::badge variant="secondary" icon="ri ri-pause-circle-fill">Draft</x-admin::badge>
+                                    @elseif ($schedule->status === 'archived')
+                                        <x-admin::badge variant="warning" icon="ri ri-archive-fill">Arsip</x-admin::badge>
+                                    @else
+                                        <x-admin::badge variant="danger" icon="ri ri-close-circle-fill">Selesai</x-admin::badge>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="mt-3 flex flex-wrap items-center gap-2">
+                                @if ($schedule->token)
+                                    <x-admin::badge variant="primary" class="font-mono">{{ $schedule->token }}</x-admin::badge>
+                                @endif
+                                <span class="flex-1"></span>
+                                <x-admin::button variant="primary" size="xs" class="min-h-11" icon="ri ri-computer-line" href="{{ $pantauUrl }}" aria-label="Pantau ujian {{ $schedule->title }}">Pantau</x-admin::button>
+                                @if ($schedule->token)
+                                    <button type="button"
+                                            class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line-strong bg-surface text-xs text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                            data-copy-token="{{ $schedule->token }}"
+                                            title="Salin token {{ $schedule->token }}"
+                                            aria-label="Salin token {{ $schedule->token }}">
+                                        <i class="ri ri-clipboard-line" aria-hidden="true"></i>
+                                    </button>
+                                @endif
+                                <a href="{{ route('cbt.admin.jadwal', ['q' => $schedule->token]) }}"
+                                   class="btn-action btn-action-edit size-11!"
+                                   title="Detail dan edit {{ $schedule->title }}"
+                                   aria-label="Detail dan edit {{ $schedule->title }}">
+                                    <i class="ri ri-edit-line" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
             @else
                 <div class="py-10 px-4">
                     @php
