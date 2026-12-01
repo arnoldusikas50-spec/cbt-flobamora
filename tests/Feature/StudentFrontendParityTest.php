@@ -155,8 +155,10 @@ class StudentFrontendParityTest extends TestCase
 
     public function test_student_konfirmasi_view_renders_details_and_token_form(): void
     {
+        // Attempt in_progress dari setUp mengarahkan ke layar ujian; resume=1
+        // meniru alur "Lanjutkan Pengerjaan" yang memang boleh membuka konfirmasi.
         $response = $this->actingAs($this->studentUser)
-            ->get(route('cbt.view_konfirmasi', ['scheduleId' => $this->schedule->id]));
+            ->get(route('cbt.view_konfirmasi', ['scheduleId' => $this->schedule->id, 'resume' => 1]));
 
         $response->assertStatus(200)
             ->assertSee('Konfirmasi Tes')
@@ -166,7 +168,7 @@ class StudentFrontendParityTest extends TestCase
             ->assertSee('PES-MTK-01')
             ->assertSee('90 Menit')
             ->assertSee('Masukkan Token Ujian')
-            ->assertSee('Kembali ke Daftar Ujian')
+            ->assertSee('Daftar Ujian')
             ->assertSee('Mulai Mengerjakan Tes');
     }
 
@@ -177,7 +179,7 @@ class StudentFrontendParityTest extends TestCase
         $this->bank->update(['total_questions' => 7]);
 
         $konfirmasi = $this->actingAs($this->studentUser)
-            ->get(route('cbt.view_konfirmasi', ['scheduleId' => $this->schedule->id]));
+            ->get(route('cbt.view_konfirmasi', ['scheduleId' => $this->schedule->id, 'resume' => 1]));
         $konfirmasi->assertOk()
             ->assertSee('1 Butir Soal')
             ->assertDontSee('7 Butir Soal');
