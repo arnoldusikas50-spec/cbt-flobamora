@@ -192,7 +192,7 @@
                                                 $kunciRow = $jodohKunciKode[$rIdx] ?? [];
                                                 $kunciStr = implode(',', $kunciRow);
                                             @endphp
-                                            <div class="detail-m-left relative flex flex-col gap-1.5 rounded-xl border-2 bg-white px-2.5 py-2 shadow-2xs dark:bg-slate-900"
+                                            <div class="relative flex flex-col gap-1.5 rounded-xl border-2 bg-white px-2.5 py-2 shadow-2xs dark:bg-slate-900"
                                                  style="border-color: {{ $kunciRow !== [] ? $rowColor : '#cbd5e1' }}">
                                                 <div class="flex items-center gap-2">
                                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[0.68rem] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
@@ -245,7 +245,7 @@
                                                     }
                                                 }
                                             @endphp
-                                            <div class="detail-m-right flex items-center gap-2 rounded-xl border-2 px-2.5 py-2 shadow-2xs"
+                                            <div class="flex items-center gap-2 rounded-xl border-2 px-2.5 py-2 shadow-2xs"
                                                  style="{{ $isUsed ? 'border-color:'.$dotColor.';background:'.($dotColor === '#059669' ? '#f0fdf4' : 'color-mix(in srgb,'.$dotColor.' 8%,white)') : 'border-color:#e2e8f0;background:white' }}"
                                                  data-opt-kode="{{ $kode }}">
                                                 <span class="detail-m-dot-r h-2.5 w-2.5 shrink-0 rounded-full"

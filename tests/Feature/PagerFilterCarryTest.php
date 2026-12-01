@@ -334,6 +334,8 @@ function pager_inventaris_links(): array
         'cbt/praktik/index.blade.php',
         'cbt/praktik/penilaian.blade.php',
         'cbt/quality/capaian_pembelajaran.blade.php',
+        'cbt/siswa/absensi.blade.php',
+        'cbt/siswa/nilai.blade.php',
     ];
 }
 

@@ -344,13 +344,12 @@ function pemakaianBootstrapJs(): array
 it('tidak memakai API JavaScript Bootstrap yang tidak dimuat oleh layout admin', function () {
     $layout = (string) file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php'));
 
-    // Penjaga ini berdiri di atas satu fakta: layout tidak memuat Bootstrap JS. Yang dimuat
-    // cuma adapter DataTables (`dataTables.bootstrap5.min.js`), dan adapter itu tidak
-    // mendefinisikan global `bootstrap`. Kalau nanti bootstrap.bundle.js memang sengaja
-    // dipasang, test ini harus diubah sadar-sadaran, bukan gagal diam-diam — makanya
-    // faktanya ikut dinyatakan di sini.
+    // Penjaga ini berdiri di atas satu fakta: layout tidak memuat Bootstrap JS — view
+    // sudah migrasi ke Alpine/Vite, jadi jQuery pun tidak lagi dimuat. Kalau nanti
+    // bootstrap.bundle.js memang sengaja dipasang, test ini harus diubah sadar-sadaran,
+    // bukan gagal diam-diam — makanya faktanya ikut dinyatakan di sini.
     expect($layout)->not->toMatch('/(bootstrap\.bundle|bootstrap\.min|bootstrap\.js)[\w.\-]*\.js/')
-        ->and($layout)->toMatch('/assets\/plugins\/jquery\/jquery\.min\.js/');
+        ->and($layout)->not->toMatch('/assets\/plugins\/jquery\/jquery\.min\.js/');
 
     expect(pemakaianBootstrapJs())->toBe([],
         'View memakai API Bootstrap JS yang tidak dimuat layout: '.implode(' | ', pemakaianBootstrapJs()));

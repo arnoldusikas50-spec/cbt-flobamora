@@ -17,7 +17,7 @@
     <x-admin::card title="Impor Kelas" icon="ri ri-file-excel-2-line" class="mb-5">
         <form method="POST" action="{{ route('cbt.admin.master.kelas.import') }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
             @csrf
-            <div class="min-w-64 flex-1">
+            <div class="min-w-56 flex-1">
                 <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Berkas (.xlsx / .xls / .csv)</label>
                 <input type="file" name="file_kelas" accept=".csv,.xls,.xlsx" required
                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm shadow-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary-700">
@@ -47,7 +47,7 @@
                 <thead class="border-b border-line bg-surface-muted text-xs font-semibold text-ink-muted uppercase tracking-wider">
                     <tr>
                         <th scope="col" class="w-[4%] px-4 py-2.5 text-center">
-                            <input type="checkbox" class="kelas-check-all h-4 w-4 cursor-pointer rounded border-line-strong accent-primary-600 focus:ring-primary-500"
+                            <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary-600 focus:ring-primary-500"
                                    @change="toggleAll($event)">
                         </th>
                         <th scope="col" class="w-[30%] px-4 py-2.5 text-left">Nama Kelas / Rombel</th>

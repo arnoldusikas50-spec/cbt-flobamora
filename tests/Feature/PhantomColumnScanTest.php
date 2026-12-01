@@ -67,11 +67,8 @@ $pemetaanBerkas = [
         '$sch' => ExamSchedule::class,
         '$selectedSchedule' => ExamSchedule::class,
     ],
-    'cbt/admin/pengawas.blade.php' => [
-        '$sch' => ExamSchedule::class,
+    'cbt/admin/status/index.blade.php' => [
         '$selectedSchedule' => ExamSchedule::class,
-        '$r' => ExamRoom::class,
-        '$ss' => ExamSession::class,
     ],
     'cbt/admin/cetak.blade.php' => ['$sch' => ExamSchedule::class],
     // Layout admin tidak lagi membaca properti $setting langsung (favicon diambil lewat
@@ -184,12 +181,12 @@ it('tidak membaca kolom yang tidak ada pada model di layar turunan ujian', funct
 it('memakai nama field yang sama dengan yang dibaca controller kartu soal', function () {
     $form = file_get_contents(resource_path('views/cbt/kartusoal/form.blade.php'));
 
-    // Select harus mengirim "level" (kolom nyata), dan jQuery pembuat judul otomatis
+    // Select harus mengirim "level" (kolom nyata), dan skrip pembuat judul otomatis
     // harus menunjuk id yang sama — dulu keduanya memakai "tingkat".
     expect($form)->toContain('name="level"')
-        ->toContain('#level')
+        ->toContain("getElementById('level')")
         ->not->toContain('name="tingkat"')
-        ->not->toContain('#tingkat');
+        ->not->toContain("getElementById('tingkat')");
 
     $kontroller = file_get_contents(app_path('Http/Controllers/KartusoalController.php'));
     expect($kontroller)->toContain("\$request->input('level')");

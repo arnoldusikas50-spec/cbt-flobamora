@@ -18,7 +18,7 @@
     <x-admin::card title="Impor Mata Pelajaran" icon="ri ri-file-excel-2-line" class="mb-5">
         <form method="POST" action="{{ route('cbt.admin.master.mapel.import') }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
             @csrf
-            <div class="min-w-64 flex-1">
+            <div class="min-w-56 flex-1">
                 <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Berkas (.xlsx / .xls / .csv)</label>
                 <input type="file" name="file_mapel" accept=".csv,.xls,.xlsx" required
                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm shadow-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary-700">
