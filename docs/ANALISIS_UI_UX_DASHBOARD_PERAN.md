@@ -770,8 +770,8 @@ tata letaknya sendiri, agar backlog tidak tersimpan implisit.
 
 | Peran | Sudah live | Backlog menuju §7 |
 |---|---|---|
-| Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali (§12.15), KPI 5 responsif, jadwal terkini 7/12 + antrean review 5/12, log aktivitas, pengumuman | Sesi bermasalah & umur backup di alert bar |
-| Guru (§7.3) | Hero, **Tugas Saya** 4 kartu (§12.15), KPI 4 terskop, jadwal, log miliknya, pengumuman | Ringkasan pekerjaan, performa kelas, donut status kartu soal |
+| Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali + umur backup (§12.15/§12.18), KPI 5 responsif, jadwal terkini 7/12 + antrean review 5/12, log aktivitas, pengumuman | Sinyal sesi bermasalah (butuh definisi status sesi) |
+| Guru (§7.3) | Hero, **Tugas Saya** 4 kartu (§12.15), **Status Kartu Soal** segmented bar (§12.18), KPI 4 terskop, jadwal, log miliknya, pengumuman | Performa kelas (butuh definisi ketuntasan), ringkasan 4 KPI kecil |
 | Panitia (§7.4) | Hero, **strip Kesiapan Hari Ini** (§12.15), **Timeline Sesi** + **Okupansi Ruang** + **Aksi Cetak** (§12.17), panel Kesiapan Hari-H, jadwal, log, pengumuman | Verifikasi laporan (butuh definisi "laporan lengkap") |
 | Pengawas (§7.5) | Hero, **bar Penugasan Berikutnya** (§12.15), **Konsol Ruang** live per ruang+sesi (§12.16), **Perlu Perhatian** pelanggaran/diblokir (§12.16), KPI 3, Zona Pengawasan per jadwal, jadwal, pengumuman | Aksi darurat langsung dari baris perhatian (catatan/block) — butuh endpoint proctor |
 
@@ -1377,6 +1377,34 @@ Catatan Deviasi:
 Guardrail: `PanitiaReadinessTest` mengunci render timeline/okupansi/
 cetak untuk panitia dan ketiadaannya untuk admin/guru/pengawas.
 Verifikasi: 8 test hijau.
+
+### 12.18 Umur backup admin & status kartu guru (§7.2/§7.3 — sebagian selesai)
+
+- **Alert admin: umur backup** — `DatabaseBackupService::getBackupsList()`
+  (sudah ada, file-based) memberi backup terbaru; alert muncul bila
+  belum ada backup sama sekali atau yang terakhir >24 jam, dengan tautan
+  ke `cbt.admin.backup.index`.
+- **Status Kartu Soal (guru)** — segmented bar 4 status
+  (draft/submitted/revision/approved) dari `Kartusoal::created_by =
+  user->id` — scope yang sama dengan `KartuSoalController::index` untuk
+  guru. Hanya status alur review yang dihitung supaya lebar batang
+  selalu 100%; panel tidak render bila total 0.
+
+Perbaikan bug yang ditemukan saat implementasi: kartu "Kartu soal
+perlu revisi" di Tugas Saya semula memfilter `created_by = teacher_id`
+— padahal `created_by` menyimpan **user id**, sehingga hitungan selalu
+salah (hampir selalu 0). Diperbaiki ke `$user->id`.
+
+Catatan Deviasi:
+
+- "Sesi bermasalah" admin belum diisi — `ExamSession` hanya punya
+  code/name/jam; belum ada status "bermasalah" yang bisa dihitung.
+- Performa kelas guru masih menunggu definisi ketuntasan yang
+  disepakati (KKM per jadwal sudah ada, tapi agregasinya lintas
+  mapel×kelas belum diputuskan).
+
+Verifikasi: 27 test hijau (`AdminCbtViewsTest`, `DashboardPeranTest`,
+`RoleVisualIdentityTest`).
 
 ---
 

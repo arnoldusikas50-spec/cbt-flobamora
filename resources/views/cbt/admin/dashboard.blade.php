@@ -367,6 +367,43 @@
                 </div>
             </x-admin::card>
         </div>
+
+        @php
+            // Status kartu soal guru (§7.3) — donut/segmented bar dari kartu
+            // miliknya sendiri (created_by), scope yang sama dengan daftar.
+            $petaStatusKartu = [
+                'draft'     => ['Draft', 'bg-slate-400'],
+                'submitted' => ['Menunggu Review', 'bg-amber-500'],
+                'revision'  => ['Perlu Revisi', 'bg-orange-500'],
+                'approved'  => ['Disetujui', 'bg-emerald-500'],
+            ];
+            // Hanya empat status alur review — status lain (bila ada) tidak
+            // dihitung supaya lebar batang selalu berjumlah 100%.
+            $totalKartu = collect(array_keys($petaStatusKartu))->sum(fn ($s) => (int) ($statusKartuGuru[$s] ?? 0));
+        @endphp
+        @if ($totalKartu > 0)
+            <div class="col-span-12 fade-in-up">
+                <x-admin::card title="Status Kartu Soal Saya" icon="ri ri-stack-line" :subtitle="$totalKartu.' kartu dalam tindak lanjut'" shadow padding="p-4">
+                    <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-surface-muted" role="img" aria-label="Sebaran status kartu soal">
+                        @foreach ($petaStatusKartu as $status => [$label, $warna])
+                            @php $jumlah = (int) ($statusKartuGuru[$status] ?? 0); @endphp
+                            @if ($jumlah > 0)
+                                <div class="{{ $warna }} h-full" style="width: {{ round($jumlah / $totalKartu * 100, 2) }}%" title="{{ $label }}: {{ $jumlah }}"></div>
+                            @endif
+                        @endforeach
+                    </div>
+                    <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+                        @foreach ($petaStatusKartu as $status => [$label, $warna])
+                            @php $jumlah = (int) ($statusKartuGuru[$status] ?? 0); @endphp
+                            <li class="flex items-center gap-1.5 text-xs text-ink-muted">
+                                <span class="inline-block size-2.5 rounded-full {{ $warna }}" aria-hidden="true"></span>
+                                {{ $label }}: <span class="font-bold tabular-nums text-ink-strong">{{ $jumlah }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-admin::card>
+            </div>
+        @endif
     @endif
 
     @if ($peran === 'pengawas' && ($pengawasan->first() ?? null))

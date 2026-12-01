@@ -248,13 +248,23 @@ class AdminCbtController extends Controller
         // (StaffMenu::nilaiBadge) supaya dashboard dan sidebar tidak pernah
         // menampilkan dua angka berbeda untuk pekerjaan yang sama.
         $tugasGuru = collect();
+        $statusKartuGuru = collect();
         if ($guruSendiri) {
             $tugasGuru = collect([
-                ['label' => 'Kartu soal perlu revisi', 'jumlah' => Kartusoal::where('status', 'revision')->where('created_by', $teacherId)->count(), 'url' => route('cbt.kartu_soal.index'), 'ikon' => 'ri-stack-line'],
+                // created_by menyimpan USER id (bukan teacher id) — scope yang
+                // sama dengan KartuSoalController::index untuk guru.
+                ['label' => 'Kartu soal perlu revisi', 'jumlah' => Kartusoal::where('status', 'revision')->where('created_by', $user->id)->count(), 'url' => route('cbt.kartu_soal.index'), 'ikon' => 'ri-stack-line'],
                 ['label' => 'Bank soal belum berisi butir', 'jumlah' => QuestionBank::where('teacher_id', $teacherId)->whereDoesntHave('questions')->count(), 'url' => route('cbt.admin.bank_soal'), 'ikon' => 'ri-folder-open-line'],
                 ['label' => 'Nilai akhir belum lengkap', 'jumlah' => (int) (StaffMenu::nilaiBadge($user)['text'] ?? 0), 'url' => route('cbt.guru.nilai.index'), 'ikon' => 'ri-calculator-line'],
                 ['label' => 'Ujian selesai belum dinilai', 'jumlah' => ExamAttempt::where('status', 'completed')->whereDoesntHave('result')->whereHas('examSchedule.questionBank', fn ($qb) => $qb->where('teacher_id', $teacherId))->count(), 'url' => route('cbt.admin.nilai'), 'ikon' => 'ri-file-text-line'],
             ]);
+
+            // Status kartu soal guru (§7.3): donut status dari kartu miliknya.
+            // Empat status yang dipakai alur review; total 0 → panel tidak render.
+            $statusKartuGuru = Kartusoal::where('created_by', $user->id)
+                ->selectRaw('status, COUNT(*) AS c')
+                ->groupBy('status')
+                ->pluck('c', 'status');
         }
 
         // Kesiapan hari ini (panitia): strip metrik yang bisa dihitung jujur —
@@ -339,6 +349,15 @@ class AdminCbtController extends Controller
                 $alertAdmin->push(['teks' => $bankKosong.' bank soal belum berisi butir', 'url' => route('cbt.admin.bank_soal'), 'ikon' => 'ri-folder-open-line']);
             }
 
+            // Umur backup (§7.2): backup adalah sinyal operasional — tidak ada
+            // backup sama sekali atau yang terakhir >24 jam lalu perlu perhatian.
+            $backupTerakhir = (app(\App\Services\DatabaseBackupService::class)->getBackupsList())[0] ?? null;
+            if ($backupTerakhir === null) {
+                $alertAdmin->push(['teks' => 'Belum ada backup database sama sekali', 'url' => route('cbt.admin.backup.index'), 'ikon' => 'ri-database-2-line']);
+            } elseif (Carbon::createFromTimestamp($backupTerakhir['created_timestamp'])->lt(now()->subDay())) {
+                $alertAdmin->push(['teks' => 'Backup terakhir '.$backupTerakhir['diff_for_humans'], 'url' => route('cbt.admin.backup.index'), 'ikon' => 'ri-database-2-line']);
+            }
+
             $antreanReview = Kartusoal::where('status', 'submitted')
                 ->with('creator')
                 ->latest()
@@ -411,6 +430,7 @@ class AdminCbtController extends Controller
             'konsolRuang',
             'perhatian',
             'tugasGuru',
+            'statusKartuGuru',
             'kesiapanHariIni',
             'timelineSesi',
             'okupansiRuang',
