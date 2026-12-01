@@ -188,17 +188,22 @@
     // Angka ini menghitung attempt yang DIBUAT hari ini (bukan semua aktivitas
     // hari itu), jadi labelnya "Dimulai". Guru/pengawas menerima angka dalam
     // skopnya — meta menyebutnya supaya tidak terbaca sebagai angka sekolah.
-    $kartuStat[] = [
-        'label' => $peran === 'pengawas' ? 'Peserta Tugas Hari Ini' : 'Ujian Dimulai Hari Ini',
-        'nilai' => $todayAttempts ?? 0,
-        'meta'  => number_format($completedToday ?? 0).' selesai · '.number_format($runningAttempts ?? 0).' sedang berjalan'
-            .($peran === 'guru' ? ' · bank Anda' : ($peran === 'pengawas' ? ' · penugasan Anda' : '')),
-        'ikon'  => 'ri-group-fill',
-        'tone'  => 'var(--ynex-danger, #e6533c)',
-        'soft'  => 'color-mix(in srgb, var(--ynex-danger, #e6533c) 12%, transparent)',
-        'url'   => route('cbt.status.index'),
-        'aksi'  => 'Pantau Real-time',
-    ];
+    // Admin cukup 4 kartu — "Ujian Dimulai Hari Ini" dihapus dari dasarnya
+    // karena hero sudah menampilkan jadwal berikutnya secara lebih kaya.
+    // Peran lain tetap memilikinya.
+    if ($peran !== 'admin') {
+        $kartuStat[] = [
+            'label' => $peran === 'pengawas' ? 'Peserta Tugas Hari Ini' : 'Ujian Dimulai Hari Ini',
+            'nilai' => $todayAttempts ?? 0,
+            'meta'  => number_format($completedToday ?? 0).' selesai · '.number_format($runningAttempts ?? 0).' sedang berjalan'
+                .($peran === 'guru' ? ' · bank Anda' : ($peran === 'pengawas' ? ' · penugasan Anda' : '')),
+            'ikon'  => 'ri-group-fill',
+            'tone'  => 'var(--ynex-danger, #e6533c)',
+            'soft'  => 'color-mix(in srgb, var(--ynex-danger, #e6533c) 12%, transparent)',
+            'url'   => route('cbt.status.index'),
+            'aksi'  => 'Pantau Real-time',
+        ];
+    }
 
     // Kolom mengikuti jumlah kartu supaya tiga kartu tidak berdesakan di grid 5.
     $kelasGridKpi = match (count($kartuStat)) {
@@ -864,8 +869,9 @@
     @endif
 
     {{-- ══ Jadwal ujian terkini ═══════════════════════════════════════════ --}}
-    {{-- Admin berbagi baris dengan antrean review (§7.2): 7/12 + 5/12. --}}
-    <div class="col-span-12 {{ $peran === 'admin' ? 'lg:col-span-7' : '' }} fade-in-up">
+    {{-- Jadwal tampil penuh untuk semua peran — tabel 6 kolom butuh lebar;
+         antrean review admin turun ke barisnya sendiri di bawah. --}}
+    <div class="col-span-12 fade-in-up">
         <x-admin::card title="Jadwal Ujian Terkini" icon="ri ri-calendar-2-line" shadow padding="p-0" class="overflow-hidden h-full">
             <x-slot:actions>
                 <x-admin::button variant="outline" size="sm" icon="ri ri-list-unordered" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
@@ -1063,7 +1069,9 @@
 
     @if ($peran === 'admin' && ($antreanReview ?? collect())->isNotEmpty())
         {{-- ══ Antrean review kartu soal (khusus admin, §7.2) ═════════════ --}}
-        <div class="col-span-12 lg:col-span-5 fade-in-up">
+        {{-- Jadwal sudah full-width, jadi antrean ikut full-width di baris
+             berikutnya — 5/12 akan menggantung dengan 7 kolom kosong. --}}
+        <div class="col-span-12 fade-in-up">
             <x-admin::card title="Antrean Review Kartu Soal" icon="ri ri-inbox-archive-line" class="h-full flex flex-col overflow-hidden" shadow padding="p-0">
                 <x-slot:actions>
                     <x-admin::button variant="outline" size="sm" icon="ri ri-list-unordered" href="{{ route('cbt.kartu_soal.index') }}">Lihat Semua</x-admin::button>

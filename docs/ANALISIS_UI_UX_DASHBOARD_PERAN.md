@@ -770,7 +770,7 @@ tata letaknya sendiri, agar backlog tidak tersimpan implisit.
 
 | Peran | Sudah live | Backlog menuju §7 |
 |---|---|---|
-| Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali + umur backup + sesi bermasalah (§12.15/§12.18/§12.19), KPI 5 responsif, jadwal terkini 7/12 + antrean review 5/12, log aktivitas, pengumuman | — (§7.2 lengkap) |
+| Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali + umur backup + sesi bermasalah (§12.15/§12.18/§12.19), **KPI 4** (tanpa "Ujian Dimulai", §12.22), jadwal terkini **full-width** + antrean review, log aktivitas, pengumuman | — (§7.2 lengkap) |
 | Guru (§7.3) | Hero, **Tugas Saya** 4 kartu (§12.15), **Status Kartu Soal** + **Performa Kelas** (§12.18/§12.21), KPI 4 terskop, jadwal, log miliknya, pengumuman | Ringkasan 4 KPI kecil (non-esensial) |
 | Panitia (§7.4) | Hero, **strip Kesiapan Hari Ini** (§12.15), **Timeline Sesi** + **Okupansi Ruang** + **Aksi Cetak** (§12.17), **Verifikasi Laporan** (§12.21), panel Kesiapan Hari-H, jadwal, log, pengumuman | — (§7.4 lengkap) |
 | Pengawas (§7.5) | Hero, **bar Penugasan Berikutnya** (§12.15), **Konsol Ruang** live per ruang+sesi (§12.16), **Perlu Perhatian** + **aksi darurat** (§12.16/§12.21), KPI 3, Zona Pengawasan per jadwal, jadwal, pengumuman | — (§7.5 lengkap) |
@@ -1490,6 +1490,19 @@ Catatan Deviasi:
 
 Verifikasi: 26 test hijau (`AdminCbtViewsTest`, `DashboardPeranTest`,
 `PanitiaReadinessTest`, `PengawasZoneTest`).
+
+### 12.22 Penataan KPI & lebar jadwal admin (permintaan UX)
+
+- **Kartu KPI admin 5→4** — "Ujian Dimulai Hari Ini" tidak lagi
+  dirender untuk admin (hero sudah menampilkan jadwal berikutnya
+  secara lebih kaya); peran lain tetap memilikinya. Grid KPI admin
+  kini `lg:grid-cols-4`.
+- **Jadwal Ujian Terkini full-width** — lebar 7/12 dihapus untuk semua
+  peran; tabel 6 kolom butuh lebar penuh. Antrean Review Kartu Soal
+  admin ikut `col-span-12` di baris berikutnya (5/12 akan menggantung
+  dengan 7 kolom kosong).
+
+Verifikasi: 18 test hijau (`AdminCbtViewsTest`, `DashboardPeranTest`).
 
 ---
 
