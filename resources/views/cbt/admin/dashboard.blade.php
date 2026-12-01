@@ -16,6 +16,14 @@
         'pengawas' => 'Penugasan pengawasan Anda: jadwal, ruang, sesi, dan peserta',
         default => 'Ringkasan operasional CBT: bank soal, jadwal ujian, peserta, dan aktivitas terbaru',
     };
+
+    // Angka live sudah tersaring di kueri; labelnya harus mengatakan skop itu
+    // supaya tidak terbaca sebagai angka seluruh sekolah.
+    $labelRunningScope = match ($peran) {
+        'guru' => 'pada bank soal Anda',
+        'pengawas' => 'dalam penugasan Anda',
+        default => '',
+    };
 @endphp
 
 @section('title', 'Dasbor CBT')
@@ -176,10 +184,14 @@
         'aksi'  => 'Monitor Jadwal',
     ];
 
+    // Angka ini menghitung attempt yang DIBUAT hari ini (bukan semua aktivitas
+    // hari itu), jadi labelnya "Dimulai". Guru/pengawas menerima angka dalam
+    // skopnya — meta menyebutnya supaya tidak terbaca sebagai angka sekolah.
     $kartuStat[] = [
-        'label' => $peran === 'pengawas' ? 'Peserta Hari Ini' : 'Ujian Hari Ini',
+        'label' => $peran === 'pengawas' ? 'Peserta Tugas Hari Ini' : 'Ujian Dimulai Hari Ini',
         'nilai' => $todayAttempts ?? 0,
-        'meta'  => number_format($completedToday ?? 0).' selesai · '.number_format($runningAttempts ?? 0).' sedang berjalan',
+        'meta'  => number_format($completedToday ?? 0).' selesai · '.number_format($runningAttempts ?? 0).' sedang berjalan'
+            .($peran === 'guru' ? ' · bank Anda' : ($peran === 'pengawas' ? ' · penugasan Anda' : '')),
         'ikon'  => 'ri-group-fill',
         'tone'  => 'var(--ynex-danger, #e6533c)',
         'soft'  => 'color-mix(in srgb, var(--ynex-danger, #e6533c) 12%, transparent)',
@@ -257,7 +269,7 @@
                     </h4>
                     <p class="m-0 text-xs sm:text-[0.82rem] leading-relaxed text-ink-muted">
                         {{ now()->translatedFormat('l, d F Y') }} ·
-                        <strong class="text-ink-strong">{{ number_format($runningAttempts ?? 0) }}</strong> peserta sedang mengerjakan ujian{{ $tampilkanTotalSiswa ? ' · ' : '.' }}
+                        <strong class="text-ink-strong">{{ number_format($runningAttempts ?? 0) }}</strong> peserta sedang mengerjakan ujian{{ $labelRunningScope !== '' ? ' '.$labelRunningScope : '' }}{{ $tampilkanTotalSiswa ? ' · ' : '.' }}
                         @if ($tampilkanTotalSiswa)
                             <strong class="text-ink-strong">{{ number_format($totalStudents ?? 0) }}</strong> siswa terdaftar.
                         @endif
@@ -295,9 +307,21 @@
                     @else
                         <p class="mt-2 mb-1 text-sm font-bold text-ink-strong">Tidak ada jadwal aktif</p>
                         <p class="mb-3 text-xs leading-relaxed text-ink-muted">
-                            Buat jadwal baru agar peserta dapat mulai ujian.
+                            @if ($peran === 'guru')
+                                Belum ada jadwal yang sedang berjalan pada bank soal Anda.
+                            @elseif ($peran === 'pengawas')
+                                Belum ada jadwal berjalan dalam penugasan Anda.
+                            @else
+                                Buat jadwal baru agar peserta dapat mulai ujian.
+                            @endif
                         </p>
-                        <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal</x-admin::button>
+                        @if (in_array($peran, ['admin', 'panitia'], true))
+                            <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal</x-admin::button>
+                        @elseif ($peran === 'guru')
+                            <x-admin::button variant="outline" size="sm" icon="ri ri-calendar-line" href="{{ route('cbt.admin.jadwal') }}">Lihat Jadwal</x-admin::button>
+                        @else
+                            <x-admin::button variant="outline" size="sm" icon="ri ri-computer-line" href="{{ route('cbt.status.index') }}">Buka Monitoring</x-admin::button>
+                        @endif
                     @endif
                 </div>
             </section>
@@ -514,7 +538,9 @@
                                         </x-admin::badge>
                                     </td>
                                     <td class="px-4 py-3 text-center align-middle">
-                                        <span class="font-mono text-xs font-bold text-ink-strong">
+                                        {{-- data-attempts diekspos agar test bisa
+                                             memastikan angka mengikuti skop peran. --}}
+                                        <span class="font-mono text-xs font-bold text-ink-strong" data-attempts="{{ $schedule->attempts_count ?? 0 }}">
                                             {{ number_format($schedule->attempts_count ?? 0) }}
                                         </span>
                                     </td>
@@ -534,11 +560,15 @@
                                     <td class="px-4 py-3 text-center align-middle">
                                         <div class="inline-flex items-center justify-center gap-1.5">
                                             @php
-                                                $pantauUrl = auth()->user()?->hasRole('admin')
+                                                // Semua peran menerima konteks jadwal yang diklik:
+                                                // admin punya layar monitoring khusus, peran lain
+                                                // memakai status index yang juga menerima
+                                                // schedule_id (tetap tersaring ProctorScope).
+                                                $pantauUrl = $peran === 'admin'
                                                     ? route('cbt.admin.pengawas', ['schedule_id' => $schedule->id])
-                                                    : route('cbt.status.index');
+                                                    : route('cbt.status.index', ['schedule_id' => $schedule->id]);
                                             @endphp
-                                            <x-admin::button variant="primary" size="xs" icon="ri ri-computer-line" href="{{ $pantauUrl }}" title="Pantau ujian {{ $schedule->title }}">
+                                            <x-admin::button variant="primary" size="xs" icon="ri ri-computer-line" href="{{ $pantauUrl }}" title="Pantau ujian {{ $schedule->title }}" aria-label="Pantau ujian {{ $schedule->title }}">
                                                 Pantau
                                             </x-admin::button>
                                             @if ($schedule->token)
@@ -565,9 +595,19 @@
                 </div>
             @else
                 <div class="py-10 px-4">
-                    <x-admin::empty-state icon="ri ri-calendar-close-line" title="Belum Ada Jadwal Ujian" text="Buat jadwal pertama untuk memulai ujian." size="sm">
+                    @php
+                        // Empty state mengikuti kemampuan peran: guru dan pengawas
+                        // tidak bisa membuat jadwal, dan untuk pengawas "kosong"
+                        // berarti belum ada penugasan — bukan sekolah belum punya jadwal.
+                        [$judulKosong, $teksKosong, $labelKosong, $urlKosong, $varianKosong, $ikonKosong] = match ($peran) {
+                            'guru' => ['Belum Ada Jadwal Ujian', 'Belum ada jadwal ujian pada bank soal yang Anda ampu.', 'Lihat Jadwal', route('cbt.admin.jadwal'), 'outline', 'ri ri-calendar-line'],
+                            'pengawas' => ['Belum Ada Penugasan', 'Anda belum ditugaskan pada ruang dan sesi ujian mana pun.', 'Buka Monitoring', route('cbt.status.index'), 'outline', 'ri ri-computer-line'],
+                            default => ['Belum Ada Jadwal Ujian', 'Buat jadwal pertama untuk memulai ujian.', 'Kelola Jadwal Ujian', route('cbt.admin.jadwal'), 'primary', 'ri ri-add-line'],
+                        };
+                    @endphp
+                    <x-admin::empty-state icon="ri ri-calendar-close-line" :title="$judulKosong" :text="$teksKosong" size="sm">
                         <x-slot:action>
-                            <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" href="{{ route('cbt.admin.jadwal') }}">Kelola Jadwal Ujian</x-admin::button>
+                            <x-admin::button :variant="$varianKosong" size="sm" :icon="$ikonKosong" :href="$urlKosong">{{ $labelKosong }}</x-admin::button>
                         </x-slot:action>
                     </x-admin::empty-state>
                 </div>
@@ -585,7 +625,7 @@
 
                 <div class="flex-1">
                     @if ($recentLogs->isEmpty())
-                        <x-admin::empty-state icon="ri-history-line" title="Belum Ada Aktivitas" text="Belum ada rekaman aktivitas pada hari ini." size="sm" />
+                        <x-admin::empty-state icon="ri-history-line" title="Belum Ada Aktivitas" text="Belum ada rekaman aktivitas yang tercatat." size="sm" />
                     @else
                         <div class="max-h-[380px] overflow-y-auto divide-y divide-line">
                             @foreach ($recentLogs as $log)
@@ -660,15 +700,16 @@
                             @endphp
                             <article class="px-5 py-3.5 transition hover:bg-surface-muted">
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <x-admin::badge variant="success" size="xs">{{ $tujuan }}</x-admin::badge>
+                                    <x-admin::badge variant="info" size="xs">{{ $tujuan }}</x-admin::badge>
                                     <span class="text-[0.68rem] text-ink-muted">
                                         {{ $post->created_at?->diffForHumans() ?? '' }}
                                     </span>
                                 </div>
 
-                                <p class="mt-1.5 mb-0 text-sm font-semibold leading-snug text-ink-strong line-clamp-2">
+                                <a href="{{ route('cbt.pengumuman.show', $post->id) }}"
+                                   class="mt-1.5 mb-0 block text-sm font-semibold leading-snug text-ink-strong line-clamp-2 no-underline transition hover:text-primary-600 dark:hover:text-primary-400">
                                     {{ \Illuminate\Support\Str::limit($post->body, 120) }}
-                                </p>
+                                </a>
 
                                 <div class="mt-2.5 flex items-center justify-between gap-2 text-xs text-ink-muted">
                                     <span class="flex items-center gap-2 min-w-0">

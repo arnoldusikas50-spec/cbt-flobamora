@@ -113,6 +113,23 @@ class AdminCbtController extends Controller
             ->limit(5)
             ->get();
 
+        // withCount('attempts') di atas menghitung lintas ruang. Untuk pengawas
+        // angka itu harus mengikuti pasangan ruang+sesi penugasannya — sama
+        // seperti Zona Pengawasan — bukan total partisipasi sekolah.
+        if ($pengawas && $scope && $recentSchedules->isNotEmpty()) {
+            $jadwalIds = $recentSchedules->pluck('id')->all();
+            $counts = $scope->constrainAttemptsAcrossSchedules(
+                ExamAttempt::query()->whereIn('exam_schedule_id', $jadwalIds),
+                $jadwalIds
+            )->selectRaw('exam_schedule_id, COUNT(*) as aggregate')
+                ->groupBy('exam_schedule_id')
+                ->pluck('aggregate', 'exam_schedule_id');
+
+            $recentSchedules->each(
+                fn (ExamSchedule $jadwal) => $jadwal->setAttribute('attempts_count', (int) ($counts[$jadwal->id] ?? 0))
+            );
+        }
+
         // ── Kesiapan hari-H (khusus panitia) ────────────────────────────────
         // Menjawab satu pertanyaan: jadwal terdekat sudah bisa dijalankan atau
         // belum. Empat syarat minimum diperiksa per jadwal — bank soal berisi

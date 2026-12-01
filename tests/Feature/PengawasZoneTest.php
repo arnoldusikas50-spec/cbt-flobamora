@@ -83,7 +83,11 @@ test('pengawas melihat ringkasan hanya untuk penugasannya', function () {
         // Angka sekolah 3 peserta tidak boleh muncul; hanya 2 di ruang+sesi tugas.
         ->and($html)->toContain('1 jadwal dalam penugasan Anda · 2 peserta terdaftar · 1 sedang mengerjakan')
         ->and($html)->toContain('1 ruang/sesi · 2 terdaftar · 1 berjalan · 1 belum mulai')
-        ->and($html)->not->toContain('3 peserta terdaftar');
+        ->and($html)->not->toContain('3 peserta terdaftar')
+        // Kolom Peserta tabel jadwal juga terskop: 2 attempt ada di jadwal,
+        // tetapi hanya 1 yang berada pada pasangan ruang+sesi penugasan.
+        ->and($html)->toContain('data-attempts="1"')
+        ->and($html)->not->toContain('data-attempts="2"');
 });
 
 test('zona pengawasan tidak dirender untuk peran lain', function () {

@@ -7,7 +7,8 @@
 kode; bagian "usulan" adalah rancangan. **Status:** tahap **P0** (identitas peran
 visual + aksi cepat + grid KPI responsif), **P1** (skop data dashboard per peran),
 **P2** (zona kesiapan hari-H panitia), dan tahap pertama **P3** (zona pengawasan
-pengawas) sudah diterapkan — lihat §12.7–§12.10. Yang masih terbuka: F5
+pengawas) sudah diterapkan — lihat §12.7–§12.10, plus perbaikan audit lanjutan
+§12.11. Yang masih terbuka: F5
 (reorganisasi menu + label), F6 (badge lintas modul), alert anomali admin, sisa
 komposisi §7.3–§7.5, dan uji kegunaan §13 — rincian pemetaan fase di §12.5 dan
 status per zona di §7.8.
@@ -1182,6 +1183,31 @@ sudah tersedia di halaman monitoring, bukan di dashboard.
 
 Verifikasi: `PengawasZoneTest`, `DashboardPeranTest`, `RoleVisualIdentityTest`
 — hijau.
+
+### 12.11 Audit lanjutan `/dashboard` — perbaikan diterapkan
+
+Audit UI/UX halaman `/dashboard` pasca-P3 menemukan delapan masalah yang
+diperbaiki langsung (detail temuan U1–U15 tidak dicatat terpisah):
+
+| Temuan | Perbaikan | Berkas |
+|---|---|---|
+| `.fade-in-up` mereferensikan keyframes yang tidak pernah didefinisikan (kelas mati di ~20 view) dan tanpa guard gerak | `@keyframes cbt-fade-in-up` + `@media (prefers-reduced-motion: reduce)` | `resources/css/admin.css` |
+| Kolom "Peserta" tabel jadwal tidak terskop untuk pengawas (`withCount('attempts')` lintas ruang) | `attempts_count` dihitung ulang per jadwal via `constrainAttemptsAcrossSchedules` | `AdminCbtController.php` |
+| Empty state buta peran: CTA "Buat/Kelola Jadwal" dirender untuk guru & pengawas yang tidak bisa membuat jadwal | Empty state hero & tabel mengikuti peran (teks, CTA, tujuan) | `dashboard.blade.php` |
+| Tombol "Pantau" kehilangan `schedule_id` untuk non-admin | Semua peran menerima konteks jadwal; admin tetap ke `cbt.admin.pengawas` | `dashboard.blade.php` |
+| Nama aksesibel "Pantau" identik di setiap baris tabel | `aria-label` memuat judul jadwal | `dashboard.blade.php` |
+| Angka terskop berlabel generik (P4) | Meta KPI & hero menyebut "bank Anda"/"penugasan Anda"; label "Dimulai Hari Ini" menggantikan "Hari Ini" yang ambigu | `dashboard.blade.php` |
+| Teks empty log "pada hari ini" padahal kueri tidak filter tanggal | "Belum ada rekaman aktivitas yang tercatat" | `dashboard.blade.php` |
+| Badge audiens pengumuman `variant="success"` (bias semantik status) | `variant="info"` | `dashboard.blade.php` |
+| Kartu pengumuman tidak bisa diklik ke detail | Body menjadi tautan ke `cbt.pengumuman.show` | `dashboard.blade.php` |
+
+`PengawasZoneTest` ditambah assertion `data-attempts` (1 attempt dalam
+penugasan vs 2 lintas ruang) sebagai guardrail kebocoran kolom Peserta.
+Verifikasi: 82 test hijau + `npm run build`.
+
+Backlog audit yang belum dikerjakan: target sentuh <44px (S2), pola N+1 zona
+pengawasan ≈20 kueri (S4), cadangan kartu untuk tabel <576px (L9), dan triple
+CTA monitoring (L3) — kandidat masuk F5/backlog §7.8.
 
 ---
 
