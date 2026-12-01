@@ -112,14 +112,24 @@ test('panitia melihat panel kesiapan dengan status per syarat', function () {
         ->and($html)->toContain('READY1')
         // Jadwal yang belum lengkap menampilkan kekurangan, bukan angka 0.
         ->and($html)->toContain('Kosong')
-        ->and($html)->toContain('Perlu tindakan');
+        ->and($html)->toContain('Perlu tindakan')
+        // Timeline sesi & okupansi ruang (§7.4) dari alokasi hari ini.
+        ->and($html)->toContain('Timeline Sesi Hari Ini')
+        ->and($html)->toContain('Ujian Siap Jalan')
+        ->and($html)->toContain('Sesi Kesiapan')
+        ->and($html)->toContain('Okupansi Ruang')
+        ->and($html)->toContain('Lab Kesiapan')
+        ->and($html)->toContain('Aksi Cetak');
 });
 
 test('panel kesiapan tidak dirender untuk peran selain panitia', function () {
     foreach ([$this->admin, $this->guru, $this->pengawas] as $user) {
         $html = $this->actingAs($user)->get(route('cbt.admin.dashboard'))->assertOk()->getContent();
 
-        expect($html)->not->toContain('Kesiapan Hari-H');
+        expect($html)->not->toContain('Kesiapan Hari-H')
+            ->and($html)->not->toContain('Timeline Sesi Hari Ini')
+            ->and($html)->not->toContain('Okupansi Ruang')
+            ->and($html)->not->toContain('Aksi Cetak');
     }
 });
 

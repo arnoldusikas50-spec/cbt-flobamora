@@ -772,7 +772,7 @@ tata letaknya sendiri, agar backlog tidak tersimpan implisit.
 |---|---|---|
 | Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali (§12.15), KPI 5 responsif, jadwal terkini 7/12 + antrean review 5/12, log aktivitas, pengumuman | Sesi bermasalah & umur backup di alert bar |
 | Guru (§7.3) | Hero, **Tugas Saya** 4 kartu (§12.15), KPI 4 terskop, jadwal, log miliknya, pengumuman | Ringkasan pekerjaan, performa kelas, donut status kartu soal |
-| Panitia (§7.4) | Hero, **strip Kesiapan Hari Ini** (§12.15), panel Kesiapan Hari-H, jadwal, log, pengumuman | Timeline sesi, okupansi ruang, panel aksi cetak, verifikasi laporan |
+| Panitia (§7.4) | Hero, **strip Kesiapan Hari Ini** (§12.15), **Timeline Sesi** + **Okupansi Ruang** + **Aksi Cetak** (§12.17), panel Kesiapan Hari-H, jadwal, log, pengumuman | Verifikasi laporan (butuh definisi "laporan lengkap") |
 | Pengawas (§7.5) | Hero, **bar Penugasan Berikutnya** (§12.15), **Konsol Ruang** live per ruang+sesi (§12.16), **Perlu Perhatian** pelanggaran/diblokir (§12.16), KPI 3, Zona Pengawasan per jadwal, jadwal, pengumuman | Aksi darurat langsung dari baris perhatian (catatan/block) — butuh endpoint proctor |
 
 Backlog di atas belum memiliki fase tersendiri di §12.5; ia merupakah sisa
@@ -1347,6 +1347,36 @@ Konsol Ruang tidak membocorkan `Lab Zona Dua` dan perhatian tidak
 memuat attempt luar penugasan); batas kueri dashboard pengawas
 diselaraskan ke ≤36 (aktual 32 — penambahan agregat, bukan N+1).
 Verifikasi: 21 test hijau.
+
+### 12.17 Timeline Sesi, Okupansi Ruang & Aksi Cetak panitia (§7.4 — sebagian selesai)
+
+Tiga zona §7.4 diisi untuk panitia, semuanya dari alokasi yang sudah
+tersedia — tanpa method scope baru karena panitia unrestricted:
+
+- **Timeline Sesi Hari Ini** — jadwal `active` yang overlap hari ini,
+  diurut `start_time`; tiap baris memuat jam, judul, nama sesi, dan
+  jumlah ruang dari `exam_proctor_allocations` (satu query eager-load
+  `examSession`+`examRoom` untuk semua jadwal).
+- **Okupansi Ruang** — per ruang yang dipakai jadwal hari ini:
+  `terisi/kapasitas` dengan batang progres berwarna (≥90% merah,
+  ≥70% amber) dan `role="progressbar"` + `aria-label`.
+- **Aksi Cetak** — lima tautan langsung ke halaman cetak (Kartu
+  Peserta, Daftar Absen, Berita Acara, Pakta Integritas, Kartu
+  Pengawas), tanpa melewati hub cetak.
+
+Catatan Deviasi:
+
+- "Kursi terisi" menghitung `COUNT(DISTINCT student_id)` per ruang
+  dari `student_exam_allocations` — alokasi siswa tidak per-jadwal,
+  jadi angka adalah cakupan ruang hari ini, bukan per sesi.
+- Timeline menampilkan sesi/ruang dari alokasi pengawas; jadwal tanpa
+  alokasi tampil dengan daftar kosong (bukan disembunyikan).
+- "Verifikasi laporan" sengaja tidak diisi — belum ada definisi
+  laporan yang dianggap lengkap.
+
+Guardrail: `PanitiaReadinessTest` mengunci render timeline/okupansi/
+cetak untuk panitia dan ketiadaannya untuk admin/guru/pengawas.
+Verifikasi: 8 test hijau.
 
 ---
 

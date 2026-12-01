@@ -20,6 +20,7 @@ use App\Models\Kartusoal;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\Student;
+use App\Models\StudentExamAllocation;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Services\ProctorScope;
@@ -260,6 +261,8 @@ class AdminCbtController extends Controller
         // jadwal yang berlangsung hari ini, ruang & pengawas yang ditugaskan
         // padanya, dan siswa yang belum punya alokasi ruang/sesi sama sekali.
         $kesiapanHariIni = null;
+        $timelineSesi = collect();
+        $okupansiRuang = collect();
         if ($peran === 'panitia') {
             $jadwalHariIniIds = (clone $scheduleQuery)
                 ->where('status', 'active')
@@ -273,6 +276,52 @@ class AdminCbtController extends Controller
                 'pengawas' => ExamProctorAllocation::whereIn('exam_schedule_id', $jadwalHariIniIds)->whereNotNull('teacher_id')->count(),
                 'belum_alokasi' => Student::whereDoesntHave('studentExamAllocations')->count(),
             ];
+
+            // Timeline sesi & okupansi ruang (§7.4): alokasi panitia bersifat
+            // per jadwal+ruang+sesi, jadi timeline diturunkan dari
+            // exam_proctor_allocations — satu query eager-load untuk semua
+            // jadwal hari ini.
+            $jadwalHariIni = (clone $scheduleQuery)
+                ->where('status', 'active')
+                ->where('start_time', '<=', Carbon::today()->endOfDay())
+                ->where('end_time', '>=', Carbon::today()->startOfDay())
+                ->orderBy('start_time')
+                ->get(['id', 'title', 'start_time', 'end_time']);
+
+            $alokasiHariIni = ExamProctorAllocation::whereIn('exam_schedule_id', $jadwalHariIniIds)
+                ->with(['examSession:id,name,start_time,end_time', 'examRoom:id,name,capacity'])
+                ->get();
+
+            $timelineSesi = $jadwalHariIni->map(function ($jadwal) use ($alokasiHariIni) {
+                $pasangan = $alokasiHariIni->where('exam_schedule_id', $jadwal->id);
+
+                return [
+                    'judul' => $jadwal->title,
+                    'jam' => trim(($jadwal->start_time?->format('H:i') ?? '').'–'.($jadwal->end_time?->format('H:i') ?? ''), '–'),
+                    'sesi' => $pasangan->pluck('examSession.name')->filter()->unique()->values(),
+                    'ruang' => $pasangan->pluck('examRoom.name')->filter()->unique()->values(),
+                ];
+            })->values();
+
+            // Okupansi: kursi terisi = siswa berbeda yang dialokasikan ke ruang
+            // itu (alokasi siswa tidak per-jadwal, jadi angka ini cakupan ruang
+            // pada hari ini, bukan per sesi).
+            $ruangIds = $alokasiHariIni->pluck('exam_room_id')->unique()->values();
+            $kursiTerisi = $ruangIds->isEmpty()
+                ? collect()
+                : StudentExamAllocation::whereIn('exam_room_id', $ruangIds)
+                    ->selectRaw('exam_room_id, COUNT(DISTINCT student_id) AS c')
+                    ->groupBy('exam_room_id')
+                    ->pluck('c', 'exam_room_id');
+
+            $okupansiRuang = $alokasiHariIni->pluck('examRoom')->filter()->unique('id')
+                ->map(fn ($r) => [
+                    'nama' => $r->name,
+                    'kapasitas' => (int) $r->capacity,
+                    'terisi' => (int) ($kursiTerisi[$r->id] ?? 0),
+                ])
+                ->sortByDesc('terisi')
+                ->values();
         }
 
         // Alert bar anomali (admin): hanya dirender bila ada hal yang menuntut
@@ -363,6 +412,8 @@ class AdminCbtController extends Controller
             'perhatian',
             'tugasGuru',
             'kesiapanHariIni',
+            'timelineSesi',
+            'okupansiRuang',
             'alertAdmin',
             'antreanReview',
             'nextSchedule',

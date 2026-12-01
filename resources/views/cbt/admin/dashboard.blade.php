@@ -473,6 +473,64 @@
                 <x-admin::stat-card label="Siswa Belum Dialokasikan" :value="number_format($kesiapanHariIni['belum_alokasi'])" :subtitle="$kesiapanHariIni['belum_alokasi'] > 0 ? 'Perlu ruang & sesi' : 'Semua siswa teralokasi'" icon="ri-user-unfollow-line" tone="var(--ynex-danger, #e6533c)" :soft="'color-mix(in srgb, var(--ynex-danger, #e6533c) 12%, transparent)'" url="{{ route('cbt.admin.users.siswa.index') }}" compact />
             </div>
         </div>
+
+        {{-- ══ Timeline Sesi & Okupansi Ruang (khusus panitia, §7.4) ══════ --}}
+        @if ($timelineSesi->isNotEmpty())
+            <div class="col-span-12 fade-in-up lg:col-span-7">
+                <x-admin::card title="Timeline Sesi Hari Ini" icon="ri ri-time-line" subtitle="Jadwal berlangsung beserta sesi &amp; ruangnya" shadow padding="p-0" class="overflow-hidden">
+                    <ul class="divide-y divide-ink-100">
+                        @foreach ($timelineSesi as $baris)
+                            <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3">
+                                <span class="w-16 shrink-0 text-xs font-bold tabular-nums text-primary-600 dark:text-primary-400">{{ $baris['jam'] ?: '—' }}</span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-sm font-bold text-ink-strong">{{ $baris['judul'] }}</span>
+                                    <span class="block truncate text-xs text-ink-muted">
+                                        @if ($baris['sesi']->isNotEmpty()) Sesi {{ $baris['sesi']->implode(', ') }} · @endif
+                                        @if ($baris['ruang']->isNotEmpty()) {{ $baris['ruang']->count() }} ruang @endif
+                                    </span>
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-admin::card>
+            </div>
+        @endif
+
+        @if ($okupansiRuang->isNotEmpty())
+            <div class="{{ $timelineSesi->isNotEmpty() ? 'col-span-12 lg:col-span-5' : 'col-span-12' }} fade-in-up">
+                <x-admin::card title="Okupansi Ruang" icon="ri ri-door-line" subtitle="Kursi terisi dari alokasi siswa hari ini" shadow padding="p-0" class="overflow-hidden">
+                    <ul class="divide-y divide-ink-100">
+                        @foreach ($okupansiRuang as $ruang)
+                            @php $pct = $ruang['kapasitas'] > 0 ? min(100, (int) round($ruang['terisi'] / $ruang['kapasitas'] * 100)) : 0; @endphp
+                            <li class="px-4 py-3">
+                                <div class="flex items-baseline justify-between gap-3">
+                                    <span class="min-w-0 flex-1 truncate text-sm font-bold text-ink-strong">{{ $ruang['nama'] }}</span>
+                                    <span class="shrink-0 text-xs tabular-nums text-ink-muted">{{ $ruang['terisi'] }}/{{ $ruang['kapasitas'] }}</span>
+                                </div>
+                                <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Okupansi {{ $ruang['nama'] }}">
+                                    <div class="h-full rounded-full {{ $pct >= 90 ? 'bg-red-500' : ($pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500') }}" style="width: {{ $pct }}%"></div>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-admin::card>
+            </div>
+        @endif
+
+        {{-- ══ Aksi Cetak (khusus panitia, §7.4) ══════════════════════════ --}}
+        {{-- Kertas kerja lapangan: semua tujuan langsung ke halaman cetak,
+             tanpa harus membuka hub dulu. --}}
+        <div class="col-span-12 fade-in-up">
+            <x-admin::card title="Aksi Cetak" icon="ri ri-printer-line" subtitle="Dokumen yang biasa disiapkan panitia" shadow padding="p-4">
+                <div class="flex flex-wrap gap-2">
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-id-card-line" href="{{ route('cbt.admin.cetak.kartu_peserta') }}">Kartu Peserta</x-admin::button>
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-list-check" href="{{ route('cbt.admin.cetak.absen_peserta') }}">Daftar Absen</x-admin::button>
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-file-list-3-line" href="{{ route('cbt.admin.cetak.berita_acara') }}">Berita Acara</x-admin::button>
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-shield-check-line" href="{{ route('cbt.admin.cetak.pakta_integritas') }}">Pakta Integritas</x-admin::button>
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-user-follow-line" href="{{ route('cbt.admin.cetak.kartu_pengawas') }}">Kartu Pengawas</x-admin::button>
+                </div>
+            </x-admin::card>
+        </div>
     @endif
 
     {{-- ══ Kartu statistik ═══════════════════════════════════════════════ --}}
