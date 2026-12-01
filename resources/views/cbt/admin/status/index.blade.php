@@ -68,7 +68,7 @@
     <x-admin::card padding="p-10" class="text-center">
         <i class="ri ri-calendar-close-line text-4xl text-slate-300 mb-3 block"></i>
         @if ($scopeLimited)
-            <p class="text-slate-500 text-sm">Anda belum ditugaskan sebagai pengawas ruang pada jadwal aktif. Hubungi panitia untuk pembagian pengawas ruang.</p>
+            <p class="text-slate-500 text-sm">Anda belum ditugaskan sebagai pengawas ruang pada jadwal aktif. Hubungi panitia untuk Pengawas Ruang.</p>
         @else
             <p class="text-slate-500 text-sm">Belum ada Jadwal Ujian Aktif. Aktifkan jadwal melalui menu Jadwal Ujian.</p>
         @endif

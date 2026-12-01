@@ -160,7 +160,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 Route::post('/sesi-siswa/auto', [StudentAllocationController::class, 'autoAllocate'])->name('sesi_siswa.auto');
                 Route::delete('/sesi-siswa/{id}', [StudentAllocationController::class, 'destroy'])->name('sesi_siswa.destroy');
 
-                // Pembagian Pengawas Ruang (Cbtpengawas)
+                // Pengawas Ruang (Cbtpengawas)
                 Route::get('/pengawas-ruang', [ProctorAllocationController::class, 'index'])->name('pengawas_ruang.index');
                 Route::post('/pengawas-ruang', [ProctorAllocationController::class, 'store'])->name('pengawas_ruang.store');
                 Route::delete('/pengawas-ruang/{id}', [ProctorAllocationController::class, 'destroy'])->name('pengawas_ruang.destroy');
@@ -206,6 +206,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 Route::post('/settings', [DapodikController::class, 'saveSettings'])->name('save_settings');
                 Route::post('/test-connection', [DapodikController::class, 'testConnection'])->name('test_connection');
                 Route::post('/sync', [DapodikController::class, 'sync'])->name('sync');
+                Route::delete('/logs', [DapodikController::class, 'destroyLogs'])->name('logs.destroy')->middleware('cbt.role:admin');
             });
 
             // User Management (Admin, Guru, Siswa, Panitia/Pengawas)

@@ -34,7 +34,7 @@ return new class extends Migration
             $table->unique(['student_id', 'exam_room_id', 'exam_session_id'], 'stu_room_ses_uniq');
         });
 
-        // 3. Proctor Allocations (cbt_pengawas: Pembagian Pengawas Ruang)
+        // 3. Proctor Allocations (cbt_pengawas: Pengawas Ruang)
         Schema::create('exam_proctor_allocations', function (Blueprint $table) {
             $table->id();
             $table->foreignId('exam_schedule_id')->constrained('exam_schedules')->cascadeOnDelete();

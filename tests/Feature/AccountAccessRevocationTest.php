@@ -199,7 +199,7 @@ test('akun yang disesikan ulang boleh login lagi dan penanda dicabut tergantikan
         ])
         ->assertSessionHas('success');
 
-    $this->post(route('login'), [
+    $this->post(route('login.staff'), [
         'identifier' => 'admin-korban',
         'password' => 'sandi-reset-korban',
     ])->assertRedirect();

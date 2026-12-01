@@ -86,50 +86,9 @@
     $currentUserId = auth()->id();
 
     $totalPengumuman = $pengumumans->count();
-    $pengumumanHariIni = $pengumumans->filter(fn($p) => $p->created_at && $p->created_at->isToday())->count();
-    $pengumumanBelumDibaca = 0; // placeholder
 @endphp
 
 <div class="w-full space-y-4" x-data="{ search: '', filter: 'semua' }">
-
-    {{-- ── KPI Stats (admin only) ──────────────────────────────────────────── --}}
-    @if($isAdmin)
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
-            <div class="flex items-center gap-2.5">
-                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                    <i class="ri ri-megaphone-fill text-sm"></i>
-                </div>
-                <div>
-                    <div class="text-lg font-bold text-ink-strong leading-none">{{ $totalPengumuman }}</div>
-                    <div class="mt-0.5 text-[11px] font-medium text-ink-muted">Total Pengumuman</div>
-                </div>
-            </div>
-        </div>
-        <div class="rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
-            <div class="flex items-center gap-2.5">
-                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                    <i class="ri ri-calendar-check-line text-sm"></i>
-                </div>
-                <div>
-                    <div class="text-lg font-bold text-ink-strong leading-none">{{ $pengumumanHariIni }}</div>
-                    <div class="mt-0.5 text-[11px] font-medium text-ink-muted">Hari Ini</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-span-2 sm:col-span-1 rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
-            <div class="flex items-center gap-2.5">
-                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                    <i class="ri ri-group-fill text-sm"></i>
-                </div>
-                <div>
-                    <div class="text-lg font-bold text-ink-strong leading-none">{{ $kelas->count() }}</div>
-                    <div class="mt-0.5 text-[11px] font-medium text-ink-muted">Rombel Aktif</div>
-                </div>
-            </div>
-        </div>
-    </div>
-    @endif
 
     {{-- ── Filter Bar (Sticky) ──────────────────────────────────────────────── --}}
     <div class="filter-sticky rounded-xl border border-line bg-surface/95 px-4 py-3 shadow-sm">

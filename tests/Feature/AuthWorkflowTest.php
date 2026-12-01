@@ -93,10 +93,9 @@ class AuthWorkflowTest extends TestCase
 
     public function test_staff_can_login_with_username_and_password(): void
     {
-        $response = $this->post(route('login'), [
+        $response = $this->post(route('login.staff'), [
             'identifier' => 'admincbt',
             'password' => 'password123',
-            'role_type' => 'staff',
         ]);
 
         $response->assertRedirect(route('cbt.admin.dashboard'));
@@ -110,7 +109,6 @@ class AuthWorkflowTest extends TestCase
         $response = $this->post(route('login'), [
             'identifier' => '20001',
             'password' => 'password123',
-            'role_type' => 'student',
         ]);
 
         $response->assertRedirect('/cbt/siswa');
@@ -119,7 +117,7 @@ class AuthWorkflowTest extends TestCase
 
     public function test_login_fails_with_invalid_credentials(): void
     {
-        $response = $this->post(route('login'), [
+        $response = $this->post(route('login.staff'), [
             'identifier' => 'admincbt',
             'password' => 'wrong_password',
         ]);
@@ -132,7 +130,7 @@ class AuthWorkflowTest extends TestCase
     {
         $this->adminUser->update(['is_active' => false]);
 
-        $response = $this->post(route('login'), [
+        $response = $this->post(route('login.staff'), [
             'identifier' => 'admincbt',
             'password' => 'password123',
         ]);
@@ -143,10 +141,20 @@ class AuthWorkflowTest extends TestCase
 
     public function test_staff_tab_blocks_student_login(): void
     {
-        $response = $this->post(route('login'), [
+        $response = $this->post(route('login.staff'), [
             'identifier' => 'dewi_s',
             'password' => 'password123',
-            'role_type' => 'staff',
+        ]);
+
+        $response->assertSessionHasErrors('identifier');
+        $this->assertGuest();
+    }
+
+    public function test_student_portal_blocks_staff_login(): void
+    {
+        $response = $this->post(route('login'), [
+            'identifier' => 'admincbt',
+            'password' => 'password123',
         ]);
 
         $response->assertSessionHasErrors('identifier');

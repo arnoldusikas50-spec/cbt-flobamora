@@ -367,9 +367,8 @@
             </div>
         @endif
 
-        <form action="{{ route('login') }}" method="POST" x-on:submit="submitting = true">
+        <form action="{{ route('login.staff') }}" method="POST" x-on:submit="submitting = true">
             @csrf
-            <input type="hidden" name="role_type" value="staff">
 
             <div class="field">
                 <label class="field-label" for="identity">Username</label>

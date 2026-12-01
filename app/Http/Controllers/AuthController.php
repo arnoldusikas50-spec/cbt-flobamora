@@ -6,6 +6,7 @@ use App\Models\ExamActivityLog;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\AuthRedirect;
+use App\Support\StaffRole;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -62,14 +63,32 @@ class AuthController extends Controller
     }
 
     /**
-     * Proses autentikasi login (FR-ID-01, FR-ID-03, FR-ID-04).
+     * Proses autentikasi login portal siswa (POST /login).
      */
     public function login(Request $request): RedirectResponse
+    {
+        return $this->attemptLogin($request, 'student');
+    }
+
+    /**
+     * Proses autentikasi login portal staf (POST /auth).
+     */
+    public function loginStaff(Request $request): RedirectResponse
+    {
+        return $this->attemptLogin($request, 'staff');
+    }
+
+    /**
+     * Proses autentikasi login (FR-ID-01, FR-ID-03, FR-ID-04).
+     *
+     * Portal ditentukan oleh URL tujuan: /login hanya menerima akun siswa,
+     * /auth hanya menerima admin/guru/panitia/pengawas.
+     */
+    private function attemptLogin(Request $request, string $portal): RedirectResponse
     {
         $request->validate([
             'identifier' => ['required', 'string'],
             'password' => ['required', 'string'],
-            'role_type' => ['nullable', 'in:student,staff'],
         ], [
             'identifier.required' => 'Username, NIS, atau Nomor Peserta wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
@@ -137,11 +156,16 @@ class AuthController extends Controller
             ]);
         }
 
-        // 5. Verifikasi Kesesuaian Tab (Bila user login dari tab staf tapi role-nya siswa)
-        $roleType = $request->input('role_type');
-        if ($roleType === 'staff' && $user->isStudent()) {
+        // 5. Verifikasi portal login sesuai peran (portal ditentukan URL)
+        if ($portal === 'student' && ! $user->isStudent()) {
             throw ValidationException::withMessages([
-                'identifier' => 'Akun siswa tidak dapat login melalui portal staf/pengawas.',
+                'identifier' => 'admin/guru/panitia/pengawas tidak di diizinkan login disini!.',
+            ]);
+        }
+
+        if ($portal === 'staff' && ! StaffRole::isStaff($user)) {
+            throw ValidationException::withMessages([
+                'identifier' => 'Siswa tidak di diizinkan login disini!.',
             ]);
         }
 

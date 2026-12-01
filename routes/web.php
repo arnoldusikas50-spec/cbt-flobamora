@@ -43,6 +43,7 @@ Route::get('/auth', [AuthController::class, 'showAdminLogin'])->name('login.admi
 Route::get('/admin/auth', fn () => redirect()->route('login.admin'));
 Route::get('/admin/login', fn () => redirect()->route('login.admin'));
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/auth', [AuthController::class, 'loginStaff'])->name('login.staff');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // REST API v1 Authentication (FR-API-01)

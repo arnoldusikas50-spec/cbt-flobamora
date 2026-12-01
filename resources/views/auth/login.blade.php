@@ -50,7 +50,6 @@
 				<form action="{{ route('login') }}" id="login" method="POST" x-data="{ show: false, sending: false }"
 					@submit="sending = true">
 					@csrf
-					<input type="hidden" name="role_type" value="student">
 
 					<label for="identity" class="sr-only">Username</label>
 					<div

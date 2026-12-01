@@ -94,4 +94,16 @@ class DapodikController extends Controller
 
         return redirect()->back()->with('error', $result['message']);
     }
+
+    /**
+     * Hapus seluruh riwayat log sinkronisasi — hanya admin.
+     * Data master hasil sinkronisasi tidak terpengaruh.
+     */
+    public function destroyLogs(): RedirectResponse
+    {
+        $deleted = DapodikLog::count();
+        DapodikLog::query()->delete();
+
+        return redirect()->back()->with('success', "Riwayat sinkronisasi berhasil dihapus ({$deleted} log).");
+    }
 }

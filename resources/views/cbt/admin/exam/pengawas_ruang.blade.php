@@ -1,6 +1,6 @@
 @extends('layouts.cbt_admin')
-@section('title', 'Pembagian Pengawas Ruang')
-@section('page-title', 'Pembagian Pengawas Ruang')
+@section('title', 'Pengawas Ruang')
+@section('page-title', 'Pengawas Ruang')
 @section('page-icon', 'ri-id-card-fill')
 @section('page-subtitle', 'Plotting guru pengawas per mata pelajaran, ruang, dan sesi ujian')
 
@@ -12,10 +12,11 @@
         <form method="GET" action="{{ route('cbt.admin.exam.pengawas_ruang.index') }}" class="flex items-center gap-2">
             <label for="schedule_id" class="mb-0 block text-xs font-semibold whitespace-nowrap text-ink-muted">Pilih Jadwal:</label>
             <select id="schedule_id" name="schedule_id" @change="$el.form.submit()"
-                    class="w-[240px] rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                    class="w-[300px] rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                 @foreach ($schedules as $sch)
                     <option value="{{ $sch->id }}" {{ $selectedSchedule?->id == $sch->id ? 'selected' : '' }}>
                         {{ $sch->title }} — {{ $sch->questionBank?->name ?? 'Bank Soal' }}
+                        ({{ $sch->start_time?->translatedFormat('d M Y') }} {{ $sch->start_time?->format('H:i') }}–{{ $sch->end_time?->format('H:i') }}, {{ ucfirst($sch->status) }})
                     </option>
                 @endforeach
             </select>
@@ -26,11 +27,27 @@
         </x-admin::button>
     </div>
 
+    @if ($errors->any())
+        <div class="mb-4 rounded-lg border border-danger-500/30 bg-danger-500/10 p-3 text-xs text-ink" role="alert">
+            <p class="mb-1 font-bold text-danger-500">Penugasan tidak disimpan:</p>
+            <ul class="list-inside list-disc space-y-0.5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     {{-- ── Daftar Penugasan Pengawas ────────────────────────────────────────── --}}
     <x-admin::card title="Daftar Penugasan Pengawas" icon="ri ri-id-card-fill" padding="p-0" class="mb-5">
         <x-slot:actions>
             @if ($selectedSchedule)
                 <x-admin::badge variant="info">{{ $selectedSchedule->title }}</x-admin::badge>
+                <x-admin::badge
+                    variant="{{ $pairCoverage['total'] > 0 && $pairCoverage['covered'] >= $pairCoverage['total'] ? 'success' : 'warning' }}"
+                    title="Jumlah pasangan ruang+sesi yang sudah punya minimal satu pengawas dari total pasangan yang dipakai siswa">
+                    {{ $pairCoverage['covered'] }}/{{ $pairCoverage['total'] }} ruang-sesi terjaga
+                </x-admin::badge>
             @endif
         </x-slot:actions>
 
@@ -53,7 +70,9 @@
                                 <x-admin::badge variant="secondary" class="ml-1">{{ $al->examRoom->code }}</x-admin::badge>
                             </td>
                             <td class="px-3 py-2.5">
-                                <x-admin::badge variant="warning">{{ $al->examSession->name }}</x-admin::badge>
+                                <x-admin::badge variant="warning" title="{{ $al->examSession->start_time ? \Carbon\Carbon::parse($al->examSession->start_time)->format('H:i').'–'.\Carbon\Carbon::parse($al->examSession->end_time ?? $al->examSession->start_time)->format('H:i') : '' }}">
+                                    {{ $al->examSession->name }}
+                                </x-admin::badge>
                             </td>
                             <td class="px-3 py-2.5 font-bold text-primary">{{ $al->teacher->name }}</td>
                             <td class="px-3 py-2.5 font-mono text-ink-muted">{{ $al->teacher->nip ?? '—' }}</td>
@@ -106,34 +125,47 @@
             <form action="{{ route('cbt.admin.exam.pengawas_ruang.store') }}" method="POST">
                 @csrf
                 <input type="hidden" name="exam_schedule_id" value="{{ $selectedSchedule->id }}">
+                <input type="hidden" name="exam_room_id" id="exam_room_id">
+                <input type="hidden" name="exam_session_id" id="exam_session_id">
                 <div class="grid grid-cols-12 gap-4 p-5">
+                    <div class="col-span-12 rounded-lg border border-line bg-surface-muted px-3 py-2 text-[11px] text-ink-muted">
+                        <i class="ri ri-calendar-event-line mr-1" aria-hidden="true"></i>
+                        <strong class="text-ink-strong">{{ $selectedSchedule->title }}</strong>
+                        · {{ $selectedSchedule->start_time?->translatedFormat('d M Y') }}
+                        {{ $selectedSchedule->start_time?->format('H:i') }}–{{ $selectedSchedule->end_time?->format('H:i') }}
+                        · {{ ucfirst($selectedSchedule->status) }}
+                    </div>
                     <div class="col-span-12">
                         <label for="teacher_id" class="mb-1 block text-xs font-semibold text-ink-muted">Guru Pengawas <span class="text-red-500">*</span></label>
                         <select id="teacher_id" name="teacher_id" required
                                 class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                             <option value="">— Pilih Guru —</option>
                             @foreach ($teachers as $tch)
-                                <option value="{{ $tch->id }}">{{ $tch->name }} ({{ $tch->nip ?? 'No NIP' }})</option>
+                                <option value="{{ $tch->id }}">{{ $tch->name }} ({{ $tch->nip ?? 'No NIP' }}){{ $assignedTeacherIds->contains($tch->id) ? ' — sudah ditugaskan' : '' }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-span-12 md:col-span-6">
-                        <label for="exam_room_id" class="mb-1 block text-xs font-semibold text-ink-muted">Ruang Ujian <span class="text-red-500">*</span></label>
-                        <select id="exam_room_id" name="exam_room_id" required
+                    <div class="col-span-12">
+                        <label for="pair_select" class="mb-1 block text-xs font-semibold text-ink-muted">Ruang &amp; Sesi Ujian <span class="text-red-500">*</span></label>
+                        <select id="pair_select" required
+                                @change="const [r, s] = $event.target.value.split(':'); document.getElementById('exam_room_id').value = r || ''; document.getElementById('exam_session_id').value = s || '';"
                                 class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                            @foreach ($rooms as $r)
-                                <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }})</option>
+                            <option value="">— Pilih Pasangan Ruang &amp; Sesi —</option>
+                            @foreach ($usedPairs as $pair)
+                                @php
+                                    $pairKey = $pair->exam_room_id.'-'.$pair->exam_session_id;
+                                    $sStart = $pair->examSession?->start_time ? \Carbon\Carbon::parse($pair->examSession->start_time)->format('H:i') : null;
+                                    $sEnd = $pair->examSession?->end_time ? \Carbon\Carbon::parse($pair->examSession->end_time)->format('H:i') : null;
+                                @endphp
+                                <option value="{{ $pair->exam_room_id }}:{{ $pair->exam_session_id }}">
+                                    {{ $pair->examRoom?->name ?? 'Ruang #'.$pair->exam_room_id }} — {{ $pair->examSession?->name ?? 'Sesi' }}{{ $sStart ? ' ('.$sStart.($sEnd ? '–'.$sEnd : '').')' : '' }}{{ $coveredPairKeys->has($pairKey) ? ' · sudah ada pengawas' : '' }}
+                                </option>
                             @endforeach
                         </select>
-                    </div>
-                    <div class="col-span-12 md:col-span-6">
-                        <label for="exam_session_id" class="mb-1 block text-xs font-semibold text-ink-muted">Sesi Ujian <span class="text-red-500">*</span></label>
-                        <select id="exam_session_id" name="exam_session_id" required
-                                class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                            @foreach ($sessions as $s)
-                                <option value="{{ $s->id }}">{{ $s->name }}</option>
-                            @endforeach
-                        </select>
+                        <p class="mt-1 text-[0.7rem] text-ink-muted">
+                            Hanya pasangan ruang+sesi yang dipakai alokasi siswa yang ditampilkan.
+                            {{ $pairCoverage['total'] > 0 ? 'Cakupan saat ini '.$pairCoverage['covered'].'/'.$pairCoverage['total'].'.' : '' }}
+                        </p>
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">

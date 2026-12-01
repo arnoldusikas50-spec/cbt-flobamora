@@ -71,7 +71,7 @@
             ['cbt.admin.jadwal', 'ri-calendar-line', 'Jadwal Ujian'],
         ],
         'panitia' => [
-            ['cbt.admin.exam.pengawas_ruang.index', 'ri-id-card-line', 'Pembagian Pengawas'],
+            ['cbt.admin.exam.pengawas_ruang.index', 'ri-id-card-line', 'Pengawas'],
             ['cbt.admin.cetak', 'ri-printer-line', 'Administrasi Ujian'],
             ['cbt.admin.jadwal', 'ri-calendar-line', 'Jadwal Ujian'],
         ],

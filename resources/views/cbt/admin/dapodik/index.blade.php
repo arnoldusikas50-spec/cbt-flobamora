@@ -431,6 +431,19 @@
 
     {{-- ── Sync History Log ─────────────────────────────────────────────────────── --}}
     <x-admin::card title="Riwayat Sinkronisasi Terakhir" subtitle="20 aktivitas terbaru" icon="ri ri-history-line" padding="p-0">
+        <x-slot:actions>
+            @if(auth()->user()?->hasRole('admin') && $logs->isNotEmpty())
+                <form method="POST" action="{{ route('cbt.admin.dapodik.logs.destroy') }}" class="inline"
+                      @submit.prevent="confirmDeleteLogs($event)">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-danger-500/30 bg-danger-500/10 px-3 py-1.5 text-xs font-semibold text-danger-500 shadow-xs transition hover:bg-danger-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500">
+                        <i class="ri ri-delete-bin-line" aria-hidden="true"></i> Hapus Riwayat
+                    </button>
+                </form>
+            @endif
+        </x-slot:actions>
         <div class="overflow-x-auto">
             <table class="w-full min-w-[850px] border-collapse text-xs">
                 <thead class="border-b border-line bg-surface-muted font-semibold uppercase tracking-wider text-ink-muted">
@@ -783,6 +796,17 @@ function dapodikManager(config) {
                 };
                 this.syncResultModal = true;
                 cbtToast('error', errMessage, 'Koneksi Gagal');
+            });
+        },
+
+        confirmDeleteLogs(event) {
+            const form = event.target;
+            cbtConfirm('Seluruh riwayat log sinkronisasi akan dihapus permanen. Data master hasil sinkronisasi tidak terpengaruh.', {
+                title: 'Hapus Riwayat Sinkronisasi?',
+                icon: 'warning',
+                okText: 'Ya, Hapus'
+            }).then((ok) => {
+                if (ok) form.submit();
             });
         },
 

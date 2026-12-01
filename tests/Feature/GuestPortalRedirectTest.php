@@ -42,10 +42,9 @@ it('login staf menanam cookie portal staff', function () {
         'is_active' => true,
     ]);
 
-    $response = $this->post(route('login'), [
+    $response = $this->post(route('login.staff'), [
         'identifier' => 'adminportal',
         'password' => 'password123',
-        'role_type' => 'staff',
     ]);
 
     $response->assertCookie('cbt_login_portal');
@@ -64,7 +63,6 @@ it('login siswa menanam cookie portal student', function () {
     $response = $this->post(route('login'), [
         'identifier' => 'siswaportal',
         'password' => 'password123',
-        'role_type' => 'student',
     ]);
 
     $response->assertCookie('cbt_login_portal');
