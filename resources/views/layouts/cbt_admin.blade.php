@@ -1,5 +1,8 @@
 ﻿<!DOCTYPE html>
-<html lang="id">
+{{-- Peran staf dipasang di <html> supaya CSS dapat mewarnai permukaan identitas
+     (rel sidebar, item aktif, chip peran) tanpa empat layout atau kelas baru.
+     Atribut ini dirender server, jadi tidak ada kedip saat halaman dimuat. --}}
+<html lang="id" data-role="{{ \App\Support\StaffRole::of(auth()->user()) }}">
 
 <head>
     <meta charset="utf-8">
@@ -236,7 +239,9 @@
                 {{-- Judul + subjudul halaman --}}
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-3">
-                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary text-xl shrink-0">
+                        {{-- Ikon judul mengambil aksen peran: identitas terbaca
+                             bahkan sebelum pengguna membaca menu. --}}
+                        <span class="role-page-icon">
                             <i class="ri @yield('page-icon', 'ri-speed-line')" aria-hidden="true"></i>
                         </span>
                         <div class="min-w-0 flex-1">

@@ -22,6 +22,7 @@ use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Services\ProctorScope;
+use App\Support\StaffRole;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -31,47 +32,186 @@ class AdminCbtController extends Controller
 {
     /**
      * CBT Admin Dashboard.
+     *
+     * Satu rute, satu view — tetapi empat batas pandang. Seluruh angka dihitung
+     * dari kueri yang sudah dibatasi peran, bukan dipotong di Blade:
+     *   - admin/panitia : seluruh sekolah;
+     *   - guru          : bank soal, jadwal, dan attempt miliknya (teacher_id);
+     *   - pengawas      : hanya jadwal/ruang/sesi pada ProctorScope-nya.
+     *
+     * Pembatasan di kueri (bukan `@if` di view) penting supaya angka agregat
+     * seperti "peserta sedang mengerjakan" tidak pernah menghitung data yang
+     * tidak boleh dilihat peran tersebut.
      */
-    public function dashboard(): View
+    public function dashboard(Request $request): View
     {
-        $totalBanks = QuestionBank::count();
-        $totalQuestions = Question::count();
-        $totalSchedules = ExamSchedule::count();
-        $activeSchedules = ExamSchedule::where('status', 'active')->count();
-        $todayAttempts = ExamAttempt::whereDate('created_at', Carbon::today())->count();
+        $user = $request->user();
+        $peran = StaffRole::of($user);
+        $guruSendiri = $peran === 'guru';
+        $pengawas = $peran === 'pengawas';
+        $teacherId = $guruSendiri ? (int) ($user?->teacher?->id ?? 0) : 0;
+        $scope = $pengawas ? ProctorScope::resolve($user) : null;
+
+        $bankQuery = QuestionBank::query();
+        if ($guruSendiri) {
+            $bankQuery->where('teacher_id', $teacherId);
+        } elseif ($pengawas) {
+            // Pengawas tidak memegang modul bank soal: jangan kirim angka sekolah.
+            $bankQuery->whereRaw('1 = 0');
+        }
+
+        $scheduleQuery = ExamSchedule::query();
+        if ($guruSendiri) {
+            $scheduleQuery->whereHas('questionBank', fn ($qb) => $qb->where('teacher_id', $teacherId));
+        } elseif ($pengawas && $scope) {
+            $scheduleQuery->whereIn('id', $scope->scheduleIds());
+        }
+
+        $attemptQuery = ExamAttempt::query();
+        if ($guruSendiri) {
+            $attemptQuery->whereHas('examSchedule.questionBank', fn ($qb) => $qb->where('teacher_id', $teacherId));
+        } elseif ($pengawas && $scope) {
+            $scope->constrainAttemptsAcrossSchedules($attemptQuery, $scope->scheduleIds());
+        }
+
+        $totalBanks = (clone $bankQuery)->count();
+        $totalQuestions = Question::whereIn('question_bank_id', (clone $bankQuery)->select('id'))->count();
+        $totalSchedules = (clone $scheduleQuery)->count();
+        $activeSchedules = (clone $scheduleQuery)->where('status', 'active')->count();
+        $todayAttempts = (clone $attemptQuery)->whereDate('created_at', Carbon::today())->count();
 
         // Sesi yang sudah selesai & yang masih berjalan hari ini — dipisahkan dari
         // "total attempt hari ini" supaya angka di dasbor tidak ambigu: satu orang
         // yang mulai ujian yesterday lalu menyelesaikannya hari ini tetap dihitung
         // sebagai "mulai", bukan "selesai".
-        $completedToday = ExamAttempt::where('status', 'completed')
+        $completedToday = (clone $attemptQuery)->where('status', 'completed')
             ->whereDate('created_at', Carbon::today())->count();
-        $runningAttempts = ExamAttempt::where('status', 'in_progress')->count();
-        $totalStudents = Student::count();
-        $totalRooms = ExamRoom::count();
-        $totalRoomCapacity = (int) ExamRoom::sum('capacity');
+        $runningAttempts = (clone $attemptQuery)->where('status', 'in_progress')->count();
+
+        // Data peserta & ruang sekolah hanya untuk peran yang mengelolanya; guru
+        // dan pengawas tidak menerima angka ini sama sekali (null = kartu disembunyikan).
+        $bisaKelolaData = $user?->hasRole(['admin', 'panitia']) ?? false;
+        $totalStudents = $bisaKelolaData ? Student::count() : null;
+        $totalRooms = $bisaKelolaData ? ExamRoom::count() : null;
+        $totalRoomCapacity = $bisaKelolaData ? (int) ExamRoom::sum('capacity') : 0;
+
+        // Ringkasan penugasan pengawas (bukan angka sekolah).
+        $ruangTugas = $pengawas && $scope ? count($scope->roomIds()) : 0;
+        $sesiTugas = $pengawas && $scope ? count($scope->sessionIds()) : 0;
+        $jadwalTugas = $pengawas && $scope ? count($scope->scheduleIds()) : 0;
 
         // Jadwal aktif yang paling dekat — kartu hero menampilkan sisa waktunya.
-        $nextSchedule = ExamSchedule::query()
+        $nextSchedule = (clone $scheduleQuery)
             ->where('status', 'active')
             ->where('end_time', '>=', Carbon::now())
             ->orderBy('start_time')
             ->first(['id', 'title', 'token', 'start_time', 'end_time']);
 
-        $recentSchedules = ExamSchedule::with('questionBank')
+        $recentSchedules = (clone $scheduleQuery)->with('questionBank')
             ->withCount('attempts')
             ->latest()
             ->limit(5)
             ->get();
 
+        // ── Kesiapan hari-H (khusus panitia) ────────────────────────────────
+        // Menjawab satu pertanyaan: jadwal terdekat sudah bisa dijalankan atau
+        // belum. Empat syarat minimum diperiksa per jadwal — bank soal berisi
+        // butir, ruang+sesi sudah dibagi, pengawas tertugaskan, dan token ada
+        // bila diwajibkan. Panel ini sengaja tidak dirender untuk peran lain:
+        // admin punya menu penuh, guru/pengawas bukan pemilik kesiapan ujian.
+        $kesiapan = collect();
+        $kesiapanSiap = 0;
+        $kesiapanPerlu = 0;
+
+        if ($peran === 'panitia') {
+            $kesiapan = (clone $scheduleQuery)
+                ->whereIn('status', ['active', 'draft'])
+                ->where('end_time', '>=', Carbon::now())
+                ->with(['questionBank' => fn ($q) => $q->withCount('questions')])
+                ->withCount([
+                    'proctorAllocations',
+                    'proctorAllocations as pengawas_count' => fn ($q) => $q->whereNotNull('teacher_id'),
+                ])
+                ->orderBy('start_time')
+                ->limit(6)
+                ->get()
+                ->map(function (ExamSchedule $jadwal) {
+                    $bankSoal = (int) ($jadwal->questionBank?->questions_count ?? 0);
+                    $pembagian = (int) $jadwal->proctor_allocations_count > 0;
+                    $pengawas = (int) $jadwal->pengawas_count > 0;
+                    $token = ! $jadwal->require_token || filled($jadwal->token);
+
+                    $jadwal->setAttribute('cek_soal', $bankSoal);
+                    $jadwal->setAttribute('cek_pembagian', $pembagian);
+                    $jadwal->setAttribute('cek_pengawas', $pengawas);
+                    $jadwal->setAttribute('cek_token', $token);
+                    $jadwal->setAttribute('siap', $bankSoal > 0 && $pembagian && $pengawas && $token);
+
+                    return $jadwal;
+                });
+
+            $kesiapanSiap = $kesiapan->where('siap', true)->count();
+            $kesiapanPerlu = $kesiapan->count() - $kesiapanSiap;
+        }
+
+        // ── Zona pengawasan (khusus pengawas) ──────────────────────────────
+        // Ringkasan per jadwal yang benar-benar ditugaskan. Semua angka dihitung
+        // lewat ProctorScope, sehingga ruang/sesi di luar penugasan tidak ikut.
+        $pengawasan = collect();
+        $pengawasanTerdaftar = 0;
+        $pengawasanBerjalan = 0;
+
+        if ($pengawas && $scope) {
+            $pengawasan = (clone $scheduleQuery)
+                ->where('end_time', '>=', Carbon::now())
+                ->orderBy('start_time')
+                ->limit(6)
+                ->get(['id', 'title', 'start_time', 'end_time', 'status'])
+                ->map(function (ExamSchedule $jadwal) use ($scope) {
+                    $pasangan = $scope->pairsForSchedule($jadwal->id);
+                    $terdaftar = $scope->constrainStudents(Student::query(), $jadwal->id)->count();
+                    $berjalan = $scope->constrainAttempts(
+                        ExamAttempt::query()
+                            ->where('exam_schedule_id', $jadwal->id)
+                            ->where('status', 'in_progress'),
+                        $jadwal->id
+                    )->count();
+                    $belum = $scope->constrainStudents(Student::query(), $jadwal->id)
+                        ->whereDoesntHave('attempts', fn ($q) => $q->where('exam_schedule_id', $jadwal->id))
+                        ->count();
+
+                    return [
+                        'judul' => $jadwal->title,
+                        'mulai' => $jadwal->start_time?->format('d M H:i') ?? '-',
+                        'ruang' => count($pasangan),
+                        'terdaftar' => $terdaftar,
+                        'berjalan' => $berjalan,
+                        'belum' => $belum,
+                        'url' => route('cbt.status.index', ['schedule_id' => $jadwal->id]),
+                    ];
+                });
+
+            $pengawasanTerdaftar = (int) $pengawasan->sum('terdaftar');
+            $pengawasanBerjalan = (int) $pengawasan->sum('berjalan');
+        }
+
         // Log aktivitas terkini (audit trail) — dipakai panel "Log Aktivitas" di dasbor.
         // Jejak login peserta bersifat lintas sekolah, jadi hanya peran yang juga
         // boleh membuka halaman Log Aktivitas (cbt.role: admin, guru, panitia) yang
         // melihatnya. Pengawas tetap boleh masuk dasbor, tapi tanpa log global.
-        $bolehLihatLog = auth()->user()?->hasRole(['admin', 'guru', 'panitia']) ?? false;
+        // Guru hanya menerima jejak dari ujian yang bank soalnya miliknya.
+        $bolehLihatLog = $user?->hasRole(['admin', 'guru', 'panitia']) ?? false;
+
+        $logQuery = ExamActivityLog::query();
+        if ($guruSendiri) {
+            $logQuery->whereHas(
+                'examAttempt.examSchedule.questionBank',
+                fn ($qb) => $qb->where('teacher_id', $teacherId)
+            );
+        }
 
         $recentLogs = $bolehLihatLog
-            ? ExamActivityLog::with(['student.classroom', 'examAttempt.examSchedule'])
+            ? $logQuery->with(['student.classroom', 'examAttempt.examSchedule'])
                 ->latest('occurred_at')
                 ->limit(6)
                 ->get()
@@ -96,6 +236,8 @@ class AdminCbtController extends Controller
         };
 
         return view('cbt.admin.dashboard', compact(
+            'peran',
+            'bisaKelolaData',
             'totalBanks',
             'totalQuestions',
             'totalSchedules',
@@ -106,6 +248,15 @@ class AdminCbtController extends Controller
             'totalStudents',
             'totalRooms',
             'totalRoomCapacity',
+            'ruangTugas',
+            'sesiTugas',
+            'jadwalTugas',
+            'kesiapan',
+            'kesiapanSiap',
+            'kesiapanPerlu',
+            'pengawasan',
+            'pengawasanTerdaftar',
+            'pengawasanBerjalan',
             'nextSchedule',
             'recentSchedules',
             'recentLogs',

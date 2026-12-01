@@ -6,12 +6,24 @@
      keputusan yang sama — tidak ada tombol yang berakhir 403. --}}
 @php
     $bolehLihatLog = $bolehLihatLog ?? (auth()->user()?->hasRole(['admin', 'guru', 'panitia']) ?? false);
+    $peran = $peran ?? \App\Support\StaffRole::of(auth()->user());
+
+    // Subjudul kepala halaman mengikuti pekerjaan peran, bukan satu kalimat umum
+    // yang menyebut modul yang tidak dimiliki perannya.
+    $subjudulPeran = match ($peran) {
+        'guru' => 'Bank soal, jadwal, dan aktivitas ujian yang Anda ampu',
+        'panitia' => 'Kesiapan ujian sekolah: jadwal, ruang, pengawas, dan administrasi hari-H',
+        'pengawas' => 'Penugasan pengawasan Anda: jadwal, ruang, sesi, dan peserta',
+        default => 'Ringkasan operasional CBT: bank soal, jadwal ujian, peserta, dan aktivitas terbaru',
+    };
 @endphp
 
 @section('title', 'Dasbor CBT')
 @section('page-title', 'Dasbor Utama')
 @section('page-icon', 'ri-layout-column-fill')
-@section('page-subtitle', 'Ringkasan operasional CBT: bank soal, jadwal ujian, peserta, dan aktivitas terbaru')
+@section('page-subtitle')
+    {{ $subjudulPeran }}
+@endsection
 
 @section('page-actions')
     <div class="flex flex-wrap items-center gap-2">
@@ -24,12 +36,65 @@
 
 @section('content')
 @php
-    // Data siswa & ruang ujian hanya bisa dikelola admin/panitia — guru dan
-    // pengawas tetap melihat KPI-nya, tapi kartunya tanpa tautan (bukan 403).
-    $bisaKelolaData = auth()->user()?->hasRole(['admin', 'panitia']) ?? false;
+    // Nilai utama datang dari controller yang sudah men-skop kueri per peran;
+    // fallback di sini hanya untuk render langsung view (mis. test komponen).
+    $bisaKelolaData = $bisaKelolaData ?? (auth()->user()?->hasRole(['admin', 'panitia']) ?? false);
+    $peran = $peran ?? \App\Support\StaffRole::of(auth()->user());
 
-    $kartuStat = [
-        [
+    // ── Aksi cepat per peran ─────────────────────────────────────────────────
+    // Sumbernya menu peran itu sendiri: setiap tautan aksi cepat wajib ada di
+    // StaffMenu::sections($user). Dulu "Bank Soal" dirender untuk pengawas
+    // padahal menu pengawas tidak memuatnya — jalan pintas ke modul asing.
+    $menuTautan = \App\Support\StaffMenu::tautan(\App\Support\StaffMenu::sections(auth()->user()));
+
+    $kandidatAksi = [
+        'admin' => [
+            ['cbt.status.index', 'ri-computer-line', 'Monitoring'],
+            ['cbt.admin.bank_soal', 'ri-file-text-line', 'Bank Soal'],
+            ['cbt.admin.users.admin.index', 'ri-admin-line', 'Data User'],
+            ['cbt.admin.backup.index', 'ri-database-2-line', 'Backup'],
+        ],
+        'guru' => [
+            ['cbt.admin.bank_soal', 'ri-file-text-line', 'Bank Soal'],
+            ['cbt.kartu_soal.index', 'ri-stack-line', 'Kartu Soal'],
+            ['cbt.guru.nilai.index', 'ri-calculator-line', 'Pengelolaan Nilai'],
+            ['cbt.admin.jadwal', 'ri-calendar-line', 'Jadwal Ujian'],
+        ],
+        'panitia' => [
+            ['cbt.status.index', 'ri-computer-line', 'Monitoring'],
+            ['cbt.admin.exam.pengawas_ruang.index', 'ri-id-card-line', 'Pembagian Pengawas'],
+            ['cbt.admin.cetak', 'ri-printer-line', 'Administrasi Ujian'],
+            ['cbt.admin.jadwal', 'ri-calendar-line', 'Jadwal Ujian'],
+        ],
+        'pengawas' => [
+            ['cbt.status.index', 'ri-computer-line', 'Monitoring'],
+            ['cbt.panduan.pengawas', 'ri-book-open-line', 'Panduan Pengawasan'],
+            ['cbt.admin.jadwal', 'ri-calendar-line', 'Jadwal Ujian'],
+        ],
+    ][$peran] ?? [];
+
+    $aksesCepat = [];
+    foreach ($kandidatAksi as [$namaRute, $ikon, $label]) {
+        if (! \Illuminate\Support\Facades\Route::has($namaRute)) {
+            continue;
+        }
+        $url = route($namaRute);
+        if (! in_array($url, $menuTautan, true)) {
+            continue;
+        }
+        $aksesCepat[] = ['url' => $url, 'icon' => $ikon, 'label' => $label];
+    }
+
+    // Angka peserta sekolah hanya relevan bagi peran yang mengelola data peserta.
+    $tampilkanTotalSiswa = $bisaKelolaData;
+
+    // ── KPI per peran ────────────────────────────────────────────────────────
+    // Kartu yang tidak relevan tidak dirender sama sekali, bukan dirender "0":
+    // angka nol palsu pada modul yang tidak dimiliki peran justru menyesatkan.
+    $kartuStat = [];
+
+    if ($peran !== 'pengawas') {
+        $kartuStat[] = [
             'label' => 'Bank Soal',
             'nilai' => $totalBanks ?? 0,
             'meta'  => ($totalBanks ?? 0) > 0
@@ -40,8 +105,26 @@
             'soft'  => 'color-mix(in srgb, var(--ynex-primary, #0b5fef) 12%, transparent)',
             'url'   => route('cbt.admin.bank_soal'),
             'aksi'  => 'Kelola Bank Soal',
-        ],
-        [
+        ];
+    }
+
+    if ($peran === 'guru') {
+        $kartuStat[] = [
+            'label' => 'Butir Soal',
+            'nilai' => $totalQuestions ?? 0,
+            'meta'  => ($totalQuestions ?? 0) > 0
+                ? 'Di bank soal yang Anda ampu'
+                : 'Belum ada butir soal',
+            'ikon'  => 'ri-question-line',
+            'tone'  => 'var(--ynex-info, #2563eb)',
+            'soft'  => 'color-mix(in srgb, var(--ynex-info, #2563eb) 12%, transparent)',
+            'url'   => route('cbt.admin.bank_soal'),
+            'aksi'  => 'Buka Bank Soal',
+        ];
+    }
+
+    if ($bisaKelolaData) {
+        $kartuStat[] = [
             'label' => 'Jumlah Siswa',
             'nilai' => $totalStudents ?? 0,
             'meta'  => ($totalStudents ?? 0) > 0
@@ -50,10 +133,10 @@
             'ikon'  => 'ri-group-3-line',
             'tone'  => 'var(--ynex-success, #1baf7a)',
             'soft'  => 'color-mix(in srgb, var(--ynex-success, #1baf7a) 12%, transparent)',
-            'url'   => $bisaKelolaData ? route('cbt.admin.master.siswa.index') : null,
-            'aksi'  => $bisaKelolaData ? 'Kelola Data Siswa' : null,
-        ],
-        [
+            'url'   => route('cbt.admin.master.siswa.index'),
+            'aksi'  => 'Kelola Data Siswa',
+        ];
+        $kartuStat[] = [
             'label' => 'Jumlah Ruangan',
             'nilai' => $totalRooms ?? 0,
             'meta'  => ($totalRoomCapacity ?? 0) > 0
@@ -62,30 +145,54 @@
             'ikon'  => 'ri-door-open-line',
             'tone'  => 'var(--ynex-secondary, #0ea5e9)',
             'soft'  => 'color-mix(in srgb, var(--ynex-secondary, #0ea5e9) 12%, transparent)',
-            'url'   => $bisaKelolaData ? route('cbt.admin.exam.ruang.index') : null,
-            'aksi'  => $bisaKelolaData ? 'Kelola Ruangan' : null,
-        ],
-        [
-            'label' => 'Jadwal Aktif',
-            'nilai' => $activeSchedules ?? 0,
-            'meta'  => 'Dari total '.number_format($totalSchedules ?? 0).' jadwal ujian',
-            'ikon'  => 'ri-calendar-check-line',
-            'tone'  => 'var(--ynex-warning, #f5b849)',
-            'soft'  => 'color-mix(in srgb, var(--ynex-warning, #f5b849) 12%, transparent)',
-            'url'   => route('cbt.admin.jadwal'),
-            'aksi'  => 'Monitor Jadwal',
-        ],
-        [
-            'label' => 'Ujian Hari Ini',
-            'nilai' => $todayAttempts ?? 0,
-            'meta'  => number_format($completedToday ?? 0).' selesai · '.number_format($runningAttempts ?? 0).' sedang berjalan',
-            'ikon'  => 'ri-group-fill',
-            'tone'  => 'var(--ynex-danger, #e6533c)',
-            'soft'  => 'color-mix(in srgb, var(--ynex-danger, #e6533c) 12%, transparent)',
-            'url'   => route('cbt.status.index'),
-            'aksi'  => 'Pantau Real-time',
-        ],
+            'url'   => route('cbt.admin.exam.ruang.index'),
+            'aksi'  => 'Kelola Ruangan',
+        ];
+    }
+
+    if ($peran === 'pengawas') {
+        $kartuStat[] = [
+            'label' => 'Ruang Tugas',
+            'nilai' => $ruangTugas ?? 0,
+            'meta'  => ($ruangTugas ?? 0) > 0
+                ? number_format($sesiTugas ?? 0).' sesi · '.number_format($jadwalTugas ?? 0).' jadwal'
+                : 'Belum ada penugasan pengawasan',
+            'ikon'  => 'ri-door-open-line',
+            'tone'  => 'var(--ynex-secondary, #0ea5e9)',
+            'soft'  => 'color-mix(in srgb, var(--ynex-secondary, #0ea5e9) 12%, transparent)',
+            'url'   => route('cbt.panduan.pengawas'),
+            'aksi'  => 'Baca Panduan',
+        ];
+    }
+
+    $kartuStat[] = [
+        'label' => 'Jadwal Aktif',
+        'nilai' => $activeSchedules ?? 0,
+        'meta'  => 'Dari total '.number_format($totalSchedules ?? 0).' jadwal ujian',
+        'ikon'  => 'ri-calendar-check-line',
+        'tone'  => 'var(--ynex-warning, #f5b849)',
+        'soft'  => 'color-mix(in srgb, var(--ynex-warning, #f5b849) 12%, transparent)',
+        'url'   => route('cbt.admin.jadwal'),
+        'aksi'  => 'Monitor Jadwal',
     ];
+
+    $kartuStat[] = [
+        'label' => $peran === 'pengawas' ? 'Peserta Hari Ini' : 'Ujian Hari Ini',
+        'nilai' => $todayAttempts ?? 0,
+        'meta'  => number_format($completedToday ?? 0).' selesai · '.number_format($runningAttempts ?? 0).' sedang berjalan',
+        'ikon'  => 'ri-group-fill',
+        'tone'  => 'var(--ynex-danger, #e6533c)',
+        'soft'  => 'color-mix(in srgb, var(--ynex-danger, #e6533c) 12%, transparent)',
+        'url'   => route('cbt.status.index'),
+        'aksi'  => 'Pantau Real-time',
+    ];
+
+    // Kolom mengikuti jumlah kartu supaya tiga kartu tidak berdesakan di grid 5.
+    $kelasGridKpi = match (count($kartuStat)) {
+        3 => 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-3',
+        4 => 'grid-cols-2 sm:grid-cols-2 lg:grid-cols-4',
+        default => 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5',
+    };
 
     $ikonSapaan = match ($sapaan) {
         'Selamat pagi' => 'ri-sun-line',
@@ -150,21 +257,13 @@
                     </h4>
                     <p class="m-0 text-xs sm:text-[0.82rem] leading-relaxed text-ink-muted">
                         {{ now()->translatedFormat('l, d F Y') }} ·
-                        <strong class="text-ink-strong">{{ number_format($runningAttempts ?? 0) }}</strong> peserta sedang mengerjakan ujian ·
-                        <strong class="text-ink-strong">{{ number_format($totalStudents ?? 0) }}</strong> siswa terdaftar.
+                        <strong class="text-ink-strong">{{ number_format($runningAttempts ?? 0) }}</strong> peserta sedang mengerjakan ujian{{ $tampilkanTotalSiswa ? ' · ' : '.' }}
+                        @if ($tampilkanTotalSiswa)
+                            <strong class="text-ink-strong">{{ number_format($totalStudents ?? 0) }}</strong> siswa terdaftar.
+                        @endif
                     </p>
 
                     <nav class="mt-4 flex flex-wrap gap-2" aria-label="Akses cepat">
-                        @php
-                            $aksesCepat = [
-                                ['url' => route('cbt.admin.jadwal'), 'icon' => 'ri-calendar-line', 'label' => 'Jadwal Ujian'],
-                                ['url' => route('cbt.status.index'), 'icon' => 'ri-computer-line', 'label' => 'Live Monitor'],
-                                ['url' => route('cbt.admin.bank_soal'), 'icon' => 'ri-file-text-line', 'label' => 'Bank Soal'],
-                                ['url' => route('cbt.admin.pengawas'), 'icon' => 'ri-id-card-line', 'label' => 'Pengawas'],
-                                ['url' => route('cbt.admin.nilai'), 'icon' => 'ri-clipboard-line', 'label' => 'Nilai'],
-                                ['url' => route('cbt.pengumuman.index'), 'icon' => 'ri-megaphone-line', 'label' => 'Pengumuman'],
-                            ];
-                        @endphp
                         @foreach ($aksesCepat as $item)
                             <a class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink no-underline transition hover:-translate-y-0.5 hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-400"
                                href="{{ $item['url'] }}">
@@ -206,7 +305,10 @@
     </div>
 
     {{-- ══ Kartu statistik ═══════════════════════════════════════════════ --}}
-    <div class="col-span-12 grid grid-cols-5 gap-3 fade-in-up sm:gap-4">
+    {{-- 2 kolom di ponsel, lalu mengikuti jumlah kartu per peran: 3 (pengawas),
+         4 (guru), atau 5 (admin/panitia). `grid-cols-5` tetap membuat kartu
+         terjepit tak terbaca di perangkat lapangan. --}}
+    <div class="col-span-12 grid {{ $kelasGridKpi }} gap-3 fade-in-up sm:gap-4">
         @foreach ($kartuStat as $kartu)
             <x-admin::stat-card
                 :label="$kartu['label']"
@@ -222,6 +324,141 @@
             />
         @endforeach
     </div>
+
+    @if ($peran === 'panitia')
+        {{-- ══ Kesiapan hari-H (khusus panitia) ═══════════════════════════ --}}
+        {{-- Empat syarat minimum per jadwal. Badge merah menandai satu hal yang
+             harus dibereskan sebelum peserta masuk; bukan sekadar informasi. --}}
+        <div class="col-span-12 fade-in-up">
+            <x-admin::card title="Kesiapan Hari-H" icon="ri ri-checkbox-multiple-line" shadow padding="p-0" class="overflow-hidden">
+                <x-slot:actions>
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-id-card-line" href="{{ route('cbt.admin.exam.pengawas_ruang.index') }}">Bagi Pengawas</x-admin::button>
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-printer-line" href="{{ route('cbt.admin.cetak') }}">Administrasi Ujian</x-admin::button>
+                </x-slot:actions>
+
+                <div class="border-b border-line bg-surface-muted px-5 py-3">
+                    <p class="m-0 text-xs sm:text-[0.82rem] text-ink-muted">
+                        {{ $kesiapan->count() }} jadwal terdekat · {{ $kesiapanSiap }} siap · {{ $kesiapanPerlu }} perlu tindakan
+                    </p>
+                </div>
+
+                @if ($kesiapan->isEmpty())
+                    <div class="px-4 py-8">
+                        <x-admin::empty-state icon="ri ri-calendar-check-line" title="Belum Ada Jadwal Terdekat" text="Jadwal aktif atau draft yang belum berakhir akan muncul di sini." size="sm" />
+                    </div>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse text-sm">
+                            <caption class="sr-only">Kesiapan jadwal terdekat: butir soal, pembagian ruang dan sesi, pengawas, dan token.</caption>
+                            <thead class="border-b border-line bg-surface-muted text-[0.68rem] font-semibold uppercase tracking-wider text-ink-muted">
+                                <tr>
+                                    <th scope="col" class="px-4 py-2.5 text-left">Jadwal</th>
+                                    <th scope="col" class="px-4 py-2.5 text-center whitespace-nowrap">Mulai</th>
+                                    <th scope="col" class="px-4 py-2.5 text-center">Soal</th>
+                                    <th scope="col" class="px-4 py-2.5 text-center whitespace-nowrap">Ruang &amp; Sesi</th>
+                                    <th scope="col" class="px-4 py-2.5 text-center">Pengawas</th>
+                                    <th scope="col" class="px-4 py-2.5 text-center">Token</th>
+                                    <th scope="col" class="px-4 py-2.5 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-line">
+                                @foreach ($kesiapan as $jadwal)
+                                    <tr class="transition hover:bg-surface-muted">
+                                        <td class="px-4 py-3 align-middle">
+                                            <a href="{{ route('cbt.admin.jadwal', ['q' => $jadwal->token]) }}"
+                                               class="inline-block font-bold text-ink-strong no-underline transition hover:text-primary-600 dark:hover:text-primary-400">
+                                                {{ $jadwal->title }}
+                                            </a>
+                                            <div class="mt-0.5 text-xs text-ink-muted">{{ $jadwal->questionBank?->name ?? 'Tanpa bank soal' }}</div>
+                                        </td>
+                                        <td class="px-4 py-3 text-center align-middle whitespace-nowrap font-mono text-[0.72rem] text-ink-muted">
+                                            {{ $jadwal->start_time?->format('d M H:i') ?? '-' }}
+                                        </td>
+                                        <td class="px-4 py-3 text-center align-middle">
+                                            @if ($jadwal->cek_soal > 0)
+                                                <x-admin::badge variant="success" icon="ri ri-checkbox-circle-fill">{{ $jadwal->cek_soal }} butir</x-admin::badge>
+                                            @else
+                                                <x-admin::badge variant="danger" icon="ri ri-error-warning-fill">Kosong</x-admin::badge>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 text-center align-middle">
+                                            @if ($jadwal->cek_pembagian)
+                                                <x-admin::badge variant="success" icon="ri ri-checkbox-circle-fill">Dibagi</x-admin::badge>
+                                            @else
+                                                <x-admin::badge variant="danger" icon="ri ri-error-warning-fill">Belum</x-admin::badge>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 text-center align-middle">
+                                            @if ($jadwal->cek_pengawas)
+                                                <x-admin::badge variant="success" icon="ri ri-checkbox-circle-fill">Ada</x-admin::badge>
+                                            @else
+                                                <x-admin::badge variant="danger" icon="ri ri-error-warning-fill">Belum</x-admin::badge>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 text-center align-middle">
+                                            @if (! $jadwal->require_token)
+                                                <x-admin::badge variant="secondary">Tidak wajib</x-admin::badge>
+                                            @elseif ($jadwal->cek_token)
+                                                <x-admin::badge variant="success" class="font-mono">{{ $jadwal->token }}</x-admin::badge>
+                                            @else
+                                                <x-admin::badge variant="danger" icon="ri ri-error-warning-fill">Kosong</x-admin::badge>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 text-center align-middle">
+                                            @if ($jadwal->siap)
+                                                <x-admin::badge variant="success" icon="ri ri-check-double-line">Siap</x-admin::badge>
+                                            @else
+                                                <x-admin::badge variant="warning" icon="ri ri-tools-line">Perlu tindakan</x-admin::badge>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </x-admin::card>
+        </div>
+    @endif
+
+    @if ($peran === 'pengawas')
+        {{-- ══ Zona pengawasan (khusus pengawas) ══════════════════════════ --}}
+        {{-- Hanya jadwal, ruang, dan sesi pada ProctorScope. Angka di sini
+             mengikuti batas yang sama dengan halaman monitoring. --}}
+        <div class="col-span-12 fade-in-up">
+            <x-admin::card title="Zona Pengawasan" icon="ri ri-eye-line" shadow padding="p-0" class="overflow-hidden">
+                <x-slot:actions>
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-book-open-line" href="{{ route('cbt.panduan.pengawas') }}">Panduan Pengawasan</x-admin::button>
+                </x-slot:actions>
+
+                <div class="border-b border-line bg-surface-muted px-5 py-3">
+                    <p class="m-0 text-xs sm:text-[0.82rem] text-ink-muted">
+                        {{ $pengawasan->count() }} jadwal dalam penugasan Anda · {{ $pengawasanTerdaftar }} peserta terdaftar · {{ $pengawasanBerjalan }} sedang mengerjakan
+                    </p>
+                </div>
+
+                @if ($pengawasan->isEmpty())
+                    <div class="px-4 py-8">
+                        <x-admin::empty-state icon="ri ri-user-follow-line" title="Belum Ada Penugasan Pengawasan" text="Hubungi panitia untuk pembagian ruang dan sesi ujian." size="sm" />
+                    </div>
+                @else
+                    <div class="divide-y divide-line">
+                        @foreach ($pengawasan as $baris)
+                            <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-surface-muted">
+                                <div class="min-w-0 flex-1">
+                                    <p class="m-0 truncate text-sm font-bold text-ink-strong">{{ $baris['judul'] }}</p>
+                                    <p class="m-0 mt-0.5 text-xs text-ink-muted">
+                                        {{ $baris['mulai'] }} · {{ $baris['ruang'] }} ruang/sesi · {{ $baris['terdaftar'] }} terdaftar · {{ $baris['berjalan'] }} berjalan · {{ $baris['belum'] }} belum mulai
+                                    </p>
+                                </div>
+                                <x-admin::button variant="primary" size="sm" icon="ri ri-computer-line" href="{{ $baris['url'] }}">Pantau</x-admin::button>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-admin::card>
+        </div>
+    @endif
 
     {{-- ══ Jadwal ujian terkini ═══════════════════════════════════════════ --}}
     <div class="col-span-12 fade-in-up">

@@ -29,6 +29,15 @@ $smtLabel = $smt_active?->semester ?? $smt_active?->smt ?? '—';
 
 $isSupervisor = StaffRole::isSupervisor($user);
 $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
+
+// Ikon peran melengkapi warna aksen: pengguna buta warna tetap bisa membedakan
+// area kerja dari glif dan label teks, bukan dari hue saja.
+$roleIcon = match (StaffRole::of($user)) {
+    'guru' => 'ri-book-open-fill',
+    'panitia' => 'ri-community-fill',
+    'pengawas' => 'ri-eye-fill',
+    default => 'ri-shield-star-fill',
+};
 @endphp
 
 <nav class="app-header fixed top-0 right-0 z-30 flex items-center justify-between h-16 min-h-[64px] px-4 lg:px-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-xs transition-all duration-300" aria-label="Navigasi utama"
@@ -77,6 +86,13 @@ $profilLink = Route::has('cbt.profil.index') ? route('cbt.profil.index') : '#';
             </div>
         </div>
         @endunless
+
+        {{-- Chip peran: kanal identitas kedua setelah warna sidebar. Labelnya
+             selalu hadir supaya warna bukan satu-satunya pembeda. --}}
+        <span class="role-chip" title="Anda masuk sebagai {{ $userRole }}">
+            <i class="ri {{ $roleIcon }}" aria-hidden="true"></i>
+            <span>{{ $userRole }}</span>
+        </span>
     </div>
 
     <ul class="navbar-actions flex items-center gap-1 sm:gap-2 list-none m-0 p-0">

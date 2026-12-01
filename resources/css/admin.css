@@ -465,6 +465,136 @@ html.dark {
 }
 
 /* =============================================================================
+   IDENTITAS PERAN — satu shell, empat dialek.
+   Token berikut hanya mewarnai PERMUKAAN IDENTITAS: rel sidebar, item aktif,
+   chip peran, dan ikon judul. Warna status (merah/hijau/kuning) tetap milik
+   token semantik; aksen peran tidak dipakai untuk badge status.
+   ============================================================================= */
+html {
+    --role-accent: #0b5fef;
+    --role-accent-strong: #0943aa;
+    --role-accent-soft: #e1edff;
+    --role-accent-rail: #90b9ff;
+    --role-accent-on-dark: #5a95ff;
+}
+
+html[data-role="admin"] {
+    --role-accent: #0b5fef;
+    --role-accent-strong: #0943aa;
+    --role-accent-soft: #e1edff;
+    --role-accent-rail: #90b9ff;
+    --role-accent-on-dark: #5a95ff;
+}
+
+html[data-role="guru"] {
+    --role-accent: #0f766e;
+    --role-accent-strong: #115e59;
+    --role-accent-soft: #ccfbf1;
+    --role-accent-rail: #5eead4;
+    --role-accent-on-dark: #2dd4bf;
+}
+
+html[data-role="panitia"] {
+    --role-accent: #b45309;
+    --role-accent-strong: #92400e;
+    --role-accent-soft: #fef3c7;
+    --role-accent-rail: #fcd34d;
+    --role-accent-on-dark: #fbbf24;
+}
+
+html[data-role="pengawas"] {
+    --role-accent: #be123c;
+    --role-accent-strong: #9f1239;
+    --role-accent-soft: #ffe4e6;
+    --role-accent-rail: #fda4af;
+    --role-accent-on-dark: #fb7185;
+}
+
+/* Rel identitas 4px di puncak sidebar. Pseudo-element, bukan markup baru,
+   supaya tidak ada struktur sidebar yang perlu diubah dan test chrome tetap
+   membaca elemen yang sama. */
+.app-sidebar::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    z-index: 60;
+    background: var(--role-accent-rail, #90b9ff);
+    pointer-events: none;
+}
+
+/* Item aktif sidebar memakai aksen peran, bukan biru tetap. */
+html[data-role] .sidebar-nav-link.is-active {
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--role-accent, #0b5fef) 42%, transparent) 0%,
+        color-mix(in srgb, var(--role-accent, #0b5fef) 16%, transparent) 100%
+    );
+    border-color: color-mix(in srgb, var(--role-accent, #0b5fef) 48%, transparent);
+}
+
+/* Chip peran di navbar: warna + label + ikon (warna saja tidak cukup). */
+.role-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--role-accent, #0b5fef) 28%, transparent);
+    background: var(--role-accent-soft, #e1edff);
+    color: var(--role-accent-strong, #0943aa);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.role-chip i {
+    font-size: 0.85rem;
+    color: var(--role-accent, #0b5fef);
+}
+
+/* Ikon judul halaman — permukaan identitas ketiga, dipakai semua halaman staf. */
+.role-page-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    flex-shrink: 0;
+    background: var(--role-accent-soft, #e1edff);
+    color: var(--role-accent, #0b5fef);
+    font-size: 1.25rem;
+}
+
+html.dark .role-chip {
+    background: color-mix(in srgb, var(--role-accent-on-dark, #5a95ff) 18%, transparent);
+    border-color: color-mix(in srgb, var(--role-accent-on-dark, #5a95ff) 38%, transparent);
+    color: var(--role-accent-on-dark, #5a95ff);
+}
+
+html.dark .role-chip i {
+    color: var(--role-accent-on-dark, #5a95ff);
+}
+
+html.dark .role-page-icon {
+    background: color-mix(in srgb, var(--role-accent-on-dark, #5a95ff) 20%, transparent);
+    color: var(--role-accent-on-dark, #5a95ff);
+}
+
+/* Di bawah 576px navbar dipakai logo + tombol menu; chip disembunyikan agar
+   tidak mendesak aksi. Identitas peran tetap hadir lewat rel sidebar, ikon
+   judul, dan label menu. */
+@media (max-width: 575.98px) {
+    .role-chip {
+        display: none;
+    }
+}
+
+/* =============================================================================
    SHELL — sidebar / navbar / page-header (dulu backend-custom.css).
    Unlayered di sini tetap mengalahkan utilitas Tailwind (layered) persis seperti
    saat berkas itu dimuat setelah bundel — jadi markup campuran tidak berubah.

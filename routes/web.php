@@ -74,7 +74,7 @@ Route::middleware('auth')->group(function () {
         }
         abort_unless($user?->hasRole(['admin', 'guru', 'panitia', 'pengawas']), 403);
 
-        return $controller->dashboard();
+        return $controller->dashboard(request());
     })->name('cbt.admin.dashboard');
 
     // Shortcut / Alias KPI & Quality Dashboard
