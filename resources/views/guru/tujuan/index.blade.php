@@ -506,7 +506,7 @@
                         <i class="ri ri-file-pdf-2-line text-red-600"></i>Ekspor Dokumen PDF
                     </a>
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.export') }}{{ $exportQs }}" target="_blank">
-                        <i class="ri ri-file-excel-2-line text-emerald-600"></i>Ekspor File CSV / Excel
+                        <i class="ri ri-file-excel-2-line text-emerald-600"></i>Ekspor Excel (.xlsx)
                     </a>
                     <hr class="my-1 border-slate-200">
                     <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Impor &amp; Template</p>
@@ -514,7 +514,7 @@
                         <i class="ri ri-upload-line text-primary-600"></i>Impor TP dari CSV / Excel
                     </a>
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.template') }}">
-                        <i class="ri ri-download-line text-slate-500"></i>Unduh Format Template CSV
+                        <i class="ri ri-download-line text-slate-500"></i>Unduh Format Template Excel
                     </a>
                 </div>
             </div>
@@ -1029,7 +1029,7 @@
                 <div class="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h6 class="mb-1 text-xs font-bold text-slate-800">Template CSV Resmi</h6>
+                            <h6 class="mb-1 text-xs font-bold text-slate-800">Template Excel Resmi</h6>
                             <small class="text-slate-500">Gunakan format template agar import berjalan lancar</small>
                         </div>
                         <a href="{{ route('cbt.guru.tujuan.template') }}" class="{{ $btnGhost }} border-emerald-300 text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-400">
@@ -1049,8 +1049,8 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="{{ $lbl }}">Pilih File CSV (.csv / .txt) <span class="text-red-600">*</span></label>
-                    <input type="file" name="file_csv" id="file_csv" class="{{ $inp }} file:mr-3 file:rounded-md file:border-0 file:bg-primary-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary-700" accept=".csv, .txt" required>
+                    <label class="{{ $lbl }}">Pilih File (.xlsx / .csv / .txt) <span class="text-red-600">*</span></label>
+                    <input type="file" name="file_csv" id="file_csv" class="{{ $inp }} file:mr-3 file:rounded-md file:border-0 file:bg-primary-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary-700" accept=".csv, .txt, .xlsx, .xls" required>
                 </div>
             </div>
             <div class="{{ $modalFoot }}">

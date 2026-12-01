@@ -78,6 +78,92 @@ class ClassroomController extends Controller
     }
 
     /**
+     * Download template impor Excel (.xlsx) kelas.
+     */
+    public function downloadTemplate(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return app(\App\Services\Document\OfficeExportService::class)->xlsx(
+            ['Nama Kelas', 'Level', 'Jurusan'],
+            [
+                ['X-A', '10', 'TKJ'],
+                ['XI-B', '11', 'Multimedia'],
+            ],
+            'format_import_kelas.xlsx',
+            'Template Import Kelas'
+        );
+    }
+
+    /**
+     * Impor massal kelas dari .xlsx/.xls/.csv.
+     * Jurusan dicocokkan berdasarkan kode atau nama; nama kelas di-update.
+     */
+    public function import(Request $request): JsonResponse|RedirectResponse
+    {
+        $request->validate([
+            'file_kelas' => ['required', 'file', 'max:10240', 'mimes:csv,txt,xlsx,xls'],
+        ]);
+
+        try {
+            $rows = app(\App\Services\TabularFileParser::class)->rows($request->file('file_kelas'));
+        } catch (\Throwable $e) {
+            $pesan = 'Berkas tidak dapat dibaca: '.$e->getMessage();
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['status' => false, 'message' => $pesan], 422);
+            }
+
+            return back()->with('error', $pesan);
+        }
+
+        array_shift($rows);
+        $imported = 0;
+        $skipped = 0;
+
+        foreach ($rows as $cols) {
+            $cols = array_values($cols);
+            $name = trim((string) ($cols[0] ?? ''));
+            $level = trim((string) ($cols[1] ?? ''));
+            $jurusan = trim((string) ($cols[2] ?? ''));
+
+            if ($name === '' || $level === '') {
+                $skipped++;
+                continue;
+            }
+
+            $major = null;
+            if ($jurusan !== '') {
+                $major = Major::where('code', $jurusan)
+                    ->orWhere('name', $jurusan)
+                    ->orWhere('short_name', $jurusan)
+                    ->first();
+            }
+
+            Classroom::updateOrCreate(
+                ['name' => $name],
+                [
+                    'level' => $level,
+                    'major_id' => $major?->id,
+                    'major' => $major?->name,
+                ]
+            );
+            $imported++;
+        }
+
+        $pesan = "Berhasil mengimpor {$imported} kelas".($skipped > 0 ? ", {$skipped} baris dilewati" : '').'.';
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'status' => $imported > 0,
+                'success' => $imported > 0,
+                'total' => $imported,
+                'message' => $pesan,
+            ], $imported > 0 ? 200 : 422);
+        }
+
+        return redirect()->route('cbt.admin.master.kelas.index')
+            ->with($imported > 0 ? 'success' : 'error', $pesan);
+    }
+
+    /**
      * Detail kelas.
      */
     public function show(int $id): JsonResponse

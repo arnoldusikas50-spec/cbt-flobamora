@@ -18,6 +18,10 @@
                         class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-sky-700">
                     <i class="ri ri-printer-fill"></i> Cetak / PDF
                 </button>
+                <button type="button" id="btn-pdf"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
+                    <i class="ri ri-file-pdf-2-fill"></i> Unduh PDF
+                </button>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
                     <i class="ri ri-arrow-left-line"></i> Kembali ke Pusat Cetak
@@ -253,6 +257,14 @@
 
         selectJadwal.addEventListener('change', render);
         selectRuang.addEventListener('change', render);
+
+        // Unduh PDF: jadwal pengawas server-side dengan filter yang sama.
+        document.getElementById('btn-pdf').addEventListener('click', function () {
+            const params = new URLSearchParams({ format: 'pdf' });
+            if (selectJadwal.value) params.set('schedule_id', selectJadwal.value);
+            if (selectRuang.value) params.set('room_id', selectRuang.value);
+            window.location.href = '{{ route('cbt.documents.jadwal_pengawas') }}?' + params.toString();
+        });
 
         document.getElementById('btn-print').addEventListener('click', function () {
             window.print();

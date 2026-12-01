@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AppSetting;
 use App\Models\Classroom;
+use App\Models\ExamProctorAllocation;
 use App\Models\ExamRoom;
 use App\Models\ExamSchedule;
 use App\Models\ExamSession;
+use App\Models\User;
 use App\Services\DocumentPdfService;
 use App\Services\DocumentPrintService;
 use App\Services\DocumentRosterService;
@@ -223,6 +226,115 @@ class DocumentController extends Controller
 
         if ($request->query('format') === 'pdf') {
             return $this->pdf->download($view, 'daftar-peserta-ujian-'.$scheduleId.'.pdf');
+        }
+
+        return $view;
+    }
+
+    /**
+     * Print Kartu Meja per filter peserta (tanpa jadwal) — padanan cetak
+     * interaktif kartumeja yang hanya memilih kelas/ruang.
+     */
+    public function printKartuMejaPeserta(Request $request): View|Response
+    {
+        $filter = $this->penyaring($request);
+        $view = view('documents.kartu_meja', [
+            'peserta' => $this->roster->punyaPenyaring($filter) ? $this->roster->peserta($filter) : [],
+            'app' => AppSetting::instance(),
+        ]);
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'kartu-meja.pdf');
+        }
+
+        return $view;
+    }
+
+    /**
+     * Print Pakta Integritas pribadi (bukan per jadwal) — padanan cetak
+     * interaktif paktaintegritas yang diisi data user yang login.
+     */
+    public function printPaktaDiri(Request $request): View|Response
+    {
+        $view = view('documents.pakta_diri', [
+            'user' => $request->user(),
+            'app' => AppSetting::instance(),
+        ]);
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'pakta-integritas.pdf');
+        }
+
+        return $view;
+    }
+
+    /**
+     * Print Kartu Pengawas untuk daftar pengawas terpilih (user ids) —
+     * padanan cetak interaktif kartupengawas.
+     */
+    public function printKartuPengawasPilih(Request $request): View|Response
+    {
+        $ids = $request->input('ids', []);
+        $ids = is_array($ids) ? $ids : [$ids];
+
+        $pengawas = User::query()
+            ->whereIn('role', ['guru', 'pengawas', 'panitia', 'admin'])
+            ->when($ids !== [], fn ($q) => $q->whereIn('id', $ids))
+            ->orderBy('name')
+            ->get();
+
+        $view = view('documents.kartu_pengawas_pilih', [
+            'pengawas' => $pengawas,
+            'app' => AppSetting::instance(),
+        ]);
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'kartu-pengawas.pdf');
+        }
+
+        return $view;
+    }
+
+    /**
+     * Print Jadwal Tugas Pengawas — padanan cetak interaktif pengawas.
+     * Baris dialokasikan server-side dari ExamProctorAllocation (sama dengan
+     * endpoint AJAX jadwal_pengawas), bukan dari query yang dipercaya klien.
+     */
+    public function printJadwalPengawas(Request $request): View|Response
+    {
+        $rows = ExamProctorAllocation::with([
+                'schedule.questionBank.subject',
+                'examRoom',
+                'examSession',
+                'teacher',
+            ])
+            ->whereHas('schedule', fn ($q) => $q->whereIn('status', ['active', 'completed']))
+            ->when($request->filled('schedule_id'), fn ($q) => $q->where('exam_schedule_id', $request->input('schedule_id')))
+            ->when($request->filled('room_id'), fn ($q) => $q->where('exam_room_id', $request->input('room_id')))
+            ->orderBy('exam_schedule_id')
+            ->get()
+            ->filter(fn ($a) => $a->schedule && $a->examRoom && $a->examSession)
+            ->map(fn ($a) => [
+                'schedule_id' => $a->exam_schedule_id,
+                'schedule_title' => $a->schedule->title,
+                'subject' => $a->schedule->questionBank?->subject?->name ?? $a->schedule->title,
+                'date' => $a->schedule->start_time?->translatedFormat('l, d/m/Y'),
+                'start_time' => $a->schedule->start_time?->format('H:i'),
+                'end_time' => $a->schedule->end_time?->format('H:i'),
+                'room_name' => $a->examRoom->name,
+                'session_name' => $a->examSession->name,
+                'nama' => $a->teacher?->name ?? 'Pengawas Ruang',
+                'nip' => $a->teacher?->nip,
+            ])
+            ->values();
+
+        $view = view('documents.jadwal_pengawas', [
+            'rows' => $rows,
+            'app' => AppSetting::instance(),
+        ]);
+
+        if ($request->query('format') === 'pdf') {
+            return $this->pdf->download($view, 'jadwal-pengawas.pdf', 'landscape');
         }
 
         return $view;

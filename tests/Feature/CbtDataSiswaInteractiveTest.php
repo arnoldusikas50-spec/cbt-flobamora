@@ -378,7 +378,7 @@ class CbtDataSiswaInteractiveTest extends TestCase
         // Template download
         $templateRes = $this->get(route('cbt.admin.master.siswa.template'));
         $templateRes->assertOk();
-        $templateRes->assertHeader('Content-Disposition', 'attachment; filename="format_import_siswa.csv"');
+        $templateRes->assertHeader('Content-Disposition', 'attachment; filename=format_import_siswa.xlsx');
 
         // Download data JSON
         $dataRes = $this->getJson(route('cbt.admin.master.siswa.download_data', $this->class1->id));

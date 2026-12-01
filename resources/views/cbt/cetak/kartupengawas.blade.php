@@ -35,6 +35,9 @@
                             class="hidden inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">
                         <i class="ri ri-printer-fill text-base"></i> Cetak Kartu Pengawas
                     </button>
+                    <button type="button" id="btn-pdf" class="hidden inline-flex items-center gap-2 rounded-lg bg-sky-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700">
+                        <i class="ri ri-file-pdf-2-fill text-base"></i> Unduh PDF
+                    </button>
                 </div>
             </div>
 
@@ -419,6 +422,7 @@
                         renderCards();
                         btnLoad.classList.add('hidden');
                         btnPrint.classList.remove('hidden');
+                        document.getElementById('btn-pdf').classList.remove('hidden');
                         selectorContainer.classList.remove('hidden');
                         previewStatus.textContent = `${allProctors.length} pengawas siap dicetak`;
                     }
@@ -533,6 +537,14 @@
 
             previewContainer.innerHTML = html;
         }
+
+        // Unduh PDF: kartu pengawas untuk daftar yang sedang dipilih.
+        document.getElementById('btn-pdf').addEventListener('click', function () {
+            if (selectedIds.size === 0) { alert('Pilih minimal satu pengawas.'); return; }
+            const params = new URLSearchParams({ format: 'pdf' });
+            selectedIds.forEach(id => params.append('ids[]', id));
+            window.location.href = '{{ route('cbt.documents.kartu_pengawas_pilih') }}?' + params.toString();
+        });
 
         btnPrint.addEventListener('click', function () {
             window.print();

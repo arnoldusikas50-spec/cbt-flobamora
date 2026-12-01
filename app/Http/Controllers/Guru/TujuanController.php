@@ -549,36 +549,56 @@ PROMPT;
     }
 
     /**
-     * Unduh template CSV — CI4 mengirim .xlsx lewat PhpSpreadsheet; dependensi itu tidak ada
-     * di port ini, jadi kolomnya sama persis tetapi berkasnya CSV.
+     * Unduh template Excel (.xlsx) untuk impor Tujuan Pembelajaran.
      */
-    public function template(): Response
+    public function template(): Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $baris = [
             ['Kode TP', 'Rumusan TP (diawali KKO + materi jelas)*', 'Tingkat Kelas (10-12)'],
             ['10.1', 'Menganalisis struktur teks eksplanasi dan menentukan hubungan kausalitas antar paragraf melalui diskusi kelompok', '10'],
         ];
 
-        return $this->unduh($this->csv($baris), 'Template_Import_Tujuan_Pembelajaran.csv');
+        return app(\App\Services\Document\OfficeExportService::class)->xlsx(
+            $baris[0],
+            array_slice($baris, 1),
+            'Template_Import_Tujuan_Pembelajaran.xlsx',
+            'Template Import Tujuan Pembelajaran'
+        );
     }
 
     public function imporBerkas(Request $request): JsonResponse
     {
         $input = $request->validate([
             'mapel_id' => ['required', 'integer'],
-            'file_csv' => ['required', 'file', 'max:'.(int) (config('cbt.import.max_upload_bytes') / 1024), 'mimes:csv,txt'],
+            'file_csv' => ['required', 'file', 'max:'.(int) (config('cbt.import.max_upload_bytes') / 1024), 'mimes:csv,txt,xlsx,xls'],
         ]);
 
         return $this->jalankan(function () use ($request, $input) {
             $guru = $this->guruTulis($request);
             $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
-            $isi = (string) file_get_contents($input['file_csv']->getRealPath());
+            $file = $input['file_csv'];
+            $ext = strtolower($file->getClientOriginalExtension());
+
+            if (in_array($ext, ['xlsx', 'xls'], true)) {
+                // Ubah baris spreadsheet menjadi CSV string agar aksi impor
+                // yang sama tetap dipakai tanpa duplikasi logika.
+                $rows = app(\App\Services\TabularFileParser::class)->rows($file);
+                $handle = fopen('php://temp', 'r+');
+                foreach ($rows as $row) {
+                    fputcsv($handle, $row);
+                }
+                rewind($handle);
+                $isi = (string) stream_get_contents($handle);
+                fclose($handle);
+            } else {
+                $isi = (string) file_get_contents($file->getRealPath());
+            }
 
             return $this->impor->execute($guru, (int) $input['mapel_id'], $isi);
         });
     }
 
-    public function ekspor(Request $request): Response|View
+    public function ekspor(Request $request): Response|View|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         if ($request->input('format') === 'pdf') {
             return $this->exportPdf($request);
@@ -603,7 +623,11 @@ PROMPT;
             }
         }
 
-        return $this->unduh($this->csv($baris), 'Export_Tujuan_Pembelajaran_'.date('Ymd_His').'.csv');
+        // Unduhan selalu Excel (.xlsx); format=pdf tetap ke halaman cetak browser.
+        $head = array_shift($baris);
+
+        return app(\App\Services\Document\OfficeExportService::class)
+            ->xlsx($head, $baris, 'tujuan-pembelajaran.xlsx', 'Tujuan Pembelajaran');
     }
 
     public function exportPdf(Request $request): View|Response

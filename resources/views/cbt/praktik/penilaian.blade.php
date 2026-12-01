@@ -63,7 +63,7 @@
                 <i class="ri ri-printer-line"></i> Cetak Laporan
             </a>
             <a href="{{ route('cbt.praktik.hasil.export', $tautanLaporan) }}" class="{{ $btnPrimary }}">
-                <i class="ri ri-file-excel-2-line"></i> Unduh CSV
+                <i class="ri ri-file-excel-2-line"></i> Unduh Excel (.xlsx)
             </a>
         </div>
     </div>

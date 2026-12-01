@@ -512,12 +512,14 @@ test('batch mode timpa membuang yang lama tetapi melindungi yang dipakai', funct
         ->and(CapaianPembelajaran::count())->toBe(2);
 });
 
-test('template csv diimpor kembali menjadi satu tujuan pembelajaran', function () {
-    $isi = $this->actingAs($this->guru)->get(route('cbt.guru.tujuan.template'))->assertOk()->getContent();
+test('template xlsx diimpor kembali menjadi satu tujuan pembelajaran', function () {
+    $res = $this->actingAs($this->guru)->get(route('cbt.guru.tujuan.template'))->assertOk();
+    $tmp = tempnam(sys_get_temp_dir(), 'tp').'.xlsx';
+    file_put_contents($tmp, $res->streamedContent());
 
     $this->actingAs($this->guru)->post(route('cbt.guru.tujuan.import'), [
         'mapel_id' => $this->mapel->id,
-        'file_csv' => UploadedFile::fake()->createWithContent('tp.csv', $isi),
+        'file_csv' => new \Illuminate\Http\UploadedFile($tmp, 'tp.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
     ])->assertOk()->assertJson(['success' => true, 'saved' => 1]);
 
     $tp = CapaianPembelajaran::first();
@@ -552,11 +554,20 @@ test('impor berkas tanpa baris data ditolak', function () {
     ])->assertStatus(422);
 });
 
-test('ekspor csv hanya memuat baris guru ini', function () {
+test('ekspor xlsx hanya memuat baris guru ini', function () {
     tpBaris($this->teacher, ['kode' => '10.1', 'deskripsi' => 'Rumusan milik bu Tujuan sendiri']);
     tpBaris($this->teacherLain, ['kode' => '10.2', 'deskripsi' => 'Rumusan milik guru sebelah']);
 
-    $isi = $this->actingAs($this->guru)->get(route('cbt.guru.tujuan.export'))->assertOk()->getContent();
+    $response = $this->actingAs($this->guru)->get(route('cbt.guru.tujuan.export'))->assertOk();
+
+    $tmp = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
+    file_put_contents($tmp, $response->streamedContent());
+    $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($tmp)->getActiveSheet();
+    unlink($tmp);
+    $isi = implode("\n", array_map(
+        fn (array $sel) => implode(',', array_map('strval', $sel)),
+        $sheet->toArray()
+    ));
 
     expect($isi)->toContain('Rumusan milik bu Tujuan sendiri')
         ->and($isi)->toContain('Kode TP')

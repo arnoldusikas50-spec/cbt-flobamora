@@ -18,6 +18,10 @@
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">
                     <i class="ri ri-printer-fill"></i> Cetak Dokumen
                 </button>
+                <a href="{{ route('cbt.documents.pakta_diri', ['format' => 'pdf']) }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700 no-underline">
+                    <i class="ri ri-file-pdf-2-fill"></i> Unduh PDF
+                </a>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
                     <i class="ri ri-arrow-left-line"></i> Kembali ke Pusat Cetak

@@ -234,10 +234,12 @@ class NilaiController extends Controller
 
         $nama = strtolower(str_replace(' ', '_', (string) $konteks['namaMapel'].'_'.$konteks['namaKelas']));
 
-        return response($this->csv($baris), 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="rekap_'.$nama.'.csv"',
-        ]);
+        // Unduhan selalu Excel (.xlsx) via PhpSpreadsheet.
+        $head = array_shift($baris);
+        $rows = array_map(fn ($r) => array_slice($r, 1), $baris); // buang kolom No untuk office
+
+        return app(\App\Services\Document\OfficeExportService::class)
+            ->xlsx($head, $rows, 'rekap_'.$nama.'.xlsx', 'Rekap Nilai');
     }
 
     public function jadwalCbt(Request $request): JsonResponse

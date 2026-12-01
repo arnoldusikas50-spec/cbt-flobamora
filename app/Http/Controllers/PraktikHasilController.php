@@ -92,7 +92,7 @@ class PraktikHasilController extends Controller
     /**
      * Unduh hasil penilaian sebagai CSV (CI4 PraktikReportGenerator::exportCSV).
      */
-    public function eksporCsv(int $praktikId, Request $request, PraktikReportService $laporan): Response
+    public function eksporCsv(int $praktikId, Request $request, PraktikReportService $laporan): Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $praktik = Praktik::with(['mapel', 'kelas', 'creator'])->findOrFail($praktikId);
         abort_unless(
@@ -101,16 +101,21 @@ class PraktikHasilController extends Controller
             'Anda tidak diizinkan mengelola ujian praktik ini.'
         );
 
-        $isi = $laporan->csv($laporan->build(
+        $laporanData = $laporan->build(
             $praktik,
             $this->hasilQuery($praktikId, $request)->get(),
             $request->only(['status_pengerjaan', 'status_penilaian'])
-        ));
+        );
 
-        return response($isi, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.$laporan->namaBerkas($praktik).'"',
-        ]);
+        // Unduhan selalu Excel (.xlsx): baris laporan CSV diurai ulang apa
+        // adanya (semua kolom dipertahankan).
+        $baris = array_values(array_filter(explode("\n", str_replace("\r", '', $laporan->csv($laporanData))), fn ($l) => $l !== ''));
+        $rows = array_map(fn ($line) => str_getcsv($line), $baris);
+        // Baris pertama laporan adalah judul — jadikan nama sheet.
+        $judul = $rows[0][0] ?? 'Laporan Hasil Ujian Praktik';
+
+        return app(\App\Services\Document\OfficeExportService::class)
+            ->xlsx(['Laporan'], $rows, $laporan->namaBerkas($praktik, 'xlsx'), mb_substr($judul, 0, 31));
     }
 
     /**

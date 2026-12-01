@@ -245,40 +245,30 @@ class ExamGradeController extends Controller
     }
 
     /**
-     * Export grades to CSV.
+     * Export grades to Excel (.xlsx) via PhpSpreadsheet.
      */
-    public function exportCsv(int $scheduleId): StreamedResponse
+    public function exportCsv(Request $request, int $scheduleId): \Symfony\Component\HttpFoundation\Response
     {
         $schedule = ExamSchedule::findOrFail($scheduleId);
         $results = ExamResult::with('student')
             ->where('exam_schedule_id', $schedule->id)
             ->get();
 
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => "attachment; filename=\"nilai_{$schedule->id}.csv\"",
-        ];
+        $head = ['No', 'No Peserta', 'NIS', 'Nama Siswa', 'Total Soal', 'Dijawab', 'Benar', 'Nilai Akhir', 'Status'];
+        $rows = $results->values()->map(fn ($row, $i) => [
+            $i + 1,
+            $row->student?->participant_number ?? '-',
+            $row->student?->nis ?? '-',
+            $row->student?->name ?? '-',
+            $row->total_questions,
+            $row->total_answered,
+            $row->total_correct,
+            $row->final_score,
+            $row->is_passed ? 'LULUS' : 'REMEDIAL',
+        ])->all();
 
-        return response()->stream(function () use ($results) {
-            $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['No', 'No Peserta', 'NIS', 'Nama Siswa', 'Total Soal', 'Dijawab', 'Benar', 'Nilai Akhir', 'Status']);
-
-            foreach ($results as $i => $row) {
-                fputcsv($handle, [
-                    $i + 1,
-                    $row->student?->participant_number ?? '-',
-                    $row->student?->nis ?? '-',
-                    $row->student?->name ?? '-',
-                    $row->total_questions,
-                    $row->total_answered,
-                    $row->total_correct,
-                    $row->final_score,
-                    $row->is_passed ? 'LULUS' : 'REMEDIAL',
-                ]);
-            }
-
-            fclose($handle);
-        }, 200, $headers);
+        return app(\App\Services\Document\OfficeExportService::class)
+            ->xlsx($head, $rows, 'nilai-'.$schedule->id.'.xlsx', 'Nilai');
     }
 
     /* ------------------------------------------------------------------

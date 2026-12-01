@@ -31,6 +31,78 @@ class AcademicYearController extends Controller
     }
 
     /**
+     * Download template impor Excel (.xlsx) tahun pelajaran.
+     */
+    public function downloadTemplate(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return app(\App\Services\Document\OfficeExportService::class)->xlsx(
+            ['Tahun Pelajaran', 'Nama Tahun'],
+            [
+                ['2025/2026', 'TP 2025/2026'],
+            ],
+            'format_import_tahun.xlsx',
+            'Template Import Tahun Pelajaran'
+        );
+    }
+
+    /**
+     * Impor massal tahun pelajaran dari .xlsx/.xls/.csv.
+     * Setiap tahun baru otomatis dibuatkan 2 semester (Ganjil & Genap)
+     * seperti store() biasa.
+     */
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file_tahun' => ['required', 'file', 'max:10240', 'mimes:csv,txt,xlsx,xls'],
+        ]);
+
+        try {
+            $rows = app(\App\Services\TabularFileParser::class)->rows($request->file('file_tahun'));
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Berkas tidak dapat dibaca: '.$e->getMessage());
+        }
+
+        array_shift($rows);
+        $imported = 0;
+        $skipped = 0;
+
+        foreach ($rows as $cols) {
+            $cols = array_values($cols);
+            $year = trim((string) ($cols[0] ?? ''));
+            $name = trim((string) ($cols[1] ?? ''));
+
+            if ($year === '') {
+                $skipped++;
+                continue;
+            }
+
+            if (! AcademicYear::where('year', $year)->exists()) {
+                $academicYear = AcademicYear::create([
+                    'year' => $year,
+                    'name' => $name !== '' ? $name : 'Tahun Pelajaran '.$year,
+                    'is_active' => false,
+                ]);
+
+                AcademicSemester::create([
+                    'academic_year_id' => $academicYear->id,
+                    'semester' => 'ganjil',
+                    'is_active' => false,
+                ]);
+                AcademicSemester::create([
+                    'academic_year_id' => $academicYear->id,
+                    'semester' => 'genap',
+                    'is_active' => false,
+                ]);
+
+                $imported++;
+            }
+        }
+
+        return redirect()->route('cbt.admin.master.tahun.index')
+            ->with('success', "Berhasil mengimpor {$imported} tahun pelajaran".($skipped > 0 ? ", {$skipped} baris dilewati" : '.'));
+    }
+
+    /**
      * Simpan Tahun Pelajaran baru beserta 2 semester standar (Ganjil & Genap).
      */
     public function store(Request $request): RedirectResponse

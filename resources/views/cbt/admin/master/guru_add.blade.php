@@ -132,18 +132,18 @@
 
                             <div class="mb-3 grid">
                                 <x-admin::button variant="outline" icon="ri ri-file-download-line" href="{{ route('cbt.admin.master.guru.template') }}">
-                                    Unduh Format Template CSV
+                                    Unduh Format Template Excel
                                 </x-admin::button>
                             </div>
                         </div>
                     </div>
 
                     <div class="col-span-12 lg:col-span-7">
-                        <form id="formImport" action="{{ route('cbt.admin.master.guru.import') }}" method="POST">
+                        <form id="formImport" action="{{ route('cbt.admin.master.guru.import') }}" method="POST" enctype="multipart/form-data">
                             @csrf
                             <div class="rounded-xl border border-line bg-surface p-4">
-                                <label class="{{ $lbl }} mb-2">Unggah File CSV / Excel Guru</label>
-                                <input type="file" id="fileImportGuru" class="{{ $inp }} mb-3" accept=".csv, .xlsx, .xls" @change="bacaBerkas($event)">
+                                <label class="{{ $lbl }} mb-2">Unggah File Excel / CSV Guru</label>
+                                <input type="file" id="fileImportGuru" name="file_guru" class="{{ $inp }} mb-3" accept=".csv, .xlsx, .xls" @change="bacaBerkas($event)">
 
                                 <div class="mb-3 flex items-center gap-3 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs text-amber-700 dark:text-amber-400" role="alert">
                                     <i class="ri ri-flashlight-fill text-base text-amber-500"></i>
@@ -216,6 +216,12 @@
                 this.baris = [];
                 if (!file) return;
 
+                if (/\.(xlsx|xls)$/i.test(file.name)) {
+                    // Pratinjau hanya untuk CSV; .xlsx diproses langsung di server.
+                    cbtToast('info', 'Berkas Excel akan diproses langsung di server saat formulir dikirim.', 'Pratinjau Dilewati');
+                    return;
+                }
+
                 const teks = await file.text();
                 const lines = teks.split(/\r\n|\n/);
                 const hasil = [];
@@ -241,7 +247,7 @@
                 if (hasil.length > 0) {
                     this.baris = hasil;
                 } else {
-                    cbtToast('warning', 'Pastikan berkas CSV memuat kolom data sesuai format template.', 'Format Tidak Sesuai');
+                    cbtToast('warning', 'Pastikan berkas memuat kolom data sesuai format template.', 'Format Tidak Sesuai');
                 }
             },
         };

@@ -14,6 +14,21 @@
 @section('content')
 <div x-data="tahunPage()" @tahun-create.window="openCreate()">
 
+    <x-admin::card title="Impor Tahun Pelajaran" icon="ri ri-file-excel-2-line" class="mb-5">
+        <form method="POST" action="{{ route('cbt.admin.master.tahun.import') }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
+            @csrf
+            <div class="min-w-64 flex-1">
+                <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Berkas (.xlsx / .xls / .csv)</label>
+                <input type="file" name="file_tahun" accept=".csv,.xls,.xlsx" required
+                       class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm shadow-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary-700">
+            </div>
+            <x-admin::button type="submit" variant="success" size="sm" icon="ri ri-upload-2-line">Impor</x-admin::button>
+            <x-admin::button variant="outline" size="sm" icon="ri ri-file-download-line"
+                href="{{ route('cbt.admin.master.tahun.template') }}">Template Excel</x-admin::button>
+        </form>
+        <p class="mt-2 text-xs text-slate-400">Kolom: Tahun Pelajaran (contoh 2025/2026), Nama Tahun. Tahun baru otomatis dibuatkan semester Ganjil &amp; Genap.</p>
+    </x-admin::card>
+
     {{-- ── Daftar Tahun Pelajaran ────────────────────────────────────────────── --}}
     <x-admin::card title="Daftar Tahun Pelajaran" icon="ri ri-calendar-check-line" class="mb-5" padding="p-0">
         <x-slot:actions>

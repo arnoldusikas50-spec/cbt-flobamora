@@ -796,6 +796,44 @@ class TeacherController extends Controller
     {
         $inputGurus = $request->input('guru', []);
 
+        // Jalur berkas langsung (.csv/.xlsx/.xls): baris diparse di server
+        // lewat TabularFileParser; kolom mengikuti format template (baris 1 header).
+        if ($request->hasFile('file_guru')) {
+            $request->validate([
+                'file_guru' => ['required', 'file', 'max:10240', 'mimes:csv,txt,xlsx,xls'],
+            ]);
+
+            try {
+                $rows = app(\App\Services\TabularFileParser::class)->rows($request->file('file_guru'));
+            } catch (\Throwable $e) {
+                if ($request->wantsJson() || $request->ajax()) {
+                    return response()->json(['status' => false, 'message' => 'Berkas tidak dapat dibaca: '.$e->getMessage()], 422);
+                }
+
+                return back()->with('error', 'Berkas tidak dapat dibaca: '.$e->getMessage());
+            }
+
+            array_shift($rows); // header
+            $inputGurus = [];
+            foreach ($rows as $cols) {
+                $cols = array_values($cols);
+                if (count($cols) < 3) {
+                    continue;
+                }
+                $nama = trim((string) ($cols[2] ?? ''));
+                if ($nama === '') {
+                    continue;
+                }
+                $inputGurus[] = [
+                    '2' => $nama,
+                    '3' => trim((string) ($cols[3] ?? '')),
+                    '4' => trim((string) ($cols[4] ?? '')),
+                    '5' => trim((string) ($cols[5] ?? '')),
+                    '6' => trim((string) ($cols[6] ?? '')),
+                ];
+            }
+        }
+
         if (empty($inputGurus) || ! is_array($inputGurus)) {
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['status' => false, 'message' => 'Tidak ada data guru untuk diimpor.'], 422);
@@ -858,24 +896,19 @@ class TeacherController extends Controller
     }
 
     /**
-     * Download format template impor Excel/CSV.
+     * Download format template impor Excel (.xlsx) guru.
      */
     public function downloadTemplate()
     {
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="format_import_guru.csv"',
-        ];
-
-        $callback = function () {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, ['No', 'ID Guru (Opsional)', 'Nama Lengkap Guru', 'NIP / NUPTK', 'Kode Guru', 'Username', 'Password']);
-            fputcsv($file, ['1', '', 'Drs. Hendro Wibowo, M.Pd.', '197505122000031002', 'HW', 'hendro75', 'guru123']);
-            fputcsv($file, ['2', '', 'Siti Aminah, S.Pd.', '198203152008012015', 'SA', 'sitiaminah', 'guru123']);
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return app(\App\Services\Document\OfficeExportService::class)->xlsx(
+            ['No', 'ID Guru (Opsional)', 'Nama Lengkap Guru', 'NIP / NUPTK', 'Kode Guru', 'Username', 'Password'],
+            [
+                ['1', '', 'Drs. Hendro Wibowo, M.Pd.', '197505122000031002', 'HW', 'hendro75', 'guru123'],
+                ['2', '', 'Siti Aminah, S.Pd.', '198203152008012015', 'SA', 'sitiaminah', 'guru123'],
+            ],
+            'format_import_guru.xlsx',
+            'Template Import Guru'
+        );
     }
 
     /**

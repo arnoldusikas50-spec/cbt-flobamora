@@ -94,10 +94,14 @@
                     </label>
                 </div>
 
-                <div class="md:col-span-12 text-center mt-2">
+                <div class="md:col-span-12 text-center mt-2 flex items-center justify-center gap-3">
                     <button type="button" id="btn-print" disabled
                             class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
                         <i class="ri ri-printer-fill text-lg"></i> Cetak Kartu Meja
+                    </button>
+                    <button type="button" id="btn-pdf"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700">
+                        <i class="ri ri-file-pdf-2-fill text-lg"></i> Unduh PDF
                     </button>
                 </div>
             </div>
@@ -527,6 +531,18 @@
                 }, 80);
             }
         }
+
+        // Unduh PDF: dokumen resmi kartu meja dengan filter kelas/ruang yang sama.
+        document.getElementById('btn-pdf').addEventListener('click', function () {
+            const params = new URLSearchParams({ format: 'pdf' });
+            if (selectKelas.value) params.set('kelas_id', selectKelas.value);
+            if (selectRuang.value) params.set('room_id', selectRuang.value);
+            if (!params.get('kelas_id') && !params.get('room_id')) {
+                alert('Pilih kelas atau ruang ujian terlebih dahulu.');
+                return;
+            }
+            window.location.href = '{{ route('cbt.documents.kartu_meja_peserta') }}?' + params.toString();
+        });
 
         btnPrint.addEventListener('click', function () {
             window.print();

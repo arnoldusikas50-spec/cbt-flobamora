@@ -128,10 +128,18 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 Route::post('siswa/{id}/upload-foto', [StudentController::class, 'uploadFile'])->name('siswa.upload_foto');
                 Route::post('siswa/edit-login', [StudentController::class, 'editLogin'])->name('siswa.edit_login');
                 Route::resource('siswa', StudentController::class)->names('siswa');
+                Route::get('jurusan/template', [MajorController::class, 'downloadTemplate'])->name('jurusan.template');
+                Route::post('jurusan/import', [MajorController::class, 'import'])->name('jurusan.import');
                 Route::resource('jurusan', MajorController::class)->names('jurusan');
+                Route::get('mapel/template', [SubjectController::class, 'downloadTemplate'])->name('mapel.template');
+                Route::post('mapel/import', [SubjectController::class, 'import'])->name('mapel.import');
                 Route::resource('mapel', SubjectController::class)->names('mapel');
                 Route::post('kelas/bulk-destroy', [ClassroomController::class, 'bulkDestroy'])->name('kelas.bulk_destroy');
+                Route::get('kelas/template', [ClassroomController::class, 'downloadTemplate'])->name('kelas.template');
+                Route::post('kelas/import', [ClassroomController::class, 'import'])->name('kelas.import');
                 Route::resource('kelas', ClassroomController::class)->names('kelas');
+                Route::get('tahun/template', [AcademicYearController::class, 'downloadTemplate'])->name('tahun.template');
+                Route::post('tahun/import', [AcademicYearController::class, 'import'])->name('tahun.import');
                 Route::resource('tahun', AcademicYearController::class)->names('tahun');
                 Route::post('/tahun/{tahun}/set-active', [AcademicYearController::class, 'setActive'])->name('tahun.set_active');
                 Route::post('/semester/{semester}/set-active', [AcademicYearController::class, 'setSemesterActive'])->name('tahun.set_semester_active');
@@ -495,6 +503,12 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('/pakta-integritas/{scheduleId}', [DocumentController::class, 'printPaktaIntegritas'])->name('pakta_integritas');
         Route::get('/kartu-pengawas/{scheduleId}', [DocumentController::class, 'printKartuPengawas'])->name('kartu_pengawas');
         Route::get('/peserta-ujian/{scheduleId}', [DocumentController::class, 'printPesertaUjian'])->name('peserta_ujian');
+        // Padanan cetak interaktif tanpa jadwal: kartu meja per filter peserta,
+        // pakta integritas pribadi, kartu pengawas terpilih, dan jadwal pengawas.
+        Route::get('/kartu-meja-peserta', [DocumentController::class, 'printKartuMejaPeserta'])->name('kartu_meja_peserta');
+        Route::get('/pakta-diri', [DocumentController::class, 'printPaktaDiri'])->name('pakta_diri');
+        Route::get('/kartu-pengawas-pilih', [DocumentController::class, 'printKartuPengawasPilih'])->name('kartu_pengawas_pilih');
+        Route::get('/jadwal-pengawas', [DocumentController::class, 'printJadwalPengawas'])->name('jadwal_pengawas');
         // Kaskade pemilih peserta untuk Kartu Peserta (port Cbtcetak::getKelas/getSiswaKelas/getSiswaRuang)
         Route::get('/referensi/kelas', [DocumentController::class, 'referensiKelas'])->name('referensi.kelas');
         Route::get('/referensi/siswa', [DocumentController::class, 'referensiSiswa'])->name('referensi.siswa');

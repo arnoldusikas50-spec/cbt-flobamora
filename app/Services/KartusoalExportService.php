@@ -87,149 +87,144 @@ class KartusoalExportService
         $phpWord->setDefaultFontSize(11);
 
         $section = $phpWord->addSection([
-            'marginTop' => 850,
-            'marginBottom' => 850,
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
             'marginLeft' => 900,
             'marginRight' => 900,
         ]);
 
-        // Kop Sekolah
-        $schoolName = $setting->school_name ?? 'Sekolah';
-        $section->addText(mb_strtoupper($schoolName), ['bold' => true, 'size' => 13], ['alignment' => Jc::CENTER]);
-        $section->addText('KISI-KISI & KARTU SOAL', ['bold' => true, 'size' => 12], ['alignment' => Jc::CENTER]);
-        $section->addText($kartu->judul ?? 'Untitled', ['bold' => true, 'size' => 11], ['alignment' => Jc::CENTER]);
+        // Header/footer pada setiap halaman: kop ringkas + nomor halaman.
+        $header = $section->addHeader();
+        $header->addText(mb_strtoupper($setting->namaSekolah()), ['bold' => true, 'size' => 8], ['alignment' => Jc::CENTER]);
+        $header->addText(($kartu->judul ?? 'Naskah Soal').' — '.($kartu->subject?->name ?? ''), ['size' => 8], ['alignment' => Jc::CENTER]);
+
+        $footer = $section->addFooter();
+        $footer->addPreserveText('Halaman {PAGE} dari {NUMPAGES}', ['size' => 9], ['alignment' => Jc::CENTER]);
+
+        $schoolName = $setting->namaSekolah();
+        $npsn = $setting->npsn;
+
+        // ── Kop resmi ──────────────────────────────────────────────
+        $section->addText(mb_strtoupper($schoolName), ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER]);
+        if ($npsn) {
+            $section->addText('NPSN '.trim((string) $npsn), ['size' => 9], ['alignment' => Jc::CENTER]);
+        }
+        $section->addText(mb_strtoupper($kartu->examType?->name ?? 'UJIAN'), ['bold' => true, 'size' => 13], ['alignment' => Jc::CENTER]);
+        $section->addText($kartu->judul ?? 'Naskah Soal', ['bold' => true, 'size' => 11], ['alignment' => Jc::CENTER]);
+        $section->addText('TAHUN PELAJARAN '.strtoupper((string) ($kartu->academicYear?->year ?? $kartu->academicYear?->name ?? '-')), ['size' => 10], ['alignment' => Jc::CENTER]);
         $section->addTextBreak(1);
 
-        // Tabel Identitas
-        $metaTable = $section->addTable(['borderSize' => 0, 'cellMargin' => 40]);
+        // ── Tabel identitas ────────────────────────────────────────
+        $metaTable = $section->addTable(['borderSize' => 6, 'borderColor' => '000000', 'cellMargin' => 40]);
         $metaRows = [
             ['Mata Pelajaran', $kartu->subject?->name ?? '-'],
-            ['Tingkat / Kelas', $kartu->level ? 'Kelas '.$kartu->level : '-'],
+            ['Kelas / Level', $kartu->level ? 'Kelas '.$kartu->level : '-'],
+            ['Jumlah Soal', (string) $items->count().' butir'],
             ['Jenis Ujian', $kartu->examType?->name ?? '-'],
-            ['Tahun Pelajaran', $kartu->academicYear?->name ?? ($kartu->academicYear?->year ?? '-')],
             ['Semester', $kartu->academicSemester?->semester ? ucfirst($kartu->academicSemester->semester) : '-'],
             ['Penyusun', $kartu->teacher?->name ?? ($kartu->creator?->name ?? '-')],
-            ['Status', strtoupper((string) ($kartu->status ?? 'draft'))],
         ];
-
         foreach ($metaRows as [$label, $value]) {
             $row = $metaTable->addRow();
             $row->addCell(2400)->addText($label, ['bold' => true, 'size' => 10]);
             $row->addCell(300)->addText(':', ['size' => 10]);
-            $row->addCell(6500)->addText((string) $value, ['size' => 10]);
+            $row->addCell(6600)->addText((string) $value, ['size' => 10]);
         }
 
         $section->addTextBreak(1);
-        $section->addText('A. KISI-KISI PENULISAN SOAL', ['bold' => true, 'size' => 11]);
+        $section->addText('PETUNJUK UMUM', ['bold' => true, 'size' => 11]);
+        $section->addText('1. Berdoalah sebelum mengerjakan soal.', ['size' => 10]);
+        $section->addText('2. Periksa kembali kelengkapan berkas soal sebelum mulai mengerjakan.', ['size' => 10]);
+        $section->addText('3. Kerjakan soal dengan teliti dan baca setiap butir pertanyaan lebih dari satu kali.', ['size' => 10]);
+        $section->addText('4. Pilihlah satu jawaban yang paling tepat untuk soal pilihan ganda.', ['size' => 10]);
+        $section->addText('5. Kerjakan soal uraian/isian pada lembar jawaban yang tersedia.', ['size' => 10]);
+        $section->addText('6. Periksa kembali jawaban Anda sebelum waktu habis.', ['size' => 10]);
+        $section->addTextBreak(1);
 
-        $gridStyle = ['borderSize' => 6, 'borderColor' => '000000', 'cellMargin' => 60];
-        $headerCellStyle = ['bgColor' => 'E8E8E8'];
-        $headerFont = ['bold' => true, 'size' => 9];
-        $cellFont = ['size' => 9];
+        // ── Butir soal bernomor ────────────────────────────────────
+        $letters = range('A', 'Z');
+        foreach ($items as $idx => $item) {
+            $noItem = $item->nomor ?: ($idx + 1);
+            $bentuk = $this->resolveJenisLabel($item);
+            $soal = $item->asQuestion();
+            $soalText = $this->htmlToPlainText($soal?->content ?? $item->butir_soal ?? '-');
+            $options = $soal?->options;
+            $isPg = is_array($options) && $options !== [];
 
-        $kisiTable = $section->addTable($gridStyle);
-        $kisiHeader = $kisiTable->addRow();
-        $kisiCols = [
-            ['No', 550],
-            ['Tujuan Pembelajaran / CP', 2300],
-            ['Materi Pokok', 1700],
-            ['Indikator Soal', 2400],
-            ['Level', 750],
-            ['Bentuk', 850],
-            ['No. Soal', 750],
-        ];
-        foreach ($kisiCols as [$colTitle, $colWidth]) {
-            $kisiHeader->addCell($colWidth, $headerCellStyle)->addText($colTitle, $headerFont, ['alignment' => Jc::CENTER]);
-        }
+            $questionTable = $section->addTable(['borderSize' => 0, 'cellMargin' => 40]);
+            $qRow = $questionTable->addRow();
+            $qCell = $qRow->addCell(9300);
 
-        if ($items->isEmpty()) {
-            $emptyRow = $kisiTable->addRow();
-            $emptyRow->addCell(9300, ['gridSpan' => 7])->addText('Belum ada butir soal pada kartu ini.', $cellFont, ['alignment' => Jc::CENTER]);
-        } else {
-            foreach ($items as $idx => $item) {
-                $tpText = $this->resolveTpText($item);
-                $materi = $item->materi ?: ($item->tujuanPembelajaran?->materi_pokok ?? '-');
-                $indikator = $item->indikator_soal ?: '-';
-                $level = $item->level_kognitif ?: ($item->tujuanPembelajaran?->level_kognitif ?? '-');
-                $bentuk = $this->resolveJenisLabel($item);
-                $nomor = (string) ($item->nomor ?: ($idx + 1));
+            $qCell->addText("{$noItem}. {$soalText}", ['size' => 11]);
 
-                $r = $kisiTable->addRow();
-                $r->addCell(550)->addText((string) ($idx + 1), $cellFont, ['alignment' => Jc::CENTER]);
-                $r->addCell(2300)->addText($tpText, $cellFont);
-                $r->addCell(1700)->addText($materi, $cellFont);
-                $r->addCell(2400)->addText($indikator, $cellFont);
-                $r->addCell(750)->addText($level, $cellFont, ['alignment' => Jc::CENTER]);
-                $r->addCell(850)->addText($bentuk, $cellFont, ['alignment' => Jc::CENTER]);
-                $r->addCell(750)->addText($nomor, $cellFont, ['alignment' => Jc::CENTER]);
+            if ($isPg) {
+                $qCell->addTextBreak(1);
+                foreach (array_values($options) as $oi => $optVal) {
+                    $optClean = $this->htmlToPlainText(is_string($optVal) ? $optVal : json_encode($optVal));
+                    $qCell->addText(($letters[$oi] ?? ($oi + 1)).'. '.$optClean, ['size' => 11]);
+                }
+            } else {
+                $qCell->addText('('.$bentuk.')', ['size' => 9, 'italic' => true]);
             }
 
-            $section->addPageBreak();
-            $section->addText('B. KARTU SOAL', ['bold' => true, 'size' => 11]);
             $section->addTextBreak(1);
+        }
 
-            foreach ($items as $idx => $item) {
-                $noItem = (string) ($item->nomor ?: ($idx + 1));
-                $bentuk = $this->resolveJenisLabel($item);
-                $tpText = $this->resolveTpText($item);
-                $materi = $item->materi ?: ($item->tujuanPembelajaran?->materi_pokok ?? '-');
-                $indikator = $item->indikator_soal ?: '-';
-                $level = $item->level_kognitif ?: ($item->tujuanPembelajaran?->level_kognitif ?? '-');
+        // ── Blok tanda tangan ──────────────────────────────────────
+        $section->addPageBreak();
+        $ttdTable = $section->addTable(['borderSize' => 0, 'cellMargin' => 40]);
+        $ttdRow = $ttdTable->addRow();
 
-                $cardTable = $section->addTable($gridStyle);
+        $left = $ttdRow->addCell(4650);
+        $left->addText(strtoupper($setting->city ?: 'Tempat').', '.now()->translatedFormat('d F Y'), ['size' => 10]);
+        $left->addText('Peserta Didik,', ['size' => 10]);
+        $left->addTextBreak(5);
+        $left->addText(' '.str_repeat('_', 30), ['size' => 10]);
+        $left->addText('NIS / NIP', ['size' => 9]);
 
-                // Baris judul kartu
-                $titleRow = $cardTable->addRow();
-                $titleRow->addCell(9300, ['gridSpan' => 2, 'bgColor' => 'F2F2F2'])
-                    ->addText("KARTU SOAL NOMOR {$noItem} ({$bentuk})", ['bold' => true, 'size' => 10]);
+        $right = $ttdRow->addCell(4650);
+        $right->addText(strtoupper($setting->city ?: 'Tempat').', '.now()->translatedFormat('d F Y'), ['size' => 10]);
+        $right->addText('Pengawas Ujian,', ['size' => 10]);
+        $right->addTextBreak(5);
+        $right->addText(' '.str_repeat('_', 30), ['size' => 10]);
+        $right->addText(($setting->headmaster_name ?: 'Nama Pengawas').' '.($setting->headmaster_nip ? 'NIP. '.$setting->headmaster_nip : ''), ['size' => 9]);
 
-                // Baris isi: Kiri metadata, Kanan butir soal
-                $bodyRow = $cardTable->addRow();
-                $leftCell = $bodyRow->addCell(3500);
-                $leftCell->addText('Tujuan Pembelajaran:', ['bold' => true, 'size' => 9]);
-                $leftCell->addText($tpText, $cellFont);
-                $leftCell->addText('Materi:', ['bold' => true, 'size' => 9]);
-                $leftCell->addText($materi, $cellFont);
-                $leftCell->addText('Indikator Soal:', ['bold' => true, 'size' => 9]);
-                $leftCell->addText($indikator, $cellFont);
-                $leftCell->addText("Level Kognitif: {$level}", ['bold' => true, 'size' => 9]);
-                if (! empty($item->estimated_minutes)) {
-                    $leftCell->addText("Estimasi Waktu: {$item->estimated_minutes} menit", $cellFont);
-                }
+        // ── Kunci jawaban (halaman khusus, untuk panitia) ──────────
+        $section->addPageBreak();
+        $section->addText('KUNCI JAWABAN', ['bold' => true, 'size' => 13], ['alignment' => Jc::CENTER]);
+        $section->addText($kartu->judul ?? '', ['size' => 10], ['alignment' => Jc::CENTER]);
+        $section->addTextBreak(1);
 
-                $rightCell = $bodyRow->addCell(5800);
-                $soal = $item->asQuestion();
-                $rightCell->addText('Rumusan Butir Soal:', ['bold' => true, 'size' => 9]);
-                $soalText = $this->htmlToPlainText($soal?->content ?? $item->butir_soal ?? '-');
-                foreach (explode("\n", $soalText) as $line) {
-                    $rightCell->addText($line, ['size' => 10]);
-                }
+        $kunciTable = $section->addTable(['borderSize' => 6, 'borderColor' => '000000', 'cellMargin' => 50]);
+        $kHeader = $kunciTable->addRow();
+        $kHeader->addCell(1500, ['bgColor' => 'E8E8E8'])->addText('No', ['bold' => true, 'size' => 9], ['alignment' => Jc::CENTER]);
+        $kHeader->addCell(7800, ['bgColor' => 'E8E8E8'])->addText('Kunci Jawaban', ['bold' => true, 'size' => 9]);
 
+        foreach ($items as $idx => $item) {
+            $soal = $item->asQuestion();
+            $key = $soal?->answer_key;
+            $keyStr = '';
+            if (is_array($key) && $key !== []) {
+                $vals = array_map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v), $key);
+                // Petakan indeks numerik ke huruf opsi bila PG.
                 $options = $soal?->options;
                 if (is_array($options) && $options !== []) {
-                    $rightCell->addTextBreak(1);
-                    foreach ($options as $optKey => $optVal) {
-                        $optClean = $this->htmlToPlainText(is_string($optVal) ? $optVal : json_encode($optVal));
-                        $rightCell->addText("{$optKey}. {$optClean}", $cellFont);
-                    }
+                    $lettersMap = range('A', 'Z');
+                    $vals = array_map(function ($v) use ($lettersMap) {
+                        return is_numeric($v) ? ($lettersMap[(int) $v] ?? $v) : $v;
+                    }, $vals);
                 }
-
-                $answerKey = $soal?->answer_key;
-                if ($answerKey !== null && $answerKey !== '' && $answerKey !== []) {
-                    $kunciStr = is_array($answerKey) ? implode(', ', array_map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v), $answerKey)) : (string) $answerKey;
-                    $rightCell->addTextBreak(1);
-                    $rightCell->addText("Kunci Jawaban: {$kunciStr}", ['bold' => true, 'size' => 9]);
-                }
-
-                if (! empty($item->pembahasan)) {
-                    $rightCell->addText('Pembahasan: '.$this->htmlToPlainText($item->pembahasan), $cellFont);
-                }
-
-                $section->addTextBreak(1);
+                $keyStr = implode(', ', $vals);
+            } elseif ($key !== null && $key !== '') {
+                $keyStr = (string) $key;
             }
+
+            $kRow = $kunciTable->addRow();
+            $kRow->addCell(1500)->addText((string) ($item->nomor ?: ($idx + 1)), ['size' => 9], ['alignment' => Jc::CENTER]);
+            $kRow->addCell(7800)->addText($keyStr !== '' ? $keyStr : '-', ['size' => 9]);
         }
 
-        $filename = $this->safeFilename($kartu->judul ?: 'kartu-soal', 'docx');
+        $filename = $this->safeFilename(($kartu->judul ?: 'kartu-soal').'-naskah', 'docx');
         $writer = IOFactory::createWriter($phpWord, 'Word2007');
 
         return response()->streamDownload(function () use ($writer): void {

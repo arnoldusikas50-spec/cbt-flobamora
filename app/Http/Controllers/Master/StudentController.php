@@ -945,24 +945,19 @@ class StudentController extends Controller
     }
 
     /**
-     * Download format template impor CSV siswa.
+     * Download format template impor Excel (.xlsx) siswa.
      */
     public function downloadTemplate(?int $id_kelas = null)
     {
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="format_import_siswa.csv"',
-        ];
-
-        $callback = function () {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, ['No', 'ID Siswa (Opsional)', 'Nama Lengkap Siswa', 'NIS', 'NISN', 'Username', 'Password', 'Jenis Kelamin (L/P)']);
-            fputcsv($file, ['1', '', 'Achmad Rifai', '2025001', '0081234567', '2025001', 'siswa123', 'L']);
-            fputcsv($file, ['2', '', 'Bella Ananda Putri', '2025002', '0081234568', '2025002', 'siswa123', 'P']);
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return app(\App\Services\Document\OfficeExportService::class)->xlsx(
+            ['No', 'ID Siswa (Opsional)', 'Nama Lengkap Siswa', 'NIS', 'NISN', 'Username', 'Password', 'Jenis Kelamin (L/P)'],
+            [
+                ['1', '', 'Achmad Rifai', '2025001', '0081234567', '2025001', 'siswa123', 'L'],
+                ['2', '', 'Bella Ananda Putri', '2025002', '0081234568', '2025002', 'siswa123', 'P'],
+            ],
+            'format_import_siswa.xlsx',
+            'Template Import Siswa'
+        );
     }
 
     /**

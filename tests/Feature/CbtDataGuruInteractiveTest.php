@@ -419,7 +419,7 @@ class CbtDataGuruInteractiveTest extends TestCase
         // Template download
         $templateRes = $this->get(route('cbt.admin.master.guru.template'));
         $templateRes->assertOk();
-        $templateRes->assertHeader('Content-Disposition', 'attachment; filename="format_import_guru.csv"');
+        $templateRes->assertHeader('Content-Disposition', 'attachment; filename=format_import_guru.xlsx');
 
         // Download data JSON
         $dataRes = $this->getJson(route('cbt.admin.master.guru.download_data'));

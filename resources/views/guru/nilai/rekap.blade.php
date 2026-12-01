@@ -29,7 +29,7 @@
 <body>
     <div class="bar">
         <a href="javascript:window.print()">Cetak</a>
-        <a href="{{ route('cbt.guru.nilai.rekap_csv', ['mapel' => $subject_id, 'kelas' => $classroom_id, 'id_guru' => $idGuruSelected]) }}">Unduh CSV</a>
+        <a href="{{ route('cbt.guru.nilai.rekap_csv', ['mapel' => $subject_id, 'kelas' => $classroom_id, 'id_guru' => $idGuruSelected]) }}">Unduh Excel (.xlsx)</a>
         <a href="{{ route('cbt.guru.nilai.index') }}">Kembali</a>
     </div>
 

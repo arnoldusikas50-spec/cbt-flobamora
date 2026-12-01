@@ -23,7 +23,7 @@
     @if ($selectedSchedule)
     <div class="flex items-center gap-2">
         <x-admin::button variant="outline" size="sm" icon="ri ri-refresh-line" @click="recalculate()" x-bind:disabled="calculating"><span x-text="calculating ? 'Menghitung…' : 'Hitung Ulang Nilai'"></span></x-admin::button>
-        <x-admin::button variant="success" size="sm" icon="ri ri-download-line" href="{{ route('cbt.grades.export_csv', $selectedSchedule->id) }}">Ekspor CSV</x-admin::button>
+        <x-admin::button variant="success" size="sm" icon="ri ri-file-excel-2-line" href="{{ route('cbt.grades.export_csv', $selectedSchedule->id) }}">Ekspor Excel</x-admin::button>
     </div>
     @endif
 </div>

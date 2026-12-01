@@ -167,7 +167,7 @@ class DocumentController extends Controller
                     ['1', 'Achmad Rifai', '2025001', '0081234567', '2025001', 'siswa123', 'L', 'X-A'],
                     ['2', 'Bella Ananda', '2025002', '0081234568', '2025002', 'siswa123', 'P', 'X-A'],
                 ],
-                'filename' => 'template_import_siswa.csv',
+                'filename' => 'template_import_siswa.xlsx',
             ],
             'guru' => [
                 'headers' => ['Nama', 'NIP', 'Username', 'Password', 'Email', 'Mapel', 'Jabatan'],
@@ -175,7 +175,7 @@ class DocumentController extends Controller
                     ['1', 'Achmad Rifai', 'G001', '2025001', 'guru123', 'arifai@sekolah.sch.id', 'Matematika', '1'],
                     ['2', 'Bella Ananda', 'G002', '2025002', 'guru123', 'bananda@sekolah.sch.id', 'Bahasa Indonesia', '2'],
                 ],
-                'filename' => 'template_import_guru.csv',
+                'filename' => 'template_import_guru.xlsx',
             ],
             'bank_soal' => [
                 'headers' => ['Judul', 'Kode', 'Mapel', 'Deskripsi', 'Status'],
@@ -183,7 +183,7 @@ class DocumentController extends Controller
                     ['1', 'Ujian Matematika Kelas X', 'MAT-001', 'Matematika', 'Bank soal matematika kelas X semester ganjil', 'draft'],
                     ['2', 'Ujian Bahasa Indonesia Kelas X', 'BIN-001', 'Bahasa Indonesia', 'Bank soal bahasa Indonesia kelas X semester ganjil', 'draft'],
                 ],
-                'filename' => 'template_import_bank_soal.csv',
+                'filename' => 'template_import_bank_soal.xlsx',
             ],
             'nilai' => [
                 'headers' => ['NIS', 'Mapel', 'Jenis', 'Nilai'],
@@ -191,7 +191,7 @@ class DocumentController extends Controller
                     ['1', '2025001', 'Matematika', 'akhir', '85'],
                     ['2', '2025002', 'Bahasa Indonesia', 'akhir', '90'],
                 ],
-                'filename' => 'template_import_nilai.csv',
+                'filename' => 'template_import_nilai.xlsx',
             ],
         ];
 
@@ -205,19 +205,14 @@ class DocumentController extends Controller
         $rows = $template['rows'];
         $filename = $template['filename'];
 
-        $callback = function () use ($headers, $rows) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, $headers);
-            foreach ($rows as $row) {
-                fputcsv($file, $row);
-            }
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
-        ]);
+        // Template import selalu .xlsx (PhpSpreadsheet); ExcelImportService
+        // sudah membaca .xlsx/.xls/.csv saat proses impor.
+        return app(\App\Services\Document\OfficeExportService::class)->xlsx(
+            $headers,
+            $rows,
+            $template['filename'],
+            'Template Import '.$module
+        );
     }
 
     public function generateFromTemplate(Request $request)

@@ -89,8 +89,8 @@ describe('Manajemen Dokumen - Import & Export', function () {
     it('unduh template import siswa berhasil', function () {
         $response = $this->get(route('cbt.documents.templates.import', ['module' => 'siswa']));
         $response->assertOk();
-        $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-        $response->assertHeader('Content-Disposition', 'attachment; filename="template_import_siswa.csv"');
+        $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=template_import_siswa.xlsx');
     });
 
     it('unduh template import modul yang tidak ada ditolak', function () {

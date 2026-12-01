@@ -64,6 +64,82 @@ class MajorController extends Controller
     }
 
     /**
+     * Download template impor Excel (.xlsx) jurusan.
+     */
+    public function downloadTemplate(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return app(\App\Services\Document\OfficeExportService::class)->xlsx(
+            ['Kode Jurusan', 'Nama Jurusan', 'Singkatan', 'Deskripsi'],
+            [
+                ['TKJ', 'Teknik Komputer dan Jaringan', 'TKJ', 'Program keahlian TKJ'],
+                ['MM', 'Multimedia', 'MM', 'Program keahlian Multimedia'],
+            ],
+            'format_import_jurusan.xlsx',
+            'Template Import Jurusan'
+        );
+    }
+
+    /**
+     * Impor massal jurusan dari .xlsx/.xls/.csv — updateOrCreate per kode.
+     */
+    public function import(Request $request): JsonResponse|RedirectResponse
+    {
+        $request->validate([
+            'file_jurusan' => ['required', 'file', 'max:10240', 'mimes:csv,txt,xlsx,xls'],
+        ]);
+
+        try {
+            $rows = app(\App\Services\TabularFileParser::class)->rows($request->file('file_jurusan'));
+        } catch (\Throwable $e) {
+            $pesan = 'Berkas tidak dapat dibaca: '.$e->getMessage();
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['status' => false, 'message' => $pesan], 422);
+            }
+
+            return back()->with('error', $pesan);
+        }
+
+        array_shift($rows);
+        $imported = 0;
+        $skipped = 0;
+
+        foreach ($rows as $cols) {
+            $cols = array_values($cols);
+            $code = trim((string) ($cols[0] ?? ''));
+            $name = trim((string) ($cols[1] ?? ''));
+
+            if ($code === '' || $name === '') {
+                $skipped++;
+                continue;
+            }
+
+            Major::updateOrCreate(
+                ['code' => $code],
+                [
+                    'name' => $name,
+                    'short_name' => trim((string) ($cols[2] ?? '')) ?: null,
+                    'description' => trim((string) ($cols[3] ?? '')) ?: null,
+                ]
+            );
+            $imported++;
+        }
+
+        $pesan = "Berhasil mengimpor {$imported} jurusan".($skipped > 0 ? ", {$skipped} baris dilewati" : '').'.';
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'status' => $imported > 0,
+                'success' => $imported > 0,
+                'total' => $imported,
+                'message' => $pesan,
+            ], $imported > 0 ? 200 : 422);
+        }
+
+        return redirect()->route('cbt.admin.master.jurusan.index')
+            ->with($imported > 0 ? 'success' : 'error', $pesan);
+    }
+
+    /**
      * Detail jurusan.
      */
     public function show(int $id): JsonResponse

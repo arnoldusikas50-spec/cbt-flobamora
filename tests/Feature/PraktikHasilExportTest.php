@@ -14,6 +14,29 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /**
+ * Unduhan kini selalu .xlsx (PhpSpreadsheet). Baca ulang selnya menjadi
+ * baris teks agar assertion lama tetap memeriksa isi, bukan format bawaannya.
+ */
+function eksporXlsxKeCsv(\Illuminate\Testing\TestResponse $response): string
+{
+    $tmp = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
+    file_put_contents($tmp, $response->streamedContent());
+
+    $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($tmp)->getActiveSheet();
+    unlink($tmp);
+
+    $handle = fopen('php://temp', 'r+');
+    foreach ($sheet->toArray() as $sel) {
+        fputcsv($handle, $sel);
+    }
+    rewind($handle);
+    $isi = (string) stream_get_contents($handle);
+    fclose($handle);
+
+    return $isi;
+}
+
+/**
  * Baris data laporan = blok setelah header "DATA HASIL" + judul kolom.
  * Dicolok begitu saja supaya test memeriksa isi sel, bukan mencari substring.
  *
@@ -144,8 +167,8 @@ test('ekspor csv memuat baris yang sama dengan layar penilaian', function () {
 
     $isi = $this->actingAs($this->guruOwner)
         ->get(route('cbt.praktik.hasil.export', ['id' => $this->praktik->id]))
-        ->assertOk()
-        ->content();
+        ->assertOk();
+    $isi = eksporXlsxKeCsv($isi);
 
     $nama = array_map(fn (array $sel) => $sel[3], eksporBarisData($isi));
     $nomor = array_map(fn (array $sel) => $sel[0], eksporBarisData($isi));
@@ -161,8 +184,8 @@ test('ekspor csv tidak membawa alamat ip, user agent, atau jawaban siswa', funct
 
     $isi = $this->actingAs($this->admin)
         ->get(route('cbt.praktik.hasil.export', ['id' => $this->praktik->id]))
-        ->assertOk()
-        ->content();
+        ->assertOk();
+    $isi = eksporXlsxKeCsv($isi);
 
     expect($isi)->not->toContain('127.0.0.1')
         ->and($isi)->not->toContain('Ekspor-Test-Agent')
@@ -182,8 +205,8 @@ test('ekspor csv mengikuti penyaring yang sedang aktif di layar', function () {
             'id' => $this->praktik->id,
             'status_penilaian' => PraktikHasil::PENILAIAN_SUDAH,
         ]))
-        ->assertOk()
-        ->content();
+        ->assertOk();
+    $isi = eksporXlsxKeCsv($isi);
 
     $nama = array_map(fn (array $sel) => $sel[3], eksporBarisData($isi));
 
@@ -193,8 +216,8 @@ test('ekspor csv mengikuti penyaring yang sedang aktif di layar', function () {
     // Tanpa penyaring, keduanya kembali.
     $semua = $this->actingAs($this->guruOwner)
         ->get(route('cbt.praktik.hasil.export', ['id' => $this->praktik->id]))
-        ->assertOk()
-        ->content();
+        ->assertOk();
+    $semua = eksporXlsxKeCsv($semua);
 
     expect(array_map(fn (array $sel) => $sel[3], eksporBarisData($semua)))->toHaveCount(2)
         ->and($semua)->toContain('Penyaring,"tanpa filter"');
@@ -222,8 +245,8 @@ test('ekspor csv memakai kktp dan kkm praktik', function () {
 
     $isi = $this->actingAs($this->admin)
         ->get(route('cbt.praktik.hasil.export', ['id' => $this->praktik->id]))
-        ->assertOk()
-        ->content();
+        ->assertOk();
+    $isi = eksporXlsxKeCsv($isi);
 
     $perNama = [];
 
@@ -261,8 +284,8 @@ test('sel csv yang dimulai tanda rumus dinetralkan', function () {
 
     $isi = $this->actingAs($this->admin)
         ->get(route('cbt.praktik.hasil.export', ['id' => $this->praktik->id]))
-        ->assertOk()
-        ->content();
+        ->assertOk();
+    $isi = eksporXlsxKeCsv($isi);
 
     $sel = eksporBarisData($isi)[0];
 
@@ -280,15 +303,15 @@ test('nama berkas unduhan dibersihkan dari karakter judul praktik', function () 
 
     $header = $response->headers->get('Content-Disposition');
 
-    expect($header)->toStartWith('attachment; filename="Hasil_Praktik_Praktik_Jaringan_1_'.$this->praktik->id.'_')
-        ->and($header)->toEndWith('.csv"');
+    expect($header)->toStartWith('attachment; filename=Hasil_Praktik_Praktik_Jaringan_1_'.$this->praktik->id.'_')
+        ->and($header)->toEndWith('.xlsx');
 });
 
 test('praktik tanpa hasil tetap mengekspor kepala laporan', function () {
     $isi = $this->actingAs($this->guruOwner)
         ->get(route('cbt.praktik.hasil.export', ['id' => $this->praktik->id]))
-        ->assertOk()
-        ->content();
+        ->assertOk();
+    $isi = eksporXlsxKeCsv($isi);
 
     expect(eksporBarisData($isi))->toBe([])
         ->and($isi)->toContain('LAPORAN HASIL UJIAN PRAKTIK')

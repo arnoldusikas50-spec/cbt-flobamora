@@ -119,7 +119,7 @@
                         </ol>
                         <div class="grid">
                             <x-admin::button variant="outline" icon="ri ri-file-download-line" href="{{ route('cbt.admin.master.siswa.template') }}">
-                                Unduh Format Template CSV
+                                Unduh Format Template Excel
                             </x-admin::button>
                         </div>
                     </div>
@@ -142,7 +142,7 @@
                             <div class="mb-3">
                                 <label class="{{ $lbl }}">Pilih Berkas Siswa (.csv, .xls, .xlsx)</label>
                                 <input type="file" id="fileImportSiswa" name="file_siswa" class="{{ $inp }}" accept=".csv, .xls, .xlsx" required>
-                                <p class="mt-1 text-xs text-slate-400">Unduh contoh: <a href="{{ route('cbt.admin.master.siswa.template') }}" class="text-primary hover:underline">Format Template CSV</a>. Kolom wajib: <b>Nama Lengkap</b> dan <b>NIS</b>.</p>
+                                <p class="mt-1 text-xs text-slate-400">Unduh contoh: <a href="{{ route('cbt.admin.master.siswa.template') }}" class="text-primary hover:underline">Format Template Excel</a>. Kolom wajib: <b>Nama Lengkap</b> dan <b>NIS</b>.</p>
                             </div>
 
                             <div class="flex justify-end">
