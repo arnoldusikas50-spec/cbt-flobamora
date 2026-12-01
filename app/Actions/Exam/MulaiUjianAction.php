@@ -57,8 +57,13 @@ class MulaiUjianAction
                 throw new InvalidArgumentException('Sesi ujian terkunci. Hubungi pengawas ruang.');
             }
 
-            // Peserta baru mulai atau baru saja direset lewat aksi "Ulang Ujian"
+            // Peserta baru mulai atau baru saja direset lewat aksi "Ulang Ujian".
+            // Diperlakukan seperti attempt baru: seed soal dibangun ulang dari bank
+            // saat ini (butir tampil bisa berubah sejak attempt dibuat), counter
+            // pelanggaran/remedial dinolkan, dan validasi agama dijalankan ulang.
             if (in_array($attempt->status, ['not_started', 'reset'], true) || ! $attempt->started_at) {
+                $questionIds = $this->idButirTugas($schedule, $student);
+
                 $attempt->exam_room_id = $attempt->exam_room_id ?? $allocation?->exam_room_id;
                 $attempt->exam_session_id = $attempt->exam_session_id ?? $allocation?->exam_session_id;
                 $attempt->session_token = (string) Str::uuid();
@@ -69,6 +74,15 @@ class MulaiUjianAction
                 $attempt->completed_at = null;
                 $attempt->allocated_duration_minutes = $schedule->duration_minutes;
                 $attempt->extra_time_minutes = 0;
+                $attempt->question_order_seed = $questionIds;
+                $attempt->violations_count = 0;
+                $attempt->violations_ringan = 0;
+                $attempt->violations_sedang = 0;
+                $attempt->violations_berat = 0;
+                $attempt->remedial_attempts = 0;
+                $attempt->remedial_started_at = null;
+                $attempt->remedial_ended_at = null;
+                $attempt->has_signature = false;
                 $attempt->status = 'in_progress';
                 $attempt->save();
 
@@ -76,7 +90,10 @@ class MulaiUjianAction
             }
 
             if ($attempt->isExpired()) {
-                $attempt->update(['status' => 'completed', 'completed_at' => Carbon::now()]);
+                // Finalisasi idempoten (paritas AutoCloseExpiredExams): selain menutup
+                // sesi, nilai langsung dihitung — attempt 'completed' tanpa ExamResult
+                // tidak akan pernah disentuh scheduler lagi.
+                (new SelesaiUjianAction)->execute($attempt);
                 throw new InvalidArgumentException('Waktu pengerjaan ujian telah habis.');
             }
 
@@ -92,26 +109,8 @@ class MulaiUjianAction
             return $attempt;
         }
 
-        // 5. Generate deterministic question ordering seed (FR-DL-05)
-        // Bank yang ditandai untuk satu agama hanya boleh diberikan kepada siswa
-        // beragama sama; bank umum (kosong/'0') tetap berlaku untuk semua.
-        if (! Agama::cocok($schedule->questionBank?->soal_agama, $student->religion)) {
-            throw new InvalidArgumentException('Ujian ini ditujukan untuk agama lain. Hubungi panitia bila data agama Anda tidak sesuai.');
-        }
-
-        // Hanya butir bertanda `tampilkan` yang dikirim (port cbt_soal.tampilkan):
-        // butir yang masih dikerjakan di bank tapi tidak dipilih tidak boleh muncul
-        // di ujian.
-        $questionIds = $schedule->questionBank
-            ? $schedule->questionBank->questions()->ditampilkan()->pluck('id')->toArray()
-            : [];
-
-        if ($schedule->randomize_questions) {
-            // Seed deterministically with student ID and schedule ID
-            mt_srand($student->id * 1000 + $schedule->id);
-            shuffle($questionIds);
-            mt_srand(); // reset seed
-        }
+        // 5–6. Snapshot butir tugas & initialize attempt baru
+        $questionIds = $this->idButirTugas($schedule, $student);
 
         // 6. Initialize new attempt with room & session allocation
         $attempt->fill([
@@ -131,6 +130,39 @@ class MulaiUjianAction
         $attempt->save();
 
         return $attempt;
+    }
+
+    /**
+     * Daftar ID butir tugas attempt: hanya butir bertanda `tampilkan`, di-snapshot
+     * saat mulai dan di-shuffle deterministik (seed = siswa × jadwal) bila
+     * randomize_questions aktif (FR-DL-05).
+     *
+     * Bank yang ditandai untuk satu agama hanya boleh diberikan kepada siswa
+     * beragama sama; bank umum (kosong/'0') tetap berlaku untuk semua.
+     *
+     * @return list<int>
+     */
+    protected function idButirTugas(ExamSchedule $schedule, Student $student): array
+    {
+        if (! Agama::cocok($schedule->questionBank?->soal_agama, $student->religion)) {
+            throw new InvalidArgumentException('Ujian ini ditujukan untuk agama lain. Hubungi panitia bila data agama Anda tidak sesuai.');
+        }
+
+        // Hanya butir bertanda `tampilkan` yang dikirim (port cbt_soal.tampilkan):
+        // butir yang masih dikerjakan di bank tapi tidak dipilih tidak boleh muncul
+        // di ujian.
+        $questionIds = $schedule->questionBank
+            ? $schedule->questionBank->questions()->ditampilkan()->pluck('id')->map(fn ($id) => (int) $id)->all()
+            : [];
+
+        if ($schedule->randomize_questions) {
+            // Seed deterministically with student ID and schedule ID
+            mt_srand($student->id * 1000 + $schedule->id);
+            shuffle($questionIds);
+            mt_srand(); // reset seed
+        }
+
+        return $questionIds;
     }
 
     /**

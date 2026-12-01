@@ -131,8 +131,15 @@ test('daftar belum ujian hanya berisi siswa ber-cakupan yang belum punya attempt
 });
 
 test('baris belum ujian memakai field persis seperti yang dibaca view', function () {
-    $blade = file_get_contents(base_path('resources/views/cbt/admin/pengawas.blade.php'));
-    preg_match_all('/\bs\.([a-z_]+[a-z])/i', $blade, $m);
+    $blade = file_get_contents(base_path('resources/views/cbt/admin/status/index.blade.php'));
+
+    // Ambil hanya blok baris not_started — blade juga memakai variabel `s`
+    // untuk segmen status dan state Alpine di tempat lain.
+    $start = strpos($blade, 'x-for="s in filteredNotStarted"');
+    expect($start)->not->toBeFalse();
+    $block = substr($blade, $start, strpos($blade, '</template>', $start) - $start);
+
+    preg_match_all('/\bs\.([a-z_]+[a-z])/i', $block, $m);
     $fields = array_values(array_unique($m[1]));
 
     expect($fields)->not->toBeEmpty();
@@ -209,14 +216,13 @@ test('filter sesi menyaring kedua daftar', function () {
 });
 
 test('halaman monitor menyajikan filter ruang, sesi dan panel belum ujian', function () {
-    $this->get(route('cbt.admin.pengawas', ['schedule_id' => $this->schedule->id, 'room_id' => $this->ruang->id]))
+    $this->get(route('cbt.status.index', ['schedule_id' => $this->schedule->id, 'room_id' => $this->ruang->id]))
         ->assertOk()
         ->assertSee('Belum Mulai Ujian', false)
         ->assertSee('aria-label="Filter ruang"', false)
         ->assertSee('aria-label="Filter sesi"', false)
         ->assertSee('x-model="roomId"', false)
         ->assertSee('x-model="sessionId"', false)
-        ->assertSee("proctorMonitor({$this->schedule->id}, '{$this->ruang->id}'", false)
         ->assertSee('name="room_id"', false)
         ->assertSee('name="session_id"', false);
 });

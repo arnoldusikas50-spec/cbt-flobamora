@@ -134,6 +134,7 @@ it('menolak simpan jawaban untuk butir di luar set ujian lewat jalur web', funct
             'attempt_id' => $this->attempt->id,
             'question_id' => $this->qCadang->id,
             'answer' => 'A',
+            'session_token' => $this->attempt->session_token,
         ])
         ->assertStatus(422)
         ->assertJson(['success' => false, 'message' => 'Butir soal ini bukan bagian ujian Anda.']);
@@ -146,6 +147,7 @@ it('menolak simpan jawaban butir di luar set lewat API klien eksternal', functio
         'attempt_id' => $this->attempt->id,
         'question_id' => $this->qCadang->id,
         'answer' => 'A',
+        'session_token' => $this->attempt->session_token,
     ], $this->tokenHeader)
         ->assertStatus(403)
         ->assertJson(['success' => false, 'message' => 'Butir soal ini bukan bagian ujian Anda.']);
@@ -161,6 +163,7 @@ it('menolak simpan jawaban remedial untuk butir yang tidak diujikan', function (
             'attempt_id' => $attempt->id,
             'question_id' => $this->qCadang->id,
             'answer' => 'A',
+            'session_token' => $attempt->session_token,
         ])
         ->assertStatus(422)
         ->assertJson(['success' => false, 'message' => 'Butir soal ini bukan bagian ujian Anda.']);
@@ -174,6 +177,7 @@ it('tetap menyimpan jawaban untuk butir yang memang ditugaskan', function () {
             'attempt_id' => $this->attempt->id,
             'question_id' => $this->q1->id,
             'answer' => 'A',
+            'session_token' => $this->attempt->session_token,
         ])
         ->assertOk()
         ->assertJson(['success' => true]);
@@ -261,11 +265,17 @@ it('hanya menampilkan butir tugas attempt pada daftar remedial', function () {
     $attempt = bukaRemedialIntegritas($this->attempt);
 
     $this->actingAs($this->siswaUser)
-        ->postJson(route('cbt.remedial.questions'), ['attempt_id' => $attempt->id])
+        ->postJson(route('cbt.remedial.questions'), [
+            'attempt_id' => $attempt->id,
+            'session_token' => $attempt->session_token,
+        ])
         ->assertOk()
         ->assertJsonPath('data.total', 4);
 
-    $ids = collect($this->postJson(route('cbt.remedial.questions'), ['attempt_id' => $attempt->id])->json('data.questions'))
+    $ids = collect($this->postJson(route('cbt.remedial.questions'), [
+        'attempt_id' => $attempt->id,
+        'session_token' => $attempt->session_token,
+    ])->json('data.questions'))
         ->pluck('id')
         ->map(fn ($id) => (int) $id)
         ->sort()
@@ -293,11 +303,15 @@ it('memakai penyebut attempt saat remedial menghitung ulang nilai', function () 
             'attempt_id' => $attempt->id,
             'question_id' => $this->q2->id,
             'answer' => 'B',
+            'session_token' => $attempt->session_token,
         ])
         ->assertOk();
 
     $this->actingAs($this->siswaUser)
-        ->postJson(route('cbt.remedial.finish'), ['attempt_id' => $attempt->id])
+        ->postJson(route('cbt.remedial.finish'), [
+            'attempt_id' => $attempt->id,
+            'session_token' => $attempt->session_token,
+        ])
         ->assertOk();
 
     $hasil = ExamResult::where('exam_attempt_id', $attempt->id)->first();
@@ -315,6 +329,7 @@ it('menyekor ulang jawaban bentuk scalar maupun array tanpa menjatuhkan nilainya
         'attempt_id' => $this->attempt->id,
         'question_id' => $this->q1->id,
         'answer' => 'A',
+        'session_token' => $this->attempt->session_token,
     ], $this->tokenHeader)->assertOk();
 
     simpanJawabanIntegritas($this->attempt->fresh(), $this->q2->id, 'B');

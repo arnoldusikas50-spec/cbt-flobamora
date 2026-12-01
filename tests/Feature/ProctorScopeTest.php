@@ -99,7 +99,7 @@ test('pengawas tanpa penugasan tidak menerima data apa pun', function () {
         ->and($data['summary']['total_registered'])->toBe(0);
 
     $this->actingAs($this->pengawasKosong)
-        ->get(route('cbt.admin.pengawas'))
+        ->get(route('cbt.status.index'))
         ->assertOk()
         ->assertSee('Anda belum ditugaskan sebagai pengawas ruang', false);
 });
@@ -141,13 +141,13 @@ test('mencoba membuka jadwal orang lain lewat query string ditolak', function ()
     ]);
 
     $this->actingAs($this->pengawasSatu)
-        ->get(route('cbt.admin.pengawas', ['schedule_id' => $foreign->id]))
+        ->get(route('cbt.status.index', ['schedule_id' => $foreign->id]))
         ->assertForbidden();
 });
 
 test('halaman hanya menawarkan ruang dan sesi milik penugasan', function () {
     $this->actingAs($this->pengawasSatu)
-        ->get(route('cbt.admin.pengawas', ['schedule_id' => $this->schedule->id]))
+        ->get(route('cbt.status.index', ['schedule_id' => $this->schedule->id]))
         ->assertOk()
         ->assertSee('Lab Satu', false)
         ->assertDontSee('Lab Dua', false)

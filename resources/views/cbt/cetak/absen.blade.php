@@ -248,6 +248,7 @@
 
         const logoKiri = @json($app->urlBerkas('logo_left') ?? asset('assets/img/logo.png'));
         const logoKanan = @json($app->urlBerkas('logo_right') ?? asset('assets/img/logo.png'));
+        const kopSekolah = @json($app->urlBerkas('school_header'));
         const namaSekolah = @json($app->namaSekolah());
         const alamatSekolah = @json($app->address ?? 'Jalan Pendidikan No. 1');
         const kota = @json($app->city ?? $app->district ?? 'Kota');
@@ -336,8 +337,9 @@
             const p1 = proctors[0] || { nama: '....................................', nip: '-' };
             const p2 = proctors[1] || { nama: '....................................', nip: '-' };
 
-            const html = `
-                <table class="dh-header-table">
+            const headerHtml = kopSekolah
+                ? `<img src="${escapeHtml(kopSekolah)}" class="dh-logo" style="width:100%;max-height:110px;object-fit:contain;" onerror="this.style.visibility='hidden'">`
+                : `<table class="dh-header-table">
                     <tr>
                         <td style="width: 15%; text-align: center;">
                             <img src="${logoKiri}" class="dh-logo" onerror="this.style.visibility='hidden'">
@@ -350,7 +352,10 @@
                             <img src="${logoKanan}" class="dh-logo" onerror="this.style.visibility='hidden'">
                         </td>
                     </tr>
-                </table>
+                </table>`;
+
+            const html = `
+                ${headerHtml}
 
                 <div class="dh-title">DAFTAR HADIR PESERTA UJIAN ASESMEN</div>
 

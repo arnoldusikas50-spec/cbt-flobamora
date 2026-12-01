@@ -26,7 +26,7 @@ uses(RefreshDatabase::class);
  */
 function monitorViewFields(): array
 {
-    $blade = file_get_contents(base_path('resources/views/cbt/admin/pengawas.blade.php'));
+    $blade = file_get_contents(base_path('resources/views/cbt/admin/status/index.blade.php'));
     preg_match_all('/\bp\.([a-z_]+[a-z])/i', $blade, $m);
 
     return array_values(array_unique($m[1]));
@@ -203,15 +203,15 @@ test('action tanpa alasan wajib ditolak dengan validasi, bukan sukses semu', fun
 });
 
 test('halaman pengawas menampilkan judul jadwal bukan nilai kosong', function () {
-    $this->get(route('cbt.admin.pengawas', ['schedule_id' => $this->schedule->id]))
+    $this->get(route('cbt.status.index', ['schedule_id' => $this->schedule->id]))
         ->assertOk()
-        ->assertSee('Daftar Status Peserta — '.$this->schedule->title, false)
-        ->assertSee('<option value="'.$this->schedule->id.'" selected>', false)
-        ->assertSee('Kontrak Monitor');
+        ->assertSee('Monitoring Ujian', false)
+        ->assertSee($this->schedule->title, false)
+        ->assertSee('<option value="'.$this->schedule->id.'" selected>', false);
 });
 
 test('setiap baris ringkasan live yang dibaca view tersedia di payload live-stats', function () {
-    $blade = file_get_contents(base_path('resources/views/cbt/admin/pengawas.blade.php'));
+    $blade = file_get_contents(base_path('resources/views/cbt/admin/status/index.blade.php'));
     preg_match_all('/\bj\.([a-z_]+[a-z])/i', $blade, $m);
     $dibaca = array_values(array_unique($m[1]));
     expect($dibaca)->not->toBeEmpty('Tabel live-stats tidak lagi membaca field j.* — periksa guard ini.');

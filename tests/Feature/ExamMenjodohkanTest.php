@@ -284,7 +284,7 @@ test('timer dan tombol daftar soal di header berada dalam scope komponen ujian',
 
     $akar = strpos($html, 'x-data="ujianSiswa()"');
     $timer = strpos($html, 'formatTime(remainingSeconds)');
-    $palette = strpos($html, 'paletteOpen = !paletteOpen');
+    $palette = strpos($html, 'paletteOpen = true') ?: strpos($html, 'paletteOpen = !paletteOpen');
 
     expect($akar)->not->toBeFalse()
         ->and($timer)->not->toBeFalse()

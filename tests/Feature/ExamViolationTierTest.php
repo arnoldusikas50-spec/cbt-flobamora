@@ -79,6 +79,7 @@ function catatPelanggaran(int $attemptId, string $event): TestResponse
     return test()->postJson(route('cbt.log_violation'), [
         'attempt_id' => $attemptId,
         'event_type' => $event,
+        'session_token' => ExamAttempt::find($attemptId)?->session_token,
         'payload' => ['client_time' => time()],
     ]);
 }
@@ -171,6 +172,7 @@ test('peserta yang terkunci otomatis tidak dapat menyimpan jawaban lagi', functi
         'attempt_id' => $this->attemptId,
         'question_id' => $this->question->id,
         'answer' => 'A',
+        'session_token' => ExamAttempt::find($this->attemptId)?->session_token,
     ])->assertStatus(422);
 });
 

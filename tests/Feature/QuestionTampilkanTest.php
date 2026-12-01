@@ -304,12 +304,20 @@ it('menolak permintaan butir yang tidak ada di set ujian siswa', function () {
 
     // Butir cadangan di bank yang sama tetap ada, tapi bukan bagian ujian ini.
     $this->actingAs($siswaUser)
-        ->getJson(route('cbt.question', ['attemptId' => $attempt->id, 'questionId' => $this->pgDua->id]))
+        ->getJson(route('cbt.question', [
+            'attemptId' => $attempt->id,
+            'questionId' => $this->pgDua->id,
+            'session_token' => $attempt->session_token,
+        ]))
         ->assertStatus(403)
         ->assertJson(['success' => false, 'message' => 'Butir soal ini bukan bagian ujian Anda.']);
 
     $this->actingAs($siswaUser)
-        ->getJson(route('cbt.question', ['attemptId' => $attempt->id, 'questionId' => $this->pgSatu->id]))
+        ->getJson(route('cbt.question', [
+            'attemptId' => $attempt->id,
+            'questionId' => $this->pgSatu->id,
+            'session_token' => $attempt->session_token,
+        ]))
         ->assertOk();
 });
 

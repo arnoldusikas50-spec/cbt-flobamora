@@ -449,6 +449,14 @@ class ApiCbtController extends Controller
             return $ditolak;
         }
 
+        // Paritas jalur web: attempt terkunci tidak boleh diselesaikan siswa.
+        if ($attempt->status === 'blocked') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi ujian terkunci. Hubungi pengawas ruang.',
+            ], 422);
+        }
+
         try {
             $result = app(SelesaiUjianAction::class)->execute($attempt);
         } catch (InvalidArgumentException $e) {

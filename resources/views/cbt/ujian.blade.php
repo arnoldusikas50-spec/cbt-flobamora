@@ -10,7 +10,7 @@
 @section('content')
 @php
     $examBank = $attempt->examSchedule?->questionBank;
-    $examSubjectName = $examBank?->subject?->name ?? $attempt->examSchedule?->title ?? $examBank?->name ?? 'Ujian';
+    $examSubjectName = $examBank?->subject?->name ?? $examBank?->name ?? $attempt->examSchedule?->title ?? 'Ujian';
     $examStudent = auth()->user()?->student;
 @endphp
 <div id="main-content" class="relative" role="main" aria-label="Konten ujian"

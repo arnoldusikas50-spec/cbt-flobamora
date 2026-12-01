@@ -19,7 +19,8 @@ use InvalidArgumentException;
  *   3. Mereset status ujian ke 'not_started'
  *   4. Menghapus waktu ujian (started_at = null, completed_at = null, extra_time_minutes = 0,
  *      allocated_duration_minutes dikembalikan ke durasi jadwal)
- *   5. Menolkan seluruh hitungan pelanggaran & menghapus sesi/device aktif
+ *   5. Menolkan seluruh hitungan pelanggaran, menghapus sesi/device aktif,
+ *      dan mereset kuota remedial (attempt baru = kesempatan remedial baru)
  *   6. Menaikkan penanda ujian ke-n (attempt_number = attempt_number + 1)
  */
 class UlangUjianPesertaAction
@@ -63,6 +64,9 @@ class UlangUjianPesertaAction
                 'allocated_duration_minutes' => $scheduleDuration,
                 'extra_time_minutes' => 0,
                 'attempt_number' => $nextAttemptNumber,
+                'remedial_attempts' => 0,
+                'remedial_started_at' => null,
+                'remedial_ended_at' => null,
                 'violations_count' => 0,
                 'violations_ringan' => 0,
                 'violations_sedang' => 0,

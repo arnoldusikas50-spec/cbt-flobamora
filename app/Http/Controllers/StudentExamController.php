@@ -328,6 +328,16 @@ class StudentExamController extends Controller
             $sessionStatus['message'] = 'Anda belum terdaftar dalam alokasi ruang dan sesi ujian. Hubungi panitia.';
         }
 
+        // Jadwal di luar jendela aktif (belum dibuka / sudah ditutup / non-aktif)
+        // tidak boleh mulai — tombol Lanjut dimatikan sejak konfirmasi;
+        // MulaiUjianAction tetap menolak di server sebagai penjaga akhir.
+        if (! $schedule->isCurrentlyOpen()) {
+            $sessionStatus['is_window_valid'] = false;
+            $sessionStatus['message'] = $schedule->status === 'active'
+                ? 'Jadwal ujian belum dibuka atau sudah melewati waktu berakhir.'
+                : 'Jadwal ujian ini tidak sedang aktif.';
+        }
+
         $totalSoal = $schedule->questionBank?->questions()->ditampilkan()->count() ?? 0;
 
         return response()
@@ -692,6 +702,16 @@ class StudentExamController extends Controller
         $attempt = ExamAttempt::findOrFail($attemptId);
         $this->authorizeAttempt($request, $attempt);
         $this->authorizeAttemptToken($request, $attempt);
+
+        // Attempt terkunci (pelanggaran/proctor) tidak boleh diselesaikan siswa —
+        // dinilai hanya lewat jalur staf (PaksaSelesaiPesertaAction) atau dibuka blokirnya.
+        if ($attempt->status === 'blocked') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi ujian terkunci. Hubungi pengawas ruang.',
+            ], 422);
+        }
+
         $result = $action->execute($attempt);
 
         // Hitung ulang nilai jadwal diantrekan ke worker `scoring` (G22/FR-SC-02)

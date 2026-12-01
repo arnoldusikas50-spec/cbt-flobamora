@@ -34,7 +34,9 @@ class SimpanJawabanAction
         }
 
         if ($attempt->isExpired()) {
-            $attempt->update(['status' => 'completed', 'completed_at' => Carbon::now()]);
+            // Finalisasi idempoten (paritas AutoCloseExpiredExams): attempt ditutup
+            // sekaligus dinilai, agar tidak ada status 'completed' tanpa ExamResult.
+            (new SelesaiUjianAction)->execute($attempt);
             throw new InvalidArgumentException('Waktu pengerjaan ujian telah habis.');
         }
 

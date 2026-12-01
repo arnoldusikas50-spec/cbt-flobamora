@@ -128,7 +128,7 @@ class ExamSchedule extends Model
             return false;
         }
 
-        if (strtoupper(trim($inputToken)) !== strtoupper(trim($this->token))) {
+        if (! hash_equals(strtoupper(trim($this->token)), strtoupper(trim($inputToken)))) {
             return false;
         }
 

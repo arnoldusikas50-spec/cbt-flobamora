@@ -208,6 +208,7 @@
 
         const logoKiri = @json($app->urlBerkas('logo_left') ?? asset('assets/img/logo.png'));
         const logoKanan = @json($app->urlBerkas('logo_right') ?? asset('assets/img/logo.png'));
+        const kopSekolah = @json($app->urlBerkas('school_header'));
         const namaSekolah = @json($app->namaSekolah());
         const alamatSekolah = @json($app->address ?? 'Jalan Pendidikan No. 1');
         const kota = @json($app->city ?? $app->district ?? 'Kota');
@@ -295,8 +296,9 @@
                 ? (selectRuang.options[selectRuang.selectedIndex].text)
                 : (selectKelas.options[selectKelas.selectedIndex].text);
 
-            const html = `
-                <table class="pu-header-table">
+            const headerHtml = kopSekolah
+                ? `<img src="${escapeHtml(kopSekolah)}" class="pu-logo" style="width:100%;max-height:110px;object-fit:contain;" onerror="this.style.visibility='hidden'">`
+                : `<table class="pu-header-table">
                     <tr>
                         <td style="width: 15%; text-align: center;">
                             <img src="${logoKiri}" class="pu-logo" onerror="this.style.visibility='hidden'">
@@ -309,7 +311,10 @@
                             <img src="${logoKanan}" class="pu-logo" onerror="this.style.visibility='hidden'">
                         </td>
                     </tr>
-                </table>
+                </table>`;
+
+            const html = `
+                ${headerHtml}
 
                 <div class="pu-title">DAFTAR NOMINASI PESERTA UJIAN ASESMEN</div>
                 <div class="text-center mb-3">
