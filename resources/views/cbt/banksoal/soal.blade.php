@@ -1431,7 +1431,7 @@
                                             </template>
                                             <template x-if="matchingPreviewLefts.length === 0 || matchingPreviewPool.length === 0">
                                                 <tr>
-                                                    <td colspan="10" class="px-4 py-6 text-center text-xs text-slate-400">
+                                                    <td :colspan="matchingPreviewPool.length + 1" class="px-4 py-6 text-center text-xs text-slate-400">
                                                         Klik tombol <strong>Edit Konten</strong> untuk mengisi pernyataan dan pasangan.
                                                     </td>
                                                 </tr>
