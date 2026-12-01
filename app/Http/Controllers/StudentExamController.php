@@ -13,6 +13,7 @@ use App\Http\Controllers\Concerns\ResolvesStudent;
 use App\Http\Requests\Exam\LeaveExamRequest;
 use App\Http\Requests\Exam\LogViolationRequest;
 use App\Http\Requests\Exam\SaveAnswerRequest;
+use App\Http\Requests\Exam\SaveAnswersBatchRequest;
 use App\Http\Requests\Exam\SaveRemedialAnswerRequest;
 use App\Http\Requests\Exam\SaveSignatureRequest;
 use App\Http\Requests\Exam\StartExamRequest;
@@ -643,6 +644,74 @@ class StudentExamController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         }
+    }
+
+    /**
+     * Simpan banyak jawaban dalam satu request (flush antrean offline / batched autosave).
+     *
+     * Setiap butir diproses lewat SimpanJawabanAction yang sama dengan jalur tunggal,
+     * jadi idempotensi, skor instan, dan penjagaan butir-tugas tetap berlaku per item.
+     * Kegagalan satu butir tidak membatalkan butir lain; hasil per-butir dikembalikan
+     * agar klien tahu mana yang harus tetap diantre.
+     */
+    public function saveAnswersBatch(SaveAnswersBatchRequest $request, SimpanJawabanAction $action): JsonResponse
+    {
+        $attempt = ExamAttempt::findOrFail($request->input('attempt_id'));
+        $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
+
+        $saved = [];
+        $failed = [];
+
+        foreach ($request->input('answers', []) as $item) {
+            $questionId = (int) $item['question_id'];
+
+            try {
+                $action->execute(
+                    $attempt,
+                    $questionId,
+                    $item['answer'] ?? null,
+                    array_key_exists('is_doubtful', $item) ? (bool) $item['is_doubtful'] : null
+                );
+                $saved[] = $questionId;
+            } catch (InvalidArgumentException $e) {
+                $failed[$questionId] = $e->getMessage();
+            }
+        }
+
+        // Seluruh batch gagal karena sebab level-attempt (sesi tutup/kedaluwarsa/diblokir)
+        // → jawab 422 seperti jalur tunggal supaya klien memperlakukannya sebagai penolakan.
+        if ($saved === [] && $failed !== []) {
+            return response()->json([
+                'success' => false,
+                'message' => reset($failed) ?: 'Jawaban tidak dapat disimpan.',
+                'data' => ['failed' => $failed],
+            ], 422);
+        }
+
+        // Satu sinyal monitoring per batch — bukan per butir — agar flush massal
+        // tidak membanjiri antrean broadcast.
+        if ($saved !== []) {
+            try {
+                ExamActivityChanged::dispatch(
+                    (int) $attempt->exam_schedule_id,
+                    'answered',
+                    (int) $attempt->id,
+                );
+            } catch (\Throwable) {
+                // abaikan — polling /live-stats tetap menjadi fallback
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Jawaban berhasil disimpan.',
+            'data' => [
+                'saved' => $saved,
+                'failed' => $failed,
+                'remaining_seconds' => $attempt->getRemainingSeconds(),
+            ],
+        ]);
     }
 
     /**

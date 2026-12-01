@@ -358,6 +358,13 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             [StudentExamController::class, 'saveAnswer']
         )->name('save_answer');
 
+        // 3b. Batch autosave — flush antrean offline mengirim banyak jawaban
+        // per request; tiap request dihitung satu hit throttle meski isinya banyak butir.
+        Route::middleware('throttle:30,1')->post(
+            '/save-answers-batch',
+            [StudentExamController::class, 'saveAnswersBatch']
+        )->name('save_answers_batch');
+
         // 4. Toggle doubtful flag (rate-limited to 30 requests/min)
         Route::middleware('throttle:30,1')->post(
             '/toggle-ragu',

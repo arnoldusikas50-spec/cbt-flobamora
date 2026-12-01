@@ -1593,6 +1593,135 @@
                 return { sementara: false, sukses: false, alasan: pesan };
             },
 
+            async kirimBatch(items) {
+                let res;
+                try {
+                    res = await fetch("{{ route('cbt.save_answers_batch') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': this.csrfToken,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            attempt_id: this.attemptId,
+                            session_token: this.sessionToken,
+                            answers: items.map(it => ({
+                                question_id: it.question_id,
+                                answer: it.answer,
+                                is_doubtful: it.is_doubtful
+                            }))
+                        })
+                    });
+                } catch (err) {
+                    return { sementara: true, alasan: 'jaringan' };
+                }
+
+                if (res.ok) {
+                    let data = {};
+                    try { data = (await res.json())?.data || {}; } catch (err) {}
+                    if (data.remaining_seconds !== undefined) {
+                        this.syncRemainingSeconds(data.remaining_seconds);
+                    }
+                    return { sementara: false, sukses: true, data };
+                }
+                if (res.status === 408 || res.status === 429 || res.status >= 500) {
+                    return { sementara: true, alasan: 'status ' + res.status };
+                }
+
+                let pesan = 'status ' + res.status;
+                try {
+                    const data = await res.json();
+                    pesan = data.message || pesan;
+                } catch (err) {}
+                return { sementara: false, sukses: false, alasan: pesan };
+            },
+
+            // Mode lama: satu POST per butir — dipakai remedial yang volumenya kecil.
+            async _flushAntreanPerSoal(ids) {
+                for (const qId of ids) {
+                    const payload = this.antreanSimpan[qId];
+                    if (!payload) {
+                        continue;
+                    }
+                    const versi = this.antreanVersi[qId];
+
+                    const hasil = await this.kirimJawaban(payload);
+                    if (hasil.sukses) {
+                        // Jangan hapus bila siswa sudah mengetik nilai yang lebih baru.
+                        if (this.antreanVersi[qId] === versi) {
+                            delete this.antreanSimpan[qId];
+                            delete this.antreanVersi[qId];
+                        }
+                        continue;
+                    }
+                    if (hasil.sementara) {
+                        break;
+                    }
+                    console.error('Jawaban soal ' + qId + ' ditolak server:', hasil.alasan);
+                    if (this.antreanVersi[qId] === versi) {
+                        delete this.antreanSimpan[qId];
+                        delete this.antreanVersi[qId];
+                    }
+                }
+            },
+
+            // Mode batch: seluruh antrean dikirim per 50 butir per request — flush
+            // offline 50 jawaban menjadi 1 request, bukan 50.
+            async _flushAntreanBatch(ids) {
+                const BATCH_SIZE = 50;
+                for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+                    const chunk = ids.slice(i, i + BATCH_SIZE);
+                    const items = [];
+                    for (const qId of chunk) {
+                        const payload = this.antreanSimpan[qId];
+                        if (!payload) {
+                            continue;
+                        }
+                        items.push({
+                            question_id: parseInt(qId, 10),
+                            answer: payload.answer,
+                            is_doubtful: payload.is_doubtful,
+                            _qId: qId,
+                            _versi: this.antreanVersi[qId]
+                        });
+                    }
+                    if (items.length === 0) {
+                        continue;
+                    }
+
+                    const hasil = await this.kirimBatch(items);
+                    if (hasil.sukses) {
+                        const data = hasil.data || {};
+                        const savedSet = new Set((data.saved || []).map(Number));
+                        const failedSet = new Set(Object.keys(data.failed || {}).map(Number));
+                        for (const it of items) {
+                            // Jangan hapus bila siswa sudah mengetik versi lebih baru.
+                            if (this.antreanVersi[it._qId] !== it._versi) {
+                                continue;
+                            }
+                            if (savedSet.has(it.question_id) || failedSet.has(it.question_id)) {
+                                delete this.antreanSimpan[it._qId];
+                                delete this.antreanVersi[it._qId];
+                            }
+                        }
+                        continue;
+                    }
+                    if (hasil.sementara) {
+                        break;
+                    }
+                    // Penolakan level-attempt (sesi tutup/diblokir) — buang yang terkirim,
+                    // paritas dengan perilaku mode per-soal.
+                    for (const it of items) {
+                        if (this.antreanVersi[it._qId] === it._versi) {
+                            console.error('Jawaban soal ' + it._qId + ' ditolak server:', hasil.alasan);
+                            delete this.antreanSimpan[it._qId];
+                            delete this.antreanVersi[it._qId];
+                        }
+                    }
+                }
+            },
+
             async flushAntrean() {
                 if (this.sedangSinkron || !navigator.onLine) {
                     return;
@@ -1600,30 +1729,10 @@
                 this.sedangSinkron = true;
                 try {
                     const ids = Object.keys(this.antreanSimpan);
-                    for (const qId of ids) {
-                        const payload = this.antreanSimpan[qId];
-                        if (!payload) {
-                            continue;
-                        }
-                        const versi = this.antreanVersi[qId];
-
-                        const hasil = await this.kirimJawaban(payload);
-                        if (hasil.sukses) {
-                            // Jangan hapus bila siswa sudah mengetik nilai yang lebih baru.
-                            if (this.antreanVersi[qId] === versi) {
-                                delete this.antreanSimpan[qId];
-                                delete this.antreanVersi[qId];
-                            }
-                            continue;
-                        }
-                        if (hasil.sementara) {
-                            break;
-                        }
-                        console.error('Jawaban soal ' + qId + ' ditolak server:', hasil.alasan);
-                        if (this.antreanVersi[qId] === versi) {
-                            delete this.antreanSimpan[qId];
-                            delete this.antreanVersi[qId];
-                        }
+                    if (this.isRemedial) {
+                        await this._flushAntreanPerSoal(ids);
+                    } else {
+                        await this._flushAntreanBatch(ids);
                     }
                 } finally {
                     this.sedangSinkron = false;
