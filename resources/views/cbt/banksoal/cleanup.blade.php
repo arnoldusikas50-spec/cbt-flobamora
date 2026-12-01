@@ -68,7 +68,7 @@
         <x-admin::stat-card
             label="Berkas Aktif Digunakan"
             :value="$jumlahAman . ' berkas'"
-            subtitle="Terikat aktif pada butir soal & kisi-kisi"
+            subtitle="Terikat pada butir soal, kisi-kisi & jawaban siswa"
             icon="ri-checkbox-circle-fill"
             tone="#15803d"
             soft="#dcfce7"
@@ -104,7 +104,8 @@
                         icon="ri-delete-bin-line"
                         class="border-rose-300 text-rose-700 hover:bg-rose-50 hover:text-rose-800 dark:border-rose-800/70 dark:text-rose-400 dark:hover:bg-rose-950/40"
                         @click="hapusSemua()"
-                        x-bind:disabled="isProcessing">
+                        x-bind:disabled="isProcessing"
+                        title="Menghapus seluruh berkas yatim di server, termasuk yang tidak sedang tampil">
                         Hapus Semua
                     </x-admin::button>
                 </div>
@@ -163,21 +164,36 @@
                             <input type="checkbox"
                                    @change="toggleSelectAll($event)"
                                    :checked="isAllSelected()"
-                                   :indeterminate="isIndeterminate()"
-                                   aria-label="Pilih semua berkas yang tampil"
+                                   x-effect="$el.indeterminate = isIndeterminate()"
+                                   aria-label="Pilih semua berkas yang cocok dengan filter"
                                    class="h-4 w-4 rounded border-line-strong accent-primary-600 focus:ring-primary-500 cursor-pointer">
                         </th>
                         <th class="w-14 px-2 py-3 text-center">No.</th>
                         <th class="w-24 px-3 py-3 text-center">Pratinjau</th>
-                        <th class="px-4 py-3 text-left">Nama Berkas &amp; Jalur</th>
+                        <th class="px-4 py-3 text-left">
+                            <button type="button" @click="setSort('name')" class="inline-flex items-center gap-1 font-semibold uppercase tracking-wider text-slate-500 transition hover:text-ink-strong dark:text-slate-400 cursor-pointer">
+                                Nama Berkas &amp; Jalur
+                                <i class="ri text-[0.7rem]" :class="sortIcon('name')" aria-hidden="true"></i>
+                            </button>
+                        </th>
                         <th class="w-24 px-3 py-3 text-center">Jenis</th>
-                        <th class="w-28 px-4 py-3 text-left">Ukuran</th>
-                        <th class="w-40 px-4 py-3 text-left">Waktu Modifikasi</th>
+                        <th class="w-28 px-4 py-3 text-left">
+                            <button type="button" @click="setSort('size')" class="inline-flex items-center gap-1 font-semibold uppercase tracking-wider text-slate-500 transition hover:text-ink-strong dark:text-slate-400 cursor-pointer">
+                                Ukuran
+                                <i class="ri text-[0.7rem]" :class="sortIcon('size')" aria-hidden="true"></i>
+                            </button>
+                        </th>
+                        <th class="w-40 px-4 py-3 text-left">
+                            <button type="button" @click="setSort('modified')" class="inline-flex items-center gap-1 font-semibold uppercase tracking-wider text-slate-500 transition hover:text-ink-strong dark:text-slate-400 cursor-pointer">
+                                Waktu Modifikasi
+                                <i class="ri text-[0.7rem]" :class="sortIcon('modified')" aria-hidden="true"></i>
+                            </button>
+                        </th>
                         <th class="w-24 px-4 py-3 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
-                    <template x-for="(f, idx) in filteredFiles" :key="f.path">
+                    <template x-for="(f, idx) in pagedFiles" :key="f.path">
                         <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                             {{-- Checkbox --}}
                             <td class="px-4 py-2.5 text-center">
@@ -189,7 +205,7 @@
                             </td>
 
                             {{-- Nomor --}}
-                            <td class="px-2 py-2.5 text-center font-mono text-ink-muted" x-text="idx + 1"></td>
+                            <td class="px-2 py-2.5 text-center font-mono text-ink-muted" x-text="(currentPage - 1) * perPage + idx + 1"></td>
 
                             {{-- Pratinjau Thumbnail --}}
                             <td class="px-3 py-2.5 text-center">
@@ -301,18 +317,52 @@
             </table>
         </div>
 
-        {{-- Footer Info --}}
+        {{-- Footer Info & Pagination --}}
         <div class="px-5 py-3 border-t border-line bg-slate-50/60 dark:bg-slate-850/60 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <div>
-                Menampilkan <strong class="text-ink-strong" x-text="filteredFiles.length"></strong> dari <strong class="text-ink-strong" x-text="files.length"></strong> berkas
-            </div>
-            <div x-show="selectedPaths.length > 0" x-cloak class="flex items-center gap-3">
-                <span class="text-primary-600 dark:text-primary-400 font-semibold">
-                    <span x-text="selectedPaths.length"></span> berkas dipilih
+                Menampilkan <strong class="text-ink-strong" x-text="rangeStart"></strong>–<strong class="text-ink-strong" x-text="rangeEnd"></strong>
+                dari <strong class="text-ink-strong" x-text="filteredFiles.length"></strong> berkas
+                <span x-show="filteredFiles.length !== files.length" x-cloak>
+                    (tersaring dari <strong class="text-ink-strong" x-text="files.length"></strong> yatim)
                 </span>
-                <button type="button" @click="selectedPaths = []" class="text-ink-muted hover:text-ink-strong underline cursor-pointer">
-                    Batalkan pilihan
-                </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div class="flex items-center gap-1.5" x-show="pageCount > 1" x-cloak>
+                    <button type="button"
+                            @click="goPage(currentPage - 1)"
+                            :disabled="currentPage <= 1"
+                            aria-label="Halaman sebelumnya"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink-muted transition hover:border-primary-400 hover:text-ink-strong cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i class="ri ri-arrow-left-s-line" aria-hidden="true"></i>
+                    </button>
+                    <span class="px-1 font-semibold text-ink-strong whitespace-nowrap" x-text="`${currentPage} / ${pageCount}`"></span>
+                    <button type="button"
+                            @click="goPage(currentPage + 1)"
+                            :disabled="currentPage >= pageCount"
+                            aria-label="Halaman berikutnya"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink-muted transition hover:border-primary-400 hover:text-ink-strong cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i class="ri ri-arrow-right-s-line" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <label class="flex items-center gap-1.5 whitespace-nowrap" x-show="filteredFiles.length > 10">
+                    <span>Per halaman</span>
+                    <select x-model.number="perPage"
+                            aria-label="Jumlah berkas per halaman"
+                            class="h-7 rounded-lg border border-line-strong bg-surface px-1.5 text-xs font-medium text-ink-strong outline-none transition cursor-pointer focus:border-primary-500">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
+                <div x-show="selectedPaths.length > 0" x-cloak class="flex items-center gap-3">
+                    <span class="text-primary-600 dark:text-primary-400 font-semibold">
+                        <span x-text="selectedPaths.length"></span> berkas dipilih
+                    </span>
+                    <button type="button" @click="selectedPaths = []" class="text-ink-muted hover:text-ink-strong underline cursor-pointer">
+                        Batalkan pilihan
+                    </button>
+                </div>
             </div>
         </div>
     </x-admin::card>
@@ -366,6 +416,10 @@ function cleanupManager(config) {
         selectedPaths: [],
         searchQuery: '',
         typeFilter: 'all',
+        sortKey: 'name',
+        sortDir: 1,
+        perPage: 25,
+        currentPage: 1,
         isProcessing: false,
         copiedPath: null,
 
@@ -375,8 +429,20 @@ function cleanupManager(config) {
         previewSize: 0,
         previewIsAudio: false,
 
+        init() {
+            this.$watch('searchQuery', () => { this.currentPage = 1; });
+            this.$watch('typeFilter', () => { this.currentPage = 1; });
+            this.$watch('perPage', () => { this.currentPage = 1; });
+            this.$effect(() => {
+                if (this.currentPage > this.pageCount) this.currentPage = this.pageCount;
+            });
+        },
+
         isAudio(path) {
-            return /\.(mp3|wav|ogg|m4a|aac|weba|webm|flac)$/i.test(path);
+            // Folder audio menentukan jenisnya: berkas berekstensi apa pun yang tersesat
+            // di cbt/audio tetap harus diputar, bukan dirender sebagai gambar rusak.
+            const p = String(path || '');
+            return /(^|\/)cbt\/audio\//i.test(p) || /\.(mp3|wav|ogg|m4a|aac|weba|webm|flac)$/i.test(p);
         },
 
         fileName(path) {
@@ -393,7 +459,7 @@ function cleanupManager(config) {
 
         get filteredFiles() {
             const q = this.searchQuery.trim().toLowerCase();
-            return this.files.filter(f => {
+            const list = this.files.filter(f => {
                 const matchSearch = q === '' || f.path.toLowerCase().includes(q);
                 const isAud = this.isAudio(f.path);
                 const matchType = this.typeFilter === 'all'
@@ -402,6 +468,57 @@ function cleanupManager(config) {
 
                 return matchSearch && matchType;
             });
+
+            const key = this.sortKey;
+            const arah = this.sortDir;
+            const nilai = f => key === 'size' ? f.size
+                : key === 'modified' ? f.last_modified
+                : this.fileName(f.path).toLowerCase();
+
+            return list.sort((a, b) => {
+                const va = nilai(a);
+                const vb = nilai(b);
+                if (va < vb) return -1 * arah;
+                if (va > vb) return 1 * arah;
+                return 0;
+            });
+        },
+
+        get pageCount() {
+            return Math.max(1, Math.ceil(this.filteredFiles.length / this.perPage));
+        },
+
+        get pagedFiles() {
+            const mulai = (this.currentPage - 1) * this.perPage;
+            return this.filteredFiles.slice(mulai, mulai + this.perPage);
+        },
+
+        get rangeStart() {
+            return this.filteredFiles.length === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
+        },
+
+        get rangeEnd() {
+            return Math.min(this.currentPage * this.perPage, this.filteredFiles.length);
+        },
+
+        setSort(key) {
+            if (this.sortKey === key) {
+                this.sortDir *= -1;
+            } else {
+                this.sortKey = key;
+                this.sortDir = key === 'modified' ? -1 : 1;
+            }
+        },
+
+        sortIcon(key) {
+            if (this.sortKey !== key) return 'ri-arrow-up-down-line text-ink-muted/60';
+            return this.sortDir === 1
+                ? 'ri-arrow-up-line text-primary-600 dark:text-primary-400'
+                : 'ri-arrow-down-line text-primary-600 dark:text-primary-400';
+        },
+
+        goPage(n) {
+            this.currentPage = Math.min(Math.max(1, n), this.pageCount);
         },
 
         resetFilters() {
@@ -474,6 +591,8 @@ function cleanupManager(config) {
         closePreview() {
             this.previewModalOpen = false;
             this.previewUrl = '';
+            this.previewPath = '';
+            this.previewIsAudio = false;
         },
 
         hapusSatu(path) {
@@ -489,6 +608,45 @@ function cleanupManager(config) {
             const allPaths = this.files.map(f => f.path);
             if (allPaths.length === 0) return;
             this.eksekusiHapus(allPaths, `Semua (${allPaths.length}) Berkas Media Yatim`);
+        },
+
+        // Server membatasi satu permintaan hapus (MAKS_HAPUS); daftar yatim bisa
+        // melebihi itu, jadi kirim bertahap dan gabungkan hasilnya.
+        async kirimHapus(paths) {
+            const MAKS = 500;
+            let terhapus = 0;
+            let ditolak = [];
+            let gagal = null;
+
+            for (let i = 0; i < paths.length; i += MAKS) {
+                try {
+                    const r = await fetch(this.deleteUrl, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': this.csrfToken,
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ paths: paths.slice(i, i + MAKS) })
+                    });
+                    const data = await r.json().catch(() => ({}));
+
+                    if (!r.ok || !data.success) {
+                        gagal = data.message
+                            || (data.errors ? Object.values(data.errors).flat().join(' ') : null)
+                            || 'Permintaan ditolak server.';
+                        break;
+                    }
+
+                    terhapus += data.terhapus || 0;
+                    ditolak = ditolak.concat(data.ditolak || []);
+                } catch (e) {
+                    gagal = 'Gagal berkomunikasi dengan server.';
+                    break;
+                }
+            }
+
+            return { terhapus, ditolak, gagal };
         },
 
         eksekusiHapus(paths, label) {
@@ -512,37 +670,29 @@ function cleanupManager(config) {
                     didOpen: () => Swal.showLoading()
                 });
 
-                fetch(this.deleteUrl, {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': this.csrfToken,
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({ paths: paths })
-                })
-                .then(r => r.json().then(data => ({ ok: r.ok, data })))
-                .then(({ ok, data }) => {
+                this.kirimHapus(paths).then(({ terhapus, ditolak, gagal }) => {
                     this.isProcessing = false;
 
-                    if (!ok || !data.success) {
-                        const pesan = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : 'Gagal menghapus file.');
-                        Swal.fire('Gagal', pesan, 'error');
+                    if (gagal && terhapus === 0 && ditolak.length === 0) {
+                        Swal.fire('Gagal', gagal, 'error');
                         return;
                     }
 
-                    const sebagian = (data.ditolak || []).length > 0;
+                    const sebagian = ditolak.length > 0 || gagal !== null;
+                    let text = gagal
+                        ? `${terhapus} berkas sempat terhapus sebelum permintaan gagal.`
+                        : ditolak.length > 0
+                            ? `${terhapus} berkas terhapus, ${ditolak.length} berkas ditolak karena masih terpakai atau tidak dikenal.`
+                            : `Berhasil menghapus ${terhapus} file media tidak terpakai.`;
+                    if (gagal) text += ` ${gagal}`;
+
                     Swal.fire({
                         icon: sebagian ? 'warning' : 'success',
                         title: sebagian ? 'Sebagian Dihapus' : 'Pembersihan Selesai',
-                        text: data.message,
-                        timer: 2000,
-                        showConfirmButton: false
+                        text: text,
+                        timer: sebagian ? 0 : 2000,
+                        showConfirmButton: sebagian
                     }).then(() => location.reload());
-                })
-                .catch(() => {
-                    this.isProcessing = false;
-                    Swal.fire('Error', 'Gagal berkomunikasi dengan server.', 'error');
                 });
             });
         }
