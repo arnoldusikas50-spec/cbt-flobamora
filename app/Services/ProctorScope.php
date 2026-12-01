@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Batas pandang monitor ujian (port scoping pengawas CI4 Cbtstatus::index).
@@ -169,6 +170,108 @@ class ProctorScope
             'studentExamAllocations',
             fn ($a) => $a->where($this->pairClause($pairs, 'exam_room_id', 'exam_session_id'))
         );
+    }
+
+    /**
+     * Ringkasan zona pengawasan untuk banyak jadwal sekaligus.
+     *
+     * Versi per-jadwal (constrainStudents/constrainAttempts) menelan tiga kueri
+     * per jadwal — ±18 kueri untuk enam jadwal. Di sini ketiganya diagregasi
+     * menjadi tiga kueri total: pasangan (jadwal, ruang, sesi) dibangun sekali
+     * sebagai derived table UNION dari memori, lalu di-join ke alokasi siswa
+     * dan attempt.
+     *
+     * Semantik tiap angka identik dengan versi per-jadwal:
+     *   - terdaftar : siswa dengan alokasi di pasangan ruang+sesi jadwal itu
+     *                (EXISTS → COUNT DISTINCT student_id);
+     *   - berjalan  : baris exam_attempts in_progress pada triple yang sama
+     *                (bukan distinct siswa — attempt bisa lebih dari satu);
+     *   - belum     : siswa terdaftar tanpa SATUPUN attempt pada jadwal itu,
+     *                di ruang/sesi mana pun (mirror whereDoesntHave('attempts')).
+     *
+     * Hanya bermakna untuk scope terbatas; scope unrestricted tidak punya
+     * pasangan untuk diagregasi dan tidak merender zona ini.
+     *
+     * @param  array<int, int>  $scheduleIds
+     * @return array<int, array{terdaftar: int, berjalan: int, belum: int}>
+     */
+    public function zoneSummary(array $scheduleIds): array
+    {
+        $wanted = array_fill_keys(array_map('intval', $scheduleIds), true);
+
+        $hasil = [];
+        foreach ($scheduleIds as $id) {
+            $hasil[(int) $id] = ['terdaftar' => 0, 'berjalan' => 0, 'belum' => 0];
+        }
+
+        $triples = array_values(array_filter(
+            $this->pairs,
+            fn ($p) => isset($wanted[$p['schedule']])
+        ));
+
+        if ($this->unrestricted || $triples === [] || $hasil === []) {
+            return $hasil;
+        }
+
+        // Derived table (schedule_id, room_id, session_id) — satu baris per
+        // pasangan penugasan, dibangun dari memori tanpa kueri tambahan.
+        $union = null;
+        foreach ($triples as $t) {
+            $select = DB::query()->selectRaw(
+                '? AS schedule_id, ? AS room_id, ? AS session_id',
+                [$t['schedule'], $t['room'], $t['session']]
+            );
+            $union = $union === null ? $select : $union->unionAll($select);
+        }
+
+        // students memakai SoftDeletes — join eksplisit menggantikan global
+        // scope Eloquent yang tidak ikut pada query builder mentah.
+        $alokasiSiswa = function ($j) {
+            $j->on('a.exam_room_id', '=', 't.room_id')
+                ->on('a.exam_session_id', '=', 't.session_id');
+        };
+        $siswaAktif = function ($j) {
+            $j->on('s.id', '=', 'a.student_id')->whereNull('s.deleted_at');
+        };
+
+        $terdaftar = DB::query()->fromSub($union, 't')
+            ->join('student_exam_allocations as a', $alokasiSiswa)
+            ->join('students as s', $siswaAktif)
+            ->groupBy('t.schedule_id')
+            ->selectRaw('t.schedule_id AS schedule_id, COUNT(DISTINCT a.student_id) AS c')
+            ->pluck('c', 'schedule_id');
+
+        $belum = DB::query()->fromSub($union, 't')
+            ->join('student_exam_allocations as a', $alokasiSiswa)
+            ->join('students as s', $siswaAktif)
+            ->leftJoin('exam_attempts as ea', function ($j) {
+                $j->on('ea.exam_schedule_id', '=', 't.schedule_id')
+                    ->on('ea.student_id', '=', 'a.student_id');
+            })
+            ->whereNull('ea.id')
+            ->groupBy('t.schedule_id')
+            ->selectRaw('t.schedule_id AS schedule_id, COUNT(DISTINCT a.student_id) AS c')
+            ->pluck('c', 'schedule_id');
+
+        // Attempt membawa exam_schedule_id sendiri, jadi constrainAttempts-
+        // AcrossSchedules + groupBy sudah cukup — tanpa derived table.
+        $berjalan = $this->constrainAttemptsAcrossSchedules(
+            ExamAttempt::query()
+                ->whereIn('exam_schedule_id', $scheduleIds)
+                ->where('status', 'in_progress'),
+            $scheduleIds
+        )->selectRaw('exam_schedule_id, COUNT(*) AS c')
+            ->groupBy('exam_schedule_id')
+            ->pluck('c', 'exam_schedule_id');
+
+        foreach ($hasil as $id => &$row) {
+            $row['terdaftar'] = (int) ($terdaftar[$id] ?? 0);
+            $row['berjalan'] = (int) ($berjalan[$id] ?? 0);
+            $row['belum'] = (int) ($belum[$id] ?? 0);
+        }
+        unset($row);
+
+        return $hasil;
     }
 
     /**

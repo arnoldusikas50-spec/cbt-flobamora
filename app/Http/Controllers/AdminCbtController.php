@@ -179,34 +179,30 @@ class AdminCbtController extends Controller
         $pengawasanBerjalan = 0;
 
         if ($pengawas && $scope) {
-            $pengawasan = (clone $scheduleQuery)
+            $jadwalZona = (clone $scheduleQuery)
                 ->where('end_time', '>=', Carbon::now())
                 ->orderBy('start_time')
                 ->limit(6)
-                ->get(['id', 'title', 'start_time', 'end_time', 'status'])
-                ->map(function (ExamSchedule $jadwal) use ($scope) {
-                    $pasangan = $scope->pairsForSchedule($jadwal->id);
-                    $terdaftar = $scope->constrainStudents(Student::query(), $jadwal->id)->count();
-                    $berjalan = $scope->constrainAttempts(
-                        ExamAttempt::query()
-                            ->where('exam_schedule_id', $jadwal->id)
-                            ->where('status', 'in_progress'),
-                        $jadwal->id
-                    )->count();
-                    $belum = $scope->constrainStudents(Student::query(), $jadwal->id)
-                        ->whereDoesntHave('attempts', fn ($q) => $q->where('exam_schedule_id', $jadwal->id))
-                        ->count();
+                ->get(['id', 'title', 'start_time', 'end_time', 'status']);
 
-                    return [
-                        'judul' => $jadwal->title,
-                        'mulai' => $jadwal->start_time?->format('d M H:i') ?? '-',
-                        'ruang' => count($pasangan),
-                        'terdaftar' => $terdaftar,
-                        'berjalan' => $berjalan,
-                        'belum' => $belum,
-                        'url' => route('cbt.status.index', ['schedule_id' => $jadwal->id]),
-                    ];
-                });
+            // Tiga kueri agregat untuk semua jadwal (bukan tiga per jadwal) —
+            // lihat ProctorScope::zoneSummary.
+            $ringkasan = $scope->zoneSummary($jadwalZona->pluck('id')->all());
+
+            $pengawasan = $jadwalZona->map(function (ExamSchedule $jadwal) use ($scope, $ringkasan) {
+                $pasangan = $scope->pairsForSchedule($jadwal->id);
+                $angka = $ringkasan[$jadwal->id] ?? ['terdaftar' => 0, 'berjalan' => 0, 'belum' => 0];
+
+                return [
+                    'judul' => $jadwal->title,
+                    'mulai' => $jadwal->start_time?->format('d M H:i') ?? '-',
+                    'ruang' => count($pasangan),
+                    'terdaftar' => $angka['terdaftar'],
+                    'berjalan' => $angka['berjalan'],
+                    'belum' => $angka['belum'],
+                    'url' => route('cbt.status.index', ['schedule_id' => $jadwal->id]),
+                ];
+            });
 
             $pengawasanTerdaftar = (int) $pengawasan->sum('terdaftar');
             $pengawasanBerjalan = (int) $pengawasan->sum('berjalan');

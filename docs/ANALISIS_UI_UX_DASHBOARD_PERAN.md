@@ -1203,9 +1203,9 @@ diperbaiki langsung (detail temuan U1–U15 tidak dicatat terpisah):
 penugasan vs 2 lintas ruang) sebagai guardrail kebocoran kolom Peserta.
 Verifikasi: 82 test hijau + `npm run build`.
 
-Backlog audit yang belum dikerjakan: target sentuh <44px (S2), pola N+1 zona
-pengawasan ≈20 kueri (S4), cadangan kartu untuk tabel <576px (L9), dan triple
-CTA monitoring (L3) — backlog §7.8.
+Backlog audit yang belum dikerjakan: target sentuh <44px (S2), cadangan kartu
+untuk tabel <576px (L9), dan triple CTA monitoring (L3) — backlog §7.8.
+Pola N+1 zona pengawasan (S4) diselesaikan di §12.13.
 
 ### 12.12 F5 — Reorganisasi menu + label (selesai)
 
@@ -1244,6 +1244,26 @@ Deviasi dari §6 yang dicatat jujur:
 Verifikasi: 76 test hijau (`StaffMenuAccessTest`, `StaffRbacMatrixTest`,
 `SidebarChromeTest`, `RoleVisualIdentityTest`, `DashboardPeranTest`,
 `PanitiaReadinessTest`, `PengawasZoneTest`, `PageChromeConsistencyTest`).
+
+### 12.13 S4 — Agregasi zona pengawasan (selesai)
+
+`ProctorScope::zoneSummary()` menghitung `terdaftar`/`berjalan`/`belum` untuk
+semua jadwal dalam **tiga kueri total**, menggantikan tiga kueri per jadwal
+(±18 kueri untuk enam jadwal):
+
+- Pasangan `(jadwal, ruang, sesi)` dibangun sebagai derived table `UNION`
+  dari memori — tanpa kueri tambahan untuk memetakannya.
+- `terdaftar`/`belum` meng-join `student_exam_allocations` + `students`
+  (`whereNull deleted_at` eksplisit, menggantikan global scope SoftDeletes).
+- `belum` memakai `LEFT JOIN exam_attempts` pada `(jadwal, siswa)` — mirror
+  `whereDoesntHave('attempts')` yang tidak peduli ruang/sisi attempt.
+- `berjalan` tetap lewat `constrainAttemptsAcrossSchedules` + `groupBy`,
+  karena attempt membawa `exam_schedule_id` sendiri.
+
+Guardrail baru di `PengawasZoneTest`: jumlah kueri dashboard pengawas
+dibatasi ≤28 (aktual 26) agar pola N+1 tidak kembali. Catatan §13.5 P5
+(≤12 kueri/peran) masih di atas angka ini — butuh optimasi dashboard lain
+di luar zona, belum dijadwalkan.
 
 ---
 

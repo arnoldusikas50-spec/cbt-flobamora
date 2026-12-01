@@ -12,6 +12,7 @@ use App\Models\Teacher;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 /*
 |--------------------------------------------------------------------------
@@ -96,6 +97,21 @@ test('zona pengawasan tidak dirender untuk peran lain', function () {
 
         expect($html)->not->toContain('Zona Pengawasan');
     }
+});
+
+test('dashboard pengawas tidak kembali ke kueri per jadwal', function () {
+    // S4: zona pengawasan diagregasi menjadi tiga kueri total. Tanpa batas ini,
+    // refactor berikutnya bisa diam-diam mengembalikan pola N+1 (3 kueri/jadwal).
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    $this->actingAs($this->pengawas)->get(route('cbt.admin.dashboard'))->assertOk();
+
+    $jumlah = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    // Aktual saat ini 26; regresi ke 3 kueri per jadwal melewati batas ini.
+    expect($jumlah)->toBeLessThanOrEqual(28);
 });
 
 test('pengawas tanpa penugasan mendapat arahan, bukan angka kosong palsu', function () {
