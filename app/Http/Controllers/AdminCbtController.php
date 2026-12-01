@@ -249,6 +249,7 @@ class AdminCbtController extends Controller
         // menampilkan dua angka berbeda untuk pekerjaan yang sama.
         $tugasGuru = collect();
         $statusKartuGuru = collect();
+        $performaKelas = collect();
         if ($guruSendiri) {
             $tugasGuru = collect([
                 // created_by menyimpan USER id (bukan teacher id) — scope yang
@@ -265,6 +266,27 @@ class AdminCbtController extends Controller
                 ->selectRaw('status, COUNT(*) AS c')
                 ->groupBy('status')
                 ->pluck('c', 'status');
+
+            // Performa kelas (§7.3): definisi "lulus" = exam_results.is_passed,
+            // yang sudah dihitung terhadap KKM efektif jadwal oleh
+            // ScoringRecalculator — dashboard tidak menghitung ulang ambang.
+            // Dikelompokkan per mapel (subject bank, fallback nama bank) × kelas.
+            $performaKelas = \App\Models\ExamResult::query()
+                ->join('exam_schedules as es', 'es.id', '=', 'exam_results.exam_schedule_id')
+                ->join('question_banks as qb', 'qb.id', '=', 'es.question_bank_id')
+                ->leftJoin('subjects as sub', 'sub.id', '=', 'qb.subject_id')
+                ->join('students as st', 'st.id', '=', 'exam_results.student_id')
+                ->join('classrooms as cl', 'cl.id', '=', 'st.classroom_id')
+                ->where('qb.teacher_id', $teacherId)
+                ->whereNull('st.deleted_at')
+                ->selectRaw("COALESCE(sub.name, qb.name) AS mapel, cl.name AS kelas,
+                    COUNT(*) AS total,
+                    SUM(CASE WHEN exam_results.is_passed THEN 1 ELSE 0 END) AS lulus,
+                    AVG(exam_results.final_score) AS rata")
+                ->groupBy('mapel', 'kelas')
+                ->orderByDesc('total')
+                ->limit(6)
+                ->get();
         }
 
         // Kesiapan hari ini (panitia): strip metrik yang bisa dihitung jujur —
@@ -273,6 +295,7 @@ class AdminCbtController extends Controller
         $kesiapanHariIni = null;
         $timelineSesi = collect();
         $okupansiRuang = collect();
+        $verifikasiLaporan = collect();
         if ($peran === 'panitia') {
             $jadwalHariIniIds = (clone $scheduleQuery)
                 ->where('status', 'active')
@@ -332,6 +355,26 @@ class AdminCbtController extends Controller
                 ])
                 ->sortByDesc('terisi')
                 ->values();
+
+            // Verifikasi laporan (§7.4): definisi "laporan siap" = jadwal yang
+            // sudah berakhir dan SEMUA attempt-nya completed — attempt
+            // in_progress/blocked berarti laporan nilai belum final.
+            $verifikasiLaporan = (clone $scheduleQuery)
+                ->where('end_time', '<', now())
+                ->withCount([
+                    'attempts',
+                    'attempts as attempts_belum_selesai' => fn ($q) => $q->where('status', '!=', 'completed'),
+                ])
+                ->orderByDesc('end_time')
+                ->limit(5)
+                ->get(['id', 'title', 'end_time'])
+                ->map(fn ($j) => [
+                    'judul' => $j->title,
+                    'selesai' => $j->end_time?->format('d M H:i'),
+                    'total' => (int) $j->attempts_count,
+                    'belum' => (int) $j->attempts_belum_selesai,
+                    'siap' => (int) $j->attempts_belum_selesai === 0,
+                ]);
         }
 
         // Alert bar anomali (admin): hanya dirender bila ada hal yang menuntut
@@ -450,9 +493,11 @@ class AdminCbtController extends Controller
             'perhatian',
             'tugasGuru',
             'statusKartuGuru',
+            'performaKelas',
             'kesiapanHariIni',
             'timelineSesi',
             'okupansiRuang',
+            'verifikasiLaporan',
             'alertAdmin',
             'antreanReview',
             'nextSchedule',

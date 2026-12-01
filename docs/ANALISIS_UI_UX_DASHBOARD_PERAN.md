@@ -771,9 +771,9 @@ tata letaknya sendiri, agar backlog tidak tersimpan implisit.
 | Peran | Sudah live | Backlog menuju §7 |
 |---|---|---|
 | Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali + umur backup + sesi bermasalah (§12.15/§12.18/§12.19), KPI 5 responsif, jadwal terkini 7/12 + antrean review 5/12, log aktivitas, pengumuman | — (§7.2 lengkap) |
-| Guru (§7.3) | Hero, **Tugas Saya** 4 kartu (§12.15), **Status Kartu Soal** segmented bar (§12.18), KPI 4 terskop, jadwal, log miliknya, pengumuman | Performa kelas (butuh definisi ketuntasan), ringkasan 4 KPI kecil |
-| Panitia (§7.4) | Hero, **strip Kesiapan Hari Ini** (§12.15), **Timeline Sesi** + **Okupansi Ruang** + **Aksi Cetak** (§12.17), panel Kesiapan Hari-H, jadwal, log, pengumuman | Verifikasi laporan (butuh definisi "laporan lengkap") |
-| Pengawas (§7.5) | Hero, **bar Penugasan Berikutnya** (§12.15), **Konsol Ruang** live per ruang+sesi (§12.16), **Perlu Perhatian** pelanggaran/diblokir (§12.16), KPI 3, Zona Pengawasan per jadwal, jadwal, pengumuman | Aksi darurat langsung dari baris perhatian (catatan/block) — butuh endpoint proctor |
+| Guru (§7.3) | Hero, **Tugas Saya** 4 kartu (§12.15), **Status Kartu Soal** + **Performa Kelas** (§12.18/§12.21), KPI 4 terskop, jadwal, log miliknya, pengumuman | Ringkasan 4 KPI kecil (non-esensial) |
+| Panitia (§7.4) | Hero, **strip Kesiapan Hari Ini** (§12.15), **Timeline Sesi** + **Okupansi Ruang** + **Aksi Cetak** (§12.17), **Verifikasi Laporan** (§12.21), panel Kesiapan Hari-H, jadwal, log, pengumuman | — (§7.4 lengkap) |
+| Pengawas (§7.5) | Hero, **bar Penugasan Berikutnya** (§12.15), **Konsol Ruang** live per ruang+sesi (§12.16), **Perlu Perhatian** + **aksi darurat** (§12.16/§12.21), KPI 3, Zona Pengawasan per jadwal, jadwal, pengumuman | — (§7.5 lengkap) |
 
 Backlog di atas belum memiliki fase tersendiri di §12.5; ia merupakah sisa
 pekerjaan F2–F4 yang ditandai ✅ karena irisan fungsionalnya (skop data + zona
@@ -1457,6 +1457,39 @@ Catatan Deviasi:
 
 Verifikasi: 58 test hijau + `npm run build` (`size-11!` dan `min-h-11`
 terkonfirmasi di bundle).
+
+### 12.21 Definisi produk sisa §7 — ketiga peran lengkap
+
+Tiga zona terakhir diisi setelah definisi disepakati:
+
+- **Performa Kelas (guru, §7.3)** — "% lulus" didefinisikan sebagai
+  `exam_results.is_passed`, yang sudah dinilai terhadap KKM efektif
+  jadwal oleh `ScoringRecalculator` — dashboard tidak menghitung ulang
+  ambang. Agregasi `GROUP BY` mapel (subject bank, fallback nama bank)
+  × kelas dari `students.classroom_id`, 6 baris teratas, lengkap dengan
+  rata-rata `final_score` dan mini progress bar per baris.
+- **Verifikasi Laporan (panitia, §7.4)** — "laporan siap" = jadwal yang
+  `end_time`-nya sudah lewat dan **semua** attempt `completed`
+  (`withCount` attempts + attempts non-completed, 5 jadwal terbaru).
+  Badge "Laporan siap" vs "N belum selesai".
+- **Aksi darurat (pengawas, §7.5)** — baris Perlu Perhatian kini punya
+  tombol **Buka Kunci** (status `blocked`) dan **Paksa Selesai**
+  (status `in_progress`), memanggil endpoint `cbt.proctor.unblock` /
+  `force_finish` yang sudah ada — scope `ProctorScope` tetap ditegakkan
+  server-side. Alasan wajib diisi via `prompt()` karena kedua endpoint
+  memvalidasi `reason`; sukses → toast + reload.
+
+Catatan Deviasi:
+
+- Aksi darurat memakai `prompt()` native — fungsional dan jejak audit
+  terisi, tetapi UX-nya lebih kasar dari modal alasan yang ideal;
+  kandidat perbaikan berikutnya.
+- "Ringkasan pekerjaan" guru (4 KPI kecil non-esensial) sengaja tidak
+  diisi — Tugas Saya + Status Kartu + Performa Kelas sudah mencakup
+  informasi yang sama tanpa pengulangan.
+
+Verifikasi: 26 test hijau (`AdminCbtViewsTest`, `DashboardPeranTest`,
+`PanitiaReadinessTest`, `PengawasZoneTest`).
 
 ---
 

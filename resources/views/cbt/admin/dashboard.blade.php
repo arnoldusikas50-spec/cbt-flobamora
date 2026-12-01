@@ -405,6 +405,51 @@
                 </x-admin::card>
             </div>
         @endif
+
+        {{-- ══ Performa Kelas (khusus guru, §7.3) ════════════════════════ --}}
+        {{-- % kelulusan per mapel×kelas; "lulus" = exam_results.is_passed
+             yang sudah dinilai terhadap KKM efektif jadwal. --}}
+        @if (($performaKelas ?? collect())->isNotEmpty())
+            <div class="col-span-12 fade-in-up">
+                <x-admin::card title="Performa Kelas" icon="ri ri-bar-chart-grouped-line" subtitle="Persentase kelulusan per mapel dan kelas" shadow padding="p-0" class="overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <caption class="sr-only">Persentase kelulusan siswa per mapel dan kelas</caption>
+                            <thead>
+                                <tr class="border-b border-ink-100 text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
+                                    <th scope="col" class="px-4 py-2.5">Mapel</th>
+                                    <th scope="col" class="px-3 py-2.5">Kelas</th>
+                                    <th scope="col" class="px-3 py-2.5 text-right">Lulus</th>
+                                    <th scope="col" class="px-3 py-2.5 text-right">Rata-rata</th>
+                                    <th scope="col" class="px-3 py-2.5 text-right">% Lulus</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-ink-100">
+                                @foreach ($performaKelas as $baris)
+                                    @php
+                                        $pctLulus = $baris->total > 0 ? (int) round($baris->lulus / $baris->total * 100) : 0;
+                                    @endphp
+                                    <tr>
+                                        <td class="px-4 py-2.5 font-semibold text-ink-strong">{{ $baris->mapel }}</td>
+                                        <td class="px-3 py-2.5 text-ink-muted">{{ $baris->kelas }}</td>
+                                        <td class="px-3 py-2.5 text-right tabular-nums text-ink-strong">{{ $baris->lulus }}/{{ $baris->total }}</td>
+                                        <td class="px-3 py-2.5 text-right tabular-nums text-ink-muted">{{ number_format((float) $baris->rata, 1) }}</td>
+                                        <td class="px-3 py-2.5 text-right">
+                                            <span class="inline-flex items-center gap-1.5">
+                                                <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted sm:inline-block" aria-hidden="true">
+                                                    <span class="block h-full rounded-full {{ $pctLulus >= 75 ? 'bg-emerald-500' : ($pctLulus >= 50 ? 'bg-amber-500' : 'bg-red-500') }}" style="width: {{ $pctLulus }}%"></span>
+                                                </span>
+                                                <span class="font-bold tabular-nums {{ $pctLulus >= 75 ? 'text-emerald-600 dark:text-emerald-400' : ($pctLulus >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400') }}">{{ $pctLulus }}%</span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </x-admin::card>
+            </div>
+        @endif
     @endif
 
     @if ($peran === 'pengawas' && ($pengawasan->first() ?? null))
@@ -491,6 +536,28 @@
                                     @endif
                                     @if ($attempt->status === 'blocked')
                                         <span class="rounded-full bg-red-500/15 px-2 py-0.5 text-red-600 dark:text-red-400">Diblokir</span>
+                                    @endif
+                                </span>
+                                {{-- Aksi darurat (§7.5): endpoint proctor yang sama
+                                     dengan monitoring, ter-scope ProctorScope.
+                                     Alasan wajib diisi lewat prompt. --}}
+                                <span class="inline-flex items-center gap-1.5">
+                                    @if ($attempt->status === 'blocked')
+                                        <button type="button"
+                                                class="inline-flex min-h-11 items-center rounded-lg border border-emerald-500/40 px-3 text-xs font-bold text-emerald-600 transition hover:bg-emerald-500/10 dark:text-emerald-400"
+                                                data-proctor-action="unblock"
+                                                data-attempt-id="{{ $attempt->id }}"
+                                                data-siswa="{{ $attempt->student?->name ?? 'Siswa #'.$attempt->student_id }}">
+                                            Buka Kunci
+                                        </button>
+                                    @elseif ($attempt->status === 'in_progress')
+                                        <button type="button"
+                                                class="inline-flex min-h-11 items-center rounded-lg border border-red-500/40 px-3 text-xs font-bold text-red-600 transition hover:bg-red-500/10 dark:text-red-400"
+                                                data-proctor-action="force_finish"
+                                                data-attempt-id="{{ $attempt->id }}"
+                                                data-siswa="{{ $attempt->student?->name ?? 'Siswa #'.$attempt->student_id }}">
+                                            Paksa Selesai
+                                        </button>
                                     @endif
                                 </span>
                             </li>
@@ -727,6 +794,34 @@
                 @endif
             </x-admin::card>
         </div>
+
+        {{-- ══ Verifikasi Laporan (khusus panitia, §7.4) ══════════════════ --}}
+        {{-- "Laporan siap" = jadwal sudah berakhir dan semua attempt
+             completed; attempt non-completed berarti nilai belum final. --}}
+        @if ($verifikasiLaporan->isNotEmpty())
+            <div class="col-span-12 fade-in-up">
+                <x-admin::card title="Verifikasi Laporan" icon="ri ri-file-chart-line" subtitle="Jadwal selesai — kesiapan laporan nilai" shadow padding="p-0" class="overflow-hidden">
+                    <ul class="divide-y divide-ink-100">
+                        @foreach ($verifikasiLaporan as $laporan)
+                            <li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-sm font-bold text-ink-strong">{{ $laporan['judul'] }}</span>
+                                    <span class="block text-xs text-ink-muted">
+                                        Selesai {{ $laporan['selesai'] }} · {{ $laporan['total'] }} attempt
+                                        @if ($laporan['total'] - $laporan['belum'] > 0) · {{ $laporan['total'] - $laporan['belum'] }} dinilai @endif
+                                    </span>
+                                </span>
+                                @if ($laporan['siap'])
+                                    <x-admin::badge variant="success" icon="ri ri-checkbox-circle-fill">Laporan siap</x-admin::badge>
+                                @else
+                                    <x-admin::badge variant="warning" icon="ri ri-time-line">{{ $laporan['belum'] }} belum selesai</x-admin::badge>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-admin::card>
+            </div>
+        @endif
     @endif
 
     @if ($peran === 'pengawas')
@@ -1150,6 +1245,55 @@
                 }
                 document.body.removeChild(sementara);
             }
+        });
+    });
+
+    // ── Aksi darurat pengawas (§7.5) ──────────────────────────────────────
+    // POST ke endpoint proctor yang sama dengan monitoring — scope
+    // ProctorScope tetap ditegakkan di server. Alasan wajib (server-side
+    // validation), diambil lewat prompt agar jejak audit terisi.
+    var petaAksi = {
+        unblock: @json(route('cbt.proctor.unblock', ['attemptId' => '__ID__'])),
+        force_finish: @json(route('cbt.proctor.force_finish', ['attemptId' => '__ID__']))
+    };
+    var labelAksi = { unblock: 'Buka kunci', force_finish: 'Paksa selesai' };
+
+    document.querySelectorAll('[data-proctor-action]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            var aksi = tombol.getAttribute('data-proctor-action');
+            var id = tombol.getAttribute('data-attempt-id');
+            var siswa = tombol.getAttribute('data-siswa') || 'peserta';
+            var alasan = window.prompt('Alasan ' + (labelAksi[aksi] || aksi) + ' untuk ' + siswa + ':');
+            if (alasan === null) { return; }
+            alasan = alasan.trim();
+            if (alasan === '') {
+                if (typeof window.cbtToast === 'function') window.cbtToast('warning', 'Alasan wajib diisi.');
+                return;
+            }
+
+            tombol.disabled = true;
+            fetch(petaAksi[aksi].replace('__ID__', id), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ reason: alasan })
+            }).then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+              .then(function (hasil) {
+                  if (hasil.ok && hasil.data && hasil.data.success) {
+                      if (typeof window.cbtToast === 'function') window.cbtToast('success', hasil.data.message || 'Tindakan tercatat.');
+                      setTimeout(function () { window.location.reload(); }, 800);
+                  } else {
+                      tombol.disabled = false;
+                      var pesan = (hasil.data && (hasil.data.message || hasil.data.error)) || 'Tindakan gagal.';
+                      if (typeof window.cbtToast === 'function') window.cbtToast('danger', pesan);
+                  }
+              }).catch(function () {
+                  tombol.disabled = false;
+                  if (typeof window.cbtToast === 'function') window.cbtToast('danger', 'Gagal terhubung ke server.');
+              });
         });
     });
 })();
