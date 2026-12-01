@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Storage;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    // Tanda tangan kini disimpan di disk private (local); public hanya
+    // fallback untuk berkas lama dari sebelum migrasi.
+    Storage::fake('local');
     Storage::fake('public');
 
     $this->bank = QuestionBank::create([
@@ -69,7 +72,7 @@ test('student saves exam signature and it is ratelimited & audited (FR-DL-07)', 
         ->assertJsonPath('message', 'Tanda tangan tersimpan.');
 
     $expectedPath = "ttd_siswa/student_{$this->student->id}_schedule_{$this->schedule->id}.png";
-    Storage::disk('public')->assertExists($expectedPath);
+    Storage::disk('local')->assertExists($expectedPath);
 
     $this->assertDatabaseHas('exam_activity_logs', [
         'exam_attempt_id' => $this->attempt->id,
@@ -137,15 +140,12 @@ test('leavecbt logs audit event without counting violation', function () {
 
 test('absensi page lists attempts, statuses, and signature presence', function () {
     // Attempt telah selesai + sudah menandatangani
+    // Badge "Ditandatangani" digerakkan kolom has_signature (bukan cek berkas).
     $this->attempt->update([
         'status' => 'completed',
         'completed_at' => Carbon::now()->subMinutes(5),
+        'has_signature' => true,
     ]);
-
-    Storage::disk('public')->put(
-        "ttd_siswa/student_{$this->student->id}_schedule_{$this->schedule->id}.png",
-        str_repeat('x', 128)
-    );
 
     $response = $this->actingAs($this->studentUser)->get(route('cbt.absensi'));
 
