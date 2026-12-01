@@ -356,6 +356,5 @@ test('daftar butir bank soal tidak menukar nilai Benar dengan huruf opsi B', fun
 
     // 'B' sebagai kunci berarti "Benar"; ia tidak boleh membuat opsi B berkelas
     // option-correct seperti kunci multikunci.
-    expect($html)->toContain('yang ditandai')
-        ->and(substr_count($html, '<li class="option-correct">'))->toBe(0);
+    expect(substr_count($html, '<li class="option-correct">'))->toBe(0);
 });

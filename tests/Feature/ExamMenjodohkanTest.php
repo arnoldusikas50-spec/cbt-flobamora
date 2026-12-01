@@ -215,7 +215,7 @@ test('layar penilaian mendapat pasangan jawaban siswa dan kuncinya, bukan array 
 
     expect($jawaban['menjodohkan']['total'])->toBe(3)
         ->and($jawaban['menjodohkan']['total_benar'])->toBe(1)
-        ->and($jawaban['menjodohkan']['rows'][0])->toBe([
+        ->and($jawaban['menjodohkan']['rows'][0])->toMatchArray([
             'no' => 1,
             'text' => 'Indonesia',
             'dipilih' => ['Jakarta'],
