@@ -55,6 +55,31 @@ function ledgerJadwal(QuestionBank $bank, AcademicYear $tahun, AcademicSemester 
     ]);
 }
 
+/**
+ * Endpoint rekap mengekspor .xlsx (OfficeExportService) — bongkar isi selnya
+ * menjadi teks pipe-separated supaya assertion tetap membaca data, bukan biner.
+ */
+function rekapExportIsi(\Illuminate\Testing\TestResponse $response): string
+{
+    $tmp = tempnam(sys_get_temp_dir(), 'rekap');
+    file_put_contents($tmp, (string) $response->streamedContent());
+
+    try {
+        $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx')->load($tmp)->getActiveSheet();
+    } finally {
+        @unlink($tmp);
+    }
+
+    $sel = [];
+    foreach ($sheet->toArray() as $baris) {
+        foreach ($baris as $nilai) {
+            $sel[] = (string) $nilai;
+        }
+    }
+
+    return implode('|', $sel);
+}
+
 function ledgerHasil(ExamSchedule $jadwal, Student $siswa, float $nilai): ExamResult
 {
     $attempt = ExamAttempt::create([
@@ -536,9 +561,10 @@ test('halaman rapor menampilkan komponen nyata dan rekap bisa dicetak', function
     $csv = $this->actingAs($this->guru)
         ->get(route('cbt.guru.nilai.rekap_csv', ['mapel' => $this->mapel->id, 'kelas' => $this->kelas->id]));
 
-    $csv->assertOk()->assertHeader('Content-Type', 'text/csv; charset=utf-8');
+    $csv->assertOk()
+        ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
-    $isi = $csv->getContent();
+    $isi = rekapExportIsi($csv);
 
     expect($isi)
         ->toContain('Nama Siswa')
@@ -555,9 +581,10 @@ test('rekap hanya memuat siswa kelas yang dipilih', function () {
         'nilai_sts' => [ledgerSiswa('Dwi X-B', $this->kelasDrift->id, '9004')->id => '77'],
     ])->assertOk();
 
-    $csv = $this->actingAs($this->guru)
-        ->get(route('cbt.guru.nilai.rekap_csv', ['mapel' => $this->mapel->id, 'kelas' => $this->kelas->id]))
-        ->getContent();
+    $res = $this->actingAs($this->guru)
+        ->get(route('cbt.guru.nilai.rekap_csv', ['mapel' => $this->mapel->id, 'kelas' => $this->kelas->id]));
+
+    $csv = rekapExportIsi($res);
 
     expect($csv)->not->toContain('Dwi X-B');
     expect($csv)->toContain('ANDI CERIA');

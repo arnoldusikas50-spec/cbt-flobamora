@@ -430,6 +430,14 @@ test('editor bank tidak menawarkan tp periode lain atau tp nonaktif', function (
 
 test('mengikat bank ke kartu menuntut tp aktif pada periode kartu', function () {
     $mapelSunyi = Subject::create(['code' => 'BIO-INTEG', 'name' => 'Biologi']);
+    // Guru harus mengampu mapel kartu — penugasan ini memisahkan kegagalan
+    // "mapel bukan hak guru" dari kegagalan "TP belum aktif" yang sedang diuji.
+    $this->teacher->update(['assignments' => [
+        'mapel_kelas' => [
+            ['id_mapel' => $mapelSunyi->id, 'nama_mapel' => $mapelSunyi->name, 'kelas' => [], 'kelas_id' => []],
+        ],
+        'ekstra_kelas' => [],
+    ]]);
     $tpNonaktif = CapaianPembelajaran::create([
         'kode' => 'TP-BIO-TUTUP',
         'deskripsi' => 'Tujuan biologi yang sudah dinonaktifkan',

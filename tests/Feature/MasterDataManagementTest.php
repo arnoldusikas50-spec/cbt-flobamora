@@ -212,7 +212,8 @@ class MasterDataManagementTest extends TestCase
         $storeRes->assertRedirect(route('cbt.admin.master.siswa.index'));
 
         $this->assertDatabaseHas('students', ['nis' => '30001', 'participant_number' => 'PES-30001']);
-        $this->assertDatabaseHas('users', ['username' => '30001', 'role' => 'siswa']);
+        // Username akun siswa diutamakan dari NISN (fallback NIS) — lihat StudentController.
+        $this->assertDatabaseHas('users', ['username' => '0098765432', 'role' => 'siswa']);
 
         $student = Student::where('nis', '30001')->first();
 

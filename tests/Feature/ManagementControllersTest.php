@@ -191,8 +191,8 @@ test('ExamGradeController handles essay manual grading, recalculation & export (
     $recalcRes->assertStatus(200)
         ->assertJson(['success' => true]);
 
-    // 3. Export CSV
+    // 3. Export (xlsx via OfficeExportService — konvensi seluruh endpoint unduh)
     $csvRes = $this->get(route('cbt.grades.export_csv', ['scheduleId' => $schedule->id]));
     $csvRes->assertStatus(200)
-        ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+        ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 });

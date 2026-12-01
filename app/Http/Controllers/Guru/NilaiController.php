@@ -21,10 +21,10 @@ use App\Services\PenugasanGuruService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Buku nilai guru — port CI4 Controllers/Guru/Nilai.php.
@@ -207,14 +207,14 @@ class NilaiController extends Controller
         return $view;
     }
 
-    public function rekapCsv(Request $request): Response
+    public function rekapCsv(Request $request): StreamedResponse
     {
         [$user, $guru] = $this->guruTarget($request);
         $konteks = $this->konteks($request, $user, $guru);
         $periode = $this->nilai->periode();
         $kkm = $this->kkm($konteks['subject_id']);
 
-        $baris = [['No', 'NIS', 'Nama Siswa', 'Formatif (TP)', 'STS', 'SAS', 'Praktik', 'Nilai Akhir', 'Predikat', 'Status']];
+        $baris = [['NIS', 'Nama Siswa', 'Formatif (TP)', 'STS', 'SAS', 'Praktik', 'Nilai Akhir', 'Predikat', 'Status']];
 
         foreach ($this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']) as $r) {
             $na = $r['nilai_akhir'];
@@ -236,7 +236,7 @@ class NilaiController extends Controller
 
         // Unduhan selalu Excel (.xlsx) via PhpSpreadsheet.
         $head = array_shift($baris);
-        $rows = array_map(fn ($r) => array_slice($r, 1), $baris); // buang kolom No untuk office
+        $rows = $baris;
 
         return app(\App\Services\Document\OfficeExportService::class)
             ->xlsx($head, $rows, 'rekap_'.$nama.'.xlsx', 'Rekap Nilai');
