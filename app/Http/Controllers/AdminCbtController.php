@@ -358,6 +358,25 @@ class AdminCbtController extends Controller
                 $alertAdmin->push(['teks' => 'Backup terakhir '.$backupTerakhir['diff_for_humans'], 'url' => route('cbt.admin.backup.index'), 'ikon' => 'ri-database-2-line']);
             }
 
+            // Sesi bermasalah: jadwal aktif yang sudah berjalan >15 menit
+            // tanpa satu pun attempt in_progress — sinyal paling awal sebelum
+            // panitia menyadari sesi kosong (ambang 15 menit disepakati).
+            $jadwalBermasalah = (clone $scheduleQuery)
+                ->where('status', 'active')
+                ->where('start_time', '<=', now()->subMinutes(15))
+                ->where('end_time', '>=', now())
+                ->whereDoesntHave('attempts', fn ($a) => $a->where('status', 'in_progress'))
+                ->limit(3)
+                ->get(['id', 'title']);
+
+            if ($jadwalBermasalah->isNotEmpty()) {
+                $alertAdmin->push([
+                    'teks' => $jadwalBermasalah->count().' sesi berjalan >15 menit tanpa peserta'.($jadwalBermasalah->count() > 1 ? '' : ': '.$jadwalBermasalah->first()->title),
+                    'url' => route('cbt.status.index'),
+                    'ikon' => 'ri-error-warning-line',
+                ]);
+            }
+
             $antreanReview = Kartusoal::where('status', 'submitted')
                 ->with('creator')
                 ->latest()

@@ -770,7 +770,7 @@ tata letaknya sendiri, agar backlog tidak tersimpan implisit.
 
 | Peran | Sudah live | Backlog menuju §7 |
 |---|---|---|
-| Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali + umur backup (§12.15/§12.18), KPI 5 responsif, jadwal terkini 7/12 + antrean review 5/12, log aktivitas, pengumuman | Sinyal sesi bermasalah (butuh definisi status sesi) |
+| Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali + umur backup + sesi bermasalah (§12.15/§12.18/§12.19), KPI 5 responsif, jadwal terkini 7/12 + antrean review 5/12, log aktivitas, pengumuman | — (§7.2 lengkap) |
 | Guru (§7.3) | Hero, **Tugas Saya** 4 kartu (§12.15), **Status Kartu Soal** segmented bar (§12.18), KPI 4 terskop, jadwal, log miliknya, pengumuman | Performa kelas (butuh definisi ketuntasan), ringkasan 4 KPI kecil |
 | Panitia (§7.4) | Hero, **strip Kesiapan Hari Ini** (§12.15), **Timeline Sesi** + **Okupansi Ruang** + **Aksi Cetak** (§12.17), panel Kesiapan Hari-H, jadwal, log, pengumuman | Verifikasi laporan (butuh definisi "laporan lengkap") |
 | Pengawas (§7.5) | Hero, **bar Penugasan Berikutnya** (§12.15), **Konsol Ruang** live per ruang+sesi (§12.16), **Perlu Perhatian** pelanggaran/diblokir (§12.16), KPI 3, Zona Pengawasan per jadwal, jadwal, pengumuman | Aksi darurat langsung dari baris perhatian (catatan/block) — butuh endpoint proctor |
@@ -1405,6 +1405,26 @@ Catatan Deviasi:
 
 Verifikasi: 27 test hijau (`AdminCbtViewsTest`, `DashboardPeranTest`,
 `RoleVisualIdentityTest`).
+
+### 12.19 Sinyal sesi bermasalah admin (§7.2 — lengkap)
+
+Alert bar admin kini memuat sinyal operasional ketiga dengan definisi
+yang disepakati: jadwal `active` yang `start_time`-nya sudah >15 menit
+lalu dan `end_time`-nya belum lewat, tetapi **nol** attempt
+`in_progress` (`whereDoesntHave`). Alert menampilkan jumlah sesi —
+atau judulnya bila hanya satu — dan menaut ke monitoring
+`cbt.status.index`.
+
+Ambang 15 menit dipilih karena lebih panjang dari jeda masuk peserta
+tipikal tetapi masih cukup awal untuk intervensi panitia. Jadwal yang
+sah-sah saja tanpa peserta (mis. alokasi belum dibagi) akan ikut
+memicu — itu memang tujuannya: admin perlu tahu sebelum hari-H.
+
+Dengan ini seluruh zona §7.2 admin terisi; sisa §7 hanya menunggu
+definisi produk (performa kelas guru, verifikasi laporan panitia,
+aksi darurat pengawas) dan backlog audit non-dashboard.
+
+Verifikasi: 18 test hijau (`AdminCbtViewsTest`, `DashboardPeranTest`).
 
 ---
 
