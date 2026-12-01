@@ -1038,8 +1038,15 @@
                                 window.location.href = `/cbt/hasil/${this.attemptId}`;
                             });
                         } else {
-                            cbtAlert('Waktu ujian telah habis! Sistem akan menyelesaikan pengerjaan Anda.', { title: 'Waktu Habis', icon: 'warning' }).then(() => {
-                                this.selesaiUjian();
+                            cbtAlert('Waktu ujian telah habis! Sistem akan menyelesaikan pengerjaan Anda.', { title: 'Waktu Habis', icon: 'warning' }).then(async () => {
+                                const ok = await this.selesaiUjian(true);
+                                if (!ok) {
+                                    // Timer sudah mati — jangan biarkan siswa terjebak di
+                                    // layar ujian. Auto-close server menjamin hasil tetap
+                                    // terbentuk untuk attempt in_progress yang kedaluwarsa.
+                                    await cbtAlert('Finalisasi otomatis gagal dikirim. Anda akan diarahkan ke halaman hasil — nilai tetap diproses server.', { title: 'Finalisasi', icon: 'warning' });
+                                    window.location.href = `/cbt/hasil/${this.attemptId}`;
+                                }
                             });
                         }
                     }
@@ -1742,15 +1749,17 @@
                 } catch (e) {}
             },
 
-            async selesaiUjian() {
+            async selesaiUjian(autoSubmit = false) {
                 this.finishing = true;
                 try {
                     // Jawaban yang tertunda harus dicoba dulu; bila masih offline,
                     // server toh akan menolak finalisasi dan siswa diberi tahu.
+                    // Mode otomatis (waktu habis): tetap lanjut — antrean yang gagal
+                    // kirim tidak akan pernah berhasil selama siswa dibiarkan di sini.
                     await this.flushAntrean();
-                    if (this.antreanJumlah > 0) {
+                    if (this.antreanJumlah > 0 && !autoSubmit) {
                         await cbtAlert('Masih ada ' + this.antreanJumlah + ' jawaban yang belum terkirim. Sambungkan internet lalu coba selesaikan lagi.', { title: 'Jawaban Belum Terkirim', icon: 'warning' });
-                        return;
+                        return false;
                     }
 
                     // Mode remedial: finalisasi + hitung ulang nilai via endpoint remedial
@@ -1768,10 +1777,10 @@
                         if (data.success) {
                             this.hapusAntreanLokal();
                             window.location.replace(data.data.redirect || `/cbt/hasil/${this.attemptId}`);
-                        } else {
-                            await cbtAlert(data.message || 'Gagal menyelesaikan remedial.', { title: 'Gagal', icon: 'error' });
+                            return true;
                         }
-                        return;
+                        await cbtAlert(data.message || 'Gagal menyelesaikan remedial.', { title: 'Gagal', icon: 'error' });
+                        return false;
                     }
 
                     const res = await fetch(`/cbt/attempts/${this.attemptId}/finish`, {
@@ -1787,11 +1796,13 @@
                     if (data.success) {
                         this.hapusAntreanLokal();
                         window.location.replace(data.data?.redirect || "{{ route('cbt.view_hasil_aktif') }}");
-                    } else {
-                        await cbtAlert(data.message || 'Gagal menyelesaikan ujian.', { title: 'Gagal', icon: 'error' });
+                        return true;
                     }
+                    await cbtAlert(data.message || 'Gagal menyelesaikan ujian.', { title: 'Gagal', icon: 'error' });
+                    return false;
                 } catch (err) {
                     await cbtAlert('Gagal menghubungi server. Periksa koneksi internet Anda.', { title: 'Koneksi Terputus', icon: 'error' });
+                    return false;
                 } finally {
                     this.finishing = false;
                 }
