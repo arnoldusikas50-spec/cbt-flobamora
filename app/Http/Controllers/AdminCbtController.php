@@ -10,6 +10,7 @@ use App\Models\Classroom;
 use App\Models\ExamActivityLog;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
+use App\Models\ExamProctorAllocation;
 use App\Models\ExamResult;
 use App\Models\ExamRoom;
 use App\Models\ExamSchedule;
@@ -22,6 +23,7 @@ use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Services\ProctorScope;
+use App\Support\StaffMenu;
 use App\Support\StaffRole;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -208,6 +210,62 @@ class AdminCbtController extends Controller
             $pengawasanBerjalan = (int) $pengawasan->sum('berjalan');
         }
 
+        // ── Komposisi §7: zona prioritas per peran ─────────────────────────
+        // Tugas Saya (guru): empat antrean kerja yang bisa langsung ditindaklanjuti.
+        // Angka "nilai belum lengkap" memakai perhitungan badge menu yang sama
+        // (StaffMenu::nilaiBadge) supaya dashboard dan sidebar tidak pernah
+        // menampilkan dua angka berbeda untuk pekerjaan yang sama.
+        $tugasGuru = collect();
+        if ($guruSendiri) {
+            $tugasGuru = collect([
+                ['label' => 'Kartu soal perlu revisi', 'jumlah' => Kartusoal::where('status', 'revision')->where('created_by', $teacherId)->count(), 'url' => route('cbt.kartu_soal.index'), 'ikon' => 'ri-stack-line'],
+                ['label' => 'Bank soal belum berisi butir', 'jumlah' => QuestionBank::where('teacher_id', $teacherId)->whereDoesntHave('questions')->count(), 'url' => route('cbt.admin.bank_soal'), 'ikon' => 'ri-folder-open-line'],
+                ['label' => 'Nilai akhir belum lengkap', 'jumlah' => (int) (StaffMenu::nilaiBadge($user)['text'] ?? 0), 'url' => route('cbt.guru.nilai.index'), 'ikon' => 'ri-calculator-line'],
+                ['label' => 'Ujian selesai belum dinilai', 'jumlah' => ExamAttempt::where('status', 'completed')->whereDoesntHave('result')->whereHas('examSchedule.questionBank', fn ($qb) => $qb->where('teacher_id', $teacherId))->count(), 'url' => route('cbt.admin.nilai'), 'ikon' => 'ri-file-text-line'],
+            ]);
+        }
+
+        // Kesiapan hari ini (panitia): strip metrik yang bisa dihitung jujur —
+        // jadwal yang berlangsung hari ini, ruang & pengawas yang ditugaskan
+        // padanya, dan siswa yang belum punya alokasi ruang/sesi sama sekali.
+        $kesiapanHariIni = null;
+        if ($peran === 'panitia') {
+            $jadwalHariIniIds = (clone $scheduleQuery)
+                ->where('status', 'active')
+                ->where('start_time', '<=', Carbon::today()->endOfDay())
+                ->where('end_time', '>=', Carbon::today()->startOfDay())
+                ->pluck('id');
+
+            $kesiapanHariIni = [
+                'jadwal' => $jadwalHariIniIds->count(),
+                'ruang' => ExamProctorAllocation::whereIn('exam_schedule_id', $jadwalHariIniIds)->distinct()->count('exam_room_id'),
+                'pengawas' => ExamProctorAllocation::whereIn('exam_schedule_id', $jadwalHariIniIds)->whereNotNull('teacher_id')->count(),
+                'belum_alokasi' => Student::whereDoesntHave('studentExamAllocations')->count(),
+            ];
+        }
+
+        // Alert bar anomali (admin): hanya dirender bila ada hal yang menuntut
+        // tindakan — kartu soal menunggu review dan bank soal kosong.
+        $alertAdmin = collect();
+        $antreanReview = collect();
+        if ($peran === 'admin') {
+            $menungguReview = Kartusoal::where('status', 'submitted')->count();
+            $bankKosong = QuestionBank::whereDoesntHave('questions')->count();
+
+            if ($menungguReview > 0) {
+                $alertAdmin->push(['teks' => $menungguReview.' kartu soal menunggu review', 'url' => route('cbt.kartu_soal.index'), 'ikon' => 'ri-stack-line']);
+            }
+            if ($bankKosong > 0) {
+                $alertAdmin->push(['teks' => $bankKosong.' bank soal belum berisi butir', 'url' => route('cbt.admin.bank_soal'), 'ikon' => 'ri-folder-open-line']);
+            }
+
+            $antreanReview = Kartusoal::where('status', 'submitted')
+                ->with('creator')
+                ->latest()
+                ->limit(5)
+                ->get();
+        }
+
         // Log aktivitas terkini (audit trail) — dipakai panel "Log Aktivitas" di dasbor.
         // Jejak login peserta bersifat lintas sekolah, jadi hanya peran yang juga
         // boleh membuka halaman Log Aktivitas (cbt.role: admin, guru, panitia) yang
@@ -270,6 +328,10 @@ class AdminCbtController extends Controller
             'pengawasan',
             'pengawasanTerdaftar',
             'pengawasanBerjalan',
+            'tugasGuru',
+            'kesiapanHariIni',
+            'alertAdmin',
+            'antreanReview',
             'nextSchedule',
             'recentSchedules',
             'recentLogs',

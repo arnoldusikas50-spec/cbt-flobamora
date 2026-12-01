@@ -254,6 +254,24 @@
 
 <div class="grid grid-cols-12 gap-5 sm:gap-6">
 
+    {{-- ══ Alert bar anomali (khusus admin, hanya bila ada) ══════════════ --}}
+    @if (($alertAdmin ?? collect())->isNotEmpty())
+        <div class="col-span-12 fade-in-up">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5" role="status">
+                <span class="inline-flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                    <i class="ri ri-alarm-warning-line" aria-hidden="true"></i> Perlu Tindakan
+                </span>
+                @foreach ($alertAdmin as $alert)
+                    <a href="{{ $alert['url'] }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink no-underline transition hover:text-primary-700 dark:hover:text-primary-400">
+                        <i class="ri {{ $alert['ikon'] }}" aria-hidden="true"></i>
+                        <span>{{ $alert['teks'] }}</span>
+                        <i class="ri ri-arrow-right-s-line" aria-hidden="true"></i>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     {{-- ══ Hero: sapaan, akses cepat, jadwal berikutnya ═════════════════════ --}}
     <div class="col-span-12 fade-in-up">
         <x-admin::card class="relative overflow-hidden" padding="p-5 sm:p-6">
@@ -327,6 +345,63 @@
             </section>
         </x-admin::card>
     </div>
+
+    @if ($peran === 'guru' && ($tugasGuru ?? collect())->isNotEmpty())
+        {{-- ══ Tugas Saya (khusus guru, §7.3) ══════════════════════════════ --}}
+        {{-- Empat antrean kerja yang bisa langsung ditindaklanjuti — badge menu
+             memakai angka yang sama, jadi sidebar dan kartu tidak pernah
+             berbeda pendapat. --}}
+        <div class="col-span-12 fade-in-up">
+            <x-admin::card title="Tugas Saya" icon="ri ri-task-line" shadow padding="p-0" class="overflow-hidden">
+                <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4 sm:p-5">
+                    @foreach ($tugasGuru as $tugas)
+                        <a href="{{ $tugas['url'] }}"
+                           class="group flex flex-col gap-1.5 rounded-xl border border-line bg-surface-muted p-3.5 no-underline transition hover:-translate-y-0.5 hover:border-primary-500/40 hover:bg-primary-500/5">
+                            <span class="flex items-center justify-between gap-2">
+                                <i class="ri {{ $tugas['ikon'] }} text-base text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                                <span class="text-xl font-extrabold leading-none text-ink-strong">{{ number_format($tugas['jumlah']) }}</span>
+                            </span>
+                            <span class="text-[0.7rem] font-semibold leading-snug text-ink-muted group-hover:text-ink-strong">{{ $tugas['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </x-admin::card>
+        </div>
+    @endif
+
+    @if ($peran === 'pengawas' && ($pengawasan->first() ?? null))
+        {{-- ══ Penugasan Saya (khusus pengawas, §7.5) ══════════════════════ --}}
+        {{-- Satu baris besar: jadwal terdekat dalam penugasan, bukan angka sekolah. --}}
+        @php $tugas = $pengawasan->first(); @endphp
+        <div class="col-span-12 fade-in-up">
+            <x-admin::card class="border-primary-500/30" padding="p-4 sm:p-5" shadow>
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="min-w-0 flex-1">
+                        <span class="inline-flex items-center gap-1.5 text-[0.68rem] font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+                            <i class="ri ri-map-pin-user-line" aria-hidden="true"></i> Penugasan Berikutnya
+                        </span>
+                        <p class="mb-0 mt-1.5 truncate text-base font-extrabold text-ink-strong">{{ $tugas['judul'] }}</p>
+                        <p class="mb-0 mt-1 text-xs text-ink-muted">
+                            {{ $tugas['mulai'] }} · {{ $tugas['ruang'] }} ruang/sesi · {{ $tugas['terdaftar'] }} peserta terdaftar
+                        </p>
+                    </div>
+                    <x-admin::button variant="primary" size="sm" icon="ri ri-computer-line" href="{{ $tugas['url'] }}">Buka Monitoring</x-admin::button>
+                </div>
+            </x-admin::card>
+        </div>
+    @endif
+
+    @if ($peran === 'panitia' && $kesiapanHariIni)
+        {{-- ══ Kesiapan Hari Ini (khusus panitia, §7.4) ═════════════════════ --}}
+        <div class="col-span-12 fade-in-up">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <x-admin::stat-card label="Jadwal Hari Ini" :value="number_format($kesiapanHariIni['jadwal'])" subtitle="Sedang berlangsung" icon="ri-calendar-check-line" tone="var(--ynex-primary, #0b5fef)" :soft="'color-mix(in srgb, var(--ynex-primary, #0b5fef) 12%, transparent)'" compact />
+                <x-admin::stat-card label="Ruang Ditugaskan" :value="number_format($kesiapanHariIni['ruang'])" subtitle="Ruang/sesi pada jadwal hari ini" icon="ri-door-open-line" tone="var(--ynex-secondary, #0ea5e9)" :soft="'color-mix(in srgb, var(--ynex-secondary, #0ea5e9) 12%, transparent)'" compact />
+                <x-admin::stat-card label="Pengawas Ditugaskan" :value="number_format($kesiapanHariIni['pengawas'])" subtitle="Alokasi bertanda pengawas" icon="ri-user-follow-line" tone="var(--ynex-success, #1baf7a)" :soft="'color-mix(in srgb, var(--ynex-success, #1baf7a) 12%, transparent)'" compact />
+                <x-admin::stat-card label="Siswa Belum Dialokasikan" :value="number_format($kesiapanHariIni['belum_alokasi'])" :subtitle="$kesiapanHariIni['belum_alokasi'] > 0 ? 'Perlu ruang & sesi' : 'Semua siswa teralokasi'" icon="ri-user-unfollow-line" tone="var(--ynex-danger, #e6533c)" :soft="'color-mix(in srgb, var(--ynex-danger, #e6533c) 12%, transparent)'" url="{{ route('cbt.admin.users.siswa.index') }}" compact />
+            </div>
+        </div>
+    @endif
 
     {{-- ══ Kartu statistik ═══════════════════════════════════════════════ --}}
     {{-- 2 kolom di ponsel, lalu mengikuti jumlah kartu per peran: 3 (pengawas),
@@ -485,8 +560,9 @@
     @endif
 
     {{-- ══ Jadwal ujian terkini ═══════════════════════════════════════════ --}}
-    <div class="col-span-12 fade-in-up">
-        <x-admin::card title="Jadwal Ujian Terkini" icon="ri ri-calendar-2-line" shadow padding="p-0" class="overflow-hidden">
+    {{-- Admin berbagi baris dengan antrean review (§7.2): 7/12 + 5/12. --}}
+    <div class="col-span-12 {{ $peran === 'admin' ? 'lg:col-span-7' : '' }} fade-in-up">
+        <x-admin::card title="Jadwal Ujian Terkini" icon="ri ri-calendar-2-line" shadow padding="p-0" class="overflow-hidden h-full">
             <x-slot:actions>
                 <x-admin::button variant="outline" size="sm" icon="ri ri-list-unordered" href="{{ route('cbt.admin.jadwal') }}">Lihat Semua</x-admin::button>
             </x-slot:actions>
@@ -614,6 +690,30 @@
             @endif
         </x-admin::card>
     </div>
+
+    @if ($peran === 'admin' && ($antreanReview ?? collect())->isNotEmpty())
+        {{-- ══ Antrean review kartu soal (khusus admin, §7.2) ═════════════ --}}
+        <div class="col-span-12 lg:col-span-5 fade-in-up">
+            <x-admin::card title="Antrean Review Kartu Soal" icon="ri ri-inbox-archive-line" class="h-full flex flex-col overflow-hidden" shadow padding="p-0">
+                <x-slot:actions>
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-list-unordered" href="{{ route('cbt.kartu_soal.index') }}">Lihat Semua</x-admin::button>
+                </x-slot:actions>
+
+                <div class="flex-1 divide-y divide-line">
+                    @foreach ($antreanReview as $kartu)
+                        <a href="{{ route('cbt.kartu_soal.index') }}" class="flex items-start gap-3 px-5 py-3 transition hover:bg-surface-muted no-underline">
+                            <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary-500/15 text-primary-600 dark:text-primary-400"><i class="ri ri-stack-line" aria-hidden="true"></i></span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate text-sm font-bold text-ink-strong">{{ \Illuminate\Support\Str::limit($kartu->judul, 60) }}</span>
+                                <span class="mt-0.5 block text-xs text-ink-muted">{{ $kartu->creator?->name ?? 'Tidak diketahui' }} · {{ $kartu->created_at?->diffForHumans() ?? '' }}</span>
+                            </span>
+                            <i class="ri ri-arrow-right-s-line mt-1 shrink-0 text-ink-muted" aria-hidden="true"></i>
+                        </a>
+                    @endforeach
+                </div>
+            </x-admin::card>
+        </div>
+    @endif
 
     {{-- ══ Log aktivitas & pengumuman ═════════════════════════════════════ --}}
     @if ($bolehLihatLog)

@@ -770,10 +770,10 @@ tata letaknya sendiri, agar backlog tidak tersimpan implisit.
 
 | Peran | Sudah live | Backlog menuju §7 |
 |---|---|---|
-| Admin (§7.2) | Hero sapaan + jadwal berikutnya, KPI 5 responsif, jadwal terkini, log aktivitas, pengumuman | Alert bar anomali, antrean review kartu soal, KPI turun ke zona 2 |
-| Guru (§7.3) | Hero, KPI 4 terskop (bank/butir/jadwal/peserta), jadwal, log miliknya, pengumuman | Kartu "Tugas Saya", ringkasan pekerjaan, performa kelas, status kartu soal |
-| Panitia (§7.4) | Hero, KPI 5, panel Kesiapan Hari-H (6 jadwal × 4 syarat), jadwal, log, pengumuman | Strip metrik hari-ini, timeline sesi, okupansi ruang, aksi cetak |
-| Pengawas (§7.5) | Hero, KPI 3 (ruang/sesi/jadwal tugas + peserta hari ini), Zona Pengawasan per jadwal, jadwal, pengumuman | Bar penugasan utama, hitungan live per ruang, daftar "peserta perlu perhatian" + aksi darurat |
+| Admin (§7.2) | Hero sapaan + jadwal berikutnya, alert bar anomali (§12.15), KPI 5 responsif, jadwal terkini 7/12 + antrean review 5/12, log aktivitas, pengumuman | Sesi bermasalah & umur backup di alert bar |
+| Guru (§7.3) | Hero, **Tugas Saya** 4 kartu (§12.15), KPI 4 terskop, jadwal, log miliknya, pengumuman | Ringkasan pekerjaan, performa kelas, donut status kartu soal |
+| Panitia (§7.4) | Hero, **strip Kesiapan Hari Ini** (§12.15), panel Kesiapan Hari-H, jadwal, log, pengumuman | Timeline sesi, okupansi ruang, panel aksi cetak, verifikasi laporan |
+| Pengawas (§7.5) | Hero, **bar Penugasan Berikutnya** (§12.15), KPI 3, Zona Pengawasan per jadwal, jadwal, pengumuman | Live count per ruang (aktif/selesai/terblokir/pelanggaran), daftar peserta perlu perhatian + aksi darurat |
 
 Backlog di atas belum memiliki fase tersendiri di §12.5; ia merupakah sisa
 pekerjaan F2–F4 yang ditandai ✅ karena irisan fungsionalnya (skop data + zona
@@ -1292,6 +1292,32 @@ Keputusan implementasi:
 Guardrail: dua test baru di `StaffMenuAccessTest` mengunci scope badge
 (bank kosong guru ≠ bank admin; badge nilai muncul lalu hilang saat
 lengkap). Verifikasi: 129 test hijau.
+
+### 12.15 Komposisi §7 tahap pertama — zona prioritas per peran (sebagian selesai)
+
+Empat zona prioritas dari §7.2–§7.5 mulai diisi, semuanya dari data yang
+sudah terskop benar:
+
+| Zona | Peran | Isi | Sumber data |
+|---|---|---|---|
+| Alert bar anomali | admin | kartu soal `submitted` + bank soal kosong, hanya bila >0 | `Kartusoal`, `QuestionBank` |
+| Antrean review | admin | 5 kartu `submitted` terbaru di panel 5/12 di samping jadwal 7/12 | `Kartusoal::with('creator')` |
+| Tugas Saya | guru | 4 kartu antrean: revisi kartu, bank kosong, nilai belum lengkap, ujian selesai belum dinilai | query terskop `teacher_id`; angka nilai memakai `StaffMenu::nilaiBadge` yang sama dengan sidebar |
+| Kesiapan Hari Ini | panitia | strip 4 metrik: jadwal berlangsung hari ini, ruang & pengawas ditugaskan, siswa belum dialokasikan | `ExamSchedule` overlap hari ini + `ExamProctorAllocation` + `Student::whereDoesntHave` |
+| Penugasan Berikutnya | pengawas | satu baris besar: jadwal terdekat dalam penugasan + tautan monitoring | item pertama `$pengawasan` (sudah `zoneSummary`) |
+
+Catatan Deviasi:
+
+- Alert bar admin baru memuat dua sinyal yang bisa dihitung andal; "umur
+  backup" dan "sesi bermasalah" butuh sumber data yang belum ada di model.
+- Strip panitia memakai metrik yang jujur (bukan target §7.4 persis):
+  timeline sesi butuh makna "sesi hari ini" yang belum didefinisikan skema.
+- Zona guru memakai kartu tautan ringkas, bukan tabel/donat §7.3 —
+  performa kelas menunggu definisi "ketuntasan" yang disepakati.
+
+Backlog §7.8 diperbarui; sisa detail per zona tercatat di sana.
+Verifikasi: 34 test hijau (`DashboardPeranTest`, `PengawasZoneTest`,
+`PanitiaReadinessTest`, `RoleVisualIdentityTest`, `AdminCbtViewsTest`).
 
 ---
 
