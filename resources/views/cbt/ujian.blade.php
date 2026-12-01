@@ -520,7 +520,7 @@
 
         <template x-if="currentIndex === questions.length - 1">
             <button type="button" 
-                    @click="modalFinishOpen = true"
+                    @click="finishStep = 1; modalFinishOpen = true"
                     class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm shadow-sm transition-all min-h-[42px]">
                 <i class="ri ri-checkbox-circle-fill"></i>
                 <span x-text="isRemedial ? 'Selesai Remedial' : 'Selesai Ujian'"></span>
@@ -668,7 +668,9 @@
 
     <!-- Modal Konfirmasi Selesai Ujian -->
     <div x-show="modalFinishOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl border border-slate-100" @click.away="modalFinishOpen = false">
+        <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-6 shadow-xl border border-slate-100" @click.away="modalFinishOpen = false; finishStep = 1">
+            {{-- Langkah 1: ringkasan hasil & peringatan soal kosong --}}
+            <div x-show="finishStep === 1" class="space-y-4">
             <div class="text-center space-y-2">
                 <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
                     <i class="ri ri-question-fill"></i>
@@ -715,8 +717,8 @@
                     <button type="button" @click="modalFinishOpen = false" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
                         Periksa Kembali
                     </button>
-                    <button type="button" @click="selesaiUjian()" :disabled="finishing" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 disabled:opacity-50">
-                        <span x-text="finishing ? 'Menyimpan...' : (isRemedial ? 'Ya, Selesai Remedial' : 'Ya, Selesai')"></span>
+                    <button type="button" @click="finishStep = 2" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20">
+                        <span x-text="isRemedial ? 'Lanjutkan Konfirmasi' : 'Lanjutkan Konfirmasi'"></span>
                     </button>
                 </div>
                 <button type="button" x-show="questions.length - countAnswered() > 0" x-cloak
@@ -725,6 +727,50 @@
                     <i class="ri ri-focus-3-line"></i>
                     <span x-text="'Tinjau ' + (questions.length - countAnswered()) + ' Soal Belum Dijawab'"></span>
                 </button>
+            </div>
+            </div>
+
+            {{-- Langkah 2: konfirmasi akhir dua kali (gaya ANBK/AKM) --}}
+            <div x-show="finishStep === 2" x-cloak class="space-y-4">
+                <div class="text-center space-y-2">
+                    <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
+                        <i class="ri ri-alarm-warning-fill"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900" x-text="isRemedial ? 'Akhiri Remedial?' : 'Akhiri Ujian?'"></h3>
+                    <p class="text-xs text-slate-500">Ini adalah konfirmasi terakhir. Setelah dikonfirmasi, sesi
+                        <span x-text="isRemedial ? 'remedial' : 'ujian'"></span> akan dikumpulkan dan
+                        <span class="font-bold text-red-600">tidak dapat dilanjutkan kembali</span>.</p>
+                </div>
+
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
+                    <div>
+                        <span class="block text-slate-400">Terjawab</span>
+                        <span class="text-base font-bold text-blue-600" x-text="countAnswered()">0</span>
+                    </div>
+                    <div>
+                        <span class="block text-slate-400">Belum</span>
+                        <span class="text-base font-bold" :class="questions.length - countAnswered() > 0 ? 'text-red-500' : 'text-slate-400'" x-text="questions.length - countAnswered()">0</span>
+                    </div>
+                    <div>
+                        <span class="block text-slate-400">Sisa Waktu</span>
+                        <span class="text-base font-bold text-emerald-600" x-text="formatTime(remainingSeconds)">00:00</span>
+                    </div>
+                </div>
+
+                <div x-show="questions.length - countAnswered() > 0" x-cloak
+                     class="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-700 flex items-start gap-2">
+                    <i class="ri ri-error-warning-line text-red-500 text-base mt-0.5 shrink-0"></i>
+                    <span x-text="'HATI-HATI: ' + (questions.length - countAnswered()) + ' soal masih kosong dan akan bernilai nol.'"></span>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" @click="finishStep = 1" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
+                        Kembali &amp; Periksa
+                    </button>
+                    <button type="button" @click="selesaiUjian()" :disabled="finishing" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-red-500/20 disabled:opacity-50">
+                        <span x-text="finishing ? 'Menyimpan...' : 'Ya, Akhiri Ujian'"></span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -769,6 +815,7 @@
             paletteOpen: false,
             modalInfoOpen: false,
             modalFinishOpen: false,
+            finishStep: 1,
             modalBlockedOpen: false,
             blockedMessage: '',
             timerInterval: null,
