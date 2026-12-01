@@ -681,7 +681,7 @@
                     : 'Apakah Anda yakin ingin mengakhiri ujian ini? Pastikan seluruh soal telah dijawab.'"></p>
             </div>
 
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 grid grid-cols-4 gap-2 text-center text-xs">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 flex justify-around gap-2 text-center text-xs">
                 <div>
                     <span class="block text-slate-400">Terjawab</span>
                     <span class="text-base font-bold text-blue-600" x-text="countAnswered()">0</span>
