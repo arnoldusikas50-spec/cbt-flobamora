@@ -8,9 +8,10 @@ kode; bagian "usulan" adalah rancangan. **Status:** tahap **P0** (identitas pera
 visual + aksi cepat + grid KPI responsif), **P1** (skop data dashboard per peran),
 **P2** (zona kesiapan hari-H panitia), tahap pertama **P3** (zona pengawasan
 pengawas), perbaikan audit lanjutan (§12.11), dan **F5** (reorganisasi menu +
-label, §12.12) sudah diterapkan — lihat §12.7–§12.12. Yang masih terbuka: F6
-(badge lintas modul), alert anomali admin, sisa komposisi §7.3–§7.5, dan uji
-kegunaan §13 — rincian pemetaan fase di §12.5 dan status per zona di §7.8.
+label, §12.12) dan **F6** (badge lintas modul, §12.14) sudah diterapkan —
+lihat §12.7–§12.14. Yang masih terbuka: alert anomali admin, sisa komposisi
+§7.3–§7.5, dan uji kegunaan §13 — rincian pemetaan fase di §12.5 dan status
+per zona di §7.8.
 
 ---
 
@@ -1032,7 +1033,7 @@ $attempts = ExamAttempt::query()
 | F3 | Dashboard pengawas (pakai `ProctorScope`) | Sedang | `ProctorScopeTest` + test baru | ✅ P1 |
 | F4 | Dashboard panitia (kesiapan hari-H) | Sedang–tinggi | test baru | ✅ P2 |
 | F5 | Reorganisasi menu + label | Sedang | `StaffMenuAccessTest` (tautan tetap harus terbuka) | ✅ §12.12 |
-| F6 | Badge nilai & bank soal | Rendah | test badge | ⏳ |
+| F6 | Badge nilai & bank soal | Rendah | test badge | ✅ §12.14 |
 
 Urutan ini sengaja menaruh **perubahan visual murah** lebih dulu, lalu peran
 dengan skop paling jelas (guru, pengawas), baru peran dengan logika kesiapan
@@ -1047,7 +1048,7 @@ adalah dua enumerasi yang berbeda; jangan dibaca sebagai skema yang sama:
 | F2–F3 (skop guru & pengawas + zona kunci) | P1 — dashboard guru/pengawas | ✅ irisan fungsional; komposisi §7.3/§7.5 backlog |
 | F4 (panel kesiapan panitia) | P2 — dashboard panitia | ✅ panel; timeline/okupansi §7.4 backlog |
 | F5 (reorganisasi menu + label) | P1 — reorganisasi menu | ✅ §12.12 |
-| F6 (badge nilai & bank soal) | P2 — badge | ⏳ |
+| F6 (badge nilai & bank soal) | P2 — badge | ✅ §12.14 |
 | — (alert anomali admin §7.2) | P2 — dashboard admin | ⏳ belum ada fase teknis |
 | — (uji kegunaan §13) | P3 | ⏳ menunggu baseline (§13.3) |
 
@@ -1227,7 +1228,7 @@ Perubahan substantif:
   `Profil Saya` ke `SISTEM`; tidak ada tautan yang berubah.
 - **Guru**: grup `CBT / Ujian` dipecah menjadi item datar per §6.3; badge tugas
   (jumlah kartu `revision`) kini tampil juga pada `Dashboard` di samping
-  `Kartu Soal` — badge `Pengelolaan Nilai` tetap backlog F6.
+  `Kartu Soal` — badge `Pengelolaan Nilai` diimplementasikan pada F6 (§12.14).
 - **Panitia**: `Ruang/Sesi` (`cbt.admin.exam.sesi_siswa.index`) ditambahkan —
   rute sudah dalam cakupan `cbt.role:admin,panitia`, jadi `StaffMenuAccessTest`
   memverifikasi langsung.
@@ -1264,6 +1265,33 @@ Guardrail baru di `PengawasZoneTest`: jumlah kueri dashboard pengawas
 dibatasi ≤28 (aktual 26) agar pola N+1 tidak kembali. Catatan §13.5 P5
 (≤12 kueri/peran) masih di atas angka ini — butuh optimasi dashboard lain
 di luar zona, belum dijadwalkan.
+
+### 12.14 F6 — Badge lintas modul (selesai)
+
+`StaffMenu` kini menghitung tiga badge per halaman, semua hanya untuk beban
+yang dapat ditindaklanjuti (aturan §9 butir 5):
+
+| Badge | Peran | Semantik | Penempatan |
+|---|---|---|---|
+| Kartu soal (lama) | semua staf | `revision` milik guru / `submitted` menunggu review | item Kartu Soal |
+| Bank soal kosong (baru) | admin, guru | bank dalam scope `dapatDilihat` tanpa butir | item Bank Soal |
+| Nilai belum lengkap (baru) | guru | pasangan mapel×kelas dengan cakupan `akhir` < jumlah siswa | item Pengelolaan Nilai |
+
+Keputusan implementasi:
+
+- **Bank soal** memakai scope `dapatDilihat` yang sama dengan halaman Bank
+  Soal, jadi angka badge selalu cocok dengan daftar yang bisa dibuka.
+- **Nilai** diagregasi dua kueri (distinct siswa ber-`akhir` per
+  mapel×kelas + jumlah siswa per kelas), bukan satu kueri per pasangan.
+  Badge `null` bila guru tanpa `Teacher`, tanpa penugasan, atau belum ada
+  periode akademik aktif — tidak ada badge palsu.
+- `PenugasanGuruService::sumber()` kini di-memoize per guru; sebelumnya
+  `kelasDicapai()` memuat ulang bank+kartu untuk setiap mapel, dan badge
+  menu ikut memperberat itu di setiap halaman.
+
+Guardrail: dua test baru di `StaffMenuAccessTest` mengunci scope badge
+(bank kosong guru ≠ bank admin; badge nilai muncul lalu hilang saat
+lengkap). Verifikasi: 129 test hijau.
 
 ---
 

@@ -2,7 +2,12 @@
 
 namespace App\Support;
 
+use App\Models\Classroom;
+use App\Models\NilaiGuru;
+use App\Models\QuestionBank;
 use App\Models\User;
+use App\Services\NilaiGuruService;
+use App\Services\PenugasanGuruService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -31,20 +36,27 @@ final class StaffMenu
      */
     public static function for(User $user): array
     {
-        return self::sections($user, self::kartuBadge($user));
+        return self::sections(
+            $user,
+            self::kartuBadge($user),
+            self::bankBadge($user),
+            self::nilaiBadge($user),
+        );
     }
 
     /**
      * @param  array{text: string, class: string, title: string}|null  $badge
+     * @param  array{text: string, class: string, title: string}|null  $bankBadge
+     * @param  array{text: string, class: string, title: string}|null  $nilaiBadge
      * @return list<array{header: string, items: list<array<string, mixed>>}>
      */
-    public static function sections(User $user, ?array $badge = null): array
+    public static function sections(User $user, ?array $badge = null, ?array $bankBadge = null, ?array $nilaiBadge = null): array
     {
         return match (StaffRole::of($user)) {
-            'guru' => self::teacher($badge),
+            'guru' => self::teacher($badge, $nilaiBadge, $bankBadge),
             'panitia' => self::committee(),
             'pengawas' => self::supervisor(),
-            default => self::administrator($badge),
+            default => self::administrator($badge, $bankBadge),
         };
     }
 
@@ -86,9 +98,111 @@ final class StaffMenu
     }
 
     /**
+     * Badge bank soal kosong: bank yang terlihat user ini tetapi belum punya
+     * butir — sinyal "masih ada yang harus diisi" (G12/R12).
+     *
+     * Scope `dapatDilihat` sama dengan halaman Bank Soal, jadi angka badge
+     * selalu cocok dengan daftar yang bisa dibuka user. Hanya peran yang
+     * memang punya item menu Bank Soal (admin, guru) yang menghitungnya.
+     *
+     * @return array{text: string, class: string, title: string}|null
+     */
+    public static function bankBadge(User $user): ?array
+    {
+        if (! in_array(StaffRole::of($user), ['admin', 'guru'], true)
+            || ! Schema::hasTable('question_banks')) {
+            return null;
+        }
+
+        $jumlah = QuestionBank::query()
+            ->dapatDilihat($user)
+            ->whereDoesntHave('questions')
+            ->count();
+
+        return $jumlah > 0
+            ? ['text' => (string) $jumlah, 'class' => 'bg-warning text-dark', 'title' => 'Bank soal belum berisi butir']
+            : null;
+    }
+
+    /**
+     * Badge nilai untuk guru: jumlah pasangan mapel×kelas yang nilai akhirnya
+     * (jenis 'akhir' pada ledger `nilai_guru`) belum lengkap di periode aktif.
+     *
+     * "Belum lengkap" = siswa dengan baris nilai akhir lebih sedikit dari
+     * jumlah siswa kelas — metrik yang sama dengan persen rapor di halaman
+     * Pengelolaan Nilai. Dibatalkan (null) bila guru tidak punya teacher,
+     * tidak punya penugasan, atau belum ada periode akademik aktif — badge
+     * yang menghitung periode kosong hanya akan menyesatkan.
+     *
+     * @return array{text: string, class: string, title: string}|null
+     */
+    public static function nilaiBadge(User $user): ?array
+    {
+        if (StaffRole::of($user) !== 'guru' || ! Schema::hasTable('nilai_guru')) {
+            return null;
+        }
+
+        $teacher = $user->teacher;
+
+        if ($teacher === null) {
+            return null;
+        }
+
+        $periode = app(NilaiGuruService::class)->periode();
+
+        if ((int) $periode['tahun'] <= 0) {
+            return null;
+        }
+
+        $penugasan = app(PenugasanGuruService::class);
+        $pasangan = $penugasan->pasangan($teacher);
+
+        if ($pasangan->isEmpty()) {
+            return null;
+        }
+
+        // Dua kueri agregat untuk semua pasangan — bukan satu kueri per mapel×kelas.
+        $terisi = NilaiGuru::query()
+            ->where('jenis', 'akhir')
+            ->where('academic_year_id', $periode['tahun'])
+            ->where('academic_semester_id', $periode['semester'])
+            ->whereIn('subject_id', $pasangan->pluck('subject_id')->unique()->all())
+            ->selectRaw('subject_id, classroom_id, COUNT(DISTINCT student_id) AS c')
+            ->groupBy('subject_id', 'classroom_id')
+            ->get()
+            ->keyBy(fn ($r) => $r->subject_id.'_'.$r->classroom_id);
+
+        $siswaPerKelas = Classroom::query()
+            ->whereIn('id', $pasangan->pluck('classroom_id')->unique()->all())
+            ->withCount('students')
+            ->get()
+            ->keyBy('id')
+            ->map(fn (Classroom $k) => (int) $k->students_count);
+
+        $belum = 0;
+        foreach ($pasangan as $p) {
+            $total = (int) ($siswaPerKelas[$p['classroom_id']] ?? 0);
+
+            if ($total === 0) {
+                continue;
+            }
+
+            $isi = (int) ($terisi[$p['subject_id'].'_'.$p['classroom_id']]->c ?? 0);
+
+            if ($isi < $total) {
+                $belum++;
+            }
+        }
+
+        return $belum > 0
+            ? ['text' => (string) $belum, 'class' => 'bg-warning text-dark', 'title' => 'Kelas/mapel dengan nilai akhir belum lengkap']
+            : null;
+    }
+
+    /**
      * @return list<array{header: string, items: list<array<string, mixed>>}>
      */
-    private static function administrator(?array $badge): array
+    private static function administrator(?array $badge, ?array $bankBadge = null): array
     {
         return [
             [
@@ -122,7 +236,7 @@ final class StaffMenu
                             ['label' => 'Pembagian Pengawas', 'link' => self::url('cbt.admin.exam.pengawas_ruang.index'), 'icon' => 'ri-id-card-fill'],
                             ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],
                             ['label' => 'Kartu Soal', 'link' => self::url('cbt.kartu_soal.index'), 'icon' => 'ri-stack-fill', 'badge' => $badge],
-                            ['label' => 'Bank Soal', 'link' => self::url('cbt.admin.bank_soal'), 'icon' => 'ri-folder-open-fill'],
+                            ['label' => 'Bank Soal', 'link' => self::url('cbt.admin.bank_soal'), 'icon' => 'ri-folder-open-fill', 'badge' => $bankBadge],
                             ['label' => 'Pengelolaan Nilai', 'link' => self::url('cbt.guru.nilai.index'), 'icon' => 'ri-clipboard-line'],
                         ],
                     ],
@@ -186,7 +300,7 @@ final class StaffMenu
     /**
      * @return list<array{header: string, items: list<array<string, mixed>>}>
      */
-    private static function teacher(?array $badge): array
+    private static function teacher(?array $badge, ?array $nilaiBadge = null, ?array $bankBadge = null): array
     {
         $badgeTugas = $badge === null ? null : [
             'text' => $badge['text'],
@@ -203,13 +317,13 @@ final class StaffMenu
                     // 'Rekap Nilai' CI4 (cbtrekap) tidak ditautkan langsung: satu-satunya layar
                     // rekap di port ini adalah cbt.guru.nilai.rekap dan ia 404 tanpa mapel+kelas,
                     // jadi pintunya tetap di dalam Pengelolaan Nilai.
-                    ['label' => 'Pengelolaan Nilai', 'link' => self::url('cbt.guru.nilai.index'), 'icon' => 'ri-calculator-fill'],
+                    ['label' => 'Pengelolaan Nilai', 'link' => self::url('cbt.guru.nilai.index'), 'icon' => 'ri-calculator-fill', 'badge' => $nilaiBadge],
                 ],
             ],
             [
                 'header' => 'BANK & PERANGKAT SOAL',
                 'items' => [
-                    ['label' => 'Bank Soal', 'link' => self::url('cbt.admin.bank_soal'), 'icon' => 'ri-folder-open-fill'],
+                    ['label' => 'Bank Soal', 'link' => self::url('cbt.admin.bank_soal'), 'icon' => 'ri-folder-open-fill', 'badge' => $bankBadge],
                     ['label' => 'Ujian Praktik', 'link' => self::url('cbt.praktik.index'), 'icon' => 'ri-macbook-fill'],
                     ['label' => 'Template Rubrik', 'link' => self::url('cbt.praktik.templates.index'), 'icon' => 'ri-list-check-2'],
                     ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],

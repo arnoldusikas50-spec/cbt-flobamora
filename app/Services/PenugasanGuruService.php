@@ -29,6 +29,9 @@ class PenugasanGuruService
     /** @var array<string, Collection<int, int>> */
     private array $pasanganMemo = [];
 
+    /** @var array<int, Collection<int, object>> */
+    private array $sumberMemo = [];
+
     /**
      * Admin dan panitia melihat seluruh mapel/kelas, sama seperti CI4 yang mengizinkan
      * mereka membuka nilai guru mana pun lewat parameter id_guru.
@@ -163,6 +166,12 @@ class PenugasanGuruService
      */
     private function sumber(Teacher $guru): Collection
     {
+        // kelasDicapai() memanggil sumber() per mapel — memo mencegah query
+        // bank+kartu berulang untuk guru dengan banyak mapel (badge menu ikut).
+        if (isset($this->sumberMemo[$guru->id])) {
+            return $this->sumberMemo[$guru->id];
+        }
+
         $banks = QuestionBank::query()
             ->where('teacher_id', $guru->id)
             ->get(['id', 'subject_id', 'level', 'classrooms_scope']);
@@ -172,6 +181,6 @@ class PenugasanGuruService
             ->get(['id', 'subject_id', 'level'])
             ->map(fn (Kartusoal $k) => (object) ['id' => $k->id, 'subject_id' => $k->subject_id, 'level' => $k->level, 'classrooms_scope' => null]);
 
-        return $banks->concat($kartus)->values();
+        return $this->sumberMemo[$guru->id] = $banks->concat($kartus)->values();
     }
 }

@@ -1,6 +1,15 @@
 <?php
 
+use App\Models\AcademicSemester;
+use App\Models\AcademicYear;
+use App\Models\Classroom;
 use App\Models\Kartusoal;
+use App\Models\NilaiGuru;
+use App\Models\Question;
+use App\Models\QuestionBank;
+use App\Models\Student;
+use App\Models\Subject;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Support\StaffMenu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -142,4 +151,91 @@ test('guru dengan kartu yang dikembalikan menerima badge revisi', function () {
     expect($badge)->not->toBeNull()
         ->and($badge['text'])->toBe('1')
         ->and($badge['class'])->toBe('bg-warning text-dark');
+});
+
+test('badge bank soal menghitung bank kosong sesuai scope user', function () {
+    // Guru tanpa profil Teacher tidak punya bank — badge null, bukan nol palsu.
+    expect(StaffMenu::bankBadge($this->guru))->toBeNull();
+
+    $teacherGuru = Teacher::create(['user_id' => $this->guru->id, 'nip' => 'NIP-B1', 'name' => $this->guru->name]);
+    $teacherLain = Teacher::create(['user_id' => $this->admin->id, 'nip' => 'NIP-B2', 'name' => $this->admin->name]);
+
+    QuestionBank::create(['code' => 'BANK-KOSONG-G', 'name' => 'Bank Kosong Guru', 'teacher_id' => $teacherGuru->id, 'is_active' => true]);
+    QuestionBank::create(['code' => 'BANK-KOSONG-A', 'name' => 'Bank Kosong Admin', 'teacher_id' => $teacherLain->id, 'is_active' => true]);
+    $berisi = QuestionBank::create(['code' => 'BANK-BERISI', 'name' => 'Bank Berisi', 'teacher_id' => $teacherGuru->id, 'is_active' => true]);
+    Question::create([
+        'question_bank_id' => $berisi->id,
+        'question_type' => 'pg',
+        'content' => 'Butir uji',
+        'answer_key' => 'A',
+    ]);
+
+    // Instance baru: relasi teacher sempat ter-cache null oleh panggilan pertama.
+    $guru = User::findOrFail($this->guru->id);
+
+    // Guru hanya melihat bank kosong miliknya — bank admin dan bank berisi tidak ikut.
+    $badgeGuru = StaffMenu::bankBadge($guru);
+    expect($badgeGuru)->not->toBeNull()
+        ->and($badgeGuru['text'])->toBe('1');
+
+    // Admin/panitia memakai scope dapatDilihat penuh: dua bank kosong terlihat.
+    $badgeAdmin = StaffMenu::bankBadge($this->admin);
+    expect($badgeAdmin['text'])->toBe('2');
+});
+
+test('badge nilai guru menghitung mapel-kelas yang nilai akhirnya belum lengkap', function () {
+    // Tanpa periode akademik aktif, ledger tidak punya acuan — badge null.
+    expect(StaffMenu::nilaiBadge($this->guru))->toBeNull();
+
+    $tahun = AcademicYear::create(['year' => '2026/2027', 'is_active' => true]);
+    $semester = AcademicSemester::create(['academic_year_id' => $tahun->id, 'semester' => 'ganjil', 'is_active' => true]);
+
+    $teacher = Teacher::create(['user_id' => $this->guru->id, 'nip' => 'NIP-N1', 'name' => $this->guru->name]);
+    $mapel = Subject::create(['code' => 'MTK', 'name' => 'Matematika']);
+    $kelas = Classroom::create(['level' => '10', 'name' => 'X-A']);
+    $siswaSatu = Student::create(['nis' => 'NIS-N1', 'name' => 'Siswa Satu', 'classroom_id' => $kelas->id]);
+    $siswaDua = Student::create(['nis' => 'NIS-N2', 'name' => 'Siswa Dua', 'classroom_id' => $kelas->id]);
+
+    // Penugasan guru diturunkan dari bank soal miliknya (mapel × scope kelas).
+    QuestionBank::create([
+        'code' => 'BANK-NILAI',
+        'name' => 'Bank Nilai',
+        'subject_id' => $mapel->id,
+        'teacher_id' => $teacher->id,
+        'classrooms_scope' => [$kelas->id],
+        'is_active' => true,
+    ]);
+
+    // 1 dari 2 siswa punya nilai akhir → pasangan ini "belum lengkap".
+    NilaiGuru::create([
+        'teacher_id' => $teacher->id,
+        'student_id' => $siswaSatu->id,
+        'subject_id' => $mapel->id,
+        'classroom_id' => $kelas->id,
+        'academic_year_id' => $tahun->id,
+        'academic_semester_id' => $semester->id,
+        'jenis' => 'akhir',
+        'nilai' => 80,
+    ]);
+
+    // Instance baru: relasi teacher sempat ter-cache null oleh panggilan pertama.
+    $guru = User::findOrFail($this->guru->id);
+
+    $badge = StaffMenu::nilaiBadge($guru);
+    expect($badge)->not->toBeNull()
+        ->and($badge['text'])->toBe('1');
+
+    // Nilai akhir lengkap untuk semua siswa → badge hilang.
+    NilaiGuru::create([
+        'teacher_id' => $teacher->id,
+        'student_id' => $siswaDua->id,
+        'subject_id' => $mapel->id,
+        'classroom_id' => $kelas->id,
+        'academic_year_id' => $tahun->id,
+        'academic_semester_id' => $semester->id,
+        'jenis' => 'akhir',
+        'nilai' => 85,
+    ]);
+
+    expect(StaffMenu::nilaiBadge(User::findOrFail($this->guru->id)))->toBeNull();
 });
