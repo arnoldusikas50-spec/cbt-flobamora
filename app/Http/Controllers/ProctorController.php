@@ -44,12 +44,16 @@ class ProctorController extends Controller
             $notStarted = collect();
 
             if ($scheduleIds !== []) {
+                // Monitor dipoll tiap 5 detik per pengawas — jangan memuat seluruh baris
+                // exam_answers (puluhan ribu baris saat ujian besar); cukup hitung agregatnya.
                 $query = ExamAttempt::with([
                     'student.classroom',
-                    'answers',
                     'examRoom',
                     'examSession',
                     'examSchedule.questionBank.subject',
+                ])->withCount([
+                    'answers',
+                    'answers as doubtful_answers_count' => fn ($q) => $q->where('is_doubtful', true),
                 ]);
 
                 $scope->constrainAttemptsAcrossSchedules($query, $scheduleIds);
@@ -106,7 +110,11 @@ class ProctorController extends Controller
 
         $schedule = ExamSchedule::with('questionBank.subject')->findOrFail((int) $scheduleId);
 
-        $query = ExamAttempt::with(['student.classroom', 'answers', 'examRoom', 'examSession', 'examSchedule.questionBank.subject'])
+        $query = ExamAttempt::with(['student.classroom', 'examRoom', 'examSession', 'examSchedule.questionBank.subject'])
+            ->withCount([
+                'answers',
+                'answers as doubtful_answers_count' => fn ($q) => $q->where('is_doubtful', true),
+            ])
             ->where('exam_schedule_id', $schedule->id);
 
         $scope->constrainAttempts($query, $schedule->id);
@@ -190,8 +198,8 @@ class ProctorController extends Controller
             'remaining_minutes' => $attempt->status === 'in_progress'
                 ? (int) ceil($remainingSeconds / 60)
                 : null,
-            'answered_count' => $attempt->answers->count(),
-            'doubtful_count' => $attempt->answers->where('is_doubtful', true)->count(),
+            'answered_count' => (int) ($attempt->answers_count ?? $attempt->answers->count()),
+            'doubtful_count' => (int) ($attempt->doubtful_answers_count ?? $attempt->answers->where('is_doubtful', true)->count()),
             'total_questions' => $totalButir,
             'violations_count' => $attempt->violations_count,
             'violations_ringan' => $attempt->violations_ringan,

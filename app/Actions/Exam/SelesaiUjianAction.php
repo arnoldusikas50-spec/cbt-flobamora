@@ -14,6 +14,11 @@ class SelesaiUjianAction
      */
     public function execute(ExamAttempt $attempt): ExamResult
     {
+        // Muat relasi yang dibutuhkan agregasi sekali di muka — saat auto-close
+        // memproses ratusan attempt, lazy-load per baris di dalam transaksi
+        // berubah menjadi N+1 query yang tidak perlu.
+        $attempt->loadMissing(['answers', 'examSchedule.questionBank']);
+
         return DB::transaction(function () use ($attempt) {
             // If already completed and has result, return existing result (idempotency)
             if ($attempt->status === 'completed') {

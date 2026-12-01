@@ -1,5 +1,6 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Monitoring Ujian — Pengawas')
+@section('body_attrs', 'data-cbt-monitoring')
 @section('page-title', 'Monitoring Ujian Realtime')
 @section('page-icon', 'ri-briefcase-fill')
 @section('page-subtitle', 'Pantau status peserta, tangani kendala, dan tegakkan integritas ujian')
@@ -799,6 +800,7 @@ function proctorMonitor(scheduleId, roomId = '', sessionId = '') {
         liveTanggal: '{{ now()->toDateString() }}',
         liveEtag: null,
         livePolling: true,
+        activityDebounce: null,
 
         init() {
             if (this.scheduleId) {
@@ -807,11 +809,25 @@ function proctorMonitor(scheduleId, roomId = '', sessionId = '') {
             }
             this.fetchLiveStats();
             this.liveInterval = setInterval(() => { if (this.livePolling) this.fetchLiveStats(); }, 30000);
+
+            // Sinyal Reverb (echo.js) → event DOM 'cbt:exam-activity'. Setiap jawaban
+            // yang tersimpan memicu sinyal ini; debounce agar lonjakan save massal
+            // tidak membanjiri endpoint. Tabel detail tetap mengandalkan polling 5 dtk.
+            this._onExamActivity = () => {
+                if (this.activityDebounce) return;
+                this.activityDebounce = setTimeout(() => {
+                    this.activityDebounce = null;
+                    this.fetchLiveStats();
+                }, 2000);
+            };
+            document.addEventListener('cbt:exam-activity', this._onExamActivity);
         },
 
         destroy() {
             if (this.intervalId)   clearInterval(this.intervalId);
             if (this.liveInterval) clearInterval(this.liveInterval);
+            if (this.activityDebounce) clearTimeout(this.activityDebounce);
+            if (this._onExamActivity) document.removeEventListener('cbt:exam-activity', this._onExamActivity);
         },
 
         get issuesCount() {

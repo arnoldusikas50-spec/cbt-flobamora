@@ -31,6 +31,23 @@ return Application::configure(basePath: dirname(__DIR__))
         // dipakai untuk menebak portal; lihat App\Support\AuthRedirect.
         $middleware->redirectGuestsTo(fn (\Illuminate\Http\Request $request) => AuthRedirect::guestUrl($request));
 
+        // Proxy terdepan (Nginx/LB) meneruskan X-Forwarded-*; tanpa ini $request->ip()
+        // mencatat IP proxy sehingga throttle per-IP dan ip_address attempt salah.
+        // Default percaya rentang privat/LAN sekolah; override lewat TRUSTED_PROXIES
+        // (daftar CSV, mis. "10.0.0.1,192.168.1.10" atau "*" untuk mempercayai semua).
+        $trustedProxies = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES', '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1'))
+        )));
+
+        $middleware->trustProxies(
+            at: $trustedProxies === [] ? null : $trustedProxies,
+            headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR
+                | \Illuminate\Http\Request::HEADER_X_FORWARDED_HOST
+                | \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT
+                | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO,
+        );
+
         // Maintenance middleware berjalan pada semua rute web (selain yang dikecualikan di dalamnya).
         $middleware->web(prepend: [
             MaintenanceMiddleware::class,

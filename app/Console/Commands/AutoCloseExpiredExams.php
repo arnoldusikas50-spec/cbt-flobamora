@@ -54,9 +54,9 @@ class AutoCloseExpiredExams extends Command
         ExamAttempt::query()
             ->where('status', 'in_progress')
             ->whereNotNull('started_at')
-            ->with('examSchedule')
+            ->with(['examSchedule.questionBank', 'answers'])
             ->orderBy('id')
-            ->chunkById(500, function ($attempts) use ($now, $dryRun, $selesaiAction, &$finalized, &$failed) {
+            ->chunkById(200, function ($attempts) use ($now, $dryRun, $selesaiAction, &$finalized, &$failed) {
                 foreach ($attempts as $attempt) {
                     if (! $this->isExpired($attempt, $now)) {
                         continue;
