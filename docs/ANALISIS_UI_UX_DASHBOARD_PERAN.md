@@ -6,12 +6,11 @@
 **Sifat dokumen:** analisis + rancangan. Bagian "kondisi saat ini" adalah hasil audit
 kode; bagian "usulan" adalah rancangan. **Status:** tahap **P0** (identitas peran
 visual + aksi cepat + grid KPI responsif), **P1** (skop data dashboard per peran),
-**P2** (zona kesiapan hari-H panitia), dan tahap pertama **P3** (zona pengawasan
-pengawas) sudah diterapkan — lihat §12.7–§12.10, plus perbaikan audit lanjutan
-§12.11. Yang masih terbuka: F5
-(reorganisasi menu + label), F6 (badge lintas modul), alert anomali admin, sisa
-komposisi §7.3–§7.5, dan uji kegunaan §13 — rincian pemetaan fase di §12.5 dan
-status per zona di §7.8.
+**P2** (zona kesiapan hari-H panitia), tahap pertama **P3** (zona pengawasan
+pengawas), perbaikan audit lanjutan (§12.11), dan **F5** (reorganisasi menu +
+label, §12.12) sudah diterapkan — lihat §12.7–§12.12. Yang masih terbuka: F6
+(badge lintas modul), alert anomali admin, sisa komposisi §7.3–§7.5, dan uji
+kegunaan §13 — rincian pemetaan fase di §12.5 dan status per zona di §7.8.
 
 ---
 
@@ -598,10 +597,9 @@ dengan menu** (memperbaiki G4).
 | Panitia | Monitoring · Pembagian Pengawas · Administrasi Ujian · Jadwal |
 | Pengawas | Monitoring · Panduan Pengawasan · Jadwal |
 
-> Pada P0, daftar ini **difilter otomatis** terhadap `StaffMenu::sections($user)`.
-> Karena itu Panitia belum mendapat "Ruang/Sesi" — item itu baru masuk menu pada
-> fase F5 (reorganisasi navigasi). Menambahkan tautannya sebelum menunya ada akan
-> mengulang cacat G4 yang justru sedang diperbaiki.
+> Catatan historis: "Ruang/Sesi" baru masuk menu panitia pada F5 (§12.12).
+> Daftar aksi cepat di atas sengaja tidak memuatnya — quick link mengikuti
+> prioritas harian, bukan seluruh himpunan menu.
 >
 > Istilah "aksi cepat" di dokumen ini **selalu** berarti tautan cepat dashboard
 > (quick link) seperti tabel di atas. Tombol cetak pada panel kesiapan panitia
@@ -1033,7 +1031,7 @@ $attempts = ExamAttempt::query()
 | F2 | Dashboard guru (paling berdampak, skop jelas) | Sedang | Test baru `DashboardPeranTest` | ✅ P1 |
 | F3 | Dashboard pengawas (pakai `ProctorScope`) | Sedang | `ProctorScopeTest` + test baru | ✅ P1 |
 | F4 | Dashboard panitia (kesiapan hari-H) | Sedang–tinggi | test baru | ✅ P2 |
-| F5 | Reorganisasi menu + label | Sedang | `StaffMenuAccessTest` (tautan tetap harus terbuka) | ⏳ |
+| F5 | Reorganisasi menu + label | Sedang | `StaffMenuAccessTest` (tautan tetap harus terbuka) | ✅ §12.12 |
 | F6 | Badge nilai & bank soal | Rendah | test badge | ⏳ |
 
 Urutan ini sengaja menaruh **perubahan visual murah** lebih dulu, lalu peran
@@ -1048,7 +1046,7 @@ adalah dua enumerasi yang berbeda; jangan dibaca sebagai skema yang sama:
 | F0–F1 (identitas, chip, KPI responsif, aksi cepat ⊆ menu) | P0 | ✅ selesai |
 | F2–F3 (skop guru & pengawas + zona kunci) | P1 — dashboard guru/pengawas | ✅ irisan fungsional; komposisi §7.3/§7.5 backlog |
 | F4 (panel kesiapan panitia) | P2 — dashboard panitia | ✅ panel; timeline/okupansi §7.4 backlog |
-| F5 (reorganisasi menu + label) | P1 — reorganisasi menu | ⏳ |
+| F5 (reorganisasi menu + label) | P1 — reorganisasi menu | ✅ §12.12 |
 | F6 (badge nilai & bank soal) | P2 — badge | ⏳ |
 | — (alert anomali admin §7.2) | P2 — dashboard admin | ⏳ belum ada fase teknis |
 | — (uji kegunaan §13) | P3 | ⏳ menunggu baseline (§13.3) |
@@ -1207,7 +1205,45 @@ Verifikasi: 82 test hijau + `npm run build`.
 
 Backlog audit yang belum dikerjakan: target sentuh <44px (S2), pola N+1 zona
 pengawasan ≈20 kueri (S4), cadangan kartu untuk tabel <576px (L9), dan triple
-CTA monitoring (L3) — kandidat masuk F5/backlog §7.8.
+CTA monitoring (L3) — backlog §7.8.
+
+### 12.12 F5 — Reorganisasi menu + label (selesai)
+
+Struktur seksi dan label pada §6.2–§6.5 kini diterapkan di `StaffMenu.php`:
+
+| Peran | Struktur baru | Tautan |
+|---|---|---|
+| Admin | `RINGKASAN` · `DATA & UJIAN` · `PELAKSANAAN` · `SISTEM` | 40 |
+| Guru | `TUGAS SAYA` · `BANK & PERANGKAT SOAL` · `PENGAWASAN & JADWAL` | 14 |
+| Panitia | `HARI INI` · `PELAKSANAAN` · `PELAPORAN` | 14 |
+| Pengawas | `PENGAWASAN SAYA` · `PENDUKUNG` | 9 |
+
+Perubahan substantif:
+
+- **Label**: `HOME`→`RINGKASAN`, `MENU UTAMA`→nama seksi per peran,
+  `Beranda`→`Dashboard`, `Panduan Pengawas`→`Panduan Pengawasan`,
+  `Profile/Profile Sekolah`→`Profil …` (aturan §6.8).
+- **Admin**: item diregrup — `Pengumuman` ke `PELAKSANAAN`, `Log Aktivitas` +
+  `Profil Saya` ke `SISTEM`; tidak ada tautan yang berubah.
+- **Guru**: grup `CBT / Ujian` dipecah menjadi item datar per §6.3; badge tugas
+  (jumlah kartu `revision`) kini tampil juga pada `Dashboard` di samping
+  `Kartu Soal` — badge `Pengelolaan Nilai` tetap backlog F6.
+- **Panitia**: `Ruang/Sesi` (`cbt.admin.exam.sesi_siswa.index`) ditambahkan —
+  rute sudah dalam cakupan `cbt.role:admin,panitia`, jadi `StaffMenuAccessTest`
+  memverifikasi langsung.
+- **Pengawas**: dua seksi; tautan tidak berubah.
+
+Deviasi dari §6 yang dicatat jujur:
+
+- Jumlah tautan admin aktual **40**, bukan 39 seperti tabel §6.6 — tabel itu
+  juga menyebut guru punya 1 grup submenu, padahal target §6.3 datar (0 grup).
+  Struktur §6.2–§6.5 yang diikuti; selisih §6.6 adalah salah hitung dokumen.
+- Aksi cepat dashboard tidak berubah — `RoleVisualIdentityTest` menjamin
+  himpunan ⊆ menu tetap berlaku.
+
+Verifikasi: 76 test hijau (`StaffMenuAccessTest`, `StaffRbacMatrixTest`,
+`SidebarChromeTest`, `RoleVisualIdentityTest`, `DashboardPeranTest`,
+`PanitiaReadinessTest`, `PengawasZoneTest`, `PageChromeConsistencyTest`).
 
 ---
 

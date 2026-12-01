@@ -92,9 +92,14 @@ final class StaffMenu
     {
         return [
             [
-                'header' => 'HOME',
+                'header' => 'RINGKASAN',
                 'items' => [
                     ['label' => 'Dashboard', 'link' => self::url('cbt.admin.dashboard'), 'icon' => 'ri-home-heart-fill'],
+                ],
+            ],
+            [
+                'header' => 'DATA & UJIAN',
+                'items' => [
                     [
                         'label' => 'Data Umum', 'icon' => 'ri-server-fill',
                         'children' => [
@@ -121,9 +126,6 @@ final class StaffMenu
                             ['label' => 'Pengelolaan Nilai', 'link' => self::url('cbt.guru.nilai.index'), 'icon' => 'ri-clipboard-line'],
                         ],
                     ],
-                    ['label' => 'Pengumuman', 'link' => self::url('cbt.pengumuman.index'), 'icon' => 'ri-megaphone-fill'],
-                    ['label' => 'Profile Saya', 'link' => self::url('cbt.profil.index'), 'icon' => 'ri-account-circle-fill'],
-                    ['label' => 'Log Aktivitas', 'link' => self::url('cbt.admin.logs.index'), 'icon' => 'ri-history-fill'],
                 ],
             ],
             [
@@ -149,12 +151,13 @@ final class StaffMenu
                             ['label' => 'Laporan Harian', 'link' => self::url('cbt.laporan.harian'), 'icon' => 'ri-calendar-event-fill'],
                         ],
                     ],
+                    ['label' => 'Pengumuman', 'link' => self::url('cbt.pengumuman.index'), 'icon' => 'ri-megaphone-fill'],
                 ],
             ],
             [
-                'header' => 'PENGATURAN',
+                'header' => 'SISTEM',
                 'items' => [
-                    ['label' => 'Profile Sekolah', 'link' => self::url('cbt.admin.setting.index'), 'icon' => 'ri-bank-fill'],
+                    ['label' => 'Profil Sekolah', 'link' => self::url('cbt.admin.setting.index'), 'icon' => 'ri-bank-fill'],
                     [
                         'label' => 'Data User', 'icon' => 'ri-admin-fill',
                         'children' => [
@@ -173,6 +176,8 @@ final class StaffMenu
                         ],
                     ],
                     ['label' => 'Integrasi Dapodik', 'link' => self::url('cbt.admin.dapodik.index'), 'icon' => 'ri-download-cloud-fill'],
+                    ['label' => 'Log Aktivitas', 'link' => self::url('cbt.admin.logs.index'), 'icon' => 'ri-history-fill'],
+                    ['label' => 'Profil Saya', 'link' => self::url('cbt.profil.index'), 'icon' => 'ri-account-circle-fill'],
                 ],
             ],
         ];
@@ -183,42 +188,43 @@ final class StaffMenu
      */
     private static function teacher(?array $badge): array
     {
+        $badgeTugas = $badge === null ? null : [
+            'text' => $badge['text'],
+            'class' => $badge['class'],
+            'title' => 'Tugas menunggu: kartu soal perlu revisi',
+        ];
+
         return [
             [
-                'header' => 'MENU UTAMA',
+                'header' => 'TUGAS SAYA',
                 'items' => [
-                    ['label' => 'Beranda', 'link' => self::url('cbt.admin.dashboard'), 'icon' => 'ri-computer-fill'],
-                    ['label' => 'Profile Saya', 'link' => self::url('cbt.profil.index'), 'icon' => 'ri-account-circle-fill'],
-                    ['label' => 'Panduan Pengawas', 'link' => self::url('cbt.panduan.pengawas'), 'icon' => 'ri-book-open-fill'],
-                    ['label' => 'Pengumuman', 'link' => self::url('cbt.pengumuman.index'), 'icon' => 'ri-megaphone-fill'],
-                ],
-            ],
-            [
-                'header' => 'MANAJEMEN UJIAN',
-                'items' => [
-                    [
-                        'label' => 'CBT / Ujian', 'icon' => 'ri-graduation-cap-fill',
-                        'children' => [
-                            ['label' => 'Bank Soal', 'link' => self::url('cbt.admin.bank_soal'), 'icon' => 'ri-folder-open-fill'],
-                            ['label' => 'Kartu Soal', 'link' => self::url('cbt.kartu_soal.index'), 'icon' => 'ri-stack-fill', 'badge' => $badge],
-                            ['label' => 'Ujian Praktik', 'link' => self::url('cbt.praktik.index'), 'icon' => 'ri-macbook-fill'],
-                            ['label' => 'Template Rubrik', 'link' => self::url('cbt.praktik.templates.index'), 'icon' => 'ri-list-check-2'],
-                            ['label' => 'Jadwal Ujian', 'link' => self::url('cbt.admin.jadwal'), 'icon' => 'ri-calendar-fill'],
-                            ['label' => 'Status Siswa', 'link' => self::url('cbt.status.index'), 'icon' => 'ri-user-settings-fill'],
-                            ['label' => 'Hasil Ujian', 'link' => self::url('cbt.admin.nilai'), 'icon' => 'ri-file-text-fill'],
-                        ],
-                    ],
-                    ['label' => 'Log Aktivitas', 'link' => self::url('cbt.admin.logs.index'), 'icon' => 'ri-history-fill'],
-                ],
-            ],
-            [
-                'header' => 'PEMBELAJARAN',
-                'items' => [
-                    ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],
+                    ['label' => 'Dashboard', 'link' => self::url('cbt.admin.dashboard'), 'icon' => 'ri-computer-fill', 'badge' => $badgeTugas],
+                    ['label' => 'Kartu Soal', 'link' => self::url('cbt.kartu_soal.index'), 'icon' => 'ri-stack-fill', 'badge' => $badge],
                     // 'Rekap Nilai' CI4 (cbtrekap) tidak ditautkan langsung: satu-satunya layar
                     // rekap di port ini adalah cbt.guru.nilai.rekap dan ia 404 tanpa mapel+kelas,
                     // jadi pintunya tetap di dalam Pengelolaan Nilai.
                     ['label' => 'Pengelolaan Nilai', 'link' => self::url('cbt.guru.nilai.index'), 'icon' => 'ri-calculator-fill'],
+                ],
+            ],
+            [
+                'header' => 'BANK & PERANGKAT SOAL',
+                'items' => [
+                    ['label' => 'Bank Soal', 'link' => self::url('cbt.admin.bank_soal'), 'icon' => 'ri-folder-open-fill'],
+                    ['label' => 'Ujian Praktik', 'link' => self::url('cbt.praktik.index'), 'icon' => 'ri-macbook-fill'],
+                    ['label' => 'Template Rubrik', 'link' => self::url('cbt.praktik.templates.index'), 'icon' => 'ri-list-check-2'],
+                    ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],
+                ],
+            ],
+            [
+                'header' => 'PENGAWASAN & JADWAL',
+                'items' => [
+                    ['label' => 'Jadwal Ujian', 'link' => self::url('cbt.admin.jadwal'), 'icon' => 'ri-calendar-fill'],
+                    ['label' => 'Status Siswa', 'link' => self::url('cbt.status.index'), 'icon' => 'ri-user-settings-fill'],
+                    ['label' => 'Hasil Ujian', 'link' => self::url('cbt.admin.nilai'), 'icon' => 'ri-file-text-fill'],
+                    ['label' => 'Panduan Pengawasan', 'link' => self::url('cbt.panduan.pengawas'), 'icon' => 'ri-book-open-fill'],
+                    ['label' => 'Log Aktivitas', 'link' => self::url('cbt.admin.logs.index'), 'icon' => 'ri-history-fill'],
+                    ['label' => 'Pengumuman', 'link' => self::url('cbt.pengumuman.index'), 'icon' => 'ri-megaphone-fill'],
+                    ['label' => 'Profil Saya', 'link' => self::url('cbt.profil.index'), 'icon' => 'ri-account-circle-fill'],
                 ],
             ],
         ];
@@ -233,31 +239,32 @@ final class StaffMenu
     {
         return [
             [
-                'header' => 'MENU UTAMA',
+                'header' => 'HARI INI',
                 'items' => [
-                    ['label' => 'Beranda', 'link' => self::url('cbt.admin.dashboard'), 'icon' => 'ri-computer-fill'],
-                    ['label' => 'Profile Saya', 'link' => self::url('cbt.profil.index'), 'icon' => 'ri-account-circle-fill'],
-                    ['label' => 'Panduan Pengawas', 'link' => self::url('cbt.panduan.pengawas'), 'icon' => 'ri-book-open-fill'],
+                    ['label' => 'Dashboard', 'link' => self::url('cbt.admin.dashboard'), 'icon' => 'ri-computer-fill'],
+                    ['label' => 'Monitoring Ujian', 'link' => self::url('cbt.status.index'), 'icon' => 'ri-user-settings-fill'],
+                    ['label' => 'Jadwal Ujian', 'link' => self::url('cbt.admin.jadwal'), 'icon' => 'ri-calendar-fill'],
                 ],
             ],
             [
-                'header' => 'PELAKSANAAN UJIAN',
+                'header' => 'PELAKSANAAN',
                 'items' => [
-                    ['label' => 'Monitoring Ujian', 'link' => self::url('cbt.status.index'), 'icon' => 'ri-user-settings-fill'],
-                    ['label' => 'Jadwal Ujian', 'link' => self::url('cbt.admin.jadwal'), 'icon' => 'ri-calendar-fill'],
                     ['label' => 'Pembagian Pengawas', 'link' => self::url('cbt.admin.exam.pengawas_ruang.index'), 'icon' => 'ri-id-card-fill'],
+                    ['label' => 'Ruang/Sesi', 'link' => self::url('cbt.admin.exam.sesi_siswa.index'), 'icon' => 'ri-user-settings-fill'],
                     ['label' => 'Administrasi Ujian', 'link' => self::url('cbt.admin.cetak'), 'icon' => 'ri-file-text-fill'],
                     ['label' => 'Data Siswa (Reset Login)', 'link' => self::url('cbt.admin.users.siswa.index'), 'icon' => 'ri-group-fill'],
                     ['label' => 'Data Panitia', 'link' => self::url('cbt.admin.users.panitia.index'), 'icon' => 'ri-shield-keyhole-fill'],
                 ],
             ],
             [
-                'header' => 'HASIL & EVALUASI',
+                'header' => 'PELAPORAN',
                 'items' => [
                     ['label' => 'Nilai Ujian', 'link' => self::url('cbt.admin.nilai'), 'icon' => 'ri-bar-chart-fill'],
                     ['label' => 'Analisis TP', 'link' => self::url('cbt.quality.summary'), 'icon' => 'ri-line-chart-fill'],
                     ['label' => 'Arsip Laporan', 'link' => self::url('cbt.laporan.index'), 'icon' => 'ri-file-pdf-2-fill'],
                     ['label' => 'Laporan Harian', 'link' => self::url('cbt.laporan.harian'), 'icon' => 'ri-calendar-event-fill'],
+                    ['label' => 'Panduan Pengawasan', 'link' => self::url('cbt.panduan.pengawas'), 'icon' => 'ri-book-open-fill'],
+                    ['label' => 'Profil Saya', 'link' => self::url('cbt.profil.index'), 'icon' => 'ri-account-circle-fill'],
                 ],
             ],
         ];
@@ -276,25 +283,20 @@ final class StaffMenu
     {
         return [
             [
-                'header' => 'MENU UTAMA',
+                'header' => 'PENGAWASAN SAYA',
                 'items' => [
-                    ['label' => 'Beranda', 'link' => self::url('cbt.admin.dashboard'), 'icon' => 'ri-computer-fill'],
-                    ['label' => 'Profile Saya', 'link' => self::url('cbt.profil.index'), 'icon' => 'ri-account-circle-fill'],
-                    ['label' => 'Panduan Pengawas', 'link' => self::url('cbt.panduan.pengawas'), 'icon' => 'ri-book-open-fill'],
-                    ['label' => 'Pengumuman', 'link' => self::url('cbt.pengumuman.index'), 'icon' => 'ri-megaphone-fill'],
-                ],
-            ],
-            [
-                'header' => 'PELAKSANAAN UJIAN',
-                'items' => [
+                    ['label' => 'Dashboard', 'link' => self::url('cbt.admin.dashboard'), 'icon' => 'ri-computer-fill'],
                     ['label' => 'Monitoring Ujian', 'link' => self::url('cbt.status.index'), 'icon' => 'ri-user-settings-fill'],
                     ['label' => 'Jadwal Ujian', 'link' => self::url('cbt.admin.jadwal'), 'icon' => 'ri-calendar-fill'],
                     ['label' => 'Administrasi Ujian', 'link' => self::url('cbt.admin.cetak'), 'icon' => 'ri-file-text-fill'],
                 ],
             ],
             [
-                'header' => 'HASIL & EVALUASI',
+                'header' => 'PENDUKUNG',
                 'items' => [
+                    ['label' => 'Panduan Pengawasan', 'link' => self::url('cbt.panduan.pengawas'), 'icon' => 'ri-book-open-fill'],
+                    ['label' => 'Pengumuman', 'link' => self::url('cbt.pengumuman.index'), 'icon' => 'ri-megaphone-fill'],
+                    ['label' => 'Profil Saya', 'link' => self::url('cbt.profil.index'), 'icon' => 'ri-account-circle-fill'],
                     ['label' => 'Nilai Ujian', 'link' => self::url('cbt.admin.nilai'), 'icon' => 'ri-bar-chart-fill'],
                     ['label' => 'Arsip Laporan', 'link' => self::url('cbt.laporan.index'), 'icon' => 'ri-file-pdf-2-fill'],
                     // 'Laporan Harian' dihapus: rekap harian pelaksanaan hanya untuk
