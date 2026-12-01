@@ -77,12 +77,14 @@ test('HTTP API: start exam, fetch question without leaking answer key, autosave,
         ]);
 
     $attemptId = $startResponse->json('data.attempt_id');
+    $sessionToken = $startResponse->json('data.session_token');
     expect($attemptId)->not->toBeNull();
 
     // 2. Fetch Question: MUST NOT contain answer_key (PRD 9.3)
     $qResponse = $this->getJson(route('cbt.question', [
         'attemptId' => $attemptId,
         'questionId' => $this->question->id,
+        'session_token' => $sessionToken,
     ]));
 
     $qResponse->assertStatus(200)
@@ -106,6 +108,7 @@ test('HTTP API: start exam, fetch question without leaking answer key, autosave,
         'question_id' => $this->question->id,
         'answer' => 'B',
         'is_doubtful' => false,
+        'session_token' => $sessionToken,
     ]);
 
     $saveResponse->assertStatus(200)
@@ -123,6 +126,7 @@ test('HTTP API: start exam, fetch question without leaking answer key, autosave,
         'attempt_id' => $attemptId,
         'question_id' => $this->question->id,
         'is_doubtful' => true,
+        'session_token' => $sessionToken,
     ]);
 
     $raguResponse->assertStatus(200)
@@ -137,6 +141,7 @@ test('HTTP API: start exam, fetch question without leaking answer key, autosave,
     $violationResponse = $this->postJson(route('cbt.log_violation'), [
         'attempt_id' => $attemptId,
         'event_type' => 'fullscreen_exit',
+        'session_token' => $sessionToken,
         'payload' => ['client_time' => time()],
     ]);
 
@@ -147,7 +152,9 @@ test('HTTP API: start exam, fetch question without leaking answer key, autosave,
         ]);
 
     // 6. Finish Exam
-    $finishResponse = $this->postJson(route('cbt.finish', ['attemptId' => $attemptId]));
+    $finishResponse = $this->postJson(route('cbt.finish', ['attemptId' => $attemptId]), [
+        'session_token' => $sessionToken,
+    ]);
 
     $finishResponse->assertStatus(200)
         ->assertJson([
