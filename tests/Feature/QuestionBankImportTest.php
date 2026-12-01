@@ -349,7 +349,7 @@ test('butir menjodohkan warisan tanpa options tetap tampil berpasangan di tabel'
     $response->assertOk();
     expect($html)->toContain('Surabaya')
         ->and($html)->toContain('Jawa Barat')
-        ->and($html)->toContain('2 pasangan')
+        ->and($html)->toContain('1 Pernyataan 1 Jawaban')
         ->and($html)->not->toMatch('/>\s*Array\s*</');
 });
 

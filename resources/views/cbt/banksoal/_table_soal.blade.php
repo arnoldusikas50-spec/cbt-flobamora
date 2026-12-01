@@ -373,7 +373,7 @@
                                     Kunci:
                                 </span>
                                 @foreach($kunciList as $k)
-                                    <x-admin::badge variant="success" class="px-2 py-0.5 font-mono text-xs font-bold">{{ $k }}</x-admin::badge>
+                                    <x-admin::badge variant="success" class="px-2 py-0.5 font-mono text-xs font-bold">{{ strtoupper((string) $k) }}</x-admin::badge>
                                 @endforeach
                             </div>
                         @endif

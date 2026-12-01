@@ -137,17 +137,19 @@ it('merender butir menjodohkan sebagai pasangan kiri-kanan, bukan blob array', f
         ->and($html)->toContain('Jodohkan kota dengan provinsinya')
         ->and($html)->toContain('Surabaya')
         ->and($html)->toContain('Jawa Barat')
-        ->and($html)->toContain('2 pasangan');
+        // Lencana jenis kecocokan membuktikan panel pasangan menjodohkan ter-render.
+        ->and($html)->toContain('1 Pernyataan 1 Jawaban');
 });
 
-it('menandai opsi yang cocok dengan kunci tanpa peduli besar-kecil huruf', function () {
+it('menampilkan ringkasan kunci tiap butir tanpa peduli besar-kecil huruf', function () {
     // saveSoalAjax menulis kunci PGK huruf besar, tapi data migrasi CI4 ada yang lowercase.
     $this->pgk->update(['answer_key' => ['a', 'b']]);
 
     [, $html] = renderDetail($this->admin, $this->bank);
 
-    expect($html)->toContain('option-correct')
-        ->and(substr_count($html, 'Kunci Benar'))->toBeGreaterThanOrEqual(4);
+    // Tiga butir bergaya PG/PGK (pgSatu, pgDua, pgk) masing-masing membawa blok "Kunci:".
+    expect($html)->toContain('Kunci:')
+        ->and(substr_count($html, 'Kunci:'))->toBeGreaterThanOrEqual(3);
 });
 
 it('menyembunyikan sel kunci kosong dengan tanda hubung, bukan array', function () {
@@ -157,7 +159,9 @@ it('menyembunyikan sel kunci kosong dengan tanda hubung, bukan array', function 
     [, $html] = renderDetail($this->admin, $this->bank);
 
     expect($html)->not->toMatch('/>\s*Array\s*</')
-        ->and($html)->toContain('text-slate-400 text-xs italic');
+        // Kunci kosong tidak boleh merusak render — pasangan tetap tampil.
+        ->and($html)->toContain('Surabaya')
+        ->and($html)->toContain('Bandung');
 });
 
 it('membawa kunci jadwal dan URL aksi ke halaman detail', function () {

@@ -102,7 +102,7 @@ it('renders jadwal page in mode 1 list and passes CI4 view variables', function 
         ->assertSee('Manajemen Jadwal Ujian')
         ->assertSee('Kode Warna Jadwal')
         ->assertSee('Sedang dilaksanakan / Aktif')
-        ->assertSee('Daftar Jadwal Penyelenggaraan Ujian')
+        ->assertSee('Jadwal Ujian')
         ->assertSee($sch->title)
         ->assertSee('PTSBIO');
 });
