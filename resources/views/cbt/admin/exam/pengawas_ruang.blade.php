@@ -13,12 +13,14 @@
             <label for="schedule_id" class="mb-0 block text-xs font-semibold whitespace-nowrap text-ink-muted">Pilih Jadwal:</label>
             <select id="schedule_id" name="schedule_id" @change="$el.form.submit()"
                     class="w-[300px] rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                @foreach ($schedules as $sch)
+                @forelse ($schedules as $sch)
                     <option value="{{ $sch->id }}" {{ $selectedSchedule?->id == $sch->id ? 'selected' : '' }}>
                         {{ $sch->title }} — {{ $sch->questionBank?->name ?? 'Bank Soal' }}
                         ({{ $sch->start_time?->translatedFormat('d M Y') }} {{ $sch->start_time?->format('H:i') }}–{{ $sch->end_time?->format('H:i') }}, {{ ucfirst($sch->status) }})
                     </option>
-                @endforeach
+                @empty
+                    <option value="" disabled selected>-- Belum ada jadwal --</option>
+                @endforelse
             </select>
         </form>
         <x-admin::button type="button" variant="primary" size="sm" icon="ri ri-id-card-fill"
@@ -89,7 +91,9 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center">
-                                <x-admin::empty-state icon="ri-id-card-line" message="Belum ada pengawas yang ditugaskan untuk jadwal ini." />
+                                <x-admin::empty-state
+                                    icon="{{ $selectedSchedule ? 'ri-id-card-line' : 'ri-calendar-close-line' }}"
+                                    message="{{ $selectedSchedule ? 'Belum ada pengawas yang ditugaskan untuk jadwal ini.' : 'Belum ada jadwal ujian berstatus draft atau aktif.' }}" />
                             </td>
                         </tr>
                     @endforelse

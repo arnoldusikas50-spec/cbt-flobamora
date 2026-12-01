@@ -40,9 +40,11 @@
                     <label for="classroom_id" class="whitespace-nowrap text-xs font-semibold text-ink-muted">Kelas:</label>
                     <select id="classroom_id" name="classroom_id" @change="$el.form.submit()"
                             class="w-44 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                        @foreach ($classrooms as $c)
+                        @forelse ($classrooms as $c)
                             <option value="{{ $c->id }}" {{ $selectedClassId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
-                        @endforeach
+                        @empty
+                            <option value="" disabled selected>-- Belum ada kelas --</option>
+                        @endforelse
                     </select>
                 </form>
 
@@ -262,6 +264,7 @@
                         <label for="exam_room_id" class="mb-1 block text-xs font-semibold text-ink-muted">Ruang Ujian Target <span class="text-red-500">*</span></label>
                         <select id="exam_room_id" name="exam_room_id" required
                                 class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                            <option value="" disabled selected>— Pilih Ruang —</option>
                             @foreach ($rooms as $r)
                                 <option value="{{ $r->id }}">{{ $r->name }} (Kapasitas: {{ $r->capacity }})</option>
                             @endforeach
@@ -271,6 +274,7 @@
                         <label for="exam_session_id" class="mb-1 block text-xs font-semibold text-ink-muted">Sesi Ujian Target <span class="text-red-500">*</span></label>
                         <select id="exam_session_id" name="exam_session_id" required
                                 class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                            <option value="" disabled selected>— Pilih Sesi —</option>
                             @foreach ($sessions as $s)
                                 <option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time, 0, 5) }} – {{ substr($s->end_time, 0, 5) }})</option>
                             @endforeach
@@ -324,6 +328,7 @@
                         <label for="exam_room_id-2" class="mb-1 block text-xs font-semibold text-ink-muted">Ruang Ujian <span class="text-red-500">*</span></label>
                         <select id="exam_room_id-2" name="exam_room_id" required
                                 class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                            <option value="" disabled selected>— Pilih Ruang —</option>
                             @foreach ($rooms as $r)
                                 <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }})</option>
                             @endforeach
@@ -333,6 +338,7 @@
                         <label for="exam_session_id-2" class="mb-1 block text-xs font-semibold text-ink-muted">Sesi Ujian <span class="text-red-500">*</span></label>
                         <select id="exam_session_id-2" name="exam_session_id" required
                                 class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                            <option value="" disabled selected>— Pilih Sesi —</option>
                             @foreach ($sessions as $s)
                                 <option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time, 0, 5) }}–{{ substr($s->end_time, 0, 5) }})</option>
                             @endforeach

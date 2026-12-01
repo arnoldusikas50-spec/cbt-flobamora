@@ -135,31 +135,6 @@ test('impor kelas dari xlsx mencocokkan jurusan dan memperbarui kelas', function
     expect($kelasB->major_id)->toBeNull();
 });
 
-test('impor tahun pelajaran membuat tahun dengan dua semester', function () {
-    $this->actingAs(adminImport());
-
-    $this->post(route('cbt.admin.master.tahun.import'), [
-        'file_tahun' => unggahXlsx('tahun.xlsx', [
-            ['Tahun Pelajaran', 'Nama Tahun'],
-            ['2025/2026', 'TP 2025/2026'],
-        ]),
-    ])->assertRedirect(route('cbt.admin.master.tahun.index'));
-
-    $tahun = \App\Models\AcademicYear::where('year', '2025/2026')->first();
-    expect($tahun)->not->toBeNull()
-        ->and($tahun->semesters()->count())->toBe(2)
-        ->and($tahun->semesters()->pluck('semester')->sort()->values()->all())->toBe(['ganjil', 'genap']);
-
-    // Import ulang tahun yang sama tidak menggandakan.
-    $this->post(route('cbt.admin.master.tahun.import'), [
-        'file_tahun' => unggahXlsx('tahun2.xlsx', [
-            ['Tahun Pelajaran', 'Nama Tahun'],
-            ['2025/2026', 'TP 2025/2026'],
-        ]),
-    ]);
-    expect(\App\Models\AcademicYear::where('year', '2025/2026')->count())->toBe(1);
-});
-
 test('impor guru dari file xlsx langsung', function () {
     $this->actingAs(adminImport());
 

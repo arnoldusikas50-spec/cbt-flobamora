@@ -138,8 +138,6 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 Route::get('kelas/template', [ClassroomController::class, 'downloadTemplate'])->name('kelas.template');
                 Route::post('kelas/import', [ClassroomController::class, 'import'])->name('kelas.import');
                 Route::resource('kelas', ClassroomController::class)->names('kelas');
-                Route::get('tahun/template', [AcademicYearController::class, 'downloadTemplate'])->name('tahun.template');
-                Route::post('tahun/import', [AcademicYearController::class, 'import'])->name('tahun.import');
                 Route::resource('tahun', AcademicYearController::class)->names('tahun');
                 Route::post('/tahun/{tahun}/set-active', [AcademicYearController::class, 'setActive'])->name('tahun.set_active');
                 Route::post('/semester/{semester}/set-active', [AcademicYearController::class, 'setSemesterActive'])->name('tahun.set_semester_active');

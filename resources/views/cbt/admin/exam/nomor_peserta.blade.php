@@ -226,6 +226,7 @@
                     <div class="col-span-12" x-show="gen.scope === 'kelas'" x-cloak>
                         <label for="gen_classroom_id" class="{{ $lbl }}">Pilih Kelas Target <span class="text-red-500">*</span></label>
                         <select id="gen_classroom_id" name="classroom_id" :disabled="gen.scope !== 'kelas'" class="{{ $inp }}">
+                            <option value="" disabled {{ $classrooms->isEmpty() ? 'selected' : '' }}>— Pilih Kelas —</option>
                             @foreach ($classrooms as $c)
                                 <option value="{{ $c->id }}" {{ (string) ($selectedClassId !== 'all' ? $selectedClassId : $classrooms->first()?->id) === (string) $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
                             @endforeach
