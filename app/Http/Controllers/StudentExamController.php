@@ -365,6 +365,18 @@ class StudentExamController extends Controller
             return redirect()->route('cbt.view_hasil', ['attemptId' => $attempt->id]);
         }
 
+        // Attempt terkunci: jangan render layar ujian yang semua endpointnya 403 —
+        // arahkan ke jadwal dengan penjelasan. Sesi aktif dibersihkan agar
+        // /cbt/ujian (tanpa ID) tidak terus me-resume attempt yang sama.
+        if ($attempt->status === 'blocked') {
+            if ($request->hasSession()) {
+                $request->session()->forget('cbt_active_attempt_id');
+            }
+
+            return redirect()->route('cbt.siswa.jadwal')
+                ->with('error', 'Sesi ujian Anda terkunci karena pelanggaran. Hubungi pengawas ruang.');
+        }
+
         $savedAnswersMap = $attempt->answers->mapWithKeys(fn ($ans) => [
             $ans->question_id => [
                 'answer' => $ans->answer,

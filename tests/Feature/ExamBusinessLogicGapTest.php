@@ -1,7 +1,9 @@
 <?php
 
+use App\Actions\Exam\CatatPelanggaranAction;
 use App\Actions\Exam\MulaiUjianAction;
 use App\Actions\Exam\SimpanJawabanAction;
+use App\Actions\Proctor\BukaKunciPesertaAction;
 use App\Actions\Proctor\UlangUjianPesertaAction;
 use App\Enums\QuestionType;
 use App\Models\ExamAnswer;
@@ -215,4 +217,111 @@ test('siswa tidak dapat submit attempt yang diblokir lewat API', function () {
 
     expect($attempt->fresh()->status)->toBe('blocked')
         ->and(ExamResult::where('exam_attempt_id', $attempt->id)->exists())->toBeFalse();
+});
+
+test('pelanggaran pada attempt non-in_progress dicatat audit tetapi tidak mengubah counter', function () {
+    $catat = new CatatPelanggaranAction;
+
+    // Attempt selesai: pelanggaran pasca-ujian tidak boleh menodai statistik.
+    $selesai = $this->mulaiAction->execute($this->schedule, $this->student);
+    $selesai->update(['status' => 'completed', 'completed_at' => Carbon::now()]);
+
+    $hasil = $catat->execute($selesai->fresh(), 'tab_switch');
+
+    expect($hasil['dihitung'])->toBeFalse()
+        ->and($hasil['diblokir'])->toBeFalse()
+        ->and($selesai->fresh()->violations_count)->toBe(0)
+        ->and(\App\Models\ExamActivityLog::where('exam_attempt_id', $selesai->id)->count())->toBe(1);
+
+    // Attempt terkunci: counter tidak boleh naik tanpa batas oleh spam klien.
+    $terkunci = $this->mulaiAction->execute(
+        ExamSchedule::create([
+            'question_bank_id' => $this->bank->id,
+            'title' => 'Ujian Gap Logic 2',
+            'start_time' => Carbon::now()->subHour(),
+            'end_time' => Carbon::now()->addHours(2),
+            'duration_minutes' => 60,
+            'status' => 'active',
+        ]),
+        Student::create([
+            'nis' => '9002',
+            'participant_number' => 'PESERTA-GAP-02',
+            'name' => 'Siswa Kedua',
+        ])
+    );
+    $terkunci->update(['status' => 'blocked', 'violations_count' => 5]);
+
+    $catat->execute($terkunci->fresh(), 'tab_switch');
+
+    expect($terkunci->fresh()->violations_count)->toBe(5)
+        ->and($terkunci->fresh()->status)->toBe('blocked');
+});
+
+test('halaman ujian siswa yang terkunci dialihkan ke jadwal, bukan merender layar ujian', function () {
+    $this->actingAs($this->studentUser);
+
+    $attempt = $this->mulaiAction->execute($this->schedule, $this->student);
+    $attempt->update(['status' => 'blocked']);
+
+    $this->get(route('cbt.view_ujian', ['attemptId' => $attempt->id]))
+        ->assertRedirect(route('cbt.siswa.jadwal'));
+});
+
+test('buka kunci pengawas hanya berlaku untuk attempt yang benar-benar terkunci', function () {
+    $bukaKunci = new BukaKunciPesertaAction;
+
+    // Attempt in_progress boleh di-unblock ulang untuk mereset counter — status
+    // tidak berubah dan tidak menciptakan state zombie.
+    $biasa = $this->mulaiAction->execute($this->schedule, $this->student);
+    $biasa->update(['violations_count' => 3]);
+
+    $hasil = $bukaKunci->execute($biasa->fresh(), 'Reset counter', true, null, '127.0.0.1');
+
+    expect($hasil->status)->toBe('in_progress')
+        ->and($hasil->violations_count)->toBe(0);
+
+    // Attempt not_started juga ditolak — tidak boleh jadi in_progress tanpa started_at.
+    $belum = $this->mulaiAction->execute(
+        ExamSchedule::create([
+            'question_bank_id' => $this->bank->id,
+            'title' => 'Ujian Gap Logic 3',
+            'start_time' => Carbon::now()->subHour(),
+            'end_time' => Carbon::now()->addHours(2),
+            'duration_minutes' => 60,
+            'status' => 'active',
+        ]),
+        Student::create([
+            'nis' => '9003',
+            'participant_number' => 'PESERTA-GAP-03',
+            'name' => 'Siswa Ketiga',
+        ])
+    );
+    $belum->update(['status' => 'not_started', 'started_at' => null]);
+
+    expect(fn () => $bukaKunci->execute($belum->fresh(), 'uji', false, null, '127.0.0.1'))
+        ->toThrow(InvalidArgumentException::class, 'terkunci');
+
+    // Attempt blocked normal: dibuka kembali ke in_progress dengan audit.
+    $terkunci = $this->mulaiAction->execute(
+        ExamSchedule::create([
+            'question_bank_id' => $this->bank->id,
+            'title' => 'Ujian Gap Logic 4',
+            'start_time' => Carbon::now()->subHour(),
+            'end_time' => Carbon::now()->addHours(2),
+            'duration_minutes' => 60,
+            'status' => 'active',
+        ]),
+        Student::create([
+            'nis' => '9004',
+            'participant_number' => 'PESERTA-GAP-04',
+            'name' => 'Siswa Keempat',
+        ])
+    );
+    $terkunci->update(['status' => 'blocked']);
+
+    $dibuka = $bukaKunci->execute($terkunci->fresh(), 'Diverifikasi pengawas', true, null, '127.0.0.1');
+
+    expect($dibuka->status)->toBe('in_progress')
+        ->and($dibuka->violations_count)->toBe(0)
+        ->and(\App\Models\ExamProctorAction::where('exam_attempt_id', $terkunci->id)->where('action_type', 'unblock')->exists())->toBeTrue();
 });

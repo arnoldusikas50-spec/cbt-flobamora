@@ -38,6 +38,19 @@ class CatatPelanggaranAction
             throw new InvalidArgumentException("Jenis pelanggaran tidak dikenal: {$eventType}.");
         }
 
+        // Pelanggaran hanya dinilai selama sesi berjalan. Attempt blocked/completed/
+        // not_started tetap dicatat untuk audit tetapi tidak mengubah counter —
+        // kalau tidak, attempt selesai bisa "ternoda" pelanggaran pasca-ujian dan
+        // attempt terkunci bisa menaikkan hitungan tanpa batas.
+        if ($attempt->status !== 'in_progress') {
+            return [
+                'log' => $this->catat($attempt, $eventType, $payload + ['status_saat_ini' => $attempt->status], $ipAddress, $terjadiPada),
+                'dihitung' => false,
+                'tingkat' => null,
+                'diblokir' => false,
+            ];
+        }
+
         // Saklar CI4 cbt_jadwal.pelanggaran: monitoring mati = peristiwa dicatat, tidak dinilai.
         if ($attempt->examSchedule?->monitor_pelanggaran === false) {
             return [

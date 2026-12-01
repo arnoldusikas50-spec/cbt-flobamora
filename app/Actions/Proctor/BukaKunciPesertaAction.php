@@ -20,8 +20,11 @@ class BukaKunciPesertaAction
         ?int $proctorUserId = null,
         ?string $ipAddress = null
     ): ExamAttempt {
-        if ($attempt->status === 'completed') {
-            throw new InvalidArgumentException('Ujian sudah selesai.');
+        // Attempt yang belum pernah berjalan (not_started/reset) tidak boleh
+        // dipaksa jadi in_progress tanpa started_at — state zombie. in_progress
+        // tetap boleh: pengawas dapat memakainya untuk mereset counter pelanggaran.
+        if (in_array($attempt->status, ['completed', 'not_started', 'reset'], true)) {
+            throw new InvalidArgumentException('Hanya sesi yang terkunci yang dapat dibuka kembali.');
         }
 
         return DB::transaction(function () use ($attempt, $reason, $resetViolations, $proctorUserId, $ipAddress) {
