@@ -679,7 +679,7 @@
                     : 'Apakah Anda yakin ingin mengakhiri ujian ini? Pastikan seluruh soal telah dijawab.'"></p>
             </div>
 
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 flex justify-around text-center text-xs">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 grid grid-cols-4 gap-2 text-center text-xs">
                 <div>
                     <span class="block text-slate-400">Terjawab</span>
                     <span class="text-base font-bold text-blue-600" x-text="countAnswered()">0</span>
@@ -690,16 +690,40 @@
                 </div>
                 <div>
                     <span class="block text-slate-400">Belum</span>
-                    <span class="text-base font-bold text-slate-400" x-text="questions.length - countAnswered()">0</span>
+                    <span class="text-base font-bold" :class="questions.length - countAnswered() > 0 ? 'text-red-500' : 'text-slate-400'" x-text="questions.length - countAnswered()">0</span>
+                </div>
+                <div>
+                    <span class="block text-slate-400">Sisa Waktu</span>
+                    <span class="text-base font-bold text-emerald-600" x-text="formatTime(remainingSeconds)">00:00</span>
                 </div>
             </div>
 
-            <div class="flex gap-2 pt-2">
-                <button type="button" @click="modalFinishOpen = false" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
-                    Periksa Kembali
-                </button>
-                <button type="button" @click="selesaiUjian()" :disabled="finishing" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 disabled:opacity-50">
-                    <span x-text="finishing ? 'Menyimpan...' : (isRemedial ? 'Ya, Selesai Remedial' : 'Ya, Selesai')"></span>
+            {{-- Rekomendasi pengecekan ulang: soal kosong & waktu menipis --}}
+            <div x-show="questions.length - countAnswered() > 0" x-cloak
+                 class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 flex items-start gap-2">
+                <i class="ri ri-error-warning-line text-amber-500 text-base mt-0.5 shrink-0"></i>
+                <span x-text="'Masih ada ' + (questions.length - countAnswered()) + ' soal yang belum dijawab. Disarankan periksa kembali sebelum mengakhiri — jawaban kosong bernilai nol.'"></span>
+            </div>
+            <div x-show="!isRemedial && remainingSeconds > 0 && remainingSeconds <= 300" x-cloak
+                 class="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-700 flex items-start gap-2">
+                <i class="ri ri-time-line text-red-500 text-base mt-0.5 shrink-0"></i>
+                <span>Waktu tersisa lima menit atau kurang. Segera periksa jawaban Anda.</span>
+            </div>
+
+            <div class="flex flex-col gap-2 pt-1">
+                <div class="flex gap-2">
+                    <button type="button" @click="modalFinishOpen = false" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
+                        Periksa Kembali
+                    </button>
+                    <button type="button" @click="selesaiUjian()" :disabled="finishing" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 disabled:opacity-50">
+                        <span x-text="finishing ? 'Menyimpan...' : (isRemedial ? 'Ya, Selesai Remedial' : 'Ya, Selesai')"></span>
+                    </button>
+                </div>
+                <button type="button" x-show="questions.length - countAnswered() > 0" x-cloak
+                        @click="tinjauSoalBelum()"
+                        class="w-full bg-white hover:bg-amber-50 border border-amber-300 text-amber-700 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                    <i class="ri ri-focus-3-line"></i>
+                    <span x-text="'Tinjau ' + (questions.length - countAnswered()) + ' Soal Belum Dijawab'"></span>
                 </button>
             </div>
         </div>
@@ -1618,6 +1642,23 @@
 
             countDoubtful() {
                 return Object.values(this.userAnswers).filter(item => item && item.is_doubtful).length;
+            },
+
+            // Indeks soal pertama yang belum punya jawaban — dipakai modal
+            // konfirmasi untuk "Tinjau soal belum dijawab".
+            firstUnansweredIndex() {
+                return this.questions.findIndex(qId => {
+                    const cached = this.userAnswers[qId];
+                    return !(cached && this.hasAnswerValue(cached.answer));
+                });
+            },
+
+            async tinjauSoalBelum() {
+                this.modalFinishOpen = false;
+                const idx = this.firstUnansweredIndex();
+                if (idx >= 0) {
+                    await this.jumpTo(idx);
+                }
             },
 
             async logViolation(eventType) {
