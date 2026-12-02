@@ -62,7 +62,7 @@ Aplikasi Computer Based Test (CBT) berbasis Laravel 13 untuk pelaksanaan ujian s
 ### Backend
 - **Framework**: Laravel 13.0
 - **PHP**: 8.4+
-- **Database**: MySQL/MariaDB atau SQLite
+- **Database**: MariaDB (kompatibel MySQL)
 - **Queue**: Laravel Horizon
 - **Cache**: Redis (opsional)
 - **Real-time**: Laravel Reverb
@@ -124,11 +124,11 @@ cbt-flobamora/
   - `intl`
   - `gd`
   - `zip`
-  - `pdo_mysql` atau `pdo_sqlite`
+  - `pdo_mysql`
   - `curl`
 - **Composer**: 2.x
 - **Node.js**: 20+ (hanya untuk membangun ulang aset front-end)
-- **Database**: MySQL 8.0+ atau MariaDB 10.3+ (produksi), SQLite 3.8+ (pengembangan)
+- **Database**: MariaDB 10.3+ atau MySQL 8.0+
 - **Redis**: Opsional (untuk cache/queue di produksi)
 
 ### Hardware (Rekomendasi untuk Produksi)
@@ -175,7 +175,7 @@ APP_DEBUG=true
 APP_URL=http://localhost
 APP_TIMEZONE=Asia/Jakarta
 
-DB_CONNECTION=mysql
+DB_CONNECTION=mariadb
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=cbt_database
@@ -235,15 +235,14 @@ Aplikasi akan tersedia di `http://localhost:8000`
 | `APP_DEBUG` | Mode debug | `true` |
 | `APP_URL` | URL aplikasi | `http://localhost` |
 | `APP_TIMEZONE` | Timezone aplikasi | `Asia/Jakarta` |
-| `DB_CONNECTION` | Database connection | `sqlite` |
+| `DB_CONNECTION` | Database connection | `mariadb` |
 | `QUEUE_CONNECTION` | Queue connection | `database` |
 | `CACHE_STORE` | Cache store | `database` |
 | `BROADCAST_CONNECTION` | Real-time broadcast | `reverb` |
 
 ### Database
 
-- **Produksi**: Gunakan MySQL/MariaDB dengan charset `utf8mb4_unicode_ci`
-- **Pengembangan**: SQLite didukung untuk kemudahan setup
+- **Produksi & Pengembangan**: Gunakan MariaDB/MySQL dengan charset `utf8mb4_unicode_ci`
 
 ### Queue & Scheduler (Produksi)
 
