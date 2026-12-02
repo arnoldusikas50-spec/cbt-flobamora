@@ -227,7 +227,7 @@ class ExamAttempt extends Model
      */
     public function getRemainingSeconds(): int
     {
-        if ($this->status !== 'in_progress' || ! $this->started_at) {
+        if (! in_array($this->status, ['in_progress', 'blocked'], true) || ! $this->started_at) {
             return 0;
         }
 

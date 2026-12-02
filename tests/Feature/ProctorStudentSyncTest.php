@@ -202,3 +202,22 @@ test('aksi pengawas menyiarkan ProctorActionApplied ke channel privat attempt', 
         });
     }
 });
+
+test('fullscreenTimeoutBlock memblokir attempt in_progress setelah 15 detik dan menolak token salah', function () {
+    $attempt = (new MulaiUjianAction)->execute($this->schedule, $this->student);
+
+    // Token salah ditolak 403
+    $this->actingAs($this->studentUser)
+        ->withHeaders(['X-Exam-Token' => 'wrong-token'])
+        ->postJson(route('cbt.fullscreen_timeout_block', ['attemptId' => $attempt->id]))
+        ->assertStatus(403);
+
+    // Token valid memblokir attempt
+    $this->actingAs($this->studentUser)
+        ->withHeaders(['X-Exam-Token' => $attempt->session_token])
+        ->postJson(route('cbt.fullscreen_timeout_block', ['attemptId' => $attempt->id]))
+        ->assertOk()
+        ->assertJsonPath('status', 'blocked');
+
+    expect($attempt->fresh()->status)->toBe('blocked');
+});

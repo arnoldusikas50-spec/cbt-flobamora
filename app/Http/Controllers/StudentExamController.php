@@ -894,6 +894,57 @@ class StudentExamController extends Controller
     }
 
     /**
+     * Blokir otomatis sesi ujian ketika siswa tidak kembali ke mode layar penuh
+     * dalam batas waktu 15 detik.
+     */
+    public function fullscreenTimeoutBlock(Request $request, int $attemptId): JsonResponse
+    {
+        $attempt = ExamAttempt::findOrFail($attemptId);
+        $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
+
+        if ($attempt->status !== 'in_progress') {
+            return response()->json([
+                'success' => true,
+                'status' => $attempt->status,
+                'message' => 'Status sesi saat ini bukan in_progress.',
+            ]);
+        }
+
+        $attempt->update([
+            'status' => 'blocked',
+            'proctor_note' => 'Terkunci otomatis: tidak kembali ke mode layar penuh dalam 15 detik.',
+        ]);
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'student_id' => $attempt->student_id,
+            'event_type' => 'fullscreen_timeout_block',
+            'payload' => [
+                'reason' => 'Melebihi batas waktu 15 detik untuk kembali ke layar penuh.',
+            ],
+            'ip_address' => $request->ip(),
+            'occurred_at' => Carbon::now(),
+        ]);
+
+        try {
+            ExamActivityChanged::dispatch(
+                (int) $attempt->exam_schedule_id,
+                'blocked',
+                (int) $attempt->id,
+            );
+        } catch (\Throwable) {
+            // abaikan
+        }
+
+        return response()->json([
+            'success' => true,
+            'status' => 'blocked',
+            'message' => 'Sesi ujian Anda otomatis diblokir karena tidak kembali ke mode layar penuh dalam 15 detik. Hubungi pengawas ruang.',
+        ]);
+    }
+
+    /**
      * Halaman absensi ujian siswa (port Frontend\Cbt::absensi, layout siswa).
      * Menampilkan riwayat kehadiran + status tanda tangan per jadwal.
      */

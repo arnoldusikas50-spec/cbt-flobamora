@@ -30,7 +30,7 @@
                     <i class="ri ri-shield-flash-line" aria-hidden="true"></i>
                 </div>
                 <div>
-                    <h5 class="text-sm font-bold text-ink-strong">Pembersihan Media Yatim (Orphaned Assets)</h5>
+                    <h5 class="text-sm font-bold text-ink-strong">Pembersihan File</h5>
                     <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
                         Membuang berkas media yang tidak lagi ditautkan pada butir soal, opsi jawaban, kisi-kisi, atau jawaban siswa.
                     </p>

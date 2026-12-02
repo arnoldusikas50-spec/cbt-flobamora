@@ -161,6 +161,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 // Pengawas Ruang (Cbtpengawas)
                 Route::get('/pengawas-ruang', [ProctorAllocationController::class, 'index'])->name('pengawas_ruang.index');
                 Route::post('/pengawas-ruang', [ProctorAllocationController::class, 'store'])->name('pengawas_ruang.store');
+                Route::put('/pengawas-ruang/{id}', [ProctorAllocationController::class, 'update'])->name('pengawas_ruang.update');
                 Route::delete('/pengawas-ruang/{id}', [ProctorAllocationController::class, 'destroy'])->name('pengawas_ruang.destroy');
 
                 // Alokasi Waktu (jam ke per jadwal + perkiraan waktu per sesi) — port dari CI4 Cbtalokasi
@@ -414,6 +415,12 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             '/attempts/{attemptId}/status',
             [StudentExamController::class, 'attemptStatus']
         )->name('attempt_status');
+
+        // 6c. Auto-blokir ketika siswa tidak kembali ke mode layar penuh dalam 15 detik.
+        Route::middleware('throttle:20,1')->post(
+            '/attempts/{attemptId}/fullscreen-timeout-block',
+            [StudentExamController::class, 'fullscreenTimeoutBlock']
+        )->name('fullscreen_timeout_block');
     });
 
     /*

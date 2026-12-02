@@ -12,40 +12,17 @@
 @endsection
 
 @section('content')
-<div class="fade-in-up" x-data="{
-    modalCreateOpen: false,
-    modalEditOpen: false,
-    modalPasswordOpen: false,
-    currentUser: { id: null, name: '', username: '', email: '', role: 'panitia' },
-    openEdit(u) {
-        this.currentUser = {
-            id: u.id,
-            name: u.name || '',
-            username: u.username || '',
-            email: u.email || '',
-            role: u.role || 'panitia',
-        };
-        this.modalEditOpen = true;
-    },
-    openPassword(u) {
-        this.currentUser = {
-            id: u.id,
-            name: u.name || '',
-            username: u.username || '',
-        };
-        this.modalPasswordOpen = true;
-    }
-}" @panitia-open-create.window="modalCreateOpen = true">
+<div class="fade-in-up" x-data="userPanitiaPage()" @panitia-open-create.window="modalCreateOpen = true">
 
     {{-- ── Table card ───────────────────────────────────────────────────────── --}}
     <x-admin::card title="Daftar Panitia & Pengawas" icon="ri ri-shield-keyhole-fill" padding="p-0" class="mb-5 overflow-hidden">
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
                 <form method="GET" action="{{ route('cbt.admin.users.panitia.index') }}" class="flex flex-wrap items-center gap-2">
-                    <select name="role"
-                            aria-label="Filter peran"
+                    <label for="filter_role_panitia" class="sr-only">Filter peran</label>
+                    <select name="role" id="filter_role_panitia"
                             onchange="this.form.submit()"
-                            class="h-[34px] w-auto rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition cursor-pointer focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
+                            class="h-[34px] w-auto rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink-strong shadow-xs transition cursor-pointer focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
                         <option value="">Semua Peran</option>
                         <option value="panitia"  {{ $roleFilter === 'panitia'  ? 'selected' : '' }}>Panitia</option>
                         <option value="pengawas" {{ $roleFilter === 'pengawas' ? 'selected' : '' }}>Pengawas</option>
@@ -72,64 +49,99 @@
             <table class="w-full border-collapse text-sm">
                 <thead class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
                     <tr>
-                        <th scope="col" class="w-[50px] px-4 py-2.5 text-center font-semibold">#</th>
-                        <th scope="col" class="w-[20%] px-4 py-2.5 text-left font-semibold">Nama Lengkap</th>
-                        <th scope="col" class="w-[14%] px-4 py-2.5 text-left font-semibold">Username</th>
-                        <th scope="col" class="w-[18%] px-4 py-2.5 text-left font-semibold">Email</th>
-                        <th scope="col" class="w-[12%] px-4 py-2.5 text-center font-semibold">Peran</th>
-                        <th scope="col" class="w-[11%] px-4 py-2.5 text-center font-semibold">Status</th>
-                        <th scope="col" class="w-[10%] px-4 py-2.5 text-center font-semibold">Sesi</th>
+                        <th scope="col" class="w-12 px-4 py-2.5 text-center font-semibold">#</th>
+                        <th scope="col" class="px-4 py-2.5 text-left font-semibold">Nama Lengkap</th>
+                        <th scope="col" class="px-4 py-2.5 text-left font-semibold">Username</th>
+                        <th scope="col" class="px-4 py-2.5 text-center font-semibold">Peran</th>
+                        <th scope="col" class="px-4 py-2.5 text-center font-semibold">Status</th>
+                        <th scope="col" class="px-4 py-2.5 text-center font-semibold">Sesi</th>
                         <th scope="col" class="w-[165px] px-4 py-2.5 text-center font-semibold">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($users as $i => $u)
-                        <tr class="align-middle transition hover:bg-surface-muted">
-                            <td class="px-4 py-2.5 text-center font-mono text-xs text-ink-muted">{{ $users->firstItem() + $i }}</td>
-                            <td class="px-4 py-2.5 font-semibold text-ink-strong">{{ $u->name }}</td>
-                            <td class="px-4 py-2.5 font-mono text-xs text-ink-muted">{{ $u->username }}</td>
-                            <td class="px-4 py-2.5 text-ink-muted">{{ $u->email ?? '—' }}</td>
-                            <td class="px-4 py-2.5 text-center">
+                        @php
+                            $inisial = collect(explode(' ', trim($u->name)))
+                                ->filter()
+                                ->take(2)
+                                ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+                                ->implode('') ?: 'P';
+                            $warnaAvatar = $u->role === 'panitia'
+                                ? 'bg-primary/10 text-primary'
+                                : 'bg-info/10 text-info';
+                        @endphp
+                        <tr class="align-middle transition hover:bg-surface-muted/70">
+                            <td class="whitespace-nowrap px-4 py-3 text-center font-mono text-xs text-ink-muted">{{ $users->firstItem() + $i }}</td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-3">
+                                    <span class="grid size-8 shrink-0 place-items-center rounded-full {{ $warnaAvatar }} text-xs font-bold" aria-hidden="true">
+                                        {{ $inisial }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="truncate font-semibold text-ink-strong">{{ $u->name }}</div>
+                                        @if ($u->email)
+                                            <div class="truncate text-xs text-ink-muted">{{ $u->email }}</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs">
+                                <button type="button"
+                                        @click="salinUsername(@js($u->username))"
+                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-muted px-2 py-0.5 font-bold text-primary transition hover:bg-primary/10"
+                                        title="Klik untuk menyalin username"
+                                        aria-label="Salin username {{ $u->username }}">
+                                    <span>{{ $u->username }}</span>
+                                    <i class="ri ri-file-copy-line text-[0.65rem] opacity-70" aria-hidden="true"></i>
+                                </button>
+                            </td>
+                            <td class="whitespace-nowrap px-4 py-3 text-center">
                                 @if ($u->role === 'panitia')
                                     <x-admin::badge variant="primary" icon="ri-shield-line">Panitia</x-admin::badge>
                                 @else
                                     <x-admin::badge variant="info" icon="ri-computer-line">Pengawas</x-admin::badge>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5 text-center">
+                            <td class="whitespace-nowrap px-4 py-3 text-center">
                                 @if ($u->is_active)
                                     <x-admin::badge variant="success" icon="ri-checkbox-circle-fill">Aktif</x-admin::badge>
                                 @else
                                     <x-admin::badge variant="danger" icon="ri-close-circle-fill">Nonaktif</x-admin::badge>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5 text-center">
+                            <td class="whitespace-nowrap px-4 py-3 text-center">
                                 @if ($u->current_session_id)
                                     <x-admin::badge variant="warning"><i class="ri ri-circle-fill text-[0.4rem]" aria-hidden="true"></i> Online</x-admin::badge>
                                 @else
                                     <span class="text-xs text-ink-muted">Idle</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                            <td class="whitespace-nowrap px-4 py-2.5 text-center">
                                 <div class="inline-flex items-center justify-center gap-1">
                                     <button type="button"
                                             @click="openEdit(@js(['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'role' => $u->role]))"
                                             class="btn-action btn-action-edit" title="Edit" aria-label="Edit {{ $u->name }}">
                                         <i class="ri ri-edit-line" aria-hidden="true"></i>
+                                        <span class="sr-only">Edit {{ $u->name }}</span>
                                     </button>
                                     <button type="button"
-                                            @click="openPassword(@js(['id' => $u->id, 'name' => $u->name, 'username' => $u->username]))"
+                                            @click="openPassword({{ $u->id }}, @js($u->name), @js($u->username))"
                                             class="btn-action btn-action-view" title="Reset Password" aria-label="Reset password {{ $u->name }}">
                                         <i class="ri ri-key-fill" aria-hidden="true"></i>
+                                        <span class="sr-only">Reset password {{ $u->name }}</span>
                                     </button>
                                     @if ($u->id !== auth()->id())
-                                        <form method="POST" action="{{ route('cbt.admin.users.panitia.toggle_status', $u->id) }}" class="inline-flex">
+                                        <form method="POST"
+                                              action="{{ route('cbt.admin.users.panitia.toggle_status', $u->id) }}"
+                                              class="inline-flex"
+                                              data-confirm="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }} akun {{ $u->name }}?">
                                             @csrf
                                             <button type="submit"
                                                     class="btn-action {{ $u->is_active ? 'btn-action-delete' : 'btn-action-status' }}"
                                                     title="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}"
                                                     aria-label="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }} {{ $u->name }}">
                                                 <i class="ri {{ $u->is_active ? 'ri-toggle-fill' : 'ri-toggle-line' }}" aria-hidden="true"></i>
+                                                <span class="sr-only">{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }} {{ $u->name }}</span>
                                             </button>
                                         </form>
                                         @if ($u->current_session_id)
@@ -140,6 +152,7 @@
                                                 @csrf
                                                 <button type="submit" class="btn-action btn-action-edit" title="Reset Sesi" aria-label="Reset sesi {{ $u->name }}">
                                                     <i class="ri ri-refresh-line" aria-hidden="true"></i>
+                                                    <span class="sr-only">Reset sesi {{ $u->name }}</span>
                                                 </button>
                                             </form>
                                         @endif
@@ -148,6 +161,7 @@
                                             @csrf @method('DELETE')
                                             <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus {{ $u->name }}">
                                                 <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
+                                                <span class="sr-only">Hapus {{ $u->name }}</span>
                                             </button>
                                         </form>
                                     @endif
@@ -156,7 +170,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-4 py-10 text-center">
+                            <td colspan="7" class="px-4 py-10 text-center">
                                 <x-admin::empty-state icon="ri-shield-keyhole-line"
                                     title="Tidak Ada Data"
                                     text="Tidak ada data panitia atau pengawas ditemukan."
@@ -206,7 +220,16 @@
                 </div>
                 <div class="col-span-12 md:col-span-6">
                     <label for="password" class="mb-1 block text-xs font-semibold text-ink-muted">Kata Sandi <span class="text-rose-500">*</span></label>
-                    <x-admin::form-input id="password" type="password" name="password" required minlength="6" />
+                    <div class="flex items-stretch">
+                        <input :type="showCreatePass ? 'text' : 'password'" id="password" name="password" required minlength="6"
+                               class="w-full rounded-l-lg border border-r-0 border-line-strong bg-surface px-3 py-2 font-mono text-xs text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
+                        <button type="button" @click="showCreatePass = !showCreatePass"
+                                class="inline-flex shrink-0 cursor-pointer items-center border border-line-strong bg-surface px-2.5 text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong"
+                                :title="showCreatePass ? 'Sembunyikan sandi' : 'Lihat sandi'">
+                            <i class="ri" :class="showCreatePass ? 'ri-eye-close-line' : 'ri-eye-line'" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="mt-1 text-[0.7rem] text-ink-muted">Minimal 6 karakter</p>
                 </div>
             </div>
         </form>
@@ -243,7 +266,17 @@
                 </div>
                 <div class="col-span-12 md:col-span-6">
                     <label for="password-2" class="mb-1 block text-xs font-semibold text-ink-muted">Kata Sandi Baru</label>
-                    <x-admin::form-input id="password-2" type="password" name="password" placeholder="Kosongkan jika tidak diubah" />
+                    <div class="flex items-stretch">
+                        <input :type="showEditPass ? 'text' : 'password'" id="password-2" name="password"
+                               x-model="editPassword" placeholder="Kosongkan jika tidak diubah" minlength="6"
+                               class="w-full rounded-l-lg border border-r-0 border-line-strong bg-surface px-3 py-2 font-mono text-xs text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
+                        <button type="button" @click="showEditPass = !showEditPass"
+                                class="inline-flex shrink-0 cursor-pointer items-center border border-line-strong bg-surface px-2.5 text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong"
+                                :title="showEditPass ? 'Sembunyikan sandi' : 'Lihat sandi'">
+                            <i class="ri" :class="showEditPass ? 'ri-eye-close-line' : 'ri-eye-line'" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="mt-1 text-[0.7rem] text-ink-muted">Minimal 6 karakter, kosongkan jika tidak diubah</p>
                 </div>
             </div>
         </form>
@@ -257,22 +290,112 @@
     <x-admin::modal id="modalResetPanitiaPass" title="Reset Kata Sandi" header-icon="ri ri-key-fill" size="modal-sm" open="modalPasswordOpen" dismiss="modalPasswordOpen = false">
         <form id="formResetPanitiaPass" :action="'{{ url('cbt/admin/users/panitia') }}/' + currentUser.id + '/change-password'" method="POST">
             @csrf
-            <div class="p-1">
-                <p class="mb-3 text-xs text-ink-muted">
+            <div class="space-y-3 p-1">
+                <div class="rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs text-ink">
                     Reset sandi untuk <strong class="text-ink-strong" x-text="currentUser.name"></strong>
-                    (<span x-text="currentUser.username" class="font-mono"></span>):
-                </p>
+                    (<span x-text="currentUser.username" class="font-mono font-semibold text-primary"></span>)
+                </div>
                 <div>
                     <label for="password-3" class="mb-1 block text-xs font-semibold text-ink-muted">Kata Sandi Baru <span class="text-rose-500">*</span></label>
-                    <x-admin::form-input id="password-3" type="password" name="password" required minlength="6" />
+                    <div class="flex items-stretch">
+                        <input :type="showResetPass ? 'text' : 'password'" id="password-3" name="password"
+                               x-model="resetPassword" required minlength="6"
+                               class="w-full rounded-l-lg border border-r-0 border-line-strong bg-surface px-3 py-2 font-mono text-xs text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
+                        <button type="button" @click="showResetPass = !showResetPass"
+                                class="inline-flex shrink-0 cursor-pointer items-center border border-line-strong bg-surface px-2.5 text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong"
+                                :title="showResetPass ? 'Sembunyikan sandi' : 'Lihat sandi'">
+                            <i class="ri" :class="showResetPass ? 'ri-eye-close-line' : 'ri-eye-line'" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" @click="resetPassword = generatePassword()"
+                                class="inline-flex shrink-0 cursor-pointer items-center rounded-r-lg border border-l-0 border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink transition hover:bg-surface-muted"
+                                title="Buat sandi acak">
+                            <i class="ri ri-shuffle-line" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="mt-1.5 flex items-center justify-between text-[0.7rem] text-ink-muted">
+                        <span>Minimal 6 karakter</span>
+                        <button type="button" @click="resetPassword = '123456'" class="cursor-pointer font-semibold text-primary hover:underline">
+                            Pakai default (123456)
+                        </button>
+                    </div>
                 </div>
             </div>
         </form>
         <x-slot:footer>
             <x-admin::button type="button" variant="secondary" size="sm" @click="modalPasswordOpen = false">Batal</x-admin::button>
-            <x-admin::button type="submit" form="formResetPanitiaPass" variant="warning" size="sm" icon="ri ri-save-line">Simpan</x-admin::button>
+            <x-admin::button type="submit" form="formResetPanitiaPass" variant="warning" size="sm" icon="ri ri-save-line">Simpan Password</x-admin::button>
         </x-slot:footer>
     </x-admin::modal>
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+function userPanitiaPage() {
+    return {
+        modalCreateOpen: false,
+        modalEditOpen: false,
+        modalPasswordOpen: false,
+        showCreatePass: false,
+        showEditPass: false,
+        showResetPass: false,
+        editPassword: '',
+        resetPassword: '123456',
+        currentUser: { id: null, name: '', username: '', email: '', role: 'panitia' },
+
+        openEdit(u) {
+            this.currentUser = {
+                id: u.id,
+                name: u.name || '',
+                username: u.username || '',
+                email: u.email || '',
+                role: u.role || 'panitia',
+            };
+            this.editPassword = '';
+            this.showEditPass = false;
+            this.modalEditOpen = true;
+        },
+
+        openPassword(id, name, username) {
+            this.currentUser = { id, name, username };
+            this.resetPassword = '123456';
+            this.showResetPass = true;
+            this.modalPasswordOpen = true;
+        },
+
+        generatePassword() {
+            return Math.random().toString(36).slice(2, 10);
+        },
+
+        salinUsername(username) {
+            const sukses = () => {
+                if (typeof window.cbtToast === 'function') {
+                    window.cbtToast('success', 'Username "' + username + '" tersalin.');
+                }
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(username).then(sukses).catch(() => this.fallbackCopy(username, sukses));
+            } else {
+                this.fallbackCopy(username, sukses);
+            }
+        },
+
+        fallbackCopy(text, onDone) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                onDone();
+            } finally {
+                document.body.removeChild(ta);
+            }
+        }
+    };
+}
+</script>
+@endpush

@@ -117,19 +117,28 @@
 @php
     $hideMobileNav = request()->routeIs('cbt.view_konfirmasi', 'cbt.view_konfirmasi_aktif', 'cbt.view_ujian', 'cbt.view_ujian_aktif');
 @endphp
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col font-sans {{ $hideMobileNav ? '' : 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0' }}"@yield('body-alpine-attrs')>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col font-sans {{ $hideMobileNav ? 'overscroll-none' : 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0' }}"@yield('body-alpine-attrs')>
 <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
     
     <!-- Top Navigation Header (CI4 Authentic Deep Blue Theme with Background Pattern) -->
     <header class="header-bg-ci4 text-white shadow-md relative z-10 pt-4 pb-20 sm:pb-24 border-b border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
             <div class="flex items-center gap-3">
+                @if(request()->routeIs('cbt.view_ujian', 'cbt.view_ujian_aktif'))
+                <div class="flex items-center gap-2.5 cursor-default select-none">
+                    <img src="{{ asset('assets/img/logo_cbt.png') }}"
+                         alt="Logo CBT"
+                         class="h-11 sm:h-14 w-auto object-contain"
+                         onerror="this.src='{{ asset('assets/img/favicon.png') }}'; this.onerror=null;">
+                </div>
+                @else
                 <a href="{{ route('cbt.siswa.dashboard') }}" class="flex items-center gap-2.5 group" title="Beranda CBT">
                     <img src="{{ asset('assets/img/logo_cbt.png') }}"
                          alt="Logo CBT"
                          class="h-11 sm:h-14 w-auto object-contain transition group-hover:scale-105"
                          onerror="this.src='{{ asset('assets/img/favicon.png') }}'; this.onerror=null;">
                 </a>
+                @endif
             </div>
 
             <div class="flex items-center gap-3">

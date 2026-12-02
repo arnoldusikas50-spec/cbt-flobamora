@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="h-full">
 
 <head>
     <meta charset="UTF-8">
@@ -12,423 +12,250 @@
         $schoolLogo = $appSetting->logo_left && file_exists(public_path('storage/' . $appSetting->logo_left))
             ? asset('storage/' . $appSetting->logo_left)
             : asset('assets/img/logo.png');
+
+        $loginFailed = (bool) session('error');
+        $loginHasError = $errors->any() || $loginFailed;
+        $identifierInvalid = $errors->has('identifier') || $loginFailed;
+        $passwordInvalid = $errors->has('password') || $loginFailed;
+        $loginErrorMessages = $errors->any() ? $errors->all() : array_filter([session('error')]);
     @endphp
 
     <link rel="icon" type="image/png" href="{{ $schoolLogo }}">
 
-    {{-- Outfit + Fira Code diambil dari salinan woff2 lokal (assets/fonts/google),
-         bukan fonts.googleapis.com — lihat catatan di google-fonts.css. --}}
+    {{-- Font lokal (Manrope / Outfit / Inter / Fira Code) & RemixIcon lokal — tanpa CDN --}}
     <link rel="stylesheet" href="{{ asset('assets/app/css/google-fonts.css') }}">
-
-    <!-- Tailwind CSS (local build via Vite) -->
-    @vite(['resources/css/app.css'])
-
-    <!-- Alpine.js (bundel Vite lokal — Penyelarasan S6; sebelumnya CDN) -->
-    @vite(['resources/js/app.js'])
-
-    {{-- RemixIcon lokal (sama seperti layout admin), bukan CDN. --}}
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="{{ asset('assets/plugins/remixicon/remixicon.css') }}">
 
     <style>
-        [x-cloak] { display: none !important; }
-
-        :root {
-            --ynex-primary: #0b5fef;
-            --ynex-primary-600: #0a53d3;
-            --ynex-primary-700: #0943aa;
-            --ynex-primary-light: #90b9ff;
-            --ynex-primary-soft: #f0f6ff;
-            --navy: #1b2234;
-            --navy-hover: #334155;
-            --brand: var(--ynex-primary);
-            --ink: #0f172a;
-            --muted: #64748b;
-            --line: #e2e8f0;
-            --field: #f8fafc;
-            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            --font-main: 'Manrope', 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
-        }
-
-        * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-
-        body {
-            font-family: var(--font-main);
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 1.5rem;
-            padding: 2.5rem 1.25rem;
-            overflow-x: hidden;
-            /* Ynex-style gradient background — indigo-violet pucat */
-            background:
-                radial-gradient(1100px 560px at 100% 0%, rgba(165, 180, 252, 0.4), transparent 62%),
-                radial-gradient(900px 640px at 0% 100%, rgba(199, 210, 254, 0.5), transparent 60%),
-                radial-gradient(700px 500px at 0% 0%, rgba(238, 242, 255, 0.9), transparent 55%),
-                linear-gradient(135deg, #eef0fb 0%, #edeaf8 52%, #f4ecf7 100%);
-        }
-
-        /* Watermark logo samar di sudut-sudut layar */
-        .wm {
-            position: fixed;
-            z-index: 0;
-            opacity: 0.07;
-            pointer-events: none;
-            user-select: none;
-            -webkit-user-drag: none;
-        }
-        .wm-1 { width: 320px; top: -80px; left: -70px; transform: rotate(-8deg); }
-        .wm-2 { width: 250px; top: 14%; right: -70px; opacity: 0.06; transform: rotate(10deg); }
-        .wm-3 { width: 300px; bottom: -90px; left: 5%; opacity: 0.065; transform: rotate(6deg); }
-        .wm-4 { width: 230px; bottom: 8%; right: 5%; opacity: 0.055; transform: rotate(-12deg); }
-
-        /* Kartu login putih */
-        .login-card {
-            position: relative;
-            z-index: 1;
-            width: 100%;
-            max-width: 460px;
-            background: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.7);
-            border-radius: 28px;
-            padding: 2.5rem 2.25rem 2rem;
-            box-shadow: 0 32px 64px -24px rgba(15, 23, 42, 0.28);
-            animation: cardAppear 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
         @keyframes cardAppear {
-            from { opacity: 0; transform: translateY(24px); }
-            to   { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-
-        .logo-badge {
-            width: 78px;
-            height: 78px;
-            margin: 0 auto 1.25rem;
-            border-radius: 50%;
-            background: #fff;
-            border: 1px solid var(--line);
-            box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.45);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-        .logo-badge img { max-height: 58px; max-width: 58px; object-fit: contain; }
-
-        .login-title {
-            margin: 0 0 0.4rem;
-            text-align: center;
-            font-size: 1.5rem;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            color: var(--ink);
-        }
-
-        .login-sub {
-            margin: 0 0 1.75rem;
-            text-align: center;
-            font-size: 0.95rem;
-            font-weight: 500;
-            color: var(--muted);
-        }
-
-        /* Field */
-        .field { margin-bottom: 1.15rem; }
-
-        .field-label {
-            display: block;
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: #334155;
-            margin-bottom: 0.45rem;
-        }
-
-        .input-box {
-            display: flex;
-            align-items: center;
-            gap: 0.65rem;
-            background: var(--field);
-            border: 1.5px solid transparent;
-            border-radius: 12px;
-            padding: 0.85rem 1rem;
-            transition: var(--transition);
-        }
-
-        .input-box:focus-within {
-            background: #fff;
-            border-color: var(--ynex-primary-light);
-            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
-        }
-
-        .input-box > i {
-            font-size: 1.1rem;
-            color: #94a3b8;
-            transition: var(--transition);
-        }
-        .input-box:focus-within > i { color: var(--ynex-primary); }
-
-        .input-box input {
-            border: none !important;
-            background: transparent !important;
-            box-shadow: none !important;
-            outline: none !important;
-            width: 100%;
-            padding: 0;
-            font-family: inherit;
-            font-size: 0.95rem;
-            font-weight: 500;
-            color: var(--ink);
-        }
-        .input-box input::placeholder { color: #94a3b8; font-weight: 400; }
-        .input-box input[type="password"] { font-family: inherit; letter-spacing: 0.1em; }
-
-        .btn-eye {
-            background: transparent;
-            border: none;
-            color: #94a3b8;
-            font-size: 1rem;
-            padding: 0.25rem 0.35rem;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: var(--transition);
-        }
-        .btn-eye:hover, .btn-eye:focus-visible { color: var(--ynex-primary); background: var(--ynex-primary-soft); }
-
-        .remember-row {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            margin-top: 0.35rem;
-            font-size: 0.82rem;
-            color: #475569;
-            cursor: pointer;
-            user-select: none;
-        }
-        .remember-row input {
-            width: 16px;
-            height: 16px;
-            accent-color: var(--brand);
-            cursor: pointer;
-        }
-
-        /* Tombol masuk — Ynex indigo gradient */
-        .btn-masuk {
-            width: 100%;
-            margin-top: 1.35rem;
-            background: linear-gradient(135deg, var(--ynex-primary) 0%, var(--ynex-primary-700) 100%);
-            color: #fff;
-            border: none;
-            border-radius: 12px;
-            padding: 0.95rem 1rem;
-            font-family: inherit;
-            font-size: 0.95rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            cursor: pointer;
-            transition: var(--transition);
-            box-shadow: 0 12px 28px -8px rgba(92, 106, 196, 0.5);
-        }
-        .btn-masuk:hover { background: linear-gradient(135deg, var(--ynex-primary-600) 0%, var(--ynex-primary-700) 100%); transform: translateY(-1px); color: #fff; box-shadow: 0 16px 36px -8px rgba(92, 106, 196, 0.6); }
-        .btn-masuk:active { transform: translateY(0); }
-        .btn-masuk:disabled { cursor: progress; opacity: 0.8; transform: none; box-shadow: none; }
-
-        .spinner-auth {
-            width: 16px;
-            height: 16px;
-            border: 2px solid rgba(255, 255, 255, 0.35);
-            border-top-color: #fff;
-            border-radius: 50%;
-            animation: spinAuth 0.6s linear infinite;
-        }
-        @keyframes spinAuth { to { transform: rotate(360deg); } }
-
-        /* Catatan info bergaya panel referensi */
-        .info-note {
-            display: flex;
-            gap: 0.6rem;
-            margin-top: 1.25rem;
-            padding: 0.85rem 1rem;
-            background: #eef3fd;
-            border: 1px solid #dfe9fb;
-            border-radius: 12px;
-            font-size: 0.8rem;
-            line-height: 1.6;
-            color: #475569;
-        }
-        .info-note i { color: var(--ynex-primary); font-size: 0.95rem; margin-top: 0.15rem; }
-        .info-note strong { color: var(--ink); }
-
-        .switch-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            margin-top: 1.15rem;
-            font-size: 0.84rem;
-            font-weight: 700;
-            color: var(--brand);
-            text-decoration: none;
-            transition: var(--transition);
-        }
-        .switch-wrap { text-align: center; }
-        .switch-link:hover { color: var(--ynex-primary-700); text-decoration: underline; }
-
-        /* Alert */
-        .alert-box {
-            border-radius: 12px;
-            padding: 0.85rem 1rem;
-            font-size: 0.8rem;
-            margin-bottom: 1.15rem;
-        }
-        .alert-error { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
-        .alert-error .alert-head { font-weight: 700; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.35rem; color: #be123c; }
-        .alert-error ul { margin: 0; padding-left: 1.1rem; }
-        .alert-error li { font-size: 0.75rem; line-height: 1.5; }
-        .alert-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; display: flex; align-items: center; gap: 0.5rem; }
-
-        @keyframes shake {
+        @keyframes alertShake {
             0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-6px); }
-            75% { transform: translateX(6px); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
         }
-        .anim-shake { animation: shake 0.4s ease-in-out; }
-
-        /* Footer di bawah kartu */
-        .page-footer {
-            position: relative;
-            z-index: 1;
-            text-align: center;
-            font-size: 0.78rem;
-            color: #7c86a1;
-            line-height: 1.7;
+        .anim-card { animation: cardAppear 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .anim-shake { animation: alertShake 0.38s ease-in-out both; }
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+            transition: background-color 5000s ease-in-out 0s;
+            -webkit-text-fill-color: #0f172a;
         }
-
-        @media (max-width: 520px) {
-            body { padding: 1.75rem 1rem; }
-            .login-card { padding: 2rem 1.35rem 1.5rem; border-radius: 22px; }
-            .wm-2, .wm-4 { display: none; }
-            .wm-1 { width: 210px; }
-            .wm-3 { width: 200px; }
-        }
-
         @media (prefers-reduced-motion: reduce) {
-            .login-card, .anim-shake, .spinner-auth { animation: none !important; }
-            * { transition-duration: 0.01ms !important; }
+            .anim-card, .anim-shake { animation: none !important; }
         }
     </style>
 </head>
 
-<body>
+<body class="relative flex min-h-full flex-col items-center justify-center overflow-x-hidden bg-slate-50 px-4 py-8 font-sans text-slate-900 antialiased sm:px-6">
 
-    <!-- Watermark latar -->
-    <img class="wm wm-1" src="{{ asset('assets/img/logo.png') }}" alt="" aria-hidden="true">
-    <img class="wm wm-2" src="{{ asset('assets/img/logo.png') }}" alt="" aria-hidden="true">
-    <img class="wm wm-3" src="{{ asset('assets/img/logo.png') }}" alt="" aria-hidden="true">
-    <img class="wm wm-4" src="{{ asset('assets/img/logo.png') }}" alt="" aria-hidden="true">
+    {{-- Latar belakang ambient & watermark samar (murni dekoratif) --}}
+    <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <div class="absolute -top-32 right-0 h-[460px] w-[460px] rounded-full bg-primary-200/40 blur-3xl"></div>
+        <div class="absolute -bottom-32 -left-16 h-[420px] w-[420px] rounded-full bg-indigo-200/45 blur-3xl"></div>
+        <div class="absolute left-1/4 top-1/3 h-[300px] w-[300px] rounded-full bg-sky-100/60 blur-3xl"></div>
 
-    <main class="login-card" x-data="{ showPass: false, submitting: false }">
-        <div class="logo-badge">
-            <img src="{{ $schoolLogo }}" alt="Logo {{ $appSetting->school_name ?? 'CBT' }}">
+        <img class="absolute -left-16 -top-16 w-56 -rotate-12 opacity-[0.05] select-none sm:w-72"
+            src="{{ asset('assets/img/logo.png') }}" alt="">
+        <img class="absolute -right-14 top-16 hidden w-56 rotate-12 opacity-[0.045] select-none sm:block"
+            src="{{ asset('assets/img/logo.png') }}" alt="">
+        <img class="absolute -bottom-20 left-[6%] w-52 rotate-6 opacity-[0.05] select-none sm:w-68"
+            src="{{ asset('assets/img/logo.png') }}" alt="">
+        <img class="absolute bottom-8 right-[6%] hidden w-52 -rotate-12 opacity-[0.045] select-none sm:block"
+            src="{{ asset('assets/img/logo.png') }}" alt="">
+    </div>
+
+    {{-- Kartu Login Staf --}}
+    <main
+        class="anim-card relative z-10 w-full max-w-[430px] rounded-3xl border border-slate-200/80 bg-white/95 p-6 shadow-xl shadow-slate-900/[0.06] backdrop-blur-md sm:p-8"
+        x-data="{
+            identifier: @js(old('identifier', '')),
+            showPass: false,
+            submitting: false,
+            capsLock: false,
+            checkCaps(e) {
+                if (e && typeof e.getModifierState === 'function') {
+                    this.capsLock = e.getModifierState('CapsLock');
+                }
+            }
+        }">
+
+        {{-- Header & Identitas --}}
+        <div class="flex flex-col items-center text-center">
+            <div class="mb-4 flex h-18 w-18 items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-sm ring-4 ring-slate-100/70">
+                <img src="{{ $schoolLogo }}" alt="Logo {{ $appSetting->school_name ?? 'CBT' }}"
+                    class="max-h-12 max-w-12 object-contain">
+            </div>
+
+
+            <h1 class="font-heading text-2xl font-extrabold tracking-tight text-slate-900">
+                Panel Administrator
+            </h1>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-500">
+                Masuk menggunakan akun administrator, guru, panitia, atau pengawas.
+            </p>
         </div>
 
-        <h1 class="login-title">Panel Administrator</h1>
-
-        {{-- Error Alerts --}}
-        @if($errors->any())
-            <div id="auth-error" role="alert" aria-live="assertive" class="alert-box alert-error anim-shake">
-                <div class="alert-head">
-                    <i class="ri ri-error-warning-fill"></i>
-                    <span>Gagal Masuk:</span>
-                </div>
-                <ul>
-                    @foreach($errors->all() as $err)
-                        <li>{{ $err }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @elseif(session('error'))
-            <div id="auth-error" role="alert" aria-live="assertive" class="alert-box alert-error anim-shake flex items-center gap-2">
-                <i class="ri ri-error-warning-fill"></i>
-                <span>{{ session('error') }}</span>
-            </div>
-        @endif
-
-        {{-- Success Alert --}}
-        @if(session('success'))
-            <div role="status" aria-live="polite" class="alert-box alert-success">
-                <i class="ri ri-checkbox-circle-fill text-emerald-600"></i>
-                <span>{{ session('success') }}</span>
-            </div>
-        @endif
-
-        <form action="{{ route('login.staff') }}" method="POST" x-on:submit="submitting = true">
-            @csrf
-
-            <div class="field">
-                <label class="field-label" for="identity">Username</label>
-                <div class="input-box">
-                    <i class="ri ri-user-line" aria-hidden="true"></i>
-                    <input type="text"
-                           id="identity"
-                           name="identifier"
-                           value="{{ old('identifier') }}"
-                           placeholder="Masukkan username"
-                           required
-                           autofocus
-                           autocomplete="username"
-                           aria-invalid="{{ $errors->has('identifier') ? 'true' : 'false' }}"
-                           @if($errors->any()) aria-describedby="auth-error" @endif>
-                </div>
-            </div>
-
-            <div class="field">
-                <label class="field-label" for="password">Kata Sandi</label>
-                <div class="input-box">
-                    <i class="ri ri-lock-line" aria-hidden="true"></i>
-                    <input :type="showPass ? 'text' : 'password'"
-                           id="password"
-                           name="password"
-                           placeholder="Masukkan kata sandi"
-                           required
-                           autocomplete="current-password"
-                           aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
-                           @if($errors->any()) aria-describedby="auth-error" @endif>
-                    <button type="button"
-                            class="btn-eye"
-                            x-on:click="showPass = !showPass"
-                            :aria-pressed="showPass"
-                            aria-label="Tampilkan atau sembunyikan kata sandi"
-                            title="Tampilkan kata sandi">
-                        <i :class="showPass ? 'ri-eye-close-fill' : 'ri-eye-fill'" aria-hidden="true"></i>
+        {{-- Alert Error / Sukses --}}
+        <div class="mt-6">
+            @if ($loginHasError)
+                <div id="auth-error"
+                    class="anim-shake mb-5 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 px-3.5 py-3 text-rose-900"
+                    role="alert" aria-live="assertive"
+                    x-data="{ open: true }" x-show="open"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0">
+                    <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+                        <i class="ri ri-error-warning-fill text-base" aria-hidden="true"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-bold text-rose-800">Gagal Masuk</p>
+                        <ul class="mt-0.5 space-y-0.5 text-xs leading-relaxed text-rose-700">
+                            @foreach ($loginErrorMessages as $message)
+                                <li>{{ $message }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <button type="button" @click="open = false" aria-label="Tutup notifikasi"
+                        class="shrink-0 rounded-lg p-1 text-rose-400 transition-colors hover:bg-rose-100 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300">
+                        <i class="ri ri-close-line text-base" aria-hidden="true"></i>
                     </button>
                 </div>
-            </div>
+            @elseif (session('success'))
+                <div id="auth-success"
+                    class="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-3 text-emerald-900"
+                    role="status" aria-live="polite"
+                    x-data="{ open: true }" x-init="setTimeout(() => open = false, 5000)" x-show="open"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0">
+                    <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600">
+                        <i class="ri ri-checkbox-circle-fill text-base" aria-hidden="true"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-bold text-emerald-800">Berhasil</p>
+                        <p class="mt-0.5 text-xs leading-relaxed text-emerald-700">{{ session('success') }}</p>
+                    </div>
+                    <button type="button" @click="open = false" aria-label="Tutup notifikasi"
+                        class="shrink-0 rounded-lg p-1 text-emerald-400 transition-colors hover:bg-emerald-100 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
+                        <i class="ri ri-close-line text-base" aria-hidden="true"></i>
+                    </button>
+                </div>
+            @endif
 
-            <label class="remember-row" for="remember">
-                <input type="checkbox" id="remember" name="remember" value="1">
-                <span>Ingat saya di perangkat ini</span>
-            </label>
+            {{-- Form Login --}}
+            <form action="{{ route('login.staff') }}" method="POST" @submit="submitting = true" class="space-y-4">
+                @csrf
 
-            <button type="submit" class="btn-masuk" :disabled="submitting" :aria-busy="submitting">
-                <template x-if="submitting">
-                    <span class="spinner-auth" aria-hidden="true"></span>
-                </template>
-                <span x-text="submitting ? 'MEMPROSES…' : 'L O G I N'">L O G I N</span>
-                <i class="ri ri-arrow-right-line" x-show="!submitting" aria-hidden="true"></i>
-            </button>
-        </form>
+                {{-- Username / Email --}}
+                <div>
+                    <label for="identity" class="mb-1.5 block text-xs font-bold tracking-wide text-slate-700">
+                        Username atau Email
+                    </label>
+                    <div class="group flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 transition-all {{ $identifierInvalid ? 'border-rose-300 bg-rose-50/40 focus-within:border-rose-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-rose-500/10' : 'border-slate-200 bg-slate-50/80 focus-within:border-primary-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-primary-500/10' }}">
+                        <i class="ri ri-user-line text-lg transition-colors {{ $identifierInvalid ? 'text-rose-500' : 'text-slate-400 group-focus-within:text-primary-600' }}" aria-hidden="true"></i>
+                        <input
+                            type="text"
+                            id="identity"
+                            name="identifier"
+                            x-model="identifier"
+                            placeholder="Masukkan username atau email"
+                            required
+                            autofocus
+                            autocomplete="username"
+                            aria-invalid="{{ $identifierInvalid ? 'true' : 'false' }}"
+                            @if ($loginHasError) aria-describedby="auth-error" @endif
+                            class="w-full bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400">
+                        <button
+                            type="button"
+                            x-show="identifier.length > 0"
+                            x-cloak
+                            @click="identifier = ''; $nextTick(() => document.getElementById('identity').focus())"
+                            aria-label="Bersihkan username"
+                            class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                            <i class="ri ri-close-line text-sm" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Kata Sandi --}}
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label for="password" class="block text-xs font-bold tracking-wide text-slate-700">
+                            Kata Sandi
+                        </label>
+                        <span x-show="capsLock" x-cloak
+                            class="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200/80">
+                            <i class="ri ri-alert-line text-xs" aria-hidden="true"></i>
+                            Caps Lock aktif
+                        </span>
+                    </div>
+                    <div class="group flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 transition-all {{ $passwordInvalid ? 'border-rose-300 bg-rose-50/40 focus-within:border-rose-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-rose-500/10' : 'border-slate-200 bg-slate-50/80 focus-within:border-primary-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-primary-500/10' }}">
+                        <i class="ri ri-lock-line text-lg transition-colors {{ $passwordInvalid ? 'text-rose-500' : 'text-slate-400 group-focus-within:text-primary-600' }}" aria-hidden="true"></i>
+                        <input
+                            :type="showPass ? 'text' : 'password'"
+                            id="password"
+                            name="password"
+                            placeholder="Masukkan kata sandi"
+                            required
+                            autocomplete="current-password"
+                            @keydown="checkCaps($event)"
+                            @keyup="checkCaps($event)"
+                            @focus="checkCaps($event)"
+                            aria-invalid="{{ $passwordInvalid ? 'true' : 'false' }}"
+                            @if ($loginHasError) aria-describedby="auth-error" @endif
+                            class="w-full bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400">
+                        <button
+                            type="button"
+                            @click="showPass = !showPass"
+                            :aria-pressed="showPass ? 'true' : 'false'"
+                            aria-label="Tampilkan atau sembunyikan kata sandi"
+                            title="Tampilkan / sembunyikan kata sandi"
+                            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-primary-50 hover:text-primary-600 focus-visible:bg-primary-50 focus-visible:text-primary-600 focus-visible:outline-none">
+                            <i class="ri text-lg" :class="showPass ? 'ri-eye-close-fill' : 'ri-eye-fill'" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Ingat Saya --}}
+                <div class="pt-0.5">
+                    <label for="remember" class="inline-flex cursor-pointer items-center gap-2.5 select-none">
+                        <input
+                            type="checkbox"
+                            id="remember"
+                            name="remember"
+                            value="1"
+                            {{ old('remember') ? 'checked' : '' }}
+                            class="h-4 w-4 cursor-pointer rounded border-slate-300 text-primary-600 accent-primary-600 focus:ring-2 focus:ring-primary-500/30">
+                        <span class="text-xs font-medium text-slate-600">Ingat saya di perangkat ini</span>
+                    </label>
+                </div>
+
+                {{-- Tombol Submit --}}
+                <button
+                    type="submit"
+                    :disabled="submitting"
+                    :aria-busy="submitting ? 'true' : 'false'"
+                    class="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-600 to-primary-500 px-4 py-3 text-sm font-bold tracking-wide text-white shadow-lg shadow-primary-500/25 transition-all duration-200 hover:-translate-y-0.5 hover:from-primary-700 hover:to-primary-600 hover:shadow-xl hover:shadow-primary-500/30 active:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/30 disabled:cursor-not-allowed disabled:opacity-75 disabled:hover:translate-y-0">
+                    <i x-show="submitting" x-cloak class="ri ri-loader-4-line animate-spin text-lg" aria-hidden="true"></i>
+                    <span x-text="submitting ? 'Memproses...' : 'Masuk ke Panel'">Masuk ke Panel</span>
+                    <i x-show="!submitting" class="ri ri-arrow-right-line text-base" aria-hidden="true"></i>
+                </button>
+            </form>
+        </div>
 
     </main>
 
-    <footer class="page-footer">
+    {{-- Footer --}}
+    <footer class="relative z-10 mt-6 text-center text-xs leading-relaxed text-slate-500">
         <div>&copy; {{ date('Y') }} {{ $appSetting->school_name ?? 'CBT by Ikasmedia' }} &bull; Versi {{ config('cbt.version') }}</div>
-        <div>Seluruh hak cipta dilindungi.</div>
+        <div class="text-slate-400">Seluruh hak cipta dilindungi.</div>
     </footer>
 
 </body>

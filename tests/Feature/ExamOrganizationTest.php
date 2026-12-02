@@ -207,7 +207,65 @@ class ExamOrganizationTest extends TestCase
 
         $allocation = ExamProctorAllocation::first();
 
-        // 2. Delete Proctor Allocation
+        // 2. Update Proctor Allocation (ganti guru, ruang, dan sesi)
+        $room2 = ExamRoom::create(['code' => 'R-03', 'name' => 'Ruang 03', 'capacity' => 30]);
+        $teacher2 = Teacher::create(['name' => 'Dra. Siti Aminah', 'nip' => '198203032006042002']);
+
+        $updRes = $this->put(route('cbt.admin.exam.pengawas_ruang.update', $allocation->id), [
+            'exam_schedule_id' => $schedule->id,
+            'exam_room_id' => $room2->id,
+            'exam_session_id' => $session->id,
+            'teacher_id' => $teacher2->id,
+        ]);
+        $updRes->assertRedirect();
+        $updRes->assertSessionHas('success');
+        $this->assertDatabaseHas('exam_proctor_allocations', [
+            'id' => $allocation->id,
+            'exam_schedule_id' => $schedule->id,
+            'exam_room_id' => $room2->id,
+            'exam_session_id' => $session->id,
+            'teacher_id' => $teacher2->id,
+        ]);
+
+        // 3. Update ke ruang lain pada jadwal & sesi sama untuk guru yang sama diperbolehkan (tidak konflik dengan dirinya sendiri)
+        $updSelfRes = $this->put(route('cbt.admin.exam.pengawas_ruang.update', $allocation->id), [
+            'exam_schedule_id' => $schedule->id,
+            'exam_room_id' => $room->id,
+            'exam_session_id' => $session->id,
+            'teacher_id' => $teacher2->id,
+        ]);
+        $updSelfRes->assertRedirect();
+        $updSelfRes->assertSessionHas('success');
+
+        // 4. Konflik jadwal bentrok saat update & duplikat ditolak
+        $otherAlloc = ExamProctorAllocation::create([
+            'exam_schedule_id' => $schedule->id,
+            'exam_room_id' => $room2->id,
+            'exam_session_id' => $session->id,
+            'teacher_id' => $teacher->id,
+        ]);
+
+        $dupRes = $this->put(route('cbt.admin.exam.pengawas_ruang.update', $otherAlloc->id), [
+            'exam_schedule_id' => $schedule->id,
+            'exam_room_id' => $room->id,
+            'exam_session_id' => $session->id,
+            'teacher_id' => $teacher2->id,
+        ]);
+        $dupRes->assertRedirect();
+        $dupRes->assertSessionHas('error');
+
+        $conflictRes = $this->put(route('cbt.admin.exam.pengawas_ruang.update', $otherAlloc->id), [
+            'exam_schedule_id' => $schedule->id,
+            'exam_room_id' => $room2->id,
+            'exam_session_id' => $session->id,
+            'teacher_id' => $teacher2->id,
+        ]);
+        $conflictRes->assertRedirect();
+        $conflictRes->assertSessionHas('error');
+
+        $otherAlloc->delete();
+
+        // 5. Delete Proctor Allocation
         $delRes = $this->delete(route('cbt.admin.exam.pengawas_ruang.destroy', $allocation->id));
         $delRes->assertRedirect();
         $this->assertDatabaseMissing('exam_proctor_allocations', ['id' => $allocation->id]);

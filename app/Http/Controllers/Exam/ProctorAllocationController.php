@@ -22,7 +22,7 @@ class ProctorAllocationController extends Controller
      */
     public function index(Request $request): View|JsonResponse
     {
-        $schedules = ExamSchedule::whereIn('status', ['active', 'draft'])->latest()->get();
+        $schedules = ExamSchedule::with('questionBank')->whereIn('status', ['active', 'draft'])->latest()->get();
         $selectedScheduleId = $request->input('schedule_id', $schedules->first()?->id);
         $selectedSchedule = $selectedScheduleId ? ExamSchedule::with('questionBank')->find($selectedScheduleId) : null;
 
@@ -155,6 +155,54 @@ class ProctorAllocationController extends Controller
     }
 
     /**
+     * Perbarui data penugasan pengawas ruang.
+     */
+    public function update(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $allocation = ExamProctorAllocation::findOrFail($id);
+
+        $validated = $request->validate([
+            'exam_schedule_id' => 'required|exists:exam_schedules,id',
+            'exam_room_id' => 'required|exists:exam_rooms,id',
+            'exam_session_id' => 'required|exists:exam_sessions,id',
+            'teacher_id' => 'required|exists:teachers,id',
+        ]);
+
+        $schedule = ExamSchedule::findOrFail($validated['exam_schedule_id']);
+
+        if (! in_array($schedule->status, ['draft', 'active'], true)) {
+            return $this->storeError($request, 'Penugasan hanya dapat diubah pada jadwal berstatus draft atau aktif.');
+        }
+
+        $duplicate = ExamProctorAllocation::where('id', '!=', $allocation->id)
+            ->where('exam_schedule_id', $validated['exam_schedule_id'])
+            ->where('exam_room_id', $validated['exam_room_id'])
+            ->where('exam_session_id', $validated['exam_session_id'])
+            ->where('teacher_id', $validated['teacher_id'])
+            ->exists();
+
+        if ($duplicate) {
+            return $this->storeError($request, 'Guru ini sudah ditugaskan pada jadwal, ruang, dan sesi tersebut.');
+        }
+
+        if ($conflict = $this->findTeacherConflict($validated, $allocation->id)) {
+            return $this->storeError($request, $conflict);
+        }
+
+        $allocation->update($validated);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Penugasan pengawas ruang berhasil diperbarui.',
+                'data' => $allocation->fresh(['examRoom', 'examSession', 'teacher']),
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Penugasan pengawas ruang berhasil diperbarui.');
+    }
+
+    /**
      * Hapus penugasan pengawas.
      */
     public function destroy(Request $request, int $id): JsonResponse|RedirectResponse
@@ -174,10 +222,10 @@ class ProctorAllocationController extends Controller
 
     /**
      * Cari penugasan lain milik guru yang jendela waktunya bertumpuk dengan
-     * permintaan ini. Jendela efektif = tanggal jadwal + jam sesi (fallback ke
-     * jam jadwal bila sesi tidak punya jam). Mengembalikan pesan error atau null.
+     * permintaan ini. Jendela efektif = rentang tanggal jadwal + jam sesi (fallback
+     * ke jam jadwal bila sesi tidak punya jam). Mengembalikan pesan error atau null.
      */
-    private function findTeacherConflict(array $validated): ?string
+    private function findTeacherConflict(array $validated, ?int $ignoreAllocationId = null): ?string
     {
         $schedule = ExamSchedule::find($validated['exam_schedule_id']);
         $session = ExamSession::find($validated['exam_session_id']);
@@ -189,6 +237,7 @@ class ProctorAllocationController extends Controller
 
         $conflict = ExamProctorAllocation::with(['schedule', 'examRoom', 'examSession'])
             ->where('teacher_id', $validated['teacher_id'])
+            ->when($ignoreAllocationId !== null, fn ($q) => $q->where('id', '!=', $ignoreAllocationId))
             ->where(function ($q) use ($validated) {
                 // Kecualikan baris yang persis sama (kasus updateOrCreate).
                 $q->where('exam_schedule_id', '!=', $validated['exam_schedule_id'])
@@ -199,7 +248,7 @@ class ProctorAllocationController extends Controller
             ->first(function ($a) use ($window) {
                 $other = $this->effectiveWindow($a->schedule, $a->examSession);
 
-                return $other !== null && $window[0]->lt($other[1]) && $other[0]->lt($window[1]);
+                return $other !== null && $this->windowsOverlap($window, $other);
             });
 
         if (! $conflict) {
@@ -207,22 +256,26 @@ class ProctorAllocationController extends Controller
         }
 
         $otherWindow = $this->effectiveWindow($conflict->schedule, $conflict->examSession);
+        $dateLabel = $otherWindow['date_start']->isSameDay($otherWindow['date_end'])
+            ? $otherWindow['date_start']->format('d/m')
+            : $otherWindow['date_start']->format('d/m').'–'.$otherWindow['date_end']->format('d/m');
 
         return sprintf(
-            'Guru ini sudah ditugaskan sebagai pengawas pada %s · %s · %s (%s–%s) yang waktunya bertumpuk.',
+            'Guru ini sudah ditugaskan sebagai pengawas pada %s · %s · %s (%s %s–%s) yang waktunya bertumpuk.',
             $conflict->schedule?->title ?? 'jadwal lain',
             $conflict->examRoom?->name ?? 'ruang',
             $conflict->examSession?->name ?? 'sesi',
-            $otherWindow[0]->format('d/m H:i'),
-            $otherWindow[1]->format('d/m H:i')
+            $dateLabel,
+            $otherWindow['time_start']->format('H:i'),
+            $otherWindow['time_end']->format('H:i')
         );
     }
 
     /**
-     * Jendela waktu efektif sebuah penugasan: tanggal dari jadwal, jam dari sesi
-     * (atau jam jadwal bila sesi tidak mengisi jam).
+     * Jendela waktu efektif sebuah penugasan: rentang tanggal dari jadwal,
+     * jam dari sesi (atau jam jadwal bila sesi tidak mengisi jam).
      *
-     * @return array{0: Carbon, 1: Carbon}|null
+     * @return array{date_start: Carbon, date_end: Carbon, time_start: Carbon, time_end: Carbon}|null
      */
     private function effectiveWindow(?ExamSchedule $schedule, ?ExamSession $session): ?array
     {
@@ -230,7 +283,6 @@ class ProctorAllocationController extends Controller
             return null;
         }
 
-        $day = $schedule->start_time->toDateString();
         $startTime = $session?->start_time
             ? Carbon::parse($session->start_time)->format('H:i:s')
             : $schedule->start_time->format('H:i:s');
@@ -239,9 +291,19 @@ class ProctorAllocationController extends Controller
             : $schedule->end_time->format('H:i:s');
 
         return [
-            Carbon::parse($day.' '.$startTime),
-            Carbon::parse($day.' '.$endTime),
+            'date_start' => $schedule->start_time->copy()->startOfDay(),
+            'date_end' => $schedule->end_time->copy()->startOfDay(),
+            'time_start' => Carbon::parse('2000-01-01 '.$startTime),
+            'time_end' => Carbon::parse('2000-01-01 '.$endTime),
         ];
+    }
+
+    private function windowsOverlap(array $a, array $b): bool
+    {
+        $datesOverlap = $a['date_start']->lte($b['date_end']) && $b['date_start']->lte($a['date_end']);
+        $timesOverlap = $a['time_start']->lt($b['time_end']) && $b['time_start']->lt($a['time_end']);
+
+        return $datesOverlap && $timesOverlap;
     }
 
     private function storeError(Request $request, string $message): JsonResponse|RedirectResponse

@@ -5,7 +5,45 @@
 @section('page-subtitle', 'Plotting guru pengawas per mata pelajaran, ruang, dan sesi ujian')
 
 @section('content')
-<div x-data="{ modalOpen: false }">
+<div x-data="{
+    modalOpen: false,
+    editMode: false,
+    currentId: null,
+    storeUrl: @js(route('cbt.admin.exam.pengawas_ruang.store')),
+    updateUrlTemplate: @js(route('cbt.admin.exam.pengawas_ruang.update', '__ID__')),
+    usedPairKeys: @js($usedPairs->map(fn ($p) => $p->exam_room_id.':'.$p->exam_session_id)->values()),
+    form: {
+        teacher_id: '',
+        pair: '',
+        exam_room_id: '',
+        exam_session_id: '',
+        fallbackPairLabel: '',
+    },
+    openCreate() {
+        this.editMode = false;
+        this.currentId = null;
+        this.form = { teacher_id: '', pair: '', exam_room_id: '', exam_session_id: '', fallbackPairLabel: '' };
+        this.modalOpen = true;
+    },
+    openEdit(id, data) {
+        this.editMode = true;
+        this.currentId = id;
+        this.form = {
+            teacher_id: String(data.teacher_id || ''),
+            pair: data.pair || '',
+            exam_room_id: String(data.room_id || ''),
+            exam_session_id: String(data.session_id || ''),
+            fallbackPairLabel: data.pair_label || '',
+        };
+        this.modalOpen = true;
+    },
+    onPairChange(val) {
+        this.form.pair = val;
+        const [r, s] = (val || '').split(':');
+        this.form.exam_room_id = r || '';
+        this.form.exam_session_id = s || '';
+    }
+}">
 
     {{-- ── Toolbar ──────────────────────────────────────────────────────────── --}}
     <div class="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -24,7 +62,7 @@
             </select>
         </form>
         <x-admin::button type="button" variant="primary" size="sm" icon="ri ri-id-card-fill"
-            @click="modalOpen = true" :disabled="! $selectedSchedule">
+            @click="openCreate()" :disabled="! $selectedSchedule">
             Tugaskan Pengawas
         </x-admin::button>
     </div>
@@ -79,13 +117,31 @@
                             <td class="px-3 py-2.5 font-bold text-primary">{{ $al->teacher->name }}</td>
                             <td class="px-3 py-2.5 font-mono text-ink-muted">{{ $al->teacher->nip ?? '—' }}</td>
                             <td class="px-4 py-2.5 text-center">
-                                <form method="POST" action="{{ route('cbt.admin.exam.pengawas_ruang.destroy', $al->id) }}"
-                                      class="inline-flex" data-confirm="Hapus penugasan pengawas ini?">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus penugasan pengawas">
-                                        <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
+                                <div class="btn-action-group justify-center">
+                                    @php
+                                        $sStartLabel = $al->examSession?->start_time ? \Carbon\Carbon::parse($al->examSession->start_time)->format('H:i') : null;
+                                        $sEndLabel = $al->examSession?->end_time ? \Carbon\Carbon::parse($al->examSession->end_time)->format('H:i') : null;
+                                        $pairLabel = ($al->examRoom?->name ?? 'Ruang #'.$al->exam_room_id).' — '.($al->examSession?->name ?? 'Sesi').($sStartLabel ? ' ('.$sStartLabel.($sEndLabel ? '–'.$sEndLabel : '').')' : '');
+                                    @endphp
+                                    <button type="button"
+                                            @click="openEdit({{ $al->id }}, {
+                                                teacher_id: {{ (int) $al->teacher_id }},
+                                                pair: '{{ $al->exam_room_id }}:{{ $al->exam_session_id }}',
+                                                room_id: {{ (int) $al->exam_room_id }},
+                                                session_id: {{ (int) $al->exam_session_id }},
+                                                pair_label: @js($pairLabel)
+                                            })"
+                                            class="btn-action btn-action-edit" title="Edit" aria-label="Edit penugasan pengawas">
+                                        <i class="ri ri-edit-line" aria-hidden="true"></i>
                                     </button>
-                                </form>
+                                    <form method="POST" action="{{ route('cbt.admin.exam.pengawas_ruang.destroy', $al->id) }}"
+                                          class="inline-flex" data-confirm="Hapus penugasan pengawas ini?">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus penugasan pengawas">
+                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -118,7 +174,8 @@
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
             <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
                 <h3 class="text-sm font-bold text-ink-strong flex items-center gap-2" id="judulTugaskanPengawas">
-                    <i class="ri ri-id-card-fill text-primary" aria-hidden="true"></i> Tugaskan Pengawas Ruang
+                    <i class="ri ri-id-card-fill text-primary" aria-hidden="true"></i>
+                    <span x-text="editMode ? 'Edit Penugasan Pengawas' : 'Tugaskan Pengawas Ruang'"></span>
                 </h3>
                 <button type="button" @click="modalOpen = false"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink-strong transition focus:outline-none"
@@ -126,11 +183,12 @@
                     <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
-            <form action="{{ route('cbt.admin.exam.pengawas_ruang.store') }}" method="POST">
+            <form :action="editMode ? updateUrlTemplate.replace('__ID__', currentId) : storeUrl" method="POST">
                 @csrf
+                <template x-if="editMode"><input type="hidden" name="_method" value="PUT"></template>
                 <input type="hidden" name="exam_schedule_id" value="{{ $selectedSchedule->id }}">
-                <input type="hidden" name="exam_room_id" id="exam_room_id">
-                <input type="hidden" name="exam_session_id" id="exam_session_id">
+                <input type="hidden" name="exam_room_id" id="exam_room_id" :value="form.exam_room_id">
+                <input type="hidden" name="exam_session_id" id="exam_session_id" :value="form.exam_session_id">
                 <div class="grid grid-cols-12 gap-4 p-5">
                     <div class="col-span-12 rounded-lg border border-line bg-surface-muted px-3 py-2 text-[11px] text-ink-muted">
                         <i class="ri ri-calendar-event-line mr-1" aria-hidden="true"></i>
@@ -141,7 +199,7 @@
                     </div>
                     <div class="col-span-12">
                         <label for="teacher_id" class="mb-1 block text-xs font-semibold text-ink-muted">Guru Pengawas <span class="text-red-500">*</span></label>
-                        <select id="teacher_id" name="teacher_id" required
+                        <select id="teacher_id" name="teacher_id" x-model="form.teacher_id" required
                                 class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                             <option value="">— Pilih Guru —</option>
                             @foreach ($teachers as $tch)
@@ -151,10 +209,13 @@
                     </div>
                     <div class="col-span-12">
                         <label for="pair_select" class="mb-1 block text-xs font-semibold text-ink-muted">Ruang &amp; Sesi Ujian <span class="text-red-500">*</span></label>
-                        <select id="pair_select" required
-                                @change="const [r, s] = $event.target.value.split(':'); document.getElementById('exam_room_id').value = r || ''; document.getElementById('exam_session_id').value = s || '';"
+                        <select id="pair_select" x-model="form.pair" required
+                                @change="onPairChange($event.target.value)"
                                 class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                             <option value="">— Pilih Pasangan Ruang &amp; Sesi —</option>
+                            <template x-if="editMode && form.pair && !usedPairKeys.includes(form.pair)">
+                                <option :value="form.pair" x-text="form.fallbackPairLabel"></option>
+                            </template>
                             @foreach ($usedPairs as $pair)
                                 @php
                                     $pairKey = $pair->exam_room_id.'-'.$pair->exam_session_id;
@@ -174,7 +235,9 @@
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
                     <x-admin::button type="button" variant="secondary" @click="modalOpen = false">Batal</x-admin::button>
-                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">Simpan Penugasan</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" icon="ri ri-save-line">
+                        <span x-text="editMode ? 'Simpan Perubahan' : 'Simpan Penugasan'"></span>
+                    </x-admin::button>
                 </div>
             </form>
         </div>

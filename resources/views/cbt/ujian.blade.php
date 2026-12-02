@@ -13,7 +13,7 @@
     $examSubjectName = $examBank?->subject?->name ?? $examBank?->name ?? $attempt->examSchedule?->title ?? 'Ujian';
     $examStudent = auth()->user()?->student;
 @endphp
-<div id="main-content" class="relative" role="main" aria-label="Konten ujian"
+<div id="main-content" class="relative pb-20 sm:pb-0" role="main" aria-label="Konten ujian"
      @keydown.window="handleExamKeydown($event)"
      @resize.window.debounce.150ms="drawUjianMatchingLines()">
     <!-- Screen reader live region -->
@@ -480,8 +480,8 @@
         </div>
     </div>
 
-    <!-- Navigation Bar di dalam Outer Card (di bawah Inner Card Soal) -->
-    <div class="sticky bottom-0 z-20 -mx-4 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-white/95 backdrop-blur-xs border-t border-slate-200/90 sm:static sm:mx-0 sm:px-0 sm:pb-0 sm:mt-5 sm:pt-5 sm:bg-transparent flex items-center justify-between gap-2 sm:gap-4">
+    <!-- Navigation Bar: fixed rapat ke bawah pada mobile, statis di dalam card pada sm+ -->
+    <div class="fixed bottom-0 inset-x-0 z-30 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-white/95 backdrop-blur-xs border-t border-slate-200/90 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] sm:static sm:inset-auto sm:z-auto sm:mx-0 sm:px-0 sm:pb-0 sm:mt-5 sm:pt-5 sm:bg-transparent sm:shadow-none flex items-center justify-between gap-2 sm:gap-4">
         <!-- Previous Button -->
         <button type="button" 
                 @click="prevQuestion()"
@@ -529,76 +529,82 @@
 
     <!-- Modal INFO SOAL -->
     <div x-show="modalInfoOpen" x-cloak
+         x-transition.opacity.duration.200ms
          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
-         @click.self="modalInfoOpen = false">
-        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
-            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
-                    <i class="ri ri-information-fill text-primary-700"></i>
-                    Informasi Soal & Peserta
-                </h3>
+         @click.self="modalInfoOpen = false"
+         @keydown.escape.window="modalInfoOpen = false">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200/90 overflow-hidden"
+             x-transition.scale.95.duration.200ms>
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50/60">
+                <div class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-xl bg-primary-50 border border-primary-100 text-primary-700 flex items-center justify-center shrink-0">
+                        <i class="ri ri-information-fill text-lg"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm sm:text-base leading-tight">Informasi Soal &amp; Peserta</h3>
+                        <p class="text-[11px] text-slate-400 font-medium mt-0.5">
+                            Soal ke-<span class="font-bold text-slate-600 tabular-nums" x-text="currentIndex + 1">1</span> dari <span class="font-bold text-slate-600 tabular-nums" x-text="questions.length">0</span> butir
+                        </p>
+                    </div>
+                </div>
                 <button type="button" @click="modalInfoOpen = false" aria-label="Tutup info soal"
-                        class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-lg transition">
+                        class="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-700 flex items-center justify-center text-lg transition cursor-pointer">
                     <i class="ri ri-close-line"></i>
                 </button>
             </div>
-            <div class="p-5 space-y-3 text-xs">
-                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-2">
-                    <div class="flex justify-between gap-2">
-                        <span class="text-slate-500">Mata Pelajaran</span>
-                        <span class="font-bold text-slate-800 text-right">{{ $examSubjectName }}</span>
+
+            <div class="p-5 space-y-4 text-xs">
+                {{-- Ringkasan Progres 3 Kartu --}}
+                <div class="space-y-2.5">
+                    <div class="grid grid-cols-3 gap-2.5 text-center">
+                        <div class="rounded-xl bg-emerald-50/80 border border-emerald-200/70 px-2.5 py-2.5">
+                            <span class="block text-[11px] font-semibold text-emerald-700/80">Terjawab</span>
+                            <span class="text-lg font-extrabold text-emerald-600 tabular-nums leading-tight mt-0.5 block" x-text="countAnswered()">0</span>
+                        </div>
+                        <div class="rounded-xl bg-amber-50/80 border border-amber-200/70 px-2.5 py-2.5">
+                            <span class="block text-[11px] font-semibold text-amber-700/80">Ragu-ragu</span>
+                            <span class="text-lg font-extrabold text-amber-500 tabular-nums leading-tight mt-0.5 block" x-text="countDoubtful()">0</span>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-2.5 py-2.5">
+                            <span class="block text-[11px] font-semibold text-slate-500">Belum</span>
+                            <span class="text-lg font-extrabold text-slate-600 tabular-nums leading-tight mt-0.5 block" x-text="questions.length - countAnswered()">0</span>
+                        </div>
+                    </div>
+                    <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden" role="progressbar" :aria-valuenow="countAnswered()" :aria-valuemax="questions.length">
+                        <div class="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                             :style="'width:' + (questions.length > 0 ? Math.round((countAnswered() / questions.length) * 100) : 0) + '%'"></div>
+                    </div>
+                </div>
+
+                {{-- Detail Paket & Peserta --}}
+                <div class="bg-slate-50/80 rounded-xl p-3.5 border border-slate-200/70 space-y-2.5">
+                    <div class="flex items-start justify-between gap-3">
+                        <span class="text-slate-500 shrink-0">Mata Pelajaran</span>
+                        <span class="font-bold text-slate-800 text-right leading-snug">{{ $examSubjectName }}</span>
                     </div>
                     @if($examBank?->code)
-                    <div class="flex justify-between gap-2">
-                        <span class="text-slate-500">Kode Paket</span>
-                        <span class="font-mono font-bold text-slate-800">{{ $examBank->code }}</span>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-slate-500 shrink-0">Kode Paket</span>
+                        <span class="font-mono font-bold text-slate-700 bg-white border border-slate-200/90 px-2 py-0.5 rounded-md text-[11px]">{{ $examBank->code }}</span>
                     </div>
                     @endif
-                    <div class="flex justify-between gap-2">
-                        <span class="text-slate-500">Tipe Soal Aktif</span>
-                        <span class="font-bold text-blue-700"
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-slate-500 shrink-0">Tipe Soal Aktif</span>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 font-bold text-blue-700 text-[11px]"
                               x-text="currentQuestion.menjodohkan ? 'Menjodohkan' : (currentQuestion.pgkk ? 'Benar / Salah' : (currentQuestion.type === 'pgk' ? 'PG Kompleks' : (currentQuestion.options ? 'Pilihan Ganda' : (currentQuestion.type === 'isian' ? 'Isian Singkat' : 'Esai / Uraian'))))"></span>
                     </div>
                     @if($examStudent)
-                    <div class="flex justify-between gap-2 pt-2 border-t border-slate-200/70">
-                        <span class="text-slate-500">Peserta</span>
-                        <span class="font-bold text-slate-800 text-right">{{ $examStudent->name }}</span>
-                    </div>
-                    <div class="flex justify-between gap-2">
-                        <span class="text-slate-500">NISN / Kelas</span>
-                        <span class="font-semibold text-slate-700">{{ $examStudent->nisn ?? '-' }} • {{ $examStudent->classroom?->name ?? '-' }}</span>
+                    <div class="pt-2.5 border-t border-slate-200/80 space-y-2">
+                        <div class="flex items-start justify-between gap-3">
+                            <span class="text-slate-500 shrink-0">Peserta</span>
+                            <span class="font-bold text-slate-800 text-right uppercase leading-snug">{{ $examStudent->name }}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="text-slate-500 shrink-0">NISN / Kelas</span>
+                            <span class="font-semibold text-slate-700 tabular-nums">{{ $examStudent->nisn ?? '-' }} &bull; {{ $examStudent->classroom?->name ?? '-' }}</span>
+                        </div>
                     </div>
                     @endif
-                </div>
-
-                <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 flex justify-around text-center">
-                    <div>
-                        <span class="block text-slate-400">Terjawab</span>
-                        <span class="text-base font-bold text-emerald-600" x-text="countAnswered()">0</span>
-                    </div>
-                    <div>
-                        <span class="block text-slate-400">Ragu-ragu</span>
-                        <span class="text-base font-bold text-amber-500" x-text="countDoubtful()">0</span>
-                    </div>
-                    <div>
-                        <span class="block text-slate-400">Belum</span>
-                        <span class="text-base font-bold text-slate-500" x-text="questions.length - countAnswered()">0</span>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-between pt-1">
-                    <div class="inline-flex items-center gap-1.5 font-semibold"
-                         :class="isOnline ? 'text-emerald-600' : 'text-amber-600'">
-                        <span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-emerald-500' : 'bg-amber-500 animate-ping'"></span>
-                        <span x-text="isOnline ? 'Tersambung (Online)' : 'Offline (' + antreanJumlah + ' tertunda)'"></span>
-                    </div>
-                    <button type="button"
-                            onclick="document.body.classList.toggle('high-contrast'); this.setAttribute('aria-pressed', document.body.classList.contains('high-contrast'));"
-                            aria-pressed="false"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition">
-                        <i class="ri ri-contrast-2-line"></i>
-                        <span>Kontras Tinggi</span>
-                    </button>
                 </div>
             </div>
         </div>
@@ -773,22 +779,61 @@
     </div>
 
     {{-- Sesi dikunci pengawas/system: tidak ada jalan keluar selain menghubungi pengawas. --}}
-    <div x-show="modalBlockedOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80">
-        <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl border border-red-100">
-            <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl">
-                <i class="ri ri-lock-fill"></i>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900 text-center">Sesi Ujian Terkunci</h3>
-            <p class="text-xs text-slate-500 text-center" x-text="blockedMessage"></p>
-            <p class="text-[.68rem] text-slate-400 text-center">
-                Jawaban yang sudah tersimpan tetap aman. Pengawas ruang dapat membuka sesi ini.
-            </p>
-            <div class="pt-1 flex justify-center">
-                <button type="button" @click="pollAttemptStatus()"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
-                    <i class="ri ri-refresh-line"></i>
-                    <span>Periksa Status Sesi</span>
-                </button>
+    <div x-show="modalBlockedOpen" x-cloak
+         x-transition.opacity.duration.200ms
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="p-5 sm:p-6 space-y-4">
+                <div class="text-center space-y-2">
+                    <div class="w-14 h-14 bg-rose-50 border border-rose-200/80 text-rose-600 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-xs">
+                        <i class="ri ri-lock-2-fill"></i>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold uppercase tracking-wider">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse"></span>
+                        Menunggu Pengawas
+                    </span>
+                    <h3 class="text-lg font-extrabold text-slate-900">Sesi Ujian Terkunci</h3>
+                </div>
+
+                <div class="rounded-xl bg-rose-50/80 border border-rose-200/80 px-3.5 py-3 text-xs text-rose-800 text-center font-medium leading-relaxed"
+                     x-text="blockedMessage"></div>
+
+                {{-- Ringkasan keamanan jawaban & sisa waktu --}}
+                <div class="grid grid-cols-2 gap-2.5 text-center">
+                    <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 px-3 py-2.5">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700/80">Jawaban Aman</span>
+                        <span class="text-sm font-extrabold text-emerald-700 tabular-nums mt-0.5 block">
+                            <span x-text="countAnswered()">0</span>/<span x-text="questions.length">0</span> soal
+                        </span>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2.5">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Sisa Waktu</span>
+                        <span class="text-sm font-extrabold text-slate-700 font-mono tabular-nums mt-0.5 block"
+                              x-text="formatTime(remainingSeconds)">00:00:00</span>
+                    </div>
+                </div>
+
+                {{-- Langkah tindak lanjut --}}
+                <div class="rounded-xl bg-slate-50/90 border border-slate-200/70 p-3.5 text-[11px] text-slate-600 space-y-1.5">
+                    <p class="font-bold text-slate-700 flex items-center gap-1.5">
+                        <i class="ri ri-shield-check-fill text-emerald-600 text-sm"></i>
+                        Langkah untuk melanjutkan:
+                    </p>
+                    <ul class="space-y-1 pl-5 list-disc text-slate-500 leading-relaxed">
+                        <li>Hubungi <strong class="text-slate-700">pengawas ruang</strong> untuk membuka kunci sesi Anda.</li>
+                        <li>Jawaban yang sudah tersimpan tetap aman di server.</li>
+                        <li>Layar otomatis terbuka setelah dibuka kunci, atau tekan tombol di bawah.</li>
+                    </ul>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <button type="button" @click="cekStatusManual()" :disabled="checkingStatus"
+                            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition disabled:opacity-60 cursor-pointer">
+                        <i class="ri ri-refresh-line text-sm" :class="checkingStatus ? 'animate-spin' : ''"></i>
+                        <span x-text="checkingStatus ? 'Memeriksa Status...' : 'Periksa Status Sesi'"></span>
+                    </button>
+                    <p x-show="blockedCheckNote" x-cloak class="text-[11px] text-center font-medium text-amber-600" x-text="blockedCheckNote"></p>
+                </div>
             </div>
         </div>
     </div>
@@ -823,6 +868,8 @@
             finishStep: 1,
             modalBlockedOpen: false,
             blockedMessage: '',
+            checkingStatus: false,
+            blockedCheckNote: '',
             timerInterval: null,
             retryInterval: null,
             statusInterval: null,
@@ -973,6 +1020,16 @@
                 // ulang ujian, reset waktu) harus terasa tanpa menunggu autosave gagal.
                 this.statusInterval = setInterval(() => this.pollAttemptStatus(), 20000);
 
+                window.addEventListener('cbt:fullscreen-timeout-blocked', (e) => {
+                    if (this.timerInterval) {
+                        clearInterval(this.timerInterval);
+                        this.timerInterval = null;
+                    }
+                    this.blockedMessage = e?.detail?.message || 'Sesi ujian Anda otomatis diblokir karena tidak kembali ke mode layar penuh dalam 15 detik. Hubungi pengawas ruang.';
+                    this.modalFinishOpen = false;
+                    this.modalBlockedOpen = true;
+                });
+
                 // 3. Anti-cheat activity loggers (FR-DL-06) — hanya ujian normal
                 if (!this.isRemedial) {
                     document.addEventListener('visibilitychange', () => {
@@ -1119,14 +1176,19 @@
                             clearInterval(this.timerInterval);
                             this.timerInterval = null;
                         }
+                        window.__cbtExamBlocked = true;
+                        document.dispatchEvent(new CustomEvent('cbt:exam-blocked-changed'));
                         this.blockedMessage = 'Sesi ujian Anda dikunci oleh pengawas. Hubungi pengawas ruang.';
                         this.modalFinishOpen = false;
                         this.modalBlockedOpen = true;
                         return;
                     }
                     if (st.status === 'in_progress' && this.modalBlockedOpen) {
+                        window.__cbtExamBlocked = false;
+                        document.dispatchEvent(new CustomEvent('cbt:exam-blocked-changed'));
                         this.modalBlockedOpen = false;
                         this.blockedMessage = '';
+                        this.blockedCheckNote = '';
                         if (!this.timerInterval) {
                             this.startTimer();
                         }
@@ -1140,6 +1202,20 @@
                         window.location.href = '/cbt/siswa/jadwal';
                     }
                 } catch (e) {}
+            },
+
+            async cekStatusManual() {
+                if (this.checkingStatus) return;
+                this.checkingStatus = true;
+                this.blockedCheckNote = '';
+                try {
+                    await this.pollAttemptStatus();
+                    if (this.modalBlockedOpen) {
+                        this.blockedCheckNote = 'Sesi masih terkunci. Tunggu pengawas membuka kunci.';
+                    }
+                } finally {
+                    this.checkingStatus = false;
+                }
             },
 
             formatTime(seconds) {
@@ -1287,17 +1363,36 @@
 
             /* ---------- Menjodohkan (paritas CI4: baris kiri + kumpulan kanan) ---------- */
 
-            // Jawaban tersimpan dipetakan server ke kode huruf tampilan; tanpa pemetaan
-            // ini reload halaman akan mengosongkan kembali pasangan yang sudah dipilih.
+            kodeDariTeks(teks) {
+                const pool = this.currentQuestion.menjodohkan?.pool || [];
+                const found = pool.find(o => o.text === teks);
+                return found ? found.kode : null;
+            },
+
+            // Jawaban tersimpan dipetakan server ke kode huruf tampilan; jika soal dimuat
+            // ulang dari cache/antrean lokal, prioritaskan this.selectedAnswer agar pasangan
+            // yang baru diisi tidak hilang saat kembali ke soal ini.
             isiJodohDariJawaban() {
                 const m = this.currentQuestion.menjodohkan;
                 this.jodohJawaban = {};
                 this.activeJodohLeft = null;
                 if (!m) return;
 
-                Object.entries(m.terpilih || {}).forEach(([no, kode]) => {
-                    this.jodohJawaban[no] = Array.isArray(kode) ? [...kode] : kode;
-                });
+                if (this.selectedAnswer && typeof this.selectedAnswer === 'object' && this.selectedAnswer.jawaban) {
+                    Object.entries(this.selectedAnswer.jawaban).forEach(([no, teks]) => {
+                        if (Array.isArray(teks)) {
+                            const kodes = teks.map(t => this.kodeDariTeks(t)).filter(Boolean);
+                            if (kodes.length > 0) this.jodohJawaban[no] = kodes;
+                        } else if (teks) {
+                            const kode = this.kodeDariTeks(teks);
+                            if (kode) this.jodohJawaban[no] = kode;
+                        }
+                    });
+                } else {
+                    Object.entries(m.terpilih || {}).forEach(([no, kode]) => {
+                        this.jodohJawaban[no] = Array.isArray(kode) ? [...kode] : kode;
+                    });
+                }
 
                 if (Object.keys(this.jodohJawaban).length > 0) {
                     this.selectedAnswer = this.bentukJawabanJodoh();
@@ -1437,6 +1532,11 @@
                     await this.pilihJodoh(nomor, kode); // toggle off
                 } else {
                     this.jodohJawaban[nomor] = null;
+                    if (this.currentQuestion.menjodohkan) {
+                        const copy = { ...(this.currentQuestion.menjodohkan.terpilih || {}) };
+                        delete copy[nomor];
+                        this.currentQuestion.menjodohkan.terpilih = copy;
+                    }
                     this.selectedAnswer = this.bentukJawabanJodoh();
                     this.$nextTick(() => this.drawUjianMatchingLines());
                     await this.autosave();
@@ -1528,6 +1628,16 @@
                     this.jodohJawaban[nomor] = kode;
                 }
 
+                if (this.currentQuestion.menjodohkan) {
+                    const syncTerpilih = {};
+                    Object.entries(this.jodohJawaban).forEach(([k, v]) => {
+                        if (Array.isArray(v) ? v.length > 0 : Boolean(v)) {
+                            syncTerpilih[k] = Array.isArray(v) ? [...v] : v;
+                        }
+                    });
+                    this.currentQuestion.menjodohkan.terpilih = syncTerpilih;
+                }
+
                 this.selectedAnswer = this.bentukJawabanJodoh();
                 this.$nextTick(() => this.drawUjianMatchingLines());
                 await this.autosave();
@@ -1535,16 +1645,22 @@
 
             /* ---------- PG Kompleks Benar/Salah (paritas CI4: tiap pernyataan B|S) ---------- */
 
-            // Jawaban tersimpan dipetakan server ke huruf pernyataan; tanpa pemetaan ini
-            // reload halaman akan mengosongkan kembali tanda yang sudah dipilih.
+            // Jawaban tersimpan dipetakan server ke huruf pernyataan; jika soal dimuat
+            // ulang dari cache/antrean lokal, prioritaskan this.selectedAnswer.
             isiPgkkDariJawaban() {
                 this.pgkkJawaban = {};
                 const m = this.currentQuestion.pgkk;
                 if (!m) return;
 
-                Object.entries(m.terpilih || {}).forEach(([huruf, nilai]) => {
-                    this.pgkkJawaban[huruf] = nilai;
-                });
+                if (this.selectedAnswer && typeof this.selectedAnswer === 'object' && !Array.isArray(this.selectedAnswer)) {
+                    Object.entries(this.selectedAnswer).forEach(([huruf, nilai]) => {
+                        if (nilai === 'B' || nilai === 'S') this.pgkkJawaban[huruf] = nilai;
+                    });
+                } else {
+                    Object.entries(m.terpilih || {}).forEach(([huruf, nilai]) => {
+                        this.pgkkJawaban[huruf] = nilai;
+                    });
+                }
 
                 if (Object.keys(this.pgkkJawaban).length > 0) {
                     this.selectedAnswer = this.bentukJawabanPgkk();
@@ -1961,6 +2077,8 @@
                     // Kunci otomatis dari server: hentikan timer supaya siswa tidak
                     // melanjutkan soal yang toh akan ditolak saat autosave.
                     if (d.diblokir) {
+                        window.__cbtExamBlocked = true;
+                        document.dispatchEvent(new CustomEvent('cbt:exam-blocked-changed'));
                         this.blockedMessage = d.message || 'Sesi ujian terkunci. Hubungi pengawas ruang.';
                         if (this.timerInterval) {
                             clearInterval(this.timerInterval);
@@ -2038,7 +2156,6 @@
     // Mode ujian aman (lockdown) — integritas asesmen nasional.
     (function () {
         const disableCopyPaste = {{ ($attempt->examSchedule?->disable_copy_paste ?? true) ? 'true' : 'false' }};
-        const requireFullscreen = {{ ($attempt->examSchedule?->require_fullscreen ?? true) ? 'true' : 'false' }};
 
         // Nonaktifkan menu konteks (klik kanan) & pintasan salin/tempel/cetak.
         document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -2056,35 +2173,295 @@
                 }
             });
         }
-
-        // Paksa layar penuh saat ujian dimulai & minta kembali bila keluar.
-        if (requireFullscreen) {
-            function mintaFullscreen() {
-                const el = document.documentElement;
-                if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
-                else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-            }
-            function cekFullscreen() {
-                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                    const banner = document.getElementById('lockdown-banner');
-                    if (banner) banner.classList.remove('hidden');
-                } else {
-                    const banner = document.getElementById('lockdown-banner');
-                    if (banner) banner.classList.add('hidden');
-                }
-            }
-            document.addEventListener('fullscreenchange', cekFullscreen);
-            document.addEventListener('webkitfullscreenchange', cekFullscreen);
-            window.addEventListener('load', function () { setTimeout(mintaFullscreen, 300); });
-        }
     })();
 </script>
-<div id="lockdown-banner" class="hidden fixed inset-0 z-[9999] bg-slate-900/90 flex items-center justify-center p-6">
-    <div class="bg-white rounded-2xl p-6 max-w-md text-center shadow-2xl">
-        <i class="ri ri-shield-keyhole-fill text-4xl text-red-600"></i>
-        <h3 class="mt-3 font-bold text-slate-800">Mode Ujian Aman Aktif</h3>
-        <p class="mt-2 text-sm text-slate-600">Ujian harus dijalankan dalam layar penuh. Klik tombol di bawah untuk melanjutkan.</p>
-        <button type="button" onclick="(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl font-bold text-sm">Masuk Layar Penuh</button>
+@endif
+
+@if (!($isRemedial ?? false) && ($attempt->examSchedule?->require_fullscreen ?? true))
+<script>
+    // Auto fullscreen saat masuk /cbt/ujian & pemaksaan layar penuh (Desktop, Android, iOS, ExamBrowser)
+    // dengan batas waktu hitung mundur 15 detik sebelum ujian diblokir otomatis saat keluar.
+    (function () {
+        const FS_TIMEOUT_SECONDS = 15;
+        const attemptId = {{ $attempt->id }};
+        const sessionToken = @json($attempt->session_token);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const blockUrl = @json(route('cbt.fullscreen_timeout_block', ['attemptId' => $attempt->id]));
+
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isExamBrowser = Boolean(
+            window.isExamBrowser ||
+            window.TKA_EXAM_BROWSER ||
+            window.EXAM_BROWSER ||
+            window.exambrowser ||
+            window.Exambro ||
+            window.Android ||
+            /TKAExamBrowser|TKA-Exam|ExamBrowser|Exambro|CandyExam|Electron|SafeExamBrowser|\bSEB\b/i.test(ua)
+        );
+        const isStandalone = Boolean(
+            isExamBrowser ||
+            (window.matchMedia && (window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches)) ||
+            window.navigator.standalone === true
+        );
+
+        let fullscreenApiBlockedByBrowser = false;
+        let hasEnteredFullscreen = false;
+        let mobileResumeRequired = false;
+        let countdownSeconds = FS_TIMEOUT_SECONDS;
+        let countdownTimer = null;
+        let blockingInProgress = false;
+
+        function supportsFullscreenApi() {
+            if (isIOS || isExamBrowser) return false;
+            const el = document.documentElement;
+            const hasMethod = Boolean(
+                el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen
+            );
+            const enabled = document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? document.mozFullScreenEnabled ?? document.msFullscreenEnabled;
+            return hasMethod && enabled !== false;
+        }
+
+        function isFullscreen() {
+            if (isStandalone) return true;
+            return Boolean(
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.mozFullScreenElement ||
+                document.msFullscreenElement
+            );
+        }
+
+        function updateCountdownUi() {
+            const boxEl = document.getElementById('fs-lock-countdown-box');
+            const countEl = document.getElementById('fs-lock-countdown');
+            const barEl = document.getElementById('fs-lock-progress');
+            if (countEl) countEl.textContent = String(countdownSeconds);
+            if (barEl) barEl.style.width = Math.max(0, Math.round((countdownSeconds / FS_TIMEOUT_SECONDS) * 100)) + '%';
+            if (boxEl) {
+                if (countdownTimer) {
+                    boxEl.classList.remove('hidden');
+                } else {
+                    boxEl.classList.add('hidden');
+                }
+            }
+        }
+
+        function stopCountdown() {
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            countdownSeconds = FS_TIMEOUT_SECONDS;
+            updateCountdownUi();
+        }
+
+        function triggerTimeoutBlock() {
+            if (blockingInProgress || window.__cbtExamBlocked) return;
+            blockingInProgress = true;
+            stopCountdown();
+
+            const overlay = document.getElementById('fullscreen-lock-overlay');
+            if (overlay) overlay.classList.add('hidden');
+
+            fetch(blockUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Exam-Token': sessionToken ?? '',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ attempt_id: attemptId })
+            })
+                .then(function (r) { return r.json().catch(function () { return {}; }); })
+                .then(function (data) {
+                    window.__cbtExamBlocked = true;
+                    window.dispatchEvent(new CustomEvent('cbt:fullscreen-timeout-blocked', {
+                        detail: { message: data?.message }
+                    }));
+                })
+                .catch(function () {
+                    window.__cbtExamBlocked = true;
+                    window.dispatchEvent(new CustomEvent('cbt:fullscreen-timeout-blocked', {
+                        detail: { message: 'Sesi ujian Anda otomatis diblokir karena tidak kembali ke mode layar penuh dalam 15 detik. Hubungi pengawas ruang.' }
+                    }));
+                });
+        }
+
+        function startCountdownIfNeeded() {
+            if (countdownTimer || blockingInProgress || window.__cbtExamBlocked) return;
+            countdownSeconds = FS_TIMEOUT_SECONDS;
+            countdownTimer = setInterval(function () {
+                if (window.__cbtExamBlocked) {
+                    stopCountdown();
+                    return;
+                }
+                countdownSeconds--;
+                updateCountdownUi();
+                if (countdownSeconds <= 0) {
+                    triggerTimeoutBlock();
+                }
+            }, 1000);
+            updateCountdownUi();
+        }
+
+        function requestFullscreenMode(fromUserGesture) {
+            if (!supportsFullscreenApi() || isStandalone) {
+                return Promise.resolve(false);
+            }
+            const el = document.documentElement;
+            try {
+                if (el.requestFullscreen) {
+                    return el.requestFullscreen({ navigationUI: 'hide' })
+                        .then(function () { return true; })
+                        .catch(function () {
+                            return el.requestFullscreen()
+                                .then(function () { return true; })
+                                .catch(function () {
+                                    if (fromUserGesture) fullscreenApiBlockedByBrowser = true;
+                                    return false;
+                                });
+                        });
+                }
+                const fn = el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+                if (fn) {
+                    fn.call(el);
+                    return Promise.resolve(true);
+                }
+            } catch (e) {
+                if (fromUserGesture) fullscreenApiBlockedByBrowser = true;
+            }
+            return Promise.resolve(false);
+        }
+
+        function syncFullscreenOverlay() {
+            const overlay = document.getElementById('fullscreen-lock-overlay');
+            const titleEl = document.getElementById('fs-lock-title');
+            const descEl = document.getElementById('fs-lock-desc');
+            const btnTextEl = document.getElementById('fs-lock-btn-text');
+            if (!overlay) return;
+
+            if (window.__cbtExamBlocked) {
+                stopCountdown();
+                overlay.classList.add('hidden');
+                return;
+            }
+
+            const useFullscreenGuard = supportsFullscreenApi() && !isStandalone && !fullscreenApiBlockedByBrowser;
+
+            if (useFullscreenGuard) {
+                if (isFullscreen()) {
+                    hasEnteredFullscreen = true;
+                    stopCountdown();
+                    overlay.classList.add('hidden');
+                } else {
+                    if (titleEl) titleEl.textContent = 'Mode Layar Penuh Wajib';
+                    if (descEl) {
+                        descEl.textContent = hasEnteredFullscreen
+                            ? 'Anda keluar dari layar penuh. Ketuk tombol di bawah untuk kembali ke layar penuh sebelum waktu habis.'
+                            : 'Ujian dikerjakan dalam mode layar penuh. Ketuk tombol di bawah untuk masuk ke layar penuh dan mulai mengerjakan.';
+                    }
+                    if (btnTextEl) btnTextEl.textContent = 'Masuk Layar Penuh & Lanjutkan';
+                    overlay.classList.remove('hidden');
+                    // Hitung mundur 15 detik hanya berjalan setelah siswa pernah masuk layar penuh
+                    // lalu keluar, agar tidak memblokir siswa saat halaman baru selesai dimuat.
+                    if (hasEnteredFullscreen) {
+                        startCountdownIfNeeded();
+                    } else {
+                        stopCountdown();
+                    }
+                }
+                return;
+            }
+
+            // Fallback khusus iOS / ExamBrowser / Standalone PWA / WebView tanpa Fullscreen API:
+            // paksa konfirmasi kembali jika siswa terdeteksi berpindah aplikasi/tab.
+            if (mobileResumeRequired) {
+                if (titleEl) titleEl.textContent = 'Kembali ke Layar Ujian';
+                if (descEl) descEl.textContent = 'Anda terdeteksi meninggalkan layar ujian. Ketuk tombol di bawah untuk melanjutkan sebelum waktu habis.';
+                if (btnTextEl) btnTextEl.textContent = 'Lanjutkan Ujian';
+                overlay.classList.remove('hidden');
+                startCountdownIfNeeded();
+            } else {
+                stopCountdown();
+                overlay.classList.add('hidden');
+            }
+        }
+
+        window.cbtMasukLayarPenuh = function () {
+            if (window.__cbtExamBlocked) return;
+            mobileResumeRequired = false;
+            if (isIOS || isExamBrowser || isStandalone) {
+                if (isIOS) window.scrollTo(0, 1);
+                stopCountdown();
+                syncFullscreenOverlay();
+                return;
+            }
+            requestFullscreenMode(true).then(function () {
+                setTimeout(function () {
+                    // Tangkap silent failure pada WebView/browser yang tidak me-reject Promise
+                    // namun tetap tidak mengaktifkan document.fullscreenElement setelah user gesture.
+                    if (!isFullscreen()) {
+                        fullscreenApiBlockedByBrowser = true;
+                    }
+                    syncFullscreenOverlay();
+                }, 150);
+            });
+        };
+
+        document.addEventListener('fullscreenchange', syncFullscreenOverlay);
+        document.addEventListener('webkitfullscreenchange', syncFullscreenOverlay);
+        document.addEventListener('mozfullscreenchange', syncFullscreenOverlay);
+        document.addEventListener('MSFullscreenChange', syncFullscreenOverlay);
+        document.addEventListener('cbt:exam-blocked-changed', syncFullscreenOverlay);
+
+        // Deteksi perpindahan aplikasi/tab di iOS, ExamBrowser, & mobile WebView
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden && !window.__cbtExamBlocked && (!supportsFullscreenApi() || isStandalone || fullscreenApiBlockedByBrowser)) {
+                mobileResumeRequired = true;
+                syncFullscreenOverlay();
+            }
+        });
+
+        window.addEventListener('load', function () {
+            if (isIOS || isExamBrowser || isStandalone) {
+                if (isIOS) window.scrollTo(0, 1);
+                return;
+            }
+            requestFullscreenMode(false).finally(function () {
+                setTimeout(syncFullscreenOverlay, 250);
+            });
+        });
+    })();
+</script>
+
+<div id="fullscreen-lock-overlay" class="hidden fixed inset-0 z-[9990] bg-slate-900/90 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="fs-lock-title">
+    <div class="bg-white rounded-2xl p-6 max-w-md w-full text-center shadow-2xl border border-slate-200 space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center text-3xl">
+            <i class="ri ri-fullscreen-line"></i>
+        </div>
+        <div class="space-y-1.5">
+            <h3 id="fs-lock-title" class="text-lg font-extrabold text-slate-800">Mode Layar Penuh Wajib</h3>
+            <p id="fs-lock-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Ujian harus dikerjakan dalam mode layar penuh. Ketuk tombol di bawah untuk masuk ke layar penuh sebelum waktu habis.
+            </p>
+        </div>
+        <div id="fs-lock-countdown-box" class="hidden rounded-xl bg-rose-50 border border-rose-200/80 px-4 py-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-rose-700">
+                <span>Batas waktu kembali</span>
+                <span class="font-mono text-base tabular-nums"><span id="fs-lock-countdown">15</span> detik</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-rose-200/70 overflow-hidden">
+                <div id="fs-lock-progress" class="h-full rounded-full bg-rose-600 transition-all duration-1000 ease-linear" style="width:100%"></div>
+            </div>
+            <p class="text-[11px] text-rose-600/90 font-medium">Ujian akan otomatis diblokir jika waktu habis.</p>
+        </div>
+        <button type="button" onclick="window.cbtMasukLayarPenuh()"
+                class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-md shadow-blue-500/20 transition cursor-pointer">
+            <i class="ri ri-fullscreen-line text-base"></i>
+            <span id="fs-lock-btn-text">Masuk Layar Penuh &amp; Lanjutkan</span>
+        </button>
     </div>
 </div>
 @endif

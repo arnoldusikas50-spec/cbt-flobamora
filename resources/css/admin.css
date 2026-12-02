@@ -1174,7 +1174,9 @@ details[open] > summary.sidebar-nav-link .nav-chevron {
 
 /* ── Utilitas shell kecil ───────────────────────────────────────────────── */
 .fade-in-up {
-    animation: cbt-fade-in-up 0.4s ease both;
+    /* Fill "backwards" (bukan "both"): transform akhir tidak dipertahankan,
+       supaya position:fixed milik modal di dalamnya tetap relatif viewport. */
+    animation: cbt-fade-in-up 0.4s ease backwards;
 }
 
 @keyframes cbt-fade-in-up {
