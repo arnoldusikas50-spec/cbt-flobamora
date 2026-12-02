@@ -707,6 +707,37 @@
     </div>
 </div>
 
+{{-- ── Modal Buka Kunci ────────────────────────────────────────────────────── --}}
+<div x-show="unblockTarget" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" @keydown.escape.window="unblockTarget=null">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-line p-6">
+        <div class="flex items-center gap-3 mb-4">
+            <span class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                <i class="ri ri-lock-unlock-fill text-lg"></i>
+            </span>
+            <div>
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm">Buka Kunci Ujian</h3>
+                <p class="text-slate-500 text-xs" x-text="unblockNama"></p>
+            </div>
+        </div>
+        <div class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 mb-4 text-xs text-emerald-700 dark:text-emerald-400">
+            <i class="ri ri-information-line"></i>
+            Jika peserta terkunci otomatis karena batas pelanggaran, centang reset pelanggaran agar tidak langsung terkunci kembali saat melanjutkan ujian.
+        </div>
+        <label class="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">Alasan (opsional)</label>
+        <textarea x-model="unblockAlasan" rows="2" class="w-full rounded-lg border border-line bg-surface py-1.5 px-2.5 text-xs text-ink-strong transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary mb-3" placeholder="Dibuka oleh pengawas"></textarea>
+        <label class="flex items-center gap-2 cursor-pointer mb-4">
+            <input type="checkbox" x-model="unblockResetViolations" class="w-4 h-4 rounded border-line text-primary focus:ring-primary">
+            <span class="text-sm text-slate-600 dark:text-slate-300">Nolkan hitungan pelanggaran (cegah blokir ulang otomatis)</span>
+        </label>
+        <div class="flex justify-end gap-2">
+            <button @click="unblockTarget=null" class="px-4 py-2 rounded-lg border border-line text-slate-600 dark:text-slate-300 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">Batal</button>
+            <button @click="submitUnblock()" :disabled="unblockLoading"
+                    class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50 transition"
+                    x-text="unblockLoading ? 'Memproses…' : 'Ya, Buka Kunci'"></button>
+        </div>
+    </div>
+</div>
+
 </div>{{-- /x-data --}}
 
 @push('styles')
@@ -790,6 +821,13 @@ function proctorMonitor(scheduleId, roomId = '', sessionId = '') {
         addTimeMinutes: 15,
         addTimeAlasan: '',
         addTimeLoading: false,
+
+        // Modal buka kunci
+        unblockTarget: null,
+        unblockNama: '',
+        unblockAlasan: 'Dibuka oleh pengawas',
+        unblockResetViolations: true,
+        unblockLoading: false,
 
         lastUpdated: null,
 
@@ -998,17 +1036,25 @@ function proctorMonitor(scheduleId, roomId = '', sessionId = '') {
         },
 
         // RESET WAKTU/BLOKIR — unblock (buka kunci)
-        async unblock(id, name) {
-            if (!await window.cbtConfirm(
-                `Buka kunci ujian untuk ${name}?`,
-                { okText: 'Ya, Buka Kunci', message: 'Hitungan pelanggaran dipertahankan sebagai bukti.' }
-            )) return;
-            const res = await this._post(monitorUrl('unblock', id), {
-                reason:           'Dibuka oleh pengawas',
-                reset_violations: false,
+        unblock(id, name) {
+            this.unblockTarget          = id;
+            this.unblockNama            = name;
+            this.unblockAlasan          = 'Dibuka oleh pengawas';
+            this.unblockResetViolations = true;
+        },
+
+        async submitUnblock() {
+            this.unblockLoading = true;
+            const res = await this._post(monitorUrl('unblock', this.unblockTarget), {
+                reason:           this.unblockAlasan.trim() || 'Dibuka oleh pengawas',
+                reset_violations: Boolean(this.unblockResetViolations),
             });
+            this.unblockLoading = false;
             cbtToast(res.ok ? 'success' : 'error', res.message);
-            if (res.ok) this.fetchMonitorData();
+            if (res.ok) {
+                this.unblockTarget = null;
+                this.fetchMonitorData();
+            }
         },
 
         // PAKSA SELESAI

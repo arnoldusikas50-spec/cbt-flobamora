@@ -234,10 +234,11 @@ class ExamAttempt extends Model
         $totalMinutes = $this->allocated_duration_minutes + $this->extra_time_minutes;
         $deadline = $this->started_at->copy()->addMinutes($totalMinutes);
 
-        // Cap deadline by the schedule end_time
+        // Cap deadline by the schedule end_time + extra_time_minutes (dispensasi pengawas)
         if ($this->examSchedule && $this->examSchedule->end_time) {
-            if ($deadline->gt($this->examSchedule->end_time)) {
-                $deadline = $this->examSchedule->end_time;
+            $scheduleCap = $this->examSchedule->end_time->copy()->addMinutes((int) $this->extra_time_minutes);
+            if ($deadline->gt($scheduleCap)) {
+                $deadline = $scheduleCap;
             }
         }
 

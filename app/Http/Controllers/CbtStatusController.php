@@ -8,6 +8,7 @@ use App\Actions\Proctor\ResetLoginPesertaAction;
 use App\Actions\Proctor\ResetTimerPesertaAction;
 use App\Actions\Proctor\TambahWaktuPesertaAction;
 use App\Actions\Proctor\UlangUjianPesertaAction;
+use App\Events\ProctorActionApplied;
 use App\Models\Classroom;
 use App\Models\ExamAttempt;
 use App\Models\ExamProctorAction;
@@ -341,7 +342,8 @@ class CbtStatusController extends Controller
             $statusVal = match ($att->status) {
                 'completed' => '2',
                 'blocked' => '9',
-                default => '1',
+                'not_started', 'reset' => '0',
+                default => $att->started_at ? '1' : '0',
             };
 
             $cbtMap[$att->student_id][] = (object) [
@@ -350,7 +352,7 @@ class CbtStatusController extends Controller
                 'id_siswa' => $att->student_id,
                 'lama_ujian' => $lamaFormatted,
                 'mulai' => $att->started_at?->format('Y-m-d H:i:s'),
-                'reset_izin' => empty($att->session_token) ? '1' : '0',
+                'reset_izin' => (! empty($att->session_token) && empty($att->device_fingerprint) && $att->started_at !== null) ? '1' : '0',
                 'reset_waktu' => (string) ($att->extra_time_minutes > 0 ? 1 : 0),
                 'selesai' => $att->completed_at?->format('Y-m-d H:i:s'),
                 'status' => $statusVal,
@@ -509,6 +511,11 @@ class CbtStatusController extends Controller
                 if ($attempt->status === 'completed') {
                     continue;
                 }
+                if (in_array($attempt->status, ['not_started', 'reset'], true) || ! $attempt->started_at) {
+                    $gagal[] = "Attempt {$attempt->id} belum dimulai sehingga tidak dapat dipaksa selesai";
+
+                    continue;
+                }
                 try {
                     $paksaAction->execute($attempt, 'Diselesaikan paksa via monitoring', $userId, $ip);
                 } catch (\Throwable $e) {
@@ -557,6 +564,7 @@ class CbtStatusController extends Controller
                         'created_at' => now(),
                     ]);
                 });
+                ProctorActionApplied::notify((int) $attempt->id, 'block');
             }
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Proctor;
 
+use App\Events\ProctorActionApplied;
 use App\Models\ExamAttempt;
 use App\Models\ExamProctorAction;
 use Carbon\Carbon;
@@ -27,7 +28,7 @@ class BukaKunciPesertaAction
             throw new InvalidArgumentException('Hanya sesi yang terkunci yang dapat dibuka kembali.');
         }
 
-        return DB::transaction(function () use ($attempt, $reason, $resetViolations, $proctorUserId, $ipAddress) {
+        $updated = DB::transaction(function () use ($attempt, $reason, $resetViolations, $proctorUserId, $ipAddress) {
             $previousViolations = $attempt->violations_count;
 
             // Pulihkan ke status semula: attempt yang diblokir sebelum sempat
@@ -58,5 +59,9 @@ class BukaKunciPesertaAction
 
             return $attempt;
         });
+
+        ProctorActionApplied::notify((int) $updated->id, 'unblock');
+
+        return $updated;
     }
 }

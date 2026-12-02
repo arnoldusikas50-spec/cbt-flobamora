@@ -2,12 +2,14 @@
 
 namespace App\Actions\Proctor;
 
+use App\Events\ProctorActionApplied;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamProctorAction;
 use App\Models\ExamResult;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -35,7 +37,7 @@ class UlangUjianPesertaAction
             throw new InvalidArgumentException('Peserta belum pernah memulai ujian.');
         }
 
-        return DB::transaction(function () use ($attempt, $reason, $proctorUserId, $ipAddress) {
+        $updated = DB::transaction(function () use ($attempt, $reason, $proctorUserId, $ipAddress) {
             $previousAttemptNumber = (int) ($attempt->attempt_number ?? 1);
             $nextAttemptNumber = $previousAttemptNumber + 1;
 
@@ -71,7 +73,9 @@ class UlangUjianPesertaAction
                 'violations_ringan' => 0,
                 'violations_sedang' => 0,
                 'violations_berat' => 0,
-                'session_token' => null,
+                // Rotasi token agar tab/perangkat lama yang masih terbuka langsung tertolak 403
+                // sebelum polling berjalan; token baru akan diterbitkan lagi saat /start.
+                'session_token' => (string) Str::uuid(),
                 'device_fingerprint' => null,
                 'ip_address' => null,
                 'user_agent' => null,
@@ -95,5 +99,9 @@ class UlangUjianPesertaAction
 
             return $attempt->fresh();
         });
+
+        ProctorActionApplied::notify((int) $attempt->id, 'retake');
+
+        return $updated;
     }
 }

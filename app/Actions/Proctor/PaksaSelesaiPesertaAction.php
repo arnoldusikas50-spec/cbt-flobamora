@@ -3,6 +3,7 @@
 namespace App\Actions\Proctor;
 
 use App\Actions\Exam\SelesaiUjianAction;
+use App\Events\ProctorActionApplied;
 use App\Models\ExamAttempt;
 use App\Models\ExamProctorAction;
 use App\Models\ExamResult;
@@ -27,7 +28,7 @@ class PaksaSelesaiPesertaAction
         ?int $proctorUserId = null,
         ?string $ipAddress = null
     ): ExamResult {
-        return DB::transaction(function () use ($attempt, $reason, $proctorUserId, $ipAddress) {
+        $result = DB::transaction(function () use ($attempt, $reason, $proctorUserId, $ipAddress) {
             $result = $this->selesaiAction->execute($attempt);
 
             $attempt->update([
@@ -49,5 +50,9 @@ class PaksaSelesaiPesertaAction
 
             return $result;
         });
+
+        ProctorActionApplied::notify((int) $attempt->id, 'force_finish');
+
+        return $result;
     }
 }

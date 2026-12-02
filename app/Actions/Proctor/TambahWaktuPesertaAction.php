@@ -2,6 +2,7 @@
 
 namespace App\Actions\Proctor;
 
+use App\Events\ProctorActionApplied;
 use App\Models\ExamAttempt;
 use App\Models\ExamProctorAction;
 use Carbon\Carbon;
@@ -28,7 +29,7 @@ class TambahWaktuPesertaAction
             throw new InvalidArgumentException('Tidak dapat menambah waktu untuk ujian yang sudah selesai.');
         }
 
-        return DB::transaction(function () use ($attempt, $minutesToAdd, $reason, $proctorUserId, $ipAddress) {
+        $updated = DB::transaction(function () use ($attempt, $minutesToAdd, $reason, $proctorUserId, $ipAddress) {
             $attempt->increment('extra_time_minutes', $minutesToAdd);
 
             ExamProctorAction::create([
@@ -46,5 +47,9 @@ class TambahWaktuPesertaAction
 
             return $attempt;
         });
+
+        ProctorActionApplied::notify((int) $updated->id, 'add_time');
+
+        return $updated;
     }
 }

@@ -118,8 +118,11 @@ class AutoCloseExpiredExams extends Command
         $totalMinutes = $attempt->allocated_duration_minutes + $attempt->extra_time_minutes;
         $deadline = $attempt->started_at->copy()->addMinutes($totalMinutes);
 
-        if ($attempt->examSchedule?->end_time && $deadline->gt($attempt->examSchedule->end_time)) {
-            $deadline = $attempt->examSchedule->end_time;
+        if ($attempt->examSchedule?->end_time) {
+            $scheduleCap = $attempt->examSchedule->end_time->copy()->addMinutes((int) $attempt->extra_time_minutes);
+            if ($deadline->gt($scheduleCap)) {
+                $deadline = $scheduleCap;
+            }
         }
 
         return $now->gt($deadline);

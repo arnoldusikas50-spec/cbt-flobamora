@@ -161,6 +161,16 @@
                 <div class="h-1 w-full bg-amber-400 relative z-10"></div>
 
                 <div class="relative z-10 p-5 sm:p-7 space-y-6">
+                    @if(filled($attempt->proctor_note) && str_contains($attempt->proctor_note, 'Diselesaikan paksa'))
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 flex items-start gap-2.5">
+                            <i class="ri ri-information-fill text-base text-amber-600 shrink-0 mt-0.5"></i>
+                            <div>
+                                <p class="font-bold">Catatan Pengawas</p>
+                                <p class="mt-0.5">{{ $attempt->proctor_note }}</p>
+                            </div>
+                        </div>
+                    @endif
+
                     {{-- ══ SKOR RAKSASA ══ --}}
                     @if($showResult && $result)
                     <div class="text-center space-y-3">

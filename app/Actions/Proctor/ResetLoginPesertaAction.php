@@ -2,6 +2,7 @@
 
 namespace App\Actions\Proctor;
 
+use App\Events\ProctorActionApplied;
 use App\Models\ExamAttempt;
 use App\Models\ExamProctorAction;
 use Carbon\Carbon;
@@ -24,7 +25,7 @@ class ResetLoginPesertaAction
             throw new InvalidArgumentException('Tidak dapat mereset ujian yang sudah selesai.');
         }
 
-        return DB::transaction(function () use ($attempt, $reason, $proctorUserId, $ipAddress) {
+        $updated = DB::transaction(function () use ($attempt, $reason, $proctorUserId, $ipAddress) {
             $oldFingerprint = $attempt->device_fingerprint;
 
             // Rotasi token sesi (bukan null): authorizeAttemptToken meloloskan
@@ -53,5 +54,9 @@ class ResetLoginPesertaAction
 
             return $attempt;
         });
+
+        ProctorActionApplied::notify((int) $updated->id, 'reset_login');
+
+        return $updated;
     }
 }

@@ -67,11 +67,14 @@
                 @php
                     $attempt = $schedule->current_attempt;
                     $isCompleted = $attempt && $attempt->status === 'completed';
-                    $isInProgress = $attempt && $attempt->status === 'in_progress';
-                    $isWaiting = ! $isCompleted && ! $isInProgress && $schedule->start_time && now()->lt($schedule->start_time);
+                    $isBlocked = $attempt && $attempt->status === 'blocked';
+                    $isInProgress = $attempt && $attempt->status === 'in_progress' && $attempt->started_at !== null;
+                    $isRetakeReady = $attempt && in_array($attempt->status, ['not_started', 'reset'], true) && ($attempt->attempt_number ?? 1) > 1;
+                    $isWaiting = ! $isCompleted && ! $isBlocked && ! $isInProgress && $schedule->start_time && now()->lt($schedule->start_time);
 
                     $headerBg = match (true) {
                         $isCompleted => 'bg-[#0F8A54]',
+                        $isBlocked => 'bg-rose-600',
                         $isInProgress => 'bg-[#F7BA00]',
                         $isWaiting => 'bg-[#666F7B]',
                         default => 'bg-primary-600',
@@ -79,6 +82,7 @@
 
                     $watermarkBg = match (true) {
                         $isCompleted => 'bg-[#0F8A54] opacity-[0.07]',
+                        $isBlocked => 'bg-rose-600 opacity-[0.08]',
                         $isInProgress => 'bg-[#F7BA00] opacity-[0.11]',
                         $isWaiting => 'bg-[#666F7B] opacity-[0.07]',
                         default => 'bg-primary-600 opacity-[0.07]',
@@ -188,6 +192,12 @@
                                     <i class="ri ri-checkbox-circle-fill text-sm"></i>
                                     <span>Sudah Selesai</span>
                                 </a>
+                            @elseif($isBlocked)
+                                <button type="button" disabled
+                                        class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-rose-100 text-rose-700 border border-rose-200 rounded-full text-xs font-extrabold uppercase tracking-wide cursor-not-allowed min-h-[42px]">
+                                    <i class="ri ri-lock-fill text-sm"></i>
+                                    <span>Sesi Terkunci — Hubungi Pengawas</span>
+                                </button>
                             @elseif($isInProgress)
                                 <form method="POST" action="{{ route('cbt.prepare_konfirmasi') }}">
                                     @csrf
@@ -211,7 +221,7 @@
                                     <input type="hidden" name="schedule_id" value="{{ $schedule->id }}">
                                     <button type="submit"
                                             class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-primary-600 hover:bg-primary-700 text-white rounded-full text-xs font-extrabold uppercase tracking-wide shadow-sm transition cursor-pointer min-h-[42px]">
-                                        <span>Masuk Ujian</span>
+                                        <span>{{ $isRetakeReady ? 'Mulai Ulang (ke-' . ($attempt->attempt_number ?? 1) . ')' : 'Masuk Ujian' }}</span>
                                         <i class="ri ri-arrow-right-line text-sm"></i>
                                     </button>
                                 </form>

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Proctor;
 
+use App\Events\ProctorActionApplied;
 use App\Models\ExamAttempt;
 use App\Models\ExamProctorAction;
 use Carbon\Carbon;
@@ -26,14 +27,14 @@ class ResetTimerPesertaAction
         ?string $ipAddress = null
     ): ExamAttempt {
         if ($attempt->status === 'completed') {
-            throw new InvalidArgumentException('Ujian sudah selesai. Gunakan penyelesaian paksa, bukan reset waktu.');
+            throw new InvalidArgumentException('Ujian sudah selesai. Gunakan Ulang Ujian jika peserta perlu mengerjakan kembali.');
         }
 
         if ($attempt->status === 'blocked') {
             throw new InvalidArgumentException('Sesi terkunci. Buka kunci peserta lebih dulu sebelum mereset waktu.');
         }
 
-        return DB::transaction(function () use ($attempt, $reason, $resetViolations, $proctorUserId, $ipAddress) {
+        $updated = DB::transaction(function () use ($attempt, $reason, $resetViolations, $proctorUserId, $ipAddress) {
             $sebelum = [
                 'started_at' => $attempt->started_at?->toIso8601String(),
                 'extra_time_minutes' => (int) $attempt->extra_time_minutes,
@@ -72,5 +73,9 @@ class ResetTimerPesertaAction
 
             return $attempt;
         });
+
+        ProctorActionApplied::notify((int) $updated->id, 'reset_timer');
+
+        return $updated;
     }
 }

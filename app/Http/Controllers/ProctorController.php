@@ -208,7 +208,7 @@ class ProctorController extends Controller
             'extra_time_minutes' => $attempt->extra_time_minutes,
             'ip_address' => $attempt->ip_address,
             'user_agent' => $attempt->user_agent,
-            'is_online' => ! empty($attempt->session_token),
+            'is_online' => $attempt->status === 'in_progress' && $attempt->started_at !== null && ! empty($attempt->session_token),
         ];
     }
 

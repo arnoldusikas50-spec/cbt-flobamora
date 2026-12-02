@@ -428,14 +428,21 @@
                             </div>
 
                             {{-- Kolom Kanan: Signature Pad --}}
-                            <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 space-y-3">
-                                <div class="flex items-center justify-between">
+                            <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-3">
+                                <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Area Tanda Tangan</span>
-                                    <span x-show="signatureSaved" x-cloak class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
-                                        <i class="ri ri-checkbox-circle-fill"></i> Tersimpan
-                                    </span>
+                                    <div class="flex items-center gap-2">
+                                        <span x-show="signatureSaved" x-cloak class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold transition-all">
+                                            <i class="ri ri-checkbox-circle-fill"></i> Tersimpan Otomatis
+                                        </span>
+                                        <button type="button" @click="clearSignature()" :disabled="!hasDrawn"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 border border-slate-200 rounded-full text-[11px] font-bold transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+                                            <i class="ri ri-eraser-fill"></i>
+                                            <span>Hapus</span>
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="relative bg-white rounded-xl border-2 overflow-hidden transition"
+                                <div class="relative bg-white rounded-xl border-2 overflow-hidden transition-all duration-200"
                                      :class="signatureSaved ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-300'">
                                     <canvas id="sig-canvas" class="signature-canvas"></canvas>
                                     <div x-show="!hasDrawn && !signatureSaved" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-slate-300 select-none">
@@ -443,27 +450,14 @@
                                         <span class="text-xs font-medium">Coretkan tanda tangan Anda di sini</span>
                                     </div>
                                 </div>
-                                <div class="flex gap-2.5">
-                                    <button type="button" @click="clearSignature()"
-                                            class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-4 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-full text-xs font-bold transition min-h-[38px]">
-                                        <i class="ri ri-eraser-fill"></i> Hapus
-                                    </button>
-                                    <button type="button" @click="saveSignature()" :disabled="signatureSaving"
-                                            class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-4 text-white rounded-full text-xs font-bold shadow-xs transition disabled:opacity-50 min-h-[38px]"
-                                            :class="signatureSaved ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary-600 hover:bg-primary-700'">
-                                        <template x-if="signatureSaving">
-                                            <div class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                        </template>
-                                        <template x-if="!signatureSaving && !signatureSaved">
-                                            <span><i class="ri ri-checkbox-circle-fill mr-1"></i> Simpan Tanda Tangan</span>
-                                        </template>
-                                        <template x-if="!signatureSaving && signatureSaved">
-                                            <span><i class="ri ri-check-line mr-1"></i> Tersimpan</span>
-                                        </template>
-                                    </button>
-                                </div>
-                                <p x-show="signatureSaved" x-cloak class="text-xs text-emerald-600 font-bold text-center flex items-center justify-center gap-1">
-                                    <i class="ri ri-checkbox-circle-fill"></i> Tanda tangan berhasil disimpan! Tekan tombol di bawah untuk mulai.
+                                <p class="text-[11px] text-center font-medium transition-colors"
+                                   :class="signatureSaved ? 'text-emerald-600 font-bold' : 'text-slate-400'">
+                                    <template x-if="!signatureSaved">
+                                        <span>Tanda tangan otomatis tersimpan setelah Anda menggoreskan pena.</span>
+                                    </template>
+                                    <template x-if="signatureSaved">
+                                        <span class="inline-flex items-center gap-1"><i class="ri ri-checkbox-circle-fill"></i> Tanda tangan siap. Tekan tombol Mulai Mengerjakan Tes di bawah.</span>
+                                    </template>
                                 </p>
                             </div>
                         </div>
@@ -525,7 +519,6 @@
             signaturePad: null,
             hasDrawn: false,
             signatureSaved: false,
-            signatureSaving: false,
 
             // Global
             loading: false,
@@ -578,8 +571,12 @@
                 });
                 this.signaturePad.addEventListener('beginStroke', () => {
                     this.hasDrawn = true;
-                    this.signatureSaved = false;
                     this.errorMessage = '';
+                });
+                this.signaturePad.addEventListener('endStroke', () => {
+                    if (this.signaturePad && !this.signaturePad.isEmpty()) {
+                        this.signatureSaved = true;
+                    }
                 });
             },
 
@@ -678,21 +675,9 @@
                 this.errorMessage = '';
             },
 
-            async saveSignature() {
-                if (!this.signaturePad || this.signaturePad.isEmpty()) {
-                    this.errorMessage = 'Silakan buat tanda tangan terlebih dahulu.';
-                    return;
-                }
-                this.signatureSaving = true;
-                this.errorMessage = '';
-                await new Promise(r => setTimeout(r, 350));
-                this.signatureSaved = true;
-                this.signatureSaving = false;
-            },
-
             async mulaiUjian() {
-                if (!this.signatureSaved) {
-                    this.errorMessage = 'Simpan tanda tangan Anda terlebih dahulu.';
+                if (!this.signatureSaved || !this.signaturePad || this.signaturePad.isEmpty()) {
+                    this.errorMessage = 'Silakan buat tanda tangan terlebih dahulu.';
                     return;
                 }
                 this.loading = true;

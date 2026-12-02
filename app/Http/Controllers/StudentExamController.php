@@ -284,9 +284,15 @@ class StudentExamController extends Controller
                     return redirect()->route('cbt.view_hasil', ['attemptId' => $existingAttempt->id]);
                 }
 
-                // Izinkan tampilkan ulang konfirmasi hanya jika datang dari tombol
-                // "Lanjutkan Pengerjaan" di /cbt/siswa/jadwal (?resume=1).
-                if (! $request->boolean('resume')) {
+                if ($existingAttempt->status === 'blocked') {
+                    return redirect()->route('cbt.siswa.jadwal')
+                        ->with('error', 'Sesi ujian Anda terkunci karena pelanggaran. Hubungi pengawas ruang.');
+                }
+
+                // Izinkan tampilkan ulang konfirmasi jika datang dari tombol "Lanjutkan" (?resume=1)
+                // atau jika attempt baru direset pengawas (not_started / reset / belum started_at).
+                $isActiveAttempt = $existingAttempt->status === 'in_progress' && $existingAttempt->started_at !== null;
+                if ($isActiveAttempt && ! $request->boolean('resume')) {
                     return redirect()->route('cbt.view_ujian', ['attemptId' => $existingAttempt->id]);
                 }
             }
