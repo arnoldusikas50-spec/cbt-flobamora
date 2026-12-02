@@ -407,6 +407,13 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             '/attempts/{attemptId}/finish',
             [StudentExamController::class, 'finish']
         )->name('finish');
+
+        // 6b. Polling status attempt — deteksi dini blokir/paksa-selesai/ulangi
+        // dari sisi pengawas tanpa menunggu request tulis gagal.
+        Route::middleware('throttle:60,1')->get(
+            '/attempts/{attemptId}/status',
+            [StudentExamController::class, 'attemptStatus']
+        )->name('attempt_status');
     });
 
     /*
@@ -607,10 +614,10 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 ->middleware(['auth', 'cbt.role:admin,guru,panitia'])
                 ->name('questions.import');
             Route::post('/generate-from-kartu-item', [QuestionBankController::class, 'generateFromKartuItem'])->name('generate_from_kartu_item');
-Route::post('/paraphrase-question', [QuestionBankController::class, 'paraphraseQuestion'])->name('paraphrase_question');
-Route::post('/improve-distractors', [QuestionBankController::class, 'improveDistractors'])->name('improve_distractors');
-Route::post('/validate-question', [QuestionBankController::class, 'validateQuestion'])->name('validate_question');
-Route::post('/{bankId}/questions/import', [QuestionBankController::class, 'importQuestions'])
+            Route::post('/paraphrase-question', [QuestionBankController::class, 'paraphraseQuestion'])->name('paraphrase_question');
+            Route::post('/improve-distractors', [QuestionBankController::class, 'improveDistractors'])->name('improve_distractors');
+            Route::post('/validate-question', [QuestionBankController::class, 'validateQuestion'])->name('validate_question');
+            Route::post('/{bankId}/questions/import', [QuestionBankController::class, 'importQuestions'])
                 ->middleware(['auth', 'cbt.role:admin,guru,panitia'])
                 ->name('questions.import_store');
         });
@@ -706,9 +713,9 @@ Route::post('/{bankId}/questions/import', [QuestionBankController::class, 'impor
         Route::get('/{id}/download-pdf-paket/{bank}', [KartusoalController::class, 'downloadPdfPaket'])->where('bank', '[0-9]+')->name('download_pdf_paket');
         Route::get('/{id}/download-word', [KartusoalController::class, 'downloadWord'])->name('download_word');
         Route::post('/{id}/generate-bank', [KartusoalController::class, 'generateBank'])->name('generate_bank');
-Route::post('/{id}/generate-items-from-tp', [KartusoalController::class, 'generateItemsFromTp'])->name('generate_items_from_tp');
-Route::get('/{id}/validate-coverage', [KartusoalController::class, 'validateCoverage'])->name('validate_coverage');
-Route::post('/{id}/suggest-improvement', [KartusoalController::class, 'suggestImprovement'])->name('suggest_improvement');
+        Route::post('/{id}/generate-items-from-tp', [KartusoalController::class, 'generateItemsFromTp'])->name('generate_items_from_tp');
+        Route::get('/{id}/validate-coverage', [KartusoalController::class, 'validateCoverage'])->name('validate_coverage');
+        Route::post('/{id}/suggest-improvement', [KartusoalController::class, 'suggestImprovement'])->name('suggest_improvement');
         Route::post('/bulk-delete', [KartusoalController::class, 'bulkDestroy'])->name('bulk_delete');
         Route::post('/delete', [KartusoalController::class, 'destroy'])->name('delete');
     });

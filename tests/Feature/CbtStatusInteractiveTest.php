@@ -206,7 +206,7 @@ test('getStatusSiswa returns formatted students and schedule data', function () 
     expect($data['sesisiswa'][0]['siswa']['agama_kode'])->toBe('ISLAM');
 });
 
-test('applyAction reset clears student login session token', function () {
+test('applyAction reset rotates student session token without touching status', function () {
     $this->actingAs($this->admin);
 
     $attempt = ExamAttempt::create([
@@ -238,7 +238,10 @@ test('applyAction reset clears student login session token', function () {
     $res->assertJson(['status' => true]);
 
     $attempt->refresh();
-    expect($attempt->session_token)->toBeNull();
+    // Token dirotasi (bukan null): token lama langsung ditolak, status tetap in_progress.
+    expect($attempt->session_token)->not->toBeNull();
+    expect($attempt->session_token)->not->toBe('jwt-session-xyz');
+    expect($attempt->status)->toBe('in_progress');
 });
 
 test('applyAction force marks attempt as completed', function () {
@@ -276,7 +279,7 @@ test('applyAction force marks attempt as completed', function () {
     expect($attempt->completed_at)->not->toBeNull();
 });
 
-test('applyAction ulang deletes attempt, answers, and results', function () {
+test('applyAction ulang resets attempt in place instead of deleting it', function () {
     $this->actingAs($this->admin);
 
     $attempt = ExamAttempt::create([
@@ -325,7 +328,12 @@ test('applyAction ulang deletes attempt, answers, and results', function () {
     $res = $this->post(route('cbt.status.apply_action'), $payload);
     $res->assertOk();
 
-    expect(ExamAttempt::find($attempt->id))->toBeNull();
+    // Attempt dipertahankan (bukan dihapus) agar audit & attempt_number utuh;
+    // jawaban & hasil dihapus, status kembali ke not_started.
+    $attempt->refresh();
+    expect($attempt)->not->toBeNull();
+    expect($attempt->status)->toBe('not_started');
+    expect($attempt->started_at)->toBeNull();
     expect(ExamAnswer::where('exam_attempt_id', $attempt->id)->count())->toBe(0);
     expect(ExamResult::where('exam_schedule_id', $this->schedule->id)->where('student_id', $this->student->id)->count())->toBe(0);
 });
@@ -367,7 +375,7 @@ test('applyAction blokir and unblokir toggles attempt status', function () {
     expect($attempt->status)->toBe('in_progress');
 });
 
-test('individual resetLogin endpoint resets session token', function () {
+test('individual resetLogin endpoint rotates session token', function () {
     $this->actingAs($this->admin);
 
     $attempt = ExamAttempt::create([
@@ -387,7 +395,8 @@ test('individual resetLogin endpoint resets session token', function () {
     $res->assertJson(['status' => true]);
 
     $attempt->refresh();
-    expect($attempt->session_token)->toBeNull();
+    expect($attempt->session_token)->not->toBeNull();
+    expect($attempt->session_token)->not->toBe('user-session-token');
 });
 
 test('individual resetWaktu increments extra_time_minutes', function () {

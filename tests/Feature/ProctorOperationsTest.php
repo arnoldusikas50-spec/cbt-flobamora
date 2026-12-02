@@ -147,6 +147,8 @@ test('proctor monitors real-time participants accurately (FR-OP-01)', function (
 test('proctor resets login session with audit trail (FR-OP-02 & FR-AU-01)', function () {
     expect($this->attempt->device_fingerprint)->toBe('fingerprint-initial-device');
 
+    $initialToken = $this->attempt->session_token;
+
     $response = $this->postJson(route('cbt.proctor.reset_login', ['attemptId' => $this->attempt->id]), [
         'reason' => 'Perangkat siswa mati mendadak, berganti komputer ruang lab',
     ]);
@@ -155,8 +157,12 @@ test('proctor resets login session with audit trail (FR-OP-02 & FR-AU-01)', func
         ->assertJson(['success' => true]);
 
     $freshAttempt = $this->attempt->fresh();
+    // Token dirotasi (bukan null): request sesi lama langsung ditolak 403,
+    // sedangkan status attempt tidak diubah oleh reset login.
     expect($freshAttempt->device_fingerprint)->toBeNull()
-        ->and($freshAttempt->session_token)->toBeNull();
+        ->and($freshAttempt->session_token)->not->toBeNull()
+        ->and($freshAttempt->session_token)->not->toBe($initialToken)
+        ->and($freshAttempt->status)->toBe('in_progress');
 
     // Verify audit entry
     $audit = ExamProctorAction::where('exam_attempt_id', $this->attempt->id)

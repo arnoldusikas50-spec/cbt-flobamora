@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Proctor\BukaKunciPesertaAction;
 use App\Actions\Proctor\PaksaSelesaiPesertaAction;
-use App\Models\AcademicSemester;
-use App\Models\AcademicYear;
+use App\Actions\Proctor\ResetLoginPesertaAction;
+use App\Actions\Proctor\ResetTimerPesertaAction;
+use App\Actions\Proctor\TambahWaktuPesertaAction;
+use App\Actions\Proctor\UlangUjianPesertaAction;
 use App\Models\Classroom;
-use App\Models\ExamActivityLog;
-use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamProctorAction;
-use App\Models\ExamResult;
 use App\Models\ExamRoom;
 use App\Models\ExamSchedule;
 use App\Models\ExamSession;
@@ -20,6 +20,7 @@ use App\Services\ProctorScope;
 use App\Support\Agama;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CbtStatusController extends Controller
@@ -445,119 +446,134 @@ class CbtStatusController extends Controller
             'update_ulangi' => false,
         ];
 
-        $userId = $request->user()?->id;
+        $user = $request->user();
+        $userId = $user?->id;
         $ip = $request->ip();
+        $scope = ProctorScope::resolve($user);
+        // Paritas ProctorController::ulangUjian — menghapus jawaban/nilai adalah
+        // aksi destruktif yang hanya boleh dilakukan admin/panitia.
+        $bisaUlang = $user?->hasRole(['admin', 'panitia']) ?? false;
 
-        // 1. Reset Izin Login (menghapus session_token pada ExamAttempt)
+        $gagal = [];
+
+        // Kumpulkan attempt yang boleh disentuh: harus ada DAN berada dalam
+        // pasangan jadwal+ruang+sesi penugasan pengguna (sebelumnya endpoint
+        // ini menerima ID mentah tanpa scope sama sekali).
+        $kumpulkan = function (array $items) use ($scope, &$gagal): array {
+            $attempts = [];
+            foreach ($items as $item) {
+                foreach ((array) ($item->id_cbt_siswa ?? []) as $cid) {
+                    $attempt = ExamAttempt::find((int) $cid);
+                    if (! $attempt) {
+                        $gagal[] = "Attempt {$cid} tidak ditemukan";
+
+                        continue;
+                    }
+                    $allowed = $scope->allowsAttempt(
+                        (int) $attempt->exam_schedule_id,
+                        $attempt->exam_room_id === null ? null : (int) $attempt->exam_room_id,
+                        $attempt->exam_session_id === null ? null : (int) $attempt->exam_session_id,
+                    );
+                    if (! $allowed) {
+                        $gagal[] = "Attempt {$cid} di luar ruang/sesi penugasan Anda";
+
+                        continue;
+                    }
+                    $attempts[] = $attempt;
+                }
+            }
+
+            return $attempts;
+        };
+
+        // 1. Reset Izin Login — rotasi session_token via action yang sama dengan
+        //    endpoint /cbt/proctor (status attempt tidak disentuh).
         if (! empty($reset)) {
             $resultFlags['update_reset'] = true;
-            foreach ($reset as $rItem) {
-                $cbtIds = (array) ($rItem->id_cbt_siswa ?? []);
-                if (! empty($cbtIds)) {
-                    ExamAttempt::whereIn('id', $cbtIds)->update([
-                        'session_token' => null,
-                    ]);
-
-                    foreach ($cbtIds as $cid) {
-                        ExamProctorAction::create([
-                            'exam_attempt_id' => $cid,
-                            'proctor_user_id' => $userId,
-                            'action_type' => 'reset_login',
-                            'reason' => 'Reset izin login massal',
-                            'parameters' => [],
-                            'ip_address' => $ip,
-                            'created_at' => now(),
-                        ]);
-                    }
+            $action = app(ResetLoginPesertaAction::class);
+            foreach ($kumpulkan($reset) as $attempt) {
+                try {
+                    $action->execute($attempt, 'Reset izin login massal', $userId, $ip);
+                } catch (\Throwable $e) {
+                    $gagal[] = "Attempt {$attempt->id}: {$e->getMessage()}";
                 }
             }
         }
 
-        // 2. Paksa Selesai
+        // 2. Paksa Selesai — dinilai lewat SelesaiUjianAction agar ExamResult
+        //    selalu terbentuk (dulu fallback menandai completed tanpa nilai).
         if (! empty($force)) {
             $resultFlags['update_selesai'] = true;
             $paksaAction = app(PaksaSelesaiPesertaAction::class);
-            foreach ($force as $fItem) {
-                $cbtIds = (array) ($fItem->id_cbt_siswa ?? []);
-                foreach ($cbtIds as $cid) {
-                    $attempt = ExamAttempt::find($cid);
-                    if ($attempt && $attempt->status !== 'completed') {
-                        try {
-                            $paksaAction->execute($attempt, 'Diselesaikan paksa via monitoring', $userId, $ip);
-                        } catch (\Throwable $e) {
-                            $attempt->update([
-                                'status' => 'completed',
-                                'completed_at' => now(),
-                                'proctor_note' => 'Diselesaikan paksa via monitoring',
-                            ]);
-                        }
-                    }
+            foreach ($kumpulkan($force) as $attempt) {
+                if ($attempt->status === 'completed') {
+                    continue;
+                }
+                try {
+                    $paksaAction->execute($attempt, 'Diselesaikan paksa via monitoring', $userId, $ip);
+                } catch (\Throwable $e) {
+                    $gagal[] = "Attempt {$attempt->id}: {$e->getMessage()}";
                 }
             }
         }
 
-        // 3. Ulangi Ujian (hapus jawaban, nilai, dan attempt agar mulai dari nol)
+        // 3. Ulangi Ujian — reset in-place (UlangUjianPesertaAction), BUKAN
+        //    menghapus baris attempt: penghapusan ikut menghapus ExamResult,
+        //    audit exam_proctor_actions, dan riwayat attempt_number.
         if (! empty($ulang)) {
             $resultFlags['update_ulangi'] = true;
-            foreach ($ulang as $uItem) {
-                $idJadwal = (int) ($uItem->id_jadwal ?? 0);
-                $siswaIds = (array) ($uItem->id_siswa ?? []);
-                $cbtIds = (array) ($uItem->id_cbt_siswa ?? []);
-
-                if ($idJadwal && ! empty($siswaIds)) {
-                    ExamAnswer::whereIn('exam_attempt_id', $cbtIds)->delete();
-                    ExamResult::where('exam_schedule_id', $idJadwal)
-                        ->whereIn('student_id', $siswaIds)
-                        ->delete();
-                    ExamActivityLog::where('exam_schedule_id', $idJadwal)
-                        ->whereIn('student_id', $siswaIds)
-                        ->delete();
-
-                    if (! empty($cbtIds)) {
-                        ExamAttempt::whereIn('id', $cbtIds)->delete();
+            if (! $bisaUlang) {
+                $gagal[] = 'Ulang ujian hanya dapat dilakukan admin atau panitia';
+            } else {
+                $ulangAction = app(UlangUjianPesertaAction::class);
+                foreach ($kumpulkan($ulang) as $attempt) {
+                    try {
+                        $ulangAction->execute($attempt, 'Ulang ujian massal via monitoring', $userId, $ip);
+                    } catch (\Throwable $e) {
+                        $gagal[] = "Attempt {$attempt->id}: {$e->getMessage()}";
                     }
                 }
             }
         }
 
-        // 4. Blokir Ujian
+        // 4. Blokir Ujian — hanya attempt yang benar-benar berjalan/belum mulai;
+        //    completed tidak boleh ditimpa (dulu status ditulis tanpa syarat).
         if (! empty($blokir)) {
-            foreach ($blokir as $bItem) {
-                $cbtIds = (array) ($bItem->id_cbt_siswa ?? []);
-                if (! empty($cbtIds)) {
-                    ExamAttempt::whereIn('id', $cbtIds)->update(['status' => 'blocked']);
-                    foreach ($cbtIds as $cid) {
-                        ExamProctorAction::create([
-                            'exam_attempt_id' => $cid,
-                            'proctor_user_id' => $userId,
-                            'action_type' => 'block_student',
-                            'reason' => 'Diblokir oleh pengawas',
-                            'parameters' => [],
-                            'ip_address' => $ip,
-                            'created_at' => now(),
-                        ]);
-                    }
+            foreach ($kumpulkan($blokir) as $attempt) {
+                if (! in_array($attempt->status, ['in_progress', 'not_started', 'reset'], true)) {
+                    $gagal[] = "Attempt {$attempt->id} berstatus {$attempt->status}, tidak dapat diblokir";
+
+                    continue;
                 }
+                DB::transaction(function () use ($attempt, $userId, $ip) {
+                    $attempt->update(['status' => 'blocked']);
+                    ExamProctorAction::create([
+                        'exam_attempt_id' => $attempt->id,
+                        'proctor_user_id' => $userId,
+                        'action_type' => 'block_student',
+                        'reason' => 'Diblokir oleh pengawas',
+                        'parameters' => [],
+                        'ip_address' => $ip,
+                        'created_at' => now(),
+                    ]);
+                });
             }
         }
 
-        // 5. Buka Blokir
+        // 5. Buka Blokir — hanya attempt blocked; status dipulihkan ke
+        //    in_progress/not_started sesuai started_at oleh BukaKunciPesertaAction.
         if (! empty($unblokir)) {
-            foreach ($unblokir as $ubItem) {
-                $cbtIds = (array) ($ubItem->id_cbt_siswa ?? []);
-                if (! empty($cbtIds)) {
-                    ExamAttempt::whereIn('id', $cbtIds)->update(['status' => 'in_progress']);
-                    foreach ($cbtIds as $cid) {
-                        ExamProctorAction::create([
-                            'exam_attempt_id' => $cid,
-                            'proctor_user_id' => $userId,
-                            'action_type' => 'unblock_student',
-                            'reason' => 'Blokir dibuka oleh pengawas',
-                            'parameters' => [],
-                            'ip_address' => $ip,
-                            'created_at' => now(),
-                        ]);
-                    }
+            $bukaAction = app(BukaKunciPesertaAction::class);
+            foreach ($kumpulkan($unblokir) as $attempt) {
+                if ($attempt->status !== 'blocked') {
+                    $gagal[] = "Attempt {$attempt->id} tidak dalam status blocked";
+
+                    continue;
+                }
+                try {
+                    $bukaAction->execute($attempt, 'Blokir dibuka oleh pengawas', false, $userId, $ip);
+                } catch (\Throwable $e) {
+                    $gagal[] = "Attempt {$attempt->id}: {$e->getMessage()}";
                 }
             }
         }
@@ -566,35 +582,61 @@ class CbtStatusController extends Controller
             'status' => true,
             'message' => 'Aksi berhasil diterapkan',
             'data' => $resultFlags,
+            'gagal' => $gagal,
         ]);
+    }
+
+    /**
+     * Attempt hanya boleh diubah oleh pengguna yang ditugaskan pada pasangan
+     * jadwal+ruang+sesi-nya — paritas ProctorController::findScopedAttempt.
+     *
+     * @return array{0: ?ExamAttempt, 1: ?string}
+     */
+    private function findActionableAttempt(Request $request, int $attemptId): array
+    {
+        $attempt = ExamAttempt::find($attemptId);
+        if (! $attempt) {
+            return [null, 'Data ujian tidak ditemukan'];
+        }
+
+        $allowed = ProctorScope::resolve($request->user())->allowsAttempt(
+            (int) $attempt->exam_schedule_id,
+            $attempt->exam_room_id === null ? null : (int) $attempt->exam_room_id,
+            $attempt->exam_session_id === null ? null : (int) $attempt->exam_session_id,
+        );
+
+        if (! $allowed) {
+            return [null, 'Peserta berada di luar ruang dan sesi yang ditugaskan kepada Anda.'];
+        }
+
+        return [$attempt, null];
     }
 
     /**
      * Reset login izin peserta (Port CI4 Cbtstatus::resetLogin).
      */
-    public function resetLogin(Request $request): JsonResponse
+    public function resetLogin(Request $request, ResetLoginPesertaAction $action): JsonResponse
     {
         $idCbtSiswa = (int) ($request->input('id_cbt_siswa') ?: $request->input('attempt_id'));
         if (! $idCbtSiswa) {
             return response()->json(['status' => false, 'message' => 'ID tidak valid'], 422);
         }
 
-        $attempt = ExamAttempt::find($idCbtSiswa);
+        [$attempt, $error] = $this->findActionableAttempt($request, $idCbtSiswa);
         if (! $attempt) {
-            return response()->json(['status' => false, 'message' => 'Data ujian tidak ditemukan'], 404);
+            return response()->json(['status' => false, 'message' => $error], $error === 'Data ujian tidak ditemukan' ? 404 : 403);
         }
 
-        $attempt->update(['session_token' => null]);
-
-        ExamProctorAction::create([
-            'exam_attempt_id' => $attempt->id,
-            'proctor_user_id' => $request->user()?->id,
-            'action_type' => 'reset_login',
-            'reason' => 'Reset login individual',
-            'parameters' => [],
-            'ip_address' => $request->ip(),
-            'created_at' => now(),
-        ]);
+        try {
+            $action->execute(
+                $attempt,
+                'Reset login individual',
+                $request->user()?->id,
+                $request->ip()
+            );
+        } catch (\Throwable $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['status' => true, 'message' => 'Reset login berhasil']);
     }
@@ -602,7 +644,7 @@ class CbtStatusController extends Controller
     /**
      * Reset/Tambah waktu peserta (Port CI4 Cbtstatus::resetWaktu).
      */
-    public function resetWaktu(Request $request): JsonResponse
+    public function resetWaktu(Request $request, TambahWaktuPesertaAction $action): JsonResponse
     {
         $idCbtSiswa = (int) ($request->input('id_cbt_siswa') ?: $request->input('attempt_id'));
         $tambahMenit = (int) ($request->input('tambah_menit') ?? 15);
@@ -611,31 +653,48 @@ class CbtStatusController extends Controller
             return response()->json(['status' => false, 'message' => 'ID tidak valid'], 422);
         }
 
-        $attempt = ExamAttempt::find($idCbtSiswa);
-        if (! $attempt) {
-            return response()->json(['status' => false, 'message' => 'Data ujian tidak ditemukan'], 404);
+        // Dulu nilai apa pun diterima: menit negatif/0 bisa mengerus sisa waktu
+        // (atau error pada kolom unsigned), dan attempt completed ikut disentuh.
+        if ($tambahMenit < 1 || $tambahMenit > 180) {
+            return response()->json(['status' => false, 'message' => 'Jumlah menit harus antara 1 dan 180.'], 422);
         }
 
-        $attempt->increment('extra_time_minutes', $tambahMenit);
+        [$attempt, $error] = $this->findActionableAttempt($request, $idCbtSiswa);
+        if (! $attempt) {
+            return response()->json(['status' => false, 'message' => $error], $error === 'Data ujian tidak ditemukan' ? 404 : 403);
+        }
 
-        ExamProctorAction::create([
-            'exam_attempt_id' => $attempt->id,
-            'proctor_user_id' => $request->user()?->id,
-            'action_type' => 'add_time',
-            'reason' => "Tambah waktu {$tambahMenit} menit",
-            'parameters' => ['added_minutes' => $tambahMenit],
-            'ip_address' => $request->ip(),
-            'created_at' => now(),
-        ]);
+        try {
+            $action->execute(
+                $attempt,
+                $tambahMenit,
+                "Tambah waktu {$tambahMenit} menit",
+                $request->user()?->id,
+                $request->ip()
+            );
+        } catch (\Throwable $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['status' => true, 'message' => "Waktu ditambah {$tambahMenit} menit"]);
     }
 
     /**
      * Reset timer peserta (Port CI4 Cbtstatus::resetTimer).
+     *
+     * Mode '1' = mulai ulang timer; mode '3' = paksa selesai. Keduanya didelegasikan
+     * ke action yang menilai lewat SelesaiUjianAction — dulu mode '3' hanya menulis
+     * status completed tanpa ExamResult, dan mode '2' tidak punya implementasi.
      */
     public function resetTimer(Request $request): JsonResponse
     {
+        $user = $request->user();
+        abort_unless(
+            $user && $user->hasRole(['admin', 'panitia']),
+            403,
+            'Hanya admin atau panitia yang dapat mereset waktu pengerjaan.'
+        );
+
         $idCbtSiswa = (int) ($request->input('id_cbt_siswa') ?: $request->input('attempt_id'));
         $resetMode = (string) $request->input('reset');
 
@@ -643,36 +702,39 @@ class CbtStatusController extends Controller
             return response()->json(['status' => false, 'message' => 'Data tidak valid'], 422);
         }
 
-        $attempt = ExamAttempt::find($idCbtSiswa);
+        if (! in_array($resetMode, ['1', '3'], true)) {
+            return response()->json(['status' => false, 'message' => "Mode reset '{$resetMode}' tidak dikenal."], 422);
+        }
+
+        [$attempt, $error] = $this->findActionableAttempt($request, $idCbtSiswa);
         if (! $attempt) {
-            return response()->json(['status' => false, 'message' => 'Data ujian tidak ditemukan'], 404);
+            return response()->json(['status' => false, 'message' => $error], $error === 'Data ujian tidak ditemukan' ? 404 : 403);
         }
 
-        if ($resetMode === '1') {
-            // Reset dari awal
-            $attempt->update([
-                'started_at' => now(),
-                'extra_time_minutes' => 0,
-            ]);
-        } elseif ($resetMode === '3') {
-            // Paksa selesai
-            $attempt->update([
-                'status' => 'completed',
-                'completed_at' => now(),
-            ]);
+        try {
+            if ($resetMode === '1') {
+                app(ResetTimerPesertaAction::class)->execute(
+                    $attempt,
+                    'Reset timer mode 1',
+                    false,
+                    $user->id,
+                    $request->ip()
+                );
+                $message = 'Reset waktu berhasil';
+            } else {
+                app(PaksaSelesaiPesertaAction::class)->execute(
+                    $attempt,
+                    'Paksa selesai via reset timer mode 3',
+                    $user->id,
+                    $request->ip()
+                );
+                $message = 'Ujian dipaksa selesai';
+            }
+        } catch (\Throwable $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
         }
 
-        ExamProctorAction::create([
-            'exam_attempt_id' => $attempt->id,
-            'proctor_user_id' => $request->user()?->id,
-            'action_type' => 'reset_timer',
-            'reason' => "Reset timer mode {$resetMode}",
-            'parameters' => ['mode' => $resetMode],
-            'ip_address' => $request->ip(),
-            'created_at' => now(),
-        ]);
-
-        return response()->json(['status' => true, 'message' => 'Reset waktu berhasil']);
+        return response()->json(['status' => true, 'message' => $message]);
     }
 
     /**

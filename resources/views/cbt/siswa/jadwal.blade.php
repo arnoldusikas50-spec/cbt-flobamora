@@ -68,91 +68,151 @@
                     $attempt = $schedule->current_attempt;
                     $isCompleted = $attempt && $attempt->status === 'completed';
                     $isInProgress = $attempt && $attempt->status === 'in_progress';
-                    $accentBar = $isCompleted ? 'bg-emerald-500' : ($isInProgress ? 'bg-amber-400' : 'bg-primary-500');
+                    $isWaiting = ! $isCompleted && ! $isInProgress && $schedule->start_time && now()->lt($schedule->start_time);
+
+                    $headerBg = match (true) {
+                        $isCompleted => 'bg-[#0F8A54]',
+                        $isInProgress => 'bg-[#F7BA00]',
+                        $isWaiting => 'bg-[#666F7B]',
+                        default => 'bg-primary-600',
+                    };
+
+                    $watermarkBg = match (true) {
+                        $isCompleted => 'bg-[#0F8A54] opacity-[0.07]',
+                        $isInProgress => 'bg-[#F7BA00] opacity-[0.11]',
+                        $isWaiting => 'bg-[#666F7B] opacity-[0.07]',
+                        default => 'bg-primary-600 opacity-[0.07]',
+                    };
+
+                    $kkmValue = $schedule->kkmEfektif();
+                    $kkmDisplay = (int) $kkmValue == $kkmValue ? (int) $kkmValue : number_format($kkmValue, 1);
+                    $showToken = ! $isCompleted && ! $isWaiting && filled($schedule->token) && ($isInProgress || ! $schedule->require_token);
                 @endphp
-                <div class="group bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all relative overflow-hidden flex flex-col justify-between">
-                    {{-- Top accent bar (konsisten dengan card soal & hasil) --}}
-                    <div class="h-1 w-full {{ $accentBar }} relative z-10"></div>
-
-                    {{-- Watermark halus --}}
-                    <img src="{{ asset('assets/img/logo-card.png') }}" alt="" aria-hidden="true"
-                         class="pointer-events-none select-none absolute -bottom-4 -right-4 w-36 h-auto opacity-[0.045] z-0"
-                         onerror="this.style.display='none'">
-
-                    <div class="relative z-10 p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
-                        <div class="space-y-3.5">
-                            <div class="flex items-start justify-between gap-2">
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide {{ $schedule->examType ? 'bg-primary-50 text-primary-700 border border-primary-100' : 'bg-slate-100 text-slate-700' }}">
-                                    {{ $schedule->examType?->name ?? 'Ujian Standar' }}
-                                </span>
-                                @if($isCompleted)
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shrink-0">
-                                        <i class="ri ri-checkbox-circle-fill"></i> Selesai
-                                    </span>
-                                @elseif($isInProgress)
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1 animate-pulse shrink-0">
-                                        <i class="ri ri-timer-flash-line"></i> Mengerjakan
-                                    </span>
-                                @else
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-primary-50 text-primary-700 border border-primary-200 shrink-0">
-                                        Tersedia
-                                    </span>
-                                @endif
-                            </div>
-
-                            <div>
-                                <h4 class="text-sm sm:text-[15px] font-extrabold text-slate-900 group-hover:text-primary-600 transition leading-snug">{{ $schedule->title }}</h4>
-                                <p class="text-xs text-slate-500 mt-1 font-medium flex items-center gap-1.5">
-                                    <i class="ri ri-bookmark-3-line text-slate-400"></i>
-                                    <span class="truncate">{{ $schedule->questionBank?->name }}</span>
-                                </p>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
-                                <div class="bg-slate-50/90 border border-slate-200/70 rounded-xl px-3 py-2 flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
-                                        <i class="ri ri-time-line text-sm"></i>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <span class="block text-[10px] text-slate-400 font-medium leading-none">Durasi</span>
-                                        <span class="font-bold text-slate-800 tabular-nums mt-0.5 block">{{ $schedule->duration_minutes }} Menit</span>
-                                    </div>
-                                </div>
-                                <div class="bg-slate-50/90 border border-slate-200/70 rounded-xl px-3 py-2 flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
-                                        <i class="ri ri-file-text-line text-sm"></i>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <span class="block text-[10px] text-slate-400 font-medium leading-none">Jumlah</span>
-                                        <span class="font-bold text-slate-800 tabular-nums mt-0.5 block">{{ $schedule->questionBank?->jumlah_tampil ?? 0 }} Butir Soal</span>
-                                    </div>
-                                </div>
-                            </div>
+                <div class="group bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all relative overflow-hidden flex flex-col">
+                    {{-- Colored Card Header --}}
+                    <div class="{{ $headerBg }} px-5 pt-4 pb-3.5 text-white relative z-10 flex items-start justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <h4 class="text-[15px] font-bold text-white leading-snug truncate" title="{{ $schedule->title }}">
+                                {{ $schedule->title }}
+                            </h4>
+                            <p class="text-[11px] font-medium text-white/85 truncate mt-0.5" title="{{ $schedule->questionBank?->name }}">
+                                {{ $schedule->questionBank?->name ?? ($schedule->questionBank?->subject?->name ?? '-') }}
+                            </p>
                         </div>
 
-                        <div class="pt-3 border-t border-slate-100">
+                        <div class="shrink-0 flex flex-col items-end gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center text-white">
+                                <i class="ri ri-file-list-3-line text-base"></i>
+                            </div>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/20 text-white tracking-wide whitespace-nowrap">
+                                Jam ke-{{ $schedule->jam_ke ?? 1 }}
+                            </span>
+                        </div>
+                    </div>
+
+                    {{-- Card Body + Footer --}}
+                    <div class="relative flex-1 flex flex-col justify-between p-5 bg-white overflow-hidden">
+                        {{-- Watermark logo-card.png seperti di /login, disesuaikan dengan warna status card --}}
+                        <div aria-hidden="true"
+                             class="pointer-events-none select-none absolute inset-0 z-0 {{ $watermarkBg }}"
+                             style="-webkit-mask-image: url('{{ asset('assets/img/logo-card.png') }}'); mask-image: url('{{ asset('assets/img/logo-card.png') }}'); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: top right; mask-position: top right; -webkit-mask-size: 220px; mask-size: 220px;">
+                        </div>
+
+                        <div class="relative z-10 space-y-2.5 text-xs">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="inline-flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                                    <i class="ri ri-user-line text-slate-400 text-sm"></i>
+                                    <span>Guru</span>
+                                </span>
+                                <span class="font-bold text-slate-800 text-right truncate" title="{{ $schedule->questionBank?->teacher?->name ?? '-' }}">
+                                    {{ $schedule->questionBank?->teacher?->name ?? '-' }}
+                                </span>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="inline-flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                                    <i class="ri ri-time-line text-slate-400 text-sm"></i>
+                                    <span>Durasi</span>
+                                </span>
+                                <span class="font-bold text-slate-800 tabular-nums text-right">
+                                    {{ $schedule->duration_minutes }} Menit
+                                </span>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="inline-flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                                    <i class="ri ri-list-check-2 text-slate-400 text-sm"></i>
+                                    <span>Soal</span>
+                                </span>
+                                <span class="font-bold text-slate-800 tabular-nums text-right">
+                                    {{ $schedule->questionBank?->jumlah_tampil ?? 0 }} Butir Soal
+                                </span>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="inline-flex items-center gap-2 text-slate-500 font-medium shrink-0">
+                                    <i class="ri ri-award-line text-slate-400 text-sm"></i>
+                                    <span>KKM</span>
+                                </span>
+                                <span class="font-bold text-slate-800 tabular-nums text-right">
+                                    {{ $kkmDisplay }}
+                                </span>
+                            </div>
+
+                            @if($showToken)
+                                <div class="pt-3 mt-1 border-t border-slate-100 flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-2 text-primary-600 font-bold shrink-0">
+                                        <i class="ri ri-key-2-line text-sm"></i>
+                                        <span>Token</span>
+                                    </span>
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <span class="px-2.5 py-0.5 rounded-md bg-primary-50 text-primary-700 font-mono font-bold text-xs tracking-wider border border-primary-100">
+                                            {{ $schedule->token }}
+                                        </span>
+                                        <button type="button"
+                                                @click="copyToken('{{ $schedule->token }}', {{ $schedule->id }})"
+                                                class="p-1 text-slate-400 hover:text-primary-600 transition cursor-pointer"
+                                                title="Salin Token"
+                                                aria-label="Salin Token {{ $schedule->token }}">
+                                            <i :class="copiedId === {{ $schedule->id }} ? 'ri ri-check-line text-emerald-600' : 'ri ri-file-copy-line'"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="relative z-10 pt-5 mt-auto">
                             @if($isCompleted)
-                                <a href="{{ route('cbt.view_hasil', ['attemptId' => $attempt->id]) }}" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 rounded-full text-xs font-bold transition min-h-[40px]">
-                                    <i class="ri ri-bar-chart-fill"></i>
-                                    <span>Lihat Hasil Ujian</span>
+                                <a href="{{ route('cbt.view_hasil', ['attemptId' => $attempt->id]) }}"
+                                   class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-[#0F9D58] hover:bg-[#0D8A4D] text-white rounded-full text-xs font-extrabold uppercase tracking-wide shadow-xs transition min-h-[42px]">
+                                    <i class="ri ri-checkbox-circle-fill text-sm"></i>
+                                    <span>Sudah Selesai</span>
                                 </a>
                             @elseif($isInProgress)
                                 <form method="POST" action="{{ route('cbt.prepare_konfirmasi') }}">
                                     @csrf
                                     <input type="hidden" name="schedule_id" value="{{ $schedule->id }}">
                                     <input type="hidden" name="resume" value="1">
-                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-full text-xs font-bold shadow-sm transition cursor-pointer min-h-[40px]">
-                                        <i class="ri ri-play-circle-fill"></i>
-                                        <span>Lanjutkan Pengerjaan</span>
+                                    <button type="submit"
+                                            class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-[#E69500] hover:bg-[#D18700] text-white rounded-full text-xs font-extrabold uppercase tracking-wide shadow-sm transition cursor-pointer min-h-[42px]">
+                                        <span>Lanjutkan</span>
+                                        <i class="ri ri-arrow-right-line text-sm"></i>
                                     </button>
                                 </form>
+                            @elseif($isWaiting)
+                                <button type="button" disabled
+                                        class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-[#A8B2BE] text-white rounded-full text-xs font-extrabold uppercase tracking-wide cursor-not-allowed min-h-[42px]">
+                                    <i class="ri ri-hourglass-2-fill text-sm"></i>
+                                    <span>Menunggu Waktu</span>
+                                </button>
                             @else
                                 <form method="POST" action="{{ route('cbt.prepare_konfirmasi') }}">
                                     @csrf
                                     <input type="hidden" name="schedule_id" value="{{ $schedule->id }}">
-                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-primary-500 hover:bg-primary-600 text-white rounded-full text-xs font-bold shadow-sm transition cursor-pointer min-h-[40px]">
-                                        <i class="ri ri-login-box-line"></i>
+                                    <button type="submit"
+                                            class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-primary-600 hover:bg-primary-700 text-white rounded-full text-xs font-extrabold uppercase tracking-wide shadow-sm transition cursor-pointer min-h-[42px]">
                                         <span>Masuk Ujian</span>
+                                        <i class="ri ri-arrow-right-line text-sm"></i>
                                     </button>
                                 </form>
                             @endif
@@ -368,8 +428,20 @@
 <script>
     function jadwalSiswa() {
         return {
+            copiedId: null,
             reloadPage() {
                 window.location.reload();
+            },
+            copyToken(token, id) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(token).catch(() => {});
+                }
+                this.copiedId = id;
+                setTimeout(() => {
+                    if (this.copiedId === id) {
+                        this.copiedId = null;
+                    }
+                }, 1800);
             }
         };
     }

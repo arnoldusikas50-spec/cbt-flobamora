@@ -30,7 +30,10 @@ class BukaKunciPesertaAction
         return DB::transaction(function () use ($attempt, $reason, $resetViolations, $proctorUserId, $ipAddress) {
             $previousViolations = $attempt->violations_count;
 
-            $attempt->status = 'in_progress';
+            // Pulihkan ke status semula: attempt yang diblokir sebelum sempat
+            // mulai (started_at kosong) kembali ke not_started — memaksanya
+            // in_progress menciptakan zombie tanpa jam mulai.
+            $attempt->status = $attempt->started_at ? 'in_progress' : 'not_started';
             if ($resetViolations) {
                 $attempt->violations_count = 0;
                 $attempt->violations_ringan = 0;

@@ -124,7 +124,7 @@ class StudentExamController extends Controller
             'examType',
             // Hitungan butir yang benar-benar dikirim ujian, bukan kembali ke
             // total_questions bank yang dihitung sebelum butir disembunyikan.
-            'questionBank' => fn ($q) => $q->with('subject')->withCount([
+            'questionBank' => fn ($q) => $q->with(['subject', 'teacher'])->withCount([
                 'questions as jumlah_tampil' => fn ($qq) => $qq->ditampilkan(),
             ]),
         ])
@@ -378,6 +378,20 @@ class StudentExamController extends Controller
 
             return redirect()->route('cbt.siswa.jadwal')
                 ->with('error', 'Sesi ujian Anda terkunci karena pelanggaran. Hubungi pengawas ruang.');
+        }
+
+        // Attempt yang belum pernah mulai (setelah "Ulang Ujian", atau baris
+        // in_progress tanpa started_at) tidak boleh dirender: timer frontend
+        // langsung menganggap waktu habis dan memicu finish pada attempt kosong,
+        // menutup jalur ujian ulang dengan nilai nol. Kembali ke jadwal agar
+        // siswa masuk ulang lewat konfirmasi → /start.
+        if (! $isRemedial && ($attempt->status !== 'in_progress' || ! $attempt->started_at)) {
+            if ($request->hasSession()) {
+                $request->session()->forget('cbt_active_attempt_id');
+            }
+
+            return redirect()->route('cbt.siswa.jadwal')
+                ->with('info', 'Sesi ujian ini belum dimulai atau baru direset pengawas. Silakan masuk kembali dari halaman jadwal.');
         }
 
         $savedAnswersMap = $attempt->answers->mapWithKeys(fn ($ans) => [
@@ -795,6 +809,18 @@ class StudentExamController extends Controller
             ], 422);
         }
 
+        // Hanya sesi yang benar-benar berjalan yang boleh difinalisasi siswa.
+        // Attempt not_started/reset (mis. habis di-"Ulang Ujian") atau in_progress
+        // tanpa started_at akan menghasilkan ExamResult kosong dan menutup
+        // jalur ujian ulang; completed tetap diizinkan untuk retry idempoten.
+        if ($attempt->status === 'not_started' || $attempt->status === 'reset'
+            || ($attempt->status === 'in_progress' && ! $attempt->started_at)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi ujian belum dimulai. Silakan mulai ulang dari halaman jadwal.',
+            ], 422);
+        }
+
         $result = $action->execute($attempt);
 
         // Hitung ulang nilai jadwal diantrekan ke worker `scoring` (G22/FR-SC-02)
@@ -830,6 +856,33 @@ class StudentExamController extends Controller
                 'show_results' => (bool) $schedule?->show_results,
                 'score' => $schedule?->show_results ? $result->final_score : null,
                 'redirect' => route('cbt.view_hasil_aktif'),
+            ],
+        ]);
+    }
+
+    /**
+     * Status ringan attempt untuk polling layar ujian.
+     *
+     * Frontend memanggil ini berkala agar aksi pengawas (blokir, paksa selesai,
+     * ulang ujian, reset waktu) terasa dalam hitungan detik — bukan baru saat
+     * request tulis berikutnya kebetulan gagal.
+     */
+    public function attemptStatus(Request $request, int $attemptId): JsonResponse
+    {
+        $attempt = ExamAttempt::findOrFail($attemptId);
+        $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
+
+        $isRemedial = $attempt->isRemedialOpen();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'status' => $attempt->status,
+                'is_remedial_open' => $isRemedial,
+                'remaining_seconds' => $isRemedial
+                    ? $attempt->getRemedialRemainingSeconds()
+                    : $attempt->getRemainingSeconds(),
             ],
         ]);
     }

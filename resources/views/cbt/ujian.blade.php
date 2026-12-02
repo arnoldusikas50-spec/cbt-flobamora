@@ -820,6 +820,7 @@
             blockedMessage: '',
             timerInterval: null,
             retryInterval: null,
+            statusInterval: null,
             finishing: false,
             isOnline: navigator.onLine,
             csrfToken: document.querySelector('meta[name="csrf-token"]').content,
@@ -962,6 +963,10 @@
                 window.addEventListener('offline', () => this.isOnline = false);
                 this.retryInterval = setInterval(() => this.flushAntrean(), 15000);
 
+                // Polling status attempt: aksi pengawas (blokir, paksa selesai,
+                // ulang ujian, reset waktu) harus terasa tanpa menunggu autosave gagal.
+                this.statusInterval = setInterval(() => this.pollAttemptStatus(), 20000);
+
                 // 3. Anti-cheat activity loggers (FR-DL-06) — hanya ujian normal
                 if (!this.isRemedial) {
                     document.addEventListener('visibilitychange', () => {
@@ -1051,6 +1056,63 @@
                         }
                     }
                 }, 1000);
+            },
+
+            // Polling status attempt dari server (otoritatif) — sinkronkan sisa
+            // waktu dan arahkan keluar saat sesi ditutup/diblokir/dreset pengawas.
+            async pollAttemptStatus() {
+                try {
+                    const res = await fetch(`/cbt/attempts/${this.attemptId}/status`, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Exam-Token': this.sessionToken ?? ''
+                        }
+                    });
+                    // Token sesi dirotasi pengawas (Reset Izin): muat ulang agar
+                    // token baru ter-render dari server.
+                    if (res.status === 403) {
+                        window.location.reload();
+                        return;
+                    }
+                    if (!res.ok) return;
+                    const data = await res.json().catch(() => null);
+                    if (!data || !data.success) return;
+
+                    const st = data.data || {};
+                    const stopPolling = () => {
+                        if (this.timerInterval) clearInterval(this.timerInterval);
+                        if (this.statusInterval) clearInterval(this.statusInterval);
+                    };
+
+                    if (this.isRemedial) {
+                        if (!st.is_remedial_open) {
+                            stopPolling();
+                            window.location.href = `/cbt/hasil/${this.attemptId}`;
+                        }
+                        return;
+                    }
+
+                    this.syncRemainingSeconds(st.remaining_seconds);
+
+                    if (st.status === 'completed') {
+                        stopPolling();
+                        window.location.href = `/cbt/hasil/${this.attemptId}`;
+                        return;
+                    }
+                    if (st.status === 'blocked') {
+                        stopPolling();
+                        this.blockedMessage = 'Sesi ujian Anda dikunci oleh pengawas. Hubungi pengawas ruang.';
+                        this.modalFinishOpen = false;
+                        this.modalBlockedOpen = true;
+                        return;
+                    }
+                    if (st.status === 'not_started' || st.status === 'reset') {
+                        // Ulang ujian: attempt kembali ke awal — siswa harus masuk
+                        // ulang lewat jadwal → konfirmasi → /start.
+                        stopPolling();
+                        window.location.href = '/cbt/siswa/jadwal';
+                    }
+                } catch (e) {}
             },
 
             formatTime(seconds) {
@@ -1852,6 +1914,7 @@
                     if (d.diblokir) {
                         this.blockedMessage = d.message || 'Sesi ujian terkunci. Hubungi pengawas ruang.';
                         if (this.timerInterval) clearInterval(this.timerInterval);
+                        if (this.statusInterval) clearInterval(this.statusInterval);
                         this.modalFinishOpen = false;
                         this.modalBlockedOpen = true;
                     }

@@ -6,6 +6,7 @@ use App\Models\ExamAttempt;
 use App\Models\ExamProctorAction;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class ResetLoginPesertaAction
@@ -26,10 +27,15 @@ class ResetLoginPesertaAction
         return DB::transaction(function () use ($attempt, $reason, $proctorUserId, $ipAddress) {
             $oldFingerprint = $attempt->device_fingerprint;
 
-            // Reset session credentials
-            $attempt->session_token = null;
+            // Rotasi token sesi (bukan null): authorizeAttemptToken meloloskan
+            // attempt tanpa token, jadi men-null-kan tidak mengeluarkan perangkat
+            // lama. Token baru yang tidak diketahui klien membuat semua request
+            // sesi berjalan ditolak 403 sampai halaman ujian dimuat ulang.
+            // Status sengaja tidak disentuh — reset login bukan unblock dan
+            // bukan resume; memaksa 'in_progress' pada attempt blocked/not_started
+            // menciptakan state zombie.
+            $attempt->session_token = (string) Str::uuid();
             $attempt->device_fingerprint = null;
-            $attempt->status = 'in_progress';
             $attempt->save();
 
             // Record append-only proctor audit

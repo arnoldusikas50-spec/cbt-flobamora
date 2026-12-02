@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\QuestionType;
+use App\Models\ExamAttempt;
 use App\Models\ExamSchedule;
 use App\Models\Question;
 use App\Models\QuestionBank;
@@ -166,4 +167,57 @@ test('HTTP API: start exam, fetch question without leaking answer key, autosave,
                 'score' => '100.00',
             ],
         ]);
+});
+
+test('attempt status endpoint melaporkan status dan sisa waktu untuk polling', function () {
+    $startResponse = $this->postJson(route('cbt.start'), [
+        'schedule_id' => $this->schedule->id,
+        'student_id' => $this->student->id,
+        'token' => 'IPA2026',
+        'device_fingerprint' => 'browser-hash-xyz',
+    ])->assertOk();
+
+    $attemptId = $startResponse->json('data.attempt_id');
+    $sessionToken = $startResponse->json('data.session_token');
+
+    $res = $this->getJson(route('cbt.attempt_status', ['attemptId' => $attemptId]).'?session_token='.$sessionToken);
+
+    $res->assertOk()
+        ->assertJson([
+            'success' => true,
+            'data' => [
+                'status' => 'in_progress',
+                'is_remedial_open' => false,
+            ],
+        ]);
+
+    expect($res->json('data.remaining_seconds'))->toBeGreaterThan(0);
+});
+
+test('finish ditolak untuk attempt yang belum dimulai (regresi ulang ujian)', function () {
+    $attempt = ExamAttempt::create([
+        'exam_schedule_id' => $this->schedule->id,
+        'student_id' => $this->student->id,
+        'status' => 'not_started',
+        'allocated_duration_minutes' => 90,
+    ]);
+
+    $this->postJson(route('cbt.finish', ['attemptId' => $attempt->id]))
+        ->assertStatus(422)
+        ->assertJson(['success' => false]);
+
+    expect($attempt->fresh()->status)->toBe('not_started')
+        ->and($attempt->fresh()->completed_at)->toBeNull();
+});
+
+test('halaman ujian mengalihkan attempt not_started ke jadwal (regresi ulang ujian)', function () {
+    $attempt = ExamAttempt::create([
+        'exam_schedule_id' => $this->schedule->id,
+        'student_id' => $this->student->id,
+        'status' => 'not_started',
+        'allocated_duration_minutes' => 90,
+    ]);
+
+    $this->get(route('cbt.view_ujian', ['attemptId' => $attempt->id]))
+        ->assertRedirect(route('cbt.siswa.jadwal'));
 });
