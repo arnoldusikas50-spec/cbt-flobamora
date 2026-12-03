@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Exam;
 
 use App\Models\ExamSchedule;
+use App\Models\ExamSession;
 use App\Models\QuestionBank;
 use App\Models\Subject;
 use App\Rules\PeriodeSelaras;
@@ -43,6 +44,24 @@ class StoreExamScheduleRequest extends FormRequest
                 $this->merge(['title' => $mapel->name]);
             }
         }
+
+        // Form hanya mengumpulkan tanggal (Y-m-d); jam pelaksanaan selalu
+        // mengikuti rentang jam Pengaturan Sesi. Input yang sudah membawa jam
+        // (API/klien lama) dibiarkan apa adanya.
+        $rentang = ExamSession::rentangWaktu();
+        foreach (['start_time' => $rentang['mulai'], 'end_time' => $rentang['selesai']] as $kolom => $jam) {
+            $nilai = $this->input($kolom);
+            if (is_string($nilai) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $nilai) && $this->tanggalValid($nilai)) {
+                $this->merge([$kolom => $nilai.' '.$jam]);
+            }
+        }
+    }
+
+    private function tanggalValid(string $tanggal): bool
+    {
+        [$tahun, $bulan, $hari] = array_map('intval', explode('-', $tanggal));
+
+        return checkdate($bulan, $hari, $tahun);
     }
 
     public function rules(): array

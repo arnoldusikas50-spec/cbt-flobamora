@@ -27,8 +27,8 @@
         'exam_type_id'          => $schedule?->exam_type_id ? (string) $schedule->exam_type_id : '',
         'academic_year_id'      => (string) ($tp_active?->id ?? $schedule?->academic_year_id ?? ''),
         'academic_semester_id'  => (string) ($smt_active?->id ?? $schedule?->academic_semester_id ?? ''),
-        'start_time'            => $schedule?->start_time?->format('Y-m-d\TH:i') ?? '',
-        'end_time'              => $schedule?->end_time?->format('Y-m-d\TH:i') ?? '',
+        'start_time'            => $schedule?->start_time?->format('Y-m-d') ?? '',
+        'end_time'              => $schedule?->end_time?->format('Y-m-d') ?? '',
         'duration_minutes'      => (int) ($schedule?->duration_minutes ?? 60),
         'jam_ke'                => (int) ($schedule?->jam_ke ?? 1),
         'kkm'                   => $schedule?->kkm !== null ? (float) $schedule->kkm : null,
@@ -128,21 +128,25 @@
                     </select>
                 </div>
 
-                {{-- Baris 3: Waktu Mulai & Selesai --}}
+                {{-- Baris 3: Tanggal Mulai & Selesai (jam mengikuti Pengaturan Sesi) --}}
                 <div class="col-span-12 sm:col-span-6">
                     <label for="jadwal_start" class="mb-1 block text-xs font-bold text-ink-strong">
-                        Waktu Mulai <span class="text-red-600">*</span>
+                        Tanggal Mulai <span class="text-red-600">*</span>
                     </label>
-                    <input type="datetime-local" id="jadwal_start" name="start_time" x-model="form.start_time" required
+                    <input type="date" id="jadwal_start" name="start_time" x-model="form.start_time" required
                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                 </div>
 
                 <div class="col-span-12 sm:col-span-6">
                     <label for="jadwal_end" class="mb-1 block text-xs font-bold text-ink-strong">
-                        Waktu Selesai <span class="text-red-600">*</span>
+                        Tanggal Selesai <span class="text-red-600">*</span>
                     </label>
-                    <input type="datetime-local" id="jadwal_end" name="end_time" x-model="form.end_time" required
+                    <input type="date" id="jadwal_end" name="end_time" x-model="form.end_time" required
                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                    <p class="mt-1 text-[0.7rem] text-ink-muted">
+                        <i class="ri ri-time-line mr-0.5"></i>Jam pelaksanaan mengikuti Pengaturan Sesi:
+                        <span class="font-semibold text-ink-strong">{{ substr($rentangSesi['mulai'], 0, 5) }} – {{ substr($rentangSesi['selesai'], 0, 5) }}</span>
+                    </p>
                 </div>
 
                 {{-- Baris 4: Durasi & Jam Ke- --}}

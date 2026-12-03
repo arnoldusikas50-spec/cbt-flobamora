@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class Kartusoal extends Model
 {
@@ -44,6 +45,17 @@ class Kartusoal extends Model
         'exam_type_id' => 'integer',
         'sync_uuid' => 'string',
     ];
+
+    protected static function booted(): void
+    {
+        // sync_uuid dipakai endpoint hapus (uuid) — isi otomatis bila pembuatan
+        // lewat jalur yang tidak mengesetnya (mis. impor ETL).
+        static::creating(function (Kartusoal $kartu) {
+            if (blank($kartu->sync_uuid)) {
+                $kartu->sync_uuid = (string) Str::uuid();
+            }
+        });
+    }
 
     public function creator(): BelongsTo
     {

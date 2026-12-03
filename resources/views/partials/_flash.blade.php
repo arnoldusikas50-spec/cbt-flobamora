@@ -40,7 +40,7 @@
     }
 @endphp
 
-@if ($flashItems !== [] || $errors->any())
+@if ($flashItems !== [] || ($errors ?? null)?->any())
     <div class="mb-4 space-y-2.5" aria-live="polite" aria-atomic="true">
         @foreach ($flashItems as $flash)
             @php $g = $gayaFlash[$flash['variant']]; @endphp
@@ -59,7 +59,7 @@
             </div>
         @endforeach
 
-        @if ($errors->any())
+        @if (($errors ?? null)?->any())
             <div role="alert"
                  class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800 shadow-xs dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-200"
                  x-data="{ shown: true }"

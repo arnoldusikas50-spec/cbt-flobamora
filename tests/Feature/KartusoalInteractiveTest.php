@@ -44,9 +44,15 @@ function kiMakeUser(string $role = 'admin'): User
 
 function kiMakeKartu(User $user, array $attrs = []): Kartusoal
 {
+    // Counter deterministik: rand() bisa menabrak UNIQUE subjects.code
+    // bila satu test membuat lebih dari satu kartu.
+    static $counter = 0;
+    $counter++;
+    $suffix = str_pad((string) $counter, 4, '0', STR_PAD_LEFT);
+
     $tp  = AcademicYear::firstOrCreate(['year' => '2025/2026'], ['is_active' => true]);
     $smt = AcademicSemester::firstOrCreate(['academic_year_id' => $tp->id, 'semester' => '1'], ['is_active' => true]);
-    $sb  = Subject::create(['name' => 'Mapel Ki ' . rand(1000, 9999), 'code' => 'MKI' . rand(100, 999)]);
+    $sb  = Subject::create(['name' => 'Mapel Ki ' . $suffix, 'code' => 'MKI' . $suffix]);
     $et  = ExamType::firstOrCreate(['name' => 'PAS'], ['code' => 'PAS']);
     AppSetting::firstOrCreate(['id' => 1], [
         'academic_year_id'     => $tp->id,

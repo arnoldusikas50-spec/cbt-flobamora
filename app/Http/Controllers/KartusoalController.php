@@ -347,7 +347,11 @@ class KartusoalController extends Controller
         if ($idResolved > 0) {
             $kartu = Kartusoal::findOrFail($idResolved);
         } elseif ($uuidInput !== '') {
-            $kartu = Kartusoal::where('sync_uuid', $uuidInput)->firstOrFail();
+            // Data migrasi ETL bisa punya sync_uuid NULL; frontend lama mengirim
+            // id numerik sebagai fallback — dukung keduanya (uuid tidak pernah numerik).
+            $kartu = ctype_digit($uuidInput)
+                ? Kartusoal::findOrFail((int) $uuidInput)
+                : Kartusoal::where('sync_uuid', $uuidInput)->firstOrFail();
         } else {
             return response()->json(['success' => false, 'status' => false, 'message' => 'ID atau UUID kartu tidak diberikan.'], 422);
         }
@@ -398,7 +402,20 @@ class KartusoalController extends Controller
         $user  = $request->user();
         $force = (bool) $request->input('force', false);
 
-        $kartus = Kartusoal::whereIn('sync_uuid', $uuids)->with('questionBanks')->get();
+        // Entri numerik adalah fallback id untuk kartu bersync_uuid NULL (data ETL);
+        // sisanya dicocokkan ke sync_uuid seperti biasa.
+        $numericIds = array_values(array_unique(array_map('intval', array_filter($uuids, fn ($u) => ctype_digit((string) $u)))));
+        $uuidValues = array_values(array_filter($uuids, fn ($u) => ! ctype_digit((string) $u)));
+
+        $kartus = Kartusoal::query()
+            ->where(function ($q) use ($numericIds, $uuidValues) {
+                $q->whereIn('sync_uuid', $uuidValues);
+                if ($numericIds !== []) {
+                    $q->orWhereIn('id', $numericIds);
+                }
+            })
+            ->with('questionBanks')
+            ->get();
 
         $deleted         = 0;
         $skippedLocked   = [];

@@ -136,9 +136,11 @@ test('jawaban berganda sama meski urutan dan penulisannya berbeda', function () 
     // Teks gabungan vs daftar: keduanya satu baris yang sama.
     expect($this->skor->skorSoal('jodohkan', ['jawaban' => ['1' => 'Spatula,Pisau', '2' => ['Cangkul']]], $kunci)['skor'])
         ->toBe(1.0)
-        // Baris yang kurang satu kolom tidak dihitung benar.
+        // one_to_many dinilai parsial per kolom (plus penalti tebakan), bukan
+        // biner per baris: baris 1 menjawab 1 dari 2 kunci (0.5), baris 2 benar
+        // (1.0) → (0.5 + 1.0) / 2 = 0.75. Flag `benar` per baris tetap biner.
         ->and($this->skor->skorSoal('jodohkan', ['jawaban' => ['1' => 'Pisau', '2' => 'Cangkul']], $kunci)['skor'])
-        ->toBe(0.5);
+        ->toBe(0.75);
 });
 
 test('baris tanpa kunci tetap dihitung salah meski dijawab', function () {

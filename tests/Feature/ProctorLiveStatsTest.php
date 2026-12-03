@@ -233,7 +233,7 @@ test('reset waktu menolak attempt selesai, terkunci, dan milik penugasan lain', 
     $this->actingAs($this->admin)
         ->postJson(route('cbt.proctor.reset_timer', $selesai->id), ['reason' => 'salah'])
         ->assertStatus(422)
-        ->assertJsonPath('message', 'Ujian sudah selesai. Gunakan penyelesaian paksa, bukan reset waktu.');
+        ->assertJsonPath('message', 'Ujian sudah selesai. Gunakan Ulang Ujian jika peserta perlu mengerjakan kembali.');
 
     $this->actingAs($this->admin)
         ->postJson(route('cbt.proctor.reset_timer', $terkunci->id), ['reason' => 'salah'])

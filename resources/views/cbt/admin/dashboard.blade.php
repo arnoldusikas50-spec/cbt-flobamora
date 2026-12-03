@@ -421,7 +421,7 @@
                         <table class="w-full text-left text-xs">
                             <caption class="sr-only">Persentase kelulusan siswa per mapel dan kelas</caption>
                             <thead>
-                                <tr class="border-b border-ink-100 text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
+                                <tr class="border-b border-line text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
                                     <th scope="col" class="px-4 py-2.5">Mapel</th>
                                     <th scope="col" class="px-3 py-2.5">Kelas</th>
                                     <th scope="col" class="px-3 py-2.5 text-right">Lulus</th>
@@ -429,7 +429,7 @@
                                     <th scope="col" class="px-3 py-2.5 text-right">% Lulus</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-ink-100">
+                            <tbody class="divide-y divide-line">
                                 @foreach ($performaKelas as $baris)
                                     @php
                                         $pctLulus = $baris->total > 0 ? (int) round($baris->lulus / $baris->total * 100) : 0;
@@ -488,7 +488,7 @@
                         <table class="w-full text-left text-xs">
                             <caption class="sr-only">Ringkasan live peserta per ruang dan sesi</caption>
                             <thead>
-                                <tr class="border-b border-ink-100 text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
+                                <tr class="border-b border-line text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
                                     <th scope="col" class="px-4 py-2.5">Jadwal</th>
                                     <th scope="col" class="px-3 py-2.5">Ruang</th>
                                     <th scope="col" class="px-3 py-2.5">Sesi</th>
@@ -497,7 +497,7 @@
                                     <th scope="col" class="px-3 py-2.5 text-right">Belum</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-ink-100">
+                            <tbody class="divide-y divide-line">
                                 @foreach ($konsolRuang as $baris)
                                     <tr>
                                         <td class="max-w-40 truncate px-4 py-2.5 font-semibold text-ink-strong" title="{{ $baris['jadwal'] }}">{{ $baris['jadwal'] }}</td>
@@ -525,7 +525,7 @@
             {{-- Attempt dengan pelanggaran tercatat atau status diblokir. --}}
             <div class="col-span-12 fade-in-up">
                 <x-admin::card title="Perlu Perhatian" icon="ri ri-error-warning-line" subtitle="Pelanggaran tercatat atau attempt diblokir dalam penugasan Anda" shadow padding="p-0" class="overflow-hidden">
-                    <ul class="divide-y divide-ink-100">
+                    <ul class="divide-y divide-line">
                         @foreach ($perhatian as $attempt)
                             <li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
                                 <span class="min-w-0 flex-1">
@@ -588,7 +588,7 @@
         @if ($timelineSesi->isNotEmpty())
             <div class="col-span-12 fade-in-up lg:col-span-7">
                 <x-admin::card title="Timeline Sesi Hari Ini" icon="ri ri-time-line" subtitle="Jadwal berlangsung beserta sesi &amp; ruangnya" shadow padding="p-0" class="overflow-hidden">
-                    <ul class="divide-y divide-ink-100">
+                    <ul class="divide-y divide-line">
                         @foreach ($timelineSesi as $baris)
                             <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3">
                                 <span class="w-16 shrink-0 text-xs font-bold tabular-nums text-primary-600 dark:text-primary-400">{{ $baris['jam'] ?: '—' }}</span>
@@ -609,7 +609,7 @@
         @if ($okupansiRuang->isNotEmpty())
             <div class="{{ $timelineSesi->isNotEmpty() ? 'col-span-12 lg:col-span-5' : 'col-span-12' }} fade-in-up">
                 <x-admin::card title="Okupansi Ruang" icon="ri ri-door-line" subtitle="Kursi terisi dari alokasi siswa hari ini" shadow padding="p-0" class="overflow-hidden">
-                    <ul class="divide-y divide-ink-100">
+                    <ul class="divide-y divide-line">
                         @foreach ($okupansiRuang as $ruang)
                             @php $pct = $ruang['kapasitas'] > 0 ? min(100, (int) round($ruang['terisi'] / $ruang['kapasitas'] * 100)) : 0; @endphp
                             <li class="px-4 py-3">
@@ -806,7 +806,7 @@
         @if ($verifikasiLaporan->isNotEmpty())
             <div class="col-span-12 fade-in-up">
                 <x-admin::card title="Verifikasi Laporan" icon="ri ri-file-chart-line" subtitle="Jadwal selesai — kesiapan laporan nilai" shadow padding="p-0" class="overflow-hidden">
-                    <ul class="divide-y divide-ink-100">
+                    <ul class="divide-y divide-line">
                         @foreach ($verifikasiLaporan as $laporan)
                             <li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
                                 <span class="min-w-0 flex-1">

@@ -772,6 +772,7 @@ class AdminCbtController extends Controller
             'academicSemesters' => AcademicSemester::orderBy('semester')->get(),
             'tp_active'         => $tpActive,
             'smt_active'        => $smtActive,
+            'rentangSesi'       => ExamSession::rentangWaktu(),
         ]);
     }
 

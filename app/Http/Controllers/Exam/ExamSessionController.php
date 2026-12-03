@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Exam;
 
 use App\Http\Controllers\Controller;
+use App\Models\ExamSchedule;
 use App\Models\ExamSession;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -52,6 +54,7 @@ class ExamSessionController extends Controller
         $validated['name'] = trim($validated['name']);
 
         $session = ExamSession::create($validated);
+        $this->selaraskanWaktuJadwal();
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -87,6 +90,7 @@ class ExamSessionController extends Controller
         $validated['name'] = trim($validated['name']);
 
         $session->update($validated);
+        $this->selaraskanWaktuJadwal();
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -116,6 +120,7 @@ class ExamSessionController extends Controller
         }
 
         $session->delete();
+        $this->selaraskanWaktuJadwal();
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -125,5 +130,33 @@ class ExamSessionController extends Controller
         }
 
         return redirect()->route('cbt.admin.exam.sesi.index')->with('success', 'Sesi ujian berhasil dihapus.');
+    }
+
+    /**
+     * Jam jadwal selalu mengikuti Pengaturan Sesi: tanggal tetap, bagian jam
+     * ditulis ulang ke rentang sesi terawal–terakhir. Dipanggil setiap kali
+     * konfigurasi sesi berubah agar jadwal tidak menyimpan jam basi.
+     */
+    private function selaraskanWaktuJadwal(): void
+    {
+        $rentang = ExamSession::rentangWaktu();
+
+        ExamSchedule::query()
+            ->whereNotNull('start_time')
+            ->whereNotNull('end_time')
+            ->chunkById(100, function ($schedules) use ($rentang) {
+                foreach ($schedules as $jadwal) {
+                    $mulai   = $jadwal->start_time->toDateString().' '.$rentang['mulai'];
+                    $selesai = $jadwal->end_time->toDateString().' '.$rentang['selesai'];
+
+                    if (! Carbon::parse($selesai)->gt(Carbon::parse($mulai))) {
+                        continue;
+                    }
+
+                    $jadwal->start_time = $mulai;
+                    $jadwal->end_time = $selesai;
+                    $jadwal->save();
+                }
+            });
     }
 }

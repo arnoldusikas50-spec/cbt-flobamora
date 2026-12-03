@@ -44,13 +44,19 @@ function cjMakeUser(string $role = 'admin'): User
 
 function cjMakeSchedule(array $attrs = []): ExamSchedule
 {
+    // Counter deterministik: rand() bisa menabrak UNIQUE subjects.code /
+    // question_banks.code bila satu test membuat lebih dari satu jadwal.
+    static $counter = 0;
+    $counter++;
+    $suffix = str_pad((string) $counter, 4, '0', STR_PAD_LEFT);
+
     $tp  = AcademicYear::firstOrCreate(['year' => '2025/2026'], ['is_active' => true]);
     $smt = AcademicSemester::firstOrCreate(['academic_year_id' => $tp->id, 'semester' => '1'], ['is_active' => true]);
-    $sub = Subject::create(['name' => 'Biologi Jdw ' . rand(100, 999), 'code' => 'BIO' . rand(10, 99)]);
+    $sub = Subject::create(['name' => 'Biologi Jdw ' . $suffix, 'code' => 'BIO' . $suffix]);
     $et  = ExamType::firstOrCreate(['name' => 'PTS'], ['code' => 'PTS']);
 
     $bank = QuestionBank::create([
-        'code'                 => 'BNK-JDW-' . rand(100, 999),
+        'code'                 => 'BNK-JDW-' . $suffix,
         'name'                 => 'Bank Soal Biologi',
         'subject_id'           => $sub->id,
         'level'                => '11',
