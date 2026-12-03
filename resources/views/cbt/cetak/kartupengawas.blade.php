@@ -35,9 +35,6 @@
                             class="hidden inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">
                         <i class="ri ri-printer-fill text-base"></i> Cetak Kartu Pengawas
                     </button>
-                    <button type="button" id="btn-pdf" class="hidden inline-flex items-center gap-2 rounded-lg bg-sky-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700">
-                        <i class="ri ri-file-pdf-2-fill text-base"></i> Unduh PDF
-                    </button>
                 </div>
             </div>
 
@@ -125,9 +122,8 @@
 @section('styles')
 <style>
     /* ==========================================
-       KARTU PENGAWAS — Ukuran Standar ID Card B2
-       Insert B2: 65mm x 105mm (Portrait)
-       Layout A4 Portrait: 3 kolom x 2 baris = 6 kartu/halaman (195mm x 210mm)
+       KARTU PENGAWAS — 3 kolom x 3 baris = 9 kartu/halaman A4
+       Ukuran kartu: 62mm x 90mm (Portrait)
        ========================================== */
 
     .kpg-page {
@@ -147,22 +143,20 @@
 
     .kpg-grid {
         display: grid !important;
-        grid-template-columns: repeat(3, 65mm) !important;
-        gap: 0;
+        grid-template-columns: repeat(3, 62mm) !important;
+        gap: 4mm;
         width: fit-content;
         margin: 0 auto;
-        border-top: 1px dashed #94a3b8;
-        border-left: 1px dashed #94a3b8;
     }
 
-    /* Ukuran exact B2: 65mm x 105mm */
+    /* Ukuran 62mm x 90mm: muat 3 kolom x 3 baris (9 kartu) per halaman A4 */
     .kpg-card {
-        width: 65mm;
-        height: 105mm;
-        border-right: 1px dashed #94a3b8;
-        border-bottom: 1px dashed #94a3b8;
+        width: 62mm;
+        height: 90mm;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
         background-color: #ffffff;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='320' viewBox='0 0 180 320'%3E%3Cpolygon points='180,0 110,55 180,110' fill='%230ea5e9' fill-opacity='0.10'/%3E%3Cpolygon points='180,110 110,55 110,165' fill='%230284c7' fill-opacity='0.07'/%3E%3Cpolygon points='180,110 110,165 180,220' fill='%230ea5e9' fill-opacity='0.12'/%3E%3Cpolygon points='110,165 50,220 110,275' fill='%23e0f2fe' fill-opacity='0.45'/%3E%3Cpolygon points='180,220 110,165 110,275' fill='%230284c7' fill-opacity='0.09'/%3E%3Cpolygon points='180,220 110,275 180,320' fill='%230ea5e9' fill-opacity='0.12'/%3E%3C/svg%3E");
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='320' viewBox='0 0 180 320'%3E%3Cpolygon points='180,0 110,55 180,110' fill='%230ea5e9' fill-opacity='0.06'/%3E%3Cpolygon points='180,110 110,55 110,165' fill='%230284c7' fill-opacity='0.04'/%3E%3Cpolygon points='180,110 110,165 180,220' fill='%230ea5e9' fill-opacity='0.07'/%3E%3Cpolygon points='110,165 50,220 110,275' fill='%23e0f2fe' fill-opacity='0.35'/%3E%3Cpolygon points='180,220 110,165 110,275' fill='%230284c7' fill-opacity='0.05'/%3E%3Cpolygon points='180,220 110,275 180,320' fill='%230ea5e9' fill-opacity='0.07'/%3E%3C/svg%3E");
         background-position: right center;
         background-repeat: no-repeat;
         background-size: 62% 100%;
@@ -178,24 +172,24 @@
 
     /* ---- Left blue strip ---- */
     .kpg-side-strip {
-        width: 11mm;
+        width: 10mm;
         flex-shrink: 0;
         background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 65%, #0369a1 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: space-between;
-        padding: 3.5mm 1mm 5mm 1mm;
+        padding: 3mm 1mm 4mm 1mm;
         box-sizing: border-box;
     }
 
     .kpg-side-logo {
-        width: 7.5mm;
-        height: 7.5mm;
+        width: 7mm;
+        height: 7mm;
         object-fit: contain;
         background: #ffffff;
         border-radius: 50%;
-        padding: 0.6mm;
+        padding: 0.5mm;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
     }
 
@@ -203,9 +197,9 @@
         writing-mode: vertical-rl;
         transform: rotate(180deg);
         color: #ffffff;
-        font-size: 11.5pt;
+        font-size: 10.5pt;
         font-weight: 900;
-        letter-spacing: 3.5px;
+        letter-spacing: 3px;
         text-transform: uppercase;
         line-height: 1;
         margin: auto 0;
@@ -213,14 +207,15 @@
         white-space: nowrap;
     }
 
-    /* ---- Right main area (54mm) ---- */
+    /* ---- Right main area (52mm) ---- */
     .kpg-main {
         flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding: 3.5mm 3mm 3mm 3mm;
+        justify-content: space-between;
+        padding: 3mm 2.8mm 2.5mm 2.8mm;
         box-sizing: border-box;
         text-align: center;
     }
@@ -228,35 +223,41 @@
     /* ---- Title block ---- */
     .kpg-title-block {
         width: 100%;
-        margin-bottom: 3mm;
     }
 
     .kpg-h1 {
-        font-size: 8.2pt;
-        font-weight: 900;
+        font-size: 7.4pt;
+        font-weight: 800;
         text-transform: uppercase;
         color: #0f172a;
-        margin: 0 0 1mm 0;
+        margin: 0 0 0.4mm 0;
         line-height: 1.15;
-        letter-spacing: 0.2px;
     }
 
     .kpg-h2 {
-        font-size: 6.2pt;
-        font-weight: 800;
+        font-size: 6pt;
+        font-weight: 600;
         text-transform: uppercase;
         color: #1e293b;
         margin: 0;
-        line-height: 1.2;
+        line-height: 1.15;
     }
 
     .kpg-h3 {
         font-size: 5.6pt;
-        font-weight: 700;
+        font-weight: 500;
         text-transform: uppercase;
         color: #475569;
-        margin: 0.5mm 0 0 0;
+        margin: 0.3mm 0 0 0;
         line-height: 1.15;
+    }
+
+    /* ---- Middle profile block ---- */
+    .kpg-profile-block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
     }
 
     /* ---- Portrait photo (3x4 proporsional) ---- */
@@ -266,8 +267,9 @@
         border: 1px solid #cbd5e1;
         background: #f8fafc;
         overflow: hidden;
-        margin: 1mm 0 3.5mm 0;
+        margin: 0 0 2mm 0;
         flex-shrink: 0;
+        border-radius: 3px;
     }
 
     .kpg-photo {
@@ -277,64 +279,89 @@
         display: block;
     }
 
-    /* ---- Identity table ---- */
-    .kpg-identity {
-        width: 100%;
-        text-align: left;
-        font-size: 6.4pt;
-        color: #0f172a;
-        border-collapse: collapse;
-        margin-bottom: 2mm;
-    }
-
-    .kpg-identity td {
-        padding: 0.5mm 0.3mm;
-        vertical-align: top;
-        line-height: 1.25;
-    }
-
-    .kpg-id-label {
-        width: 9mm;
+    /* ---- Identity (centered name + NIP) ---- */
+    .kpg-name {
+        font-size: 7.4pt;
         font-weight: 800;
         text-transform: uppercase;
         color: #0f172a;
-    }
-
-    .kpg-id-sep {
-        width: 2.5mm;
-        text-align: center;
-        font-weight: 700;
-    }
-
-    .kpg-id-val {
-        font-weight: 700;
+        line-height: 1.18;
+        margin: 0 0 0.4mm 0;
         word-break: break-word;
-        color: #0f172a;
     }
 
-    /* ---- Bottom brand (centered) ---- */
-    .kpg-bottom-brand {
-        margin-top: auto;
-        padding-top: 1.5mm;
+    .kpg-nip {
+        font-size: 6.4pt;
+        font-weight: 600;
+        color: #334155;
+        line-height: 1.15;
+        margin: 0;
+    }
+
+    /* ---- Bottom credential + note block ---- */
+    .kpg-bottom-block {
+        width: 100%;
+    }
+
+    /* ---- Credential + QR Box ---- */
+    .kpg-cred-box {
+        width: 100%;
+        border: 1px solid #38bdf8;
+        border-radius: 6px;
+        background: #ffffff;
+        padding: 4px 6px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        text-align: left;
+    }
+
+    .kpg-qr {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 100%;
+        background: #ffffff;
+    }
+
+    .kpg-creds {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
         gap: 2px;
     }
 
-    .kpg-bottom-logo {
-        max-height: 6.5mm;
-        max-width: 18mm;
-        object-fit: contain;
+    .kpg-cred-item {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.05;
     }
 
-    .kpg-bottom-tag {
-        font-size: 6pt;
+    .kpg-cred-label {
+        font-size: 5.5pt;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .kpg-cred-val {
+        font-size: 8pt;
         font-weight: 800;
-        letter-spacing: 0.5px;
         color: #0284c7;
-        text-transform: uppercase;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .kpg-note {
+        font-size: 5pt;
+        font-style: italic;
+        color: #64748b;
+        margin-top: 1mm;
+        line-height: 1.1;
     }
 
     /* Print Styles */
@@ -384,6 +411,7 @@
 @endsection
 
 @section('scripts')
+<script src="{{ asset('assets/app/js/qrcode.min.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         let allProctors = [];
@@ -422,7 +450,6 @@
                         renderCards();
                         btnLoad.classList.add('hidden');
                         btnPrint.classList.remove('hidden');
-                        document.getElementById('btn-pdf').classList.remove('hidden');
                         selectorContainer.classList.remove('hidden');
                         previewStatus.textContent = `${allProctors.length} pengawas siap dicetak`;
                     }
@@ -480,7 +507,7 @@
 
             btnPrint.disabled = false;
             let html = '';
-            const cardsPerPage = 6; // 3 kolom x 2 baris ukuran B2 (65x105mm) per halaman A4
+            const cardsPerPage = 9; // 3 kolom x 3 baris per halaman A4
             const totalPages = Math.ceil(list.length / cardsPerPage);
 
             for (let page = 0; page < totalPages; page++) {
@@ -500,32 +527,34 @@
                             </div>
                             <div class="kpg-main">
                                 <div class="kpg-title-block">
-                                    <div class="kpg-h1">${escapeHtml(kop.header_2 || kop.header_1)}</div>
-                                    <div class="kpg-h2">${escapeHtml(kop.header_4)}</div>
-                                    <div class="kpg-h3">${escapeHtml(kop.header_3)}</div>
+                                    <div class="kpg-h1">${escapeHtml(kop.header_1)}</div>
+                                    <div class="kpg-h2">${escapeHtml(kop.header_2)}</div>
+                                    <div class="kpg-h3">${escapeHtml(kop.header_4)}</div>
                                 </div>
 
-                                <div class="kpg-photo-wrap">
-                                    <img src="${p.photo}" class="kpg-photo" onerror="this.src='{{ asset('assets/img/profile-default.png') }}'">
+                                <div class="kpg-profile-block">
+                                    <div class="kpg-photo-wrap">
+                                        <img src="${p.photo}" class="kpg-photo" onerror="this.src='{{ asset('assets/img/profile-default.png') }}'">
+                                    </div>
+                                    <div class="kpg-name">${escapeHtml(p.name)}</div>
+                                    ${p.nip && p.nip !== '-' ? `<div class="kpg-nip">${escapeHtml(p.nip)}</div>` : ''}
                                 </div>
 
-                                <table class="kpg-identity">
-                                    <tr>
-                                        <td class="kpg-id-label">NAMA</td>
-                                        <td class="kpg-id-sep">:</td>
-                                        <td class="kpg-id-val">${escapeHtml(p.name)}</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="kpg-id-label">NIP</td>
-                                        <td class="kpg-id-sep">:</td>
-                                        <td class="kpg-id-val">${escapeHtml(p.nip || '-')}</td>
-                                    </tr>
-                                </table>
-
-                                <div class="kpg-bottom-brand">
-                                    ${logoKanan
-                                        ? `<img src="${logoKanan}" class="kpg-bottom-logo" onerror="this.style.display='none'">`
-                                        : `<span class="kpg-bottom-tag">${escapeHtml(appSingkatan)}</span>`}
+                                <div class="kpg-bottom-block">
+                                    <div class="kpg-cred-box">
+                                        <div class="kpg-qr" id="kpg-qr-${i}"></div>
+                                        <div class="kpg-creds">
+                                            <div class="kpg-cred-item">
+                                                <span class="kpg-cred-label">username</span>
+                                                <span class="kpg-cred-val">${escapeHtml(p.username || '-')}</span>
+                                            </div>
+                                            <div class="kpg-cred-item">
+                                                <span class="kpg-cred-label">password</span>
+                                                <span class="kpg-cred-val">${escapeHtml(p.password || '-')}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="kpg-note">Mohon menjaga kerahasiaan kode akses ini</div>
                                 </div>
                             </div>
                         </div>
@@ -536,15 +565,24 @@
             }
 
             previewContainer.innerHTML = html;
-        }
 
-        // Unduh PDF: kartu pengawas untuk daftar yang sedang dipilih.
-        document.getElementById('btn-pdf').addEventListener('click', function () {
-            if (selectedIds.size === 0) { alert('Pilih minimal satu pengawas.'); return; }
-            const params = new URLSearchParams({ format: 'pdf' });
-            selectedIds.forEach(id => params.append('ids[]', id));
-            window.location.href = '{{ route('cbt.documents.kartu_pengawas_pilih') }}?' + params.toString();
-        });
+            setTimeout(() => {
+                for (let i = 0; i < list.length; i++) {
+                    const el = document.getElementById('kpg-qr-' + i);
+                    if (el && typeof QRCode !== 'undefined') {
+                        el.innerHTML = '';
+                        new QRCode(el, {
+                            text: list[i].username || list[i].nip || list[i].name || 'PENGAWAS',
+                            width: 40,
+                            height: 40,
+                            colorDark: '#000000',
+                            colorLight: '#ffffff',
+                            correctLevel: QRCode.CorrectLevel.M
+                        });
+                    }
+                }
+            }, 80);
+        }
 
         btnPrint.addEventListener('click', function () {
             window.print();

@@ -5,26 +5,140 @@
     <title>Berita Acara Pelaksanaan Ujian</title>
     @include('documents._arsip_preview_styles', ['orientation' => 'portrait'])
     <style>
-        p { text-align: justify; margin: 8px 0; }
-        table { width: 100%; border-collapse: collapse; margin: 12px 0; }
-        table.meta td { padding: 3px 0; vertical-align: top; }
-        table.meta td.label { width: 32%; }
-        table.meta td.sep { width: 3%; }
-        table.data th, table.data td { border: 1px solid #000; padding: 5px 7px; font-size: 10.5pt; }
-        table.data th { background: #f1f5f9; text-align: left; }
-        .nomor { width: 6%; text-align: center; }
-        .ttd { width: 100%; margin-top: 24px; break-inside: avoid; page-break-inside: avoid; }
-        .ttd td { text-align: center; vertical-align: top; width: 50%; padding: 0 10px; }
-        .ttd .space { height: 62px; }
+        body { font-size: 10.5pt; line-height: 1.45; }
+        p { text-align: justify; margin: 6px 0; }
+        .ba-title {
+            text-align: center;
+            font-size: 12.5pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            text-decoration: underline;
+            margin: 10px 0 12px;
+        }
+        table.ba-meta {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 6px 0 10px;
+        }
+        table.ba-meta td {
+            padding: 1.5px 2px;
+            vertical-align: top;
+            font-size: 10pt;
+        }
+        table.ba-meta td.num { width: 18px; }
+        table.ba-meta td.label { width: 175px; }
+        table.ba-meta td.sep { width: 12px; text-align: center; }
+        table.ba-data {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 6px 0 12px;
+        }
+        table.ba-data th, table.ba-data td {
+            border: 1px solid #000;
+            padding: 4px 6px;
+            font-size: 9.5pt;
+            vertical-align: middle;
+        }
+        table.ba-data th {
+            background: #f8fafc;
+            text-align: center;
+            font-weight: 700;
+        }
+        .ba-notes-box {
+            border: 1px solid #000;
+            min-height: 54px;
+            padding: 8px 10px;
+            margin: 6px 0 16px;
+            font-size: 10pt;
+            text-transform: uppercase;
+        }
+        table.ba-sig {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        table.ba-sig td {
+            padding: 3px 4px;
+            vertical-align: bottom;
+            font-size: 9.5pt;
+        }
+        table.ba-sig td.sig-num { width: 18px; vertical-align: top; }
+        table.ba-sig td.sig-role { width: 110px; vertical-align: top; }
+        table.ba-sig td.sig-sep { width: 10px; vertical-align: top; }
+        table.ba-sig td.sig-name { vertical-align: top; }
+        table.ba-sig td.sig-ttd { width: 180px; text-align: center; vertical-align: bottom; padding-bottom: 6px; }
+        .sig-line {
+            border-bottom: 1px solid #000;
+            width: 145px;
+            margin: 26px auto 0;
+            height: 1px;
+        }
+        .sig-img {
+            max-height: 44px;
+            max-width: 130px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto -22px;
+        }
+        .ba-footer {
+            border-top: 1px solid #94a3b8;
+            margin-top: 18px;
+            padding-top: 4px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 8pt;
+            font-style: italic;
+            color: #334155;
+        }
         .foto { margin-top: 14px; }
-        .foto img { max-height: 160px; margin-right: 6px; }
-        .note { font-size: 9.5pt; color: #475569; }
+        .foto img { max-height: 140px; margin-right: 6px; border: 1px solid #cbd5e1; }
+        .note { font-size: 9pt; color: #475569; }
     </style>
 </head>
 <body>
 @php
     $c = $report->content ?? [];
-    $tanggal = format_hari_tanggal_id($c['date'] ?? null);
+    $tglRaw = $c['date'] ?? $report->exam_date?->toDateString();
+    $hari = format_tanggal_id($tglRaw, 'l');
+    $tglAngka = format_tanggal_id($tglRaw, 'd');
+    $bulan = format_tanggal_id($tglRaw, 'F');
+    $tahun = format_tanggal_id($tglRaw, 'Y');
+    $jenisUjian = $c['exam_type'] ?: ($c['schedule_title'] ?? $report->title);
+    $mapel = $c['subject'] ?? '-';
+    $durasi = $report->schedule?->duration_minutes ? $report->schedule->duration_minutes.' menit' : '-';
+
+    $scopeIds = array_values(array_filter((array) ($report->schedule?->questionBank?->classrooms_scope ?? [])));
+    $kelasPeserta = $scopeIds !== []
+        ? \App\Models\Classroom::whereIn('id', $scopeIds)->orderBy('name')->pluck('name')->implode(', ')
+        : collect($c['absences'] ?? [])->pluck('class_name')->filter()->unique()->implode(', ');
+    if ($kelasPeserta === '') {
+        $kelasPeserta = '-';
+    }
+
+    $absences = (array) ($c['absences'] ?? []);
+    $absentListText = collect($absences)
+        ->map(fn ($a) => trim(($a['participant_number'] ?? $a['student_id'] ?? '-').' ('.($a['name'] ?? '-').')'))
+        ->implode(', ');
+
+    $supervisors = (array) ($c['supervisors'] ?? []);
+    $pengawasNama = collect($supervisors)->pluck('name')->filter()->implode(', ')
+        ?: ($c['proctor_name'] ?? $report->proctor_name ?? '-');
+    $pengawasNip = $supervisors[0]['nip'] ?? '-';
+    $proktorNama = $app->proctor_name ?: ($c['proctor_name'] ?? '-');
+    $proktorNip = $app->proctor_nip ?: '-';
+    $kepsekNama = $app->headmaster_name ?: '-';
+    $kepsekNip = $app->headmaster_nip ?: '-';
+    $ttdKepsek = $app->urlBerkas('headmaster_signature');
+
+    $catatanList = array_filter([
+        $c['obstacles'] ?? null,
+        $c['solutions'] ?? null,
+    ]);
+    $catatanText = $catatanList !== []
+        ? implode(' — ', $catatanList)
+        : 'Pelaksanaan ujian berjalan lancar, aman dan tertib.';
 @endphp
 
 <div class="preview-toolbar no-print">
@@ -39,151 +153,123 @@
     <div class="paper-sheet">
         @include('documents._arsip_preview_kop', ['app' => $app])
 
-        <div class="doc-title">
-            <h2>Berita Acara Pelaksanaan Ujian</h2>
-        </div>
+        <div class="ba-title">BERITA ACARA</div>
 
-<p>
-    Yang bertanda tangan di bawah ini, pengawas ruang pelaksanaan
-    <strong>{{ $c['schedule_title'] ?? $report->title }}</strong>
-    {{ $c['exam_type'] ? '('.$c['exam_type'].')' : '' }} pada:
-</p>
+        <p style="text-indent: 24px;">
+            Pada hari ini <strong>{{ $hari }}</strong> tanggal <strong>{{ $tglAngka }}</strong> bulan <strong>{{ $bulan }}</strong> tahun <strong>{{ $tahun }}</strong>
+            telah diselenggarakan <strong>{{ $jenisUjian }}</strong> untuk Mata Pelajaran <strong>{{ $mapel }}</strong>
+            dari pukul <strong>{{ $c['start_time'] ?? '-' }}</strong> sampai dengan pukul <strong>{{ $c['end_time'] ?? '-' }}</strong>
+        </p>
 
-<table class="meta">
-    <tr><td class="label">Hari / Tanggal</td><td class="sep">:</td><td>{{ $tanggal }}</td></tr>
-    <tr><td class="label">Mata Pelajaran</td><td class="sep">:</td><td>{{ $c['subject'] ?? '-' }}</td></tr>
-    <tr><td class="label">Ruang</td><td class="sep">:</td><td>{{ $c['room'] ?? '-' }}{{ !empty($c['room_code']) ? ' ('.$c['room_code'].')' : '' }}</td></tr>
-    <tr><td class="label">Sesi</td><td class="sep">:</td><td>{{ $c['session'] ?? '-' }}{{ !empty($c['session_code']) ? ' ('.$c['session_code'].')' : '' }}</td></tr>
-    <tr><td class="label">Waktu Pelaksanaan</td><td class="sep">:</td><td>{{ $c['start_time'] ?? '-' }} s.d. {{ $c['end_time'] ?? '-' }} {{ zona_waktu_id() }}</td></tr>
-</table>
+        <table class="ba-meta">
+            <tr><td class="num">1.</td><td class="label">Pada Sekolah</td><td class="sep">:</td><td>{{ $app->namaSekolah() }}</td></tr>
+            <tr><td></td><td class="label">Ruang</td><td class="sep">:</td><td>{{ $c['room'] ?? '-' }}{{ !empty($c['room_code']) ? ' ('.$c['room_code'].')' : '' }}</td></tr>
+            <tr><td></td><td class="label">Sesi</td><td class="sep">:</td><td>{{ $c['session'] ?? '-' }}{{ !empty($c['session_code']) ? ' ('.$c['session_code'].')' : '' }}</td></tr>
+            <tr><td></td><td class="label">Kelas Peserta</td><td class="sep">:</td><td>{{ $kelasPeserta }}</td></tr>
+            <tr><td></td><td class="label">Durasi Ujian</td><td class="sep">:</td><td>{{ $durasi }}</td></tr>
+            <tr><td></td><td class="label">Jumlah Peserta Seharusnya</td><td class="sep">:</td><td>{{ $c['expected'] ?? 0 }} orang</td></tr>
+            <tr><td></td><td class="label">Jumlah Peserta Hadir</td><td class="sep">:</td><td>{{ $c['present'] ?? 0 }} orang</td></tr>
+            <tr><td></td><td class="label">Jumlah Peserta Tidak Hadir</td><td class="sep">:</td><td>{{ $c['absent'] ?? 0 }} orang</td></tr>
+            <tr><td></td><td class="label">Nomor Peserta Tidak Hadir</td><td class="sep">:</td><td>{{ $absentListText !== '' ? $absentListText : '-' }}</td></tr>
+            <tr><td></td><td class="label">Rincian Ketidakhadiran</td><td class="sep">:</td><td>{{ $absences !== [] ? '' : '...........................................................' }}</td></tr>
+            <tr><td></td><td class="label">Pengawas Ujian</td><td class="sep">:</td><td>{{ $pengawasNama }}</td></tr>
+        </table>
 
-<p>Dengan rincian kehadiran sebagai berikut:</p>
+        @if($absences !== [])
+            <table class="ba-data">
+                <thead>
+                    <tr>
+                        <th style="width: 34px;">No</th>
+                        <th>Nama Siswa</th>
+                        <th style="width: 110px;">Nomor Peserta</th>
+                        <th style="width: 75px;">Kelas</th>
+                        <th style="width: 85px;">Alasan</th>
+                        <th style="width: 165px;">Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($absences as $i => $a)
+                        <tr>
+                            <td style="text-align: center;">{{ $i + 1 }}</td>
+                            <td>{{ $a['name'] ?? '-' }}</td>
+                            <td style="text-align: center;">{{ $a['participant_number'] ?? $a['student_id'] ?? '-' }}</td>
+                            <td style="text-align: center;">{{ $a['class_name'] ?? '-' }}</td>
+                            <td style="text-align: center;">{{ $a['reason'] ?? '-' }}</td>
+                            <td>{{ !empty($a['note']) ? $a['note'] : '-' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
 
-<table class="data">
-    <tr>
-        <th style="width:40%">Uraian</th>
-        <th style="width:20%" class="nomor">Jumlah</th>
-        <th style="width:40%">Keterangan</th>
-    </tr>
-    <tr>
-        <td>Peserta seharusnya hadir</td>
-        <td class="nomor">{{ $c['expected'] ?? 0 }}</td>
-        <td>Sesuai alokasi ruang dan sesi</td>
-    </tr>
-    <tr>
-        <td>Peserta hadir</td>
-        <td class="nomor">{{ $c['present'] ?? 0 }}</td>
-        <td>Dihitung dari jumlah absen pada daftar hadir</td>
-    </tr>
-    <tr>
-        <td>Peserta tidak hadir</td>
-        <td class="nomor">{{ $c['absent'] ?? 0 }}</td>
-        <td>&nbsp;</td>
-    </tr>
-</table>
+        <p style="margin-top: 8px;">
+            2. &nbsp;Catatan selama <strong>{{ $jenisUjian }}</strong> berlangsung :
+        </p>
+        <div class="ba-notes-box">{{ $catatanText }}</div>
 
-@if(!empty($c['absences']))
-    <p>Peserta yang tidak hadir:</p>
-    <table class="data">
-        <thead>
+        <table class="ba-sig">
             <tr>
-                <th class="nomor">No.</th>
-                <th>No. Peserta</th>
-                <th>Nama</th>
-                <th>Kelas</th>
-                <th style="width:28%">Alasan</th>
+                <td colspan="4"></td>
+                <td class="sig-ttd" style="font-weight: 700; padding-bottom: 2px;">TTD</td>
             </tr>
-        </thead>
-        <tbody>
-            @foreach ($c['absences'] as $i => $a)
-                <tr>
-                    <td class="nomor">{{ $i + 1 }}</td>
-                    <td>{{ $a['participant_number'] ?? $a['student_id'] ?? '-' }}</td>
-                    <td>{{ $a['name'] ?? '-' }}</td>
-                    <td>{{ $a['class_name'] ?? '-' }}</td>
-                    <td>{{ $a['reason'] ?? '-' }}{{ !empty($a['note']) ? ' ('.$a['note'].')' : '' }}</td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-@else
-    <p>Seluruh peserta yang teralokasi pada ruang dan sesi ini hadir.</p>
-@endif
+            <tr>
+                <td class="sig-num">1.</td>
+                <td class="sig-role">Pengawas</td>
+                <td class="sig-sep">:</td>
+                <td class="sig-name">
+                    <div>{{ $pengawasNama }}</div>
+                    <div style="margin-top: 2px;">NIP. &nbsp;&nbsp;: {{ $pengawasNip }}</div>
+                </td>
+                <td class="sig-ttd">
+                    <div class="sig-line"></div>
+                </td>
+            </tr>
+            <tr>
+                <td class="sig-num">2.</td>
+                <td class="sig-role">Proktor</td>
+                <td class="sig-sep">:</td>
+                <td class="sig-name">
+                    <div>{{ $proktorNama }}</div>
+                    <div style="margin-top: 2px;">NIP. &nbsp;&nbsp;: {{ $proktorNip }}</div>
+                </td>
+                <td class="sig-ttd">
+                    <div class="sig-line"></div>
+                </td>
+            </tr>
+            <tr>
+                <td class="sig-num">3.</td>
+                <td class="sig-role">Kepala Sekolah</td>
+                <td class="sig-sep">:</td>
+                <td class="sig-name">
+                    <div>{{ $kepsekNama }}</div>
+                    <div style="margin-top: 2px;">NIP. &nbsp;&nbsp;: {{ $kepsekNip }}</div>
+                </td>
+                <td class="sig-ttd">
+                    @if ($ttdKepsek)
+                        <img src="{{ $ttdKepsek }}" alt="TTD Kepala Sekolah" class="sig-img" onerror="this.style.display='none'">
+                    @endif
+                    <div class="sig-line"></div>
+                </td>
+            </tr>
+        </table>
 
-<p>Kendala pelaksanaan dan tindak lanjut:</p>
-<table class="data">
-    <tr>
-        <td style="width:22%">Kendala</td>
-        <td>: {{ $c['obstacles'] ?: 'Tidak ada kendala berarti selama pelaksanaan ujian.' }}</td>
-    </tr>
-    <tr>
-        <td>Tindak lanjut</td>
-        <td>: {{ $c['solutions'] ?: 'Pelaksanaan ujian berjalan tertib, aman, dan lancar.' }}</td>
-    </tr>
-</table>
+        @if(!empty(array_filter($photoUrls)))
+            <div class="foto">
+                <p class="note">Dokumentasi pelaksanaan:</p>
+                @foreach ($photoUrls as $url)
+                    <img src="{{ $url }}" alt="Dokumentasi pelaksanaan ujian">
+                @endforeach
+            </div>
+        @endif
 
-@if(!empty($c['supervisors']))
-    <p>Pengawas bertugas:</p>
-    <table class="data">
-        <thead>
-            <tr><th class="nomor">No.</th><th>Nama</th><th style="width:28%">NIP</th></tr>
-        </thead>
-        <tbody>
-            @foreach ($c['supervisors'] as $i => $s)
-                <tr>
-                    <td class="nomor">{{ $i + 1 }}</td>
-                    <td>{{ $s['name'] ?? '-' }}</td>
-                    <td>{{ $s['nip'] ?? '-' }}</td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-@endif
+        @if($attachmentUrl)
+            <p class="note">Lampiran: <a href="{{ $attachmentUrl }}">{{ $attachmentUrl }}</a></p>
+        @endif
 
-<table class="ttd">
-    <tr>
-        <td>
-            Mengetahui,<br>Ketua Panitia / koordinator
-            <div class="space"></div>
-            <strong>{{ $report->supervisor_nip ?: '(............................)' }}</strong><br>
-            <span class="note">NIP: {{ $report->supervisor_nip ?: '-' }}</span>
-        </td>
-        <td>
-            {{ $c['room'] ?? '-' }}, {{ $tanggal }}<br>Pengawas Ruang
-            <div class="space"></div>
-            <strong>{{ $c['proctor_name'] ?? $report->proctor_name ?? '(............................)' }}</strong><br>
-            <span class="note">Arsip laporan #{{ $report->id }}</span>
-        </td>
-    </tr>
-</table>
-
-@if(!empty(array_filter($photoUrls)))
-    <div class="foto">
-        <p class="note">Dokumentasi pelaksanaan:</p>
-        @foreach ($photoUrls as $url)
-            <img src="{{ $url }}" alt="Dokumentasi pelaksanaan ujian">
-        @endforeach
-    </div>
-@endif
-
-@if($attachmentUrl)
-    <p class="note">Lampiran: <a href="{{ $attachmentUrl }}">{{ $attachmentUrl }}</a></p>
-@endif
-
-<p class="note">
-    Dokumen ini merupakan arsip isian
-    {{ $report->uploader?->name ?? '-' }}
-    dan tercatat dengan status
-    @switch($report->status)
-        @case(\App\Models\ExamOfficialReport::STATUS_APPROVED) Disetujui @break
-        @case(\App\Models\ExamOfficialReport::STATUS_CORRECTION) Perlu Perbaikan @break
-        @default Dalam Penelaahan
-    @endswitch
-    @if($report->approver)
-        oleh {{ $report->approver->name }} pada {{ $report->approved_at?->format('d/m/Y H:i') }}
-    @endif
-    .
-</p>
+        <div class="ba-footer">
+            <span>Dokumen ini ditandatangani secara digital</span>
+            <span>dicetak pada : {{ format_tanggal_waktu_id(now(), 'd F Y H:i', false) }}</span>
+        </div>
     </div>
 </div>
 </body>

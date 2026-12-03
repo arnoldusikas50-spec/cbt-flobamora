@@ -162,11 +162,11 @@
 
 @section('styles')
 <style>
-    /* Styling Kartu Peserta CI4 Parity */
+    /* Styling Kartu Peserta */
     .kp-grid {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 6px;
+        gap: 8px;
         align-items: start;
         width: 100%;
     }
@@ -175,32 +175,34 @@
         width: 100%;
         height: 6.8cm;
         min-height: 6.8cm;
-        border: 1px solid #334155;
+        border: 1px solid #475569;
         background: #ffffff;
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         position: relative;
         overflow: hidden;
         display: flex;
         flex-direction: column;
-        color: #1e293b;
+        justify-content: space-between;
+        color: #0f172a;
         box-sizing: border-box;
-        border-radius: 8px;
+        border-radius: 6px;
+        padding: 6px 10px;
         break-inside: avoid;
     }
 
     .kp-header {
         display: flex;
         align-items: center;
-        padding: 5px 10px;
-        border-bottom: 1px solid #e2e8f0;
-        background: linear-gradient(to right, #ffffff, #f8fafc);
-        min-height: 58px;
+        padding: 0 0 4px 0;
+        background: #ffffff;
+        min-height: 48px;
     }
 
     .kp-logo {
-        width: 44px;
-        height: 44px;
+        width: 42px;
+        height: 42px;
         object-fit: contain;
+        flex-shrink: 0;
     }
 
     .kp-header-text {
@@ -211,18 +213,18 @@
 
     .kp-h1 {
         font-size: 7pt;
-        font-weight: 600;
-        color: #0f172a;
+        font-weight: 500;
+        color: #1e293b;
         margin: 0;
-        line-height: 1.1;
+        line-height: 1.15;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.2px;
     }
 
     .kp-h2 {
         font-size: 7.5pt;
-        font-weight: 700;
-        color: #1e40af;
+        font-weight: 600;
+        color: #1e293b;
         margin: 0;
         line-height: 1.15;
     }
@@ -238,77 +240,88 @@
 
     .kp-h4 {
         font-size: 6pt;
-        font-weight: 500;
-        color: #475569;
-        margin: 0;
-        line-height: 1.1;
+        font-weight: 400;
+        color: #64748b;
+        margin: 1px 0 0 0;
+        line-height: 1.15;
     }
 
     .kp-body {
         display: flex;
-        padding: 6px 10px;
-        height: 108px;
+        align-items: flex-start;
+        padding: 4px 0;
+        flex: 1;
         position: relative;
     }
 
     .kp-content {
         flex: 1;
+        min-width: 0;
         margin-right: 8px;
     }
 
     .kp-row {
         display: flex;
         align-items: flex-start;
-        margin-bottom: 2px;
+        margin-bottom: 3px;
         font-size: 8pt;
         line-height: 1.25;
     }
 
     .kp-label {
-        width: 80px;
-        font-weight: 600;
-        color: #475569;
+        width: 68px;
+        font-weight: 500;
+        color: #64748b;
+        flex-shrink: 0;
     }
 
     .kp-sep {
         width: 10px;
         text-align: center;
-        font-weight: bold;
+        color: #64748b;
+        font-weight: 500;
+        flex-shrink: 0;
     }
 
     .kp-value {
         flex: 1;
-        font-weight: 600;
+        min-width: 0;
+        font-weight: 700;
         color: #0f172a;
         word-break: break-word;
     }
 
+    .kp-value-name {
+        color: #1d4ed8;
+    }
+
     .kp-sidebar {
-        width: 65px;
+        width: 66px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: flex-start;
+        flex-shrink: 0;
     }
 
     .kp-photo {
-        width: 62px;
+        width: 64px;
         height: 78px;
         object-fit: cover;
         border-radius: 4px;
-        border: 1px solid #cbd5e1;
-        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
     }
 
     .kp-footer {
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        padding: 4px 10px;
-        border-top: 1px dashed #cbd5e1;
-        background: #f8fafc;
-        height: 72px;
+        padding: 2px 0 0 0;
+        background: #ffffff;
+        height: 68px;
         box-sizing: border-box;
+        gap: 8px;
     }
 
     .kp-qr-box {
@@ -318,49 +331,47 @@
         align-items: center;
         justify-content: center;
         background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 4px;
-        padding: 2px;
+        flex-shrink: 0;
     }
 
     .kp-creds {
         flex: 1;
-        padding: 0 8px;
-        font-size: 9.5pt;
+        min-width: 0;
+        padding: 0 4px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
     }
 
     .kp-cred-item {
         display: flex;
-        gap: 5px;
-        margin-bottom: 3px;
-        align-items: baseline;
+        flex-direction: column;
+        line-height: 1.1;
     }
 
     .kp-cred-label {
-        width: 62px;
+        font-size: 6.5pt;
         color: #64748b;
-        font-weight: 600;
-        flex-shrink: 0;
+        font-weight: 500;
     }
 
     .kp-cred-val {
-        font-family: monospace;
-        font-weight: 700;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-weight: 800;
         font-size: 10pt;
-        color: #0f172a;
-        background: #e2e8f0;
-        padding: 0 5px;
-        border-radius: 2px;
+        color: #1d4ed8;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
     .kp-signature {
-        width: 120px;
+        width: 135px;
         text-align: center;
         font-size: 6.5pt;
-        line-height: 1.1;
+        line-height: 1.15;
+        flex-shrink: 0;
     }
 
     .kp-sig-city {
@@ -369,34 +380,38 @@
     }
 
     .kp-sig-title {
-        font-weight: 600;
-        color: #0f172a;
+        font-weight: 500;
+        color: #475569;
         margin-bottom: 2px;
     }
 
     .kp-sig-img {
-        max-height: 46px;
-        max-width: 105px;
+        max-height: 44px;
+        max-width: 110px;
         object-fit: contain;
         display: block;
-        margin: -4px auto -10px auto;
+        margin: -6px auto -12px auto;
+        position: relative;
+        z-index: 1;
     }
 
     .kp-sig-name {
         font-weight: 700;
         text-decoration: underline;
         color: #0f172a;
-        margin-top: 1px;
+        margin-top: 2px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         max-width: 100%;
-        font-size: 5.8pt;
+        font-size: 6.2pt;
+        position: relative;
+        z-index: 2;
     }
 
     .kp-sig-nip {
-        font-size: 5.5pt;
-        color: #64748b;
+        font-size: 5.8pt;
+        color: #475569;
     }
 
     .kp-page {
@@ -588,9 +603,9 @@
                                         <div class="kp-value">${escapeHtml(s.nomor_peserta)}</div>
                                     </div>
                                     <div class="kp-row">
-                                        <div class="kp-label">Nama Siswa</div>
+                                        <div class="kp-label">Nama</div>
                                         <div class="kp-sep">:</div>
-                                        <div class="kp-value truncate" title="${escapeHtml(s.nama)}">${escapeHtml(s.nama)}</div>
+                                        <div class="kp-value kp-value-name truncate" title="${escapeHtml(s.nama)}">${escapeHtml(s.nama)}</div>
                                     </div>
                                     <div class="kp-row">
                                         <div class="kp-label">NIS / NISN</div>
@@ -603,7 +618,7 @@
                                         <div class="kp-value">${escapeHtml(s.nama_kelas)}</div>
                                     </div>
                                     <div class="kp-row">
-                                        <div class="kp-label">Ruang / Sesi</div>
+                                        <div class="kp-label">Ruang/Sesi</div>
                                         <div class="kp-sep">:</div>
                                         <div class="kp-value">${escapeHtml(s.ruang_kelas)} / ${escapeHtml(s.sesi_kelas)}</div>
                                     </div>
@@ -616,18 +631,18 @@
                                 <div class="kp-qr-box" id="qr-${i}"></div>
                                 <div class="kp-creds">
                                     <div class="kp-cred-item">
-                                        <span class="kp-cred-label">Username:</span>
+                                        <span class="kp-cred-label">username</span>
                                         <span class="kp-cred-val">${escapeHtml(s.username)}</span>
                                     </div>
                                     <div class="kp-cred-item">
-                                        <span class="kp-cred-label">Password:</span>
+                                        <span class="kp-cred-label">password</span>
                                         <span class="kp-cred-val">${escapeHtml(s.password)}</span>
                                     </div>
                                 </div>
                                 <div class="kp-signature">
                                     <div class="kp-sig-city">${escapeHtml(kota)}, ${escapeHtml(kop.tanggal)}</div>
-                                    <div class="kp-sig-title">Kepala Sekolah,</div>
-                                    ${tandaTangan ? `<img src="${tandaTangan}" class="kp-sig-img" onerror="this.style.display='none'">` : '<div style="height:36px;"></div>'}
+                                    <div class="kp-sig-title">Kepala Sekolah</div>
+                                    ${tandaTangan ? `<img src="${tandaTangan}" class="kp-sig-img" onerror="this.style.display='none'">` : '<div style="height:32px;"></div>'}
                                     <div class="kp-sig-name">${escapeHtml(kepsek)}</div>
                                     ${nipKepsek && nipKepsek !== '-' ? `<div class="kp-sig-nip">NIP. ${escapeHtml(nipKepsek)}</div>` : ''}
                                 </div>

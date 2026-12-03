@@ -155,12 +155,13 @@
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
-        align-items: start;
+        align-items: stretch;
     }
 
     .km-card {
         width: 100%;
-        min-height: 9.2cm;
+        height: auto;
+        min-height: 0;
         border: 1px solid #94a3b8;
         border-radius: 8px;
         background: #ffffff;
@@ -178,7 +179,7 @@
     .km-header {
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: space-between;
         gap: 6px;
         width: 100%;
         border-bottom: 2px solid #0f172a;
@@ -187,12 +188,15 @@
     }
 
     .km-logo {
-        width: 32px;
-        height: 32px;
+        width: 28px;
+        height: 28px;
         object-fit: contain;
+        flex-shrink: 0;
     }
 
     .km-title-wrap {
+        flex: 1;
+        min-width: 0;
         text-align: center;
     }
 
@@ -260,11 +264,12 @@
         display: inline-block;
         background: #0f172a;
         color: #ffffff;
-        font-size: 9pt;
+        font-size: 7.5pt;
         font-weight: 800;
-        padding: 2px 8px;
+        padding: 2px 6px;
         border-radius: 4px;
-        margin-top: 3px;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
 
     .km-qr-box {
@@ -287,7 +292,8 @@
         border-radius: 4px;
         padding: 3px 6px;
         font-size: 6.5pt;
-        margin-top: 4px;
+        margin-top: auto;
+        padding-top: 3px;
         text-align: left;
     }
 
@@ -442,7 +448,7 @@
             const showCred = toggleKredensial.checked;
 
             let html = '';
-            const cardsPerPage = 9; // 3 columns x 3 rows fit on A4
+            const cardsPerPage = showFoto ? 9 : (showQr ? 12 : 15);
             const totalPages = Math.ceil(students.length / cardsPerPage);
 
             for (let page = 0; page < totalPages; page++) {
@@ -462,6 +468,7 @@
                                     <div class="km-title-h1">KARTU MEJA UJIAN</div>
                                     <div class="km-title-h2">${escapeHtml(namaSekolah)}</div>
                                 </div>
+                                <div class="km-seat-badge">MEJA ${escapeHtml(s.nomor_meja || '-')}</div>
                             </div>
 
                             ${showFoto ? `<img src="${s.foto}" class="km-photo" onerror="this.src='{{ asset('assets/img/profile-default.png') }}'">` : ''}
@@ -490,8 +497,6 @@
                                     <td class="km-val">${escapeHtml(s.ruang_kelas)} / ${escapeHtml(s.sesi_kelas)}</td>
                                 </tr>
                             </table>
-
-                            <div class="km-seat-badge">MEJA ${escapeHtml(s.nomor_meja || '-')}</div>
 
                             ${showQr ? `<div class="km-qr-box" id="km-qr-${i}"></div>` : ''}
 

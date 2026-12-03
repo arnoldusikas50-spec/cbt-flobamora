@@ -138,7 +138,7 @@ class CbtCetakController extends Controller
      */
     public function kartuPengawas(Request $request): View
     {
-        $teachers = User::whereIn('role', ['guru', 'pengawas', 'panitia', 'admin'])
+        $teachers = User::whereIn('role', ['panitia', 'pengawas'])
             ->orderBy('name')
             ->get();
         $app = AppSetting::instance();
@@ -413,6 +413,15 @@ class CbtCetakController extends Controller
             }
         }
 
+        $scopeIds = array_values(array_filter((array) ($schedule?->questionBank?->classrooms_scope ?? [])));
+        $classNames = $classroom
+            ? $classroom->name
+            : ($scopeIds !== []
+                ? Classroom::whereIn('id', $scopeIds)->orderBy('name')->pluck('name')->implode(', ')
+                : '-');
+
+        $startTimeRef = $schedule?->start_time ?? now();
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -420,9 +429,13 @@ class CbtCetakController extends Controller
                     'id' => $schedule->id,
                     'title' => $schedule->title,
                     'subject' => $schedule->questionBank?->subject?->name ?? $schedule->title,
-                    'date' => format_tanggal_id($schedule->start_time ?? now()),
-                    'day' => format_tanggal_id($schedule->start_time ?? now(), 'l'),
-                    'year' => $schedule->start_time?->format('Y') ?? date('Y'),
+                    'date' => format_tanggal_id($startTimeRef),
+                    'day' => format_tanggal_id($startTimeRef, 'l'),
+                    'tgl' => format_tanggal_id($startTimeRef, 'd'),
+                    'month' => format_tanggal_id($startTimeRef, 'F'),
+                    'year' => format_tanggal_id($startTimeRef, 'Y'),
+                    'duration_minutes' => $schedule->duration_minutes ?? 60,
+                    'class_names' => $classNames,
                     'start_time' => $schedule->start_time?->format('H:i') ?? '08:00',
                     'end_time' => $schedule->end_time?->format('H:i') ?? '10:00',
                 ] : null,
@@ -483,7 +496,7 @@ class CbtCetakController extends Controller
      */
     public function getPengawasData(Request $request): JsonResponse
     {
-        $teachers = User::whereIn('role', ['guru', 'pengawas', 'panitia', 'admin'])
+        $teachers = User::whereIn('role', ['panitia', 'pengawas'])
             ->orderBy('name')
             ->get();
 
@@ -494,6 +507,8 @@ class CbtCetakController extends Controller
                 'id' => $u->id,
                 'name' => $u->name,
                 'nip' => $u->nip ?: '-',
+                'username' => $u->username ?: ($u->nip ?: '-'),
+                'password' => $u->nip ?: '123456',
                 'role' => ucfirst($u->role),
                 'photo' => $u->photo ? asset('storage/' . $u->photo) : asset('assets/img/profile-default.png'),
                 'school' => $app->namaSekolah(),

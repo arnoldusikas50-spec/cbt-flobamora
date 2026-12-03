@@ -20,7 +20,7 @@
     }
 }" class="space-y-4">
     {{-- Filter Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
+    <div class="no-print rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="ri ri-filter-3-line text-primary-600"></i>Filter Berita Acara Pelaksanaan
@@ -93,14 +93,10 @@
                     </select>
                 </div>
 
-                <div class="flex items-end gap-2 lg:col-span-1">
+                <div class="flex items-end lg:col-span-1">
                     <button type="button" id="btn-print" disabled
                             class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
                         <i class="ri ri-printer-fill"></i> Cetak Berita Acara
-                    </button>
-                    <button type="button" id="btn-pdf"
-                            class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700">
-                        <i class="ri ri-file-pdf-2-fill"></i> PDF
                     </button>
                 </div>
             </div>
@@ -108,8 +104,8 @@
     </div>
 
     {{-- Preview Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
-        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+    <div class="print-preview-card rounded-xl border border-line bg-surface shadow-card">
+        <div class="no-print flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
@@ -118,9 +114,9 @@
                 Menunggu pilihan filter
             </span>
         </div>
-        <div class="overflow-auto bg-slate-100 p-4">
-            <div class="flex justify-center">
-                <div id="print-preview" class="bg-white p-5 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
+        <div class="print-preview-scroll overflow-auto bg-slate-100 p-4">
+            <div class="print-preview-center flex justify-center">
+                <div id="print-preview" class="bg-white shadow-md" style="width: 210mm; min-height: 297mm; padding: 15mm 18mm; box-sizing: border-box; display: flex; flex-direction: column;">
                     <div class="my-5 py-5 text-center text-slate-400">
                         <i class="ri ri-arrow-up-circle-line mb-3 block animate-bounce text-4xl text-primary-600"></i>
                         <h6 class="font-bold text-slate-700">Pilih Jadwal Ujian dan Ruang/Kelas</h6>
@@ -199,23 +195,43 @@
 
     /* Print Styles */
     @media print {
-        body * {
-            visibility: hidden;
+        @page {
+            size: A4 portrait;
+            margin: 15mm 18mm;
         }
-        #print-preview, #print-preview * {
-            visibility: visible;
+        .no-print, .app-sidebar, .app-header, header, aside, nav, footer, .cbt-page-header, .modal, .modal-backdrop {
+            display: none !important;
+        }
+        html, body, .app-wrapper, .app-main, .app-content, .print-preview-card, .print-preview-scroll, .print-preview-center {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            overflow: visible !important;
         }
         #print-preview {
-            position: absolute;
-            left: 0;
-            top: 0;
+            display: flex !important;
+            flex-direction: column !important;
             width: 100% !important;
+            min-width: 0 !important;
+            min-height: 265mm !important;
             margin: 0 !important;
-            padding: 12mm !important;
+            padding: 0 !important;
             box-shadow: none !important;
         }
-        .app-wrapper, .app-sidebar, .app-header, .cbt-page-header, .card, .btn {
-            display: none !important;
+        .ba-sig-table {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
     }
 </style>
@@ -234,10 +250,15 @@
 
         const logoKiri = @json($app->urlBerkas('logo_left') ?? asset('assets/img/logo.png'));
         const logoKanan = @json($app->urlBerkas('logo_right') ?? asset('assets/img/logo.png'));
+        const kopSekolah = @json($app->urlBerkas('school_header'));
         const namaSekolah = @json($app->namaSekolah());
         const alamatSekolah = @json($app->address ?? 'Jalan Pendidikan No. 1');
         const kota = @json($app->city ?? $app->district ?? 'Kota');
         const npsn = @json($app->npsn ?? '-');
+        const kepsekNama = @json($app->headmaster_name ?? '-');
+        const kepsekNip = @json($app->headmaster_nip ?? '-');
+        const ttdKepsek = @json($app->urlBerkas('headmaster_signature'));
+        const dicetakPada = @json(format_tanggal_waktu_id(now(), 'd F Y H:i', false));
 
         window.triggerBeritaLoad = function () {
             const jadwalId = selectJadwal.value;
@@ -293,9 +314,14 @@
 
         function renderBerita(data) {
             const sch = data.schedule || {};
+            const proctors = data.proctor_list || [];
+            const pengawasNama = proctors.length > 0 ? proctors.map(p => p.nama).join(', ') : '....................................';
+            const pengawasNip = (proctors[0] && proctors[0].nip) ? proctors[0].nip : '-';
+            const absentText = (data.absent_students && data.absent_students.length > 0) ? data.absent_students.join(', ') : '-';
 
-            const html = `
-                <table class="ba-header-table">
+            const headerHtml = kopSekolah
+                ? `<div style="width:100%;margin-bottom:10px;"><img src="${escapeHtml(kopSekolah)}" style="display:block;width:100%;height:auto;max-height:180px;object-fit:contain;" onerror="this.style.visibility='hidden'"></div>`
+                : `<table class="ba-header-table">
                     <tr>
                         <td style="width: 15%; text-align: center;">
                             <img src="${logoKiri}" class="ba-logo" onerror="this.style.visibility='hidden'">
@@ -308,94 +334,92 @@
                             <img src="${logoKanan}" class="ba-logo" onerror="this.style.visibility='hidden'">
                         </td>
                     </tr>
-                </table>
+                </table>`;
 
-                <div class="ba-title">BERITA ACARA PELAKSANAAN UJIAN ASESMEN</div>
+            const html = `
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.45; color: #0f172a; flex: 1; display: flex; flex-direction: column;">
+                    ${headerHtml}
 
-                <div class="ba-narrative">
-                    Pada hari ini <strong>${escapeHtml(sch.day || 'Senin')}</strong> tanggal <strong>${escapeHtml(sch.date || now())}</strong>, di <strong>${escapeHtml(namaSekolah)}</strong> telah diselenggarakan pelaksanaan ujian Asesmen Berbasis Komputer (CBT) dengan rincian sebagai berikut:
+                    <div style="text-align: center; font-size: 12.5pt; font-weight: 700; text-transform: uppercase; text-decoration: underline; margin: 10px 0 12px;">BERITA ACARA</div>
+
+                    <p style="text-align: justify; text-indent: 24px; margin: 6px 0;">
+                        Pada hari ini <strong>${escapeHtml(sch.day || 'Senin')}</strong> tanggal <strong>${escapeHtml(sch.tgl || '01')}</strong> bulan <strong>${escapeHtml(sch.month || 'Januari')}</strong> tahun <strong>${escapeHtml(sch.year || '')}</strong>
+                        telah diselenggarakan <strong>${escapeHtml(sch.title || 'Asesmen')}</strong> untuk Mata Pelajaran <strong>${escapeHtml(sch.subject || sch.title || '-')}</strong>
+                        dari pukul <strong>${escapeHtml(sch.start_time || '08:00')}</strong> sampai dengan pukul <strong>${escapeHtml(sch.end_time || '10:00')}</strong>
+                    </p>
+
+                    <table style="width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 10pt;">
+                        <tr><td style="width: 18px;">1.</td><td style="width: 175px;">Pada Sekolah</td><td style="width: 12px; text-align: center;">:</td><td>${escapeHtml(namaSekolah)}</td></tr>
+                        <tr><td></td><td>Ruang</td><td style="text-align: center;">:</td><td>${escapeHtml(data.room)}</td></tr>
+                        <tr><td></td><td>Sesi</td><td style="text-align: center;">:</td><td>${escapeHtml(data.session)}</td></tr>
+                        <tr><td></td><td>Kelas Peserta</td><td style="text-align: center;">:</td><td>${escapeHtml(sch.class_names || '-')}</td></tr>
+                        <tr><td></td><td>Durasi Ujian</td><td style="text-align: center;">:</td><td>${escapeHtml(sch.duration_minutes || 60)} menit</td></tr>
+                        <tr><td></td><td>Jumlah Peserta Seharusnya</td><td style="text-align: center;">:</td><td>${data.total_registered} orang</td></tr>
+                        <tr><td></td><td>Jumlah Peserta Hadir</td><td style="text-align: center;">:</td><td>${data.total_present} orang</td></tr>
+                        <tr><td></td><td>Jumlah Peserta Tidak Hadir</td><td style="text-align: center;">:</td><td>${data.total_absent} orang</td></tr>
+                        <tr><td></td><td>Nomor Peserta Tidak Hadir</td><td style="text-align: center;">:</td><td>${escapeHtml(absentText)}</td></tr>
+                        <tr><td></td><td>Rincian Ketidakhadiran</td><td style="text-align: center;">:</td><td>...........................................................</td></tr>
+                        <tr><td></td><td>Pengawas Ujian</td><td style="text-align: center;">:</td><td>${escapeHtml(pengawasNama)}</td></tr>
+                    </table>
+
+                    <p style="margin: 8px 0 4px;">2. &nbsp;Catatan selama <strong>${escapeHtml(sch.title || 'Asesmen')}</strong> berlangsung :</p>
+                    <div style="border: 1px solid #000; min-height: 54px; padding: 8px 10px; margin: 4px 0 16px; font-size: 10pt; text-transform: uppercase;">
+                        PELAKSANAAN ASESMEN BERJALAN LANCAR, AMAN DAN TERTIB.
+                    </div>
+
+                    <table class="ba-sig-table" style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 9.5pt;">
+                        <tr>
+                            <td colspan="4"></td>
+                            <td style="width: 180px; text-align: center; font-weight: 700; padding-bottom: 2px;">TTD</td>
+                        </tr>
+                        <tr>
+                            <td style="width: 18px; vertical-align: top;">1.</td>
+                            <td style="width: 110px; vertical-align: top;">Pengawas</td>
+                            <td style="width: 10px; vertical-align: top;">:</td>
+                            <td style="vertical-align: top;">
+                                <div>${escapeHtml(pengawasNama)}</div>
+                                <div style="margin-top: 2px;">NIP. &nbsp;&nbsp;: ${escapeHtml(pengawasNip)}</div>
+                            </td>
+                            <td style="width: 180px; text-align: center; vertical-align: bottom; padding-bottom: 6px;">
+                                <div style="border-bottom: 1px solid #000; width: 145px; margin: 26px auto 0; height: 1px;"></div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="vertical-align: top;">2.</td>
+                            <td style="vertical-align: top;">Proktor</td>
+                            <td style="vertical-align: top;">:</td>
+                            <td style="vertical-align: top;">
+                                <div>${escapeHtml(data.proctor_name)}</div>
+                                <div style="margin-top: 2px;">NIP. &nbsp;&nbsp;: ${escapeHtml(data.proctor_nip)}</div>
+                            </td>
+                            <td style="width: 180px; text-align: center; vertical-align: bottom; padding-bottom: 6px;">
+                                <div style="border-bottom: 1px solid #000; width: 145px; margin: 26px auto 0; height: 1px;"></div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="vertical-align: top;">3.</td>
+                            <td style="vertical-align: top;">Kepala Sekolah</td>
+                            <td style="vertical-align: top;">:</td>
+                            <td style="vertical-align: top;">
+                                <div>${escapeHtml(kepsekNama)}</div>
+                                <div style="margin-top: 2px;">NIP. &nbsp;&nbsp;: ${escapeHtml(kepsekNip)}</div>
+                            </td>
+                            <td style="width: 180px; text-align: center; vertical-align: bottom; padding-bottom: 6px;">
+                                ${ttdKepsek ? `<img src="${escapeHtml(ttdKepsek)}" alt="TTD Kepala Sekolah" style="max-height:44px;max-width:130px;object-fit:contain;display:block;margin:0 auto -22px;" onerror="this.style.display='none'">` : ''}
+                                <div style="border-bottom: 1px solid #000; width: 145px; margin: 26px auto 0; height: 1px;"></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div style="border-top: 1px solid #94a3b8; margin-top: auto; padding-top: 5px; display: flex; justify-content: space-between; font-size: 8pt; font-style: italic; color: #334155;">
+                        <span>Dokumen ini ditandatangani secara digital</span>
+                        <span>dicetak pada : ${escapeHtml(dicetakPada)}</span>
+                    </div>
                 </div>
-
-                <table class="ba-table">
-                    <tr>
-                        <td style="width: 30%;">1. Mata Pelajaran</td>
-                        <td style="width: 3%;">:</td>
-                        <td><strong>${escapeHtml(sch.subject || sch.title || '-')}</strong></td>
-                    </tr>
-                    <tr>
-                        <td>2. Ruang Ujian / Sesi</td>
-                        <td>:</td>
-                        <td>${escapeHtml(data.room)} / ${escapeHtml(data.session)}</td>
-                    </tr>
-                    <tr>
-                        <td>3. Waktu Pelaksanaan</td>
-                        <td>:</td>
-                        <td>Pukul ${escapeHtml(sch.start_time || '08:00')} s/d ${escapeHtml(sch.end_time || '10:00')} {{ zona_waktu_id() }}</td>
-                    </tr>
-                    <tr>
-                        <td>4. Jumlah Peserta Terdaftar</td>
-                        <td>:</td>
-                        <td><strong>${data.total_registered}</strong> orang</td>
-                    </tr>
-                    <tr>
-                        <td>5. Jumlah Peserta Hadir</td>
-                        <td>:</td>
-                        <td><strong>${data.total_present}</strong> orang</td>
-                    </tr>
-                    <tr>
-                        <td>6. Jumlah Peserta Tidak Hadir</td>
-                        <td>:</td>
-                        <td><strong>${data.total_absent}</strong> orang</td>
-                    </tr>
-                    <tr>
-                        <td>7. Nomor Peserta Tidak Hadir</td>
-                        <td>:</td>
-                        <td>${data.absent_students && data.absent_students.length > 0 ? data.absent_students.join(', ') : '— Tidak ada —'}</td>
-                    </tr>
-                </table>
-
-                <div style="font-size: 9pt; font-weight: bold; margin-top: 10px;">Catatan Pelaksanaan Ujian:</div>
-                <div class="ba-box-catatan">
-                    Pelaksanaan asesmen berlangsung secara tertib, aman, lancar, dan seluruh sistem ujian berbasis komputer beroperasi normal tanpa kendala teknis berarti.
-                </div>
-
-                <div class="ba-narrative">
-                    Demikian Berita Acara ini dibuat dengan sebenar-benarnya untuk dipergunakan sebagaimana mestinya.
-                </div>
-
-                <table class="ba-footer-table">
-                    <tr>
-                        <td style="width: 50%; text-align: center;">
-                            <div>Mengetahui,</div>
-                            <div style="font-weight: bold;">Proktor Ujian</div>
-                            <div style="height: 55px;"></div>
-                            <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(data.proctor_name)}</div>
-                            <div style="font-size: 8pt; color: #475569;">NIP. ${escapeHtml(data.proctor_nip)}</div>
-                        </td>
-                        <td style="width: 50%; text-align: center;">
-                            <div>${escapeHtml(kota)}, ${escapeHtml(sch.date || '')}</div>
-                            <div style="font-weight: bold;">Pengawas Ruang</div>
-                            <div style="height: 55px;"></div>
-                            <div style="font-weight: bold; text-decoration: underline;">................................................</div>
-                            <div style="font-size: 8pt; color: #475569;">NIP. ........................................</div>
-                        </td>
-                    </tr>
-                </table>
             `;
 
             previewContainer.innerHTML = html;
         }
-
-        // Unduh PDF: dokumen resmi berita acara dengan jadwal/ruang/sesi terpilih.
-        document.getElementById('btn-pdf').addEventListener('click', function () {
-            const jadwal = selectJadwal.value;
-            if (!jadwal) { alert('Pilih jadwal terlebih dahulu.'); return; }
-            const params = new URLSearchParams({ format: 'pdf' });
-            if (selectRuang.value) params.set('room_id', selectRuang.value);
-            if (selectSesi.value) params.set('session_id', selectSesi.value);
-            window.location.href = '{{ route('cbt.documents.berita_acara', ['scheduleId' => '__ID__']) }}'
-                .replace('__ID__', jadwal) + '?' + params.toString();
-        });
 
         btnPrint.addEventListener('click', function () {
             window.print();
