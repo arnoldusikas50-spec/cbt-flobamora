@@ -263,14 +263,24 @@ test('tinjauan esai memakai nama field yang benar sehingga koreksi manual dapat 
         ->and($esaiItem['menjodohkan'])->toBeNull();
 });
 
-test('modal jawaban siswa merender tabel pasangan menjodohkan per baris', function () {
-    $this->actingAs($this->admin)
-        ->get(route('cbt.admin.nilai'))
+test('halaman koreksi merender tabel pasangan menjodohkan per baris', function () {
+    // Koreksi jawaban kini punya halaman sendiri; tabel pasangan dibangun dari
+    // jawaban yang tersimpan, jadi jawaban disimpan lebih dulu.
+    $this->actingAs($this->studentUser)->postJson(route('cbt.save_answer'), [
+        'attempt_id' => $this->attempt->id,
+        'question_id' => $this->question->id,
+        'answer' => ['jawaban' => ['1' => 'Jakarta', '2' => 'Seoul'], 'type' => 'radio'],
+    ])->assertOk();
+
+    $html = $this->actingAs($this->admin)
+        ->get(route('cbt.admin.nilai.koreksi', ['id' => $this->schedule->id, 'attempt' => $this->attempt->id]))
         ->assertOk()
-        ->assertSee('jodohAnswers', false)
-        ->assertSee('ans.menjodohkan.rows', false)
-        ->assertSee('baris.dipilih', false)
-        ->assertSee('baris.kunci', false);
+        ->getContent();
+
+    expect($html)->toContain('Menjodohkan')
+        ->and($html)->toContain('Indonesia')
+        ->and($html)->toContain('Jakarta')
+        ->and($html)->toContain('baris benar');
 });
 
 test('timer dan tombol daftar soal di header berada dalam scope komponen ujian', function () {

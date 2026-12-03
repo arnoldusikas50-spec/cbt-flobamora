@@ -192,9 +192,11 @@ class StudentController extends Controller
             return back()->withErrors(['name' => 'Nama siswa dan NIS wajib diisi.'])->withInput();
         }
 
-        // Cek keunikan NIS
-        $existingNis = Student::where('nis', $nis)->first();
-        if ($existingNis) {
+        // Cek keunikan NIS, termasuk siswa yang sudah di-soft-delete: baris itu
+        // masih menempati indeks unik students.nis, jadi NIS-nya dipulihkan
+        // (bukan ditolak atau dibuat ulang sebagai baris baru).
+        $existingNis = Student::withTrashed()->where('nis', $nis)->first();
+        if ($existingNis !== null && ! $existingNis->trashed()) {
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'insert' => false,
@@ -210,6 +212,22 @@ class StudentController extends Controller
         $participantNumber = $request->input('participant_number');
         if (empty($participantNumber)) {
             $participantNumber = 'PES-'.$nis;
+        }
+
+        // Nomor peserta juga unik dan baris ter-soft-delete tetap menempatinya.
+        // Tolak dengan pesan jelas sebelum INSERT/restore menyentuh indeks unik.
+        $participantConflict = Student::identityConflictMessage(
+            'participant_number',
+            $participantNumber,
+            $existingNis?->id,
+        );
+
+        if ($participantConflict !== null) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['insert' => false, 'status' => false, 'text' => $participantConflict], 422);
+            }
+
+            return back()->withErrors(['participant_number' => $participantConflict])->withInput();
         }
 
         // Daftarkan akun login siswa jika diperlukan
@@ -231,7 +249,11 @@ class StudentController extends Controller
             }
         }
 
-        $student = Student::create([
+        // Baris terhapus dipakai ulang dan dipulihkan, bukan dibuat baris baru.
+        $restored = $existingNis !== null;
+
+        $student = $existingNis ?? new Student;
+        $student->fill([
             'user_id' => $userId,
             'classroom_id' => is_numeric($classroomId) ? $classroomId : null,
             'name' => $name,
@@ -251,18 +273,23 @@ class StudentController extends Controller
             'is_active' => true,
         ]);
 
+        $student->saveOrRestore();
+
+        $message = $restored ? 'Siswa berhasil dipulihkan' : 'Siswa berhasil ditambahkan';
+
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'insert' => true,
                 'status' => true,
                 'success' => true,
-                'text' => 'Siswa berhasil ditambahkan',
-                'message' => 'Siswa berhasil ditambahkan',
+                'text' => $message,
+                'message' => $message,
                 'data' => $student,
-            ], 201);
+            ], $restored ? 200 : 201);
         }
 
-        return redirect()->route('cbt.admin.master.siswa.index')->with('success', 'Data siswa berhasil disimpan.');
+        return redirect()->route('cbt.admin.master.siswa.index')
+            ->with('success', $restored ? 'Data siswa berhasil dipulihkan.' : 'Data siswa berhasil disimpan.');
     }
 
     /**
@@ -368,16 +395,34 @@ class StudentController extends Controller
         $nisn = $request->input('nisn') ?? $student->nisn;
         $classroomId = $request->input('classroom_id') ?? $request->input('kelas_awal') ?? $student->classroom_id;
 
-        // Validasi keunikan NIS
-        if ($nis !== $student->nis) {
-            $exists = Student::where('nis', $nis)->where('id', '!=', $id)->first();
-            if ($exists) {
-                if ($request->wantsJson() || $request->ajax()) {
-                    return response()->json(['insert' => false, 'status' => false, 'text' => 'NIS sudah digunakan oleh siswa lain.'], 422);
-                }
+        // Validasi keunikan NIS, termasuk baris yang sudah di-soft-delete: NIS
+        // mereka masih menempati indeks unik. Baris terhapus tidak dipulihkan
+        // otomatis di sini karena itu akan menggabungkan dua siswa berbeda,
+        // jadi tolak dengan pesan yang jelas alih-alih error SQL.
+        $nisConflict = $nis !== $student->nis
+            ? Student::identityConflictMessage('nis', $nis, $student->id)
+            : null;
 
-                return back()->withErrors(['nis' => 'NIS sudah digunakan oleh siswa lain.'])->withInput();
+        if ($nisConflict !== null) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['insert' => false, 'status' => false, 'text' => $nisConflict], 422);
             }
+
+            return back()->withErrors(['nis' => $nisConflict])->withInput();
+        }
+
+        // Nomor peserta juga unik dan tetap ditempati baris ter-soft-delete;
+        // tanpa pemeriksaan ini update lolos lalu gagal sebagai error SQL.
+        $participantConflict = $request->has('participant_number')
+            ? Student::identityConflictMessage('participant_number', $request->input('participant_number'), $student->id)
+            : null;
+
+        if ($participantConflict !== null) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['insert' => false, 'status' => false, 'text' => $participantConflict], 422);
+            }
+
+            return back()->withErrors(['participant_number' => $participantConflict])->withInput();
         }
 
         $updatePayload = [
@@ -512,7 +557,6 @@ class StudentController extends Controller
         ]);
 
         $classId = (int) $request->input('classroom_id');
-        $isJson = $request->wantsJson() || $request->ajax();
 
         \Illuminate\Support\Facades\Log::debug('Import start', [
             'classroom_id' => $classId,
@@ -609,6 +653,18 @@ class StudentController extends Controller
             }
         }
 
+        // Kolom tanpa judul (termasuk sel kosong yang ditambahkan parseXlsx agar
+        // semua baris selebar lembar kerja) tidak boleh berisi data: itu tanda
+        // header dan baris tidak sejajar, sehingga posisi kolom bergeser.
+        // Berkas tanpa header (pemetaan posisional) tidak terkena pemeriksaan ini.
+        $headerColumns = $header === [] ? null : count($header);
+        $unheadedColumns = [];
+        foreach ($header as $idx => $label) {
+            if (trim((string) $label) === '') {
+                $unheadedColumns[] = (int) $idx;
+            }
+        }
+
         $cols = $this->resolveSiswaColumns($header);
 
         \Illuminate\Support\Facades\Log::debug('Student import columns', [
@@ -620,8 +676,39 @@ class StudentController extends Controller
 
         $imported = 0;
         $skipped = 0;
+        $misaligned = 0;
+        $participantConflicts = 0;
         \Illuminate\Support\Facades\Log::debug('Students before import:', Student::all()->pluck('nis', 'participant_number')->toArray());
         foreach ($dataRows as $rowIndex => $row) {
+            // Tolak baris yang kolomnya tidak sejajar dengan header alih-alih
+            // menyimpannya bergeser (nama berisi nomor urut, NIS berisi nama,
+            // kelas berisi jenis kelamin).
+            $rowMisaligned = false;
+            if ($headerColumns !== null) {
+                foreach ($unheadedColumns as $idx) {
+                    if (trim((string) ($row[$idx] ?? '')) !== '') {
+                        $rowMisaligned = true;
+                        break;
+                    }
+                }
+
+                if (! $rowMisaligned && count($row) > $headerColumns) {
+                    foreach (array_slice($row, $headerColumns) as $cell) {
+                        if (trim((string) $cell) !== '') {
+                            $rowMisaligned = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if ($rowMisaligned) {
+                $skipped++;
+                $misaligned++;
+
+                continue;
+            }
+
             $nama = trim((string) (self::cell($row, $cols['nama']) ?? ''));
             $nis = trim((string) (self::cell($row, $cols['nis']) ?? ''));
             $nisn = trim((string) (self::cell($row, $cols['nisn']) ?? ''));
@@ -649,6 +736,26 @@ class StudentController extends Controller
                 continue;
             }
 
+            // NIS milik siswa yang sudah di-soft-delete tetap menempati indeks
+            // unik, jadi cari juga baris terhapus lalu pulihkan saat diimpor ulang
+            // (bukan membuat baris baru yang akan ditolak indeks).
+            $student = Student::withTrashed()->firstOrNew(['nis' => $nis]);
+
+            // Nomor peserta otomatis 'PES-<nis>' unik, termasuk terhadap baris
+            // ter-soft-delete, dan bisa saja sudah dipasang manual ke siswa lain.
+            // Lewati barisnya dengan pesan yang bisa ditindaklanjuti (seperti jalur
+            // tambah manual) alih-alih menggagalkan seluruh impor sebagai error SQL.
+            // Dicek sebelum akun login dibuat supaya tidak ada akun tanpa siswa.
+            $participantNumber = 'PES-'.$nis;
+            $participantConflict = Student::identityConflictMessage('participant_number', $participantNumber, $student->id);
+
+            if ($participantConflict !== null) {
+                $skipped++;
+                $participantConflicts++;
+
+                continue;
+            }
+
             $userId = null;
             if ($username !== '') {
                 $user = User::where('username', $username)->first();
@@ -665,29 +772,37 @@ class StudentController extends Controller
                 $userId = $user->id;
             }
 
-            Student::updateOrCreate(
-                ['nis' => $nis],
-                [
-                    'user_id' => $userId,
-                    'classroom_id' => $rowClassId,
-                    'name' => $nama,
-                    'nisn' => $nisn !== '' ? $nisn : null,
-                    'gender' => $gender,
-                    'participant_number' => 'PES-'.$nis,
-                    'status' => '1',
-                    'is_active' => true,
-                ]
-            );
+            $student->fill([
+                'user_id' => $userId,
+                'classroom_id' => $rowClassId,
+                'name' => $nama,
+                'nisn' => $nisn !== '' ? $nisn : null,
+                'gender' => $gender,
+                'participant_number' => $participantNumber,
+                'status' => '1',
+                'is_active' => true,
+            ]);
+            $student->saveOrRestore();
 
             $imported++;
         }
 
+        $misalignedNote = $misaligned > 0
+            ? " {$misaligned} baris ditolak karena jumlah kolomnya tidak sesuai header (periksa kolom tanpa judul seperti \"No\")."
+            : '';
+
+        $conflictNote = $participantConflicts > 0
+            ? " {$participantConflicts} baris dilewati karena nomor peserta otomatisnya (PES-<nis>) sudah dipakai siswa lain."
+            : '';
+
         if ($imported > 0) {
             $flashKey = 'success';
-            $message = "Berhasil mengimpor {$imported} data siswa".($skipped > 0 ? ", {$skipped} baris dilewati" : '').'.';
+            $message = "Berhasil mengimpor {$imported} data siswa".($skipped > 0 ? ", {$skipped} baris dilewati" : '').'.'.$misalignedNote.$conflictNote;
         } elseif (! empty($dataRows)) {
             $flashKey = 'warning';
-            $message = 'Tidak ada data siswa yang diimpor (semua baris dilewati karena nama atau NIS kosong).';
+            $message = ($misaligned > 0 || $participantConflicts > 0)
+                ? 'Tidak ada data siswa yang diimpor.'.$misalignedNote.$conflictNote
+                : 'Tidak ada data siswa yang diimpor (semua baris dilewati karena nama atau NIS kosong).';
         } else {
             $flashKey = 'info';
             $message = 'Berkas tidak mengandung baris data siswa.';

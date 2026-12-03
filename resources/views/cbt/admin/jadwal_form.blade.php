@@ -30,6 +30,7 @@
         'start_time'            => $schedule?->start_time?->format('Y-m-d') ?? '',
         'end_time'              => $schedule?->end_time?->format('Y-m-d') ?? '',
         'duration_minutes'      => (int) ($schedule?->duration_minutes ?? 60),
+        'min_answer_minutes'    => $schedule?->min_answer_minutes !== null ? (int) $schedule->min_answer_minutes : 0,
         'jam_ke'                => (int) ($schedule?->jam_ke ?? 1),
         'kkm'                   => $schedule?->kkm !== null ? (float) $schedule->kkm : null,
         'token'                 => $schedule?->token ?? '',
@@ -149,8 +150,8 @@
                     </p>
                 </div>
 
-                {{-- Baris 4: Durasi & Jam Ke- --}}
-                <div class="col-span-12 sm:col-span-6">
+                {{-- Baris 4: Durasi, Durasi Minimal & Jam Ke- --}}
+                <div class="col-span-12 sm:col-span-4">
                     <label for="jadwal_duration" class="mb-1 block text-xs font-bold text-ink-strong">
                         Durasi (Menit) <span class="text-red-600">*</span>
                     </label>
@@ -158,7 +159,14 @@
                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                 </div>
 
-                <div class="col-span-12 sm:col-span-6">
+                <div class="col-span-12 sm:col-span-4">
+                    <label for="jadwal_min_duration" class="mb-1 block text-xs font-bold text-ink-strong">Durasi Minimal (Menit)</label>
+                    <input type="number" id="jadwal_min_duration" name="min_answer_minutes" x-model="form.min_answer_minutes" min="0" max="360"
+                           class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                    <p class="mt-1 text-[0.7rem] text-ink-muted">Siswa belum bisa mengakhiri ujian sebelum waktu ini tercapai.</p>
+                </div>
+
+                <div class="col-span-12 sm:col-span-4">
                     <label for="jadwal_jamke" class="mb-1 block text-xs font-bold text-ink-strong">Jam Ke-</label>
                     <input type="number" id="jadwal_jamke" name="jam_ke" x-model="form.jam_ke" min="1" max="24"
                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">

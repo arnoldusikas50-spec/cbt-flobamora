@@ -31,7 +31,8 @@ function documentKelas(): Classroom
 function documentCsvSiswa(string $path, array $baris): void
 {
     $handle = fopen($path, 'w');
-    fputcsv($handle, ['nama', 'nis', 'nisn', 'username', 'password', 'jenis_kelamin', 'kelas']);
+    // Header harus sejajar dengan baris data: template resmi menyertakan kolom "No".
+    fputcsv($handle, ['No', 'Nama Lengkap Siswa', 'NIS', 'NISN', 'Username', 'Password', 'Jenis Kelamin (L/P)', 'Kelas']);
     foreach ($baris as $barisData) {
         fputcsv($handle, $barisData);
     }
@@ -77,6 +78,142 @@ describe('Manajemen Dokumen - Import & Export', function () {
 
         $response->assertSessionHas('success');
         expect(ImportHistory::where('module', 'siswa')->count())->toBe(1);
+
+        // Pemetaan kolom harus tepat: sebelumnya header 7 kolom dipasangkan dengan
+        // baris 8 kolom sehingga nama berisi "1" dan NIS berisi nama siswa.
+        $achmad = Student::where('nis', '999991')->first();
+        expect($achmad)->not->toBeNull()
+            ->and($achmad->name)->toBe('ACHMAD RIFAI') // Student::setNameAttribute meng-uppercase
+            ->and($achmad->nisn)->toBe('0081234567')
+            ->and($achmad->gender)->toBe('L')
+            ->and($achmad->classroom_id)->toBe($this->kelas->id);
+
+        $bella = Student::where('nis', '999992')->first();
+        expect($bella)->not->toBeNull()
+            ->and($bella->name)->toBe('BELLA ANANDA')
+            ->and($bella->gender)->toBe('P');
+
+        expect(Student::where('name', '1')->exists())->toBeFalse();
+        expect(User::where('username', '999991')->where('role', 'siswa')->exists())->toBeTrue();
+    });
+
+    it('impor ulang NIS yang sama memperbarui data, bukan menggandakan', function () {
+        $path = sys_get_temp_dir().'/doc_import_siswa_ulang.csv';
+        documentCsvSiswa($path, [
+            ['1', 'Achmad Rifai', '999991', '0081234567', '999991', 'siswa123', 'L', 'X IPA 1'],
+        ]);
+
+        $this->post(route('cbt.documents.import'), [
+            'module' => 'siswa',
+            'file_siswa' => documentUnggahFile($path, 'siswa.csv'),
+            '_token' => csrf_token(),
+            'classroom_id' => $this->kelas->id,
+        ])->assertSessionHas('success');
+
+        $pathUlang = sys_get_temp_dir().'/doc_import_siswa_ulang2.csv';
+        documentCsvSiswa($pathUlang, [
+            ['1', 'Achmad Rifai Baru', '999991', '0081234567', '999991', 'siswa123', 'L', 'X IPA 1'],
+        ]);
+
+        $this->post(route('cbt.documents.import'), [
+            'module' => 'siswa',
+            'file_siswa' => documentUnggahFile($pathUlang, 'siswa.csv'),
+            '_token' => csrf_token(),
+            'classroom_id' => $this->kelas->id,
+        ])->assertSessionHas('success');
+
+        expect(Student::where('nis', '999991')->count())->toBe(1)
+            ->and(Student::where('nis', '999991')->value('name'))->toBe('ACHMAD RIFAI BARU');
+    });
+
+    it('memulihkan siswa terhapus saat NIS-nya diimpor ulang', function () {
+        $path = sys_get_temp_dir().'/doc_import_siswa_pulih.csv';
+        documentCsvSiswa($path, [
+            ['1', 'Achmad Rifai', '999993', '0081234573', '999993', 'siswa123', 'L', 'X IPA 1'],
+        ]);
+
+        $this->post(route('cbt.documents.import'), [
+            'module' => 'siswa',
+            'file_siswa' => documentUnggahFile($path, 'siswa.csv'),
+            '_token' => csrf_token(),
+            'classroom_id' => $this->kelas->id,
+        ])->assertSessionHas('success');
+
+        Student::where('nis', '999993')->firstOrFail()->delete();
+        expect(Student::where('nis', '999993')->exists())->toBeFalse();
+
+        $pathUlang = sys_get_temp_dir().'/doc_import_siswa_pulih2.csv';
+        documentCsvSiswa($pathUlang, [
+            ['1', 'Achmad Rifai Pulih', '999993', '0081234573', '999993', 'siswa123', 'L', 'X IPA 1'],
+        ]);
+
+        $this->post(route('cbt.documents.import'), [
+            'module' => 'siswa',
+            'file_siswa' => documentUnggahFile($pathUlang, 'siswa.csv'),
+            '_token' => csrf_token(),
+            'classroom_id' => $this->kelas->id,
+        ])->assertSessionHas('success');
+
+        // Baris yang sama dipulihkan (bukan duplikat baru yang ditolak indeks unik).
+        expect(Student::withTrashed()->where('nis', '999993')->count())->toBe(1);
+
+        $student = Student::where('nis', '999993')->first();
+        expect($student)->not->toBeNull()
+            ->and($student->name)->toBe('ACHMAD RIFAI PULIH');
+    });
+
+    it('menolak baris yang kolomnya tidak sejajar dengan header', function () {
+        $path = sys_get_temp_dir().'/doc_import_siswa_geser.csv';
+        $handle = fopen($path, 'w');
+        // Header 7 kolom, tetapi baris data 8 kolom (kolom "No" tanpa judul).
+        fputcsv($handle, ['nama', 'nis', 'nisn', 'username', 'password', 'jenis_kelamin', 'kelas']);
+        fputcsv($handle, ['1', 'Achmad Rifai', '999991', '0081234567', '999991', 'siswa123', 'L', 'X IPA 1']);
+        fclose($handle);
+
+        $this->post(route('cbt.documents.import'), [
+            'module' => 'siswa',
+            'file_siswa' => documentUnggahFile($path, 'siswa.csv'),
+            '_token' => csrf_token(),
+            'classroom_id' => $this->kelas->id,
+        ]);
+
+        expect(Student::count())->toBe(0);
+
+        $import = ImportHistory::where('module', 'siswa')->latest('id')->first();
+        expect($import->success_rows)->toBe(0)
+            ->and($import->failed_rows)->toBe(1)
+            ->and($import->error_summary[0]['message'])->toContain('judul kolom');
+    });
+
+    it('menolak baris yang nomor peserta otomatisnya sudah dipakai siswa lain', function () {
+        // PES-999981 sudah dipasang manual ke siswa dengan NIS berbeda.
+        Student::create([
+            'user_id' => null, 'classroom_id' => $this->kelas->id, 'name' => 'PEMILIK NOMOR',
+            'nis' => '999980', 'gender' => 'L', 'participant_number' => 'PES-999981',
+            'status' => '1', 'is_active' => true,
+        ]);
+
+        $path = sys_get_temp_dir().'/doc_import_siswa_nomor.csv';
+        documentCsvSiswa($path, [
+            ['1', 'Siswa Bentrok', '999981', '0081234599', '999981', 'siswa123', 'L', 'X IPA 1'],
+        ]);
+
+        $this->post(route('cbt.documents.import'), [
+            'module' => 'siswa',
+            'file_siswa' => documentUnggahFile($path, 'siswa.csv'),
+            '_token' => csrf_token(),
+            'classroom_id' => $this->kelas->id,
+        ]);
+
+        // Baris ditolak dengan pesan jelas; impor tidak runtuh sebagai QueryException.
+        $import = ImportHistory::where('module', 'siswa')->latest('id')->first();
+        expect($import->status)->toBe('completed_with_errors')
+            ->and($import->success_rows)->toBe(0)
+            ->and($import->failed_rows)->toBe(1)
+            ->and($import->error_summary[0]['message'])->toContain('Nomor peserta')
+            ->and(Student::where('nis', '999981')->exists())->toBeFalse()
+            ->and(User::where('username', '999981')->exists())->toBeFalse()
+            ->and(Student::withTrashed()->where('participant_number', 'PES-999981')->count())->toBe(1);
     });
 
     it('menolak impor tanpa berkas', function () {

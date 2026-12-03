@@ -252,6 +252,19 @@ class MigrateLegacyMasterData extends Command
                         $nomorPeserta = 'PES-'.$nis.'-'.$idLegacy;
                     }
                 }
+
+                // Nomor peserta unik dan tetap ditempati baris ter-soft-delete
+                // (atau baris lain yang sudah ada). Cari varian bebas agar
+                // migrasi tidak gagal di indeks unik.
+                $nomorDasar = $nomorPeserta;
+                $nomorSuffix = 1;
+                while (Student::withTrashed()
+                    ->where('participant_number', $nomorPeserta)
+                    ->where('nis', '!=', $nis)
+                    ->exists()) {
+                    $nomorPeserta = $nomorDasar.'-'.$nomorSuffix++;
+                }
+
                 $usedParticipantNumbers[$nomorPeserta] = true;
 
                 $legacyClassId = $studentClassMap[$idLegacy] ?? null;
@@ -272,18 +285,21 @@ class MigrateLegacyMasterData extends Command
                     $userId = $user->id;
                 }
 
-                Student::updateOrCreate(
-                    ['nis' => $nis],
-                    [
-                        'user_id' => $userId,
-                        'classroom_id' => $classroomId,
-                        'nisn' => $nisn,
-                        'participant_number' => $nomorPeserta,
-                        'name' => $name,
-                        'gender' => $gender,
-                        'birth_place' => $row[12] ?? null,
-                    ]
-                );
+                // Adopsi baris siswa yang sudah ada, termasuk yang ter-soft-delete:
+                // NIS mereka masih menempati indeks unik, jadi baris itu dipulihkan
+                // dan diperbarui, bukan disisipkan sebagai baris baru.
+                $student = Student::withTrashed()->firstOrNew(['nis' => $nis]);
+                $student->fill([
+                    'user_id' => $userId,
+                    'classroom_id' => $classroomId,
+                    'nisn' => $nisn,
+                    'participant_number' => $nomorPeserta,
+                    'name' => $name,
+                    'gender' => $gender,
+                    'birth_place' => $row[12] ?? null,
+                ]);
+                $student->saveOrRestore();
+
                 $migratedStudents++;
             }
 

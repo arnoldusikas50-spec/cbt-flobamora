@@ -72,14 +72,16 @@ class CbtUserSeeder extends Seeder
             ]
         );
 
-        Student::updateOrCreate(
-            ['nis' => '10001'],
-            [
-                'user_id' => $siswaUser->id,
-                'participant_number' => 'PES-10001',
-                'name' => $siswaUser->name,
-                'gender' => 'L',
-            ]
-        );
+        // Siswa contoh ini bisa sudah ada sebagai baris ter-soft-delete; NIS-nya
+        // tetap menempati indeks unik, jadi pulihkan baris lama alih-alih
+        // menyisipkan baris baru yang akan ditolak indeks.
+        $siswa = Student::withTrashed()->firstOrNew(['nis' => '10001']);
+        $siswa->fill([
+            'user_id' => $siswaUser->id,
+            'participant_number' => 'PES-10001',
+            'name' => $siswaUser->name,
+            'gender' => 'L',
+        ]);
+        $siswa->saveOrRestore();
     }
 }

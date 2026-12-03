@@ -33,10 +33,17 @@ class MaintenanceService
      */
     public function getStatus(): array
     {
-        $cached = Cache::get(self::CACHE_KEY);
+        try {
+            $cached = Cache::get(self::CACHE_KEY);
 
-        if ($cached !== null) {
-            return $cached;
+            if ($cached !== null) {
+                return $cached;
+            }
+        } catch (\Throwable $e) {
+            // Cache memakai store database: saat database mati pembacaan cache
+            // ikut gagal. Jangan biarkan itu menjatuhkan request — lanjut ke
+            // pembacaan langsung di bawah, yang punya fallback fail-open.
+            Log::warning('MaintenanceService: gagal membaca cache status maintenance - '.$e->getMessage());
         }
 
         try {
@@ -66,7 +73,12 @@ class MaintenanceService
             ];
         }
 
-        Cache::put(self::CACHE_KEY, $status, self::CACHE_TTL);
+        try {
+            Cache::put(self::CACHE_KEY, $status, self::CACHE_TTL);
+        } catch (\Throwable $e) {
+            // Status tetap dikembalikan walau cache tidak bisa ditulis.
+            Log::warning('MaintenanceService: gagal menyimpan cache status maintenance - '.$e->getMessage());
+        }
 
         return $status;
     }

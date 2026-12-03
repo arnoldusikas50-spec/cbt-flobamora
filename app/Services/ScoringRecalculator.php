@@ -86,8 +86,9 @@ class ScoringRecalculator
         foreach ($attempt->answers as $answer) {
             $question = $answer->question;
 
-            // Esai dinilai manual/AI — tidak dihitung ulang otomatis (FR-SC-04/05)
-            if ($question && $question->question_type !== QuestionType::ESSAY) {
+            // Esai dan isian singkat yang sudah dikoreksi guru adalah sumber
+            // kebenaran — tidak boleh ditimpa penyekoran otomatis (FR-SC-04/05).
+            if ($question && $question->question_type !== QuestionType::ESSAY && ! $answer->manually_graded) {
                 $eval = $this->scoring->skorSoal(
                     $question->question_type,
                     $answer->answer,
@@ -106,7 +107,16 @@ class ScoringRecalculator
         $dinilai = $attempt->jawabanDinilai();
 
         $sumScore = (float) $dinilai->sum('score');
-        $finalScore = round(($sumScore / max(1, $jumlahButir)) * 100, 2);
+        $nilaiDasar = round(($sumScore / max(1, $jumlahButir)) * 100, 2);
+
+        // Katrol yang sudah ditetapkan guru dipertahankan saat hitung ulang:
+        // nilai akhir = nilai dasar + poin katrol, bukan nilai dasar saja.
+        $sebelumnya = ExamResult::query()
+            ->where('student_id', $attempt->student_id)
+            ->where('exam_schedule_id', $attempt->exam_schedule_id)
+            ->first();
+        $finalScore = ExamResult::gabungKatrol($nilaiDasar, (float) ($sebelumnya->katrol_points ?? 0));
+
         $kkm = $attempt->examSchedule?->kkmEfektif()
             ?? (float) config('cbt.nilai.kkm', 75);
 
@@ -120,7 +130,7 @@ class ScoringRecalculator
                 'total_questions' => $jumlahButir,
                 'total_answered' => $dinilai->count(),
                 'total_correct' => $dinilai->where('is_correct', true)->count(),
-                'raw_score' => $finalScore,
+                'raw_score' => $nilaiDasar,
                 'final_score' => $finalScore,
                 'is_passed' => $finalScore >= $kkm,
                 'graded_at' => Carbon::now(),

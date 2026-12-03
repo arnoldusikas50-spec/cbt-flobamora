@@ -58,7 +58,7 @@
                     <tr>
                         <td>Tanggal</td>
                         <td>:</td>
-                        <td>{{ $schedule->start_time?->translatedFormat('d F Y') ?? '-' }}</td>
+                        <td>{{ format_tanggal_id($schedule->start_time) }}</td>
                     </tr>
                     <tr>
                         <td>Juknis / Waktu</td>

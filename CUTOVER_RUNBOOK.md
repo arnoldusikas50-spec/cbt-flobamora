@@ -69,7 +69,7 @@ Yang terjadwal (`routes/console.php`) — event harian memakai timezone `Asia/Ja
 - `cbt:proses-scoring-queue` (tiap menit, `withoutOverlapping`) — drain antrean `scoring` via `queue:work --stop-when-empty`; jaring pengaman bila worker permanen §4.1 mati.
 - `cbt:hitung-nilai` (tiap 5 menit) — backfill `exam_results` yang hilang untuk attempt completed (dispatch ke `scoring`; `--sync` bila inline).
 - `cbt:item-analysis` (harian 18:00 WIB) — analisis butir tingkat kesukaran & daya beda (FR-AN-01).
-- `cbt:quality-maintenance` (harian 01:00 WIB) — rehash fingerprint + laporan duplikasi → `storage/logs/cbt_duplicate_report.json` (FR-QB-05).
+- `cbt:quality-maintenance` (harian 01:00 WIB) — rehash fingerprint + perapian kunci esai/isian warisan (dokumen HTML → teks polos, idempoten) + laporan duplikasi → `storage/logs/cbt_duplicate_report.json` (FR-QB-05).
 - `cbt:laporan-harian-telegram` (harian 17:00 WIB) — laporan harian ke Telegram; lewat sukses bila belum dikonfigurasi (FR-OP-05).
 - `dapodik:sync` (harian 02:00 WIB) — lewat sukses bila integrasi nonaktif; `--force` untuk memaksa (FR-MD-03).
 - Recalculate nilai manual: `php artisan cbt:recalculate-jadwal {scheduleId}` (via antrean `scoring`) atau `--sync`.

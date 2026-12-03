@@ -19,7 +19,7 @@
         'subjudul' => $schedule->title,
     ])
 
-    <p>Pada hari ini, tanggal <strong>{{ $schedule->start_time?->translatedFormat('d F Y') ?? date('d F Y') }}</strong>, telah diselenggarakan Ujian Berbasis Komputer (CBT) untuk mata pelajaran <strong>{{ $schedule->questionBank?->name ?? '-' }}</strong> dengan rincian pelaksanaan sebagai berikut:</p>
+    <p>Pada hari ini, tanggal <strong>{{ format_tanggal_id($schedule->start_time ?? now()) }}</strong>, telah diselenggarakan Ujian Berbasis Komputer (CBT) untuk mata pelajaran <strong>{{ $schedule->questionBank?->name ?? '-' }}</strong> dengan rincian pelaksanaan sebagai berikut:</p>
 
     <table class="meta">
         <tr>
@@ -30,7 +30,7 @@
         <tr>
             <td>2. Waktu Pelaksanaan</td>
             <td>:</td>
-            <td>{{ $schedule->start_time?->format('H:i') }} s.d. {{ $schedule->end_time?->format('H:i') }} WIB</td>
+            <td>{{ format_waktu_id($schedule->start_time, false) }} s.d. {{ format_waktu_id($schedule->end_time) }}</td>
         </tr>
         <tr>
             <td>3. Jumlah Peserta Terdaftar</td>

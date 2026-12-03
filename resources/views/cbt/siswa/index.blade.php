@@ -28,7 +28,7 @@
                     <div class="md:hidden shrink-0 bg-slate-50 border border-slate-200/90 px-2.5 py-1.5 rounded-xl text-right">
                         <div class="flex items-center justify-end gap-1 text-slate-500 uppercase font-bold text-[9px] tracking-wider leading-none">
                             <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            <span x-text="heroDate">{{ strtoupper(now()->locale('id')->translatedFormat('d M Y')) }}</span>
+                            <span x-text="heroDate">{{ strtoupper(format_tanggal_id(now(), 'd M Y')) }}</span>
                         </div>
                         <div x-text="heroClock" class="text-sm font-extrabold text-primary-600 font-mono tracking-tight mt-0.5 leading-none tabular-nums">
                             {{ date('H:i:s') }}
@@ -64,7 +64,7 @@
                 <div class="min-w-[220px] bg-white border border-slate-200/90 p-5 rounded-2xl shadow-xs text-center">
                     <div class="flex items-center justify-center gap-1.5 text-slate-700 uppercase font-bold text-[11px] tracking-wider mb-1">
                         <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span x-text="heroDate">{{ strtoupper(now()->locale('id')->translatedFormat('D, d M Y')) }}</span>
+                        <span x-text="heroDate">{{ strtoupper(format_tanggal_id(now(), 'D, d M Y')) }}</span>
                     </div>
                     <div x-text="heroClock" class="text-4xl font-extrabold text-primary-600 font-mono tracking-tight my-1 tabular-nums">
                         {{ date('H:i:s') }}

@@ -8,7 +8,7 @@
 @section('content')
 <div class="space-y-4">
     {{-- Filter Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
+    <div class="no-print rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="ri ri-filter-3-line text-primary-600"></i>Filter Jadwal Penugasan Pengawas
@@ -16,11 +16,7 @@
             <div class="flex items-center gap-2">
                 <button type="button" id="btn-print"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-sky-700">
-                    <i class="ri ri-printer-fill"></i> Cetak / PDF
-                </button>
-                <button type="button" id="btn-pdf"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
-                    <i class="ri ri-file-pdf-2-fill"></i> Unduh PDF
+                    <i class="ri ri-printer-fill"></i> Cetak Jadwal
                 </button>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
@@ -55,30 +51,36 @@
     </div>
 
     {{-- Preview Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
-        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+    <div class="print-preview-card rounded-xl border border-line bg-surface shadow-card">
+        <div class="no-print flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
             <x-admin::badge variant="success">Siap Cetak</x-admin::badge>
         </div>
-        <div class="overflow-auto bg-slate-100 p-4">
-            <div class="flex justify-center">
+        <div class="print-preview-scroll overflow-auto bg-slate-100 p-4">
+            <div class="print-preview-center flex justify-center">
                 <div id="print-preview" class="bg-white p-5 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
-                    <table class="jp-header-table">
-                        <tr>
-                            <td style="width: 15%; text-align: center;">
-                                <img src="{{ $app->urlBerkas('logo_left') ?? asset('assets/img/logo.png') }}" class="jp-logo" onerror="this.style.visibility='hidden'">
-                            </td>
-                            <td style="width: 70%; text-align: center;">
-                                <h4 class="jp-school-name">{{ $app->namaSekolah() }}</h4>
-                                <p class="jp-school-addr">{{ $app->address ?? 'Jalan Pendidikan No. 1' }} · NPSN: {{ $app->npsn ?? '-' }}</p>
-                            </td>
-                            <td style="width: 15%; text-align: center;">
-                                <img src="{{ $app->urlBerkas('logo_right') ?? asset('assets/img/logo.png') }}" class="jp-logo" onerror="this.style.visibility='hidden'">
-                            </td>
-                        </tr>
-                    </table>
+                    @if ($kopSekolah = $app->urlBerkas('school_header'))
+                        <div style="width:100%;margin-bottom:8px;">
+                            <img src="{{ $kopSekolah }}" style="display:block;width:100%;height:auto;max-height:180px;object-fit:contain;" onerror="this.style.visibility='hidden'">
+                        </div>
+                    @else
+                        <table class="jp-header-table">
+                            <tr>
+                                <td style="width: 15%; text-align: center;">
+                                    <img src="{{ $app->urlBerkas('logo_left') ?? asset('assets/img/logo.png') }}" class="jp-logo" onerror="this.style.visibility='hidden'">
+                                </td>
+                                <td style="width: 70%; text-align: center;">
+                                    <h4 class="jp-school-name">{{ $app->namaSekolah() }}</h4>
+                                    <p class="jp-school-addr">{{ $app->address ?? 'Jalan Pendidikan No. 1' }} · NPSN: {{ $app->npsn ?? '-' }}</p>
+                                </td>
+                                <td style="width: 15%; text-align: center;">
+                                    <img src="{{ $app->urlBerkas('logo_right') ?? asset('assets/img/logo.png') }}" class="jp-logo" onerror="this.style.visibility='hidden'">
+                                </td>
+                            </tr>
+                        </table>
+                    @endif
 
                     <div class="jp-title">DAFTAR &amp; JADWAL PENGAWAS RUANG UJIAN ASESMEN</div>
                     <div class="text-center mb-3 text-muted small">Tahun Pelajaran {{ date('Y') . '/' . (date('Y') + 1) }}</div>
@@ -106,7 +108,7 @@
                         <tr>
                             <td style="width: 60%;"></td>
                             <td style="width: 40%; text-align: center;">
-                                <div>{{ $app->city ?? $app->district ?? 'Tempat' }}, {{ now()->translatedFormat('d F Y') }}</div>
+                                <div>{{ $app->city ?? $app->district ?? 'Tempat' }}, {{ format_tanggal_id(now()) }}</div>
                                 <div style="font-weight: bold; margin-top: 2px;">Kepala Sekolah,</div>
                                 <div style="height: 55px;"></div>
                                 <div style="font-weight: bold; text-decoration: underline;">{{ $app->headmaster_name ?? '................................................' }}</div>
@@ -173,23 +175,44 @@
 
     /* Print Styles */
     @media print {
-        body * {
-            visibility: hidden;
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
         }
-        #print-preview, #print-preview * {
-            visibility: visible;
+        .no-print, .app-sidebar, .app-header, header, aside, nav, footer, .cbt-page-header, .modal, .modal-backdrop {
+            display: none !important;
+        }
+        html, body, .app-wrapper, .app-main, .app-content, .print-preview-card, .print-preview-scroll, .print-preview-center {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            overflow: visible !important;
         }
         #print-preview {
-            position: absolute;
-            left: 0;
-            top: 0;
             width: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
             margin: 0 !important;
-            padding: 10mm !important;
+            padding: 0 !important;
             box-shadow: none !important;
         }
-        .app-wrapper, .app-sidebar, .app-header, .cbt-page-header, .card, .btn {
-            display: none !important;
+        .jp-table thead {
+            display: table-header-group;
+        }
+        .jp-table tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
     }
 </style>
@@ -257,14 +280,6 @@
 
         selectJadwal.addEventListener('change', render);
         selectRuang.addEventListener('change', render);
-
-        // Unduh PDF: jadwal pengawas server-side dengan filter yang sama.
-        document.getElementById('btn-pdf').addEventListener('click', function () {
-            const params = new URLSearchParams({ format: 'pdf' });
-            if (selectJadwal.value) params.set('schedule_id', selectJadwal.value);
-            if (selectRuang.value) params.set('room_id', selectRuang.value);
-            window.location.href = '{{ route('cbt.documents.jadwal_pengawas') }}?' + params.toString();
-        });
 
         document.getElementById('btn-print').addEventListener('click', function () {
             window.print();

@@ -5,17 +5,11 @@ namespace App\Imports;
 use App\Models\Classroom;
 use App\Models\Student;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\WithStartRow;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\BeforeImport;
-use Maatwebsite\Excel\Events\AfterImport;
-use Maatwebsite\Excel\Events\BeforeSheet;
-use Maatwebsite\Excel\Events\AfterSheet;
 
 class SiswaImport implements ToModel, WithHeadingRow, WithEvents
 {
@@ -31,23 +25,60 @@ class SiswaImport implements ToModel, WithHeadingRow, WithEvents
     {
         $this->rowCount++;
 
-        \Illuminate\Support\Facades\Log::debug('SiswaImport model row: '.json_encode($row));
-
-        // Normalisasi kunci header: ganti underscore dengan spasi, huruf kecil
+        // Normalisasi kunci header: ganti underscore dengan spasi, buang keterangan
+        // dalam kurung ("Jenis Kelamin (L/P)" -> "jenis kelamin", "ID Siswa
+        // (Opsional)" -> "id siswa"), lalu huruf kecil.
         $r = array_change_key_case($row, CASE_LOWER);
-        $r = array_combine(array_map(fn ($k) => str_replace('_', ' ', $k), array_keys($r)), array_values($r));
+        $r = array_combine(
+            array_map(fn ($k) => trim(str_replace('_', ' ', preg_replace('/\s*\([^)]*\)\s*$/', '', (string) $k))), array_keys($r)),
+            array_values($r)
+        );
+
+        // Baris dengan sel lebih banyak daripada baris header membuat Laravel Excel
+        // memberi kunci numerik untuk sel yang tidak punya judul. Bila dibiarkan,
+        // semua nilai bergeser satu kolom (nama berisi nomor urut, NIS berisi nama,
+        // kelas berisi jenis kelamin). Tolak baris seperti itu, jangan simpan data
+        // yang kolomnya tertukar.
+        foreach ($r as $key => $value) {
+            $unheaded = is_int($key) || ctype_digit((string) $key);
+            if ($unheaded && trim((string) $value) !== '') {
+                $this->errors[] = [
+                    'row' => $this->rowCount,
+                    'field' => 'header',
+                    'message' => 'Jumlah kolom baris melebihi jumlah judul kolom; periksa kolom tanpa header (mis. "No").',
+                ];
+
+                return null;
+            }
+        }
+
         $get = function (string ...$keys) use ($r): string {
             foreach ($keys as $key) {
                 if (isset($r[$key]) && $r[$key] !== null && $r[$key] !== '') {
                     return (string) $r[$key];
                 }
             }
+
+            // Fallback: header seperti "Jenis Kelamin (L/P)" menjadi kunci
+            // "jenis kelamin l p" setelah slug Laravel Excel, sehingga tidak
+            // pernah sama persis dengan alias di atas. Cocokkan sebagai kata
+            // utuh di awal kunci (\b mencegah "nis" menangkap "nisn").
+            foreach ($keys as $key) {
+                foreach ($r as $header => $value) {
+                    if ($value === null || $value === '') {
+                        continue;
+                    }
+                    if (preg_match('/^'.preg_quote($key, '/').'\b/', (string) $header) === 1) {
+                        return (string) $value;
+                    }
+                }
+            }
+
             return '';
         };
 
         $nama = trim($get('nama', 'nama lengkap', 'nama lengkap siswa', 'nama siswa'));
         $nis = trim($get('nis'));
-        \Illuminate\Support\Facades\Log::debug('SiswaImport mapped: nama="'.trim($get('nama', 'nama lengkap', 'nama lengkap siswa', 'nama siswa')).'" nis="'.trim($get('nis')).'"');
         $nisn = trim($get('nisn'));
         $username = trim($get('username') ?: ($nisn ?: $nis ?: ''));
         $password = trim($get('password', 'kata sandi') ?: 'siswa123');
@@ -70,7 +101,31 @@ class SiswaImport implements ToModel, WithHeadingRow, WithEvents
                 $classId = $classroom->id;
             }
         }
-        \Illuminate\Support\Facades\Log::debug('SiswaImport class: name="'.$className.'" classId='.var_export($classId, true));
+        // Impor ulang NIS yang sama harus memperbarui baris yang ada, bukan
+        // menambah siswa duplikat — sama seperti Master\StudentController::import.
+        // Siswa yang sudah di-soft-delete ikut dicari (withTrashed) dan dipulihkan,
+        // sebab indeks unik students.nis juga mencakup baris yang terhapus.
+        // Baris disimpan di sini dan ToModel mengembalikan null supaya Laravel
+        // Excel tidak menyimpannya sekali lagi.
+        $student = Student::withTrashed()->firstOrNew(['nis' => $nis]);
+
+        // Nomor peserta otomatis 'PES-<nis>' juga unik dan baris ter-soft-delete
+        // tetap menempatinya. Nomor itu bisa sudah dipasang manual ke siswa lain,
+        // dan tanpa pemeriksaan ini seluruh impor gagal sebagai QueryException.
+        // Tolak barisnya saja sebelum akun login dibuat, seperti jalur tambah
+        // manual yang menolak nomor peserta yang sudah dipakai.
+        $participantNumber = 'PES-'.$nis;
+        $participantConflict = Student::identityConflictMessage('participant_number', $participantNumber, $student->id);
+
+        if ($participantConflict !== null) {
+            $this->errors[] = [
+                'row' => $this->rowCount,
+                'field' => 'participant_number',
+                'message' => 'NIS '.$nis.' tidak diimpor: '.$participantConflict,
+            ];
+
+            return null;
+        }
 
         $userId = null;
         if ($username !== '') {
@@ -88,22 +143,22 @@ class SiswaImport implements ToModel, WithHeadingRow, WithEvents
             $userId = $user->id;
         }
 
-        // Model yang dikembalikan disimpan oleh Laravel Excel (ToModel).
-        // (Sebelumnya ada sisipan DB::table manual di sini DAN model juga
-        // dikembalikan — setiap baris tersimpan dua kali.)
-        $this->successCount++;
-
-        return new Student([
+        $student->fill([
             'user_id' => $userId,
             'classroom_id' => $classId,
             'name' => $nama,
-            'nis' => $nis,
             'nisn' => $nisn ?: null,
             'gender' => $gender,
-            'participant_number' => 'PES-'.$nis,
+            'participant_number' => $participantNumber,
             'status' => '1',
             'is_active' => true,
         ]);
+
+        $student->saveOrRestore();
+
+        $this->successCount++;
+
+        return null;
     }
 
     public function registerEvents(): array
@@ -111,15 +166,6 @@ class SiswaImport implements ToModel, WithHeadingRow, WithEvents
         return [
             BeforeImport::class => function (BeforeImport $event) {
                 $this->errors = [];
-            },
-            AfterImport::class => function (AfterImport $event) {
-                // Import completed
-            },
-            BeforeSheet::class => function (BeforeSheet $event) {
-                // Before each sheet
-            },
-            AfterSheet::class => function (AfterSheet $event) {
-                // After each sheet
             },
         ];
     }

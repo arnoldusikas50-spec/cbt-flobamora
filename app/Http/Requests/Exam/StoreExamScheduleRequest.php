@@ -76,6 +76,7 @@ class StoreExamScheduleRequest extends FormRequest
             'start_time' => ['required', 'date'],
             'end_time' => ['required', 'date', 'after:start_time'],
             'duration_minutes' => ['required', 'integer', 'min:5', 'max:360'],
+            'min_answer_minutes' => ['nullable', 'integer', 'min:0', 'lte:duration_minutes'],
             'jam_ke' => ['nullable', 'integer', 'min:1', 'max:24'],
             'kkm' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'status' => ['nullable', 'string', 'in:draft,active,closed'],

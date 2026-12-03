@@ -54,7 +54,7 @@
     </tr>
     <tr>
         <td>Kelas</td><td>:</td><td>{{ $attempt->student?->classroom?->name ?? '-' }}</td>
-        <td>Waktu Selesai</td><td>:</td><td>{{ $attempt->completed_at?->format('d/m/Y H:i') ?? '-' }} WIB</td>
+        <td>Waktu Selesai</td><td>:</td><td>{{ format_tanggal_waktu_id($attempt->completed_at, 'd/m/Y H:i') }}</td>
     </tr>
 </table>
 
@@ -85,12 +85,12 @@
 <table class="ttd">
     <tr>
         <td>
-            {{ $app->city ? $app->city.', ' : '' }}{{ now()->translatedFormat('d F Y') }}<br>
+            {{ $app->city ? $app->city.', ' : '' }}{{ format_tanggal_id(now()) }}<br>
             Peserta Didik,
             <div class="nama">{{ $attempt->student?->name ?? '..............................' }}</div>
         </td>
         <td>
-            {{ $app->city ? $app->city.', ' : '' }}{{ now()->translatedFormat('d F Y') }}<br>
+            {{ $app->city ? $app->city.', ' : '' }}{{ format_tanggal_id(now()) }}<br>
             Guru / Panitia Ujian,
             <div class="nama">{{ $app->headmaster_name ?? '..............................' }}</div>
             @if($app->headmaster_nip)NIP. {{ $app->headmaster_nip }}@endif
@@ -99,7 +99,7 @@
 </table>
 
 <p class="catatan">
-    Dokumen ini dicetak dari Sistem CBT pada {{ now()->format('d/m/Y H:i') }} WIB.
+    Dokumen ini dicetak dari Sistem CBT pada {{ format_tanggal_waktu_id(now(), 'd/m/Y H:i') }}.
     Nomor bukti: HASIL-{{ $attempt->id }}.
 </p>
 </body>

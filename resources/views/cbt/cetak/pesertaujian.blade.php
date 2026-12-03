@@ -14,7 +14,7 @@
     }
 }" class="space-y-4">
     {{-- Filter Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
+    <div class="no-print rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="ri ri-filter-3-line text-primary-600"></i>Filter Data Nominasi Peserta
@@ -35,10 +35,6 @@
                 <button type="button" id="btn-print" disabled
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
                     <i class="ri ri-printer-fill"></i> Cetak Dokumen
-                </button>
-                <button type="button" id="btn-pdf" x-show="mode === '1'"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-sky-700">
-                    <i class="ri ri-file-pdf-2-fill"></i> PDF
                 </button>
                 <a href="{{ route('cbt.admin.cetak') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 no-underline">
@@ -76,7 +72,10 @@
                             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                         <option value="">— Semua Jadwal / Umum —</option>
                         @foreach ($schedules as $sch)
-                            <option value="{{ $sch->id }}">{{ $sch->title }} ({{ $sch->questionBank?->subject?->name ?? 'Mapel' }})</option>
+                            <option value="{{ $sch->id }}"
+                                    data-scope='@json(array_values(array_map("intval", array_filter((array) ($sch->questionBank?->classrooms_scope ?? [])))))'>
+                                {{ $sch->title }} ({{ $sch->questionBank?->subject?->name ?? 'Mapel' }})
+                            </option>
                         @endforeach
                     </select>
                 </div>
@@ -85,8 +84,8 @@
     </div>
 
     {{-- Preview Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
-        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+    <div class="print-preview-card rounded-xl border border-line bg-surface shadow-card">
+        <div class="no-print flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
@@ -95,8 +94,8 @@
                 Menunggu pilihan filter
             </span>
         </div>
-        <div class="overflow-auto bg-slate-100 p-4">
-            <div class="flex justify-center">
+        <div class="print-preview-scroll overflow-auto bg-slate-100 p-4">
+            <div class="print-preview-center flex justify-center">
                 <div id="print-preview" class="bg-white p-5 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
                     <div class="my-5 py-5 text-center text-slate-400">
                         <i class="ri ri-arrow-up-circle-line mb-3 block animate-bounce text-4xl text-primary-600"></i>
@@ -172,23 +171,44 @@
 
     /* Print Styles */
     @media print {
-        body * {
-            visibility: hidden;
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
         }
-        #print-preview, #print-preview * {
-            visibility: visible;
+        .no-print, .app-sidebar, .app-header, header, aside, nav, footer, .cbt-page-header, .modal, .modal-backdrop {
+            display: none !important;
+        }
+        html, body, .app-wrapper, .app-main, .app-content, .print-preview-card, .print-preview-scroll, .print-preview-center {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            overflow: visible !important;
         }
         #print-preview {
-            position: absolute;
-            left: 0;
-            top: 0;
             width: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
             margin: 0 !important;
-            padding: 10mm !important;
+            padding: 0 !important;
             box-shadow: none !important;
         }
-        .app-wrapper, .app-sidebar, .app-header, .cbt-page-header, .card, .btn {
-            display: none !important;
+        .pu-table thead {
+            display: table-header-group;
+        }
+        .pu-table tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
     }
 </style>
@@ -231,8 +251,39 @@
         // Trigger initial load if room or class exists
         triggerLoad();
 
+        function syncClassOptionsBySchedule() {
+            const selectedOpt = selectJadwal.options[selectJadwal.selectedIndex];
+            let scope = [];
+            try {
+                scope = selectedOpt && selectedOpt.dataset.scope ? JSON.parse(selectedOpt.dataset.scope) : [];
+            } catch (e) {
+                scope = [];
+            }
+
+            const hasScope = Array.isArray(scope) && scope.length > 0;
+            const scopeSet = new Set(scope.map(String));
+
+            Array.from(selectKelas.options).forEach(opt => {
+                if (!opt.value) {
+                    opt.hidden = false;
+                    opt.disabled = false;
+                    return;
+                }
+                const allowed = !hasScope || scopeSet.has(String(opt.value));
+                opt.hidden = !allowed;
+                opt.disabled = !allowed;
+            });
+
+            if (hasScope && selectKelas.value && !scopeSet.has(String(selectKelas.value))) {
+                selectKelas.value = '';
+            }
+        }
+
         function triggerLoad() {
+            syncClassOptionsBySchedule();
+
             const params = {};
+            if (selectJadwal.value) params.schedule_id = selectJadwal.value;
             if (currentMode === '1') {
                 if (selectRuang.value) params.room_id = selectRuang.value;
             } else {
@@ -276,8 +327,6 @@
                 tableRows += `
                     <tr>
                         <td class="text-center">${idx + 1}</td>
-                        <td class="text-center font-mono">${escapeHtml(s.nomor_peserta)}</td>
-                        <td class="text-center font-mono">${escapeHtml(s.nis || '-')}</td>
                         <td class="text-center font-mono">${escapeHtml(s.nisn || '-')}</td>
                         <td><strong>${escapeHtml(s.nama)}</strong></td>
                         <td class="text-center">${escapeHtml(s.nama_kelas)}</td>
@@ -289,7 +338,7 @@
             });
 
             if (students.length === 0) {
-                tableRows = '<tr><td colspan="9" class="text-center py-4 text-muted">Belum ada peserta ditemukan untuk filter ini.</td></tr>';
+                tableRows = '<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada peserta ditemukan untuk filter ini.</td></tr>';
             }
 
             const labelGroup = currentMode === '1'
@@ -297,7 +346,7 @@
                 : (selectKelas.options[selectKelas.selectedIndex].text);
 
             const headerHtml = kopSekolah
-                ? `<img src="${escapeHtml(kopSekolah)}" class="pu-logo" style="width:100%;max-height:110px;object-fit:contain;" onerror="this.style.visibility='hidden'">`
+                ? `<div style="width:100%;margin-bottom:8px;"><img src="${escapeHtml(kopSekolah)}" style="display:block;width:100%;height:auto;max-height:180px;object-fit:contain;" onerror="this.style.visibility='hidden'"></div>`
                 : `<table class="pu-header-table">
                     <tr>
                         <td style="width: 15%; text-align: center;">
@@ -325,9 +374,7 @@
                     <thead>
                         <tr>
                             <th style="width: 35px;">No</th>
-                            <th style="width: 110px;">No. Peserta</th>
-                            <th style="width: 75px;">NIS</th>
-                            <th style="width: 85px;">NISN</th>
+                            <th style="width: 100px;">NISN</th>
                             <th>Nama Lengkap Peserta</th>
                             <th style="width: 75px;">Kelas</th>
                             <th style="width: 75px;">Ruang</th>
@@ -358,18 +405,6 @@
 
             previewContainer.innerHTML = html;
         }
-
-        // Unduh PDF: dokumen resmi daftar peserta (mode ruang; dokumen server
-        // tidak menerima filter kelas, jadi hanya tampil pada mode ruang).
-        document.getElementById('btn-pdf').addEventListener('click', function () {
-            const jadwal = selectJadwal.value;
-            if (!jadwal) { alert('Pilih jadwal terlebih dahulu.'); return; }
-            if (currentMode !== '1') { alert('Unduh PDF tersedia untuk mode ruang.'); return; }
-            const params = new URLSearchParams({ format: 'pdf' });
-            if (selectRuang.value) params.set('room_id', selectRuang.value);
-            window.location.href = '{{ route('cbt.documents.peserta_ujian', ['scheduleId' => '__ID__']) }}'
-                .replace('__ID__', jadwal) + '?' + params.toString();
-        });
 
         btnPrint.addEventListener('click', function () {
             window.print();

@@ -32,7 +32,7 @@
         <h2 class="mt-1 text-lg font-bold text-slate-900">{{ $praktik->judul }}</h2>
         <p class="text-xs text-slate-500 mt-0.5">
             {{ $praktik->durasi_menit > 0 ? 'Durasi '.$praktik->durasi_menit.' menit' : 'Tanpa batas waktu' }}
-            · dimulai {{ $hasil->waktu_mulai?->translatedFormat('H:i') }}
+            · dimulai {{ format_waktu_id($hasil->waktu_mulai) }}
             · <span id="statusDraft" class="font-semibold text-emerald-600">tersimpan</span>
         </p>
 

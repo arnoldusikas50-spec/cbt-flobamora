@@ -65,7 +65,7 @@ class DailyExamReportService
 
         return [
             'tanggal' => $day->toDateString(),
-            'tanggal_indonesia' => $day->translatedFormat('l, d F Y'),
+            'tanggal_indonesia' => format_hari_tanggal_id($day),
             'jadwal' => $schedules,
             'unit' => $units->values()->all(),
             'per_mapel' => $this->perSubject($units),

@@ -889,7 +889,7 @@ class ExamReportController extends Controller
             'kota' => $validated['kota'] ?? null,
             'tempat' => $validated['tempat'] ?? null,
             'tanggal_pelaksanaan' => $validated['tanggal_pelaksanaan'],
-            'tanggal_ttd' => now()->translatedFormat('d F Y'),
+            'tanggal_ttd' => format_tanggal_id(now()),
             'periode' => $periode,
         ];
     }

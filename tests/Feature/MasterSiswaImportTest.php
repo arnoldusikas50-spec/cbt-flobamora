@@ -195,6 +195,115 @@ describe('Impor siswa master (xlsx / csv / xls)', function () {
         expect(Student::where('nis', '2025005')->value('name'))->toBe('EKA NUR');
     });
 
+    it('memulihkan siswa terhapus saat NIS-nya diimpor ulang', function () {
+        Student::create([
+            'user_id' => null, 'classroom_id' => $this->kelas->id, 'name' => 'Lama',
+            'nis' => '2025009', 'gender' => 'L', 'participant_number' => 'PES-2025009',
+            'status' => '1', 'is_active' => true,
+        ])->delete();
+
+        expect(Student::where('nis', '2025009')->exists())->toBeFalse();
+
+        $path = sys_get_temp_dir().'/import_siswa_pulih.xlsx';
+        buatXlsxSiswa($path, [
+            ['No', 'Nama Lengkap Siswa', 'NIS'],
+            ['1', 'SISWA PULIH', '2025009'],
+        ]);
+
+        $this->post(route('cbt.admin.master.siswa.import'), [
+            'classroom_id' => $this->kelas->id,
+            'file_siswa' => unggahFile($path, 'siswa.xlsx'),
+        ])->assertSessionHas('success');
+
+        expect(Student::withTrashed()->where('nis', '2025009')->count())->toBe(1);
+        expect(Student::where('nis', '2025009')->value('name'))->toBe('SISWA PULIH');
+    });
+
+    it('melewati baris yang nomor peserta otomatisnya sudah dipakai siswa lain', function () {
+        // PES-2025010 sudah dipasang manual ke siswa dengan NIS berbeda.
+        Student::create([
+            'user_id' => null, 'classroom_id' => $this->kelas->id, 'name' => 'PEMILIK NOMOR',
+            'nis' => '2025999', 'gender' => 'L', 'participant_number' => 'PES-2025010',
+            'status' => '1', 'is_active' => true,
+        ]);
+
+        $path = sys_get_temp_dir().'/import_siswa_nomor_bentrok.xlsx';
+        buatXlsxSiswa($path, [
+            ['No', 'Nama Lengkap Siswa', 'NIS'],
+            ['1', 'SISWA BENTROK', '2025010'],
+            ['2', 'SISWA AMAN', '2025011'],
+        ]);
+
+        $this->post(route('cbt.admin.master.siswa.import'), [
+            'classroom_id' => $this->kelas->id,
+            'file_siswa' => unggahFile($path, 'siswa.xlsx'),
+        ])->assertSessionHas('success');
+
+        // Baris bentrok dilewati dengan pesan yang jelas, bukan QueryException,
+        // dan akun login-nya tidak dibuat.
+        expect(session('success'))->toContain('nomor peserta')
+            ->and(Student::where('nis', '2025010')->exists())->toBeFalse()
+            ->and(User::where('username', '2025010')->exists())->toBeFalse()
+            ->and(Student::where('nis', '2025011')->exists())->toBeTrue()
+            ->and(Student::withTrashed()->where('participant_number', 'PES-2025010')->count())->toBe(1);
+    });
+
+    it('tidak gagal saat nomor peserta otomatisnya dipegang siswa terhapus', function () {
+        Student::create([
+            'user_id' => null, 'classroom_id' => $this->kelas->id, 'name' => 'PEMILIK LAMA',
+            'nis' => '2025998', 'gender' => 'L', 'participant_number' => 'PES-2025012',
+            'status' => '1', 'is_active' => true,
+        ])->delete();
+
+        $path = sys_get_temp_dir().'/import_siswa_nomor_terhapus.xlsx';
+        buatXlsxSiswa($path, [
+            ['No', 'Nama Lengkap Siswa', 'NIS'],
+            ['1', 'SISWA BENTROK', '2025012'],
+        ]);
+
+        $this->post(route('cbt.admin.master.siswa.import'), [
+            'classroom_id' => $this->kelas->id,
+            'file_siswa' => unggahFile($path, 'siswa.xlsx'),
+        ])->assertSessionHas('warning');
+
+        expect(session('warning'))->toContain('nomor peserta')
+            ->and(Student::where('nis', '2025012')->exists())->toBeFalse()
+            ->and(Student::withTrashed()->where('participant_number', 'PES-2025012')->count())->toBe(1);
+    });
+
+    it('menolak baris CSV yang kolomnya tidak sejajar dengan header', function () {
+        $path = sys_get_temp_dir().'/import_siswa_geser.csv';
+        // Header 7 kolom, baris data 8 kolom (kolom "No" tidak berjudul).
+        file_put_contents($path, "nama,nis,nisn,username,password,jenis_kelamin,kelas\n1,Achmad Rifai,2025007,0081234571,2025007,siswa123,L,X IPA 1\n");
+
+        $response = $this->post(route('cbt.admin.master.siswa.import'), [
+            'classroom_id' => $this->kelas->id,
+            'file_siswa' => unggahFile($path, 'siswa.csv'),
+        ]);
+
+        $response->assertSessionHas('warning');
+        expect(session('warning'))->toContain('tidak sesuai header');
+        expect(Student::count())->toBe(0);
+        expect(User::where('username', '2025007')->exists())->toBeFalse();
+    });
+
+    it('menolak baris XLSX yang kolomnya tidak sejajar dengan header', function () {
+        $path = sys_get_temp_dir().'/import_siswa_geser.xlsx';
+        buatXlsxSiswa($path, [
+            ['nama', 'nis', 'nisn', 'username', 'password', 'jenis_kelamin', 'kelas'],
+            ['1', 'Achmad Rifai', '2025008', '0081234572', '2025008', 'siswa123', 'L', 'X IPA 1'],
+        ]);
+
+        $response = $this->post(route('cbt.admin.master.siswa.import'), [
+            'classroom_id' => $this->kelas->id,
+            'file_siswa' => unggahFile($path, 'siswa.xlsx'),
+        ]);
+
+        $response->assertSessionHas('warning');
+        expect(session('warning'))->toContain('tidak sesuai header');
+        expect(Student::count())->toBe(0);
+    });
+
     it('impor ulang NIS yang sama memperbarui data (updateOrCreate)', function () {
         Student::create([
             'user_id' => null, 'classroom_id' => $this->kelas->id, 'name' => 'Lama',

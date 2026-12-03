@@ -24,7 +24,7 @@
 </head>
 <body>
 @php
-    $tempatTanggal = trim(($app->city ?: $app->district ?: 'Tempat').', '.now()->translatedFormat('d F Y'));
+    $tempatTanggal = trim(($app->city ?: $app->district ?: 'Tempat').', '.format_tanggal_id(now()));
 @endphp
 
 <div class="header">

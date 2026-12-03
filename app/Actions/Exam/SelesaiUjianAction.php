@@ -52,7 +52,13 @@ class SelesaiUjianAction
                 ? round(($sumScore / $totalQuestions) * 100, 2)
                 : 0.00;
 
-            $finalScore = $rawScore; // Can apply weights if configured
+            // Katrol yang sudah ditetapkan guru tetap berlaku saat agregasi ulang
+            // (mis. submit remedial): nilai akhir = nilai dasar + poin katrol.
+            $katrolSebelumnya = (float) (ExamResult::query()
+                ->where('student_id', $attempt->student_id)
+                ->where('exam_schedule_id', $attempt->exam_schedule_id)
+                ->value('katrol_points') ?? 0.0);
+            $finalScore = ExamResult::gabungKatrol($rawScore, $katrolSebelumnya);
 
             // 5. Ambang lulus mengikuti KKM jadwal/bank, bukan angka 75 tetap.
             $kkm = $attempt->examSchedule?->kkmEfektif()

@@ -457,6 +457,23 @@ class ApiCbtController extends Controller
             ], 422);
         }
 
+        // Durasi minimal pengerjaan soal — paritas StudentExamController::finish.
+        // Attempt kedaluwarsa (sisa waktu 0) tetap boleh; auto_from_timer dari
+        // klien tidak dipercaya, jadi patrolnya tetap pada sisa waktu server.
+        $minAnswerMinutes = (int) ($attempt->examSchedule?->min_answer_minutes ?? 0);
+        if ($attempt->status === 'in_progress' && $minAnswerMinutes > 0 && $attempt->started_at) {
+            $elapsedSeconds = (int) $attempt->started_at->diffInSeconds(now());
+            if ($attempt->getRemainingSeconds() > 0 && $elapsedSeconds < $minAnswerMinutes * 60) {
+                $sisaDetik = $minAnswerMinutes * 60 - $elapsedSeconds;
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ujian belum mencapai durasi minimal pengerjaan. Sisa waktu tunggu ±'.ceil($sisaDetik / 60).' menit.',
+                    'data' => ['sisa_detik' => $sisaDetik],
+                ], 422);
+            }
+        }
+
         try {
             $result = app(SelesaiUjianAction::class)->execute($attempt);
         } catch (InvalidArgumentException $e) {

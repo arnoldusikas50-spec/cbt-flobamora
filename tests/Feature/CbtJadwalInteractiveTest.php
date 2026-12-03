@@ -86,14 +86,14 @@ function cjMakeSchedule(array $attrs = []): ExamSchedule
 }
 
 /* ────────────────────────────────────────────────────────────────────────── */
-/*  1. Render View Mode 1 (List) & Mode 2 (Grid)                              */
+/*  1. Render View & Filter Variables                                         */
 /* ────────────────────────────────────────────────────────────────────────── */
 
-it('renders jadwal page in mode 1 list and passes CI4 view variables', function () {
+it('renders jadwal page table view and passes CI4 view variables', function () {
     $admin = cjMakeUser('admin');
     $sch   = cjMakeSchedule();
 
-    $res = $this->actingAs($admin)->get(route('cbt.admin.jadwal', ['mode' => '1']));
+    $res = $this->actingAs($admin)->get(route('cbt.admin.jadwal'));
 
     $res->assertStatus(200)
         ->assertViewHas('schedules')
@@ -101,7 +101,7 @@ it('renders jadwal page in mode 1 list and passes CI4 view variables', function 
         ->assertViewHas('examTypes')
         ->assertViewHas('academicYears')
         ->assertViewHas('academicSemesters')
-        ->assertViewHas('mode', '1')
+        ->assertViewMissing('mode')
         ->assertViewHas('levels')
         ->assertViewHas('mapels')
         ->assertViewHas('gurus')
@@ -113,16 +113,16 @@ it('renders jadwal page in mode 1 list and passes CI4 view variables', function 
         ->assertSee('PTSBIO');
 });
 
-it('renders jadwal page in mode 2 grid', function () {
+it('keeps jadwal page on table view for legacy mode parameter', function () {
     $admin = cjMakeUser('admin');
     $sch   = cjMakeSchedule();
 
     $res = $this->actingAs($admin)->get(route('cbt.admin.jadwal', ['mode' => '2']));
 
     $res->assertStatus(200)
-        ->assertViewHas('mode', '2')
         ->assertSee($sch->title)
-        ->assertDontSee('Daftar Jadwal Penyelenggaraan Ujian');
+        ->assertSee('<table', false)
+        ->assertDontSee('Tampilan kartu (grid)', false);
 });
 
 /* ────────────────────────────────────────────────────────────────────────── */

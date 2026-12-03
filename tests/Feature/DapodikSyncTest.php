@@ -159,6 +159,41 @@ test('sync peserta didik mengadopsi siswa lokal lama tanpa dapodik_id berdasarka
         ->and($siswa->religion)->toBe('Islam');
 });
 
+test('sync peserta didik memulihkan siswa yang sudah di-soft-delete', function () {
+    $lokal = Student::create([
+        'name' => 'Ani Lestari',
+        'nis' => '2026002',
+        'nisn' => '0071234599',
+    ]);
+    $lokal->delete();
+
+    expect(Student::where('nis', '2026002')->exists())->toBeFalse();
+
+    Http::fake([
+        '*/WebService/getPesertaDidik*' => Http::response(['rows' => [[
+            'peserta_didik_id' => 'PD-2',
+            'nama' => 'Ani Lestari',
+            'nipd' => '2026002',
+            'nisn' => '0071234599',
+            'jenis_kelamin' => 'P',
+            'agama_id_str' => 'Islam',
+        ]]]),
+    ]);
+
+    $result = $this->service->sync('pesertadidik', $this->setting);
+
+    expect($result['status'])->toBeTrue()
+        ->and($result['added'])->toBe(0)
+        ->and($result['updated'])->toBe(1)
+        ->and(Student::withTrashed()->where('nis', '2026002')->count())->toBe(1);
+
+    $siswa = Student::where('nis', '2026002')->first();
+    expect($siswa)->not->toBeNull()
+        ->and($siswa->id)->toBe($lokal->id)
+        ->and($siswa->dapodik_id)->toBe('PD-2')
+        ->and($siswa->gender)->toBe('P');
+});
+
 test('sync all menarik rombel lebih dulu lalu menautkan peserta didik ke kelasnya', function () {
     Http::fake([
         '*/WebService/getGtk*' => Http::response(['rows' => [guruDapodik()]]),

@@ -71,7 +71,7 @@
                         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
                             <div class="flex items-center gap-1.5">
                                 <i class="ri ri-calendar-event-line text-slate-400"></i>
-                                <span>{{ \Carbon\Carbon::parse($praktik->tanggal_mulai)->translatedFormat('d M Y') }}</span>
+                                <span>{{ format_tanggal_id($praktik->tanggal_mulai, 'd M Y') }}</span>
                             </div>
                             @if((int) $praktik->durasi_menit > 0)
                             <div class="flex items-center gap-1.5">

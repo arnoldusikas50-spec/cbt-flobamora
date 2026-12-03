@@ -23,7 +23,11 @@ use App\Models\Student;
 use App\Models\StudentExamAllocation;
 use App\Models\Subject;
 use App\Models\Teacher;
+use App\Models\User;
+use App\Services\NilaiBreakdownService;
 use App\Services\ProctorScope;
+use App\Services\RekapNilaiService;
+use App\Services\RincianJawabanService;
 use App\Support\StaffMenu;
 use App\Support\StaffRole;
 use Carbon\Carbon;
@@ -608,7 +612,6 @@ class AdminCbtController extends Controller
      */
     public function jadwal(Request $request): View
     {
-        $mode = (string) $request->input('mode', '1'); // 1: List, 2: Grid
         $type = (string) $request->input('type', '0'); // 0: Semua, 1: Guru, 2: Mapel, 3: Level
         $filterId = $request->input('id');
         $search = trim((string) ($request->input('q') ?: $request->input('search', '')));
@@ -670,45 +673,6 @@ class AdminCbtController extends Controller
 
         $schedules = $query->paginate(15)->withQueryString();
 
-        // Hitung status kode warna CI4 untuk tiap item jadwal
-        $now = now();
-        foreach ($schedules as $s) {
-            $startDay = $s->start_time;
-            $endDay = $s->end_time;
-            $attempts = (int) $s->attempts_count;
-            $results = (int) $s->results_count;
-
-            if ($s->status !== 'active') {
-                $s->color_class = 'text-secondary';
-                $s->status_desc = 'Tidak aktif';
-            } elseif ($now->lt($startDay)) {
-                $s->color_class = 'text-info';
-                $s->status_desc = 'Belum waktu jadwal';
-            } elseif ($now->gt($endDay)) {
-                if ($results > 0) {
-                    $s->color_class = 'text-success';
-                    $s->status_desc = 'Selesai, sudah rekap nilai';
-                } elseif ($attempts > 0) {
-                    $s->color_class = 'text-danger';
-                    $s->status_desc = 'Selesai, belum rekap nilai';
-                } else {
-                    $s->color_class = 'text-warning';
-                    $s->status_desc = 'Belum ada Siswa Login';
-                }
-            } else {
-                if ($attempts > 0) {
-                    $s->color_class = 'text-primary';
-                    $s->status_desc = 'Sedang dilaksanakan / Aktif';
-                } else {
-                    $s->color_class = 'text-warning';
-                    $s->status_desc = 'Belum ada Siswa Login';
-                }
-            }
-
-            // Alokasi status
-            $s->is_alokasi = $s->proctorAllocations->count() > 0 || (int) $s->jam_ke > 0;
-        }
-
         $levels = ['10', '11', '12'];
         $mapels = Subject::orderBy('name')->get();
         $gurus = Teacher::orderBy('name')->get();
@@ -726,7 +690,6 @@ class AdminCbtController extends Controller
             'tp_active'         => $tpActive,
             'smt_active'        => $smtActive,
             'canManage'         => (bool) $user?->hasRole(['admin', 'panitia']),
-            'mode'              => $mode,
             'type'              => $type,
             'filter_id'         => $filterId,
             'search'            => $search,
@@ -786,60 +749,164 @@ class AdminCbtController extends Controller
 
     /**
      * Rekap Nilai Page.
+     *
+     * Satu halaman untuk seluruh pekerjaan nilai hasil ujian: daftar hasil per
+     * jadwal (dengan filter nama/kelas), rekap per mapel × kelas, koreksi manual
+     * isian singkat & esai, katrol nilai, dan unduhan Excel.
+     *
+     * Lingkup daftar jadwal sama dengan dasbor: guru hanya bank miliknya,
+     * pengawas hanya jadwal penugasannya. Pengawas tetap boleh membuka halaman
+     * (layar baca), tetapi tombol tulis disembunyikan — endpoint tulisnya di
+     * bawah cbt.role admin,guru,panitia memang menolak pengawas.
      */
     public function nilai(Request $request): View
     {
-        $schedules = ExamSchedule::latest()->get();
-        $selectedScheduleId = $request->input('schedule_id', $schedules->first()?->id);
-        $selectedSchedule = $selectedScheduleId ? ExamSchedule::find($selectedScheduleId) : null;
+        $user = $request->user();
 
-        $results = $selectedSchedule
-            ? ExamResult::with('student')
-                ->where('exam_schedule_id', $selectedSchedule->id)
-                // schedule_id menentukan populasi; tanpa query string, tautan halaman 2
-                // kehilangan jadwal terpilih dan controller jatuh ke jadwal terbaru.
-                ->paginate(20)->withQueryString()
-            : collect();
+        $schedules = $this->jadwalDalamLingkup($user)->latest('start_time')->get();
 
-        // Kolom "PG / Objektif" dan "Esai" di rekap dipecah dari jawaban aslinya.
-        // Denominatornya sama dengan SelesaiUjianAction (skor per butir ÷ total butir),
-        // jadi kedua angka itu selalu menjumlah ke Nilai Akhir.
-        $attemptIds = $results->pluck('exam_attempt_id')->filter()->unique()->all();
+        $selectedScheduleId = (int) $request->input('schedule_id', $schedules->first()?->id);
+        $selectedSchedule = $selectedScheduleId > 0
+            ? $schedules->firstWhere('id', $selectedScheduleId)
+            : null;
 
-        if ($attemptIds !== []) {
-            $perBentuk = ExamAnswer::whereIn('exam_answers.exam_attempt_id', $attemptIds)
-                ->join('questions', 'questions.id', '=', 'exam_answers.question_id')
-                ->selectRaw('exam_answers.exam_attempt_id, exam_answers.question_id, questions.question_type, SUM(COALESCE(exam_answers.score, 0)) as skor')
-                ->groupBy('exam_answers.exam_attempt_id', 'exam_answers.question_id', 'questions.question_type')
-                ->get();
+        $filter = [
+            'q' => trim((string) $request->input('q', '')),
+            'kelas' => (string) $request->input('kelas', ''),
+            'mapel' => (string) $request->input('mapel', ''),
+        ];
 
-            // Lingkup sama dengan agregasi nilai: hanya butir tugas attempt yang ikut
-            // berjumlah, kalau tidak jumlah PG + Esai bisa melebihi Nilai Akhir ketika
-            // ada baris jawaban di luar seed (sisa migrasi lama).
-            $butirTugas = ExamAttempt::whereIn('id', $attemptIds)->get()
-                ->mapWithKeys(fn (ExamAttempt $attempt) => [$attempt->id => $attempt->idButir()]);
+        $resultsQuery = ExamResult::with(['student.classroom']);
 
-            $perBentuk = $perBentuk->filter(function ($baris) use ($butirTugas) {
-                return in_array((int) $baris->question_id, $butirTugas->get($baris->exam_attempt_id) ?? [], true);
-            });
-
-            $objektif = $perBentuk->whereNotIn('question_type', ['esai'])
-                ->groupBy('exam_attempt_id')
-                ->map(fn ($grup) => (float) $grup->sum('skor'));
-            $esai = $perBentuk->whereIn('question_type', ['esai'])
-                ->groupBy('exam_attempt_id')
-                ->map(fn ($grup) => (float) $grup->sum('skor'));
-
-            foreach ($results as $res) {
-                $total = max(1, (int) $res->total_questions);
-                $res->breakdown = [
-                    'multiple_choice_score' => round(((float) ($objektif->get($res->exam_attempt_id) ?? 0) / $total) * 100, 1),
-                    'essay_score' => round(((float) ($esai->get($res->exam_attempt_id) ?? 0) / $total) * 100, 1),
-                ];
-            }
+        if ($selectedSchedule) {
+            $resultsQuery->where('exam_schedule_id', $selectedSchedule->id);
+        } else {
+            $resultsQuery->whereRaw('1 = 0');
         }
 
-        return view('cbt.admin.nilai', compact('schedules', 'selectedSchedule', 'results'));
+        if ($filter['q'] !== '') {
+            $resultsQuery->whereHas('student', function ($q) use ($filter) {
+                $q->where('name', 'like', '%'.$filter['q'].'%')
+                    ->orWhere('nis', 'like', '%'.$filter['q'].'%');
+            });
+        }
+
+        if ($filter['kelas'] !== '') {
+            $resultsQuery->whereHas('student', fn ($q) => $q->where('classroom_id', (int) $filter['kelas']));
+        }
+
+        $results = $resultsQuery
+            ->orderBy('student_id')
+            // schedule_id/filter menentukan populasi; tanpa query string, tautan
+            // halaman 2 kehilangan jadwal terpilih dan jatuh ke jadwal terbaru.
+            ->paginate(20)->withQueryString();
+
+        // Kolom bentuk soal (PG, esai, isian) dipecah dari jawaban aslinya lewat
+        // satu layanan yang denominatornya sama dengan agregasi nilai.
+        $rincian = app(NilaiBreakdownService::class)->perAttempt($results->items());
+
+        foreach ($results as $res) {
+            $res->breakdown = $rincian[(int) $res->exam_attempt_id] ?? [
+                'multiple_choice_score' => 0.0,
+                'essay_score' => 0.0,
+                'short_answer_score' => 0.0,
+            ];
+        }
+
+        // Antrean koreksi manual seluruh jadwal (bukan hanya halaman ini): esai yang
+        // belum dinilai, ditambah isian singkat yang tidak cocok kunci dan belum
+        // dikoreksi. Isian yang sudah benar otomatis tidak perlu menyita perhatian.
+        $jumlahPerluKoreksi = $selectedSchedule === null ? 0 : ExamAnswer::query()
+            ->whereHas('examAttempt', fn ($q) => $q
+                ->where('exam_schedule_id', $selectedSchedule->id)
+                ->where('status', 'completed'))
+            ->where('manually_graded', false)
+            ->where(function ($q) {
+                $q->whereHas('question', fn ($sub) => $sub->where('question_type', 'esai'))
+                    ->orWhere(function ($sub) {
+                        $sub->where('is_correct', false)
+                            ->whereHas('question', fn ($qq) => $qq->where('question_type', 'isian'));
+                    });
+            })
+            ->count();
+
+        // Rekap per mapel × kelas lintas jadwal (difilter mapel/kelas, bukan jadwal).
+        $rekap = app(RekapNilaiService::class)->baris($user, [
+            'mapel' => $filter['mapel'],
+            'kelas' => $filter['kelas'],
+        ]);
+
+        $kelasOpsi = Classroom::query()->orderBy('name')->get(['id', 'name']);
+        $mapelOpsi = Subject::query()->orderBy('name')->get(['id', 'name']);
+        $bolehKelola = (bool) $user?->hasRole(['admin', 'guru', 'panitia']);
+
+        return view('cbt.admin.nilai', compact(
+            'schedules',
+            'selectedSchedule',
+            'results',
+            'filter',
+            'rekap',
+            'jumlahPerluKoreksi',
+            'kelasOpsi',
+            'mapelOpsi',
+            'bolehKelola'
+        ));
+    }
+
+    /**
+     * Halaman koreksi jawaban satu peserta: isian singkat, esai/uraian, serta
+     * tinjauan menjodohkan dan benar/salah.
+     *
+     * Alamatnya sendiri, bukan modal di atas tabel nilai: koreksi jadi bisa
+     * dimuat ulang, ditandai, dan dibuka dari rekap mana pun tanpa kehilangan
+     * halaman/filter tempat guru menemukan peserta. Endpoint tulisnya tetap
+     * `cbt.grades.koreksi_jawaban`; pemeriksaan peran di sana yang menolak
+     * pengawas, jadi halaman ini hanya menyembunyikan tombolnya.
+     */
+    public function nilaiKoreksi(Request $request, int $id, int $attemptId): View
+    {
+        $user = $request->user();
+        $schedule = $this->jadwalDalamLingkup($user)->find($id);
+
+        abort_if($schedule === null, 404, 'Jadwal ujian tidak ada dalam lingkup Anda.');
+
+        // Attempt harus milik jadwal ini, bukan attempt lain dari jadwal lain yang
+        // bisa saja terbaca lewat id.
+        $attempt = ExamAttempt::with(['student.classroom', 'examSchedule.questionBank.subject'])
+            ->where('exam_schedule_id', $schedule->id)
+            ->findOrFail($attemptId);
+
+        $result = ExamResult::where('exam_attempt_id', $attempt->id)->first();
+        $rincian = app(RincianJawabanService::class)->untukAttempt($attempt);
+
+        return view('cbt.admin.nilai_koreksi', [
+            'schedule' => $schedule,
+            'attempt' => $attempt,
+            'result' => $result,
+            'rincian' => $rincian,
+            'bolehKelola' => (bool) $user?->hasRole(['admin', 'guru', 'panitia']),
+        ]);
+    }
+
+    /**
+     * Kueri jadwal dalam lingkup peran: guru hanya bank miliknya, pengawas hanya
+     * jadwal penugasannya, admin/panitia seluruh sekolah. Dipakai rekap nilai dan
+     * halaman koreksi supaya keduanya membaca jadwal yang sama.
+     */
+    private function jadwalDalamLingkup(?User $user): \Illuminate\Database\Eloquent\Builder
+    {
+        $peran = StaffRole::of($user);
+        $query = ExamSchedule::query()->with('questionBank.subject');
+
+        if ($peran === 'guru') {
+            $teacherId = (int) ($user?->teacher?->id ?? 0);
+            $query->whereHas('questionBank', fn ($qb) => $qb->where('teacher_id', $teacherId));
+        } elseif ($peran === 'pengawas') {
+            $ids = ProctorScope::resolve($user)?->scheduleIds() ?? [];
+            $ids === [] ? $query->whereRaw('1 = 0') : $query->whereIn('id', $ids);
+        }
+
+        return $query;
     }
 
     /**

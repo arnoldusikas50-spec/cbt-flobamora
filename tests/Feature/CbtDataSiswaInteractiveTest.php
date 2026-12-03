@@ -215,6 +215,39 @@ class CbtDataSiswaInteractiveTest extends TestCase
         ]);
     }
 
+    public function test_store_restores_soft_deleted_student_with_same_nis(): void
+    {
+        $student = Student::create([
+            'classroom_id' => $this->class1->id,
+            'name' => 'Siswa Lama',
+            'nis' => '2025099',
+            'nisn' => '0089990001',
+        ]);
+        $student->delete();
+
+        $response = $this->post(route('cbt.admin.master.siswa.store'), [
+            'nama_siswa' => 'Siswa Dipulihkan',
+            'nis' => '2025099',
+            'nisn' => '0089990001',
+            'classroom_id' => $this->class1->id,
+            'jenis_kelamin' => 'P',
+            'username' => '2025099',
+            'password' => 'siswa123',
+        ]);
+
+        $response->assertRedirect(route('cbt.admin.master.siswa.index'));
+        $response->assertSessionHas('success', 'Data siswa berhasil dipulihkan.');
+
+        // NIS milik baris terhapus dipulihkan, bukan ditolak indeks unik.
+        $this->assertSame(1, Student::withTrashed()->where('nis', '2025099')->count());
+
+        $restored = Student::where('nis', '2025099')->first();
+        $this->assertNotNull($restored);
+        $this->assertSame($student->id, $restored->id);
+        $this->assertSame('SISWA DIPULIHKAN', $restored->name);
+        $this->assertSame('P', $restored->gender);
+    }
+
     public function test_edit_view_renders_successfully(): void
     {
         $student = Student::create([
@@ -229,6 +262,35 @@ class CbtDataSiswaInteractiveTest extends TestCase
         $response->assertSee('Edit Data Siswa');
         $response->assertSee('GITA GUTAWA');
         $response->assertSee('formUploadFoto');
+    }
+
+    public function test_update_rejects_nis_of_soft_deleted_student(): void
+    {
+        $aktif = Student::create([
+            'classroom_id' => $this->class1->id,
+            'name' => 'Siswa Aktif',
+            'nis' => '2025097',
+        ]);
+
+        $terhapus = Student::create([
+            'classroom_id' => $this->class1->id,
+            'name' => 'Siswa Terhapus',
+            'nis' => '2025098',
+        ]);
+        $terhapus->delete();
+
+        $response = $this->putJson(route('cbt.admin.master.siswa.update', $aktif->id), [
+            'nis' => '2025098',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('insert', false);
+        $this->assertStringContainsString('sudah dihapus', $response->json('text'));
+
+        // NIS siswa aktif tidak berubah dan baris terhapus tetap satu-satunya pemilik NIS itu.
+        $this->assertSame('2025097', $aktif->fresh()->nis);
+        $this->assertSame(1, Student::withTrashed()->where('nis', '2025098')->count());
+        $this->assertTrue(Student::withTrashed()->where('nis', '2025098')->first()->trashed());
     }
 
     public function test_update_student_details_and_syncs_user(): void

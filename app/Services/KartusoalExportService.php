@@ -176,14 +176,14 @@ class KartusoalExportService
         $ttdRow = $ttdTable->addRow();
 
         $left = $ttdRow->addCell(4650);
-        $left->addText(strtoupper($setting->city ?: 'Tempat').', '.now()->translatedFormat('d F Y'), ['size' => 10]);
+        $left->addText(strtoupper($setting->city ?: 'Tempat').', '.format_tanggal_id(now()), ['size' => 10]);
         $left->addText('Peserta Didik,', ['size' => 10]);
         $left->addTextBreak(5);
         $left->addText(' '.str_repeat('_', 30), ['size' => 10]);
         $left->addText('NIS / NIP', ['size' => 9]);
 
         $right = $ttdRow->addCell(4650);
-        $right->addText(strtoupper($setting->city ?: 'Tempat').', '.now()->translatedFormat('d F Y'), ['size' => 10]);
+        $right->addText(strtoupper($setting->city ?: 'Tempat').', '.format_tanggal_id(now()), ['size' => 10]);
         $right->addText('Pengawas Ujian,', ['size' => 10]);
         $right->addTextBreak(5);
         $right->addText(' '.str_repeat('_', 30), ['size' => 10]);

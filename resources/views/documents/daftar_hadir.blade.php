@@ -28,14 +28,14 @@
             <td width="15%">Mata Pelajaran</td>
             <td width="2%">:</td>
             <td width="40%">{{ $schedule->questionBank?->name ?? '-' }}</td>
-            <td width="15%">Ruang</td>
+            <td width="15%">{{ !empty($classroom) ? 'Kelas' : 'Ruang' }}</td>
             <td width="2%">:</td>
-            <td>{{ $room?->name ?? 'Semua Ruang' }}</td>
+            <td>{{ !empty($classroom) ? $classroom->name : ($room?->name ?? 'Semua Ruang') }}</td>
         </tr>
         <tr>
             <td>Waktu Pelaksanaan</td>
             <td>:</td>
-            <td>{{ $schedule->start_time?->format('d/m/Y H:i') }} - {{ $schedule->end_time?->format('H:i') }} WIB</td>
+            <td>{{ format_tanggal_waktu_id($schedule->start_time, 'd/m/Y H:i', false) }} - {{ format_waktu_id($schedule->end_time) }}</td>
             <td>Sesi</td>
             <td>:</td>
             <td>{{ $session?->name ?? 'Semua Sesi' }}</td>

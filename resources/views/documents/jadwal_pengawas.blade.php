@@ -25,7 +25,7 @@
     <h2>{{ $app->namaSekolah() }}</h2>
     @if($app->npsn)<div style="font-size:9.5pt;">NPSN {{ $app->npsn }}</div>@endif
     <h3>JADWAL TUGAS PENGAWAS RUANG UJIAN</h3>
-    <div style="font-size:9.5pt;">{{ now()->translatedFormat('l, d F Y') }} — {{ $total }} penugasan</div>
+    <div style="font-size:9.5pt;">{{ format_hari_tanggal_id(now()) }} — {{ $total }} penugasan</div>
 </div>
 
 <table class="data">
@@ -62,18 +62,18 @@
 <table class="ttd">
     <tr>
         <td>
-            {{ $app->city ? $app->city.', ' : '' }}{{ now()->translatedFormat('d F Y') }}<br>
+            {{ $app->city ? $app->city.', ' : '' }}{{ format_tanggal_id(now()) }}<br>
             Panitia Ujian,
             <div class="nama">{{ $app->proctor_name ?? $app->headmaster_name ?? '..............................' }}</div>
         </td>
         <td>
-            {{ $app->city ? $app->city.', ' : '' }}{{ now()->translatedFormat('d F Y') }}<br>
+            {{ $app->city ? $app->city.', ' : '' }}{{ format_tanggal_id(now()) }}<br>
             Pengawas Koordinator,
             <div class="nama">{{ $app->headmaster_name ?? '..............................' }}</div>
         </td>
     </tr>
 </table>
 
-<p class="catatan">Dicetak otomatis oleh Sistem CBT pada {{ now()->format('d/m/Y H:i') }} WIB.</p>
+<p class="catatan">Dicetak otomatis oleh Sistem CBT pada {{ format_tanggal_waktu_id(now(), 'd/m/Y H:i') }}.</p>
 </body>
 </html>

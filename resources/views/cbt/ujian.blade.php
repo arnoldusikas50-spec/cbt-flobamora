@@ -516,9 +516,11 @@
         </template>
 
         <template x-if="currentIndex === questions.length - 1">
-            <button type="button" 
+            <button type="button"
                     @click="finishStep = 1; modalFinishOpen = true"
-                    class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm shadow-sm transition-all min-h-[42px]">
+                    :disabled="!bisaSelesai()"
+                    :title="bisaSelesai() ? '' : 'Durasi minimal pengerjaan soal belum tercapai'"
+                    class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm shadow-sm transition-all min-h-[42px] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-emerald-600">
                 <i class="ri ri-checkbox-circle-fill"></i>
                 <span x-text="isRemedial ? 'Selesai Remedial' : 'Selesai Ujian'"></span>
             </button>
@@ -714,13 +716,19 @@
                 <i class="ri ri-time-line text-red-500 text-base mt-0.5 shrink-0"></i>
                 <span>Waktu tersisa lima menit atau kurang. Segera periksa jawaban Anda.</span>
             </div>
+            <div x-show="!isRemedial && !bisaSelesai()" x-cloak
+                 class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800 flex items-start gap-2">
+                <i class="ri ri-time-line text-blue-500 text-base mt-0.5 shrink-0"></i>
+                <span>Ujian ini memiliki durasi minimal pengerjaan soal. Anda dapat mengakhiri setelah kurang lebih <strong x-text="menitTungguMinimal()"></strong> menit lagi.</span>
+            </div>
 
             <div class="flex flex-col gap-2 pt-1">
                 <div class="flex gap-2">
                     <button type="button" @click="modalFinishOpen = false" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
                         Periksa Kembali
                     </button>
-                    <button type="button" @click="finishStep = 2" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20">
+                    <button type="button" @click="finishStep = 2" :disabled="!isRemedial && !bisaSelesai()"
+                            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-emerald-600">
                         <span x-text="isRemedial ? 'Lanjutkan Konfirmasi' : 'Lanjutkan Konfirmasi'"></span>
                     </button>
                 </div>
@@ -770,7 +778,7 @@
                     <button type="button" @click="finishStep = 1" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
                         Kembali &amp; Periksa
                     </button>
-                    <button type="button" @click="selesaiUjian()" :disabled="finishing" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-red-500/20 disabled:opacity-50">
+                    <button type="button" @click="selesaiUjian()" :disabled="finishing || (!isRemedial && !bisaSelesai())" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-red-500/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-red-600">
                         <span x-text="finishing ? 'Menyimpan...' : 'Ya, Akhiri Ujian'"></span>
                     </button>
                 </div>
@@ -850,6 +858,8 @@
             remedialItems: {}, // peta soal remedial: { questionId: {content, options, saved_answer, editable} }
             remedialSummary: '',
             remainingSeconds: {{ ($isRemedial ?? false) ? $attempt->getRemedialRemainingSeconds() : $attempt->getRemainingSeconds() }},
+            minAnswerSeconds: {{ ($isRemedial ?? false) ? 0 : (int) ($attempt->examSchedule?->min_answer_minutes ?? 0) * 60 }},
+            elapsedSeconds: {{ $attempt->started_at ? (int) now()->diffInSeconds($attempt->started_at) : 0 }},
             questions: @json($attempt->question_order_seed ?? []),
             currentIndex: 0,
             currentQuestion: {},
@@ -928,6 +938,17 @@
             syncRemainingSeconds(serverSeconds) {
                 if (this.isRemedial || typeof serverSeconds !== 'number' || Number.isNaN(serverSeconds)) return;
                 this.remainingSeconds = Math.max(0, Math.floor(serverSeconds));
+            },
+
+            // Durasi minimal pengerjaan soal: tombol Selesai terkunci sampai
+            // elapsed mencapai ambang — atau otomatis terbuka saat waktu habis.
+            bisaSelesai() {
+                if (this.isRemedial || this.minAnswerSeconds <= 0) return true;
+                return this.elapsedSeconds >= this.minAnswerSeconds || this.remainingSeconds <= 0;
+            },
+
+            menitTungguMinimal() {
+                return Math.max(0, Math.ceil((this.minAnswerSeconds - this.elapsedSeconds) / 60));
             },
 
             renderMath() {
@@ -1097,6 +1118,7 @@
 
             startTimer() {
                 this.timerInterval = setInterval(() => {
+                    this.elapsedSeconds++;
                     if (this.remainingSeconds > 0) {
                         this.remainingSeconds--;
                     } else {
@@ -2093,6 +2115,10 @@
             async selesaiUjian(autoSubmit = false) {
                 this.finishing = true;
                 try {
+                    if (!autoSubmit && !this.isRemedial && !this.bisaSelesai()) {
+                        await cbtAlert('Ujian belum mencapai durasi minimal pengerjaan soal. Sisa waktu tunggu ±' + this.menitTungguMinimal() + ' menit.', { title: 'Durasi Minimal', icon: 'warning' });
+                        return false;
+                    }
                     // Jawaban yang tertunda harus dicoba dulu; bila masih offline,
                     // server toh akan menolak finalisasi dan siswa diberi tahu.
                     // Mode otomatis (waktu habis): tetap lanjut — antrean yang gagal

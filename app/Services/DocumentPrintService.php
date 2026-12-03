@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AppSetting;
+use App\Models\Classroom;
 use App\Models\ExamProctorAllocation;
 use App\Models\ExamRoom;
 use App\Models\ExamSchedule;
@@ -44,12 +45,14 @@ class DocumentPrintService
     public function renderDaftarHadir(
         ExamSchedule $schedule,
         ?ExamRoom $room = null,
-        ?ExamSession $session = null
+        ?ExamSession $session = null,
+        ?Classroom $classroom = null
     ): View {
         $attempts = $schedule->attempts()
             ->with('student')
             ->when($room, fn ($q) => $q->where('exam_room_id', $room->id))
             ->when($session, fn ($q) => $q->where('exam_session_id', $session->id))
+            ->when($classroom, fn ($q) => $q->whereHas('student', fn ($s) => $s->where('classroom_id', $classroom->id)))
             ->orderBy('id')
             ->get();
 
@@ -57,6 +60,7 @@ class DocumentPrintService
             'schedule' => $schedule,
             'room' => $room,
             'session' => $session,
+            'classroom' => $classroom,
             'attempts' => $attempts,
             'app' => AppSetting::instance(),
             'pengawas' => $this->pengawas($schedule, $room, $session),
@@ -175,7 +179,7 @@ class DocumentPrintService
             'schedule' => $schedule,
             'room' => $room,
             'peserta' => $this->resolvePeserta($schedule, $room, $session),
-            'tanggal' => $schedule->start_time?->translatedFormat('d F Y') ?? now()->translatedFormat('d F Y'),
+            'tanggal' => format_tanggal_id($schedule->start_time ?? now()),
             'tempatTanggal' => $tanggalTandaTangan ?: $this->tempatTanggal($schedule),
             'koordinator' => $this->koordinator($koordinatorName, $app),
             'app' => $app,
@@ -278,7 +282,7 @@ class DocumentPrintService
     {
         $app = AppSetting::instance();
         $kota = collect([$app->city, $app->district])->filter()->first();
-        $tanggal = $schedule->start_time?->translatedFormat('d F Y') ?? now()->translatedFormat('d F Y');
+        $tanggal = format_tanggal_id($schedule->start_time ?? now());
 
         return ($kota ? $kota.', ' : '').$tanggal;
     }

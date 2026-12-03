@@ -63,8 +63,10 @@ $roleIcon = match (StaffRole::of($user)) {
                 @click="window.matchMedia('(min-width: 992px)').matches
                     ? (sidebarMini = !sidebarMini)
                     : (mobileSidebarOpen = !mobileSidebarOpen)"
-                aria-label="Perkecil atau perlebar menu samping"
-                title="Perkecil / perlebar menu samping">
+                aria-label="Menu navigasi"
+                title="Menu navigasi"
+                :aria-label="desktopSidebar ? (sidebarMini ? 'Perlebar menu samping' : 'Perkecil menu samping') : (mobileSidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi')"
+                :title="desktopSidebar ? (sidebarMini ? 'Perlebar menu samping' : 'Perkecil menu samping') : (mobileSidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi')">
             <i class="ri ri-grid-fill sidebar-toggle-icon-mini text-base" aria-hidden="true"></i>
             <i class="ri ri-list-unordered sidebar-toggle-icon-drawer text-lg" aria-hidden="true"></i>
         </button>

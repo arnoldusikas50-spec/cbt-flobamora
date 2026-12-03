@@ -17,6 +17,9 @@ class ExamAnswer extends Model
         'score',
         'is_correct',
         'is_doubtful',
+        'manually_graded',
+        'graded_by',
+        'graded_at',
         'revision_version',
         'answered_at',
     ];
@@ -26,6 +29,9 @@ class ExamAnswer extends Model
         'score' => 'decimal:4',
         'is_correct' => 'boolean',
         'is_doubtful' => 'boolean',
+        'manually_graded' => 'boolean',
+        'graded_by' => 'integer',
+        'graded_at' => 'datetime',
         'revision_version' => 'integer',
         'answered_at' => 'datetime',
     ];
@@ -38,5 +44,10 @@ class ExamAnswer extends Model
     public function question(): BelongsTo
     {
         return $this->belongsTo(Question::class);
+    }
+
+    public function penilai(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'graded_by');
     }
 }

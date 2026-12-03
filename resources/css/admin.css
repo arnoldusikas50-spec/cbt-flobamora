@@ -679,6 +679,7 @@ html.dark .role-page-icon {
 /* ── Kerangka app ───────────────────────────────────────────────────────── */
 .app-wrapper {
     min-height: 100vh;
+    overflow-x: clip;
 }
 
 .app-sidebar {
@@ -732,6 +733,8 @@ html.dark .role-page-icon {
 .app-main {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
     min-height: 100vh;
     margin-left: var(--sidebar-width, 240px);
     padding-top: var(--navbar-height, 60px);
@@ -1862,4 +1865,41 @@ html.dark .app-footer {
     .user-avatar {
         width: 30px;
         height: 30px;
-    }}/* YNEX-THEME-END */
+    }
+}
+
+/* Navbar mobile: target sentuh diperbesar, logo dibatasi, dan padding mengikuti
+   safe-area iPhone agar tombol tidak ketutup notch/home indicator. */
+@media (max-width: 991.98px) {
+    .app-header {
+        padding-left: max(1rem, env(safe-area-inset-left, 0px));
+        padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    }
+
+    .navbar-leading,
+    .navbar-actions {
+        min-width: 0;
+    }
+
+    .navbar-logo {
+        max-width: 42vw;
+    }
+
+    .sidebar-toggle-btn,
+    .navbar-icon-btn {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .navbar-user-btn {
+        min-height: 2.75rem;
+    }
+}
+
+/* Tooltip hover tidak berguna di layar sentuh dan bisa tertinggal setelah tap. */
+@media (hover: none), (pointer: coarse) {
+    .hs-tooltip-content {
+        display: none;
+    }
+}
+/* YNEX-THEME-END */

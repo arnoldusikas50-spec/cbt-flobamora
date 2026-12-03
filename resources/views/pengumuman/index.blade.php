@@ -156,7 +156,7 @@
                             </div>
                             <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-muted">
                                 <i class="ri ri-time-line"></i>
-                                <span>{{ $p->created_at?->translatedFormat('d M Y, H:i') }} WIB</span>
+                                <span>{{ format_tanggal_waktu_id($p->created_at, 'd M Y, H:i') }}</span>
                                 @if($p->created_at?->isToday())
                                     <span class="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">Baru</span>
                                 @endif

@@ -26,7 +26,7 @@
             <option value="">— Semua Tanggal —</option>
             @foreach ($tanggalList as $tgl)
                 <option value="{{ $tgl }}" {{ $tanggal === $tgl ? 'selected' : '' }}>
-                    {{ \Carbon\Carbon::parse($tgl)->translatedFormat('D, d M Y') }}
+                    {{ format_tanggal_id($tgl, 'D, d M Y') }}
                 </option>
             @endforeach
         </select>
@@ -79,7 +79,7 @@
                             <tr data-id="{{ $row['schedule']->id }}" class="transition hover:bg-surface-muted">
                                 @if ($i === 0)
                                     <td class="border border-line px-2 py-2 text-center align-middle font-bold text-ink-strong" rowspan="{{ $rowSpan }}">
-                                        {{ \Carbon\Carbon::parse($tgl)->translatedFormat('D, d M Y') }}
+                                        {{ format_tanggal_id($tgl, 'D, d M Y') }}
                                     </td>
                                 @endif
                                 <td class="border border-line px-2 py-2 align-middle">

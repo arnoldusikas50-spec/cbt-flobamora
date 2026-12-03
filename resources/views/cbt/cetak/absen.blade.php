@@ -6,7 +6,7 @@
 @section('page-subtitle', 'Generate dan cetak lembar daftar hadir / presensi peserta ujian CBT fisik per ruang & sesi')
 
 @section('content')
-<div x-data="{
+<div id="absen-filter-root" x-data="{
     printBy: 'ruang',
     filterRuangVisible: true,
     filterKelasVisible: false,
@@ -20,7 +20,7 @@
     }
 }" class="space-y-4">
     {{-- Filter Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
+    <div class="no-print rounded-xl border border-line bg-surface shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="ri ri-filter-3-line text-primary-600"></i>Filter Presensi Harian Ujian
@@ -93,21 +93,18 @@
                             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
                         <option value="">— Pilih Jadwal Ujian —</option>
                         @foreach ($schedules as $sch)
-                            <option value="{{ $sch->id }}">
+                            <option value="{{ $sch->id }}"
+                                    data-scope='@json(array_values(array_map("intval", array_filter((array) ($sch->questionBank?->classrooms_scope ?? [])))))'>
                                 {{ $sch->title }} ({{ $sch->questionBank?->subject?->name ?? 'Mapel' }})
                             </option>
                         @endforeach
                     </select>
                 </div>
 
-                <div class="flex items-end gap-2 lg:col-span-1">
+                <div class="flex items-end lg:col-span-1">
                     <button type="button" id="btn-print" disabled
                             class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
                         <i class="ri ri-printer-fill"></i> Cetak Presensi
-                    </button>
-                    <button type="button" id="btn-pdf"
-                            class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700">
-                        <i class="ri ri-file-pdf-2-fill"></i> PDF
                     </button>
                 </div>
             </div>
@@ -115,8 +112,8 @@
     </div>
 
     {{-- Preview Card --}}
-    <div class="rounded-xl border border-line bg-surface shadow-card">
-        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+    <div class="print-preview-card rounded-xl border border-line bg-surface shadow-card">
+        <div class="no-print flex items-center justify-between border-b border-line px-4 py-3">
             <h5 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
                 <i class="ri ri-eye-fill text-sky-500"></i>Live Print Preview (Standar A4)
             </h5>
@@ -125,8 +122,8 @@
                 Menunggu pilihan filter
             </span>
         </div>
-        <div class="overflow-auto bg-slate-100 p-4">
-            <div class="flex justify-center">
+        <div class="print-preview-scroll overflow-auto bg-slate-100 p-4">
+            <div class="print-preview-center flex justify-center">
                 <div id="print-preview" class="bg-white p-5 shadow-md" style="width: 210mm; min-height: 297mm; box-sizing: border-box;">
                     <div class="my-5 py-5 text-center text-slate-400">
                         <i class="ri ri-arrow-up-circle-line mb-3 block animate-bounce text-4xl text-primary-600"></i>
@@ -199,11 +196,18 @@
         text-transform: uppercase;
     }
     .dh-ttd-col {
-        width: 90px;
-        height: 32px;
-        font-size: 7.5pt;
-        color: #475569;
+        width: 100px;
+        height: 36px;
+        font-size: 8pt;
+        color: #334155;
         vertical-align: top;
+        padding: 4px 8px !important;
+    }
+    .dh-ttd-left {
+        border-right: none !important;
+    }
+    .dh-ttd-right {
+        border-left: none !important;
     }
     .dh-footer-table {
         width: 100%;
@@ -213,23 +217,44 @@
 
     /* Print Styles */
     @media print {
-        body * {
-            visibility: hidden;
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
         }
-        #print-preview, #print-preview * {
-            visibility: visible;
+        .no-print, .app-sidebar, .app-header, header, aside, nav, footer, .cbt-page-header, .modal, .modal-backdrop {
+            display: none !important;
+        }
+        html, body, .app-wrapper, .app-main, .app-content, .print-preview-card, .print-preview-scroll, .print-preview-center {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            overflow: visible !important;
         }
         #print-preview {
-            position: absolute;
-            left: 0;
-            top: 0;
             width: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
             margin: 0 !important;
-            padding: 10mm !important;
+            padding: 0 !important;
             box-shadow: none !important;
         }
-        .app-wrapper, .app-sidebar, .app-header, .cbt-page-header, .card, .btn {
-            display: none !important;
+        .dh-grid-table thead {
+            display: table-header-group;
+        }
+        .dh-grid-table tr, .dh-footer-table {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
     }
 </style>
@@ -254,17 +279,57 @@
         const kota = @json($app->city ?? $app->district ?? 'Kota');
         const npsn = @json($app->npsn ?? '-');
 
+        function getPrintBy() {
+            const alpineRoot = document.getElementById('absen-filter-root');
+            return alpineRoot && window.Alpine ? Alpine.$data(alpineRoot).printBy : 'ruang';
+        }
+
+        function syncClassOptionsBySchedule() {
+            const selectedOpt = selectJadwal.options[selectJadwal.selectedIndex];
+            let scope = [];
+            try {
+                scope = selectedOpt && selectedOpt.dataset.scope ? JSON.parse(selectedOpt.dataset.scope) : [];
+            } catch (e) {
+                scope = [];
+            }
+
+            const hasScope = Array.isArray(scope) && scope.length > 0;
+            const scopeSet = new Set(scope.map(String));
+
+            Array.from(selectKelas.options).forEach(opt => {
+                if (!opt.value) {
+                    opt.hidden = false;
+                    opt.disabled = false;
+                    return;
+                }
+                const allowed = !hasScope || scopeSet.has(String(opt.value));
+                opt.hidden = !allowed;
+                opt.disabled = !allowed;
+            });
+
+            if (hasScope && selectKelas.value && !scopeSet.has(String(selectKelas.value))) {
+                selectKelas.value = '';
+            }
+        }
+
         // Fungsi dipanggil dari Alpine x-data (switchTo & @change)
         window.triggerAbsenLoad = function () {
+            syncClassOptionsBySchedule();
+
             const jadwalId = selectJadwal.value;
-            if (!jadwalId) { resetPreview(); return; }
+            const printBy = getPrintBy();
+            const roomId = printBy === 'ruang' ? selectRuang.value : '';
+            const kelasId = printBy === 'kelas' ? selectKelas.value : '';
+            const sessionId = selectSesi.value;
 
-            const alpineRoot = document.querySelector('[x-data]');
-            const printBy = alpineRoot ? Alpine.$data(alpineRoot).printBy : 'ruang';
+            if (!jadwalId && !roomId && !kelasId && !sessionId) {
+                resetPreview();
+                return;
+            }
 
-            const params = { schedule_id: jadwalId, session_id: selectSesi.value };
-            if (printBy === 'ruang' && selectRuang.value) params.room_id = selectRuang.value;
-            else if (printBy === 'kelas' && selectKelas.value) params.kelas_id = selectKelas.value;
+            const params = { schedule_id: jadwalId, session_id: sessionId };
+            if (roomId) params.room_id = roomId;
+            if (kelasId) params.kelas_id = kelasId;
             loadAbsen(params);
         };
 
@@ -320,25 +385,24 @@
                 tableRows += `
                     <tr>
                         <td class="text-center">${idx + 1}</td>
-                        <td class="text-center font-mono">${escapeHtml(s.nomor_peserta)}</td>
-                        <td class="text-center font-mono">${escapeHtml(s.nis || '-')}</td>
+                        <td class="text-center font-mono">${escapeHtml(s.nisn || '-')}</td>
                         <td><strong>${escapeHtml(s.nama)}</strong></td>
                         <td class="text-center">${escapeHtml(s.kelas)}</td>
-                        <td class="dh-ttd-col">${isOdd ? (idx + 1) + '. .........' : ''}</td>
-                        <td class="dh-ttd-col">${!isOdd ? (idx + 1) + '. .........' : ''}</td>
+                        <td class="dh-ttd-col dh-ttd-left">${isOdd ? (idx + 1) + '.' : ''}</td>
+                        <td class="dh-ttd-col dh-ttd-right">${!isOdd ? (idx + 1) + '.' : ''}</td>
                     </tr>
                 `;
             });
 
             if (students.length === 0) {
-                tableRows = '<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada peserta teralokasi pada sesi/ruang ini.</td></tr>';
+                tableRows = '<tr><td colspan="6" class="text-center py-4 text-muted">Belum ada peserta teralokasi pada sesi/ruang ini.</td></tr>';
             }
 
             const p1 = proctors[0] || { nama: '....................................', nip: '-' };
             const p2 = proctors[1] || { nama: '....................................', nip: '-' };
 
             const headerHtml = kopSekolah
-                ? `<img src="${escapeHtml(kopSekolah)}" class="dh-logo" style="width:100%;max-height:110px;object-fit:contain;" onerror="this.style.visibility='hidden'">`
+                ? `<div style="width:100%;margin-bottom:8px;"><img src="${escapeHtml(kopSekolah)}" style="display:block;width:100%;height:auto;max-height:180px;object-fit:contain;" onerror="this.style.visibility='hidden'"></div>`
                 : `<table class="dh-header-table">
                     <tr>
                         <td style="width: 15%; text-align: center;">
@@ -369,12 +433,12 @@
                         <td style="width: 25%;">${escapeHtml(sch.date || '-')}</td>
                     </tr>
                     <tr>
-                        <td style="font-weight: bold;">Ruang / Sesi</td>
+                        <td style="font-weight: bold;">${data.classroom ? 'Kelas / Sesi' : 'Ruang / Sesi'}</td>
                         <td>:</td>
-                        <td>${escapeHtml(data.room)} / ${escapeHtml(data.session)}</td>
+                        <td>${escapeHtml(data.classroom ? data.classroom : data.room)} / ${escapeHtml(data.session)}</td>
                         <td style="font-weight: bold;">Waktu Ujian</td>
                         <td>:</td>
-                        <td>${escapeHtml(sch.start_time || '08:00')} - ${escapeHtml(sch.end_time || '10:00')} WIB</td>
+                        <td>${escapeHtml(sch.start_time || '08:00')} - ${escapeHtml(sch.end_time || '10:00')} {{ zona_waktu_id() }}</td>
                     </tr>
                 </table>
 
@@ -382,11 +446,10 @@
                     <thead>
                         <tr>
                             <th style="width: 35px;">No</th>
-                            <th style="width: 120px;">No. Peserta</th>
-                            <th style="width: 90px;">NIS</th>
+                            <th style="width: 100px;">NISN</th>
                             <th>Nama Lengkap Peserta</th>
                             <th style="width: 75px;">Kelas</th>
-                            <th colspan="2" style="width: 180px;">Tanda Tangan</th>
+                            <th colspan="2" style="width: 200px;">Tanda Tangan</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -423,17 +486,6 @@
 
             previewContainer.innerHTML = html;
         }
-
-        // Unduh PDF: dokumen resmi daftar hadir dengan jadwal/ruang/sesi terpilih.
-        document.getElementById('btn-pdf').addEventListener('click', function () {
-            const jadwal = selectJadwal.value;
-            if (!jadwal) { alert('Pilih jadwal terlebih dahulu.'); return; }
-            const params = new URLSearchParams({ format: 'pdf' });
-            if (selectRuang.value) params.set('room_id', selectRuang.value);
-            if (selectSesi.value) params.set('session_id', selectSesi.value);
-            window.location.href = '{{ route('cbt.documents.daftar_hadir', ['scheduleId' => '__ID__']) }}'
-                .replace('__ID__', jadwal) + '?' + params.toString();
-        });
 
         btnPrint.addEventListener('click', function () {
             window.print();

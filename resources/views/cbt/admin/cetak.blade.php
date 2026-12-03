@@ -11,15 +11,12 @@
 @endsection
 
 @php
-    // 'tone' = warna aksen (ikon + bilah kiri), 'soft' = latar chip ikon.
     $dokumen = [
         [
             'key' => 'kartu_peserta',
             'judul' => 'Kartu Peserta Ujian',
             'sub' => 'Login & QR Code Siswa',
             'ikon' => 'ri-id-card-line',
-            'tone' => '#2563eb',
-            'soft' => 'rgba(37, 99, 235, 0.12)',
             'route' => route('cbt.admin.cetak.kartu_peserta'),
         ],
         [
@@ -27,8 +24,6 @@
             'judul' => 'Kartu Meja Peserta',
             'sub' => 'Label Meja Peserta & Kursi',
             'ikon' => 'ri-user-line',
-            'tone' => '#7c3aed',
-            'soft' => 'rgba(124, 58, 237, 0.12)',
             'route' => route('cbt.admin.cetak.kartu_meja'),
         ],
         [
@@ -36,8 +31,6 @@
             'judul' => 'Daftar Hadir Peserta',
             'sub' => 'Presensi Harian Ruangan',
             'ikon' => 'ri-clipboard-line',
-            'tone' => '#059669',
-            'soft' => 'rgba(5, 150, 105, 0.12)',
             'route' => route('cbt.admin.cetak.absen_peserta'),
         ],
         [
@@ -45,8 +38,6 @@
             'judul' => 'Daftar Peserta Ujian',
             'sub' => 'Nominasi Siswa per Ruang / Kelas',
             'ikon' => 'ri-group-fill',
-            'tone' => '#0891b2',
-            'soft' => 'rgba(8, 145, 178, 0.12)',
             'route' => route('cbt.admin.cetak.peserta_ujian'),
         ],
         [
@@ -54,8 +45,6 @@
             'judul' => 'Berita Acara Pelaksanaan',
             'sub' => 'Laporan Resmi Sesi Ujian',
             'ikon' => 'ri-file-check-fill',
-            'tone' => '#e11d48',
-            'soft' => 'rgba(225, 29, 72, 0.12)',
             'route' => route('cbt.admin.cetak.berita_acara'),
         ],
         [
@@ -63,8 +52,6 @@
             'judul' => 'Pakta Integritas',
             'sub' => 'Komitmen Pengawas & Panitia',
             'ikon' => 'ri-shield-check-line',
-            'tone' => '#4f46e5',
-            'soft' => 'rgba(79, 70, 229, 0.12)',
             'route' => route('cbt.admin.cetak.pakta_integritas'),
         ],
         [
@@ -72,8 +59,6 @@
             'judul' => 'Kartu Pengawas Ruang',
             'sub' => 'ID Card & Tanda Pengenal',
             'ikon' => 'ri-id-card-fill',
-            'tone' => '#d97706',
-            'soft' => 'rgba(217, 119, 6, 0.12)',
             'route' => route('cbt.admin.cetak.kartu_pengawas'),
         ],
         [
@@ -81,8 +66,6 @@
             'judul' => 'Jadwal Pengawas Ruang',
             'sub' => 'Tugas & Pembagian Ruang',
             'ikon' => 'ri-calendar-check-line',
-            'tone' => '#0d9488',
-            'soft' => 'rgba(13, 148, 136, 0.12)',
             'route' => route('cbt.admin.cetak.pengawas'),
         ],
     ];
@@ -113,13 +96,10 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         @foreach ($dokumen as $d)
             <a href="{{ $d['route'] }}"
-               class="group relative flex h-full items-center gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+               class="group flex h-full items-center gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-primary-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                aria-label="Buka {{ $d['judul'] }} — {{ $d['sub'] }}">
-                {{-- Bilah aksen kiri --}}
-                <span class="absolute inset-y-0 left-0 w-1 rounded-l-2xl opacity-0 transition-opacity duration-200 group-hover:opacity-100" style="background-color: {{ $d['tone'] }};"></span>
-
-                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xl transition-transform duration-200 group-hover:scale-105"
-                      style="background-color: {{ $d['soft'] }}; color: {{ $d['tone'] }};">
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-xl text-ink-muted transition-all duration-200 group-hover:scale-105 group-hover:bg-primary-500/10 group-hover:text-primary-600 dark:group-hover:text-primary-400"
+                      aria-hidden="true">
                     <i class="ri {{ $d['ikon'] }}" aria-hidden="true"></i>
                 </span>
 

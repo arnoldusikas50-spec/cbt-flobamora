@@ -78,6 +78,9 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             });
             Route::get('/pengawas', [AdminCbtController::class, 'pengawas'])->name('pengawas');
             Route::get('/nilai', [AdminCbtController::class, 'nilai'])->name('nilai');
+            // Koreksi jawaban peserta: halaman sendiri, bukan modal di rekap nilai.
+            Route::get('/nilai/{id}/koreksi/{attempt}', [AdminCbtController::class, 'nilaiKoreksi'])
+                ->whereNumber('id')->whereNumber('attempt')->name('nilai.koreksi');
             Route::get('/cetak', [AdminCbtController::class, 'cetak'])->name('cetak');
 
             // Sub-modul Cetak Interaktif CBT (Port CI4 cbtcetak UI/UX)
@@ -875,11 +878,15 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::prefix('grades')->name('grades.')->middleware(['auth', 'cbt.role:admin,guru,panitia'])->group(function () {
-        Route::get('/{scheduleId}', [ExamGradeController::class, 'index'])->name('index');
-        Route::get('/attempts/{attemptId}/answers', [ExamGradeController::class, 'showStudentAnswers'])->name('student_answers');
-        Route::post('/answers/{answerId}/koreksi-esai', [ExamGradeController::class, 'koreksiEsai'])->name('koreksi_esai');
-        Route::post('/{scheduleId}/recalculate', [ExamGradeController::class, 'recalculateSchedule'])->name('recalculate');
-        Route::get('/{scheduleId}/export-csv', [ExamGradeController::class, 'exportCsv'])->name('export_csv');
+        // Rute tetap wajib didaftarkan sebelum /{scheduleId}, dan scheduleId
+        // dibatasi angka supaya segmen seperti "rekap" tidak pernah dibaca sebagai id.
+        Route::get('/rekap/export', [ExamGradeController::class, 'exportRekap'])->name('rekap_export');
+        Route::get('/{scheduleId}', [ExamGradeController::class, 'index'])->whereNumber('scheduleId')->name('index');
+        Route::get('/attempts/{attemptId}/answers', [ExamGradeController::class, 'showStudentAnswers'])->whereNumber('attemptId')->name('student_answers');
+        Route::post('/answers/{answerId}/koreksi-esai', [ExamGradeController::class, 'koreksiEsai'])->whereNumber('answerId')->name('koreksi_esai');
+        Route::post('/answers/{answerId}/koreksi-jawaban', [ExamGradeController::class, 'koreksiJawaban'])->whereNumber('answerId')->name('koreksi_jawaban');
+        Route::post('/{scheduleId}/recalculate', [ExamGradeController::class, 'recalculateSchedule'])->whereNumber('scheduleId')->name('recalculate');
+        Route::get('/{scheduleId}/export-csv', [ExamGradeController::class, 'exportCsv'])->whereNumber('scheduleId')->name('export_csv');
 
         // Penilaian esai berbantuan AI (FR-SC-05 / FR-SC-06)
         Route::post('/answers/{answerId}/ai-grade', [AiGradingController::class, 'grade'])->name('ai_grade');
@@ -887,9 +894,10 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('/answers/{answerId}/ai-history', [AiGradingController::class, 'history'])->name('ai_history');
 
         // Batch pengaturan nilai (port CI4 Cbtnilai::simpanNilaiInput, save_katrol, mark_all) — FR-G8
-        Route::post('/{scheduleId}/batch-score', [ExamGradeController::class, 'batchScore'])->name('batch_score');
-        Route::post('/{scheduleId}/batch-violations', [ExamGradeController::class, 'batchViolations'])->name('batch_violations');
-        Route::post('/{scheduleId}/batch-mark', [ExamGradeController::class, 'batchMark'])->name('batch_mark');
+        Route::post('/{scheduleId}/batch-score', [ExamGradeController::class, 'batchScore'])->whereNumber('scheduleId')->name('batch_score');
+        Route::post('/{scheduleId}/batch-violations', [ExamGradeController::class, 'batchViolations'])->whereNumber('scheduleId')->name('batch_violations');
+        Route::post('/{scheduleId}/batch-mark', [ExamGradeController::class, 'batchMark'])->whereNumber('scheduleId')->name('batch_mark');
+        Route::post('/{scheduleId}/katrol', [ExamGradeController::class, 'katrol'])->whereNumber('scheduleId')->name('katrol');
     });
 
     /*

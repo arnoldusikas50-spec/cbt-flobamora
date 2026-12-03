@@ -3,43 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <title>Berita Acara Pelaksanaan Ujian</title>
+    @include('documents._arsip_preview_styles', ['orientation' => 'portrait'])
     <style>
-        @page { size: A4; margin: 20mm; }
-        body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #000; }
-        .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 18px; }
-        .header h2 { margin: 0; font-size: 15pt; text-transform: uppercase; }
-        .header h3 { margin: 4px 0 0; font-size: 12pt; }
-        .header .alamat { font-size: 10pt; margin-top: 4px; }
         p { text-align: justify; margin: 8px 0; }
         table { width: 100%; border-collapse: collapse; margin: 12px 0; }
         table.meta td { padding: 3px 0; vertical-align: top; }
         table.meta td.label { width: 32%; }
         table.meta td.sep { width: 3%; }
-        table.data th, table.data td { border: 1px solid #000; padding: 4px 6px; font-size: 10.5pt; }
-        table.data th { background: #f0f0f0; text-align: left; }
+        table.data th, table.data td { border: 1px solid #000; padding: 5px 7px; font-size: 10.5pt; }
+        table.data th { background: #f1f5f9; text-align: left; }
         .nomor { width: 6%; text-align: center; }
-        .ttd { width: 100%; margin-top: 24px; }
+        .ttd { width: 100%; margin-top: 24px; break-inside: avoid; page-break-inside: avoid; }
         .ttd td { text-align: center; vertical-align: top; width: 50%; padding: 0 10px; }
         .ttd .space { height: 62px; }
         .foto { margin-top: 14px; }
         .foto img { max-height: 160px; margin-right: 6px; }
-        .note { font-size: 10pt; color: #444; }
-        @media print { .no-print { display: none; } }
+        .note { font-size: 9.5pt; color: #475569; }
     </style>
 </head>
 <body>
 @php
     $c = $report->content ?? [];
-    $tanggal = isset($c['date']) ? \Illuminate\Support\Carbon::parse($c['date'])->translatedFormat('l, d F Y') : '-';
+    $tanggal = format_hari_tanggal_id($c['date'] ?? null);
 @endphp
 
-<div class="header">
-    <h2>{{ $app->school_name ?: config('app.name') }}</h2>
-    <h3>Berita Acara Pelaksanaan Ujian</h3>
-    @if($app->npsn)
-        <div class="alamat">NPSN: {{ $app->npsn }}</div>
-    @endif
+<div class="preview-toolbar no-print">
+    <div class="preview-toolbar-title">Pratinjau Cetak — Berita Acara Pelaksanaan Ujian (Standar A4)</div>
+    <div class="preview-toolbar-actions">
+        <button type="button" class="btn-toolbar btn-toolbar-primary" onclick="window.print()">Cetak Dokumen</button>
+        <button type="button" class="btn-toolbar" onclick="window.close()">Tutup</button>
+    </div>
 </div>
+
+<div class="paper-wrap">
+    <div class="paper-sheet">
+        @include('documents._arsip_preview_kop', ['app' => $app])
+
+        <div class="doc-title">
+            <h2>Berita Acara Pelaksanaan Ujian</h2>
+        </div>
 
 <p>
     Yang bertanda tangan di bawah ini, pengawas ruang pelaksanaan
@@ -52,7 +54,7 @@
     <tr><td class="label">Mata Pelajaran</td><td class="sep">:</td><td>{{ $c['subject'] ?? '-' }}</td></tr>
     <tr><td class="label">Ruang</td><td class="sep">:</td><td>{{ $c['room'] ?? '-' }}{{ !empty($c['room_code']) ? ' ('.$c['room_code'].')' : '' }}</td></tr>
     <tr><td class="label">Sesi</td><td class="sep">:</td><td>{{ $c['session'] ?? '-' }}{{ !empty($c['session_code']) ? ' ('.$c['session_code'].')' : '' }}</td></tr>
-    <tr><td class="label">Waktu Pelaksanaan</td><td class="sep">:</td><td>{{ $c['start_time'] ?? '-' }} s.d. {{ $c['end_time'] ?? '-' }} WIB</td></tr>
+    <tr><td class="label">Waktu Pelaksanaan</td><td class="sep">:</td><td>{{ $c['start_time'] ?? '-' }} s.d. {{ $c['end_time'] ?? '-' }} {{ zona_waktu_id() }}</td></tr>
 </table>
 
 <p>Dengan rincian kehadiran sebagai berikut:</p>
@@ -182,6 +184,7 @@
     @endif
     .
 </p>
-
+    </div>
+</div>
 </body>
 </html>

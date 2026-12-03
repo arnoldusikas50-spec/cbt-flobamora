@@ -326,6 +326,30 @@ test('submit finalisasi attempt & antrekan scoring (FR-SC-02)', function () {
     Queue::assertPushedOn('scoring', RecalculateExamScheduleScore::class);
 });
 
+test('submit ditolak sebelum durasi minimal pengerjaan tercapai', function () {
+    Queue::fake();
+    $this->schedule->update(['min_answer_minutes' => 30]);
+
+    // Attempt baru berjalan 10 menit (< 30) dan sisa waktu masih ada.
+    $this->post(route('cbt.api.submit'), [
+        'attempt_id' => $this->attempt->id,
+        'auto_from_timer' => true, // flag klien tidak dipercaya selama sisa waktu > 0
+    ], $this->tokenHeader)->assertStatus(422)
+        ->assertJsonPath('success', false);
+
+    expect($this->attempt->fresh()->status)->toBe('in_progress');
+
+    // Setelah elapsed ≥ ambang, submit boleh finalisasi.
+    $this->attempt->update(['started_at' => Carbon::now()->subMinutes(31)]);
+
+    $this->post(route('cbt.api.submit'), [
+        'attempt_id' => $this->attempt->id,
+    ], $this->tokenHeader)->assertStatus(200)
+        ->assertJsonPath('success', true);
+
+    expect($this->attempt->fresh()->status)->toBe('completed');
+});
+
 test('audit menerima batch aktivitas (offline queue klien)', function () {
     $response = $this->post(route('cbt.api.audit'), [
         'activities' => [

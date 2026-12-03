@@ -30,12 +30,12 @@
     $jmlCorrection = $reports->where('status', \App\Models\ExamOfficialReport::STATUS_CORRECTION)->count();
 @endphp
 
-<div x-data="laporanArsip()" x-init="bukaDariQuery()" class="space-y-4">
+<div x-data="laporanArsip()" x-init="bukaDariQuery()" class="min-w-0 space-y-4">
 
 {{-- ── Toolbar & Ringkasan ─────────────────────────────────────────────────── --}}
-<x-admin::card padding="p-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="text-xs text-ink-muted">
+<x-admin::card class="min-w-0" padding="p-4">
+    <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div class="min-w-0 text-xs text-ink-muted leading-relaxed">
             <i class="ri ri-information-line mr-1 text-primary-500"></i>
             Periode aktif: <strong class="text-ink-strong">{{ $periode }}</strong> ·
             @unless($actor->hasRole(['admin', 'panitia']))
@@ -44,7 +44,7 @@
                 Menampilkan seluruh laporan yang diarsipkan.
             @endunless
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
             @if($canApprove)
             <x-admin::button variant="outline" size="sm" icon="ri ri-calendar-line" href="{{ route('cbt.laporan.harian') }}">
                 Laporan Harian
@@ -96,11 +96,11 @@
 @endif
 
 {{-- ── Filter ───────────────────────────────────────────────────────────────── --}}
-<x-admin::card title="Filter Arsip Laporan" icon="ri ri-filter-3-line" class="overflow-hidden" padding="p-0">
+<x-admin::card title="Filter Arsip Laporan" icon="ri ri-filter-3-line" class="min-w-0 overflow-hidden" padding="p-0">
     <form method="GET" action="{{ route('cbt.laporan.index') }}">
         <div class="bg-surface-muted/40 p-4">
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 items-end">
-                <div class="lg:col-span-4">
+                <div class="min-w-0 lg:col-span-3">
                     <label class="{{ $labelCls }}" for="filter_q">Cari Judul</label>
                     <div class="relative">
                         <i class="ri ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
@@ -108,7 +108,7 @@
                                value="{{ request('q') }}" placeholder="Ketik judul laporan...">
                     </div>
                 </div>
-                <div class="lg:col-span-3">
+                <div class="min-w-0 lg:col-span-3">
                     <label class="{{ $labelCls }}" for="filter_type">Jenis Laporan</label>
                     <select id="filter_type" name="document_type" class="{{ $field }}" onchange="this.form.submit()">
                         <option value="">Semua jenis</option>
@@ -117,7 +117,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="lg:col-span-2">
+                <div class="min-w-0 lg:col-span-2">
                     <label class="{{ $labelCls }}" for="filter_status">Status</label>
                     <select id="filter_status" name="status" class="{{ $field }}" onchange="this.form.submit()">
                         <option value="">Semua status</option>
@@ -126,13 +126,13 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="lg:col-span-2">
+                <div class="min-w-0 lg:col-span-2">
                     <label class="{{ $labelCls }}" for="filter_date">Tanggal Ujian</label>
                     <input type="date" id="filter_date" name="tanggal" class="{{ $field }}" value="{{ request('tanggal') }}" onchange="this.form.submit()">
                 </div>
-                <div class="lg:col-span-1 flex items-center gap-1.5">
-                    <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-search-line" class="w-full" title="Cari">
-                        <span class="sr-only">Terapkan</span>
+                <div class="min-w-0 sm:col-span-2 lg:col-span-2 flex items-center gap-1.5">
+                    <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-search-line" class="flex-1 justify-center" title="Cari">
+                        Cari
                     </x-admin::button>
                     @if(request()->hasAny(['q', 'document_type', 'status', 'tanggal']))
                     <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.laporan.index') }}" icon="ri ri-close-line" title="Reset filter">
@@ -146,22 +146,22 @@
 </x-admin::card>
 
 {{-- ── Tabel arsip ──────────────────────────────────────────────────────────── --}}
-<x-admin::card title="Daftar Laporan" icon="ri ri-archive-line" class="overflow-hidden mb-5" padding="p-0">
+<x-admin::card title="Daftar Laporan" icon="ri ri-archive-line" class="min-w-0 overflow-hidden mb-5" padding="p-0">
     <x-slot:actions>
         <x-admin::badge variant="secondary">{{ $reports->count() }} laporan</x-admin::badge>
     </x-slot:actions>
 
-    <div class="overflow-x-auto">
+    <div class="w-full min-w-0 overflow-x-auto">
         <table class="w-full border-collapse text-xs">
             <thead class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
                 <tr>
-                    <th scope="col" class="w-[28%] px-4 py-2.5 text-left font-semibold">Judul</th>
-                    <th scope="col" class="w-[13%] px-3 py-2.5 text-left font-semibold">Jenis</th>
-                    <th scope="col" class="w-[18%] px-3 py-2.5 text-left font-semibold">Jadwal / Ruang / Sesi</th>
-                    <th scope="col" class="w-[10%] px-3 py-2.5 text-left font-semibold">Tanggal</th>
-                    <th scope="col" class="w-[12%] px-3 py-2.5 text-left font-semibold">Diunggah oleh</th>
-                    <th scope="col" class="w-[9%] px-3 py-2.5 text-left font-semibold">Status</th>
-                    <th scope="col" class="w-[10%] px-4 py-2.5 text-right font-semibold">Aksi</th>
+                    <th scope="col" class="px-4 py-2.5 text-left font-semibold">Judul</th>
+                    <th scope="col" class="px-3 py-2.5 text-left font-semibold whitespace-nowrap">Jenis</th>
+                    <th scope="col" class="px-3 py-2.5 text-left font-semibold">Jadwal / Ruang / Sesi</th>
+                    <th scope="col" class="px-3 py-2.5 text-left font-semibold whitespace-nowrap">Tanggal</th>
+                    <th scope="col" class="px-3 py-2.5 text-left font-semibold">Diunggah oleh</th>
+                    <th scope="col" class="px-3 py-2.5 text-left font-semibold whitespace-nowrap">Status</th>
+                    <th scope="col" class="px-4 py-2.5 text-right font-semibold whitespace-nowrap">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-line">
@@ -197,14 +197,14 @@
                                 <div class="text-ink-muted">{{ $r->examRoom?->name ?? '-' }} / {{ $r->examSession?->name ?? '-' }}</div>
                             @endif
                         </td>
-                        <td class="px-3 py-3 font-mono text-ink-muted">{{ $r->exam_date?->format('d/m/Y') ?? $r->created_at?->format('d/m/Y') }}</td>
+                        <td class="px-3 py-3 font-mono text-ink-muted whitespace-nowrap">{{ format_tanggal_id($r->exam_date ?? $r->created_at, 'd/m/Y') }}</td>
                         <td class="px-3 py-3 text-ink">{{ $r->uploader?->name ?? '—' }}</td>
-                        <td class="px-3 py-3">
+                        <td class="px-3 py-3 whitespace-nowrap">
                             <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.7rem] font-semibold {{ $statusClass[$r->status] ?? $badgeDefault }}">
                                 {{ $statusLabel[$r->status] ?? 'Penelaahan' }}
                             </span>
                             @if($r->approver)
-                                <div class="mt-1 text-[0.7rem] text-ink-muted">{{ $r->approver->name }} · {{ $r->approved_at?->format('d/m/Y') }}</div>
+                                <div class="mt-1 text-[0.7rem] text-ink-muted">{{ $r->approver->name }} · {{ format_tanggal_id($r->approved_at, 'd/m/Y') }}</div>
                             @endif
                         </td>
                         <td class="px-4 py-3">

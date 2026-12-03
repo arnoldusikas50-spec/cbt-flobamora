@@ -10,22 +10,20 @@
 @section('content')
 @php
     $canManage = (bool) ($canManage ?? false);
-    $mode      = (string) ($mode ?? '1');
     $type      = (string) ($type ?? '0');
     $filterId  = $filter_id ?? null;
     $now       = now();
 
     // ── Nada kode warna jadwal ──────────────────────────────────────────────
-    // Satu sumber untuk legenda, titik status di tabel, dan garis aksen kartu
-    // grid, supaya warna tidak bisa drif antar-tampilan. Nilai `badge` adalah
-    // nama varian <x-admin::badge>, bukan nama kelas mentah.
+    // Satu sumber untuk legenda dan titik status di tabel supaya warna tidak
+    // bisa drif antar-tampilan.
     $nada = [
-        'slate'   => ['dot' => 'text-slate-400',   'badge' => 'secondary', 'aksen' => 'bg-slate-400',   'nama' => 'Tidak aktif'],
-        'primary' => ['dot' => 'text-primary-600', 'badge' => 'primary',   'aksen' => 'bg-primary-500', 'nama' => 'Sedang dilaksanakan / Aktif'],
-        'sky'     => ['dot' => 'text-sky-500',     'badge' => 'info',      'aksen' => 'bg-sky-500',     'nama' => 'Belum waktu jadwal'],
-        'amber'   => ['dot' => 'text-amber-500',   'badge' => 'warning',   'aksen' => 'bg-amber-500',   'nama' => 'Belum ada Siswa Login'],
-        'rose'    => ['dot' => 'text-rose-500',    'badge' => 'danger',    'aksen' => 'bg-rose-500',    'nama' => 'Selesai, belum rekap nilai'],
-        'emerald' => ['dot' => 'text-emerald-500', 'badge' => 'success',   'aksen' => 'bg-emerald-500', 'nama' => 'Selesai, sudah rekap nilai'],
+        'slate'   => ['dot' => 'text-slate-400',   'nama' => 'Tidak aktif'],
+        'primary' => ['dot' => 'text-primary-600', 'nama' => 'Sedang dilaksanakan / Aktif'],
+        'sky'     => ['dot' => 'text-sky-500',     'nama' => 'Belum waktu jadwal'],
+        'amber'   => ['dot' => 'text-amber-500',   'nama' => 'Belum ada Siswa Login'],
+        'rose'    => ['dot' => 'text-rose-500',    'nama' => 'Selesai, belum rekap nilai'],
+        'emerald' => ['dot' => 'text-emerald-500', 'nama' => 'Selesai, sudah rekap nilai'],
     ];
     $legenda = ['slate', 'primary', 'sky', 'amber', 'rose', 'emerald'];
 
@@ -69,6 +67,7 @@
                 'mulai' => $s->start_time?->format('d/m/Y H:i') ?? '—',
                 'sampai' => $s->end_time?->format('d/m/Y H:i') ?? '—',
                 'durasi' => (int) $s->duration_minutes,
+                'durasiMin' => $s->min_answer_minutes !== null ? (int) $s->min_answer_minutes . ' menit' : 'Tanpa batas',
                 'acakSoal' => $s->randomize_questions ? 'Ya' : 'Tidak',
                 'acakOpsi' => $s->randomize_options ? 'Ya' : 'Tidak',
                 'hasilTampil' => $s->show_results ? 'Ya' : 'Tidak',
@@ -95,52 +94,10 @@
         </x-admin::card>
     @endunless
 
-    {{-- ── Legenda kode warna & bar aksi ─────────────────────────────────── --}}
-    <x-admin::card title="Jadwal Penilaian" icon="ri ri-calendar-2-line" padding="p-0" class="mb-5">
-        <x-slot:actions>
-            <x-admin::button type="button" variant="secondary" size="sm" icon="ri ri-refresh-line" @click="location.reload()">
-                Reload
-            </x-admin::button>
-            @if($canManage)
-                <x-admin::button id="btnBuatJadwal" variant="primary" size="sm" icon="ri ri-add-line" href="{{ route('cbt.admin.jadwal.create') }}">
-                    Tambah Jadwal
-                </x-admin::button>
-            @endif
-            <div class="inline-flex overflow-hidden rounded-lg border border-line shadow-xs" role="group" aria-label="Pilihan mode tampilan">
-                <a href="{{ request()->fullUrlWithQuery(['mode' => '1']) }}"
-                   class="inline-flex items-center px-2.5 py-1.5 text-xs no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary {{ $mode == '1' ? 'bg-primary text-white' : 'bg-surface text-ink-muted hover:bg-surface-muted' }}"
-                   title="Tampilan tabel (daftar)" aria-current="{{ $mode == '1' ? 'true' : 'false' }}">
-                    <i class="ri ri-list-unordered" aria-hidden="true"></i>
-                </a>
-                <a href="{{ request()->fullUrlWithQuery(['mode' => '2']) }}"
-                   class="inline-flex items-center border-l border-line px-2.5 py-1.5 text-xs no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary {{ $mode == '2' ? 'bg-primary text-white' : 'bg-surface text-ink-muted hover:bg-surface-muted' }}"
-                   title="Tampilan kartu (grid)" aria-current="{{ $mode == '2' ? 'true' : 'false' }}">
-                    <i class="ri ri-grid-fill" aria-hidden="true"></i>
-                </a>
-            </div>
-        </x-slot:actions>
-
-        <div class="bg-surface-muted/50 p-4">
-            <p class="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-muted">
-                <i class="ri ri-palette-fill text-primary" aria-hidden="true"></i>Kode Warna Jadwal
-            </p>
-            <ul class="grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($legenda as $kunci)
-                    <li class="flex items-center gap-2">
-                        <i class="ri ri-checkbox-blank-fill {{ $nada[$kunci]['dot'] }}" aria-hidden="true"></i>
-                        <span class="font-semibold text-ink">{{ $nada[$kunci]['nama'] }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-    </x-admin::card>
-
     {{-- ── Bilah filter & aksi massal ────────────────────────────────────── --}}
-    <x-admin::card class="mb-5" padding="p-4">
+    <x-admin::card title="Filter Jadwal" icon="ri ri-filter-3-line" class="mb-5" padding="p-4">
         <div x-data="{ jenis: '{{ $type }}' }">
             <form method="GET" action="{{ route('cbt.admin.jadwal') }}" class="flex flex-wrap items-end justify-between gap-3">
-                <input type="hidden" name="mode" value="{{ $mode }}">
-
                 <div class="flex flex-wrap items-end gap-2.5">
                     <div class="w-full sm:w-44">
                         <label for="filterType" class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Jenis filter</label>
@@ -199,7 +156,7 @@
                     <div class="flex items-center gap-1.5">
                         <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-filter-3-line">Terapkan</x-admin::button>
                         @if(($type ?? '0') !== '0' || !empty($search))
-                            <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.jadwal', ['mode' => $mode]) }}">Reset</x-admin::button>
+                            <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.jadwal') }}">Reset</x-admin::button>
                         @endif
                     </div>
                 </div>
@@ -222,11 +179,31 @@
         </div>
     </x-admin::card>
 
-    @if($mode == '1')
-        {{-- ── Mode 1: tabel ─────────────────────────────────────────────── --}}
-        <x-admin::card title="Jadwal Ujian" icon="ri ri-calendar-2-line" class="mb-5" padding="p-0">
-            <div class="overflow-x-auto">
-                <table class="w-full border-collapse text-xs">
+    <x-admin::card title="Jadwal Ujian" subtitle="{{ $schedules->total() }} jadwal" icon="ri ri-calendar-2-line" class="mb-5" padding="p-0">
+        <x-slot:actions>
+            <x-admin::button type="button" variant="secondary" size="sm" icon="ri ri-refresh-line" @click="location.reload()">
+                Reload
+            </x-admin::button>
+            @if($canManage)
+                <x-admin::button id="btnBuatJadwal" variant="primary" size="sm" icon="ri ri-add-line" href="{{ route('cbt.admin.jadwal.create') }}">
+                    Tambah Jadwal
+                </x-admin::button>
+            @endif
+        </x-slot:actions>
+
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-line bg-surface-muted/50 px-4 py-2.5 text-xs text-ink-muted">
+            <span class="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide">
+                <i class="ri ri-palette-fill text-primary" aria-hidden="true"></i>Kode Warna Jadwal
+            </span>
+            @foreach ($legenda as $kunci)
+                <span class="inline-flex items-center gap-1.5">
+                    <i class="ri ri-checkbox-blank-fill {{ $nada[$kunci]['dot'] }}" aria-hidden="true"></i>{{ $nada[$kunci]['nama'] }}
+                </span>
+            @endforeach
+        </div>
+
+        <div class="overflow-x-auto">
+                <table class="relative w-full min-w-[960px] border-collapse text-xs" aria-label="Daftar jadwal ujian">
                     <thead>
                         <tr class="border-b border-line bg-surface-muted/60 text-left text-[0.7rem] uppercase tracking-wide text-ink-muted">
                             <th scope="col" class="w-12 whitespace-nowrap px-3 py-2.5 text-center font-bold">No.</th>
@@ -371,84 +348,7 @@
                     {{ $schedules->withQueryString()->links() }}
                 </div>
             @endif
-        </x-admin::card>
-    @else
-        {{-- ── Mode 2: grid kartu ────────────────────────────────────────── --}}
-        @if ($schedules->isEmpty())
-            <x-admin::empty-state icon="ri ri-calendar-close-line" title="Belum Ada Jadwal Ujian" text="Klik tombol &ldquo;Tambah Jadwal&rdquo; di atas untuk membuat jadwal ujian baru." size="sm" />
-        @else
-            <div class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                @foreach ($schedules as $s)
-                    @php
-                        $bank = $s->questionBank;
-                        $status = $nadaJadwal($s);
-                        $statusActive = $s->status === 'active';
-                        $totalSoal = $bank?->questions?->count() ?? 0;
-                        $alokasi = $s->proctorAllocations->count() > 0 || (int) $s->jam_ke > 0;
-                    @endphp
-                    <article class="flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card">
-                        <div class="h-1 {{ $nada[$status['nada']]['aksen'] }}" aria-hidden="true"></div>
-                        <div class="flex-1 p-4">
-                            <div class="mb-2 flex items-start justify-between gap-2">
-                                <x-admin::badge variant="primary" class="font-mono">{{ $bank?->code ?? 'PTS2026' }}</x-admin::badge>
-                                <x-admin::badge :variant="$statusActive ? 'success' : 'danger'">
-                                    {{ $statusActive ? 'Aktif' : 'Non Aktif' }}
-                                </x-admin::badge>
-                            </div>
-                            <h3 class="mb-1 truncate font-heading text-sm font-bold text-ink-strong" title="{{ $s->title }}">{{ $s->title }}</h3>
-                            <p class="mb-3 text-xs text-ink-muted"><i class="ri ri-book-line me-1" aria-hidden="true"></i>{{ $bank?->subject?->name ?? '—' }}</p>
-
-                            <div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2 text-[0.72rem] text-ink-muted">
-                                <span><i class="ri ri-list-ordered me-1" aria-hidden="true"></i>{{ $totalSoal }} Soal</span>
-                                <span>KKM: <b class="text-ink-strong">{{ $s->kkm !== null ? (float) $s->kkm : '-' }}</b></span>
-                                <span><i class="ri ri-building-line me-1" aria-hidden="true"></i>{{ $bank?->level ? 'Kelas '.$bank->level : 'Umum' }}</span>
-                                <span><i class="ri ri-time-line me-1" aria-hidden="true"></i>{{ $s->duration_minutes }} mnt</span>
-                            </div>
-
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <x-admin::badge :variant="$alokasi ? 'info' : 'secondary'">
-                                    {{ $alokasi ? 'Sudah Alokasi' : 'Belum Alokasi' }}
-                                </x-admin::badge>
-                                <x-admin::badge :variant="$nada[$status['nada']]['badge']">{{ $status['teks'] }}</x-admin::badge>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between gap-2 border-t border-line bg-surface-muted px-4 py-2.5">
-                            <x-admin::button type="button" variant="secondary" size="sm" @click="bukaDetail({{ $s->id }})">
-                                Detail <i class="ri ri-arrow-right-circle-line" aria-hidden="true"></i>
-                            </x-admin::button>
-
-                            <div class="btn-action-group">
-                                <a href="{{ route('cbt.admin.pengawas', ['schedule_id' => $s->id]) }}"
-                                   class="btn-action btn-action-view" title="Monitor pengawas">
-                                    <i class="ri ri-computer-line" aria-hidden="true"></i>
-                                    <span class="sr-only">Monitor pengawas</span>
-                                </a>
-                                @if($canManage)
-                                    <a href="{{ route('cbt.admin.jadwal.edit', $s->id) }}" class="btn-action btn-action-edit" title="Ubah jadwal">
-                                        <i class="ri ri-edit-fill" aria-hidden="true"></i>
-                                        <span class="sr-only">Ubah jadwal</span>
-                                    </a>
-                                    <button type="button" class="btn-action btn-action-delete" @click="hapusJadwal({{ $s->id }}, @js($s->title))" title="Hapus jadwal">
-                                        <i class="ri ri-delete-bin-fill" aria-hidden="true"></i>
-                                        <span class="sr-only">Hapus jadwal</span>
-                                    </button>
-                                    <input type="checkbox" value="{{ $s->id }}" x-model="terpilih"
-                                           class="ml-1 h-4 w-4 cursor-pointer rounded border-line-strong accent-primary"
-                                           aria-label="Pilih jadwal {{ $s->title }}">
-                                @endif
-                            </div>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-            @if ($schedules->hasPages())
-                <div class="mb-4 flex justify-center">
-                    {{ $schedules->withQueryString()->links() }}
-                </div>
-            @endif
-        @endif
-    @endif
+    </x-admin::card>
 
     {{-- ── Modal detail jadwal ───────────────────────────────────────────── --}}
     <div x-show="detailOpen" x-cloak x-transition.opacity
@@ -497,6 +397,10 @@
                 <div class="grid grid-cols-5 gap-3 py-2.5">
                     <dt class="col-span-2 text-ink-muted">Durasi</dt>
                     <dd class="col-span-3 font-bold text-ink-strong"><span x-text="detail.durasi || 0"></span> menit</dd>
+                </div>
+                <div class="grid grid-cols-5 gap-3 py-2.5">
+                    <dt class="col-span-2 text-ink-muted">Durasi Minimal</dt>
+                    <dd class="col-span-3 text-ink-muted" x-text="detail.durasiMin || 'Tanpa batas'"></dd>
                 </div>
                 <div class="grid grid-cols-5 gap-3 py-2.5">
                     <dt class="col-span-2 text-ink-muted">Acak Soal</dt>

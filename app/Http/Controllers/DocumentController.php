@@ -128,7 +128,8 @@ class DocumentController extends Controller
         $view = $this->printService->renderDaftarHadir(
             $schedule,
             $this->ruang($request),
-            $this->sesi($request)
+            $this->sesi($request),
+            $this->kelas($request)
         );
 
         if ($request->query('format') === 'pdf') {
@@ -318,7 +319,7 @@ class DocumentController extends Controller
                 'schedule_id' => $a->exam_schedule_id,
                 'schedule_title' => $a->schedule->title,
                 'subject' => $a->schedule->questionBank?->subject?->name ?? $a->schedule->title,
-                'date' => $a->schedule->start_time?->translatedFormat('l, d/m/Y'),
+                'date' => format_tanggal_id($a->schedule->start_time, 'l, d/m/Y'),
                 'start_time' => $a->schedule->start_time?->format('H:i'),
                 'end_time' => $a->schedule->end_time?->format('H:i'),
                 'room_name' => $a->examRoom->name,
@@ -352,5 +353,12 @@ class DocumentController extends Controller
     protected function sesi(Request $request): ?ExamSession
     {
         return $request->filled('session_id') ? ExamSession::find($request->input('session_id')) : null;
+    }
+
+    protected function kelas(Request $request): ?Classroom
+    {
+        $kelasId = $request->input('kelas_id') ?: $request->input('kelas');
+
+        return !empty($kelasId) ? Classroom::find($kelasId) : null;
     }
 }

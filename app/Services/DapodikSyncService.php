@@ -1180,12 +1180,7 @@ class DapodikSyncService
         }
 
         $student->fill($values);
-
-        if ($student->trashed()) {
-            $student->restore();
-        }
-
-        $student->save();
+        $student->saveOrRestore();
 
         return $isNew ? 'added' : 'updated';
     }

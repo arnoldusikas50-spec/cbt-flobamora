@@ -106,7 +106,7 @@
                         <tr>
                             <td style="width: 50%;"></td>
                             <td style="width: 50%; text-align: center;">
-                                <div>{{ $app->city ?? $app->district ?? 'Tempat' }}, {{ now()->translatedFormat('d F Y') }}</div>
+                                <div>{{ $app->city ?? $app->district ?? 'Tempat' }}, {{ format_tanggal_id(now()) }}</div>
                                 <div style="margin-top: 4px;">Yang Membuat Pernyataan,</div>
                                 <div style="height: 70px;"></div>
                                 <div style="font-weight: bold; text-decoration: underline;">{{ $user->name ?? '................................................' }}</div>

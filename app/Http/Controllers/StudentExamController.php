@@ -827,6 +827,24 @@ class StudentExamController extends Controller
             ], 422);
         }
 
+        // Durasi minimal pengerjaan soal: siswa belum boleh finalisasi selama
+        // sisa waktu masih ada dan elapsed sejak mulai < min_answer_minutes.
+        // Attempt yang sudah kedaluwarsa (sisa waktu 0) tetap boleh selesai —
+        // auto-close dan retry idempoten tidak boleh terjebak ambang minimum.
+        $minAnswerMinutes = (int) ($attempt->examSchedule?->min_answer_minutes ?? 0);
+        if ($attempt->status === 'in_progress' && $minAnswerMinutes > 0 && $attempt->started_at) {
+            $elapsedSeconds = (int) $attempt->started_at->diffInSeconds(now());
+            if ($attempt->getRemainingSeconds() > 0 && $elapsedSeconds < $minAnswerMinutes * 60) {
+                $sisaDetik = $minAnswerMinutes * 60 - $elapsedSeconds;
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ujian belum mencapai durasi minimal pengerjaan. Sisa waktu tunggu ±'.ceil($sisaDetik / 60).' menit.',
+                    'data' => ['sisa_detik' => $sisaDetik],
+                ], 422);
+            }
+        }
+
         $result = $action->execute($attempt);
 
         // Hitung ulang nilai jadwal diantrekan ke worker `scoring` (G22/FR-SC-02)

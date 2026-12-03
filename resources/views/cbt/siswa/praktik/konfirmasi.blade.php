@@ -29,11 +29,11 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                 <p class="text-slate-500 font-medium">Mulai</p>
-                <p class="font-bold text-slate-800 mt-0.5">{{ $praktik->tanggal_mulai?->translatedFormat('d M Y H:i') }}</p>
+                <p class="font-bold text-slate-800 mt-0.5">{{ format_tanggal_waktu_id($praktik->tanggal_mulai, 'd M Y H:i') }}</p>
             </div>
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                 <p class="text-slate-500 font-medium">Batas akhir</p>
-                <p class="font-bold text-slate-800 mt-0.5">{{ $praktik->tanggal_selesai?->translatedFormat('d M Y H:i') }}</p>
+                <p class="font-bold text-slate-800 mt-0.5">{{ format_tanggal_waktu_id($praktik->tanggal_selesai, 'd M Y H:i') }}</p>
             </div>
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                 <p class="text-slate-500 font-medium">Durasi</p>

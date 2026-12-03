@@ -3,21 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <title>Laporan Harian Pelaksanaan Ujian</title>
+    @include('documents._arsip_preview_styles', ['orientation' => 'landscape'])
     <style>
-        @page { size: A4 landscape; margin: 14mm; }
-        body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.45; color: #000; }
-        .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 14px; }
-        .header h2 { margin: 0; font-size: 14pt; text-transform: uppercase; }
-        .header h3 { margin: 3px 0 0; font-size: 12pt; }
+        body { font-size: 11pt; line-height: 1.45; }
         h4 { font-size: 11.5pt; margin: 16px 0 6px; text-transform: uppercase; letter-spacing: .3px; }
         p { margin: 6px 0; text-align: justify; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
         th, td { border: 1px solid #000; padding: 3px 6px; font-size: 10pt; vertical-align: top; }
-        th { background: #eee; text-align: left; }
+        th { background: #f1f5f9; text-align: left; }
         .c { text-align: center; }
         .ringkasan td { border: none; padding: 2px 8px 2px 0; font-size: 11pt; }
         .ringkasan td.nilai { font-weight: bold; }
-        .ttd { width: 100%; margin-top: 22px; }
+        .ttd { width: 100%; margin-top: 22px; break-inside: avoid; page-break-inside: avoid; }
         .ttd td { border: none; text-align: center; vertical-align: top; width: 33.33%; }
         .space { height: 66px; }
         .kosong { font-style: italic; color: #555; }
@@ -30,11 +27,22 @@
     $statusLaporan = [0 => 'Penelaahan', 1 => 'Disetujui', 2 => 'Perlu perbaikan'];
 @endphp
 
-<div class="header">
-    <h2>{{ $app->school_name ?: config('app.name') }}</h2>
-    <h3>Laporan Harian Pelaksanaan Ujian</h3>
-    <div>Tanggal {{ $laporan['tanggal_indonesia'] }}</div>
+<div class="preview-toolbar no-print">
+    <div class="preview-toolbar-title">Pratinjau Cetak — Laporan Harian Pelaksanaan Ujian (Standar A4 Landscape)</div>
+    <div class="preview-toolbar-actions">
+        <button type="button" class="btn-toolbar btn-toolbar-primary" onclick="window.print()">Cetak Dokumen</button>
+        <button type="button" class="btn-toolbar" onclick="window.close()">Tutup</button>
+    </div>
 </div>
+
+<div class="paper-wrap">
+    <div class="paper-sheet">
+        @include('documents._arsip_preview_kop', ['app' => $app])
+
+        <div class="doc-title">
+            <h2>Laporan Harian Pelaksanaan Ujian</h2>
+            <h3>Tanggal {{ $laporan['tanggal_indonesia'] }}</h3>
+        </div>
 
 <h4>A. Ringkasan Kehadiran</h4>
 <table class="ringkasan">
@@ -50,7 +58,7 @@
         <td>Sesi belum dilaporkan</td><td class="nilai">{{ $total['sesi_kosong'] }}</td>
     </tr>
     <tr>
-        <td>Waktu</td><td class="nilai">{{ ($rentang['jam_mulai'] ?? '-') }} – {{ ($rentang['jam_selesai'] ?? '-') }} WIB</td>
+        <td>Waktu</td><td class="nilai">{{ ($rentang['jam_mulai'] ?? '-') }} – {{ ($rentang['jam_selesai'] ?? '-') }} {{ zona_waktu_id() }}</td>
         <td>Ruang</td><td class="nilai">{{ empty($rentang['ruang']) ? '-' : implode(', ', $rentang['ruang']) }}</td>
         <td>Jenis ujian</td><td class="nilai">{{ empty($rentang['jenis_ujian']) ? '-' : implode(', ', $rentang['jenis_ujian']) }}</td>
     </tr>
@@ -250,12 +258,14 @@
             ( .................................... )<br>NIP.
         </td>
         <td>
-            {{ $app->school_name ?? '' }}, {{ \Illuminate\Support\Carbon::parse($laporan['tanggal'])->translatedFormat('d F Y') }}<br>
+            {{ $app->school_name ?? '' }}, {{ format_tanggal_id($laporan['tanggal']) }}<br>
             Ketua Panitia Ujian
             <div class="space"></div>
             ( .................................... )<br>NIP.
         </td>
     </tr>
 </table>
+    </div>
+</div>
 </body>
 </html>

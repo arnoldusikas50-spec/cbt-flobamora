@@ -147,7 +147,7 @@
         </div>
         <div>
             <label class="mb-1 block text-xs font-semibold text-slate-500">Tanggal Cetak Dokumen</label>
-            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="tanggal" name="tanggal" value="{{ $kop['tanggal'] ?? now()->translatedFormat('d F Y') }}" required>
+            <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25" id="tanggal" name="tanggal" value="{{ $kop['tanggal'] ?? format_tanggal_id(now()) }}" required>
         </div>
     </form>
 
@@ -477,7 +477,7 @@
             header_2: @json($kop['header_2'] ?? 'SUMATIF AKHIR SEMESTER'),
             header_3: @json($kop['header_3'] ?? 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1)),
             header_4: @json($kop['header_4'] ?? $app->namaSekolah()),
-            tanggal: @json($kop['tanggal'] ?? now()->translatedFormat('d F Y')),
+            tanggal: @json($kop['tanggal'] ?? format_tanggal_id(now())),
         };
 
         const logoKiri = @json($app->urlBerkas('logo_left') ?? asset('assets/img/logo.png'));

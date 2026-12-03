@@ -142,6 +142,7 @@ test('admin dapat merender layar interaktif daftar hadir peserta', function () {
         ->assertSee('Cetak Daftar Hadir')
         ->assertSee('By Ruang')
         ->assertSee('By Kelas')
+        ->assertSee('absen-filter-root')
         ->assertSee('Live Print Preview');
 });
 
@@ -212,6 +213,20 @@ test('endpoint ajax absen_data mengembalikan rekap presensi dan pengawas', funct
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.schedule.title', 'Ujian Akhir Semester Matematika')
         ->assertJsonPath('data.room', 'Lab Komputer 1')
+        ->assertJsonPath('data.total', 1)
+        ->assertJsonPath('data.students.0.nama', 'BUDI SANTOSO');
+});
+
+test('endpoint ajax absen_data mendukung filter berdasarkan kelas_id', function () {
+    $response = $this->actingAs($this->admin)
+        ->getJson(route('cbt.admin.cetak.absen_data', [
+            'schedule_id' => $this->schedule->id,
+            'kelas_id' => $this->classroom->id,
+        ]));
+
+    $response->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.classroom', 'X RPL 1')
         ->assertJsonPath('data.total', 1)
         ->assertJsonPath('data.students.0.nama', 'BUDI SANTOSO');
 });

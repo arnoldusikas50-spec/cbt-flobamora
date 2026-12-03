@@ -90,7 +90,11 @@
 
                     $kkmValue = $schedule->kkmEfektif();
                     $kkmDisplay = (int) $kkmValue == $kkmValue ? (int) $kkmValue : number_format($kkmValue, 1);
-                    $showToken = ! $isCompleted && ! $isWaiting && filled($schedule->token) && ($isInProgress || ! $schedule->require_token);
+                    // Token hanya relevan saat jadwal mewajibkannya: centang aktif
+                    // -> tampil sepanjang jendela aktif; nonaktif -> hanya saat
+                    // attempt berjalan (resume). Completed/menunggu waktu tidak tampil.
+                    $showToken = ! $isCompleted && ! $isWaiting && filled($schedule->token)
+                        && ($schedule->require_token || $isInProgress);
                 @endphp
                 <div class="group bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all relative overflow-hidden flex flex-col">
                     {{-- Colored Card Header --}}

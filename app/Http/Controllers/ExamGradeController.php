@@ -11,23 +11,27 @@ use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamResult;
 use App\Models\ExamSchedule;
-use App\Services\KunciBenarSalah;
-use App\Services\KunciMenjodohkan;
-use App\Services\ScoringService;
+use App\Models\User;
+use App\Services\Document\OfficeExportService;
+use App\Services\KatrolNilaiService;
+use App\Services\NilaiBreakdownService;
+use App\Services\RekapNilaiService;
+use App\Services\RincianJawabanService;
+use App\Services\ScoringRecalculator;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class ExamGradeController extends Controller
 {
-    protected ScoringService $scoring;
-
-    public function __construct(ScoringService $scoring)
-    {
-        $this->scoring = $scoring;
-    }
+    public function __construct(
+        protected ScoringRecalculator $recalculator,
+        protected KatrolNilaiService $katrol,
+        protected RekapNilaiService $rekapNilai,
+        protected NilaiBreakdownService $breakdown,
+    ) {}
 
     /**
      * List exam results per schedule (FR-OP-04).
@@ -58,39 +62,9 @@ class ExamGradeController extends Controller
     {
         $attempt = ExamAttempt::with(['student', 'answers.question'])->findOrFail($attemptId);
 
-        // Hanya butir tugas attempt yang ditinjau — lingkup yang sama dengan agregasi
-        // nilai, supaya guru tidak menilai baris yang memang tidak ikut berjumlah.
-        $details = $attempt->saringButirTugas($attempt->answers)->map(function (ExamAnswer $answer) {
-            $question = $answer->question;
-
-            // Menjodohkan: tinjauan per baris (dipilih vs kunci), bukan array mentah.
-            $menjodohkan = $question?->question_type === QuestionType::MATCHING
-                ? KunciMenjodohkan::tinjauan($question->answer_key, $answer->answer)
-                : null;
-
-            // Benar/Salah per pernyataan: tinjau per huruf, bukan dua daftar yang sejajar.
-            $pgkk = $question !== null && $question->adalahBenarSalah()
-                ? KunciBenarSalah::tinjauan($question->options, $question->answer_key, $answer->answer)
-                : null;
-
-            return [
-                'answer_id' => $answer->id,
-                'question_id' => $answer->question_id,
-                'question_number' => $question?->number,
-                'question_type' => $question?->question_type->value,
-                'question_content' => $question?->content,
-                'question_weight' => $question ? (float) $question->weight : null,
-                'options' => ($menjodohkan || $pgkk) ? null : $question?->options,
-                'menjodohkan' => $menjodohkan,
-                'pgkk' => $pgkk,
-                'student_answer' => $answer->answer,
-                'answer_key' => $question?->answer_key,
-                'score' => $answer->score,
-                'is_correct' => $answer->is_correct,
-                'is_doubtful' => $answer->is_doubtful,
-                'answered_at' => $answer->answered_at?->toIso8601String(),
-            ];
-        });
+        // Rincian butir dibangun satu layanan yang juga dipakai halaman koreksi,
+        // supaya endpoint JSON dan halaman tidak pernah berbeda isi.
+        $details = app(RincianJawabanService::class)->untukAttempt($attempt);
 
         return response()->json([
             'success' => true,
@@ -106,78 +80,94 @@ class ExamGradeController extends Controller
     }
 
     /**
-     * Manual grading for essay question (FR-SC-04 / Cbtnilai::inputEssai).
+     * Manual grading untuk esai — alias lama yang tetap dilayani.
      */
     public function koreksiEsai(Request $request, int $answerId): JsonResponse
+    {
+        return $this->koreksiJawaban($request, $answerId);
+    }
+
+    /**
+     * Koreksi manual jawaban isian singkat dan esai/uraian (FR-SC-04).
+     *
+     * Skor dari guru disimpan ternormalisasi (0–1) dengan penanda
+     * manually_graded, sehingga hitung ulang jadwal tidak menimpanya.
+     */
+    public function koreksiJawaban(Request $request, int $answerId): JsonResponse
     {
         $request->validate([
             'score' => ['required', 'numeric', 'min:0', 'max:100'],
             'feedback' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $answer = ExamAnswer::with(['question', 'examAttempt'])->findOrFail($answerId);
+        $answer = ExamAnswer::with(['question', 'examAttempt.examSchedule.questionBank'])->findOrFail($answerId);
+        $tipe = $answer->question?->question_type;
 
-        if ($answer->question?->question_type !== QuestionType::ESSAY) {
+        if (! in_array($tipe, [QuestionType::ESSAY, QuestionType::SHORT_ANSWER], true)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Penilaian manual hanya untuk butir soal bertipe esai / uraian.',
+                'message' => 'Koreksi manual hanya untuk butir isian singkat atau esai / uraian.',
             ], 422);
         }
 
+        $attempt = $answer->examAttempt;
+
+        if ($attempt === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Jawaban ini tidak terhubung dengan attempt peserta.',
+            ], 422);
+        }
+
+        $this->pastikanBolehMenilai($request->user(), $attempt->examSchedule);
+
         $inputScore = (float) $request->input('score');
-        $normalizedScore = min(1.0, max(0.0, $inputScore / 100)); // normalized 0.0 - 1.0
-        $kkm = $answer->examAttempt?->examSchedule?->kkmEfektif()
+        $normalizedScore = min(1.0, max(0.0, $inputScore / 100));
+        $kkm = $attempt->examSchedule?->kkmEfektif()
             ?? (float) config('cbt.nilai.kkm', 75);
 
-        DB::transaction(function () use ($answer, $normalizedScore, $inputScore, $kkm) {
-            $answer->score = $normalizedScore;
-            $answer->is_correct = $inputScore >= $kkm;
-            $answer->save();
+        // Esai: ambang "benar" mengikuti KKM (paritas CI4). Isian singkat hanya
+        // bernilai penuh saat guru memberi 100 — nilai parsial tetap parsial.
+        $benar = $tipe === QuestionType::ESSAY
+            ? $inputScore >= $kkm
+            : $normalizedScore >= 0.999;
 
-            // Recalculate student result
-            $attempt = $answer->examAttempt;
-            if ($attempt) {
-                $dinilai = $attempt->jawabanDinilai();
-                $totalQuestions = max(1, $attempt->jumlahButir());
-                $sumScore = (float) $dinilai->sum('score');
-                $finalScore = round(($sumScore / $totalQuestions) * 100, 2);
+        DB::transaction(function () use ($answer, $normalizedScore, $benar, $request) {
+            $answer->fill([
+                'score' => $normalizedScore,
+                'is_correct' => $benar,
+                'manually_graded' => true,
+                'graded_by' => $request->user()?->id,
+                'graded_at' => Carbon::now(),
+            ])->save();
 
-                ExamResult::updateOrCreate(
-                    [
-                        'student_id' => $attempt->student_id,
-                        'exam_schedule_id' => $attempt->exam_schedule_id,
-                    ],
-                    [
-                        'exam_attempt_id' => $attempt->id,
-                        'total_questions' => $attempt->jumlahButir(),
-                        'total_answered' => $dinilai->count(),
-                        'total_correct' => $dinilai->where('is_correct', true)->count(),
-                        'raw_score' => $finalScore,
-                        'final_score' => $finalScore,
-                        'is_passed' => $finalScore >= $kkm,
-                        'graded_at' => Carbon::now(),
-                    ]
-                );
-            }
+            // Agregasi ulang lewat mesin yang sama dengan submit/hitung ulang:
+            // nilai akhir tetap nilai dasar + katrol yang sudah ditetapkan.
+            $this->recalculator->recalculateAttempt(
+                $answer->examAttempt->fresh(['answers.question', 'examSchedule.questionBank'])
+            );
         });
+
+        $segar = $answer->fresh();
 
         return response()->json([
             'success' => true,
-            'message' => 'Nilai esai berhasil disimpan dan nilai akhir peserta diperbarui.',
+            'message' => 'Nilai jawaban berhasil disimpan dan nilai akhir peserta diperbarui.',
             'data' => [
-                'answer_id' => $answer->id,
-                'score' => $answer->fresh()->score,
-                'is_correct' => $answer->fresh()->is_correct,
+                'answer_id' => $segar->id,
+                'score' => $segar->score,
+                'is_correct' => $segar->is_correct,
+                'manually_graded' => (bool) $segar->manually_graded,
             ],
         ]);
     }
 
     /**
-     * Recalculate all grades for a schedule (FR-SC-02 / Cbtnilai::recalculateAll).
+     * Recalculate all grades for a schedule (FR-SC-02).
      */
     public function recalculateSchedule(int $scheduleId): JsonResponse
     {
-        $schedule = ExamSchedule::with(['questionBank.questions', 'attempts.answers'])->findOrFail($scheduleId);
+        $schedule = ExamSchedule::findOrFail($scheduleId);
         $totalTampil = $schedule->questionBank?->questions()->ditampilkan()->count() ?? 0;
 
         if ($totalTampil === 0) {
@@ -187,114 +177,162 @@ class ExamGradeController extends Controller
             ], 422);
         }
 
-        $updatedCount = 0;
-        $kkm = $schedule->kkmEfektif();
-
-        DB::transaction(function () use ($schedule, $kkm, &$updatedCount) {
-            foreach ($schedule->attempts as $attempt) {
-                // Re-evaluate every answer against current answer key
-                foreach ($attempt->answers as $answer) {
-                    $question = $answer->question;
-                    if ($question && $question->question_type !== QuestionType::ESSAY) {
-                        $eval = $this->scoring->skorSoal(
-                            $question->question_type,
-                            $answer->answer,
-                            $question->answer_key,
-                            $question->interaction_type,
-                            $question->interaction_data
-                        );
-                        $answer->score = $eval['skor'];
-                        $answer->is_correct = $eval['is_correct'];
-                        $answer->save();
-                    }
-                }
-
-                // Re-aggregate total score — penyebutnya butir tugas attempt ini,
-                // dan hanya jawaban atas butir itulah yang berjumlah.
-                $totalQuestions = $attempt->jumlahButir();
-                $dinilai = $attempt->jawabanDinilai();
-                $sumScore = (float) $dinilai->sum('score');
-                $finalScore = round(($sumScore / max(1, $totalQuestions)) * 100, 2);
-
-                ExamResult::updateOrCreate(
-                    [
-                        'student_id' => $attempt->student_id,
-                        'exam_schedule_id' => $attempt->exam_schedule_id,
-                    ],
-                    [
-                        'exam_attempt_id' => $attempt->id,
-                        'total_questions' => $totalQuestions,
-                        'total_answered' => $dinilai->count(),
-                        'total_correct' => $dinilai->where('is_correct', true)->count(),
-                        'raw_score' => $finalScore,
-                        'final_score' => $finalScore,
-                        'is_passed' => $finalScore >= $kkm,
-                        'graded_at' => Carbon::now(),
-                    ]
-                );
-
-                $updatedCount++;
-            }
-        });
+        $hasil = $this->recalculator->recalculateSchedule($schedule->id);
 
         return response()->json([
             'success' => true,
-            'message' => "Seluruh nilai pada jadwal berhasil dihitung ulang ({$updatedCount} peserta).",
-            'recalculated_participants' => $updatedCount,
+            'message' => "Seluruh nilai pada jadwal berhasil dihitung ulang ({$hasil['attempts']} peserta).",
+            'recalculated_participants' => $hasil['attempts'],
         ]);
     }
 
     /**
      * Export grades to Excel (.xlsx) via PhpSpreadsheet.
      */
-    public function exportCsv(Request $request, int $scheduleId): \Symfony\Component\HttpFoundation\Response
+    public function exportCsv(Request $request, int $scheduleId): Response
     {
-        $schedule = ExamSchedule::findOrFail($scheduleId);
-        $results = ExamResult::with('student')
+        $schedule = ExamSchedule::with('questionBank.subject')->findOrFail($scheduleId);
+        $this->pastikanBolehMenilai($request->user(), $schedule);
+
+        $results = ExamResult::with(['student.classroom'])
             ->where('exam_schedule_id', $schedule->id)
+            ->leftJoin('students as st', 'st.id', '=', 'exam_results.student_id')
+            ->orderBy('st.name')
+            ->select('exam_results.*')
             ->get();
 
-        $head = ['No', 'No Peserta', 'NIS', 'Nama Siswa', 'Total Soal', 'Dijawab', 'Benar', 'Nilai Akhir', 'Status'];
-        $rows = $results->values()->map(fn ($row, $i) => [
-            $i + 1,
-            $row->student?->participant_number ?? '-',
-            $row->student?->nis ?? '-',
-            $row->student?->name ?? '-',
-            $row->total_questions,
-            $row->total_answered,
-            $row->total_correct,
-            $row->final_score,
-            $row->is_passed ? 'LULUS' : 'REMEDIAL',
-        ])->all();
+        $rincian = $this->breakdown->perAttempt($results);
 
-        return app(\App\Services\Document\OfficeExportService::class)
+        $head = ['No', 'No Peserta', 'NIS', 'Nama Siswa', 'Kelas', 'Mata Pelajaran',
+            'Total Soal', 'Dijawab', 'Benar', 'PG / Objektif', 'Esai', 'Isian',
+            'Nilai Dasar', 'Katrol', 'Nilai Akhir', 'Status'];
+
+        $rows = $results->values()->map(function (ExamResult $row, int $i) use ($schedule, $rincian) {
+            $bentuk = $rincian[(int) $row->exam_attempt_id] ?? [];
+
+            return [
+                $i + 1,
+                $row->student?->participant_number ?? '-',
+                $row->student?->nis ?? '-',
+                $row->student?->name ?? '-',
+                $row->student?->classroom?->name ?? '-',
+                $schedule->questionBank?->subject?->name ?? $schedule->questionBank?->name ?? '-',
+                $row->total_questions,
+                $row->total_answered,
+                $row->total_correct,
+                $bentuk['multiple_choice_score'] ?? 0,
+                $bentuk['essay_score'] ?? 0,
+                $bentuk['short_answer_score'] ?? 0,
+                $row->raw_score,
+                $row->katrol_points,
+                $row->final_score,
+                $row->is_passed ? 'LULUS' : 'REMEDIAL',
+            ];
+        })->all();
+
+        return app(OfficeExportService::class)
             ->xlsx($head, $rows, 'nilai-'.$schedule->id.'.xlsx', 'Nilai');
     }
 
+    /**
+     * Unduh rekap nilai per mata pelajaran × kelas (seluruh jadwal dalam lingkup).
+     */
+    public function exportRekap(Request $request): Response
+    {
+        $filter = [
+            'mapel' => $request->input('mapel'),
+            'kelas' => $request->input('kelas'),
+        ];
+
+        $rows = $this->rekapNilai->baris($request->user(), $filter)
+            ->values()
+            ->map(fn ($row, int $i) => [
+                $i + 1,
+                $row->mapel,
+                $row->kelas,
+                $row->jadwal,
+                $row->peserta,
+                $row->rata,
+                $row->tertinggi,
+                $row->terendah,
+                $row->tuntas,
+                $row->belum,
+                $row->persen_tuntas.'%',
+            ])->all();
+
+        return app(OfficeExportService::class)->xlsx(
+            ['No', 'Mata Pelajaran', 'Kelas', 'Jumlah Jadwal', 'Peserta', 'Rata-Rata Nilai Akhir',
+                'Tertinggi', 'Terendah', 'Tuntas', 'Belum Tuntas', '% Tuntas'],
+            $rows,
+            'rekap-nilai-per-mapel-kelas.xlsx',
+            'Rekap Nilai'
+        );
+    }
+
     /* ------------------------------------------------------------------
-     | Batch pengaturan nilai (port CI4 Cbtnilai::simpanNilaiInput,
-     | save_katrol, save_pengurangan, mark_all) — FR-G8
+     | Katrol nilai & pengaturan nilai (FR-G8)
      ------------------------------------------------------------------ */
 
     /**
-     * Batch update nilai manual untuk multiple attempt dalam satu jadwal.
+     * Katrol nilai satu jadwal: tambah poin, nilai minimal, atau reset.
+     */
+    public function katrol(Request $request, int $scheduleId): JsonResponse
+    {
+        $input = $request->validate([
+            'mode' => ['required', 'in:tambah,minimal,reset'],
+            'nilai' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'attempt_ids' => ['nullable', 'array'],
+            'attempt_ids.*' => ['integer', 'exists:exam_attempts,id'],
+            'hanya_belum_tuntas' => ['nullable', 'boolean'],
+        ]);
+
+        $schedule = ExamSchedule::with('questionBank')->findOrFail($scheduleId);
+        $user = $request->user();
+
+        abort_unless($user !== null, 403, 'Harus login untuk mengubah nilai.');
+        $this->pastikanBolehMenilai($user, $schedule);
+
+        $hasil = $this->katrol->terapkan(
+            $schedule,
+            $user,
+            $input['mode'],
+            (float) ($input['nilai'] ?? 0),
+            array_map('intval', (array) ($input['attempt_ids'] ?? [])),
+            (bool) ($input['hanya_belum_tuntas'] ?? false),
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => $hasil['updated'] > 0
+                ? $hasil['updated'].' nilai peserta diperbarui (mode '.$hasil['mode'].').'
+                : 'Tidak ada nilai yang berubah pada jadwal ini.',
+            'data' => $hasil,
+        ]);
+    }
+
+    /**
+     * Batch update nilai akhir untuk multiple attempt dalam satu jadwal.
+     *
+     * Nilai dari guru diperlakukan sebagai target nilai akhir (katrol), bukan
+     * ditulis ke baris jawaban terakhir seperti port lama — tulisan ke jawaban
+     * membuat skor butir rusak dan hilang pada hitung ulang berikutnya.
      */
     public function batchScore(BatchGradeRequest $request): JsonResponse
     {
-        $scheduleId = $request->input('schedule_id');
-        $schedule = ExamSchedule::findOrFail($scheduleId);
+        $scheduleId = (int) $request->input('schedule_id');
+        $schedule = ExamSchedule::with('questionBank')->findOrFail($scheduleId);
 
         $user = $request->user();
-        if (! $user->hasRole(['admin', 'panitia', 'guru'])) {
+        if (! $user || ! $user->hasRole(['admin', 'panitia', 'guru'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Anda tidak diizinkan mengubah nilai.',
             ], 403);
         }
 
-        // Guru hanya boleh mengubah nilai pada jadwal yang mapelnya miliknya
-        if ($user->hasRole('guru') && $user->teacher) {
-            if ($schedule->questionBank->teacher_id !== $user->teacher->id) {
+        // Guru hanya boleh mengubah nilai pada jadwal yang mapelnya miliknya.
+        if ($user->hasRole('guru') && ! $user->hasRole(['admin', 'panitia'])) {
+            if ((int) $schedule->questionBank?->teacher_id !== (int) ($user->teacher?->id ?? 0)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Anda tidak diizinkan mengubah nilai pada jadwal ini.',
@@ -304,46 +342,31 @@ class ExamGradeController extends Controller
 
         $updated = 0;
 
-        DB::transaction(function () use ($request, $scheduleId, $schedule, $user, &$updated) {
+        DB::transaction(function () use ($request, $schedule, $user, &$updated) {
             foreach ($request->input('scores') as $item) {
-                $attempt = ExamAttempt::where([
-                    'id' => $item['attempt_id'],
-                    'exam_schedule_id' => $scheduleId,
-                ])->first();
+                $result = ExamResult::query()
+                    ->where('exam_schedule_id', $schedule->id)
+                    ->where('exam_attempt_id', (int) $item['attempt_id'])
+                    ->first();
 
-                if (! $attempt) {
+                if (! $result) {
                     continue;
                 }
 
-                $normalized = min(1.0, max(0.0, (float) $item['score'] / 100));
-                $isPassed = (float) $item['score'] >= $schedule->kkmEfektif();
-
-                // Update jawaban terakhir (atau buat jika belum ada) untuk mencatat nilai manual
-                $attempt->answers()->orderBy('id', 'desc')->first()?->update([
-                    'score' => $normalized,
-                    'is_correct' => $isPassed,
-                ]);
-
-                ExamResult::updateOrCreate(
-                    [
-                        'student_id' => $attempt->student_id,
-                        'exam_schedule_id' => $scheduleId,
-                    ],
-                    [
-                        'exam_attempt_id' => $attempt->id,
-                        'raw_score' => (float) $item['score'],
-                        'final_score' => (float) $item['score'],
-                        'is_passed' => $isPassed,
-                        'graded_at' => Carbon::now(),
-                    ]
+                $this->katrol->aturNilaiAkhir(
+                    $result,
+                    $schedule,
+                    (float) $item['score'],
+                    $user,
+                    $item['feedback'] ?? null
                 );
 
                 ExamActivityLog::create([
-                    'exam_attempt_id' => $attempt->id,
-                    'student_id' => $attempt->student_id,
+                    'exam_attempt_id' => $result->exam_attempt_id,
+                    'student_id' => $result->student_id,
                     'event_type' => 'BATCH_GRADE_UPDATED',
                     'payload' => [
-                        'schedule_id' => $scheduleId,
+                        'schedule_id' => $schedule->id,
                         'score' => $item['score'],
                         'feedback' => $item['feedback'] ?? null,
                         'graded_by' => $user->id,
@@ -462,5 +485,25 @@ class ExamGradeController extends Controller
                 'updated' => $updated,
             ],
         ]);
+    }
+
+    /**
+     * Admin/panitia boleh semua jadwal; guru hanya jadwal dari bank miliknya.
+     */
+    private function pastikanBolehMenilai(?User $user, ?ExamSchedule $schedule): void
+    {
+        abort_unless($user !== null, 403, 'Harus login untuk mengubah nilai.');
+
+        if ($user->hasRole(['admin', 'panitia'])) {
+            return;
+        }
+
+        $teacherId = (int) ($user->teacher?->id ?? 0);
+
+        abort_unless(
+            $schedule !== null && $teacherId > 0 && (int) $schedule->questionBank?->teacher_id === $teacherId,
+            403,
+            'Anda tidak mengajar bank soal pada jadwal ini.'
+        );
     }
 }

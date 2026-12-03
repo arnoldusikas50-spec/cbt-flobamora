@@ -83,6 +83,53 @@ class Student extends Model
     }
 
     /**
+     * Simpan siswa, termasuk memulihkan baris yang sudah di-soft-delete.
+     *
+     * restore() mengosongkan deleted_at lalu menyimpan atribut yang sudah
+     * diisi, sehingga baris lama dipakai ulang alih-alih digandakan (NIS-nya
+     * masih menempati indeks unik).
+     */
+    public function saveOrRestore(): bool
+    {
+        return $this->trashed() ? (bool) $this->restore() : $this->save();
+    }
+
+    /**
+     * Pesan konflik bila $column ('nis' atau 'participant_number') sudah dipakai
+     * siswa lain, atau null bila nilainya masih bebas.
+     *
+     * Baris ter-soft-delete ikut diperiksa: deleted_at tidak mengosongkan
+     * indeks uniknya, jadi menulis nilai yang sama akan gagal di tingkat SQL.
+     */
+    public static function identityConflictMessage(string $column, mixed $value, ?int $ignoreId = null): ?string
+    {
+        $value = is_scalar($value) ? trim((string) $value) : null;
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $owner = static::withTrashed()
+            ->where($column, $value)
+            ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
+            ->first();
+
+        if ($owner === null) {
+            return null;
+        }
+
+        $label = $column === 'nis' ? 'NIS' : 'Nomor peserta';
+
+        if (! $owner->trashed()) {
+            return "{$label} sudah digunakan oleh siswa lain.";
+        }
+
+        return $column === 'nis'
+            ? 'NIS masih dipakai data siswa yang sudah dihapus. Pulihkan atau ubah NIS data tersebut lebih dulu.'
+            : 'Nomor peserta masih dipakai data siswa yang sudah dihapus. Pulihkan atau ubah nomor tersebut lebih dulu.';
+    }
+
+    /**
      * Aksesor kompatibilitas CI4
      */
     public function getFotoUrlAttribute(): string

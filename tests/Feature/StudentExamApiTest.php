@@ -210,6 +210,51 @@ test('finish ditolak untuk attempt yang belum dimulai (regresi ulang ujian)', fu
         ->and($attempt->fresh()->completed_at)->toBeNull();
 });
 
+test('finish ditolak sebelum durasi minimal pengerjaan tercapai', function () {
+    $this->schedule->update(['min_answer_minutes' => 30]);
+
+    $startResponse = $this->postJson(route('cbt.start'), [
+        'schedule_id' => $this->schedule->id,
+        'student_id' => $this->student->id,
+        'token' => 'IPA2026',
+        'device_fingerprint' => 'browser-hash-xyz',
+    ])->assertOk();
+
+    $attemptId = $startResponse->json('data.attempt_id');
+    $sessionToken = $startResponse->json('data.session_token');
+
+    $this->postJson(route('cbt.finish', ['attemptId' => $attemptId]), [
+        'session_token' => $sessionToken,
+    ])->assertStatus(422)
+        ->assertJson(['success' => false]);
+
+    expect(ExamAttempt::find($attemptId)->status)->toBe('in_progress');
+});
+
+test('finish diizinkan setelah durasi minimal pengerjaan tercapai', function () {
+    $this->schedule->update(['min_answer_minutes' => 30]);
+
+    $startResponse = $this->postJson(route('cbt.start'), [
+        'schedule_id' => $this->schedule->id,
+        'student_id' => $this->student->id,
+        'token' => 'IPA2026',
+        'device_fingerprint' => 'browser-hash-xyz',
+    ])->assertOk();
+
+    $attemptId = $startResponse->json('data.attempt_id');
+    $sessionToken = $startResponse->json('data.session_token');
+
+    // Majukan started_at 31 menit agar elapsed ≥ ambang minimum.
+    ExamAttempt::find($attemptId)->update(['started_at' => Carbon::now()->subMinutes(31)]);
+
+    $this->postJson(route('cbt.finish', ['attemptId' => $attemptId]), [
+        'session_token' => $sessionToken,
+    ])->assertStatus(200)
+        ->assertJson(['success' => true]);
+
+    expect(ExamAttempt::find($attemptId)->status)->toBe('completed');
+});
+
 test('halaman ujian mengalihkan attempt not_started ke jadwal (regresi ulang ujian)', function () {
     $attempt = ExamAttempt::create([
         'exam_schedule_id' => $this->schedule->id,

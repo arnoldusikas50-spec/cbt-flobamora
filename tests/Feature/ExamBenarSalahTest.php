@@ -334,16 +334,27 @@ test('layar penilaian melihat kunci pada baris pernyataan yang tepat', function 
         ]);
 });
 
-test('modal jawaban siswa punya tabel benar/salah per pernyataan', function () {
+test('halaman koreksi punya tabel benar/salah per pernyataan', function () {
     $jadwal = buatJadwal($this->bank);
+    $soal = buatButirPgkk($this->bank);
+    $attempt = attemptPgkk($jadwal, $this->student, $soal);
 
-    // Modal koreksi hanya dirender ketika ada jadwal terpilih.
-    $this->actingAs($this->admin)
-        ->get(route('cbt.admin.nilai', ['schedule_id' => $jadwal->id]))
+    // Tabel benar/salah dibangun dari jawaban tersimpan dan kuncinya ditinjau
+    // per pernyataan, jadi jawaban disimpan lebih dulu.
+    $this->actingAs($this->studentUser)->postJson(route('cbt.save_answer'), [
+        'attempt_id' => $attempt->id,
+        'question_id' => $soal->id,
+        'answer' => ['A' => 'B', 'B' => 'S'],
+    ])->assertOk();
+
+    $html = $this->actingAs($this->admin)
+        ->get(route('cbt.admin.nilai.koreksi', ['id' => $jadwal->id, 'attempt' => $attempt->id]))
         ->assertOk()
-        ->assertSee('pgkkAnswers', false)
-        ->assertSee('ans.pgkk.pernyataan', false)
-        ->assertSee('labelBs', false);
+        ->getContent();
+
+    expect($html)->toContain('Benar / Salah per Pernyataan')
+        ->and($html)->toContain('Air mendidih pada 100 C')
+        ->and($html)->toContain('pernyataan benar');
 });
 
 test('daftar butir bank soal tidak menukar nilai Benar dengan huruf opsi B', function () {

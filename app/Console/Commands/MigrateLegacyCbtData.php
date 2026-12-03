@@ -6,6 +6,7 @@ use App\Enums\QuestionType;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Services\ScoringService;
+use App\Support\TeksKunci;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -369,7 +370,9 @@ class MigrateLegacyCbtData extends Command
             QuestionType::TRUE_FALSE_MATRIX => $this->scoring->parseArrayAnswer($rawJawaban),
             QuestionType::MATCHING => $this->scoring->parseArrayAnswer($rawJawaban),
             QuestionType::SHORT_ANSWER => array_map('trim', explode('|', (string) $rawJawaban)),
-            QuestionType::ESSAY => $rawJawaban,
+            // Esai lama menyimpan rambu-rambu sebagai dokumen HTML utuh; kunci
+            // disimpan polos supaya layar koreksi tidak mencetak tag ter-escape.
+            QuestionType::ESSAY => TeksKunci::rapikan($rawJawaban),
         };
 
         return [

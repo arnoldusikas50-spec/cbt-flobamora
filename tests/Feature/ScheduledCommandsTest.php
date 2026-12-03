@@ -193,6 +193,53 @@ test('cbt:quality-maintenance menulis laporan duplikasi lintas bank', function (
     File::delete($reportPath);
 });
 
+test('cbt:quality-maintenance merapikan kunci esai warisan secara idempoten', function () {
+    // Kunci warisan CI4 tersimpan sebagai dokumen HTML utuh — layar koreksi
+    // mencetaknya sebagai teks, jadi pemeliharaan ini harus merapikannya.
+    $esai = Question::create([
+        'question_bank_id' => $this->bank->id,
+        'question_type' => QuestionType::ESSAY,
+        'number' => 2,
+        'content' => '<p>Terapkan lima langkah keputusan.</p>',
+        'answer_key' => '<div><p>Kenali masalah &amp; pilihan.</p></div></body></html>',
+    ]);
+
+    $isian = Question::create([
+        'question_bank_id' => $this->bank->id,
+        'question_type' => QuestionType::SHORT_ANSWER,
+        'number' => 3,
+        'content' => '<p>Sebutkan organel penghasil energi.</p>',
+        'answer_key' => ['<p>mitokondria</p>', '   '],
+    ]);
+
+    // Butir pilihan ganda tidak ikut dirapikan — lingkupnya hanya esai/isian.
+    $pg = Question::create([
+        'question_bank_id' => $this->bank->id,
+        'question_type' => QuestionType::SINGLE_CHOICE,
+        'number' => 4,
+        'content' => '<p>Ibu kota Indonesia?</p>',
+        'options' => ['A' => 'Jakarta', 'B' => 'Bandung'],
+        'answer_key' => '<p>A</p>',
+    ]);
+
+    $reportPath = storage_path('framework/testing/quality_kunci_report.json');
+
+    $this->artisan('cbt:quality-maintenance', ['--report' => $reportPath])
+        ->expectsOutputToContain('Kunci jawaban dirapikan: 2 butir')
+        ->assertSuccessful();
+
+    expect($esai->fresh()->answer_key)->toBe('Kenali masalah & pilihan.')
+        ->and($isian->fresh()->answer_key)->toBe(['mitokondria'])
+        ->and($pg->fresh()->answer_key)->toBe('<p>A</p>');
+
+    // Putaran kedua tidak mengubah apa pun — langkah ini idempoten.
+    $this->artisan('cbt:quality-maintenance', ['--report' => $reportPath])
+        ->expectsOutputToContain('Kunci jawaban dirapikan: 0 butir')
+        ->assertSuccessful();
+
+    File::delete($reportPath);
+});
+
 /* ---------------------------------------------------------------------
  | cbt:laporan-harian-telegram — laporan harian (FR-OP-05)
  --------------------------------------------------------------------- */

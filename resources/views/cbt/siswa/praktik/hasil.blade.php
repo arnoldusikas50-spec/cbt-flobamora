@@ -34,7 +34,7 @@
 
         <h2 class="text-lg font-extrabold text-slate-900">{{ $praktik->judul }}</h2>
         <p class="text-xs text-slate-500">
-            Dikumpulkan {{ $hasil->waktu_submit?->translatedFormat('d M Y H:i') }}
+            Dikumpulkan {{ format_tanggal_waktu_id($hasil->waktu_submit, 'd M Y H:i') }}
             @if($hasil->durasi_pengerjaan_detik > 0)
                 · lama pengerjaan {{ intdiv((int) $hasil->durasi_pengerjaan_detik, 60) }} menit
             @endif

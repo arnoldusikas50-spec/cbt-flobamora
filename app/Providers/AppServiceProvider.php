@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\ExamAnswer;
 use App\Models\User;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
@@ -17,7 +19,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $helpers = app_path('helpers.php');
+        if (is_file($helpers)) {
+            require_once $helpers;
+        }
     }
 
     /**
@@ -25,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Carbon::setLocale('id');
+        CarbonImmutable::setLocale('id');
         // PHP Windows tanpa curl.cainfo membuat request HTTPS keluar gagal dengan
         // cURL error 60. Pakai bundle CA proyek agar verifikasi TLS tetap aktif.
         $caBundle = (string) config('cbt.http.ca_bundle');

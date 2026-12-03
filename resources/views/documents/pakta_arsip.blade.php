@@ -3,35 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <title>Pakta Integritas</title>
+    @include('documents._arsip_preview_styles', ['orientation' => 'portrait'])
     <style>
-        @page { size: A4; margin: 25mm; }
-        body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: #000; }
-        .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 20px; }
-        .header h2 { margin: 0; font-size: 15pt; text-transform: uppercase; letter-spacing: .5px; }
-        .header h3 { margin: 4px 0 0; font-size: 12pt; }
+        body { line-height: 1.6; }
         p { text-align: justify; margin: 8px 0; }
-        table.identitas { width: 100%; margin: 14px 0 14px 0; }
+        table.identitas { width: 100%; margin: 12px 0; border-collapse: collapse; }
         table.identitas td { padding: 2px 0; vertical-align: top; }
         table.identitas td.label { width: 26%; }
         table.identitas td.sep { width: 3%; }
         ol { margin: 10px 0 10px 22px; padding: 0; }
         ol li { margin-bottom: 6px; text-align: justify; }
-        .ttd { width: 100%; margin-top: 30px; }
+        .ttd { width: 100%; margin-top: 28px; border-collapse: collapse; break-inside: avoid; page-break-inside: avoid; }
         .ttd td { text-align: center; vertical-align: top; width: 50%; }
-        .space { height: 70px; }
-        .note { font-size: 10pt; color: #444; }
+        .space { height: 68px; }
+        .note { font-size: 9.5pt; color: #475569; margin-top: 18px; }
     </style>
 </head>
 <body>
 @php
     $c = $report->content ?? [];
-    $tempatTanggal = trim(($c['tempat'] ?? $app->school_name ?? '').', '.($c['tanggal_ttd'] ?? now()->translatedFormat('d F Y')));
+    $tempatTanggal = trim(($c['tempat'] ?? $app->city ?? $app->school_name ?? '').', '.($c['tanggal_ttd'] ?? format_tanggal_id(now())));
 @endphp
 
-<div class="header">
-    <h2>Pakta Integritas</h2>
-    <h3>Pelaksana Ujian Berbasis Komputer</h3>
+<div class="preview-toolbar no-print">
+    <div class="preview-toolbar-title">Pratinjau Cetak — Pakta Integritas (Standar A4)</div>
+    <div class="preview-toolbar-actions">
+        <button type="button" class="btn-toolbar btn-toolbar-primary" onclick="window.print()">Cetak Dokumen</button>
+        <button type="button" class="btn-toolbar" onclick="window.close()">Tutup</button>
+    </div>
 </div>
+
+<div class="paper-wrap">
+    <div class="paper-sheet">
+        @include('documents._arsip_preview_kop', ['app' => $app])
+
+        <div class="doc-title">
+            <h2>Pakta Integritas</h2>
+            <h3>Pelaksana Ujian Berbasis Komputer</h3>
+        </div>
 
 <p>
     Yang bertanda tangan di bawah ini:
@@ -49,7 +58,7 @@
 
 <p>
     dalam rangka melaksanakan tugas pada ujian yang diselenggarakan tanggal
-    <strong>{{ !empty($c['tanggal_pelaksanaan']) ? \Illuminate\Support\Carbon::parse($c['tanggal_pelaksanaan'])->translatedFormat('d F Y') : '-' }}</strong>,
+    <strong>{{ format_tanggal_id($c['tanggal_pelaksanaan'] ?? null) }}</strong>,
     dengan ini menyatakan akan:
 </p>
 
@@ -93,5 +102,7 @@
     @endif
     .
 </p>
+    </div>
+</div>
 </body>
 </html>

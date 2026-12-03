@@ -292,7 +292,7 @@
                         Halo, {{ \Illuminate\Support\Str::before(auth()->user()?->name ?? 'Admin', ' ') }}!
                     </h4>
                     <p class="m-0 text-xs sm:text-[0.82rem] leading-relaxed text-ink-muted">
-                        {{ now()->translatedFormat('l, d F Y') }} ·
+                        {{ format_hari_tanggal_id(now()) }} ·
                         <strong class="text-ink-strong">{{ number_format($runningAttempts ?? 0) }}</strong> peserta sedang mengerjakan ujian{{ $labelRunningScope !== '' ? ' '.$labelRunningScope : '' }}{{ $tampilkanTotalSiswa ? ' · ' : '.' }}
                         @if ($tampilkanTotalSiswa)
                             <strong class="text-ink-strong">{{ number_format($totalStudents ?? 0) }}</strong> siswa terdaftar.

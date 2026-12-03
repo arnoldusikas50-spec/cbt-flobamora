@@ -54,7 +54,7 @@
                 @forelse ($schedules as $sch)
                     <option value="{{ $sch->id }}" {{ $selectedSchedule?->id == $sch->id ? 'selected' : '' }}>
                         {{ $sch->title }} — {{ $sch->questionBank?->name ?? 'Bank Soal' }}
-                        ({{ $sch->start_time?->translatedFormat('d M Y') }} {{ $sch->start_time?->format('H:i') }}–{{ $sch->end_time?->format('H:i') }}, {{ ucfirst($sch->status) }})
+                        ({{ format_tanggal_id($sch->start_time, 'd M Y') }} {{ format_waktu_id($sch->start_time, false) }}–{{ format_waktu_id($sch->end_time, false) }}, {{ ucfirst($sch->status) }})
                     </option>
                 @empty
                     <option value="" disabled selected>-- Belum ada jadwal --</option>
@@ -193,7 +193,7 @@
                     <div class="col-span-12 rounded-lg border border-line bg-surface-muted px-3 py-2 text-[11px] text-ink-muted">
                         <i class="ri ri-calendar-event-line mr-1" aria-hidden="true"></i>
                         <strong class="text-ink-strong">{{ $selectedSchedule->title }}</strong>
-                        · {{ $selectedSchedule->start_time?->translatedFormat('d M Y') }}
+                        · {{ format_tanggal_id($selectedSchedule->start_time, 'd M Y') }}
                         {{ $selectedSchedule->start_time?->format('H:i') }}–{{ $selectedSchedule->end_time?->format('H:i') }}
                         · {{ ucfirst($selectedSchedule->status) }}
                     </div>

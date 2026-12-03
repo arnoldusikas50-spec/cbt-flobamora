@@ -53,7 +53,7 @@ class CbtCetakController extends Controller
             'header_2' => strtoupper($app->app_name ?? 'SUMATIF AKHIR SEMESTER'),
             'header_3' => 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1),
             'header_4' => $app->namaSekolah(),
-            'tanggal' => now()->translatedFormat('d F Y'),
+            'tanggal' => format_tanggal_id(now()),
         ]);
 
         return view('cbt.cetak.kartu', compact('classes', 'rooms', 'app', 'kop'));
@@ -73,7 +73,7 @@ class CbtCetakController extends Controller
             'header_2' => strtoupper($app->app_name ?? 'SUMATIF AKHIR SEMESTER'),
             'header_3' => 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1),
             'header_4' => $app->namaSekolah(),
-            'tanggal' => now()->translatedFormat('d F Y'),
+            'tanggal' => format_tanggal_id(now()),
         ]);
 
         return view('cbt.cetak.kartumeja', compact('classes', 'rooms', 'app', 'kop'));
@@ -148,7 +148,7 @@ class CbtCetakController extends Controller
             'header_2' => strtoupper($app->app_name ?? 'SUMATIF AKHIR SEMESTER'),
             'header_3' => 'TAHUN PELAJARAN ' . date('Y') . '/' . (date('Y') + 1),
             'header_4' => $app->namaSekolah(),
-            'tanggal' => now()->translatedFormat('d F Y'),
+            'tanggal' => format_tanggal_id(now()),
         ]);
 
         return view('cbt.cetak.kartupengawas', compact('teachers', 'app', 'kop'));
@@ -171,12 +171,20 @@ class CbtCetakController extends Controller
      */
     public function getSiswaData(Request $request): JsonResponse
     {
+        $scheduleId = $request->input('schedule_id') ?: $request->input('mapel');
         $kelasId = $request->input('kelas_id') ?: $request->input('kelas');
         $roomId = $request->input('room_id') ?: $request->input('ruang');
         $sessionId = $request->input('session_id') ?: $request->input('sesi');
 
+        $schedule = !empty($scheduleId) ? ExamSchedule::with(['questionBank'])->find($scheduleId) : null;
+
         $query = Student::query()
             ->with(['classroom', 'user', 'studentExamAllocations.examRoom', 'studentExamAllocations.examSession']);
+
+        $cakupanKelas = array_values(array_filter((array) ($schedule?->questionBank?->classrooms_scope ?? [])));
+        if ($cakupanKelas !== []) {
+            $query->whereIn('classroom_id', $cakupanKelas);
+        }
 
         if (!empty($kelasId)) {
             $query->where('classroom_id', $kelasId);
@@ -247,6 +255,7 @@ class CbtCetakController extends Controller
         $schedule = !empty($scheduleId) ? ExamSchedule::with(['questionBank.subject'])->find($scheduleId) : null;
         $room = !empty($roomId) ? ExamRoom::find($roomId) : null;
         $session = !empty($sessionId) ? ExamSession::find($sessionId) : null;
+        $classroom = !empty($kelasId) ? Classroom::find($kelasId) : null;
         $app = AppSetting::instance();
 
         // Get students — cakupan kelas jadwal diterapkan agar daftar hadir konsisten
@@ -328,9 +337,10 @@ class CbtCetakController extends Controller
                     'subject' => $schedule->questionBank?->subject?->name ?? ($schedule->title ?? 'Mata Pelajaran'),
                     'start_time' => $schedule->start_time?->format('H:i') ?? '08:00',
                     'end_time' => $schedule->end_time?->format('H:i') ?? '10:00',
-                    'date' => $schedule->start_time?->translatedFormat('l, d F Y') ?? now()->translatedFormat('l, d F Y'),
+                    'date' => format_hari_tanggal_id($schedule->start_time ?? now()),
                 ] : null,
                 'room' => $room?->name ?? 'Semua Ruang',
+                'classroom' => $classroom?->name,
                 'session' => $session?->name ?? 'Semua Sesi',
                 'proctors' => $proctors,
                 'students' => $studentList,
@@ -352,6 +362,7 @@ class CbtCetakController extends Controller
         $schedule = !empty($scheduleId) ? ExamSchedule::with(['questionBank.subject'])->find($scheduleId) : null;
         $room = !empty($roomId) ? ExamRoom::find($roomId) : null;
         $session = !empty($sessionId) ? ExamSession::find($sessionId) : null;
+        $classroom = !empty($kelasId) ? Classroom::find($kelasId) : null;
         $app = AppSetting::instance();
 
         // Query students — cakupan kelas jadwal diterapkan (lihat getAbsenData).
@@ -409,13 +420,14 @@ class CbtCetakController extends Controller
                     'id' => $schedule->id,
                     'title' => $schedule->title,
                     'subject' => $schedule->questionBank?->subject?->name ?? $schedule->title,
-                    'date' => $schedule->start_time?->translatedFormat('d F Y') ?? now()->translatedFormat('d F Y'),
-                    'day' => $schedule->start_time?->translatedFormat('l') ?? now()->translatedFormat('l'),
+                    'date' => format_tanggal_id($schedule->start_time ?? now()),
+                    'day' => format_tanggal_id($schedule->start_time ?? now(), 'l'),
                     'year' => $schedule->start_time?->format('Y') ?? date('Y'),
                     'start_time' => $schedule->start_time?->format('H:i') ?? '08:00',
                     'end_time' => $schedule->end_time?->format('H:i') ?? '10:00',
                 ] : null,
                 'room' => $room?->name ?? 'Semua Ruang',
+                'classroom' => $classroom?->name,
                 'session' => $session?->name ?? 'Semua Sesi',
                 'total_registered' => $totalRegistered,
                 'total_present' => $totalRegistered,
@@ -449,7 +461,7 @@ class CbtCetakController extends Controller
                 'schedule_id' => $a->exam_schedule_id,
                 'schedule_title' => $a->schedule->title,
                 'subject' => $a->schedule->questionBank?->subject?->name ?? $a->schedule->title,
-                'date' => $a->schedule->start_time?->translatedFormat('l, d/m/Y'),
+                'date' => format_tanggal_id($a->schedule->start_time, 'l, d/m/Y'),
                 'start_time' => $a->schedule->start_time?->format('H:i'),
                 'end_time' => $a->schedule->end_time?->format('H:i'),
                 'room_id' => $a->exam_room_id,
@@ -507,7 +519,7 @@ class CbtCetakController extends Controller
             'header_2' => $request->input('header_2', ''),
             'header_3' => $request->input('header_3', ''),
             'header_4' => $request->input('header_4', ''),
-            'tanggal' => $request->input('tanggal', now()->translatedFormat('d F Y')),
+            'tanggal' => $request->input('tanggal', format_tanggal_id(now())),
         ];
 
         Session::put($sessionKey, $kopData);

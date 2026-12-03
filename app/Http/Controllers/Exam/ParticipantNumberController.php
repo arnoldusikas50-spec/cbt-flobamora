@@ -170,10 +170,23 @@ class ParticipantNumberController extends Controller
         ]);
 
         $validated = $request->validate([
-            'participant_number' => 'required|string|max:50|unique:students,participant_number,'.$student->id,
+            'participant_number' => [
+                'required',
+                'string',
+                'max:50',
+                // Nomor peserta unik dan tetap ditempati baris ter-soft-delete.
+                // Aturan `unique` biasa tidak melihat baris itu, sehingga lolos
+                // validasi lalu gagal sebagai error SQL.
+                function (string $attribute, mixed $value, \Closure $fail) use ($student) {
+                    $conflict = Student::identityConflictMessage('participant_number', $value, $student->id);
+
+                    if ($conflict !== null) {
+                        $fail($conflict);
+                    }
+                },
+            ],
         ], [
             'participant_number.required' => 'Nomor peserta wajib diisi.',
-            'participant_number.unique' => 'Nomor peserta sudah digunakan oleh siswa lain.',
         ]);
 
         $student->update($validated);

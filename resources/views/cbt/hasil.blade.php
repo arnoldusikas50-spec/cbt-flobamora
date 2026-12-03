@@ -278,7 +278,7 @@
                             <span class="text-slate-500 font-medium flex items-center gap-1.5">
                                 <i class="ri ri-time-line text-primary-500"></i>Waktu Selesai
                             </span>
-                            <span class="text-slate-700 font-semibold text-right">{{ $attempt->completed_at ? $attempt->completed_at->format('d/m/Y H:i').' WIB' : '-' }}</span>
+                            <span class="text-slate-700 font-semibold text-right">{{ format_tanggal_waktu_id($attempt->completed_at, 'd/m/Y H:i') }}</span>
                         </div>
                     </div>
 

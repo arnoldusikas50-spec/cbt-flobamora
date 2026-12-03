@@ -6,7 +6,7 @@
 @section('page-subtitle', 'Generate dan cetak dokumen resmi berita acara pelaksanaan sesi ujian CBT')
 
 @section('content')
-<div x-data="{
+<div id="berita-filter-root" x-data="{
     printBy: 'ruang',
     filterRuangVisible: true,
     filterKelasVisible: false,
@@ -242,7 +242,7 @@
         window.triggerBeritaLoad = function () {
             const jadwalId = selectJadwal.value;
             if (!jadwalId) { resetPreview(); return; }
-            const alpineRoot = document.querySelector('[x-data]');
+            const alpineRoot = document.getElementById('berita-filter-root');
             const printBy = alpineRoot ? Alpine.$data(alpineRoot).printBy : 'ruang';
             const params = { schedule_id: jadwalId, session_id: selectSesi.value };
             if (printBy === 'ruang' && selectRuang.value) params.room_id = selectRuang.value;
@@ -330,7 +330,7 @@
                     <tr>
                         <td>3. Waktu Pelaksanaan</td>
                         <td>:</td>
-                        <td>Pukul ${escapeHtml(sch.start_time || '08:00')} s/d ${escapeHtml(sch.end_time || '10:00')} WIB</td>
+                        <td>Pukul ${escapeHtml(sch.start_time || '08:00')} s/d ${escapeHtml(sch.end_time || '10:00')} {{ zona_waktu_id() }}</td>
                     </tr>
                     <tr>
                         <td>4. Jumlah Peserta Terdaftar</td>
