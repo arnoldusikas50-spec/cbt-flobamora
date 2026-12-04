@@ -349,13 +349,19 @@ PROMPT;
 
     protected function recalculateAttemptResult(ExamAttempt $attempt): void
     {
-        // Sama dengan jalur submit & rekap guru: penyebutnya butir tugas attempt,
-        // dan baris di luar set tidak ikut berjumlah.
+        // Sama dengan jalur submit & rekap guru: pakai AgregasiNilaiService
+        // (bobot per jenis soal -> bobot per butir soal) dan pertahankan katrol.
+        $attempt->loadMissing(['answers', 'examSchedule.questionBank']);
         $jumlahButir = $attempt->jumlahButir();
         $dinilai = $attempt->jawabanDinilai();
 
-        $sumScore = (float) $dinilai->sum('score');
-        $finalScore = round(($sumScore / max(1, $jumlahButir)) * 100, 2);
+        $nilaiDasar = app(AgregasiNilaiService::class)->hitung($attempt, $dinilai)['raw_score'];
+        $katrolSebelumnya = (float) (ExamResult::query()
+            ->where('student_id', $attempt->student_id)
+            ->where('exam_schedule_id', $attempt->exam_schedule_id)
+            ->value('katrol_points') ?? 0.0);
+        $finalScore = ExamResult::gabungKatrol($nilaiDasar, $katrolSebelumnya);
+        $kkm = $attempt->examSchedule?->kkmEfektif() ?? (float) config('ai.passing_grade', 75.0);
 
         ExamResult::updateOrCreate(
             [
@@ -367,9 +373,9 @@ PROMPT;
                 'total_questions' => $jumlahButir,
                 'total_answered' => $dinilai->count(),
                 'total_correct' => $dinilai->where('is_correct', true)->count(),
-                'raw_score' => $finalScore,
+                'raw_score' => $nilaiDasar,
                 'final_score' => $finalScore,
-                'is_passed' => $finalScore >= config('ai.passing_grade', 75.0),
+                'is_passed' => $finalScore >= $kkm,
                 'graded_at' => Carbon::now(),
             ]
         );

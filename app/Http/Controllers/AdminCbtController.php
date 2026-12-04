@@ -763,18 +763,24 @@ class AdminCbtController extends Controller
     {
         $user = $request->user();
 
-        $schedules = $this->jadwalDalamLingkup($user)->latest('start_time')->get();
-
-        $selectedScheduleId = (int) $request->input('schedule_id', $schedules->first()?->id);
-        $selectedSchedule = $selectedScheduleId > 0
-            ? $schedules->firstWhere('id', $selectedScheduleId)
-            : null;
-
         $filter = [
             'q' => trim((string) $request->input('q', '')),
             'kelas' => (string) $request->input('kelas', ''),
             'mapel' => (string) $request->input('mapel', ''),
         ];
+
+        $schedules = $this->jadwalDalamLingkup($user)
+            ->when($filter['mapel'] !== '', fn ($q) => $q->whereHas(
+                'questionBank',
+                fn ($qb) => $qb->where('subject_id', (int) $filter['mapel'])
+            ))
+            ->latest('start_time')
+            ->get();
+
+        $requestedScheduleId = (int) $request->input('schedule_id', 0);
+        $selectedSchedule = $requestedScheduleId > 0
+            ? ($schedules->firstWhere('id', $requestedScheduleId) ?? $schedules->first())
+            : $schedules->first();
 
         $resultsQuery = ExamResult::with(['student.classroom']);
 
@@ -795,6 +801,17 @@ class AdminCbtController extends Controller
             $resultsQuery->whereHas('student', fn ($q) => $q->where('classroom_id', (int) $filter['kelas']));
         }
 
+        // Statistik ringkasan dihitung dari seluruh populasi terfilter (bukan halaman aktif saja).
+        $statRow = $selectedSchedule
+            ? (clone $resultsQuery)->selectRaw('COUNT(*) as total, AVG(final_score) as avg_score, MAX(final_score) as max_score, MIN(final_score) as min_score')->first()
+            : null;
+        $statistik = [
+            'total' => (int) ($statRow->total ?? 0),
+            'avg' => $statRow && $statRow->total > 0 ? round((float) $statRow->avg_score, 1) : 0,
+            'max' => $statRow && $statRow->total > 0 ? round((float) $statRow->max_score, 1) : 0,
+            'min' => $statRow && $statRow->total > 0 ? round((float) $statRow->min_score, 1) : 0,
+        ];
+
         $results = $resultsQuery
             ->orderBy('student_id')
             // schedule_id/filter menentukan populasi; tanpa query string, tautan
@@ -805,12 +822,30 @@ class AdminCbtController extends Controller
         // satu layanan yang denominatornya sama dengan agregasi nilai.
         $rincian = app(NilaiBreakdownService::class)->perAttempt($results->items());
 
+        // Hitung jumlah butir yang masih perlu dikoreksi manual per attempt pada halaman ini.
+        $attemptIdsPage = collect($results->items())->pluck('exam_attempt_id')->filter()->values()->all();
+        $pendingByAttempt = $attemptIdsPage === [] ? [] : ExamAnswer::query()
+            ->whereIn('exam_attempt_id', $attemptIdsPage)
+            ->where('manually_graded', false)
+            ->where(function ($q) {
+                $q->whereHas('question', fn ($sub) => $sub->where('question_type', 'esai'))
+                    ->orWhere(function ($sub) {
+                        $sub->where('is_correct', false)
+                            ->whereHas('question', fn ($qq) => $qq->where('question_type', 'isian'));
+                    });
+            })
+            ->selectRaw('exam_attempt_id, COUNT(*) as cnt')
+            ->groupBy('exam_attempt_id')
+            ->pluck('cnt', 'exam_attempt_id')
+            ->all();
+
         foreach ($results as $res) {
             $res->breakdown = $rincian[(int) $res->exam_attempt_id] ?? [
                 'multiple_choice_score' => 0.0,
                 'essay_score' => 0.0,
                 'short_answer_score' => 0.0,
             ];
+            $res->pending_manual_count = (int) ($pendingByAttempt[(int) $res->exam_attempt_id] ?? 0);
         }
 
         // Antrean koreksi manual seluruh jadwal (bukan hanya halaman ini): esai yang
@@ -844,6 +879,7 @@ class AdminCbtController extends Controller
             'schedules',
             'selectedSchedule',
             'results',
+            'statistik',
             'filter',
             'rekap',
             'jumlahPerluKoreksi',
@@ -879,11 +915,23 @@ class AdminCbtController extends Controller
         $result = ExamResult::where('exam_attempt_id', $attempt->id)->first();
         $rincian = app(RincianJawabanService::class)->untukAttempt($attempt);
 
+        $orderedAttemptIds = ExamResult::query()
+            ->where('exam_schedule_id', $schedule->id)
+            ->orderBy('student_id')
+            ->pluck('exam_attempt_id')
+            ->values()
+            ->all();
+        $pos = array_search($attempt->id, $orderedAttemptIds, true);
+        $prevAttemptId = $pos !== false && $pos > 0 ? $orderedAttemptIds[$pos - 1] : null;
+        $nextAttemptId = $pos !== false && $pos < count($orderedAttemptIds) - 1 ? $orderedAttemptIds[$pos + 1] : null;
+
         return view('cbt.admin.nilai_koreksi', [
             'schedule' => $schedule,
             'attempt' => $attempt,
             'result' => $result,
             'rincian' => $rincian,
+            'prevAttemptId' => $prevAttemptId,
+            'nextAttemptId' => $nextAttemptId,
             'bolehKelola' => (bool) $user?->hasRole(['admin', 'guru', 'panitia']),
         ]);
     }

@@ -428,3 +428,37 @@ test('rambu-rambu kunci esai tampil polos, bukan dokumen html', function () {
         ->assertDontSee('&lt;/body&gt;', false)
         ->assertDontSee('&lt;div&gt;', false);
 });
+
+test('penilaian menerapkan bobot per jenis soal lalu bobot per butir soal', function () {
+    ['admin' => $admin, 'bank' => $bank, 'pg' => $pg, 'isian' => $isian, 'esai' => $esai, 'jadwal' => $jadwal, 'attempt' => $attempt, 'jawabanEsai' => $jawabanEsai] = nm_fixture();
+
+    // Atur bobot jenis soal: PG 50%, Isian 20%, Esai 30%.
+    $bank->update([
+        'quotas' => [
+            'bobot_pg' => 50,
+            'bobot_isian' => 20,
+            'bobot_esai' => 30,
+        ],
+    ]);
+
+    // Tambah 1 soal esai berbobot 3 (esai lama berbobot 1 -> total bobot esai = 4).
+    $esai2 = Question::create([
+        'question_bank_id' => $bank->id,
+        'question_type' => QuestionType::ESSAY,
+        'number' => 4,
+        'content' => '<p>Jelaskan fotosintesis.</p>',
+        'answer_key' => ['klorofil'],
+        'weight' => 3.0,
+    ]);
+    $attempt->update(['question_order_seed' => [$pg->id, $isian->id, $esai->id, $esai2->id]]);
+
+    // Esai 1 (bobot 1) skor 100%, Esai 2 (bobot 3) skor 0% -> capaian esai = 1/4 = 25% dari porsi 30% = 7.5
+    // PG skor 100% dari porsi 50% = 50.0; Isian skor 0% dari porsi 20% = 0.0 -> total = 57.5
+    $this->actingAs($admin)
+        ->postJson(route('cbt.grades.koreksi_jawaban', $jawabanEsai->id), ['score' => 100])
+        ->assertOk();
+
+    $hasil = ExamResult::where('exam_attempt_id', $attempt->id)->firstOrFail();
+    expect((float) $hasil->raw_score)->toBe(57.5);
+    expect((float) $hasil->final_score)->toBe(57.5);
+});

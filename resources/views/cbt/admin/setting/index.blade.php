@@ -21,6 +21,8 @@
     $tabAwal = match (true) {
         $errors->has('academic_year_id') || $errors->has('academic_semester_id') => 'periode',
         $errors->has('ba_waktu') || $errors->has('ba_aktif') => 'banksoal',
+        $errors->has('gemini_api_key') || $errors->has('gemini_model')
+            || $errors->has('telegram_bot_token') || $errors->has('telegram_chat_id') => 'api',
         $errors->has('headmaster_name') || $errors->has('headmaster_nip')
             || $errors->has('proctor_name') || $errors->has('proctor_nip') => 'pejabat',
         default => 'identitas',
@@ -37,6 +39,8 @@
             'judul' => 'Deadline Pengisian Bank Soal', 'ket' => 'Batas waktu guru mengubah butir soal'],
         ['key' => 'aset', 'label' => 'Logo & Kop', 'icon' => 'ri-image-line',
             'judul' => 'Logo, Kop Surat & Stempel', 'ket' => 'Berkas gambar untuk dokumen dan cetak'],
+        ['key' => 'api', 'label' => 'Pengaturan API', 'icon' => 'ri-key-2-line',
+            'judul' => 'Integrasi API Eksternal', 'ket' => 'Konfigurasi Gemini AI dan Telegram Bot'],
     ];
 
     $kelasLabel = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600';
@@ -375,6 +379,103 @@
                     <p class="{{ $kelasBantu }}">Format PNG/JPG/WebP maksimal 2 MB. Berkas tersimpan langsung ke folder <code>public/uploads/settings</code>.</p>
                 </div>
 
+                {{-- ── TAB 6: PENGATURAN API ── --}}
+                <div data-panel="api" x-show="activeTab === 'api'" x-cloak id="panel-api" role="tabpanel" aria-labelledby="tab-api">
+                    @php
+                        $punyaKunciDb = ! empty($setting->gemini_api_key);
+                        $punyaKunciEnv = trim((string) config('ai.gemini.api_key', '')) !== '';
+                        $modelTerpilih = old('gemini_model', $setting->gemini_model ?: config('ai.gemini.model', 'gemini-2.5-flash'));
+                    @endphp
+                    <div class="space-y-5">
+                        {{-- Gemini AI API --}}
+                        <div class="rounded-xl border border-line bg-surface-muted/40 p-4">
+                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+                                <div>
+                                    <h6 class="m-0 flex items-center gap-1.5 text-sm font-bold text-ink-strong">
+                                        <i class="ri ri-sparkling-2-line text-blue-600"></i> Gemini AI API
+                                    </h6>
+                                    <p class="mt-0.5 text-xs text-ink-muted">Digunakan oleh Soal Generator AI dan Asisten Penilaian Esai.</p>
+                                </div>
+                                @if ($punyaKunciDb)
+                                    <x-admin::badge variant="success" size="sm" icon="ri ri-shield-check-line">Tersimpan di Pengaturan</x-admin::badge>
+                                @elseif ($punyaKunciEnv)
+                                    <x-admin::badge variant="primary" size="sm" icon="ri ri-terminal-box-line">Menggunakan .env</x-admin::badge>
+                                @else
+                                    <x-admin::badge variant="warning" size="sm" icon="ri ri-alert-line">Belum diatur</x-admin::badge>
+                                @endif
+                            </div>
+
+                            <div class="grid grid-cols-12 gap-3">
+                                <div class="col-span-12 md:col-span-7">
+                                    <label class="{{ $kelasLabel }}" for="gemini_api_key">Gemini API Key</label>
+                                    <div class="relative">
+                                        <i class="ri ri-key-2-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
+                                        <input type="password" id="gemini_api_key" name="gemini_api_key" autocomplete="new-password"
+                                               placeholder="{{ $punyaKunciDb ? 'Biarkan kosong untuk mempertahankan kunci tersimpan' : 'Masukkan API Key Gemini (AIza...)' }}"
+                                               class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-mono text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
+                                    </div>
+                                    <p class="{{ $kelasBantu }}">Disimpan terenkripsi di database. Jika kosong, sistem memakai <code>AI_GEMINI_API_KEY</code> dari <code>.env</code>.</p>
+                                    @if ($punyaKunciDb && $bolehSimpan)
+                                        <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-rose-600 cursor-pointer">
+                                            <input type="checkbox" name="clear_gemini_api_key" value="1" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                            Hapus kunci API tersimpan
+                                        </label>
+                                    @endif
+                                </div>
+
+                                <div class="col-span-12 md:col-span-5">
+                                    <label class="{{ $kelasLabel }}" for="gemini_model">Model Default Gemini</label>
+                                    <div class="relative">
+                                        <i class="ri ri-cpu-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
+                                        <select id="gemini_model" name="gemini_model" class="{{ $kelasSelect }}">
+                                            <option value="gemini-2.5-flash" @selected($modelTerpilih === 'gemini-2.5-flash')>gemini-2.5-flash (Seimbang &amp; Cepat)</option>
+                                            <option value="gemini-2.5-flash-lite" @selected($modelTerpilih === 'gemini-2.5-flash-lite')>gemini-2.5-flash-lite (Hemat &amp; Ringan)</option>
+                                            <option value="gemini-2.0-flash" @selected($modelTerpilih === 'gemini-2.0-flash')>gemini-2.0-flash (Alternatif)</option>
+                                        </select>
+                                    </div>
+                                    @if ($bolehSimpan)
+                                        <div class="mt-2">
+                                            <x-admin::button type="button" variant="outline" size="sm" icon="ri ri-plug-line" id="btn-test-gemini">
+                                                Tes Koneksi Gemini
+                                            </x-admin::button>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Telegram Bot API --}}
+                        <div class="rounded-xl border border-line bg-surface-muted/40 p-4">
+                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+                                <div>
+                                    <h6 class="m-0 flex items-center gap-1.5 text-sm font-bold text-ink-strong">
+                                        <i class="ri ri-telegram-line text-sky-600"></i> Telegram Bot API
+                                    </h6>
+                                    <p class="mt-0.5 text-xs text-ink-muted">Untuk notifikasi otomatis dan pengiriman laporan harian ujian.</p>
+                                </div>
+                                @if ($bolehSimpan)
+                                    <x-admin::button type="button" variant="outline" size="sm" icon="ri ri-send-plane-line" id="btn-test-telegram">
+                                        Tes Kirim Telegram
+                                    </x-admin::button>
+                                @endif
+                            </div>
+
+                            <div class="grid grid-cols-12 gap-3">
+                                <div class="col-span-12 md:col-span-6">
+                                    <x-admin::form-input name="telegram_bot_token" label="Telegram Bot Token" icon="ri-robot-line"
+                                        placeholder="123456789:AA..."
+                                        value="{{ old('telegram_bot_token', $setting->telegram_bot_token) }}" />
+                                </div>
+                                <div class="col-span-12 md:col-span-6">
+                                    <x-admin::form-input name="telegram_chat_id" label="Telegram Chat ID" icon="ri-chat-3-line"
+                                        placeholder="-1001234567890"
+                                        value="{{ old('telegram_chat_id', $setting->telegram_chat_id) }}" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </x-admin::card>
 
@@ -417,6 +518,57 @@
 
             if (opsi) semSel.value = opsi.value;
         });
+    })();
+
+    (function () {
+        const btnGemini = document.getElementById('btn-test-gemini');
+        if (btnGemini) {
+            btnGemini.addEventListener('click', async function () {
+                const key = (document.getElementById('gemini_api_key')?.value || '').trim();
+                btnGemini.disabled = true;
+                try {
+                    const r = await fetch('{{ route("cbt.admin.setting.gemini_test") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': CSRF_HASH,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ gemini_api_key: key || null })
+                    });
+                    const d = await r.json();
+                    cbtToast(r.ok && d.success ? 'success' : 'error', d.message || 'Gagal menguji koneksi Gemini.');
+                } catch (e) {
+                    cbtToast('error', 'Gagal menguji koneksi Gemini: ' + e.message);
+                } finally {
+                    btnGemini.disabled = false;
+                }
+            });
+        }
+
+        const btnTelegram = document.getElementById('btn-test-telegram');
+        if (btnTelegram) {
+            btnTelegram.addEventListener('click', async function () {
+                btnTelegram.disabled = true;
+                try {
+                    const r = await fetch('{{ route("cbt.admin.setting.telegram_test") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': CSRF_HASH,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({})
+                    });
+                    const d = await r.json();
+                    cbtToast(r.ok && d.success ? 'success' : 'error', d.message || 'Gagal mengirim pesan tes Telegram.');
+                } catch (e) {
+                    cbtToast('error', 'Gagal mengirim pesan tes Telegram: ' + e.message);
+                } finally {
+                    btnTelegram.disabled = false;
+                }
+            });
+        }
     })();
 </script>
 @endpush

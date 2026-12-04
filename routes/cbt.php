@@ -191,6 +191,8 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                     ->middleware('cbt.role:admin')->name('upload');
                 Route::post('/telegram/test', [AppSettingController::class, 'telegramTest'])
                     ->middleware('cbt.role:admin')->name('telegram_test');
+                Route::post('/gemini/test', [AppSettingController::class, 'geminiTest'])
+                    ->middleware('cbt.role:admin')->name('gemini_test');
             });
 
             // Database Backup & Restore (Dbmanager.php)

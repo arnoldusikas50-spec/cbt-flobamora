@@ -149,6 +149,7 @@ class ExamGradeController extends Controller
         });
 
         $segar = $answer->fresh();
+        $resultSegar = ExamResult::where('exam_attempt_id', $attempt->id)->first();
 
         return response()->json([
             'success' => true,
@@ -158,6 +159,13 @@ class ExamGradeController extends Controller
                 'score' => $segar->score,
                 'is_correct' => $segar->is_correct,
                 'manually_graded' => (bool) $segar->manually_graded,
+                'result' => $resultSegar ? [
+                    'raw_score' => (float) $resultSegar->raw_score,
+                    'katrol_points' => (float) $resultSegar->katrol_points,
+                    'final_score' => (float) $resultSegar->final_score,
+                    'is_passed' => (bool) $resultSegar->is_passed,
+                    'kkm' => (float) $kkm,
+                ] : null,
             ],
         ]);
     }
@@ -165,9 +173,11 @@ class ExamGradeController extends Controller
     /**
      * Recalculate all grades for a schedule (FR-SC-02).
      */
-    public function recalculateSchedule(int $scheduleId): JsonResponse
+    public function recalculateSchedule(Request $request, int $scheduleId): JsonResponse
     {
-        $schedule = ExamSchedule::findOrFail($scheduleId);
+        $schedule = ExamSchedule::with('questionBank')->findOrFail($scheduleId);
+        $this->pastikanBolehMenilai($request->user(), $schedule);
+
         $totalTampil = $schedule->questionBank?->questions()->ditampilkan()->count() ?? 0;
 
         if ($totalTampil === 0) {
@@ -194,9 +204,17 @@ class ExamGradeController extends Controller
         $schedule = ExamSchedule::with('questionBank.subject')->findOrFail($scheduleId);
         $this->pastikanBolehMenilai($request->user(), $schedule);
 
+        $kelasId = $request->input('kelas');
+        $search = trim((string) $request->input('q', ''));
+
         $results = ExamResult::with(['student.classroom'])
             ->where('exam_schedule_id', $schedule->id)
             ->leftJoin('students as st', 'st.id', '=', 'exam_results.student_id')
+            ->when($kelasId !== null && $kelasId !== '', fn ($q) => $q->where('st.classroom_id', (int) $kelasId))
+            ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search) {
+                $sub->where('st.name', 'like', '%'.$search.'%')
+                    ->orWhere('st.nis', 'like', '%'.$search.'%');
+            }))
             ->orderBy('st.name')
             ->select('exam_results.*')
             ->get();
@@ -284,6 +302,7 @@ class ExamGradeController extends Controller
             'attempt_ids' => ['nullable', 'array'],
             'attempt_ids.*' => ['integer', 'exists:exam_attempts,id'],
             'hanya_belum_tuntas' => ['nullable', 'boolean'],
+            'kelas_id' => ['nullable', 'integer', 'exists:classrooms,id'],
         ]);
 
         $schedule = ExamSchedule::with('questionBank')->findOrFail($scheduleId);
@@ -299,6 +318,7 @@ class ExamGradeController extends Controller
             (float) ($input['nilai'] ?? 0),
             array_map('intval', (array) ($input['attempt_ids'] ?? [])),
             (bool) ($input['hanya_belum_tuntas'] ?? false),
+            ! empty($input['kelas_id']) ? (int) $input['kelas_id'] : null,
         );
 
         return response()->json([

@@ -51,6 +51,8 @@
         $normalJodoh = $legacyType === 3 ? $q->menjodohkan() : null;
 
         $preloadedQuestions["{$legacyType}_{$num}"] = [
+            'id'               => (int) $q->id,
+            'parent_id'        => (int) ($q->parent_id ?? 0),
             'type'             => $legacyType,
             'subtipe'          => $isPgkk ? 'pgkk' : 'pgk',
             'content'          => (string) ($q->content ?? ''),
@@ -88,6 +90,18 @@
         $totalGridByType[$tIdx] = max(5, $quotasMap[$tIdx], $maxNumByType[$tIdx]);
     }
     $maxGridAll = max($totalGridByType);
+
+    $stimulusGroups = [];
+    foreach ($questions as $sq) {
+        if ($sq->parent_id === null && trim(strip_tags((string) $sq->stimulus)) !== '') {
+            $stimulusGroups[] = [
+                'id' => (int) $sq->id,
+                'number' => (int) $sq->number,
+                'preview' => \Illuminate\Support\Str::limit(trim(strip_tags((string) $sq->stimulus)), 90),
+                'stimulus' => (string) $sq->stimulus,
+            ];
+        }
+    }
 
     $currentType = $hasExplicitTab
         ? max(1, min(5, (int) ($activeType ?? 1)))
@@ -695,7 +709,180 @@
     aiSelected: [],
     aiGeneratedTipe: {{ $currentType }},
     aiSubtipePg2: 'pgk',
+    aiTopik: '',
+    aiIndikator: '',
+    aiLevelAkm: 'otomatis',
+    aiKonteksAkm: 'otomatis',
+    aiBloom: 'C2',
+    aiStimulus: 'kasus_kontekstual',
+    aiFokus: 'Literasi Membaca',
+    aiModeSoal: 'akm',
+    aiJumlah: '1',
+    aiModel: 'auto',
+    aiInteractionType: '',
+    aiHotspotImageUrl: '',
+    aiLinkStimulusGroup: true,
+    aiFallbackWarning: '',
     isAiSaving: false,
+    currentQuestionId: {{ (int) ($currentData['id'] ?? 0) }},
+    currentParentId: {{ (int) ($currentData['parent_id'] ?? 0) }},
+    currentStimulus: @js($currentData['stimulus'] ?? ''),
+    stimulusGroups: @js($stimulusGroups),
+    simulationUrl: @js($currentData['simulation_url'] ?? ''),
+    interactionType: @js($currentData['interaction_type'] ?? ''),
+    hsImageUrl: '',
+    hsRegions: [],
+    hsCorrectRegion: '',
+    hsUploading: false,
+    nlMin: 0,
+    nlMax: 100,
+    nlStep: 1,
+    nlCorrectValue: 50,
+    nlTolerance: 0,
+
+    init() {
+        this.loadInteractionData(this.interactionType, @js($currentData['interaction_data'] ?? null));
+    },
+
+    loadInteractionData(type, raw) {
+        let parsed = raw;
+        if (typeof raw === 'string' && raw.trim() !== '') {
+            try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+        }
+        if (!parsed || typeof parsed !== 'object') parsed = {};
+
+        if (type === 'hotspot') {
+            this.hsImageUrl = String(parsed.image_url || '');
+            const rawRegions = Array.isArray(parsed.regions) ? parsed.regions : [];
+            this.hsRegions = rawRegions.map((r, idx) => {
+                const c = Array.isArray(r.coords) ? r.coords : [10, 10, 100, 80];
+                const x1 = Number(c[0] ?? 10);
+                const y1 = Number(c[1] ?? 10);
+                const x2 = Number(c[2] ?? (x1 + 80));
+                const y2 = Number(c[3] ?? (y1 + 60));
+                return {
+                    id: String(r.id || ('r' + (idx + 1))),
+                    x: Math.round(x1),
+                    y: Math.round(y1),
+                    w: Math.max(15, Math.round(x2 - x1)),
+                    h: Math.max(15, Math.round(y2 - y1))
+                };
+            });
+            this.hsCorrectRegion = String(parsed.correct_region || (this.hsRegions[0]?.id || ''));
+        } else {
+            this.hsImageUrl = '';
+            this.hsRegions = [];
+            this.hsCorrectRegion = '';
+        }
+
+        if (type === 'numberline') {
+            this.nlMin = Number(parsed.min ?? 0);
+            this.nlMax = Number(parsed.max ?? 100);
+            this.nlStep = Number(parsed.step ?? 1) || 1;
+            this.nlCorrectValue = Number(parsed.correct_value ?? 50);
+            this.nlTolerance = Number(parsed.tolerance ?? 0);
+        } else {
+            this.nlMin = 0;
+            this.nlMax = 100;
+            this.nlStep = 1;
+            this.nlCorrectValue = 50;
+            this.nlTolerance = 0;
+        }
+    },
+
+    buildInteractionJson() {
+        if (!this.interactionType) return '';
+        if (this.interactionType === 'numberline') {
+            return JSON.stringify({
+                min: Number(this.nlMin ?? 0),
+                max: Number(this.nlMax ?? 100),
+                step: Math.max(0.01, Number(this.nlStep || 1)),
+                correct_value: Number(this.nlCorrectValue ?? 0),
+                tolerance: Math.max(0, Number(this.nlTolerance ?? 0))
+            });
+        }
+        if (this.interactionType === 'hotspot') {
+            const regions = (this.hsRegions || []).map(r => {
+                const x = Math.max(0, Number(r.x || 0));
+                const y = Math.max(0, Number(r.y || 0));
+                const w = Math.max(10, Number(r.w || 60));
+                const h = Math.max(10, Number(r.h || 50));
+                return {
+                    id: String(r.id || 'r1').trim() || 'r1',
+                    shape: 'rect',
+                    coords: [x, y, x + w, y + h]
+                };
+            });
+            return JSON.stringify({
+                image_url: String(this.hsImageUrl || '').trim(),
+                regions: regions,
+                correct_region: String(this.hsCorrectRegion || (regions[0]?.id || '')).trim()
+            });
+        }
+        return '';
+    },
+
+    addHotspotRegion(x = 20, y = 20) {
+        let num = (this.hsRegions || []).length + 1;
+        const used = new Set((this.hsRegions || []).map(r => r.id));
+        while (used.has('r' + num)) num++;
+        const id = 'r' + num;
+        this.hsRegions.push({ id, x: Math.round(x), y: Math.round(y), w: 80, h: 60 });
+        if (!this.hsCorrectRegion) this.hsCorrectRegion = id;
+        this.isDirty = true;
+    },
+
+    onHotspotPreviewClick(event) {
+        const rect = event.target.getBoundingClientRect();
+        const clickX = Math.max(0, event.clientX - rect.left - 40);
+        const clickY = Math.max(0, event.clientY - rect.top - 30);
+        this.addHotspotRegion(clickX, clickY);
+    },
+
+    removeHotspotRegion(idx) {
+        const removed = this.hsRegions[idx];
+        this.hsRegions.splice(idx, 1);
+        if (removed && this.hsCorrectRegion === removed.id) {
+            this.hsCorrectRegion = this.hsRegions[0]?.id || '';
+        }
+        this.isDirty = true;
+    },
+
+    async uploadHotspotImage(event, targetField = 'hsImageUrl') {
+        const file = event.target?.files?.[0];
+        if (!file) return;
+        this.hsUploading = true;
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            fd.append('_token', '{{ csrf_token() }}');
+            const resp = await fetch(`{{ route('cbt.question_banks.upload_image') }}`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: fd
+            });
+            const res = await resp.json();
+            if (res.success && res.url) {
+                this[targetField] = res.url;
+                if (targetField === 'hsImageUrl') this.isDirty = true;
+                cbtToast('success', 'Gambar hotspot berhasil diunggah.');
+            } else {
+                cbtToast('error', res.message || 'Gagal mengunggah gambar.');
+            }
+        } catch (e) {
+            cbtToast('error', 'Gagal mengunggah gambar hotspot.');
+        } finally {
+            this.hsUploading = false;
+            if (event.target) event.target.value = '';
+        }
+    },
+
+    get selectedParentStimulusHtml() {
+        const pid = Number(this.currentParentId || 0);
+        if (!pid) return '';
+        const found = (this.stimulusGroups || []).find(g => Number(g.id) === pid);
+        return found ? (found.stimulus || '') : '';
+    },
 
     get completedList() {
         return this.completedByType[this.activeType] || [];
@@ -832,13 +1019,22 @@
         const dasar = { 1: 'Pilihan Ganda', 2: 'PG Kompleks', 3: 'Menjodohkan', 4: 'Isian Singkat', 5: 'Esai' }[Number(t)] || 'Soal';
         return (Number(t) === 2 && bentuk === 'pgkk') ? 'PG Kompleks Benar/Salah' : dasar;
     },
+    shortTypeCode(t, bentuk) {
+        if (Number(t) === 2 && bentuk === 'pgkk') return 'PGK-BS';
+        return { 1: 'PG', 2: 'PGK', 3: 'JODOH', 4: 'ISIAN', 5: 'ESAI' }[Number(t)] || 'PG';
+    },
     aiResetModal() {
         this.aiStep = 1;
         this.aiPreview = [];
         this.aiSelected = [];
+        this.aiFallbackWarning = '';
         // Bentuk PG Kompleks yang dipilih guru di editor ikut terbawa ke modal,
         // supaya butir AI yang lahir punya bentuk yang sama dengan yang sedang dikerjakan.
         this.aiSubtipePg2 = this.activeType === 2 ? this.bentukPg2 : 'pgk';
+        this.aiBloom = this.currentBloom || 'C2';
+        if (typeof window.cbtAiInitDefaults === 'function') {
+            window.cbtAiInitDefaults(this);
+        }
         this.isAiSaving = false;
         this.aiModalOpen = true;
     },
@@ -1021,7 +1217,10 @@
                     <select name="tujuan_pembelajaran_id" class="{{ $inpSm }} w-auto max-w-[260px]" x-model="currentTujuan">
                         <option value="">-- Tanpa TP --</option>
                         @foreach($tujuanList ?? [] as $tp)
-                            <option value="{{ $tp->id }}">{{ $tp->kode }} — {{ \Illuminate\Support\Str::limit($tp->deskripsi, 45) }}</option>
+                            <option value="{{ $tp->id }}"
+                                    data-kode="{{ $tp->kode }}"
+                                    data-deskripsi="{{ $tp->deskripsi }}"
+                                    data-full="{{ $tp->kode }} — {{ $tp->deskripsi }}">{{ $tp->kode }} — {{ \Illuminate\Support\Str::limit($tp->deskripsi, 45) }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -1113,26 +1312,170 @@
                         </label>
                         <span class="text-[0.68rem] text-ink-muted">Dukungan format HTML, gambar, rumus KaTeX / Math.</span>
                     </div>
-                    <details class="mb-2 rounded-lg border border-line bg-surface-muted p-2">
-                        <summary class="cursor-pointer text-xs font-bold text-ink-muted hover:text-ink-strong">Stimulus bersama (item set / AKM) — opsional</summary>
-                        <textarea id="editor_stimulus" name="stimulus" rows="4" class="{{ $inp }} mt-2 text-xs" placeholder="Teks/tabel/grafik stimulus yang dibagikan ke beberapa butir...">{{ $currentData['stimulus'] ?? '' }}</textarea>
+                    <details class="mb-2 rounded-lg border border-line bg-surface-muted p-2" :open="Boolean(currentParentId || currentStimulus)">
+                        <summary class="cursor-pointer text-xs font-bold text-ink-muted hover:text-ink-strong">
+                            Stimulus bersama (item set / AKM) — opsional
+                            <span x-show="Number(currentParentId) > 0" class="ml-1.5 inline-flex items-center rounded bg-blue-100 px-1.5 py-0.5 text-[0.65rem] font-semibold text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">Terhubung ke Grup</span>
+                        </summary>
+                        <div class="mt-2 space-y-2">
+                            <div>
+                                <label for="editor_parent_id" class="mb-1 block text-[0.68rem] font-bold text-ink-muted">Gunakan Stimulus Group dari Butir Lain</label>
+                                <select id="editor_parent_id" name="parent_id" x-model.number="currentParentId" @change="isDirty = true" class="{{ $inp }} text-xs">
+                                    <option value="0">— Tulis Stimulus Sendiri / Tidak Pakai Grup —</option>
+                                    <template x-for="g in stimulusGroups" :key="g.id">
+                                        <option :value="g.id" :disabled="g.id === currentQuestionId" x-text="'Stimulus Soal No. ' + g.number + ' — ' + g.preview"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <template x-if="Number(currentParentId) > 0">
+                                <div class="rounded-lg border border-blue-200 bg-blue-50/60 p-2.5 text-xs text-ink-strong dark:border-blue-800 dark:bg-blue-950/30">
+                                    <div class="mb-1 text-[0.68rem] font-semibold text-blue-700 dark:text-blue-300">Pratinjau Stimulus Induk (hanya baca — ubah di soal induknya):</div>
+                                    <div class="prose prose-sm max-w-none" x-html="selectedParentStimulusHtml"></div>
+                                </div>
+                            </template>
+                            <div x-show="!Number(currentParentId)">
+                                <label for="editor_stimulus" class="mb-1 block text-[0.68rem] font-bold text-ink-muted">Teks / Tabel / Grafik Stimulus (jika diisi, butir ini bisa dijadikan induk Stimulus Group)</label>
+                                <textarea id="editor_stimulus" name="stimulus" rows="4" class="{{ $inp }} text-xs" placeholder="Teks/tabel/grafik stimulus yang dibagikan ke beberapa butir...">{{ $currentData['stimulus'] ?? '' }}</textarea>
+                            </div>
+                        </div>
                     </details>
-                    <details class="mb-2 rounded-lg border border-line bg-surface-muted p-2">
+                    <details class="mb-2 rounded-lg border border-line bg-surface-muted p-2" :open="Boolean(simulationUrl)">
                         <summary class="cursor-pointer text-xs font-bold text-ink-muted hover:text-ink-strong">Simulasi interaktif (STEM) — opsional</summary>
-                        <input id="editor_simulation_url" name="simulation_url" type="url" class="{{ $inp }} mt-2 text-xs" placeholder="https://phet.colorado.edu/..." value="{{ $currentData['simulation_url'] ?? '' }}">
+                        <input id="editor_simulation_url" name="simulation_url" type="url" x-model="simulationUrl" @input="isDirty = true" class="{{ $inp }} mt-2 text-xs" placeholder="https://phet.colorado.edu/..." value="{{ $currentData['simulation_url'] ?? '' }}">
                         <p class="mt-1 text-[0.65rem] text-ink-muted">URL simulasi (PhET, virtual lab) yang akan disematkan pada butir.</p>
                     </details>
-                    <details class="mb-2 rounded-lg border border-line bg-surface-muted p-2">
-                        <summary class="cursor-pointer text-xs font-bold text-ink-muted hover:text-ink-strong">Butir interaktif AKM (hotspot / number line) — opsional</summary>
-                        <label class="mt-2 block text-[0.65rem] font-bold text-ink-muted">Tipe interaktif</label>
-                        <select id="editor_interaction_type" name="interaction_type" class="{{ $inp }} mt-1 text-xs">
-                            <option value="">(tidak interaktif)</option>
-                            <option value="hotspot" {{ ($currentData['interaction_type'] ?? '') === 'hotspot' ? 'selected' : '' }}>Hotspot (klik pada gambar)</option>
-                            <option value="numberline" {{ ($currentData['interaction_type'] ?? '') === 'numberline' ? 'selected' : '' }}>Number line</option>
-                        </select>
-                        <label class="mt-2 block text-[0.65rem] font-bold text-ink-muted">Data interaktif (JSON)</label>
-                        <textarea id="editor_interaction_data" name="interaction_data" rows="4" class="{{ $inp }} mt-1 text-xs font-mono" placeholder='{"image_url":"...","regions":[{"id":"r1","shape":"rect","coords":[10,10,100,100]}],"correct_region":"r1"}'>{{ is_array($currentData['interaction_data'] ?? null) ? json_encode($currentData['interaction_data']) : ($currentData['interaction_data'] ?? '') }}</textarea>
-                        <p class="mt-1 text-[0.65rem] text-ink-muted">Hotspot: image_url, regions, correct_region. Number line: min, max, step, correct_value, tolerance.</p>
+                    <details class="mb-2 rounded-lg border border-line bg-surface-muted p-2" :open="Boolean(interactionType)">
+                        <summary class="cursor-pointer text-xs font-bold text-ink-muted hover:text-ink-strong">
+                            Butir interaktif AKM (hotspot / number line) — opsional
+                            <span x-show="Boolean(interactionType)" class="ml-1.5 inline-flex items-center rounded bg-emerald-100 px-1.5 py-0.5 text-[0.65rem] font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" x-text="interactionType === 'hotspot' ? 'Hotspot Gambar' : 'Garis Bilangan'"></span>
+                        </summary>
+
+                        <input type="hidden" id="editor_interaction_data" name="interaction_data" :value="buildInteractionJson()">
+
+                        <div class="mt-2 space-y-3">
+                            <div>
+                                <label for="editor_interaction_type" class="block text-[0.68rem] font-bold text-ink-muted">Tipe Interaktif</label>
+                                <select id="editor_interaction_type" name="interaction_type" x-model="interactionType" @change="isDirty = true" class="{{ $inp }} mt-1 text-xs">
+                                    <option value="">(Tidak interaktif)</option>
+                                    <option value="hotspot">Hotspot (Klik Area pada Gambar)</option>
+                                    <option value="numberline">Number Line (Garis Bilangan)</option>
+                                </select>
+                            </div>
+
+                            {{-- Form Builder: Number Line --}}
+                            <template x-if="interactionType === 'numberline'">
+                                <div class="space-y-3 rounded-lg border border-line bg-surface p-3">
+                                    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                                        <div>
+                                            <label class="mb-1 block text-[0.68rem] font-bold text-ink-muted">Nilai Minimum (Min)</label>
+                                            <input type="number" step="any" x-model.number="nlMin" @input="isDirty = true" class="{{ $inpSm }} w-full text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-[0.68rem] font-bold text-ink-muted">Nilai Maksimum (Max)</label>
+                                            <input type="number" step="any" x-model.number="nlMax" @input="isDirty = true" class="{{ $inpSm }} w-full text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-[0.68rem] font-bold text-ink-muted">Kelipatan (Step)</label>
+                                            <input type="number" step="any" min="0.01" x-model.number="nlStep" @input="isDirty = true" class="{{ $inpSm }} w-full text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-[0.68rem] font-bold text-emerald-700 dark:text-emerald-400">Nilai Kunci Benar</label>
+                                            <input type="number" step="any" x-model.number="nlCorrectValue" @input="isDirty = true" class="{{ $inpSm }} w-full border-emerald-400 text-xs font-bold">
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-[0.68rem] font-bold text-ink-muted">Toleransi (&plusmn;)</label>
+                                            <input type="number" step="any" min="0" x-model.number="nlTolerance" @input="isDirty = true" class="{{ $inpSm }} w-full text-xs" placeholder="0">
+                                        </div>
+                                    </div>
+                                    <div class="rounded-lg border border-line bg-surface-muted p-2.5">
+                                        <div class="mb-1 flex items-center justify-between text-[0.68rem] font-semibold text-ink-muted">
+                                            <span>Pratinjau Garis Bilangan</span>
+                                            <span>Kunci: <strong class="text-emerald-600" x-text="nlCorrectValue"></strong> (&plusmn;<span x-text="nlTolerance || 0"></span>)</span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[0.7rem] font-bold text-ink-muted" x-text="nlMin"></span>
+                                            <input type="range" :min="nlMin" :max="nlMax" :step="nlStep || 1" :value="nlCorrectValue" disabled class="flex-1 accent-emerald-600">
+                                            <span class="text-[0.7rem] font-bold text-ink-muted" x-text="nlMax"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+
+                            {{-- Form Builder: Hotspot --}}
+                            <template x-if="interactionType === 'hotspot'">
+                                <div class="space-y-3 rounded-lg border border-line bg-surface p-3">
+                                    <div>
+                                        <label class="mb-1 block text-[0.68rem] font-bold text-ink-muted">Gambar Hotspot</label>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <input type="url" x-model="hsImageUrl" @input="isDirty = true" class="{{ $inpSm }} min-w-0 flex-1 text-xs" placeholder="Tempel URL gambar atau unggah gambar di kanan...">
+                                            <label class="{{ $btnGhost }} cursor-pointer whitespace-nowrap px-2.5 py-1.5 text-[0.72rem]">
+                                                <i class="ri ri-upload-2-line mr-1"></i>
+                                                <span x-text="hsUploading ? 'Mengunggah...' : 'Unggah Gambar'"></span>
+                                                <input type="file" accept="image/*" class="hidden" @change="uploadHotspotImage($event)" :disabled="hsUploading">
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <template x-if="hsImageUrl">
+                                        <div>
+                                            <div class="mb-1 flex items-center justify-between">
+                                                <span class="text-[0.68rem] font-semibold text-ink-muted">
+                                                    <i class="ri ri-cursor-line mr-1 text-primary-600"></i> Klik pada gambar untuk menambah area klik baru:
+                                                </span>
+                                                <button type="button" class="{{ $btnGhost }} px-2 py-0.5 text-[0.68rem]" @click="addHotspotRegion(20, 20)">+ Tambah Area</button>
+                                            </div>
+                                            <div class="relative inline-block max-w-full overflow-auto rounded-lg border border-line bg-slate-100 dark:bg-slate-900">
+                                                <img :src="hsImageUrl" alt="Pratinjau Hotspot" class="block max-w-none cursor-crosshair select-none" @click="onHotspotPreviewClick($event)">
+                                                <template x-for="(r, rIdx) in hsRegions" :key="r.id + '-' + rIdx">
+                                                    <div class="absolute flex items-center justify-center rounded border-2 text-[0.65rem] font-bold shadow-xs transition-colors"
+                                                         :class="hsCorrectRegion === r.id ? 'border-emerald-500 bg-emerald-500/25 text-emerald-900' : 'border-blue-500 border-dashed bg-blue-500/15 text-blue-900'"
+                                                         :style="`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;`"
+                                                         @click.stop="hsCorrectRegion = r.id; isDirty = true"
+                                                         title="Klik kotak ini untuk menjadikannya kunci benar">
+                                                        <span class="rounded bg-white/85 px-1 py-0.5 text-[0.6rem] text-slate-800" x-text="r.id + (hsCorrectRegion === r.id ? ' (Kunci)' : '')"></span>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <div class="space-y-1.5">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[0.68rem] font-bold text-ink-muted">Daftar Area Klik (Hotspot)</span>
+                                            <button type="button" x-show="!hsImageUrl" class="{{ $btnGhost }} px-2 py-0.5 text-[0.68rem]" @click="addHotspotRegion(20, 20)">+ Tambah Area</button>
+                                        </div>
+                                        <template x-if="hsRegions.length === 0">
+                                            <p class="text-[0.68rem] italic text-ink-muted">Belum ada area klik. Unggah/masukkan gambar lalu klik pada gambar, atau klik "+ Tambah Area".</p>
+                                        </template>
+                                        <template x-for="(r, rIdx) in hsRegions" :key="rIdx">
+                                            <div class="grid grid-cols-12 items-center gap-1.5 rounded-lg border border-line bg-surface-muted p-1.5 text-[0.7rem]">
+                                                <label class="col-span-3 flex cursor-pointer items-center gap-1 font-semibold text-ink-strong" title="Pilih sebagai jawaban benar">
+                                                    <input type="radio" class="{{ $chk }}" name="hs_correct_radio" :value="r.id" x-model="hsCorrectRegion" @change="isDirty = true">
+                                                    <input type="text" x-model="r.id" @input="isDirty = true" class="{{ $inpSm }} w-full px-1.5 py-0.5 text-[0.7rem] font-bold" placeholder="r1">
+                                                </label>
+                                                <div class="col-span-2">
+                                                    <input type="number" x-model.number="r.x" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Posisi X (px)" placeholder="X">
+                                                </div>
+                                                <div class="col-span-2">
+                                                    <input type="number" x-model.number="r.y" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Posisi Y (px)" placeholder="Y">
+                                                </div>
+                                                <div class="col-span-2">
+                                                    <input type="number" min="10" x-model.number="r.w" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Lebar (px)" placeholder="Lebar">
+                                                </div>
+                                                <div class="col-span-2">
+                                                    <input type="number" min="10" x-model.number="r.h" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Tinggi (px)" placeholder="Tinggi">
+                                                </div>
+                                                <div class="col-span-1 text-right">
+                                                    <button type="button" class="text-red-500 hover:text-red-700" @click="removeHotspotRegion(rIdx)" title="Hapus area">
+                                                        <i class="ri ri-delete-bin-line"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
                     </details>
                     <textarea id="editor_soal" name="soal" rows="7" class="{{ $inp }} text-xs" placeholder="Ketik teks pertanyaan atau stimulus soal di sini...">{{ $currentData['content'] ?? '' }}</textarea>
                 </div>
@@ -1582,62 +1925,174 @@
     </div>
 </form>
 
-{{-- ── 4. Modal Generate Soal AI — Wizard 2 Langkah (CI4 Parity) ───────────── --}}
+{{-- ── 4. Modal Soal Generator AI — Wizard 3 Langkah ────────────────────────── --}}
 <div id="modalAiSoal" role="dialog" aria-modal="true" aria-labelledby="modalAiSoalTitle" tabindex="-1"
      x-show="aiModalOpen" x-cloak class="{{ $modalOverlay }}"
      @click.self="aiModalOpen = false" @keydown.escape.window="aiModalOpen = false">
-    <div class="{{ $modalPanel }} flex max-h-[90vh] flex-col transition-all duration-200"
-         :class="aiStep === 1 ? 'max-w-2xl' : 'max-w-4xl'">
-        <div class="{{ $modalHead }} shrink-0 px-5 py-3.5">
-            <div class="flex items-center gap-3">
-                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-400">
-                    <i class="ri ri-star-smile-line text-base"></i>
+    <div class="w-full max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl flex max-h-[92vh] flex-col transition-all duration-200">
+        {{-- Header gradien biru-indigo --}}
+        <div class="flex shrink-0 items-center justify-between bg-gradient-to-r from-indigo-600 via-blue-600 to-blue-500 px-5 py-3.5 text-white">
+            <div class="flex items-center gap-2.5">
+                <i class="ri ri-robot-2-fill text-xl text-white/95"></i>
+                <h6 class="m-0 text-sm font-bold tracking-tight text-white" id="modalAiSoalTitle">Soal Generator AI</h6>
+            </div>
+            <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/15 hover:text-white"
+                    @click="aiModalOpen = false" aria-label="Tutup">
+                <i class="ri ri-close-line text-lg"></i>
+            </button>
+        </div>
+
+        {{-- 3-Step Progress Stepper --}}
+        <div class="shrink-0 border-b border-line bg-surface px-5 py-3">
+            <div class="mx-auto flex max-w-md items-center justify-center gap-2 text-xs">
+                <div class="flex items-center gap-1.5">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold transition"
+                          :class="aiStep >= 1 ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : 'bg-slate-200 text-slate-500'">1</span>
+                    <span class="font-semibold" :class="aiStep === 1 ? 'text-blue-600' : 'text-ink-muted'">Konfigurasi</span>
                 </div>
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h6 class="{{ $modalTitle }}" id="modalAiSoalTitle">Asisten Pembuat Soal AI</h6>
-                        <x-admin::badge variant="primary" class="text-[0.68rem]" x-text="'Langkah ' + aiStep + ' / 2'"></x-admin::badge>
-                    </div>
-                    <p class="mt-0.5 text-[0.72rem] text-ink-muted"
-                       x-text="aiStep === 1 ? 'Atur topik materi, stimulus, dan tingkat kesulitan soal yang akan dibuat.' : 'Tinjau, sunting, dan pilih butir soal sebelum disimpan ke bank soal.'"></p>
+                <div class="h-px w-10 bg-line-strong"></div>
+                <div class="flex items-center gap-1.5">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold transition"
+                          :class="aiStep >= 2 ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400'">2</span>
+                    <span class="font-semibold" :class="aiStep === 2 ? 'text-blue-600' : 'text-ink-muted'">Preview</span>
+                </div>
+                <div class="h-px w-10 bg-line-strong"></div>
+                <div class="flex items-center gap-1.5">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold transition"
+                          :class="isAiSaving || aiStep === 3 ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400'">3</span>
+                    <span class="font-semibold" :class="isAiSaving || aiStep === 3 ? 'text-blue-600' : 'text-ink-muted'">Simpan</span>
                 </div>
             </div>
-            <button type="button" class="{{ $modalClose }}" @click="aiModalOpen = false" aria-label="Tutup">
-                <i class="ri ri-close-line"></i>
-            </button>
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto">
             {{-- ── Langkah 1: Konfigurasi Permintaan ─────────────────────────── --}}
             <div class="space-y-4 p-5 text-xs" x-show="aiStep === 1" x-cloak>
-                <div>
-                    <label class="{{ $lbl }} mb-1.5 block" for="ai_topic">
-                        Topik Materi / Indikator Soal <span class="text-red-600">*</span>
-                    </label>
-                    <input type="text" id="ai_topic" class="{{ $inp }}"
-                           placeholder="Contoh: Hukum Newton tentang Gerak dan Gravitasi">
+                {{-- Banner Data dari Kisi-kisi --}}
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-800/60 dark:bg-emerald-950/20">
+                    <div class="mb-3 flex items-start gap-2">
+                        <i class="ri ri-links-line mt-0.5 text-sm text-emerald-600 dark:text-emerald-400"></i>
+                        <div>
+                            <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Data dari Kisi-kisi</div>
+                            <div class="text-[0.7rem] text-emerald-700/80 dark:text-emerald-400/80">Konfigurasi diisi otomatis dari metadata soal aktif dan dapat disesuaikan</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        <div class="rounded-lg border border-amber-200 bg-amber-50/90 px-3 py-2 dark:border-amber-800/50 dark:bg-amber-950/30">
+                            <div class="text-[0.68rem] font-semibold text-amber-700 dark:text-amber-300"># No. Soal Target</div>
+                            <div class="mt-0.5 text-sm font-extrabold text-amber-800 dark:text-amber-200" x-text="activeNo"></div>
+                        </div>
+                        <div class="rounded-lg border border-blue-200 bg-blue-50/90 px-3 py-2 dark:border-blue-800/50 dark:bg-blue-950/30">
+                            <div class="text-[0.68rem] font-semibold text-blue-700 dark:text-blue-300"><i class="ri ri-stack-line mr-0.5"></i> Jenis Soal</div>
+                            <div class="mt-0.5 text-sm font-extrabold text-blue-700 dark:text-blue-300" x-text="shortTypeCode(activeType, aiSubtipePg2)"></div>
+                        </div>
+                        <div class="rounded-lg border border-line bg-surface px-3 py-2">
+                            <label class="block text-[0.68rem] font-semibold text-ink-muted" for="ai_topic">
+                                <i class="ri ri-price-tag-3-line mr-0.5"></i> Topik/Materi <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="ai_topic" x-model="aiTopik"
+                                   class="mt-0.5 w-full border-0 bg-transparent p-0 text-xs font-bold text-ink-strong focus:outline-none focus:ring-0"
+                                   placeholder="Isi topik materi...">
+                        </div>
+                        <div class="rounded-lg border border-line bg-surface px-3 py-2">
+                            <div class="text-[0.68rem] font-semibold text-ink-muted"><i class="ri ri-list-check-2 mr-0.5"></i> Tipe Soal</div>
+                            <div class="mt-0.5 text-xs font-bold text-ink-strong" x-text="labelTipe(activeType, aiSubtipePg2)"></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-2.5 rounded-lg border border-line bg-surface px-3 py-2">
+                        <label class="block text-[0.68rem] font-semibold text-ink-muted" for="ai_indikator">
+                            <i class="ri ri-focus-3-line mr-0.5"></i> Indikator / CP
+                        </label>
+                        <textarea id="ai_indikator" x-model="aiIndikator" rows="2"
+                                  class="mt-0.5 w-full resize-none border-0 bg-transparent p-0 text-xs font-bold leading-relaxed text-ink-strong focus:outline-none focus:ring-0"
+                                  placeholder="Contoh: Mengidentifikasi pengertian atau menganalisis penerapan konsep..."></textarea>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                {{-- Grid Konfigurasi AKM & Stimulus --}}
+                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
-                        <label class="{{ $lbl }} mb-1.5 block" for="ai_stimulus">Tipe Stimulus</label>
-                        <select id="ai_stimulus" class="{{ $inp }}">
-                            <option value="kasus_kontekstual">Kasus Kontekstual Dunia Nyata</option>
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_level_akm">
+                            <i class="ri ri-bar-chart-line mr-1 text-blue-600"></i>Level AKM <span class="text-red-500">*</span>
+                        </label>
+                        <select id="ai_level_akm" class="{{ $inp }}" x-model="aiLevelAkm">
+                            <option value="otomatis">Otomatis (sesuai C1–C6)</option>
+                            <option value="L1">L1 — Pemahaman (C1–C2)</option>
+                            <option value="L2">L2 — Penerapan (C3)</option>
+                            <option value="L3">L3 — Penalaran (C4–C6)</option>
+                        </select>
+                        <span class="mt-1 block text-[0.68rem] text-ink-muted">Level kognitif resmi AKM</span>
+                    </div>
+
+                    <div>
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_konteks_akm">
+                            <i class="ri ri-global-line mr-1 text-blue-600"></i>Konteks AKM <span class="text-red-500">*</span>
+                        </label>
+                        <select id="ai_konteks_akm" class="{{ $inp }}" x-model="aiKonteksAkm">
+                            <option value="otomatis">Otomatis (campuran)</option>
+                            <option value="personal">Personal</option>
+                            <option value="sosial_budaya">Sosial Budaya</option>
+                            <option value="saintifik">Saintifik</option>
+                        </select>
+                        <span class="mt-1 block text-[0.68rem] text-ink-muted">Tiga konteks resmi AKM</span>
+                    </div>
+
+                    <div>
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_difficulty">
+                            <i class="ri ri-speed-up-line mr-1 text-blue-600"></i>Tingkat Kesulitan <span class="text-red-500">*</span>
+                        </label>
+                        <select id="ai_difficulty" class="{{ $inp }}" x-model="aiBloom">
+                            <option value="C1">C1 - Mengingat</option>
+                            <option value="C2">C2 - Memahami</option>
+                            <option value="C3">C3 - Menerapkan</option>
+                            <option value="C4">C4 - Menganalisis</option>
+                            <option value="C5">C5 - Mengevaluasi</option>
+                            <option value="C6">C6 - Mencipta</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_stimulus">
+                            <i class="ri ri-file-text-line mr-1 text-blue-600"></i>Jenis Stimulus <span class="text-red-500">*</span>
+                        </label>
+                        <select id="ai_stimulus" class="{{ $inp }}" x-model="aiStimulus">
+                            <option value="kasus_kontekstual">Kasus Kontekstual / Cerita</option>
                             <option value="data_tabel">Tabel Data &amp; Statistik</option>
                             <option value="teks_narasi">Teks Informasi &amp; Narasi Ilmiah</option>
                         </select>
                     </div>
+
                     <div>
-                        <label class="{{ $lbl }} mb-1.5 block" for="ai_difficulty">Tingkat Kesulitan</label>
-                        <select id="ai_difficulty" class="{{ $inp }}">
-                            <option value="sedang">Sedang (Standar Nasional)</option>
-                            <option value="mudah">Mudah (Dasar)</option>
-                            <option value="sulit">Sukar / HOTS</option>
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_fokus">
+                            <i class="ri ri-compass-3-line mr-1 text-blue-600"></i>Fokus Kompetensi <span class="text-red-500">*</span>
+                        </label>
+                        <select id="ai_fokus" class="{{ $inp }}" x-model="aiFokus">
+                            <option value="Literasi Membaca">Literasi Membaca</option>
+                            <option value="Numerasi">Numerasi</option>
+                            <option value="Penalaran Ilmiah & HOTS">Penalaran Ilmiah / HOTS</option>
+                            <option value="Pemahaman Konsep Mapel">Sesuai Mata Pelajaran</option>
                         </select>
                     </div>
+
                     <div>
-                        <label class="{{ $lbl }} mb-1.5 block" for="ai_jumlah">Jumlah Soal</label>
-                        <select id="ai_jumlah" class="{{ $inp }}">
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_mode_soal">
+                            <i class="ri ri-equalizer-line mr-1 text-blue-600"></i>Mode Soal <span class="text-red-500">*</span>
+                        </label>
+                        <select id="ai_mode_soal" class="{{ $inp }}" x-model="aiModeSoal">
+                            <option value="akm">Asesmen Nasional / AKM (Kompleks)</option>
+                            <option value="reguler">Reguler / Standar Sekolah</option>
+                            <option value="hots">HOTS / Penalaran Tinggi</option>
+                        </select>
+                        <span class="mt-1 block text-[0.68rem] text-ink-muted">Stimulus kontekstual dengan analisis mendalam</span>
+                    </div>
+
+                    <div>
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_jumlah">
+                            <i class="ri ri-hashtag mr-1 text-blue-600"></i>Jumlah Soal
+                        </label>
+                        <select id="ai_jumlah" class="{{ $inp }}" x-model="aiJumlah">
                             <option value="1">1 butir</option>
                             <option value="2">2 butir</option>
                             <option value="3">3 butir</option>
@@ -1645,28 +2100,78 @@
                             <option value="5">5 butir</option>
                         </select>
                     </div>
-                </div>
 
-                <div x-show="activeType === 2" x-cloak>
-                    <label class="{{ $lbl }} mb-1.5 block" for="ai_subtipe_pg2">Bentuk PG Kompleks</label>
-                    <select id="ai_subtipe_pg2" class="{{ $inp }}" x-model="aiSubtipePg2">
-                        <option value="pgk">Multikunci — beberapa pernyataan ditandai sebagai kunci</option>
-                        <option value="pgkk">Benar / Salah — setiap pernyataan dinilai B atau S</option>
-                    </select>
-                </div>
+                    <div x-show="activeType === 2" x-cloak>
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_subtipe_pg2">
+                            <i class="ri ri-checkbox-multiple-line mr-1 text-blue-600"></i>Bentuk PG Kompleks
+                        </label>
+                        <select id="ai_subtipe_pg2" class="{{ $inp }}" x-model="aiSubtipePg2">
+                            <option value="pgk">Multikunci</option>
+                            <option value="pgkk">Benar / Salah</option>
+                        </select>
+                    </div>
 
-                <div class="flex items-start gap-2.5 rounded-xl border border-primary-500/20 bg-primary-500/5 p-3.5 text-xs leading-relaxed text-ink-strong">
-                    <i class="ri ri-information-fill mt-0.5 shrink-0 text-sm text-primary-600 dark:text-primary-400"></i>
                     <div>
-                        AI akan menyusun butir stimulus, pertanyaan, dan jawaban lengkap sesuai tipe soal yang sedang aktif
-                        (<strong class="text-primary-600 dark:text-primary-400" x-text="labelTipe(activeType, aiSubtipePg2)"></strong>),
-                        lalu menampilkan pratinjau untuk Anda tinjau sebelum disimpan.
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_interaction_type">
+                            <i class="ri ri-cursor-line mr-1 text-emerald-600"></i>Butir Interaktif AKM
+                        </label>
+                        <select id="ai_interaction_type" class="{{ $inp }}" x-model="aiInteractionType">
+                            <option value="">Standar (Non-Interaktif)</option>
+                            <option value="numberline">Number Line (Garis Bilangan)</option>
+                            <option value="hotspot">Hotspot (Klik Area Gambar)</option>
+                        </select>
+                    </div>
+
+                    <div x-show="aiInteractionType === 'hotspot'" x-cloak class="sm:col-span-2 lg:col-span-4">
+                        <label class="{{ $lbl }} mb-1.5 block" for="ai_hotspot_img">
+                            <i class="ri ri-image-line mr-1 text-emerald-600"></i>Gambar Hotspot (Opsional — bisa diisi/diubah setelah generate)
+                        </label>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input id="ai_hotspot_img" type="url" class="{{ $inp }} min-w-0 flex-1 text-xs" x-model="aiHotspotImageUrl" placeholder="Tempel URL gambar hotspot atau unggah gambar di kanan...">
+                            <label class="{{ $btnGhost }} cursor-pointer whitespace-nowrap px-3 py-2 text-xs">
+                                <i class="ri ri-upload-2-line mr-1"></i>
+                                <span x-text="hsUploading ? 'Mengunggah...' : 'Unggah Gambar'"></span>
+                                <input type="file" accept="image/*" class="hidden" @change="uploadHotspotImage($event, 'aiHotspotImageUrl')" :disabled="hsUploading">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Model AI Pill Selector --}}
+                <div class="border-t border-line pt-3">
+                    <div class="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+                        <i class="ri ri-cpu-line text-blue-600"></i> Model AI
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" @click="aiModel = 'auto'"
+                                :class="aiModel === 'auto' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-surface text-ink-strong border-line hover:bg-surface-muted'"
+                                class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition">
+                            <i class="ri ri-flashlight-fill"></i> Auto <span class="font-normal opacity-85">(Tercepat)</span>
+                        </button>
+                        <button type="button" @click="aiModel = 'flash_lite'"
+                                :class="aiModel === 'flash_lite' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-surface text-ink-strong border-line hover:bg-surface-muted'"
+                                class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition">
+                            <i class="ri ri-sparkling-line"></i> Flash Lite <span class="font-normal opacity-85">(Terbaru)</span>
+                        </button>
+                        <button type="button" @click="aiModel = 'flash'"
+                                :class="aiModel === 'flash' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-surface text-ink-strong border-line hover:bg-surface-muted'"
+                                class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition">
+                            <i class="ri ri-settings-3-line"></i> Flash <span class="font-normal opacity-85">(Cepat)</span>
+                        </button>
                     </div>
                 </div>
             </div>
 
             {{-- ── Langkah 2: Pratinjau, Edit Inline & Pilih Sebelum Simpan ─── --}}
             <div class="space-y-3 p-5 text-xs" x-show="aiStep === 2" x-cloak>
+                <div x-show="aiFallbackWarning" x-cloak
+                     class="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
+                    <i class="ri ri-alert-line mt-0.5 shrink-0 text-sm"></i>
+                    <div>
+                        <div class="font-bold">Mode Template Aktif (AI Tidak Merespons)</div>
+                        <div class="mt-0.5 text-[0.7rem]" x-text="aiFallbackWarning"></div>
+                    </div>
+                </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted px-3.5 py-2.5">
                     <div class="flex items-center gap-2">
                         <button type="button" class="{{ $btnGhost }}" @click="aiToggleAll()">
@@ -1677,9 +2182,15 @@
                             <span x-text="aiSelected.length"></span> / <span x-text="aiPreview.length"></span> butir dipilih
                         </x-admin::badge>
                     </div>
-                    <span class="text-[0.72rem] text-ink-muted">
-                        <i class="ri ri-edit-box-line mr-1"></i> Teks dapat diedit langsung sebelum disimpan.
-                    </span>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label x-show="aiPreview.length > 1" class="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-primary-700 dark:text-primary-300" title="Butir pertama menjadi induk Stimulus Group dan butir berikutnya otomatis merujuk ke stimulusnya">
+                            <input type="checkbox" class="{{ $chk }}" x-model="aiLinkStimulusGroup">
+                            <span>Gabungkan sebagai 1 Stimulus Group</span>
+                        </label>
+                        <span class="text-[0.72rem] text-ink-muted">
+                            <i class="ri ri-edit-box-line mr-1"></i> Teks dapat diedit langsung sebelum disimpan.
+                        </span>
+                    </div>
                 </div>
 
                 <template x-for="(item, idx) in aiPreview" :key="idx">
@@ -1693,9 +2204,19 @@
                             <x-admin::badge variant="primary" class="text-[0.68rem]" x-text="labelTipe(aiGeneratedTipe, aiSubtipePg2)"></x-admin::badge>
                         </div>
 
-                        {{-- Teks soal (HTML) --}}
-                        <label class="text-[0.7rem] font-bold text-ink-muted">Teks Soal / Stimulus</label>
-                        <textarea class="{{ $inp }} mt-1 mb-3 text-xs" rows="4" x-model="item.soal"></textarea>
+                        {{-- Teks stimulus (HTML, terpisah dari pertanyaan) --}}
+                        <label class="text-[0.7rem] font-bold text-ink-muted">Teks Stimulus (Wacana / Kasus / Data — Opsional)</label>
+                        <div class="mt-1 mb-3">
+                            <textarea :id="'ai-stimulus-editor-' + idx" data-ai-stimulus-editor
+                                      class="{{ $inp }} text-xs" rows="3" x-model="item.stimulus"></textarea>
+                        </div>
+
+                        {{-- Teks pertanyaan inti (HTML) --}}
+                        <label class="text-[0.7rem] font-bold text-ink-muted">Teks Pertanyaan Soal</label>
+                        <div class="mt-1 mb-3">
+                            <textarea :id="'ai-soal-editor-' + idx" data-ai-soal-editor
+                                      class="{{ $inp }} text-xs" rows="4" x-model="item.soal"></textarea>
+                        </div>
 
                         {{-- Tipe 1: Pilihan Ganda --}}
                         <template x-if="aiGeneratedTipe === 1">
@@ -1788,6 +2309,59 @@
                                 <textarea class="{{ $inp }} mt-1 text-xs" rows="3" x-model="item.jawaban"></textarea>
                             </div>
                         </template>
+
+                        {{-- Konfigurasi Interaktif AKM (jika dihasilkan) --}}
+                        <template x-if="item.interaction_type === 'numberline' && item.interaction_data">
+                            <div class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-800 dark:bg-emerald-950/20">
+                                <div class="mb-2 text-[0.7rem] font-bold text-emerald-700 dark:text-emerald-300">
+                                    <i class="ri ri-git-commit-line mr-1"></i> Parameter Garis Bilangan (Number Line)
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                                    <div>
+                                        <label class="block text-[0.65rem] font-bold text-ink-muted">Min</label>
+                                        <input type="number" step="any" class="{{ $inpSm }} w-full" x-model.number="item.interaction_data.min">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[0.65rem] font-bold text-ink-muted">Max</label>
+                                        <input type="number" step="any" class="{{ $inpSm }} w-full" x-model.number="item.interaction_data.max">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[0.65rem] font-bold text-ink-muted">Step</label>
+                                        <input type="number" step="any" min="0.01" class="{{ $inpSm }} w-full" x-model.number="item.interaction_data.step">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[0.65rem] font-bold text-emerald-700">Kunci Benar</label>
+                                        <input type="number" step="any" class="{{ $inpSm }} w-full border-emerald-400 font-bold" x-model.number="item.interaction_data.correct_value">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[0.65rem] font-bold text-ink-muted">Toleransi (&plusmn;)</label>
+                                        <input type="number" step="any" min="0" class="{{ $inpSm }} w-full" x-model.number="item.interaction_data.tolerance">
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="item.interaction_type === 'hotspot' && item.interaction_data">
+                            <div class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-800 dark:bg-emerald-950/20">
+                                <div class="mb-2 text-[0.7rem] font-bold text-emerald-700 dark:text-emerald-300">
+                                    <i class="ri ri-cursor-line mr-1"></i> Parameter Hotspot Gambar (dapat disesuaikan di Form Builder setelah disimpan)
+                                </div>
+                                <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-[0.65rem] font-bold text-ink-muted">URL Gambar Hotspot</label>
+                                        <input type="url" class="{{ $inpSm }} w-full" x-model="item.interaction_data.image_url">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[0.65rem] font-bold text-emerald-700">Kunci Area Benar</label>
+                                        <select class="{{ $inpSm }} w-full" x-model="item.interaction_data.correct_region">
+                                            <template x-for="r in (item.interaction_data.regions || [])" :key="r.id">
+                                                <option :value="r.id" x-text="r.id"></option>
+                                            </template>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
                     </div>
                 </template>
             </div>
@@ -1797,11 +2371,11 @@
             <span class="mr-auto text-[0.7rem] text-ink-muted" x-show="isAiSaving">
                 <i class="ri ri-refresh-line mr-1 inline-block animate-spin"></i> Menyimpan butir soal...
             </span>
-            <button type="button" class="{{ $btnGhost }}" @click="aiModalOpen = false">Batal</button>
+            <button type="button" class="inline-flex items-center justify-center rounded-lg bg-slate-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700" @click="aiModalOpen = false">Tutup</button>
             <template x-if="aiStep === 1">
-                <button type="button" class="{{ $btnPrimary }}"
+                <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
                         :disabled="isAiLoading" @click="generateAiQuestion()">
-                    <i class="ri" :class="isAiLoading ? 'ri-refresh-line animate-spin' : 'ri-star-smile-line'"></i>
+                    <i class="ri" :class="isAiLoading ? 'ri-refresh-line animate-spin' : 'ri-magic-line'"></i>
                     <span x-text="isAiLoading ? 'Menyusun soal...' : 'Generate Soal'"></span>
                 </button>
             </template>
@@ -2033,6 +2607,17 @@
             placeholder: 'Tulis stimulus atau teks pertanyaan di sini...',
             toolbar: 'undo redo | bold italic underline strikethrough removeformat | fontsizeselect forecolor backcolor | bullist numlist | alignleft aligncenter alignright | blockquote | link image tpMath | table | code'
         }));
+
+        // Editor Stimulus Bersama (Item Set / AKM)
+        const stimulusEl = document.getElementById('editor_stimulus');
+        if (stimulusEl) {
+            tinymce.init(Object.assign({}, shared, {
+                target: stimulusEl,
+                height: 220,
+                placeholder: 'Tulis teks/tabel/grafik stimulus yang dibagikan ke beberapa butir...',
+                toolbar: 'undo redo | bold italic underline strikethrough removeformat | fontsizeselect forecolor backcolor | bullist numlist | alignleft aligncenter alignright | blockquote | link image tpMath | table | code'
+            }));
+        }
 
         // Editor Opsi Jawaban PG A s/d E
         ['a','b','c','d','e'].forEach(k => {
@@ -2268,6 +2853,12 @@
         data.currentDifficulty = Number(q.difficulty || 2);
         data.currentWeight   = Number(q.weight || 1);
         data.currentTujuan   = Number(q.tujuan_id || 0);
+        data.currentQuestionId = Number(q.id || 0);
+        data.currentParentId   = Number(q.parent_id || 0);
+        data.currentStimulus   = q.stimulus || '';
+        data.simulationUrl     = q.simulation_url || '';
+        data.interactionType   = q.interaction_type || '';
+        data.loadInteractionData(data.interactionType, q.interaction_data || null);
 
         // Samakan editor PG Kompleks & rubrik esai dengan data butir
         ['a','b','c','d','e'].forEach(k => {
@@ -2276,6 +2867,7 @@
         setEditorValue('#rubrik', data.rubrikText);
 
         if (syncContent) {
+            setEditorValue('#editor_stimulus', q.stimulus || '');
             setEditorValue('#editor_soal', q.content || '');
             ['a','b','c','d','e'].forEach(k => {
                 setEditorValue('#opsi_' + k, normalizedOpts[k.toUpperCase()] || '');
@@ -2287,6 +2879,7 @@
     function clearEditorState() {
         const data = getEditorData();
 
+        setEditorValue('#editor_stimulus', '');
         setEditorValue('#editor_soal', '');
         ['a','b','c','d','e'].forEach(k => setEditorValue('#opsi_' + k, ''));
 
@@ -2305,6 +2898,12 @@
             data.currentAudioUrl = null;
             data.audioDihapus    = false;
             data.currentTujuan   = 0;
+            data.currentQuestionId = 0;
+            data.currentParentId   = 0;
+            data.currentStimulus   = '';
+            data.simulationUrl     = '';
+            data.interactionType   = '';
+            data.loadInteractionData('', null);
             // Metadata ikut dinormalisasi: tanpa ini butir kosong mewarisi Bloom,
             // kesulitan, dan bobot dari butir yang barusan dibuka.
             data.currentBloom    = 'C2';
@@ -2348,6 +2947,29 @@
 
         if ((teksSoal || '').replace(/<[^>]*>/g, '').trim() === '') {
             return 'Teks soal wajib diisi sebelum menyimpan.';
+        }
+
+        if (data.interactionType === 'hotspot') {
+            if (!String(data.hsImageUrl || '').trim()) {
+                return 'URL atau gambar Hotspot wajib diisi pada bagian Butir Interaktif AKM.';
+            }
+            if (!Array.isArray(data.hsRegions) || data.hsRegions.length === 0) {
+                return 'Tambahkan minimal satu area klik pada gambar Hotspot.';
+            }
+            if (!String(data.hsCorrectRegion || '').trim()) {
+                return 'Pilih salah satu area Hotspot sebagai kunci jawaban benar.';
+            }
+            return null;
+        }
+
+        if (data.interactionType === 'numberline') {
+            if (Number(data.nlMax) <= Number(data.nlMin)) {
+                return 'Nilai Maksimum pada Garis Bilangan harus lebih besar dari Nilai Minimum.';
+            }
+            if (data.nlCorrectValue === '' || data.nlCorrectValue === null || Number.isNaN(Number(data.nlCorrectValue))) {
+                return 'Nilai Kunci Benar pada Garis Bilangan wajib diisi.';
+            }
+            return null;
         }
 
         const tipe = Number(data.activeType);
@@ -2425,6 +3047,7 @@
         }
 
         // Sync editor content to FormData
+        formData.set('stimulus', Number(data?.currentParentId || 0) > 0 ? '' : getEditorValue('#editor_stimulus'));
         formData.set('soal', teksSoal);
         const batasOpsi = data ? (Number(data.opsiCount) || 5) : 5;
         ['a','b','c','d','e'].forEach((k, i) => {
@@ -2458,6 +3081,25 @@
             cacheQuestion(res.question);
 
             if (data && res.question) {
+                data.currentQuestionId = Number(res.question.id || data.currentQuestionId || 0);
+                const qParentId = Number(res.question.parent_id || 0);
+                const qStimulus = String(res.question.stimulus || '');
+                const plainStimulus = qStimulus.replace(/<[^>]*>/g, '').trim();
+                const groups = Array.isArray(data.stimulusGroups) ? [...data.stimulusGroups] : [];
+                const gIdx = groups.findIndex(g => Number(g.id) === data.currentQuestionId);
+                if (data.currentQuestionId > 0 && qParentId === 0 && plainStimulus !== '') {
+                    const entry = {
+                        id: data.currentQuestionId,
+                        number: Number(res.question.number || data.activeNo),
+                        preview: plainStimulus.length > 90 ? plainStimulus.slice(0, 87) + '...' : plainStimulus,
+                        stimulus: qStimulus
+                    };
+                    if (gIdx >= 0) groups[gIdx] = entry; else groups.push(entry);
+                } else if (gIdx >= 0) {
+                    groups.splice(gIdx, 1);
+                }
+                data.stimulusGroups = groups;
+
                 // URL audio pada respons adalah satu-satunya jejak berkas yang barusan
                 // diunggah. Tanpa disalin ke state, preview tetap menunjuk berkas lama
                 // dan flag "hapus audio" masih aktif sehingga simpan berikutnya
@@ -2555,20 +3197,76 @@
         });
     }
 
+    // ── Isi otomatis Topik/Indikator lengkap dari metadata butir aktif ──
+    window.cbtAiInitDefaults = function (editor) {
+        const tpSelect = document.querySelector('select[name="tujuan_pembelajaran_id"]');
+        const opt = tpSelect && tpSelect.selectedIndex > 0 ? tpSelect.options[tpSelect.selectedIndex] : null;
+        const tpFull = opt ? ((opt.dataset.full || opt.textContent || '').trim()) : '';
+        const tpDesc = opt ? ((opt.dataset.deskripsi || tpFull || '').trim()) : '';
+
+        if (tpFull) {
+            editor.aiIndikator = tpFull;
+            editor.aiTopik = tpDesc || tpFull;
+        } else if (!editor.aiTopik) {
+            editor.aiTopik = @json($bank->subject?->name ?? '');
+        }
+    };
+
+    // ── Inisialisasi TinyMCE pada pratinjau butir soal AI (Langkah 2) ──
+    window.destroyAiPreviewEditors = function () {
+        if (!window.tinymce) return;
+        document.querySelectorAll('textarea[data-ai-stimulus-editor], textarea[data-ai-soal-editor]').forEach(el => {
+            const ed = el.id ? tinymce.get(el.id) : null;
+            if (ed) ed.remove();
+        });
+    };
+
+    window.initAiPreviewEditors = function () {
+        if (!window.tinymce) return;
+        window.destroyAiPreviewEditors();
+
+        document.querySelectorAll('textarea[data-ai-stimulus-editor], textarea[data-ai-soal-editor]').forEach(el => {
+            const isStimulus = el.hasAttribute('data-ai-stimulus-editor');
+            tinymce.init({
+                license_key: 'gpl',
+                target: el,
+                height: isStimulus ? 160 : 190,
+                menubar: false,
+                branding: false,
+                promotion: false,
+                statusbar: false,
+                plugins: 'lists link image table code',
+                toolbar: 'undo redo | bold italic underline | bullist numlist | link image table | removeformat | code',
+                content_style: "body { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; line-height: 1.5; color: #0f172a; } .stimulus { background:#f8fafc; padding:12px; border-radius:6px; margin-bottom:12px; }",
+                setup: function (ed) {
+                    const sync = function () {
+                        const html = ed.getContent({ format: 'html' });
+                        if (el.value !== html) {
+                            el.value = html;
+                            el.dispatchEvent(new Event('input'));
+                        }
+                    };
+                    ed.on('change keyup input SetContent', sync);
+                }
+            });
+        });
+    };
+
     // ── Generate Soal AI — Langkah 1: minta butir, lalu tampilkan pratinjau ──
     function generateAiQuestion() {
         const data = getEditorData();
-        const topic = (document.getElementById('ai_topic').value || '').trim();
+        const topic = ((data ? data.aiTopik : '') || document.getElementById('ai_topic')?.value || '').trim();
+        const indikator = ((data ? data.aiIndikator : '') || document.getElementById('ai_indikator')?.value || '').trim();
 
-        if (!topic) {
+        if (!topic && !indikator) {
             cbtToast('warning', 'Ketikkan topik materi atau indikator soal terlebih dahulu.');
             return;
         }
 
-        const stimulus = document.getElementById('ai_stimulus')?.value || 'kasus_kontekstual';
-        const diffVal = document.getElementById('ai_difficulty')?.value || 'sedang';
-        const diffMap = { mudah: 1, sedang: 2, sulit: 3 };
-        const jumlah = Math.max(1, Math.min(5, parseInt(document.getElementById('ai_jumlah')?.value || '1', 10) || 1));
+        const bloomVal = (data ? data.aiBloom : 'C2') || 'C2';
+        const diffFromBloom = { C1: 1, C2: 1, C3: 2, C4: 2, C5: 3, C6: 3 };
+        const stimulus = (data ? data.aiStimulus : null) || document.getElementById('ai_stimulus')?.value || 'kasus_kontekstual';
+        const jumlah = Math.max(1, Math.min(5, parseInt((data ? data.aiJumlah : '1') || '1', 10) || 1));
         const activeTab = data ? data.activeType : 1;
 
         if (data) data.isAiLoading = true;
@@ -2582,11 +3280,20 @@
             },
             body: JSON.stringify({
                 bank_id: {{ $bank->id }},
-                topic: topic,
+                topic: topic || indikator,
+                indikator: indikator,
                 tipe_soal: activeTab,
                 subtipe_pg2: (activeTab === 2 && data) ? data.aiSubtipePg2 : 'pgk',
                 tipe_stimulus: stimulus,
-                tingkat_kesulitan: diffMap[diffVal] || 2,
+                tingkat_kesulitan: diffFromBloom[bloomVal] || 2,
+                bloom_level: bloomVal,
+                level_akm: data ? data.aiLevelAkm : 'otomatis',
+                konteks_akm: data ? data.aiKonteksAkm : 'otomatis',
+                fokus_kompetensi: data ? data.aiFokus : 'Literasi Membaca',
+                mode_soal: data ? data.aiModeSoal : 'akm',
+                ai_model: data ? data.aiModel : 'auto',
+                interaction_type: data ? data.aiInteractionType : '',
+                hotspot_image_url: data ? data.aiHotspotImageUrl : '',
                 jumlah_soal: jumlah
             })
         })
@@ -2599,8 +3306,18 @@
                 data.aiGeneratedTipe = Number(res.tipe_soal || activeTab);
                 data.aiSubtipePg2 = res.subtipe_pg2 || 'pgk';
                 data.aiSelected = res.preview.map((_, i) => i);
+                data.aiFallbackWarning = res.fallback ? (res.fallback_reason || 'Menggunakan generator template.') : '';
                 data.aiStep = 2;
-                cbtToast('success', res.preview.length + ' butir soal berhasil disusun. Tinjau lalu simpan butir terpilih.');
+                window.setTimeout(() => {
+                    if (typeof window.initAiPreviewEditors === 'function') {
+                        window.initAiPreviewEditors();
+                    }
+                }, 60);
+                if (res.fallback) {
+                    cbtToast('warning', res.fallback_reason || 'AI tidak aktif; menggunakan template soal.');
+                } else {
+                    cbtToast('success', res.preview.length + ' butir soal berhasil disusun oleh Gemini AI.');
+                }
             } else {
                 cbtToast('error', res.message || 'Gagal menghasilkan butir soal AI.');
             }
@@ -2615,6 +3332,19 @@
     async function aiSaveSelected() {
         const data = getEditorData();
         if (!data) return;
+
+        if (window.tinymce) {
+            data.aiPreview.forEach((item, idx) => {
+                const edStim = tinymce.get('ai-stimulus-editor-' + idx);
+                if (edStim) {
+                    item.stimulus = edStim.getContent({ format: 'html' });
+                }
+                const ed = tinymce.get('ai-soal-editor-' + idx);
+                if (ed) {
+                    item.soal = ed.getContent({ format: 'html' });
+                }
+            });
+        }
 
         const picked = data.aiSelected.map(i => data.aiPreview[i]).filter(Boolean);
         if (picked.length === 0) {
@@ -2647,7 +3377,10 @@
                 tipe_soal: data.aiGeneratedTipe,
                 subtipe_pg2: data.aiSubtipePg2,
                 nomor_soal: data.activeNo,
-                replace_active: 0,
+                replace_active: 1,
+                link_stimulus_group: (data.aiLinkStimulusGroup && picked.length > 1) ? 1 : 0,
+                bloom_level: data.aiBloom || data.currentBloom || 'C2',
+                tujuan_pembelajaran_id: data.currentTujuan || null,
                 generated: JSON.stringify(picked)
             })
         })

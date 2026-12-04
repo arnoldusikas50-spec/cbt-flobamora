@@ -520,13 +520,18 @@ class StudentExamController extends Controller
             ], 403);
         }
 
+        $question->loadMissing('parent');
+
         // Fetch student's current saved answer if any
         $savedAnswer = $attempt->answers()->where('question_id', $question->id)->first();
+
+        $interactionType = $question->interaction_type ?: $question->parent?->interaction_type;
+        $isInteractive = in_array($interactionType, ['hotspot', 'numberline'], true);
 
         // Menjodohkan tidak punya options bermakna (['left'=>..,'right'=>..] hanya
         // bentuk simpan editor). Kirim bentuk tampilan supaya siswa bisa menjawab,
         // dan jangan bocorkan pasangan kuncinya.
-        $menjodohkan = $question->question_type === QuestionType::MATCHING
+        $menjodohkan = (! $isInteractive && $question->question_type === QuestionType::MATCHING)
             ? $question->tampilanMenjodohkan(
                 (bool) $attempt->examSchedule?->randomize_options,
                 $attempt->id.'-'.$question->id,
@@ -536,11 +541,11 @@ class StudentExamController extends Controller
 
         // Butir Benar/Salah per pernyataan (pgkk) juga tidak punya opsi bermakna untuk
         // dirender sebagai pilihan tunggal: setiap pernyataan punya penilaian sendiri.
-        $pgkk = $question->adalahBenarSalah()
+        $pgkk = (! $isInteractive && $question->adalahBenarSalah())
             ? $question->tampilanBenarSalah($savedAnswer?->answer)
             : null;
 
-        $tampilanKhusus = $menjodohkan !== null || $pgkk !== null;
+        $tampilanKhusus = $menjodohkan !== null || $pgkk !== null || $isInteractive;
 
         return response()->json([
             'success' => true,
@@ -549,8 +554,9 @@ class StudentExamController extends Controller
                 'type' => $question->question_type->value,
                 'number' => $question->number,
                 'stimulus' => $question->stimulus ?: $question->parent?->stimulus,
+                'has_stimulus_group' => $question->parent_id !== null,
                 'simulation_url' => $this->safeSimulationUrl($question->simulation_url ?: $question->parent?->simulation_url),
-                'interaction_type' => $question->interaction_type ?: $question->parent?->interaction_type,
+                'interaction_type' => $interactionType,
                 'interaction_data' => $this->safeInteractionData($question),
                 'content' => $question->content,
                 'options' => $tampilanKhusus ? null : $question->options, // Options text only, answer_key is excluded

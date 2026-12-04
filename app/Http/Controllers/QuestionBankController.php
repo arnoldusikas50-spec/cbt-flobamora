@@ -648,9 +648,15 @@ class QuestionBankController extends Controller
                 // mengerti matriks, jadi bentuk pasangan membuat semua jawaban siswa bernilai 0.
                 $rawJawaban = KunciMenjodohkan::matriks($pasangan['left'], $pasangan['right'], $matchType, $displayMode);
             }
-        } elseif ($jenis === 4) { // Isian Singkat
+        }
+
+        $interactionType = strtolower(trim((string) ($request->input('interaction_type') ?? '')));
+        $interactionDataDecoded = $this->decodeJsonField($request->input('interaction_data'));
+        $isInteractiveAkm = in_array($interactionType, ['hotspot', 'numberline'], true) && is_array($interactionDataDecoded);
+
+        if ($jenis === 4) { // Isian Singkat
             $rawJawaban = $request->input('jawaban_isian', $rawJawaban);
-            if (empty(trim((string) $rawJawaban))) {
+            if (! $isInteractiveAkm && empty(trim((string) $rawJawaban))) {
                 return response()->json([
                     'status' => false,
                     'message' => 'Kunci jawaban isian singkat wajib diisi.',
@@ -658,6 +664,10 @@ class QuestionBankController extends Controller
             }
         } elseif ($jenis === 5) { // Esai
             $rawJawaban = $request->input('rubrik', '');
+        }
+
+        if ($isInteractiveAkm && (empty($rawJawaban) || (is_string($rawJawaban) && trim($rawJawaban) === ''))) {
+            $rawJawaban = [(string) ($interactionDataDecoded['correct_region'] ?? $interactionDataDecoded['correct_value'] ?? 'interactive')];
         }
 
         $difficulty = (int) $request->input('kesulitan', 2);
@@ -722,11 +732,43 @@ class QuestionBankController extends Controller
             ? ['tujuan_pembelajaran_id' => $tujuanId ?: null]
             : [];
 
+        $parentId = (int) $request->input('parent_id');
+        if ($parentId > 0) {
+            $parentQuestion = Question::where('question_bank_id', $bankId)->where('id', $parentId)->first();
+            if (! $parentQuestion) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Stimulus Group induk tidak ditemukan di bank soal ini.',
+                ], 422);
+            }
+            if ($question && $parentQuestion->id === $question->id) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Butir soal tidak dapat merujuk dirinya sendiri sebagai Stimulus Group.',
+                ], 422);
+            }
+            if ($parentQuestion->parent_id !== null) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Stimulus Group induk tidak boleh berupa butir anak dari grup lain.',
+                ], 422);
+            }
+            if ($question && $question->children()->exists()) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Butir soal ini sedang menjadi induk Stimulus Group untuk butir lain.',
+                ], 422);
+            }
+        }
+
+        $stimulusValue = $parentId > 0 ? null : $request->input('stimulus');
+
         if ($question) {
             $updateData = [
                 'question_type' => $typeEnum,
+                'parent_id' => $parentId > 0 ? $parentId : null,
                 'content' => $content,
-                'stimulus' => $request->input('stimulus'),
+                'stimulus' => $stimulusValue,
                 'simulation_url' => $request->input('simulation_url'),
                 'interaction_type' => $request->input('interaction_type') ?: null,
                 'interaction_data' => $this->decodeJsonField($request->input('interaction_data')),
@@ -746,10 +788,11 @@ class QuestionBankController extends Controller
         } else {
             $createData = [
                 'question_bank_id' => $bankId,
+                'parent_id' => $parentId > 0 ? $parentId : null,
                 'number' => $number,
                 'question_type' => $typeEnum,
                 'content' => $content,
-                'stimulus' => $request->input('stimulus'),
+                'stimulus' => $stimulusValue,
                 'simulation_url' => $request->input('simulation_url'),
                 'interaction_type' => $request->input('interaction_type') ?: null,
                 'interaction_data' => $this->decodeJsonField($request->input('interaction_data')),
@@ -819,10 +862,16 @@ class QuestionBankController extends Controller
             'message' => 'Butir soal No. '.$number.' berhasil disimpan.',
             'question_id' => $question->id,
             'question' => [
+                'id' => $question->id,
+                'parent_id' => (int) ($question->parent_id ?? 0),
                 'type' => $typeEnum->toLegacyId(),
                 'subtipe' => $isPgkk ? 'pgkk' : 'pgk',
                 'number' => $question->number,
                 'content' => (string) $question->content,
+                'stimulus' => (string) ($question->stimulus ?? ''),
+                'simulation_url' => (string) ($question->simulation_url ?? ''),
+                'interaction_type' => (string) ($question->interaction_type ?? ''),
+                'interaction_data' => $question->interaction_data,
                 'options' => $savedOptions,
                 // Kunci pgkk adalah peta huruf → B/S. array_values() akan membuang
                 // hurufnya, dan editor tidak bisa lagi tahu pernyataan mana yang Benar.
@@ -2521,9 +2570,20 @@ class QuestionBankController extends Controller
         $kesulitan = $this->normalizeAiDifficulty($request->input('tingkat_kesulitan', 2));
         $stimulus = (string) ($request->input('tipe_stimulus') ?? $request->input('jenis_stimulus') ?? 'kasus_kontekstual');
         $fokus = trim((string) ($request->input('fokus_kompetensi') ?? ''));
+        $indikator = trim((string) ($request->input('indikator') ?? ''));
+        $levelAkm = trim((string) ($request->input('level_akm') ?? ''));
+        $konteksAkm = trim((string) ($request->input('konteks_akm') ?? ''));
+        $bloomLevel = trim((string) ($request->input('bloom_level') ?? ''));
+        $modeSoal = trim((string) ($request->input('mode_soal') ?? ''));
+        $interactionType = strtolower(trim((string) ($request->input('interaction_type') ?? '')));
+        if (! in_array($interactionType, ['numberline', 'hotspot'], true)) {
+            $interactionType = '';
+        }
+        $hotspotImageUrl = trim((string) ($request->input('hotspot_image_url') ?? ''));
 
         $bank = $this->bankBerwenangJikaAda($bankId, ['subject']);
         $mapelNama = $bank?->subject?->name ?? 'Umum';
+        $tingkatKelas = trim((string) ($bank?->level ?? ''));
 
         $prompt = $this->buildAiQuestionPrompt(
             $mapelNama,
@@ -2533,33 +2593,59 @@ class QuestionBankController extends Controller
             $kesulitan,
             $this->aiStimulusLabel($stimulus),
             $fokus,
-            $subtipePg2
+            $subtipePg2,
+            [
+                'indikator' => $indikator,
+                'level_akm' => $levelAkm,
+                'konteks_akm' => $konteksAkm,
+                'bloom_level' => $bloomLevel,
+                'mode_soal' => $modeSoal,
+                'tingkat' => $tingkatKelas,
+                'interaction_type' => $interactionType,
+                'hotspot_image_url' => $hotspotImageUrl,
+            ]
         );
 
         $preview = [];
+        $usedFallback = false;
+        $fallbackReason = null;
+
+        $aiModelChoice = trim((string) ($request->input('ai_model') ?? 'auto'));
 
         // Panggil Gemini bila API key tersedia. Bila gagal/kosong, editor tetap
         // diisi generator template (lihat fallbackAiItems) agar alur tidak putus.
         // Kunci pribadi guru (portal mandiri) dipakai bila ada; tanpa itu jatuh ke kunci sistem.
         $apiKey = $this->aiKeys->forUser($request->user());
-        if ($apiKey !== '') {
+        if ($apiKey === '') {
+            $usedFallback = true;
+            $fallbackReason = 'Kunci API Gemini belum diisi. Tambahkan AI_GEMINI_API_KEY di .env atau simpan kunci pribadi di menu Profil.';
+        } else {
             try {
-                $items = $this->callGeminiJson($apiKey, $prompt);
-                $preview = $this->normalizeAiItems($items, $tipe, $jumlah, $subtipePg2);
+                $items = $this->callGeminiJson($apiKey, $prompt, $aiModelChoice);
+                $preview = $this->normalizeAiItems($items, $tipe, $jumlah, $subtipePg2, $interactionType, $hotspotImageUrl);
+                if (empty($preview)) {
+                    $usedFallback = true;
+                    $fallbackReason = 'Respons AI tidak menghasilkan butir soal yang valid.';
+                }
             } catch (\Throwable $e) {
+                $usedFallback = true;
+                $fallbackReason = 'Gagal memanggil Gemini AI: '.$e->getMessage();
                 Log::warning('Gemini AI generation failed, falling back to template generator: '.$e->getMessage());
             }
         }
 
         // Fallback: generator template agar editor tetap terisi saat AI belum siap.
         if (empty($preview)) {
-            $preview = $this->fallbackAiItems($mapelNama, $topik, $tipe, $jumlah, $kesulitan, $subtipePg2);
+            $usedFallback = true;
+            $preview = $this->fallbackAiItems($mapelNama, $topik, $tipe, $jumlah, $kesulitan, $subtipePg2, $interactionType, $hotspotImageUrl);
         }
 
         return response()->json([
             'success' => true,
             'tipe_soal' => $tipe,
             'subtipe_pg2' => $subtipePg2,
+            'fallback' => $usedFallback,
+            'fallback_reason' => $fallbackReason,
             'preview' => $preview,
         ]);
     }
@@ -2600,6 +2686,7 @@ class QuestionBankController extends Controller
 
         $nomorSoalPost = (int) ($request->input('nomor_soal') ?? 0);
         $replaceActive = (int) ($request->input('replace_active') ?? 0);
+        $linkStimulusGroup = (int) ($request->input('link_stimulus_group') ?? 0) === 1;
 
         $newCount = count($generated) - (($replaceActive === 1 && $nomorSoalPost > 0) ? 1 : 0);
 
@@ -2611,6 +2698,7 @@ class QuestionBankController extends Controller
         try {
             $currentMaxNumber = Question::where('question_bank_id', $bankId)->max('number') ?? 0;
             $savedCount = 0;
+            $firstSavedParentId = null;
 
             foreach ($generated as $idx => $item) {
                 if (! is_array($item)) {
@@ -2629,10 +2717,27 @@ class QuestionBankController extends Controller
                     $question->number = $currentMaxNumber;
                 }
 
+                $itemStimulus = trim((string) ($item['stimulus'] ?? ''));
+
                 $question->question_type = $qType;
                 $question->content = $item['soal'] ?? '<p>Butir soal AI</p>';
-                $question->weight = 1.0;
+                if ($linkStimulusGroup && $idx > 0 && $firstSavedParentId !== null) {
+                    $question->parent_id = $firstSavedParentId;
+                    $question->stimulus = null;
+                } else {
+                    $question->parent_id = null;
+                    $question->stimulus = $itemStimulus !== '' ? $itemStimulus : null;
+                }
+                if (! $question->exists) {
+                    $question->weight = 1.0;
+                }
                 $question->difficulty = (int) ($item['kesulitan'] ?? 2);
+                if ($request->filled('bloom_level')) {
+                    $question->bloom_level = (string) $request->input('bloom_level');
+                }
+                if ($request->filled('tujuan_pembelajaran_id') && empty($question->tujuan_pembelajaran_id)) {
+                    $question->tujuan_pembelajaran_id = (int) $request->input('tujuan_pembelajaran_id');
+                }
 
                 // Struktur options & answer_key menyesuaikan tipe soal sehingga
                 // butir hasil AI dapat dibuka kembali dengan benar di editor.
@@ -2640,7 +2745,24 @@ class QuestionBankController extends Controller
                 $question->options = $options;
                 $question->answer_key = $answerKey;
 
+                $itemInteractionType = strtolower(trim((string) ($item['interaction_type'] ?? '')));
+                $itemInteractionData = $item['interaction_data'] ?? null;
+                if (in_array($itemInteractionType, ['numberline', 'hotspot'], true) && is_array($itemInteractionData)) {
+                    $question->interaction_type = $itemInteractionType;
+                    $question->interaction_data = $itemInteractionData;
+                    if (empty($question->answer_key)) {
+                        $fallbackKey = (string) ($itemInteractionData['correct_value'] ?? $itemInteractionData['correct_region'] ?? 'interactive');
+                        $question->answer_key = [$fallbackKey];
+                    }
+                } else {
+                    $question->interaction_type = null;
+                    $question->interaction_data = null;
+                }
+
                 $question->save();
+                if ($idx === 0 && $itemStimulus !== '' && $question->parent_id === null) {
+                    $firstSavedParentId = $question->id;
+                }
                 $savedCount++;
             }
 
@@ -2730,29 +2852,94 @@ class QuestionBankController extends Controller
         int $kesulitan,
         string $stimulusLabel,
         string $fokus = '',
-        string $subtipePg2 = 'pgk'
+        string $subtipePg2 = 'pgk',
+        array $opsi = []
     ): string {
-        $bloom = [1 => 'C2 (Memahami)', 2 => 'C4 (Menganalisis)', 3 => 'C5 (Mengevaluasi)'][$kesulitan] ?? 'C4 (Menganalisis)';
+        $bloomMap = [
+            'C1' => 'C1 (Mengingat — menyebutkan/mengidentifikasi fakta atau definisi)',
+            'C2' => 'C2 (Memahami — menjelaskan, menafsirkan, atau menyimpulkan)',
+            'C3' => 'C3 (Menerapkan — menggunakan konsep/prosedur pada situasi baru)',
+            'C4' => 'C4 (Menganalisis — menguraikan hubungan, sebab-akibat, atau struktur)',
+            'C5' => 'C5 (Mengevaluasi — menilai, membandingkan argumen, atau mengambil keputusan)',
+            'C6' => 'C6 (Mencipta — merancang solusi, hipotesis, atau gagasan baru)',
+        ];
+        $bloomCode = strtoupper(trim((string) ($opsi['bloom_level'] ?? '')));
+        $bloom = $bloomMap[$bloomCode]
+            ?? ([1 => $bloomMap['C2'], 2 => $bloomMap['C4'], 3 => $bloomMap['C5']][$kesulitan] ?? $bloomMap['C4']);
+
         $level = [1 => 'Rendah / Mudah', 2 => 'Sedang / Standar Nasional', 3 => 'Tinggi / HOTS'][$kesulitan] ?? 'Sedang / Standar Nasional';
         $materi = $topik !== '' ? $topik : ('materi umum mata pelajaran '.$mapel);
 
-        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan (Assessment Specialist) Kurikulum Merdeka.\n\n";
-        $prompt .= "TUGAS: Buat {$jumlah} butir soal berkualitas tinggi.\n";
+        $levelAkmRaw = (string) ($opsi['level_akm'] ?? 'otomatis');
+        $levelAkmLabel = match ($levelAkmRaw) {
+            'L1' => 'L1 — Pemahaman (menemukan/menginterpretasi informasi tersurat)',
+            'L2' => 'L2 — Penerapan (mengaplikasikan konsep pada konteks)',
+            'L3' => 'L3 — Penalaran (menganalisis, mengevaluasi, dan menyimpulkan secara mendalam)',
+            default => "Otomatis mengikuti level Bloom {$bloomCode}",
+        };
+
+        $konteksAkmRaw = (string) ($opsi['konteks_akm'] ?? 'otomatis');
+        $konteksAkmLabel = match ($konteksAkmRaw) {
+            'personal' => 'Personal (kehidupan sehari-hari, hobi, sekolah, keluarga)',
+            'sosial_budaya' => 'Sosial Budaya (masyarakat, budaya, lingkungan sosial, kewarganegaraan)',
+            'saintifik' => 'Saintifik (fenomena alam, sains, teknologi, data empiris)',
+            default => 'Campuran seimbang antara konteks Personal, Sosial Budaya, dan Saintifik',
+        };
+
+        $modeSoal = (string) ($opsi['mode_soal'] ?? 'akm');
+        $modeLabel = match ($modeSoal) {
+            'akm' => 'Asesmen Nasional / AKM (wajib memuat stimulus kontekstual bermakna dengan pertanyaan berbasis penalaran)',
+            'hots' => 'HOTS / Penalaran Tingkat Tinggi (menuntut transfer konsep, analisis multi-langkah, atau evaluasi kritis)',
+            default => 'Reguler / Standar Sekolah (ringkas, jelas, kontekstual, langsung menguji indikator)',
+        };
+
+        $isEnglishSubject = str_contains(mb_strtolower($mapel), 'inggris') || str_contains(mb_strtolower($mapel), 'english');
+        $bahasaInstruksi = $isEnglishSubject
+            ? 'Karena mata pelajaran adalah Bahasa Inggris, seluruh teks stimulus, pertanyaan, dan opsi jawaban WAJIB ditulis dalam Bahasa Inggris yang alami dan gramatikal (kecuali jika indikator secara eksplisit meminta terjemahan).'
+            : 'Gunakan Bahasa Indonesia baku (EYD V), jelas, komunikatif, dan tidak ambigu.';
+
+        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan (Assessment Specialist) Kurikulum Merdeka & Asesmen Nasional (AKM).\n\n";
+        $prompt .= "TUGAS: Buat {$jumlah} butir soal berkualitas tinggi yang TEPAT MENGUKUR indikator berikut.\n";
         $prompt .= "- Mata Pelajaran: {$mapel}\n";
-        $prompt .= "- Topik / Indikator: {$materi}\n";
-        $prompt .= "- Tingkat Kesulitan: {$level} ({$bloom})\n";
-        $prompt .= "- Tipe Stimulus: {$stimulusLabel}\n";
+        if (! empty($opsi['tingkat'])) {
+            $prompt .= "- Tingkat / Kelas: Kelas {$opsi['tingkat']}\n";
+        }
+        $prompt .= "- Topik / Materi: {$materi}\n";
+        if (! empty($opsi['indikator'])) {
+            $prompt .= "- Indikator / Tujuan Pembelajaran (WAJIB menjadi acuan utama soal): {$opsi['indikator']}\n";
+        }
+        $prompt .= "- Taksonomi Bloom / Kesulitan: {$bloom} ({$level})\n";
+        $prompt .= "- Level AKM: {$levelAkmLabel}\n";
+        $prompt .= "- Konteks AKM: {$konteksAkmLabel}\n";
+        $prompt .= "- Mode Soal: {$modeLabel}\n";
+        $prompt .= "- Jenis Stimulus: {$stimulusLabel}\n";
         if ($fokus !== '') {
             $prompt .= "- Fokus Kompetensi: {$fokus}\n";
         }
 
         $prompt .= "\nSTANDAR KUALITAS:\n";
-        $prompt .= "1. WAJIB menyertakan stimulus kontekstual dan orisinal (kasus/data/teks), dibungkus <div class='stimulus' style='background:#f8fafc;padding:12px;border-radius:6px;margin-bottom:12px;'>.\n";
-        $prompt .= "2. Sesuaikan level kognitif dengan {$bloom}; dorong penalaran, bukan sekadar hafalan.\n";
-        $prompt .= "3. Pengecoh (distractor) homogen, panjangnya serupa dengan kunci, dan mewakili miskonsepsi umum.\n";
-        $prompt .= "4. Gunakan bahasa Indonesia baku, jelas, dan tidak ambigu.\n\n";
+        $prompt .= "1. PISAHKAN 'stimulus' dan 'soal':\n";
+        $prompt .= "   - Properti 'stimulus': berisi teks wacana, kasus, tabel, data, atau kutipan kontekstual dalam HTML rapi (tanpa kalimat pertanyaan) sesuai jenis stimulus ({$stimulusLabel}) dan konteks ({$konteksAkmLabel}). Jika soal tidak memerlukan wacana/konteks tambahan, isi dengan string kosong \"\".\n";
+        $prompt .= "   - Properti 'soal': berisi HANYA kalimat pertanyaan atau perintah inti dalam HTML (misal <p>...</p>), TANPA mengulang teks stimulus.\n";
+        $prompt .= "2. Soal HARUS mengukur ketercapaian Indikator / TP yang diberikan dan menggunakan kata kerja operasional sesuai {$bloom}.\n";
+        $prompt .= "3. Pengecoh (distractor) harus logis, homogen, panjang kalimatnya seimbang dengan kunci jawaban, dan mewakili miskonsepsi yang realistis.\n";
+        $prompt .= "4. {$bahasaInstruksi}\n\n";
 
         $prompt .= $this->aiTypeFormatInstruction($tipe, $subtipePg2)."\n\n";
+
+        $interactionType = (string) ($opsi['interaction_type'] ?? '');
+        if ($interactionType === 'numberline') {
+            $prompt .= "MODE INTERAKTIF AKM: NUMBER LINE (GARIS BILANGAN).\n"
+                ."Setiap objek JSON WAJIB menyertakan properti 'interaction_data' berisi: "
+                ."{\"min\":0,\"max\":100,\"step\":5,\"correct_value\":45,\"tolerance\":0} (sesuaikan rentang angka & kunci dengan pertanyaan).\n"
+                ."Pertanyaan harus meminta siswa menentukan/menempatkan nilai tepat pada garis bilangan.\n\n";
+        } elseif ($interactionType === 'hotspot') {
+            $imgHint = ! empty($opsi['hotspot_image_url']) ? $opsi['hotspot_image_url'] : 'https://placehold.co/600x360?text=Gambar+Hotspot';
+            $prompt .= "MODE INTERAKTIF AKM: HOTSPOT (KLIK AREA PADA GAMBAR).\n"
+                ."Setiap objek JSON WAJIB menyertakan properti 'interaction_data' berisi: "
+                ."{\"image_url\":\"{$imgHint}\",\"regions\":[{\"id\":\"r1\",\"shape\":\"rect\",\"coords\":[30,30,140,110]},{\"id\":\"r2\",\"shape\":\"rect\",\"coords\":[180,30,290,110]},{\"id\":\"r3\",\"shape\":\"rect\",\"coords\":[330,30,440,110]}],\"correct_region\":\"r1\"}.\n"
+                ."Pertanyaan harus meminta siswa mengklik area/bagian tertentu pada gambar.\n\n";
+        }
 
         $prompt .= "ATURAN OUTPUT:\n";
         $prompt .= "1. Balas HANYA JSON array valid berisi {$jumlah} objek.\n";
@@ -2768,25 +2955,25 @@ class QuestionBankController extends Controller
     {
         return match (true) {
             $tipe === 2 && $subtipePg2 === 'pgkk' => "TIPE SOAL: PG Kompleks Benar/Salah (setiap pernyataan dinilai terpisah).\n"
-                ."Setiap objek berisi 4-5 pernyataan pada properti 'opsi'; pernyataan harus dapat dinilai benar atau salah secara objektif.\n"
-                ."FORMAT JSON: [{\"soal\":\"...\",\"opsi\":{\"a\":\"Pernyataan 1\",\"b\":\"Pernyataan 2\",\"c\":\"Pernyataan 3\",\"d\":\"Pernyataan 4\",\"e\":\"Pernyataan 5\"},\"jawaban\":{\"a\":\"B\",\"b\":\"S\",\"c\":\"B\",\"d\":\"S\",\"e\":\"B\"}}]\n"
+                ."Setiap objek berisi 'stimulus' (teks/konteks HTML atau \"\"), 'soal' (pertanyaan inti HTML), dan 4-5 pernyataan pada 'opsi'.\n"
+                ."FORMAT JSON: [{\"stimulus\":\"<p>Teks stimulus...</p>\",\"soal\":\"<p>Pertanyaan inti...</p>\",\"opsi\":{\"a\":\"Pernyataan 1\",\"b\":\"Pernyataan 2\",\"c\":\"Pernyataan 3\",\"d\":\"Pernyataan 4\",\"e\":\"Pernyataan 5\"},\"jawaban\":{\"a\":\"B\",\"b\":\"S\",\"c\":\"B\",\"d\":\"S\",\"e\":\"B\"}}]\n"
                 ."PENTING: 'jawaban' WAJIB objek yang memetakan SETIAP huruf opsi ke \"B\" (benar) atau \"S\" (salah); tidak boleh ada huruf yang terlewat, dan jangan isi seluruhnya dengan \"B\".",
             $tipe === 2 => "TIPE SOAL: PG Kompleks (pilih beberapa jawaban benar, minimal 2 kunci).\n"
-                ."Setiap objek berisi 4-5 pernyataan pada properti 'opsi'.\n"
-                ."FORMAT JSON: [{\"soal\":\"...\",\"opsi\":{\"a\":\"Pernyataan 1\",\"b\":\"Pernyataan 2\",\"c\":\"Pernyataan 3\",\"d\":\"Pernyataan 4\",\"e\":\"Pernyataan 5\"},\"jawaban\":[\"a\",\"c\"]}]\n"
+                ."Setiap objek berisi 'stimulus' (teks/konteks HTML atau \"\"), 'soal' (pertanyaan inti HTML), dan 4-5 pernyataan pada 'opsi'.\n"
+                ."FORMAT JSON: [{\"stimulus\":\"<p>Teks stimulus...</p>\",\"soal\":\"<p>Pertanyaan inti...</p>\",\"opsi\":{\"a\":\"Pernyataan 1\",\"b\":\"Pernyataan 2\",\"c\":\"Pernyataan 3\",\"d\":\"Pernyataan 4\",\"e\":\"Pernyataan 5\"},\"jawaban\":[\"a\",\"c\"]}]\n"
                 ."PENTING: 'jawaban' WAJIB array huruf opsi yang benar (2-4 huruf).",
             $tipe === 3 => "TIPE SOAL: Menjodohkan.\n"
-                ."Sajikan 4-5 pasangan yang saling berkaitan.\n"
-                .'FORMAT JSON: [{"soal":"...","pairs":[{"kiri":"Istilah A","kanan":"Pasangan A"}]}]',
+                ."Sajikan 'stimulus' (jika ada), 'soal' (perintah inti), dan 4-5 pasangan yang saling berkaitan.\n"
+                .'FORMAT JSON: [{"stimulus":"<p>Teks stimulus...</p>","soal":"<p>Pasangkan istilah berikut...</p>","pairs":[{"kiri":"Istilah A","kanan":"Pasangan A"}]}]',
             $tipe === 4 => "TIPE SOAL: Isian Singkat.\n"
                 ."KETENTUAN: Jawaban WAJIB terdiri dari TEPAT SATU KATA, singkat dan presisi.\n"
-                .'FORMAT JSON: [{"soal":"...","jawaban":"satu kata"}]',
+                .'FORMAT JSON: [{"stimulus":"<p>Teks stimulus...</p>","soal":"<p>Pertanyaan inti...</p>","jawaban":"satu kata"}]',
             $tipe === 5 => "TIPE SOAL: Uraian / Esai.\n"
                 ."KETENTUAN: 'jawaban' berisi uraian jawaban dalam HTML; JANGAN sertakan rubrik atau pedoman penskoran.\n"
-                .'FORMAT JSON: [{"soal":"...","jawaban":"<p>uraian jawaban</p>"}]',
+                .'FORMAT JSON: [{"stimulus":"<p>Teks stimulus...</p>","soal":"<p>Pertanyaan inti...</p>","jawaban":"<p>uraian jawaban</p>"}]',
             default => "TIPE SOAL: Pilihan Ganda (A-E).\n"
                 ."ATURAN: Sebarkan kunci jawaban secara merata di antara a/b/c/d/e, jangan selalu 'c'.\n"
-                .'FORMAT JSON: [{"soal":"...","opsi_a":"...","opsi_b":"...","opsi_c":"...","opsi_d":"...","opsi_e":"...","jawaban":"b"}]',
+                .'FORMAT JSON: [{"stimulus":"<p>Teks stimulus...</p>","soal":"<p>Pertanyaan inti...</p>","opsi_a":"...","opsi_b":"...","opsi_c":"...","opsi_d":"...","opsi_e":"...","jawaban":"b"}]',
         };
     }
 
@@ -2794,9 +2981,20 @@ class QuestionBankController extends Controller
      * Panggil Gemini dan uraikan hasilnya menjadi array butir soal.
      * Retry mengikuti konfigurasi ai.gemini.*; melempar exception bila gagal.
      */
-    private function callGeminiJson(string $apiKey, string $prompt): array
+    private function callGeminiJson(string $apiKey, string $prompt, string $aiModelChoice = 'auto'): array
     {
-        $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+        $settingModel = '';
+        try {
+            $settingModel = trim((string) (\App\Models\AppSetting::instance()->gemini_model ?? ''));
+        } catch (\Throwable) {
+            $settingModel = '';
+        }
+        $defaultModel = $settingModel !== '' ? $settingModel : (string) config('ai.gemini.model', 'gemini-2.5-flash');
+        $model = match ($aiModelChoice) {
+            'flash_lite' => 'gemini-2.5-flash-lite',
+            'flash' => 'gemini-2.5-flash',
+            default => $defaultModel,
+        };
         $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
 
@@ -2804,14 +3002,20 @@ class QuestionBankController extends Controller
         $maxRetries = max(1, (int) config('ai.gemini.max_retries', 3));
         $retryDelay = max(1, (int) config('ai.gemini.retry_base_delay', 2));
 
+        $generationConfig = [
+            'response_mime_type' => 'application/json',
+            'temperature' => 0.8,
+        ];
+
+        if (str_starts_with($model, 'gemini-2.5')) {
+            $generationConfig['thinkingConfig'] = ['thinkingBudget' => 0];
+        }
+
         $payload = [
             'contents' => [
                 ['role' => 'user', 'parts' => [['text' => $prompt]]],
             ],
-            'generationConfig' => [
-                'response_mime_type' => 'application/json',
-                'temperature' => 0.8,
-            ],
+            'generationConfig' => $generationConfig,
         ];
 
         $lastError = null;
@@ -2821,7 +3025,14 @@ class QuestionBankController extends Controller
                 $response = Http::timeout($timeout)->post($url, $payload);
 
                 if ($response->successful()) {
-                    $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+                    $parts = $response->json('candidates.0.content.parts');
+                    $text = is_array($parts)
+                        ? collect($parts)
+                            ->reject(fn ($part) => is_array($part) && ($part['thought'] ?? false) === true)
+                            ->pluck('text')
+                            ->filter(fn ($item) => is_string($item) && $item !== '')
+                            ->implode('')
+                        : (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
                     $items = $this->parseAiJson($text);
                     if (! empty($items)) {
                         return $items;
@@ -2883,8 +3094,14 @@ class QuestionBankController extends Controller
     /**
      * Normalisasi keluaran AI ke format baku per tipe (kontrak sama dengan view editor).
      */
-    private function normalizeAiItems(array $items, int $tipe, int $jumlah, string $subtipePg2 = 'pgk'): array
-    {
+    private function normalizeAiItems(
+        array $items,
+        int $tipe,
+        int $jumlah,
+        string $subtipePg2 = 'pgk',
+        string $interactionType = '',
+        string $hotspotImageUrl = ''
+    ): array {
         $normalized = [];
 
         foreach ($items as $item) {
@@ -2892,12 +3109,22 @@ class QuestionBankController extends Controller
                 continue;
             }
 
+            $stimulus = trim((string) ($item['stimulus'] ?? $item['wacana'] ?? ''));
             $soal = trim((string) ($item['soal'] ?? $item['question'] ?? ''));
             if ($soal === '') {
                 continue;
             }
 
-            $normalized[] = match (true) {
+            // Fallback jika model membungkus stimulus di awal 'soal' dengan <div class="stimulus">...</div>
+            if ($stimulus === '' && preg_match('/^\s*<div[^>]*class=["\'][^"\']*stimulus[^"\']*["\'][^>]*>(.*?)<\/div>\s*(.*)$/is', $soal, $m)) {
+                $stimulus = trim($m[1]);
+                $remainingSoal = trim($m[2]);
+                if ($remainingSoal !== '') {
+                    $soal = $remainingSoal;
+                }
+            }
+
+            $entry = match (true) {
                 $tipe === 2 && $subtipePg2 === 'pgkk' => $this->normalizeAiPgkkItem($item, $soal),
                 $tipe === 2 => $this->normalizeAiPgkItem($item, $soal),
                 $tipe === 3 => $this->normalizeAiMatchingItem($item, $soal),
@@ -2905,6 +3132,18 @@ class QuestionBankController extends Controller
                 $tipe === 5 => ['soal' => $soal, 'jawaban' => (string) ($item['jawaban'] ?? '')],
                 default => $this->normalizeAiPgItem($item, $soal),
             };
+            $entry['stimulus'] = $stimulus;
+
+            $effInteractionType = $interactionType !== ''
+                ? $interactionType
+                : strtolower(trim((string) ($item['interaction_type'] ?? '')));
+            if (in_array($effInteractionType, ['numberline', 'hotspot'], true)) {
+                $rawInteractionData = is_array($item['interaction_data'] ?? null) ? $item['interaction_data'] : [];
+                $entry['interaction_type'] = $effInteractionType;
+                $entry['interaction_data'] = $this->normalizeAiInteractionData($effInteractionType, $rawInteractionData, $hotspotImageUrl);
+            }
+
+            $normalized[] = $entry;
 
             if (count($normalized) >= $jumlah) {
                 break;
@@ -2912,6 +3151,61 @@ class QuestionBankController extends Controller
         }
 
         return $normalized;
+    }
+
+    private function normalizeAiInteractionData(string $type, array $raw, string $hotspotImageUrl = ''): array
+    {
+        if ($type === 'numberline') {
+            $min = (float) ($raw['min'] ?? 0);
+            $max = (float) ($raw['max'] ?? 100);
+            if ($max <= $min) {
+                $max = $min + 100;
+            }
+            $step = max(0.01, (float) ($raw['step'] ?? 1));
+            $correct = (float) ($raw['correct_value'] ?? (($min + $max) / 2));
+            $tolerance = max(0.0, (float) ($raw['tolerance'] ?? 0));
+
+            return [
+                'min' => $min,
+                'max' => $max,
+                'step' => $step,
+                'correct_value' => $correct,
+                'tolerance' => $tolerance,
+            ];
+        }
+
+        $imageUrl = trim((string) ($hotspotImageUrl !== '' ? $hotspotImageUrl : ($raw['image_url'] ?? '')));
+        $regions = [];
+        foreach ((array) ($raw['regions'] ?? []) as $idx => $r) {
+            if (! is_array($r)) {
+                continue;
+            }
+            $coords = is_array($r['coords'] ?? null) ? $r['coords'] : [20 + ($idx * 120), 20, 110 + ($idx * 120), 100];
+            $regions[] = [
+                'id' => trim((string) ($r['id'] ?? ('r'.($idx + 1)))) ?: ('r'.($idx + 1)),
+                'shape' => 'rect',
+                'coords' => [
+                    (int) ($coords[0] ?? 20),
+                    (int) ($coords[1] ?? 20),
+                    (int) ($coords[2] ?? 120),
+                    (int) ($coords[3] ?? 100),
+                ],
+            ];
+        }
+        if (empty($regions)) {
+            $regions = [
+                ['id' => 'r1', 'shape' => 'rect', 'coords' => [30, 30, 130, 110]],
+                ['id' => 'r2', 'shape' => 'rect', 'coords' => [170, 30, 270, 110]],
+                ['id' => 'r3', 'shape' => 'rect', 'coords' => [310, 30, 410, 110]],
+            ];
+        }
+        $correctRegion = trim((string) ($raw['correct_region'] ?? ($regions[0]['id'] ?? 'r1')));
+
+        return [
+            'image_url' => $imageUrl,
+            'regions' => $regions,
+            'correct_region' => $correctRegion,
+        ];
     }
 
     private function normalizeAiPgItem(array $item, string $soal): array
@@ -3036,20 +3330,28 @@ class QuestionBankController extends Controller
      * Generator template cadangan: dipakai saat AI belum siap / gagal, agar
      * editor tetap terisi dengan format yang sesuai tipe soal yang dipilih.
      */
-    private function fallbackAiItems(string $mapel, string $topik, int $tipe, int $jumlah, int $kesulitan, string $subtipePg2 = 'pgk'): array
-    {
+    private function fallbackAiItems(
+        string $mapel,
+        string $topik,
+        int $tipe,
+        int $jumlah,
+        int $kesulitan,
+        string $subtipePg2 = 'pgk',
+        string $interactionType = '',
+        string $hotspotImageUrl = ''
+    ): array {
         $label = [1 => 'Mudah', 2 => 'Sedang', 3 => 'Sukar'][$kesulitan] ?? 'Sedang';
         $materi = $topik !== '' ? $topik : ($mapel !== '' ? $mapel : 'Materi Pembelajaran');
         $items = [];
 
         for ($i = 1; $i <= $jumlah; $i++) {
-            $soal = "<div class='stimulus' style='background:#f8fafc;padding:12px;border-radius:6px;margin-bottom:12px;'>"
-                ."<strong>Stimulus {$label} &mdash; ".e($materi)." (butir {$i})</strong><br>"
-                .'Gantikan paragraf ini dengan kasus, teks, atau data kontekstual yang relevan.</div>'
-                ."<p>Pertanyaan {$i}: tuliskan pertanyaan {$label} terkait <em>".e($materi).'</em>.</p>';
+            $stimulus = "<p><strong>Stimulus {$label} &mdash; ".e($materi)." (butir {$i})</strong></p>"
+                .'<p>Gantikan paragraf ini dengan kasus, teks, atau data kontekstual yang relevan.</p>';
+            $soal = "<p>Pertanyaan {$i}: tuliskan pertanyaan {$label} terkait <em>".e($materi).'</em>.</p>';
 
-            $items[] = match (true) {
+            $entry = match (true) {
                 $tipe === 2 && $subtipePg2 === 'pgkk' => [
+                    'stimulus' => $stimulus,
                     'soal' => $soal,
                     'opsi' => [
                         'a' => 'Pernyataan benar 1',
@@ -3061,6 +3363,7 @@ class QuestionBankController extends Controller
                     'jawaban' => ['a' => 'B', 'b' => 'S', 'c' => 'B', 'd' => 'S', 'e' => 'B'],
                 ],
                 $tipe === 2 => [
+                    'stimulus' => $stimulus,
                     'soal' => $soal,
                     'opsi' => [
                         'a' => 'Pernyataan benar 1',
@@ -3072,6 +3375,7 @@ class QuestionBankController extends Controller
                     'jawaban' => ['a', 'c', 'e'],
                 ],
                 $tipe === 3 => [
+                    'stimulus' => $stimulus,
                     'soal' => $soal,
                     'pairs' => [
                         ['kiri' => 'Istilah 1', 'kanan' => 'Pasangan 1'],
@@ -3080,9 +3384,10 @@ class QuestionBankController extends Controller
                         ['kiri' => 'Istilah 4', 'kanan' => 'Pasangan 4'],
                     ],
                 ],
-                $tipe === 4 => ['soal' => $soal, 'jawaban' => 'jawaban'],
-                $tipe === 5 => ['soal' => $soal, 'jawaban' => '<p>Tuliskan uraian jawaban lengkap di sini.</p>'],
+                $tipe === 4 => ['stimulus' => $stimulus, 'soal' => $soal, 'jawaban' => 'jawaban'],
+                $tipe === 5 => ['stimulus' => $stimulus, 'soal' => $soal, 'jawaban' => '<p>Tuliskan uraian jawaban lengkap di sini.</p>'],
                 default => [
+                    'stimulus' => $stimulus,
                     'soal' => $soal,
                     'opsi_a' => 'Pilihan jawaban A',
                     'opsi_b' => 'Pilihan jawaban B',
@@ -3092,6 +3397,13 @@ class QuestionBankController extends Controller
                     'jawaban' => 'a',
                 ],
             };
+
+            if (in_array($interactionType, ['numberline', 'hotspot'], true)) {
+                $entry['interaction_type'] = $interactionType;
+                $entry['interaction_data'] = $this->normalizeAiInteractionData($interactionType, [], $hotspotImageUrl);
+            }
+
+            $items[] = $entry;
         }
 
         return $items;

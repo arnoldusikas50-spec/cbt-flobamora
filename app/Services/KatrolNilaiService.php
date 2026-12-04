@@ -40,6 +40,7 @@ class KatrolNilaiService
         float $nilai = 0.0,
         array $attemptIds = [],
         bool $hanyaBelumTuntas = false,
+        ?int $classroomId = null,
     ): array {
         if (! in_array($mode, self::MODES, true)) {
             throw new \InvalidArgumentException('Mode katrol harus tambah, minimal, atau reset.');
@@ -52,6 +53,7 @@ class KatrolNilaiService
             ->where('exam_schedule_id', $schedule->id)
             ->when($attemptIds !== [], fn ($q) => $q->whereIn('exam_attempt_id', $attemptIds))
             ->when($hanyaBelumTuntas, fn ($q) => $q->where('is_passed', false))
+            ->when($classroomId !== null && $classroomId > 0, fn ($q) => $q->whereHas('student', fn ($s) => $s->where('classroom_id', $classroomId)))
             ->get();
 
         $updated = 0;

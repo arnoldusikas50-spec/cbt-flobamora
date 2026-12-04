@@ -35,7 +35,7 @@
                 <x-admin::button type="button" variant="warning" size="sm" icon="ri ri-equalizer-line" @click="katrolOpen = true">
                     Katrol Nilai
                 </x-admin::button>
-                <x-admin::button variant="success" size="sm" icon="ri ri-file-excel-2-line" href="{{ route('cbt.grades.export_csv', $selectedSchedule->id) }}">
+                <x-admin::button variant="success" size="sm" icon="ri ri-file-excel-2-line" href="{{ route('cbt.grades.export_csv', array_merge(['scheduleId' => $selectedSchedule->id], array_filter(['kelas' => $filter['kelas'], 'q' => $filter['q']]))) }}">
                     Ekspor Excel
                 </x-admin::button>
             @endif
@@ -112,10 +112,11 @@
     </x-admin::card>
 @else
     @php
-        $count    = $results->count();
-        $avgScore = $count > 0 ? round($results->avg('final_score'), 1) : 0;
-        $maxScore = $count > 0 ? round($results->max('final_score'), 1) : 0;
-        $minScore = $count > 0 ? round($results->min('final_score'), 1) : 0;
+        $stat     = $statistik ?? null;
+        $count    = $stat ? $stat['total'] : $results->count();
+        $avgScore = $stat ? $stat['avg'] : ($count > 0 ? round($results->avg('final_score'), 1) : 0);
+        $maxScore = $stat ? $stat['max'] : ($count > 0 ? round($results->max('final_score'), 1) : 0);
+        $minScore = $stat ? $stat['min'] : ($count > 0 ? round($results->min('final_score'), 1) : 0);
         // Ambang lulus mengikuti KKM jadwal (fallback bank soal), bukan 75 tetap.
         $kkm      = $selectedSchedule->kkmEfektif();
     @endphp
@@ -198,13 +199,17 @@
                                     <x-admin::badge variant="danger"><i class="ri ri-close-circle-fill"></i> REMIDI</x-admin::badge>
                                 @endif
                             </td>
-                            <td class="pe-5 py-3 text-center">
+                            <td class="pe-5 py-3 text-right whitespace-nowrap">
                                 {{-- Koreksi jawaban punya halaman sendiri; tabel nilai hanya
                                      menautkannya, supaya alamat koreksi tidak hilang saat
                                      rekap berpindah halaman/filter. --}}
                                 <a href="{{ route('cbt.admin.nilai.koreksi', ['id' => $selectedSchedule->id, 'attempt' => $res->exam_attempt_id]) }}"
-                                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-primary border border-primary/30 hover:bg-primary/10 transition-colors">
-                                    <i class="ri ri-edit-box-line"></i> {{ $bolehKelola ? 'Koreksi Jawaban' : 'Tinjau Jawaban' }}
+                                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium {{ ($res->pending_manual_count ?? 0) > 0 ? 'text-amber-700 border-amber-300 bg-amber-50 hover:bg-amber-100 dark:text-amber-300 dark:border-amber-700 dark:bg-amber-950/40' : 'text-primary border-primary/30 hover:bg-primary/10' }} border transition-colors">
+                                    <i class="ri ri-edit-box-line"></i>
+                                    {{ $bolehKelola ? 'Koreksi Jawaban' : 'Tinjau Jawaban' }}
+                                    @if (($res->pending_manual_count ?? 0) > 0)
+                                        <span class="rounded-full bg-amber-600 px-1.5 py-0.2 text-[10px] font-bold text-white">{{ $res->pending_manual_count }}</span>
+                                    @endif
                                 </a>
                             </td>
                         </tr>
@@ -260,6 +265,13 @@
                     <input type="checkbox" x-model="katrolBelumTuntas" class="rounded border-line text-primary focus:ring-primary">
                     Hanya peserta yang belum tuntas (nilai akhir di bawah KKM {{ $angka($kkm) }})
                 </label>
+
+                @if ($filter['kelas'] !== '')
+                    <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+                        <input type="checkbox" x-model="katrolHanyaKelas" class="rounded border-line text-primary focus:ring-primary">
+                        Hanya untuk kelas yang sedang difilter ({{ $kelasOpsi->firstWhere('id', (int) $filter['kelas'])?->name ?? 'Kelas terpilih' }})
+                    </label>
+                @endif
 
                 <p class="text-[0.7rem] leading-relaxed text-slate-500 bg-slate-50 dark:bg-slate-850/60 border border-line rounded-lg p-3">
                     Katrol selalu dihitung dari <strong>nilai dasar</strong> hasil penyekoran, bukan dari nilai akhir sebelumnya —
@@ -349,6 +361,8 @@ function gradeManager(scheduleId) {
         katrolMode: 'tambah',
         katrolNilai: 5,
         katrolBelumTuntas: true,
+        katrolHanyaKelas: {{ $filter['kelas'] !== '' ? 'true' : 'false' }},
+        kelasFilterId: @json($filter['kelas'] !== '' ? (int) $filter['kelas'] : null),
 
         async recalculate() {
             if (!this.scheduleId || this.calculating) return;
@@ -401,7 +415,8 @@ function gradeManager(scheduleId) {
                     body: JSON.stringify({
                         mode,
                         nilai: mode === 'reset' ? 0 : nilai,
-                        hanya_belum_tuntas: this.katrolBelumTuntas
+                        hanya_belum_tuntas: this.katrolBelumTuntas,
+                        kelas_id: this.katrolHanyaKelas ? this.kelasFilterId : null
                     })
                 });
                 const d = await r.json();

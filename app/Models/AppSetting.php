@@ -42,6 +42,8 @@ class AppSetting extends Model
         'signature',
         'telegram_bot_token',
         'telegram_chat_id',
+        'gemini_api_key',
+        'gemini_model',
         'maintenance_aktif',
         'maintenance_pesan',
         'maintenance_sampai',
@@ -51,7 +53,12 @@ class AppSetting extends Model
         'academic_semester_id',
     ];
 
+    protected $hidden = [
+        'gemini_api_key',
+    ];
+
     protected $casts = [
+        'gemini_api_key' => 'encrypted',
         'maintenance_aktif' => 'boolean',
         'maintenance_sampai' => 'datetime',
         'ba_aktif' => 'integer',

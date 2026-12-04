@@ -2,26 +2,19 @@
 
 namespace App\Services;
 
-use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamResult;
-use Illuminate\Support\Collection;
+use App\Models\Question;
 
 /**
  * Rincian skor per bentuk soal untuk sekumpulan hasil ujian.
  *
- * Denominator-nya sama dengan agregasi nilai (skor per butir ÷ total butir
- * hasil), jadi seluruh kolom bentuk soal selalu menjumlah ke Nilai Akhir.
- * Kolom PG/objektif hanya berisi bentuk objektif (PG, PGK, PGKK, menjodohkan);
- * isian singkat dan esai punya kolomnya sendiri supaya butir yang sama tidak
- * terhitung dua kali di halaman rekap.
- * Lingkup butir mengikuti butir tugas attempt — bukan isi bank hari ini —
- * supaya baris yatim tidak pernah menyumbang skor.
+ * Menggunakan AgregasiNilaiService (bobot per jenis soal -> bobot per butir soal),
+ * sehingga seluruh kolom bentuk soal selalu menjumlah ke Nilai Dasar.
  */
 class NilaiBreakdownService
 {
-    /** Bentuk butir yang dinilai otomatis dan tampil pada kolom PG / objektif. */
-    private const TIPE_OBJEKTIF = ['pg', 'pgk', 'pgkk', 'jodohkan'];
+    public function __construct(protected AgregasiNilaiService $agregasi) {}
 
     /**
      * @param  iterable<ExamResult>  $results
@@ -36,19 +29,22 @@ class NilaiBreakdownService
             return [];
         }
 
-        $perBentuk = ExamAnswer::query()
-            ->whereIn('exam_answers.exam_attempt_id', $attemptIds)
-            ->join('questions', 'questions.id', '=', 'exam_answers.question_id')
-            ->selectRaw('exam_answers.exam_attempt_id, exam_answers.question_id, questions.question_type, SUM(COALESCE(exam_answers.score, 0)) as skor')
-            ->groupBy('exam_answers.exam_attempt_id', 'exam_answers.question_id', 'questions.question_type')
-            ->get();
+        $attempts = ExamAttempt::query()
+            ->with(['answers', 'examSchedule.questionBank'])
+            ->whereIn('id', $attemptIds)
+            ->get()
+            ->keyBy('id');
 
-        $butirTugas = ExamAttempt::query()->whereIn('id', $attemptIds)->get()
-            ->mapWithKeys(fn (ExamAttempt $attempt) => [$attempt->id => $attempt->idButir()]);
+        $semuaButirIds = $attempts
+            ->flatMap(fn (ExamAttempt $a) => $a->idButir() ?: $a->answers->pluck('question_id')->all())
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
 
-        $perBentuk = $perBentuk->filter(function ($baris) use ($butirTugas) {
-            return in_array((int) $baris->question_id, $butirTugas->get($baris->exam_attempt_id) ?? [], true);
-        })->groupBy('exam_attempt_id');
+        $questionsById = $semuaButirIds === []
+            ? collect()
+            : Question::query()->whereIn('id', $semuaButirIds)->get(['id', 'question_type', 'weight'])->keyBy('id');
 
         $hasil = [];
 
@@ -57,19 +53,23 @@ class NilaiBreakdownService
                 continue;
             }
 
-            /** @var Collection<int, object> $baris */
-            $baris = $perBentuk->get($result->exam_attempt_id) ?? collect();
-            $total = max(1, (int) $result->total_questions);
-            $persen = fn (Collection $grup): float => round(((float) $grup->sum('skor')) / $total * 100, 1);
+            /** @var ExamAttempt|null $attempt */
+            $attempt = $attempts->get((int) $result->exam_attempt_id);
+            if (! $attempt) {
+                continue;
+            }
+
+            $hitung = $this->agregasi->hitung($attempt, null, $questionsById);
+            $perType = $hitung['per_type'];
 
             $hasil[(int) $result->exam_attempt_id] = [
-                'multiple_choice_score' => $persen($baris->whereIn('question_type', self::TIPE_OBJEKTIF)),
-                'essay_score' => $persen($baris->where('question_type', 'esai')),
-                'short_answer_score' => $persen($baris->where('question_type', 'isian')),
-                'pg' => $persen($baris->where('question_type', 'pg')),
-                'pgk' => $persen($baris->where('question_type', 'pgk')),
-                'pgkk' => $persen($baris->where('question_type', 'pgkk')),
-                'jodohkan' => $persen($baris->where('question_type', 'jodohkan')),
+                'multiple_choice_score' => $hitung['multiple_choice_score'],
+                'essay_score' => $hitung['essay_score'],
+                'short_answer_score' => $hitung['short_answer_score'],
+                'pg' => $perType['pg'],
+                'pgk' => $perType['pgk'],
+                'pgkk' => $perType['pgkk'],
+                'jodohkan' => $perType['jodohkan'],
             ];
         }
 

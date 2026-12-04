@@ -4,6 +4,7 @@ namespace App\Actions\Exam;
 
 use App\Models\ExamAttempt;
 use App\Models\ExamResult;
+use App\Services\AgregasiNilaiService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -41,16 +42,14 @@ class SelesaiUjianAction
             //    bisa berhenti dikirim ke ujian (tampilkan = 0) setelah ujian dimulai.
             $totalQuestions = $attempt->jumlahButir();
 
-            // 3. Agregasi jawaban attempt — hanya butir tugas, paritas base of truth CI4
+            // 3. Agregasi jawaban attempt — bobot per jenis soal -> bobot per butir soal
             $answers = $attempt->jawabanDinilai();
             $totalAnswered = $answers->count();
             $totalCorrect = $answers->where('is_correct', true)->count();
-            $sumScore = (float) $answers->sum('score');
 
-            // 4. Calculate raw score (percentage 0 - 100)
-            $rawScore = $totalQuestions > 0
-                ? round(($sumScore / $totalQuestions) * 100, 2)
-                : 0.00;
+            // 4. Hitung nilai dasar (skala 0 - 100) mengikuti bobot jenis & butir bank soal
+            $agregasi = app(AgregasiNilaiService::class)->hitung($attempt, $answers);
+            $rawScore = $agregasi['raw_score'];
 
             // Katrol yang sudah ditetapkan guru tetap berlaku saat agregasi ulang
             // (mis. submit remedial): nilai akhir = nilai dasar + poin katrol.

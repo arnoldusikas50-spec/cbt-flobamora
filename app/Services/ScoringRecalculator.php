@@ -21,7 +21,10 @@ use Illuminate\Support\Facades\DB;
  */
 class ScoringRecalculator
 {
-    public function __construct(protected ScoringService $scoring) {}
+    public function __construct(
+        protected ScoringService $scoring,
+        protected AgregasiNilaiService $agregasi,
+    ) {}
 
     /**
      * Hitung ulang seluruh nilai siswa dalam satu jadwal.
@@ -106,8 +109,7 @@ class ScoringRecalculator
         $jumlahButir = $attempt->jumlahButir();
         $dinilai = $attempt->jawabanDinilai();
 
-        $sumScore = (float) $dinilai->sum('score');
-        $nilaiDasar = round(($sumScore / max(1, $jumlahButir)) * 100, 2);
+        $nilaiDasar = $this->agregasi->hitung($attempt, $dinilai)['raw_score'];
 
         // Katrol yang sudah ditetapkan guru dipertahankan saat hitung ulang:
         // nilai akhir = nilai dasar + poin katrol, bukan nilai dasar saja.

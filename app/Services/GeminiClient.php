@@ -19,7 +19,15 @@ class GeminiClient
      */
     public function kirimJson(string $apiKey, string $prompt, int $maxOutputTokens = 1024): array
     {
-        $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+        $model = '';
+        try {
+            $model = trim((string) (\App\Models\AppSetting::instance()->gemini_model ?? ''));
+        } catch (\Throwable) {
+            $model = '';
+        }
+        if ($model === '') {
+            $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+        }
         $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
 

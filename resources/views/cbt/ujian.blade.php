@@ -151,43 +151,17 @@
                     </div>
                 </template>
 
-                <!-- Hotspot -->
-                <template x-if="currentQuestion.interaction_type === 'hotspot' && currentQuestion.interaction_data">
-                    <div>
-                        <p class="text-xs font-bold text-slate-500 mb-2">Klik pada area yang benar pada gambar:</p>
-                        <div class="relative inline-block border border-slate-200 rounded-xl overflow-hidden">
-                            <img :src="currentQuestion.interaction_data.image_url" alt="Hotspot" class="max-w-full" @click="onHotspotClick($event)" style="cursor:crosshair;">
-                            <template x-for="r in (currentQuestion.interaction_data.regions || [])" :key="r.id">
-                                <div class="absolute border-2 border-transparent hover:border-blue-500 rounded" :style="regionStyle(r)" @click.stop="pilihHotspot(r.id)"></div>
-                            </template>
-                        </div>
-                        <p class="mt-2 text-xs text-slate-500" x-show="selectedAnswer">Terpilih: <span class="font-bold" x-text="selectedAnswer"></span></p>
-                    </div>
-                </template>
-
-                <!-- Number line -->
-                <template x-if="currentQuestion.interaction_type === 'numberline' && currentQuestion.interaction_data">
-                    <div>
-                        <p class="text-xs font-bold text-slate-500 mb-2">Masukkan nilai pada garis bilangan:</p>
-                        <div class="flex items-center gap-3">
-                            <span class="text-xs font-bold text-slate-500" x-text="currentQuestion.interaction_data.min"></span>
-                            <input type="range" :min="currentQuestion.interaction_data.min" :max="currentQuestion.interaction_data.max" :step="currentQuestion.interaction_data.step || 1"
-                                   :value="textAnswer || currentQuestion.interaction_data.min"
-                                   @input="textAnswer = $event.target.value; selectedAnswer = $event.target.value; autosave()"
-                                   class="flex-1 accent-blue-600">
-                            <span class="text-xs font-bold text-slate-500" x-text="currentQuestion.interaction_data.max"></span>
-                        </div>
-                        <div class="mt-2 text-center">
-                            <input type="number" x-model="textAnswer" @change="selectedAnswer = textAnswer; autosave()" class="w-24 text-center border border-slate-200 rounded-lg px-2 py-1 text-sm" :min="currentQuestion.interaction_data.min" :max="currentQuestion.interaction_data.max">
-                        </div>
-                    </div>
-                </template>
-
                 <!-- Stimulus bersama (item set / AKM) -->
                 <template x-if="currentQuestion.stimulus">
-                    <div class="prose max-w-none text-slate-800 leading-relaxed rounded-xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5"
-                         :class="{'text-sm': fontSize === 'small', 'text-base': fontSize === 'normal', 'text-lg': fontSize === 'large'}"
-                         x-html="sanitizeHtml(currentQuestion.stimulus)">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5">
+                        <div class="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <i class="ri ri-article-line text-blue-600"></i>
+                            <span x-text="currentQuestion.has_stimulus_group ? 'Wacana / Stimulus Bersama' : 'Stimulus Soal'"></span>
+                        </div>
+                        <div class="prose max-w-none text-slate-800 leading-relaxed"
+                             :class="{'text-sm': fontSize === 'small', 'text-base': fontSize === 'normal', 'text-lg': fontSize === 'large'}"
+                             x-html="sanitizeHtml(currentQuestion.stimulus)">
+                        </div>
                     </div>
                 </template>
 
@@ -201,8 +175,70 @@
             <!-- Kolom Kanan: Halaman Option / Jawaban -->
             <div x-ref="optionsPanel" class="p-4 sm:p-6 space-y-3 overflow-y-auto md:h-full">
 
+                <!-- Interaktif AKM: Hotspot -->
+                <template x-if="currentQuestion.interaction_type === 'hotspot' && currentQuestion.interaction_data">
+                    <div class="space-y-3">
+                        <p class="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-3.5 py-2 flex items-center gap-1.5">
+                            <i class="ri ri-cursor-line"></i>
+                            <span>Klik salah satu area pada gambar di bawah untuk memilih jawaban Anda.</span>
+                        </p>
+                        <div class="relative inline-block max-w-full overflow-auto rounded-xl border border-slate-200 bg-slate-50">
+                            <img :src="currentQuestion.interaction_data.image_url" alt="Hotspot" class="block max-w-none select-none" @click="onHotspotClick($event)">
+                            <template x-for="r in (currentQuestion.interaction_data.regions || [])" :key="r.id">
+                                <button type="button"
+                                        class="absolute rounded border-2 transition-all cursor-pointer flex items-center justify-center"
+                                        :class="selectedAnswer === r.id
+                                            ? 'border-blue-600 bg-blue-500/25 ring-2 ring-blue-400/60'
+                                            : 'border-blue-400/60 border-dashed bg-blue-500/5 hover:border-blue-600 hover:bg-blue-500/15'"
+                                        :style="regionStyle(r)"
+                                        @click.stop="pilihHotspot(r.id)"
+                                        :aria-label="'Pilih area ' + r.id">
+                                    <span x-show="selectedAnswer === r.id" class="rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs" x-text="r.id"></span>
+                                </button>
+                            </template>
+                        </div>
+                        <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
+                            <span class="text-slate-600">Area terpilih: <strong class="text-blue-700" x-text="selectedAnswer || 'Belum dipilih'"></strong></span>
+                            <button type="button" x-show="selectedAnswer" @click="pilihHotspot('')" class="text-xs font-semibold text-red-600 hover:underline">Reset</button>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Interaktif AKM: Number Line -->
+                <template x-if="currentQuestion.interaction_type === 'numberline' && currentQuestion.interaction_data">
+                    <div class="space-y-4">
+                        <p class="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-3.5 py-2 flex items-center gap-1.5">
+                            <i class="ri ri-git-commit-line"></i>
+                            <span>Geser penanda atau ketik nilai tepat pada garis bilangan di bawah ini.</span>
+                        </p>
+                        <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xs font-bold text-slate-500 min-w-[28px] text-center" x-text="currentQuestion.interaction_data.min"></span>
+                                <input type="range"
+                                       :min="currentQuestion.interaction_data.min"
+                                       :max="currentQuestion.interaction_data.max"
+                                       :step="currentQuestion.interaction_data.step || 1"
+                                       :value="textAnswer !== '' ? textAnswer : currentQuestion.interaction_data.min"
+                                       @input="textAnswer = $event.target.value; selectedAnswer = $event.target.value; autosave()"
+                                       class="flex-1 accent-blue-600 cursor-pointer">
+                                <span class="text-xs font-bold text-slate-500 min-w-[28px] text-center" x-text="currentQuestion.interaction_data.max"></span>
+                            </div>
+                            <div class="flex items-center justify-center gap-2">
+                                <label class="text-xs font-semibold text-slate-600">Nilai Jawaban:</label>
+                                <input type="number"
+                                       :step="currentQuestion.interaction_data.step || 'any'"
+                                       :min="currentQuestion.interaction_data.min"
+                                       :max="currentQuestion.interaction_data.max"
+                                       x-model="textAnswer"
+                                       @change="selectedAnswer = textAnswer; autosave()"
+                                       class="w-28 text-center border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-bold text-blue-700 focus:border-blue-500 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
                 <!-- Answer Options List (Single / Multiple Choice) -->
-                <template x-if="currentQuestion.options && !currentQuestion.menjodohkan">
+                <template x-if="!currentQuestion.interaction_type && currentQuestion.options && !currentQuestion.menjodohkan">
                     <div class="space-y-2.5">
                         <template x-if="currentQuestion.type === 'pgk'">
                             <p class="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-3.5 py-2 flex items-center gap-1.5">
@@ -431,7 +467,7 @@
 
                 <!-- ISIAN / ESAI (di kolom kanan) -->
                 {{-- ── ISIAN SINGKAT ── --}}
-                <template x-if="currentQuestion.id && !currentQuestion.options && !currentQuestion.menjodohkan && !currentQuestion.pgkk && currentQuestion.type === 'isian'">
+                <template x-if="!currentQuestion.interaction_type && currentQuestion.id && !currentQuestion.options && !currentQuestion.menjodohkan && !currentQuestion.pgkk && currentQuestion.type === 'isian'">
                     <div class="space-y-2.5">
                         <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
                             <i class="ri ri-edit-line text-blue-500" aria-hidden="true"></i>
@@ -458,7 +494,7 @@
                 </template>
 
                 {{-- ── ESAI / URAIAN ── --}}
-                <template x-if="currentQuestion.id && !currentQuestion.options && !currentQuestion.menjodohkan && !currentQuestion.pgkk && currentQuestion.type !== 'isian'">
+                <template x-if="!currentQuestion.interaction_type && currentQuestion.id && !currentQuestion.options && !currentQuestion.menjodohkan && !currentQuestion.pgkk && currentQuestion.type !== 'isian'">
                     <div class="space-y-2.5">
                         <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
                             <i class="ri ri-article-line text-blue-500" aria-hidden="true"></i>
@@ -1252,7 +1288,9 @@
                 this.srAnnouncement = 'Soal nomor ' + (qData.number || '') + ' dimuat.';
                 const localState = this.userAnswers[qData.id];
                 this.selectedAnswer = localState ? localState.answer : qData.saved_answer;
-                this.textAnswer = (typeof this.selectedAnswer === 'string') ? this.selectedAnswer : '';
+                this.textAnswer = (this.selectedAnswer !== null && this.selectedAnswer !== undefined && typeof this.selectedAnswer !== 'object')
+                    ? String(this.selectedAnswer)
+                    : '';
                 this.isiJodohDariJawaban();
                 this.isiPgkkDariJawaban();
                 this.isDoubtful = localState ? Boolean(localState.is_doubtful) : Boolean(qData.is_doubtful);
@@ -1314,7 +1352,9 @@
                         pgkk: q.pgkk || null,
                     };
                     this.selectedAnswer = localState ? localState.answer : (q.saved_answer ?? null);
-                    this.textAnswer = (typeof this.selectedAnswer === 'string') ? this.selectedAnswer : '';
+                    this.textAnswer = (this.selectedAnswer !== null && this.selectedAnswer !== undefined && typeof this.selectedAnswer !== 'object')
+                        ? String(this.selectedAnswer)
+                        : '';
                     this.isiJodohDariJawaban();
                     this.isiPgkkDariJawaban();
                     this.isDoubtful = false;

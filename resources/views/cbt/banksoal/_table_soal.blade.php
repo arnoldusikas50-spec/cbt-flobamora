@@ -140,6 +140,26 @@
                         </div>
                     @endif
 
+                    {{-- Stimulus Teks / Stimulus Group --}}
+                    @php
+                        $hasOwnStimulus = trim(strip_tags((string) ($s->stimulus ?? ''))) !== '';
+                        $hasParentStimulus = !$hasOwnStimulus && $s->parent && trim(strip_tags((string) ($s->parent->stimulus ?? ''))) !== '';
+                    @endphp
+                    @if($hasOwnStimulus)
+                        <div class="mb-2 rounded-lg border border-slate-200 bg-slate-50/90 p-2.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+                            <span class="mb-1 inline-flex items-center gap-1 text-[0.68rem] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                                <i class="ri ri-article-line text-primary-600 dark:text-primary-400"></i> Stimulus{{ $s->children()->exists() ? ' (Induk Grup)' : '' }}
+                            </span>
+                            <div class="prose prose-sm dark:prose-invert max-w-none">{!! $s->stimulus !!}</div>
+                        </div>
+                    @elseif($hasParentStimulus)
+                        <div class="mb-2 rounded-lg border border-blue-200/80 bg-blue-50/60 p-2 text-xs text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/30 dark:text-blue-300">
+                            <span class="inline-flex items-center gap-1 text-[0.68rem] font-semibold">
+                                <i class="ri ri-links-line"></i> Stimulus Group dari Soal No. {{ $s->parent->number }}
+                            </span>
+                        </div>
+                    @endif
+
                     {{-- Question Content --}}
                     <div class="prose prose-sm dark:prose-invert mb-2 max-w-none leading-relaxed text-slate-800 dark:text-slate-200 [&_img]:my-1.5 [&_img]:inline-block [&_img]:max-h-[380px] [&_img]:max-w-full [&_img]:rounded-md [&_img]:object-contain">
                         {!! $s->content !!}

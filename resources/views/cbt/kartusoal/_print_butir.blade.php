@@ -27,10 +27,15 @@
 @endphp
 
 @if ($soal && trim(strip_tags((string) $soal->content)) !== '')
-    @if (!empty($soal->stimulus) && trim(strip_tags((string) $soal->stimulus)) !== '')
+    @php
+        $effectiveStimulus = trim(strip_tags((string) ($soal->stimulus ?: $soal->parent?->stimulus))) !== ''
+            ? ($soal->stimulus ?: $soal->parent?->stimulus)
+            : '';
+    @endphp
+    @if ($effectiveStimulus !== '')
         <div style="margin-bottom:8px; padding:6px 8px; background:#f8fafc; border-left:3px solid #64748b; font-size:10pt;">
-            <strong>Stimulus:</strong>
-            {!! $soal->stimulus !!}
+            <strong>Stimulus{{ $soal->parent ? ' (Grup Soal No. ' . $soal->parent->number . ')' : '' }}:</strong>
+            {!! $effectiveStimulus !!}
         </div>
     @endif
     @if (!empty($soal->audio_file))

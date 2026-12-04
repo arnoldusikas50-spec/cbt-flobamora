@@ -6,6 +6,7 @@ use App\Models\AcademicSemester;
 use App\Models\AcademicYear;
 use App\Models\AppSetting;
 use App\Rules\PeriodeSelaras;
+use App\Services\GeminiClient;
 use App\Services\TelegramService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -72,6 +73,9 @@ class AppSettingController extends Controller
             'website' => ['nullable', 'string', 'max:150'],
             'telegram_bot_token' => ['sometimes', 'nullable', 'string', 'max:255'],
             'telegram_chat_id' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'gemini_api_key' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'gemini_model' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'clear_gemini_api_key' => ['sometimes', 'boolean'],
             'maintenance_aktif' => ['sometimes', 'boolean'],
             'maintenance_pesan' => ['sometimes', 'nullable', 'string'],
             'maintenance_sampai' => ['sometimes', 'nullable', 'date'],
@@ -90,6 +94,13 @@ class AppSettingController extends Controller
                 $validated['academic_year_id'] = $tahunSemester;
             }
         }
+
+        if (! empty($validated['clear_gemini_api_key'])) {
+            $validated['gemini_api_key'] = null;
+        } elseif (array_key_exists('gemini_api_key', $validated) && trim((string) $validated['gemini_api_key']) === '') {
+            unset($validated['gemini_api_key']);
+        }
+        unset($validated['clear_gemini_api_key']);
 
         $setting->update($validated);
 
@@ -163,5 +174,42 @@ class AppSettingController extends Controller
             'message' => $result['message'],
             'data' => $result['data'] ?? null,
         ]);
+    }
+
+    /**
+     * Uji koneksi API Gemini AI memakai kunci pada permintaan atau yang tersimpan.
+     */
+    public function geminiTest(Request $request, GeminiClient $gemini): JsonResponse
+    {
+        $request->validate([
+            'gemini_api_key' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $setting = AppSetting::instance();
+        $apiKey = trim((string) ($request->input('gemini_api_key') ?: $setting->gemini_api_key ?: config('ai.gemini.api_key', '')));
+
+        if ($apiKey === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kunci API Gemini belum diisi. Masukkan kunci API lalu coba lagi.',
+            ], 422);
+        }
+
+        try {
+            $hasil = $gemini->kirimJson($apiKey, 'Balas hanya dengan JSON objek {"status":"ok"} tanpa teks lain.', 64);
+            $ok = ! empty($hasil);
+
+            return response()->json([
+                'success' => $ok,
+                'message' => $ok
+                    ? 'Koneksi API Gemini AI berhasil dan siap digunakan.'
+                    : 'Gemini merespons, tetapi format jawaban tidak terbaca.',
+            ], $ok ? 200 : 422);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Koneksi Gemini gagal: '.$e->getMessage(),
+            ], 422);
+        }
     }
 }

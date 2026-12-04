@@ -50,7 +50,25 @@
        class="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
         <i class="ri ri-arrow-left-line"></i> Kembali ke Rekap Nilai
     </a>
-    <span class="text-xs text-slate-500">{{ $schedule->title }}</span>
+    <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs text-slate-500">{{ $schedule->title }}</span>
+        @if (!empty($prevAttemptId) || !empty($nextAttemptId))
+            <div class="inline-flex items-center gap-1">
+                @if (!empty($prevAttemptId))
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-arrow-left-s-line"
+                                     href="{{ route('cbt.admin.nilai.koreksi', ['id' => $schedule->id, 'attempt' => $prevAttemptId]) }}">
+                        Sebelumnya
+                    </x-admin::button>
+                @endif
+                @if (!empty($nextAttemptId))
+                    <x-admin::button variant="outline" size="sm" icon="ri ri-arrow-right-s-line"
+                                     href="{{ route('cbt.admin.nilai.koreksi', ['id' => $schedule->id, 'attempt' => $nextAttemptId]) }}">
+                        Berikutnya
+                    </x-admin::button>
+                @endif
+            </div>
+        @endif
+    </div>
 </div>
 
 {{-- ── Identitas peserta & ringkasan nilai ─────────────────────────────────── --}}
@@ -67,15 +85,15 @@
                 · Attempt #{{ $attempt->id }}
             </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2" data-summary-status-wrap>
             @if ($result !== null)
                 @if ($lulus)
-                    <x-admin::badge variant="success"><i class="ri ri-checkbox-circle-fill"></i> LULUS</x-admin::badge>
+                    <x-admin::badge variant="success" data-summary-status><i class="ri ri-checkbox-circle-fill"></i> LULUS</x-admin::badge>
                 @else
-                    <x-admin::badge variant="danger"><i class="ri ri-close-circle-fill"></i> REMIDI</x-admin::badge>
+                    <x-admin::badge variant="danger" data-summary-status><i class="ri ri-close-circle-fill"></i> REMIDI</x-admin::badge>
                 @endif
             @else
-                <x-admin::badge variant="secondary">Belum ada hasil</x-admin::badge>
+                <x-admin::badge variant="secondary" data-summary-status>Belum ada hasil</x-admin::badge>
             @endif
             @if ($bolehKelola)
                 <button type="button" onclick="location.reload()"
@@ -89,17 +107,17 @@
     <div class="grid grid-cols-2 gap-4 px-5 py-4 sm:grid-cols-3 lg:grid-cols-5">
         <div>
             <p class="text-[0.7rem] font-semibold uppercase tracking-wide text-slate-500">Nilai Dasar</p>
-            <p class="mt-1 font-mono text-lg font-bold text-slate-700 dark:text-slate-300">{{ $nilaiDasar === null ? '—' : $angka($nilaiDasar) }}</p>
+            <p data-summary-raw class="mt-1 font-mono text-lg font-bold text-slate-700 dark:text-slate-300">{{ $nilaiDasar === null ? '—' : $angka($nilaiDasar) }}</p>
         </div>
         <div>
             <p class="text-[0.7rem] font-semibold uppercase tracking-wide text-slate-500">Katrol</p>
-            <p class="mt-1 font-mono text-lg font-bold {{ (float) $katrol > 0 ? 'text-sky-600 dark:text-sky-400' : ((float) $katrol < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400') }}">
+            <p data-summary-katrol class="mt-1 font-mono text-lg font-bold {{ (float) $katrol > 0 ? 'text-sky-600 dark:text-sky-400' : ((float) $katrol < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400') }}">
                 {{ $katrol === null ? '—' : ((float) $katrol > 0 ? '+' : '').$angka($katrol) }}
             </p>
         </div>
         <div>
             <p class="text-[0.7rem] font-semibold uppercase tracking-wide text-slate-500">Nilai Akhir</p>
-            <p class="mt-1 font-mono text-lg font-bold {{ $lulus ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+            <p data-summary-final class="mt-1 font-mono text-lg font-bold {{ $lulus ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                 {{ $nilaiAkhir === null ? '—' : $angka($nilaiAkhir) }}
             </p>
         </div>
@@ -109,8 +127,8 @@
         </div>
         <div>
             <p class="text-[0.7rem] font-semibold uppercase tracking-wide text-slate-500">Perlu Koreksi</p>
-            <p class="mt-1 font-mono text-lg font-bold {{ $sisaKoreksi > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }}">{{ $sisaKoreksi }}</p>
-            <p class="text-[0.7rem] text-slate-500">Isian {{ $sisaIsian }} · Esai {{ $sisaEsai }}</p>
+            <p data-summary-pending class="mt-1 font-mono text-lg font-bold {{ $sisaKoreksi > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }}">{{ $sisaKoreksi }}</p>
+            <p data-summary-pending-detail class="text-[0.7rem] text-slate-500">Isian {{ $sisaIsian }} · Esai {{ $sisaEsai }}</p>
         </div>
     </div>
 
@@ -141,7 +159,7 @@
         <div class="space-y-4 p-5">
             @foreach ($isian as $item)
                 <div class="overflow-hidden rounded-xl border border-line bg-surface"
-                     data-koreksi-item data-answer-id="{{ $item['answer_id'] }}">
+                     data-koreksi-item data-koreksi-type="isian" data-terkoreksi="{{ $item['manually_graded'] ? '1' : '0' }}" data-answer-id="{{ $item['answer_id'] }}">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-slate-50/60 px-4 py-2.5 dark:bg-slate-850/60">
                         <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">
                             Soal Isian No. {{ $item['question_number'] ?? $loop->iteration }}
@@ -177,6 +195,14 @@
                                            class="w-24 rounded-lg border border-line bg-surface px-2.5 py-1 text-center font-mono text-xs font-bold text-primary focus:border-primary focus:ring-1 focus:ring-primary">
                                 </div>
                                 <x-admin::button variant="primary" size="sm" icon="ri-save-line" type="button" data-koreksi-simpan>Simpan</x-admin::button>
+                                <div class="inline-flex items-center gap-1">
+                                    @foreach ([0, 50, 75, 100] as $cepat)
+                                        <button type="button" data-koreksi-quick="{{ $cepat }}"
+                                                class="rounded-md border border-line bg-surface-muted px-2 py-1 font-mono text-[11px] font-semibold text-ink hover:bg-primary/10 hover:text-primary transition-colors">
+                                            {{ $cepat }}
+                                        </button>
+                                    @endforeach
+                                </div>
                                 <p class="text-[0.7rem] text-slate-500">Nilai penuh hanya pada skor 100.</p>
                             </div>
                         @endif
@@ -206,7 +232,7 @@
         <div class="space-y-4 p-5">
             @foreach ($esai as $item)
                 <div class="overflow-hidden rounded-xl border border-line bg-surface"
-                     data-koreksi-item data-answer-id="{{ $item['answer_id'] }}">
+                     data-koreksi-item data-koreksi-type="isian" data-terkoreksi="{{ $item['manually_graded'] ? '1' : '0' }}" data-answer-id="{{ $item['answer_id'] }}">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-slate-50/60 px-4 py-2.5 dark:bg-slate-850/60">
                         <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">
                             Soal Esai No. {{ $item['question_number'] ?? $loop->iteration }}
@@ -240,6 +266,14 @@
                                            class="w-24 rounded-lg border border-line bg-surface px-2.5 py-1 text-center font-mono text-xs font-bold text-primary focus:border-primary focus:ring-1 focus:ring-primary">
                                 </div>
                                 <x-admin::button variant="primary" size="sm" icon="ri-save-line" type="button" data-koreksi-simpan>Simpan</x-admin::button>
+                                <div class="inline-flex items-center gap-1">
+                                    @foreach ([0, 50, 75, 100] as $cepat)
+                                        <button type="button" data-koreksi-quick="{{ $cepat }}"
+                                                class="rounded-md border border-line bg-surface-muted px-2 py-1 font-mono text-[11px] font-semibold text-ink hover:bg-primary/10 hover:text-primary transition-colors">
+                                            {{ $cepat }}
+                                        </button>
+                                    @endforeach
+                                </div>
                                 <p class="text-[0.7rem] text-slate-500">Skor ≥ KKM {{ $angka($kkm) }} dihitung tuntas.</p>
                             </div>
                         @endif
@@ -374,6 +408,46 @@
 @push('scripts')
 <script>
 (function () {
+    function formatAngka(v) {
+        return Number(v).toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function perbaruiRingkasan(result) {
+        if (!result) return;
+        var elRaw = document.querySelector('[data-summary-raw]');
+        var elKatrol = document.querySelector('[data-summary-katrol]');
+        var elFinal = document.querySelector('[data-summary-final]');
+        var elStatus = document.querySelector('[data-summary-status]');
+
+        if (elRaw) elRaw.textContent = formatAngka(result.raw_score);
+        if (elKatrol) {
+            var k = Number(result.katrol_points || 0);
+            elKatrol.textContent = (k > 0 ? '+' : '') + formatAngka(k);
+        }
+        if (elFinal) {
+            elFinal.textContent = formatAngka(result.final_score);
+            elFinal.className = 'mt-1 font-mono text-lg font-bold ' + (result.is_passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400');
+        }
+        if (elStatus) {
+            elStatus.innerHTML = result.is_passed
+                ? '<i class="ri ri-checkbox-circle-fill"></i> LULUS'
+                : '<i class="ri ri-close-circle-fill"></i> REMIDI';
+        }
+
+        var sisaIsian = document.querySelectorAll('[data-koreksi-item][data-koreksi-type="isian"][data-terkoreksi="0"]').length;
+        var sisaEsai = document.querySelectorAll('[data-koreksi-item][data-koreksi-type="esai"][data-terkoreksi="0"]').length;
+        var sisaTotal = sisaIsian + sisaEsai;
+        var elPending = document.querySelector('[data-summary-pending]');
+        var elPendingDetail = document.querySelector('[data-summary-pending-detail]');
+        if (elPending) {
+            elPending.textContent = String(sisaTotal);
+            elPending.className = 'mt-1 font-mono text-lg font-bold ' + (sisaTotal > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400');
+        }
+        if (elPendingDetail) {
+            elPendingDetail.textContent = 'Isian ' + sisaIsian + ' · Esai ' + sisaEsai;
+        }
+    }
+
     // Koreksi manual: satu tombol per butir. Skor dikirim 0–100, server
     // menormalkannya dan mengagregasi ulang nilai akhir lewat mesin yang sama
     // dengan submit — katrol yang sudah ditetapkan tetap dipertahankan.
@@ -385,6 +459,13 @@
         if (!tombol || !masukan) {
             return;
         }
+
+        kartu.querySelectorAll('[data-koreksi-quick]').forEach(function (quickBtn) {
+            quickBtn.addEventListener('click', function () {
+                masukan.value = quickBtn.dataset.koreksiQuick;
+                tombol.click();
+            });
+        });
 
         tombol.addEventListener('click', function () {
             var nilai = parseFloat(masukan.value);
@@ -420,6 +501,7 @@
                     status.className = 'inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
                 }
 
+                perbaruiRingkasan(d.data && d.data.result);
                 cbtToast('success', d.message || 'Skor disimpan.');
             }).catch(function (e) {
                 cbtToast('error', 'Gagal: ' + e.message);
