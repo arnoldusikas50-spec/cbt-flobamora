@@ -64,7 +64,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/guru/tujuan/export', fn () => redirect()->route('cbt.guru.tujuan.export_pdf'));
     Route::get('/guru/tujuan/export_excel', fn () => redirect()->route('cbt.guru.tujuan.export'));
     Route::get('/guru/tujuan/download_template', fn () => redirect()->route('cbt.guru.tujuan.template'));
-    // Dasbor staf kanonik kini dilayani langsung di /dashboard (nama route
+    // Beranda staf kanonik kini dilayani langsung di /dashboard (nama route
     // `cbt.admin.dashboard`). Siswa yang membuka URL ini tetap diarahkan ke
     // portalnya — paritas alias CI4 `/dashboard`. Peran di luar staf admin
     // ditolak 403, setara middleware cbt.role pada grup /cbt/admin.

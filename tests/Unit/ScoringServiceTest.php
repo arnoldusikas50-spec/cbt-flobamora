@@ -57,6 +57,23 @@ test('evaluates number line (interaktif) correctly', function () {
         ->and($result['is_correct'])->toBeFalse();
 });
 
+test('numberline menolak jawaban kosong dan non-numerik', function () {
+    // Dulu jawaban kosong lolos ke cabang interaktif dan di-cast 0.0 — soal
+    // dengan correct_value 0 menilai kosong sebagai benar.
+    $data = ['correct_value' => 0, 'tolerance' => 0];
+
+    foreach ([null, '', [], ['value' => null], 'bukan angka'] as $kosong) {
+        $result = $this->scoring->skorSoal('isian', $kosong, null, 'numberline', $data);
+        expect($result['skor'])->toBe(0.0)
+            ->and($result['is_correct'])->toBeFalse();
+    }
+
+    // Jawaban "0" yang sah tetap dinilai benar.
+    $result = $this->scoring->skorSoal('isian', '0', null, 'numberline', $data);
+    expect($result['skor'])->toBe(1.0)
+        ->and($result['is_correct'])->toBeTrue();
+});
+
 test('evaluates PGK (Multiple Choice with penalty) correctly', function () {
     $kunci = json_encode(['A', 'C']);
 
@@ -79,6 +96,16 @@ test('evaluates PGK (Multiple Choice with penalty) correctly', function () {
     $result = $this->scoring->skorSoal(2, json_encode(['A', 'C']), $kunci);
     expect($result['skor'])->toBe(1.0)
         ->and($result['is_correct'])->toBeTrue();
+});
+
+test('PGK mengabaikan pilihan duplikat', function () {
+    $kunci = json_encode(['A', 'B']);
+
+    // Dulu ["A","A"] dihitung 2 benar -> skor 1.0. Sekarang dedupe: 1 benar,
+    // 0 salah -> (1-0)/2 = 0.5.
+    $result = $this->scoring->skorSoal('pgk', json_encode(['A', 'A']), $kunci);
+    expect($result['skor'])->toBe(0.5)
+        ->and($result['is_correct'])->toBeFalse();
 });
 
 test('evaluates PGKK (True/False Matrix) correctly', function () {
@@ -143,13 +170,35 @@ test('evaluates Jodohkan (Matching) correctly', function () {
         ->and($result['is_correct'])->toBeFalse();
 });
 
-test('evaluates Esai (Manual / Numeric grading)', function () {
-    // Numeric value from teacher grading (e.g. 85 / 100)
-    $result = $this->scoring->skorSoal('esai', '85', null);
-    expect($result['skor'])->toBe(0.85)
+test('evaluates Esai — input siswa tidak pernah diskor otomatis', function () {
+    // Dulu jawaban numerik langsung dinilai ("85" -> 0.85) — celah self-grading.
+    // Kini esai hanya cocok bila sama persis dengan kunci; koreksi resmi
+    // dilakukan guru lewat ExamGradeController (manually_graded).
+    foreach (['85', '100', '60'] as $inputSiswa) {
+        $result = $this->scoring->skorSoal('esai', $inputSiswa, null);
+        expect($result['skor'])->toBe(0.0)
+            ->and($result['is_correct'])->toBeFalse();
+    }
+
+    // Jawaban yang persis sama dengan kunci tetap bernilai penuh.
+    $result = $this->scoring->skorSoal('esai', 'jawaban lengkap', 'Jawaban lengkap');
+    expect($result['skor'])->toBe(1.0)
+        ->and($result['is_correct'])->toBeTrue();
+});
+
+test('PGKK mengikuti huruf opsi non-berurutan saat opsi diberikan', function () {
+    // Opsi tersimpan dengan huruf A, B, D (C kosong). Kunci posisional lama
+    // ['B','S','B'] harus menempel ke A, B, D — bukan A, B, C.
+    $opsi = ['A' => 'Pernyataan 1', 'B' => 'Pernyataan 2', 'D' => 'Pernyataan 3'];
+    $kunci = json_encode(['B', 'S', 'B']); // A=B, B=S, D=B
+
+    $jawabBenar = json_encode(['A' => 'B', 'B' => 'S', 'D' => 'B']);
+    $result = $this->scoring->skorSoal('pgkk', $jawabBenar, $kunci, null, null, $opsi);
+    expect($result['skor'])->toBe(1.0)
         ->and($result['is_correct'])->toBeTrue();
 
-    $result = $this->scoring->skorSoal('esai', '60', null);
-    expect($result['skor'])->toBe(0.60)
-        ->and($result['is_correct'])->toBeFalse();
+    // Tanpa $opsi, fallback lama menganggap posisi 3 = huruf C — jawaban 'D'
+    // tidak pernah cocok.
+    $result = $this->scoring->skorSoal('pgkk', $jawabBenar, $kunci);
+    expect($result['skor'])->toBe(0.6667);
 });

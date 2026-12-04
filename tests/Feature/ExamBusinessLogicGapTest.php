@@ -47,6 +47,7 @@ beforeEach(function () {
         'end_time' => Carbon::now()->addHours(2),
         'duration_minutes' => 60,
         'randomize_questions' => false,
+        'randomize_options' => false,
         'require_token' => false,
         'status' => 'active',
         'kkm' => 75.00,

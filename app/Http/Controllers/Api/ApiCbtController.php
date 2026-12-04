@@ -12,6 +12,7 @@ use App\Models\ExamAttempt;
 use App\Models\ExamSchedule;
 use App\Models\Question;
 use App\Models\Student;
+use App\Services\PengacakOpsi;
 use App\Services\ScoringRecalculator;
 use App\Support\Agama;
 use Carbon\Carbon;
@@ -286,6 +287,18 @@ class ApiCbtController extends Controller
 
             $pgkk = $q->adalahBenarSalah() ? $q->tampilanBenarSalah($saved?->answer) : null;
 
+            // PG/PGK: acak opsi dengan huruf tampilan; jawaban tersimpan
+            // (huruf kanonik) diterjemahkan ke huruf tampilan.
+            $isPilihan = ! $menjodohkan && ! $pgkk
+                && in_array($q->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true);
+            $benihOpsi = ($attempt?->id ?? 0).'-'.$q->id;
+            $opsiAcak = ($isPilihan && $schedule?->randomize_options)
+                ? PengacakOpsi::opsiTampil($q->options, $benihOpsi)
+                : null;
+            $jawabanTersimpan = $opsiAcak !== null
+                ? PengacakOpsi::keTampilan($saved?->answer, $q->options, $benihOpsi)
+                : $saved?->answer;
+
             return [
                 'id' => $q->id,
                 'id_soal' => $q->id,
@@ -293,24 +306,26 @@ class ApiCbtController extends Controller
                 'tipe' => $q->question_type?->value,
                 'butir_soal' => $q->content,
                 // Opsi dikirim; KUNCI JAWABAN dikecualikan (PRD 9.3).
-                'opsi' => ($menjodohkan || $pgkk) ? [] : (is_array($q->options)
-                    ? (function () use ($q) {
-                        $out = [];
-                        $i = 0;
-                        foreach ($q->options as $kode => $label) {
-                            $out[] = [
-                                'kode' => is_int($kode) ? chr(65 + $i) : (string) $kode,
-                                'label' => is_array($label) ? ($label['label'] ?? $label['teks'] ?? '') : (string) $label,
-                            ];
-                            $i++;
-                        }
+                'opsi' => ($menjodohkan || $pgkk) ? [] : ($opsiAcak !== null
+                    ? collect($opsiAcak)->map(fn ($teks, $kode) => ['kode' => $kode, 'label' => $teks])->values()->all()
+                    : (is_array($q->options)
+                        ? (function () use ($q) {
+                            $out = [];
+                            $i = 0;
+                            foreach ($q->options as $kode => $label) {
+                                $out[] = [
+                                    'kode' => is_int($kode) ? chr(65 + $i) : (string) $kode,
+                                    'label' => is_array($label) ? ($label['label'] ?? $label['teks'] ?? '') : (string) $label,
+                                ];
+                                $i++;
+                            }
 
-                        return $out;
-                    })()
-                    : []),
+                            return $out;
+                        })()
+                        : [])),
                 'menjodohkan' => $menjodohkan,
                 'pgkk' => $pgkk,
-                'jawaban_tersimpan' => $saved?->answer ?? null,
+                'jawaban_tersimpan' => $jawabanTersimpan,
                 'is_doubtful' => (bool) ($saved?->is_doubtful ?? false),
                 'revision_version' => $saved?->revision_version ?? 0,
             ];
@@ -384,13 +399,26 @@ class ApiCbtController extends Controller
             ], 403);
         }
 
+        // Jawaban PG/PGK datang sebagai huruf tampilan — petakan ke huruf
+        // kanonik sebelum disimpan (scoring lewat antrean saat submit).
+        $answerInput = $request->input('answer');
+        $question = Question::with('parent')->find((int) $request->input('question_id'));
+        $interactionType = $question?->interaction_type ?: $question?->parent?->interaction_type;
+
+        if ($question
+            && $attempt->examSchedule?->randomize_options
+            && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)
+            && ! in_array($interactionType, ['hotspot', 'numberline'], true)) {
+            $answerInput = PengacakOpsi::keKanonik($answerInput, $question->options, $attempt->id.'-'.$question->id);
+        }
+
         // Bentuk jawaban dikirim apa adanya: cast 'array' pada ExamAnswer yang
         // mengurus encoding. `json_encode()` manual di sini menghasilkan double-
         // encode ('["A"]' → '"[\"A\"]"') sehingga skor ikut rusak.
         $answer = $attempt->answers()->updateOrCreate(
             ['question_id' => $request->input('question_id')],
             [
-                'answer' => $request->input('answer'),
+                'answer' => $answerInput,
                 'is_doubtful' => $request->boolean('is_doubtful', false),
                 'answered_at' => Carbon::now(),
             ]

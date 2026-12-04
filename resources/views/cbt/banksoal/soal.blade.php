@@ -755,17 +755,31 @@
             this.hsImageUrl = String(parsed.image_url || '');
             const rawRegions = Array.isArray(parsed.regions) ? parsed.regions : [];
             this.hsRegions = rawRegions.map((r, idx) => {
+                const shape = r.shape === 'circle' ? 'circle' : 'rect';
                 const c = Array.isArray(r.coords) ? r.coords : [10, 10, 100, 80];
+                if (shape === 'circle') {
+                    return {
+                        id: String(r.id || ('r' + (idx + 1))),
+                        shape: 'circle',
+                        x: Math.round(Number(c[0] ?? 50)),
+                        y: Math.round(Number(c[1] ?? 50)),
+                        w: 80,
+                        h: 60,
+                        rad: Math.max(10, Math.round(Number(c[2] ?? 35)))
+                    };
+                }
                 const x1 = Number(c[0] ?? 10);
                 const y1 = Number(c[1] ?? 10);
                 const x2 = Number(c[2] ?? (x1 + 80));
                 const y2 = Number(c[3] ?? (y1 + 60));
                 return {
                     id: String(r.id || ('r' + (idx + 1))),
+                    shape: 'rect',
                     x: Math.round(x1),
                     y: Math.round(y1),
                     w: Math.max(15, Math.round(x2 - x1)),
-                    h: Math.max(15, Math.round(y2 - y1))
+                    h: Math.max(15, Math.round(y2 - y1)),
+                    rad: 35
                 };
             });
             this.hsCorrectRegion = String(parsed.correct_region || (this.hsRegions[0]?.id || ''));
@@ -803,12 +817,24 @@
         }
         if (this.interactionType === 'hotspot') {
             const regions = (this.hsRegions || []).map(r => {
+                const id = String(r.id || 'r1').trim() || 'r1';
+                if (r.shape === 'circle') {
+                    return {
+                        id,
+                        shape: 'circle',
+                        coords: [
+                            Math.max(0, Number(r.x || 0)),
+                            Math.max(0, Number(r.y || 0)),
+                            Math.max(10, Number(r.rad || 35))
+                        ]
+                    };
+                }
                 const x = Math.max(0, Number(r.x || 0));
                 const y = Math.max(0, Number(r.y || 0));
                 const w = Math.max(10, Number(r.w || 60));
                 const h = Math.max(10, Number(r.h || 50));
                 return {
-                    id: String(r.id || 'r1').trim() || 'r1',
+                    id,
                     shape: 'rect',
                     coords: [x, y, x + w, y + h]
                 };
@@ -822,12 +848,12 @@
         return '';
     },
 
-    addHotspotRegion(x = 20, y = 20) {
+    addHotspotRegion(x = 20, y = 20, shape = 'rect') {
         let num = (this.hsRegions || []).length + 1;
         const used = new Set((this.hsRegions || []).map(r => r.id));
         while (used.has('r' + num)) num++;
         const id = 'r' + num;
-        this.hsRegions.push({ id, x: Math.round(x), y: Math.round(y), w: 80, h: 60 });
+        this.hsRegions.push({ id, shape, x: Math.round(x), y: Math.round(y), w: 80, h: 60, rad: 35 });
         if (!this.hsCorrectRegion) this.hsCorrectRegion = id;
         this.isDirty = true;
     },
@@ -1427,11 +1453,11 @@
                                             <div class="relative inline-block max-w-full overflow-auto rounded-lg border border-line bg-slate-100 dark:bg-slate-900">
                                                 <img :src="hsImageUrl" alt="Pratinjau Hotspot" class="block max-w-none cursor-crosshair select-none" @click="onHotspotPreviewClick($event)">
                                                 <template x-for="(r, rIdx) in hsRegions" :key="r.id + '-' + rIdx">
-                                                    <div class="absolute flex items-center justify-center rounded border-2 text-[0.65rem] font-bold shadow-xs transition-colors"
-                                                         :class="hsCorrectRegion === r.id ? 'border-emerald-500 bg-emerald-500/25 text-emerald-900' : 'border-blue-500 border-dashed bg-blue-500/15 text-blue-900'"
-                                                         :style="`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;`"
+                                                    <div class="absolute flex items-center justify-center border-2 text-[0.65rem] font-bold shadow-xs transition-colors"
+                                                         :class="[hsCorrectRegion === r.id ? 'border-emerald-500 bg-emerald-500/25 text-emerald-900' : 'border-blue-500 border-dashed bg-blue-500/15 text-blue-900', r.shape === 'circle' ? 'rounded-full' : 'rounded']"
+                                                         :style="r.shape === 'circle' ? `left:${r.x - (r.rad || 35)}px;top:${r.y - (r.rad || 35)}px;width:${(r.rad || 35)*2}px;height:${(r.rad || 35)*2}px;` : `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;`"
                                                          @click.stop="hsCorrectRegion = r.id; isDirty = true"
-                                                         title="Klik kotak ini untuk menjadikannya kunci benar">
+                                                         title="Klik area ini untuk menjadikannya kunci benar">
                                                         <span class="rounded bg-white/85 px-1 py-0.5 text-[0.6rem] text-slate-800" x-text="r.id + (hsCorrectRegion === r.id ? ' (Kunci)' : '')"></span>
                                                     </div>
                                                 </template>
@@ -1454,17 +1480,28 @@
                                                     <input type="text" x-model="r.id" @input="isDirty = true" class="{{ $inpSm }} w-full px-1.5 py-0.5 text-[0.7rem] font-bold" placeholder="r1">
                                                 </label>
                                                 <div class="col-span-2">
-                                                    <input type="number" x-model.number="r.x" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Posisi X (px)" placeholder="X">
+                                                    <select x-model="r.shape" @change="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.68rem]" title="Bentuk area">
+                                                        <option value="rect">Kotak</option>
+                                                        <option value="circle">Lingkaran</option>
+                                                    </select>
                                                 </div>
                                                 <div class="col-span-2">
-                                                    <input type="number" x-model.number="r.y" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Posisi Y (px)" placeholder="Y">
+                                                    <input type="number" x-model.number="r.x" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" :title="r.shape === 'circle' ? 'Pusat X (px)' : 'Posisi X (px)'" placeholder="X">
                                                 </div>
                                                 <div class="col-span-2">
-                                                    <input type="number" min="10" x-model.number="r.w" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Lebar (px)" placeholder="Lebar">
+                                                    <input type="number" x-model.number="r.y" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" :title="r.shape === 'circle' ? 'Pusat Y (px)' : 'Posisi Y (px)'" placeholder="Y">
                                                 </div>
-                                                <div class="col-span-2">
-                                                    <input type="number" min="10" x-model.number="r.h" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Tinggi (px)" placeholder="Tinggi">
-                                                </div>
+                                                <template x-if="r.shape !== 'circle'">
+                                                    <div class="col-span-2 flex gap-1">
+                                                        <input type="number" min="10" x-model.number="r.w" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Lebar (px)" placeholder="L">
+                                                        <input type="number" min="10" x-model.number="r.h" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Tinggi (px)" placeholder="T">
+                                                    </div>
+                                                </template>
+                                                <template x-if="r.shape === 'circle'">
+                                                    <div class="col-span-2">
+                                                        <input type="number" min="10" x-model.number="r.rad" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Radius lingkaran (px)" placeholder="Radius">
+                                                    </div>
+                                                </template>
                                                 <div class="col-span-1 text-right">
                                                     <button type="button" class="text-red-500 hover:text-red-700" @click="removeHotspotRegion(rIdx)" title="Hapus area">
                                                         <i class="ri ri-delete-bin-line"></i>

@@ -77,6 +77,7 @@ beforeEach(function () {
         'kkm' => 75.00,
         'remedial_max_attempts' => 1,
         'show_results' => true,
+        'randomize_options' => false,
     ]);
 
     $this->room = ExamRoom::create([

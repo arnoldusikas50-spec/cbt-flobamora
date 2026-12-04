@@ -191,19 +191,34 @@ class RemedialService
                 ? $question->tampilanBenarSalah($answer?->answer)
                 : null;
 
+            // PG/PGK memakai huruf opsi acak yang sama dengan layar ujian;
+            // jawaban tersimpan (kanonik) diterjemahkan ke huruf tampilan.
+            $opsiTampil = null;
+            $savedTampil = $answer?->answer;
+            $benihOpsi = $attempt->id.'-'.$question->id;
+
+            if (! $menjodohkan && ! $pgkk
+                && (bool) $schedule?->randomize_options
+                && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)) {
+                $opsiTampil = PengacakOpsi::opsiTampil($question->options, $benihOpsi);
+                if ($opsiTampil !== null) {
+                    $savedTampil = PengacakOpsi::keTampilan($savedTampil, $question->options, $benihOpsi);
+                }
+            }
+
             $items[] = [
                 'id' => $question->id,
                 'number' => $question->number,
                 'type' => $question->question_type?->value,
                 'content' => $question->content,
                 // Opsi tampilan pilihan (hanya teks) — kunci jawaban TIDAK pernah ikut (PRD 9.3)
-                'options' => ($menjodohkan || $pgkk) ? null : $question->options,
+                'options' => ($menjodohkan || $pgkk) ? null : ($opsiTampil ?? $question->options),
                 'menjodohkan' => $menjodohkan,
                 'pgkk' => $pgkk,
                 'is_saved' => $answer !== null,
                 'is_correct' => $isCorrect,
                 'editable' => ! $isCorrect, // hanya salah/kosong yang boleh diubah
-                'saved_answer' => $answer?->answer,
+                'saved_answer' => $savedTampil,
             ];
         }
 
@@ -240,6 +255,18 @@ class RemedialService
 
         if (! $attempt->adakahButir($questionId)) {
             throw new \InvalidArgumentException('Butir soal ini bukan bagian ujian Anda.');
+        }
+
+        // Jawaban PG/PGK remedial datang sebagai huruf tampilan — petakan ke
+        // huruf kanonik sebelum disimpan (skor dihitung ulang saat selesai).
+        $question = Question::with('parent')->find($questionId);
+        $interactionType = $question?->interaction_type ?: $question?->parent?->interaction_type;
+
+        if ($question
+            && $attempt->examSchedule?->randomize_options
+            && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)
+            && ! in_array($interactionType, ['hotspot', 'numberline'], true)) {
+            $answer = PengacakOpsi::keKanonik($answer, $question->options, $attempt->id.'-'.$question->id);
         }
 
         if (strlen((string) json_encode($answer)) > 65536) {

@@ -103,6 +103,7 @@ beforeEach(function () {
         'kkm' => 75.00,
         'remedial_max_attempts' => 2,
         'show_results' => true,
+        'randomize_options' => false,
     ]);
 
     // Seed = 4 butir tampil; qCadang tidak ikut.

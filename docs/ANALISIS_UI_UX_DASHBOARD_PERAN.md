@@ -139,7 +139,7 @@ Fakta penting yang membatasi desain:
 | G7 | Pengawas tidak mendapat konteks penugasan di beranda | `ProctorScope` hanya dipakai di halaman monitoring | Pengawas harus membuka monitoring untuk tahu ditugaskan di mana | Sedang |
 | G8 | Tidak ada penanda peran selain teks kecil | `user-role` di dropdown navbar | Pembedaan tidak terlihat sekilas | Sedang |
 | G9 | Grid KPI 5 kolom tidak responsif | `grid-cols-5` tanpa varian breakpoint di dashboard | Kartu terjepit di ponsel | Sedang |
-| G10 | Istilah tidak konsisten | "HOME" untuk admin, "MENU UTAMA" untuk peran lain; "Beranda" vs "Dasbor Utama" | Navigasi terasa berbeda tanpa alasan | Rendah |
+| G10 | Istilah tidak konsisten | "HOME" untuk admin, "MENU UTAMA" untuk peran lain; "Beranda" vs "Beranda Utama" | Navigasi terasa berbeda tanpa alasan | Rendah |
 | G11 | Label menu tidak sesuai persona | Guru mendapat item "Panduan Pengawas" | Guru yang juga proktor wajar, tetapi labelnya menyesatkan | Rendah |
 | G12 | Tidak ada indikator beban kerja lintas modul | Badge hanya di Kartu Soal | Tugas menumpuk tidak terlihat di tempat pertama | Sedang |
 | G13 | Warna status dan warna identitas berpotensi bertabrakan | `primary` dipakai untuk tombol, badge, tautan, dan status | Menambah aksen peran tanpa aturan akan membuat makna warna kabur | Sedang |
@@ -613,7 +613,7 @@ dengan menu** (memperbaiki G4).
 |---|---|---|
 | `HOME` | `RINGKASAN` | Campuran bahasa Inggris dalam UI Indonesia |
 | `MENU UTAMA` | `TUGAS SAYA` / `PENGAWASAN SAYA` | Menyatakan isi, bukan posisi |
-| `Beranda` | `Dashboard` | Konsisten dengan judul halaman "Dasbor Utama" |
+| `Beranda` | `Dashboard` | Konsisten dengan judul halaman "Beranda Utama" |
 | `Panduan Pengawas` | `Panduan Pengawasan` | Berlaku juga untuk guru proktor |
 | `Administrasi Ujian` | tetap | Sudah berupa kata kerja benda yang jelas |
 
@@ -628,7 +628,7 @@ dengan menu** (memperbaiki G4).
 │ NAVBAR: [☰] [logo] [chip peran] [periode]      [🔔][🌙][👤]  │
 ├───────────┬──────────────────────────────────────────────────┤
 │ SIDEBAR   │ PAGE HEADER (satu-satunya judul halaman)         │
-│ ▔▔▔ aksen │ [ikon] Dasbor …            [aksi halaman]        │
+│ ▔▔▔ aksen │ [ikon] Beranda …            [aksi halaman]        │
 │ menu      ├──────────────────────────────────────────────────┤
 │           │ ZONA 1 — Prioritas (di atas lipatan)             │
 │           │ ZONA 2 — Angka pendukung                         │
@@ -642,7 +642,7 @@ Grid: `grid-cols-12`, gutter `gap-5 sm:gap-6`, kartu `rounded-card`,
 
 Kendala test: dashboard **tidak boleh** mengulang judul halaman sebagai heading
 di dalam konten. Karena itu zona 1 memakai kalimat sapaan/ringkasan, bukan
-`<h1>Dasbor Utama`.
+`<h1>Beranda Utama`.
 
 ### 7.2 Admin
 
@@ -1115,7 +1115,7 @@ dikirim ke browser.
 | Kartu KPI per peran | `resources/views/cbt/admin/dashboard.blade.php` | Kartu dibangun kondisional; modul yang tidak dimiliki peran tidak dirender sebagai "0" |
 | Grid KPI adaptif | `resources/views/cbt/admin/dashboard.blade.php` | 3/4/5 kolom mengikuti jumlah kartu |
 | Subjudul per peran | `resources/views/cbt/admin/dashboard.blade.php` | Mengikuti pekerjaan peran; ditulis bentuk blok agar ter-escape |
-| Rute dasbor | `routes/web.php` | Meneruskan `request()` ke `dashboard()` agar `Request $request` terisi |
+| Rute Beranda | `routes/web.php` | Meneruskan `request()` ke `dashboard()` agar `Request $request` terisi |
 | Guardrail baru | `tests/Feature/DashboardPeranTest.php` | 5 kasus: skop guru, skop pengawas, pengawas tanpa tugas, admin, panitia |
 
 Verifikasi: seluruh guardrail P0 tetap hijau ditambah `DashboardPeranTest` dan

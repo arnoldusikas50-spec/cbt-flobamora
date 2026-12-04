@@ -39,6 +39,7 @@ beforeEach(function () {
         'duration_minutes' => 60,
         'status' => 'active',
         'show_results' => true,
+        'randomize_options' => false,
     ]);
 
     $this->studentUser = User::create([

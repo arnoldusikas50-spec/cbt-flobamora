@@ -27,6 +27,7 @@ use App\Models\ExamSchedule;
 use App\Models\Question;
 use App\Models\Student;
 use App\Services\DocumentPdfService;
+use App\Services\PengacakOpsi;
 use App\Services\RemedialService;
 use App\Support\Agama;
 use Carbon\Carbon;
@@ -363,7 +364,7 @@ class StudentExamController extends Controller
      */
     public function showUjian(Request $request, int $attemptId): View|Response|RedirectResponse
     {
-        $attempt = ExamAttempt::with(['examSchedule.questionBank.subject', 'student.classroom', 'answers'])->findOrFail($attemptId);
+        $attempt = ExamAttempt::with(['examSchedule.questionBank.subject', 'student.classroom', 'answers.question'])->findOrFail($attemptId);
         $this->authorizeAttempt($request, $attempt);
 
         // Mode remedial (G18): attempt sudah completed tetapi sesi remedial sedang terbuka
@@ -400,12 +401,26 @@ class StudentExamController extends Controller
                 ->with('info', 'Sesi ujian ini belum dimulai atau baru direset pengawas. Silakan masuk kembali dari halaman jadwal.');
         }
 
-        $savedAnswersMap = $attempt->answers->mapWithKeys(fn ($ans) => [
-            $ans->question_id => [
-                'answer' => $ans->answer,
-                'is_doubtful' => (bool) $ans->is_doubtful,
-            ],
-        ])->all();
+        // Jawaban PG/PGK tersimpan sebagai huruf kanonik; peta navigator dan
+        // preselect opsi bekerja dalam huruf tampilan, jadi diterjemahkan di sini.
+        $acakOpsi = (bool) $attempt->examSchedule?->randomize_options;
+        $savedAnswersMap = $attempt->answers->mapWithKeys(function ($ans) use ($attempt, $acakOpsi) {
+            $answer = $ans->answer;
+            $question = $ans->question;
+
+            if ($acakOpsi
+                && $question
+                && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)) {
+                $answer = PengacakOpsi::keTampilan($answer, $question->options, $attempt->id.'-'.$question->id);
+            }
+
+            return [
+                $ans->question_id => [
+                    'answer' => $answer,
+                    'is_doubtful' => (bool) $ans->is_doubtful,
+                ],
+            ];
+        })->all();
 
         return response()
             ->view('cbt.ujian', compact('attempt', 'isRemedial', 'savedAnswersMap'))
@@ -547,6 +562,23 @@ class StudentExamController extends Controller
 
         $tampilanKhusus = $menjodohkan !== null || $pgkk !== null || $isInteractive;
 
+        // PG/PGK: acak opsi dengan huruf tampilan A, B, C, ... (huruf kanonik
+        // tidak pernah dikirim). Jawaban tersimpan diterjemahkan ke huruf
+        // tampilan supaya pilihan yang tampil tetap terpilih.
+        $opsiPayload = $question->options;
+        $savedPayload = $savedAnswer?->answer;
+        $benihOpsi = $attempt->id.'-'.$question->id;
+
+        if (! $tampilanKhusus
+            && (bool) $attempt->examSchedule?->randomize_options
+            && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)) {
+            $opsiAcak = PengacakOpsi::opsiTampil($question->options, $benihOpsi);
+            if ($opsiAcak !== null) {
+                $opsiPayload = $opsiAcak;
+                $savedPayload = PengacakOpsi::keTampilan($savedPayload, $question->options, $benihOpsi);
+            }
+        }
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -559,10 +591,10 @@ class StudentExamController extends Controller
                 'interaction_type' => $interactionType,
                 'interaction_data' => $this->safeInteractionData($question),
                 'content' => $question->content,
-                'options' => $tampilanKhusus ? null : $question->options, // Options text only, answer_key is excluded
+                'options' => $tampilanKhusus ? null : $opsiPayload, // Options text only, answer_key is excluded
                 'menjodohkan' => $menjodohkan,
                 'pgkk' => $pgkk,
-                'saved_answer' => $savedAnswer?->answer,
+                'saved_answer' => $savedPayload,
                 'is_doubtful' => (bool) $savedAnswer?->is_doubtful,
                 'remaining_seconds' => $attempt->getRemainingSeconds(),
             ],

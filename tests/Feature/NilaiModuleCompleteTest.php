@@ -434,7 +434,7 @@ test('penilaian menerapkan bobot per jenis soal lalu bobot per butir soal', func
 
     // Atur bobot jenis soal: PG 50%, Isian 20%, Esai 30%.
     $bank->update([
-        'quotas' => [
+        'quota_config' => [
             'bobot_pg' => 50,
             'bobot_isian' => 20,
             'bobot_esai' => 30,

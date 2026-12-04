@@ -151,15 +151,39 @@ class MulaiUjianAction
         // Hanya butir bertanda `tampilkan` yang dikirim (port cbt_soal.tampilkan):
         // butir yang masih dikerjakan di bank tapi tidak dipilih tidak boleh muncul
         // di ujian.
-        $questionIds = $schedule->questionBank
-            ? $schedule->questionBank->questions()->ditampilkan()->pluck('id')->map(fn ($id) => (int) $id)->all()
-            : [];
+        $questions = $schedule->questionBank
+            ? $schedule->questionBank->questions()
+                ->ditampilkan()
+                ->orderBy('display_order')
+                ->orderBy('number')
+                ->get(['id', 'parent_id', 'number', 'display_order'])
+            : collect();
+
+        if ($questions->isEmpty()) {
+            return [];
+        }
+
+        // Kelompokkan butir dalam satu Stimulus Group (parent_id) agar tetap berurutan
+        // meski mode pengacakan soal diaktifkan (standar item set AKM).
+        $groups = [];
+        foreach ($questions as $q) {
+            $groupKey = $q->parent_id ? (int) $q->parent_id : (int) $q->id;
+            $groups[$groupKey][] = (int) $q->id;
+        }
+        $blocks = array_values($groups);
 
         if ($schedule->randomize_questions) {
             // Seed deterministically with student ID and schedule ID
             mt_srand($student->id * 1000 + $schedule->id);
-            shuffle($questionIds);
+            shuffle($blocks);
             mt_srand(); // reset seed
+        }
+
+        $questionIds = [];
+        foreach ($blocks as $block) {
+            foreach ($block as $id) {
+                $questionIds[] = $id;
+            }
         }
 
         return $questionIds;

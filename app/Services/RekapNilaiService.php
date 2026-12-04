@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
  * Rekap nilai per mata pelajaran × kelas.
  *
  * Satu sumber untuk tabel rekap di /cbt/admin/nilai dan unduhan Excel-nya,
- * dengan lingkup yang sama seperti dasbor:
+ * dengan lingkup yang sama seperti Beranda:
  *   - admin/panitia : seluruh sekolah;
  *   - guru          : hanya jadwal dengan bank soal miliknya;
  *   - pengawas      : hanya jadwal pada penugasan pengawasannya.

@@ -10,11 +10,14 @@ use Illuminate\Support\Collection;
 
 /**
  * Agregasi nilai dua tingkat berdasarkan pengaturan Bank Soal:
- *   1. Bobot per jenis soal (`question_banks.quotas`: bobot_pg, bobot_kompleks,
- *      bobot_jodohkan, bobot_isian, bobot_esai);
+ *   1. Bobot per jenis soal (`question_banks.quota_config`: bobot_pg,
+ *      bobot_kompleks, bobot_jodohkan, bobot_isian, bobot_esai);
  *   2. Bobot per butir soal (`questions.weight`) di dalam masing-masing jenis.
  *
- * Jika `quotas` belum diatur atau seluruh bobot jenis yang tampil bernilai 0,
+ * `quota_config` dibaca mentah — BUKAN `getPlannedQuotas()` yang mengisi default
+ * `bobot_pg = weight_pg ?? 100`. Dengan default itu bank campuran tanpa bobot
+ * terkonfigurasi akan menolkan semua kelompok non-PG. Jika seluruh bobot jenis
+ * yang tampil bernilai 0,
  * agregasi jatuh kembali ke rata-rata tertimbang `questions.weight` lintas
  * semua butir attempt (jika seluruh weight = 1, identik dengan rata-rata biasa).
  */
@@ -111,7 +114,7 @@ class AgregasiNilaiService
             return $this->hasilKosong();
         }
 
-        $quotas = (array) ($attempt->examSchedule?->questionBank?->quotas ?? []);
+        $quotas = (array) ($attempt->examSchedule?->questionBank?->quota_config ?? []);
         $bobotKelompok = [];
         $totalBobotKelompok = 0.0;
 
@@ -125,7 +128,7 @@ class AgregasiNilaiService
         $totalNilai = 0.0;
 
         if ($totalBobotKelompok > 0.0) {
-            // Mode 2 tingkat: bobot jenis soal (quotas) -> bobot per butir (questions.weight).
+            // Mode 2 tingkat: bobot jenis soal (quota_config) -> bobot per butir (questions.weight).
             foreach ($kelompokData as $kelompok => $data) {
                 $porsiJenis = ($bobotKelompok[$kelompok] / $totalBobotKelompok) * 100.0;
                 $penyebutKelompok = $data['total_weight'] > 0.0 ? $data['total_weight'] : max(1, $data['count']);
@@ -145,7 +148,7 @@ class AgregasiNilaiService
                 $perType[$tipe] = round(($pembilangTipe / $penyebutKelompok) * $porsiJenis, 1);
             }
         } else {
-            // Fallback: quotas belum diisi -> gunakan bobot per butir (questions.weight) lintas semua butir.
+            // Fallback: bobot jenis belum diisi -> gunakan bobot per butir (questions.weight) lintas semua butir.
             $totalBobotSemua = array_sum(array_column($kelompokData, 'total_weight'));
             $gunakanWeight = $totalBobotSemua > 0.0;
             $penyebutSemua = $gunakanWeight

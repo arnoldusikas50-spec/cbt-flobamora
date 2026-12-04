@@ -113,6 +113,7 @@ function jadwalTampil(QuestionBank $bank): ExamSchedule
         'duration_minutes' => 60,
         'require_token' => false,
         'status' => 'active',
+        'randomize_options' => false,
     ]);
 }
 

@@ -19,15 +19,15 @@ class ScoringService
      * @param  mixed  $kunci  Kunci jawaban (string raw, JSON, atau array)
      * @return array{skor: float, is_correct: bool}
      */
-    public function skorSoal(QuestionType|string|int|null $tipe, mixed $jawab, mixed $kunci, ?string $interactionType = null, mixed $interactionData = null): array
+    public function skorSoal(QuestionType|string|int|null $tipe, mixed $jawab, mixed $kunci, ?string $interactionType = null, mixed $interactionData = null, mixed $opsi = null): array
     {
         $enumTipe = $tipe instanceof QuestionType ? $tipe : QuestionType::fromLegacy($tipe);
 
-        if ($jawab === null || $jawab === '' || $enumTipe === null) {
-            // Interaktif (hotspot/numberline) boleh dinilai meski jawaban kosong? Tidak — kosong = 0.
-            if ($interactionType === null) {
-                return ['skor' => 0.0, 'is_correct' => false];
-            }
+        // Jawaban kosong selalu bernilai nol — termasuk butir interaktif.
+        // Dulu pengecualian interaktif membuat numberline dengan correct_value = 0
+        // menilai jawaban kosong sebagai benar ('' di-cast ke 0.0).
+        if ($jawab === null || $jawab === '' || $jawab === [] || $enumTipe === null) {
+            return ['skor' => 0.0, 'is_correct' => false];
         }
 
         // Tipe butir interaktif AKM/STEM (hotspot, number line).
@@ -44,14 +44,23 @@ class ScoringService
             $data = is_array($interactionData) ? $interactionData : (json_decode((string) $interactionData, true) ?: []);
             $correct = (float) ($data['correct_value'] ?? 0);
             $tol = (float) ($data['tolerance'] ?? 0);
-            $val = is_numeric($jawab) ? (float) $jawab : (is_array($jawab) ? (float) ($jawab['value'] ?? ($jawab[0] ?? 0)) : 0.0);
+            $val = null;
+            if (is_numeric($jawab)) {
+                $val = (float) $jawab;
+            } elseif (is_array($jawab)) {
+                $kandidat = $jawab['value'] ?? $jawab[0] ?? null;
+                if (is_numeric($kandidat)) {
+                    $val = (float) $kandidat;
+                }
+            }
+
+            if ($val === null) {
+                return ['skor' => 0.0, 'is_correct' => false];
+            }
+
             $benar = abs($val - $correct) <= $tol;
 
             return ['skor' => $benar ? 1.0 : 0.0, 'is_correct' => $benar];
-        }
-
-        if ($jawab === null || $jawab === '' || $enumTipe === null) {
-            return ['skor' => 0.0, 'is_correct' => false];
         }
 
         $jawabStr = is_array($jawab) ? json_encode($jawab) : (string) $jawab;
@@ -60,7 +69,7 @@ class ScoringService
         return match ($enumTipe) {
             QuestionType::SINGLE_CHOICE => $this->skorPg($this->satuNilai($jawab), $this->satuNilai($kunci)),
             QuestionType::MULTIPLE_CHOICE => $this->skorPgk($jawabStr, $kunciStr),
-            QuestionType::TRUE_FALSE_MATRIX => $this->skorPgkk($jawabStr, $kunciStr),
+            QuestionType::TRUE_FALSE_MATRIX => $this->skorPgkk($jawabStr, $kunciStr, $opsi),
             QuestionType::MATCHING => $this->skorJodohkan($jawabStr, $kunciStr),
             QuestionType::SHORT_ANSWER => $this->skorIsian($this->satuNilai($jawab), $kunciStr),
             QuestionType::ESSAY => $this->skorEsai($jawabStr, $kunciStr),
@@ -97,8 +106,14 @@ class ScoringService
 
     private function skorPgk(string $jawab, ?string $kunci): array
     {
-        $kunciArr = array_map([$this, 'normalizeAnswer'], $this->parseArrayAnswer($kunci));
-        $jawabArr = array_map([$this, 'normalizeAnswer'], $this->parseArrayAnswer($jawab));
+        $kunciArr = array_values(array_unique(array_filter(
+            array_map([$this, 'normalizeAnswer'], $this->parseArrayAnswer($kunci)),
+            static fn (string $v): bool => $v !== ''
+        )));
+        $jawabArr = array_values(array_unique(array_filter(
+            array_map([$this, 'normalizeAnswer'], $this->parseArrayAnswer($jawab)),
+            static fn (string $v): bool => $v !== ''
+        )));
 
         $totalExpected = count($kunciArr);
         if ($totalExpected === 0) {
@@ -115,8 +130,39 @@ class ScoringService
         ];
     }
 
-    private function skorPgkk(string $jawab, ?string $kunci): array
+    private function skorPgkk(string $jawab, ?string $kunci, mixed $opsi = null): array
     {
+        // Bila opsi ikut diberikan, pakai aturan yang sama dengan layar penilaian:
+        // kunci posisional mengikuti huruf opsi apa adanya (mis. A, B, D), bukan
+        // huruf A, B, C berurutan seperti parseMapAnswer().
+        if ($opsi !== null) {
+            $pernyataan = KunciBenarSalah::pernyataan($opsi, $kunci);
+            $jawaban = KunciBenarSalah::petaJawaban($jawab);
+
+            $total = 0;
+            $correct = 0;
+            foreach ($pernyataan as $satu) {
+                if ($satu['kunci'] === null) {
+                    continue;
+                }
+                $total++;
+                if (($jawaban[$satu['kode']] ?? null) === $satu['kunci']) {
+                    $correct++;
+                }
+            }
+
+            if ($total === 0) {
+                return ['skor' => 0.0, 'is_correct' => false];
+            }
+
+            $skor = $correct / $total;
+
+            return [
+                'skor' => round($skor, 4),
+                'is_correct' => $skor >= 0.99,
+            ];
+        }
+
         $kObj = $this->parseMapAnswer($kunci);
         $jObj = $this->parseMapAnswer($jawab);
 
@@ -185,15 +231,10 @@ class ScoringService
 
     private function skorEsai(string $jawab, ?string $kunci): array
     {
-        if (is_numeric($jawab)) {
-            $val = (float) $jawab;
-
-            return [
-                'skor' => min(1.0, max(0.0, $val / 100)),
-                'is_correct' => $val >= 75,
-            ];
-        }
-
+        // Esai tidak pernah diskor otomatis dari input siswa: dulu jawaban numerik
+        // (mis. "100") langsung bernilai 1.0 — celah yang membuat siswa menilai
+        // dirinya sendiri. Koreksi resmi hanya lewat ExamGradeController yang
+        // menulis score + manually_graded langsung.
         $correct = $this->normalizeAnswer($jawab) === $this->normalizeAnswer($kunci);
 
         return [

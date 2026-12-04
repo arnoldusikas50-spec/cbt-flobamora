@@ -88,7 +88,7 @@ class AdminCbtController extends Controller
         $todayAttempts = (clone $attemptQuery)->whereDate('created_at', Carbon::today())->count();
 
         // Sesi yang sudah selesai & yang masih berjalan hari ini — dipisahkan dari
-        // "total attempt hari ini" supaya angka di dasbor tidak ambigu: satu orang
+        // "total attempt hari ini" supaya angka di Beranda tidak ambigu: satu orang
         // yang mulai ujian yesterday lalu menyelesaikannya hari ini tetap dihitung
         // sebagai "mulai", bukan "selesai".
         $completedToday = (clone $attemptQuery)->where('status', 'completed')
@@ -431,10 +431,10 @@ class AdminCbtController extends Controller
                 ->get();
         }
 
-        // Log aktivitas terkini (audit trail) — dipakai panel "Log Aktivitas" di dasbor.
+        // Log aktivitas terkini (audit trail) — dipakai panel "Log Aktivitas" di Beranda.
         // Jejak login peserta bersifat lintas sekolah, jadi hanya peran yang juga
         // boleh membuka halaman Log Aktivitas (cbt.role: admin, guru, panitia) yang
-        // melihatnya. Pengawas tetap boleh masuk dasbor, tapi tanpa log global.
+        // melihatnya. Pengawas tetap boleh masuk Beranda, tapi tanpa log global.
         // Guru hanya menerima jejak dari ujian yang bank soalnya miliknya.
         $bolehLihatLog = $user?->hasRole(['admin', 'guru', 'panitia']) ?? false;
 
@@ -460,9 +460,9 @@ class AdminCbtController extends Controller
             ->limit(5)
             ->get();
 
-        // Sapaan penyambu di hero dasbor: mengikuti jam server (config app.timezone),
+        // Sapaan penyambu di hero Beranda: mengikuti jam server (config app.timezone),
         // bukan jam dinding perangkat — kalimat "selamat malam" saatserver masih
-        // siang membuat dasbor terasa salah.
+        // siang membuat Beranda terasa salah.
         $jam = Carbon::now()->hour;
         $sapaan = match (true) {
             $jam < 11 => 'Selamat pagi',
@@ -754,7 +754,7 @@ class AdminCbtController extends Controller
      * jadwal (dengan filter nama/kelas), rekap per mapel × kelas, koreksi manual
      * isian singkat & esai, katrol nilai, dan unduhan Excel.
      *
-     * Lingkup daftar jadwal sama dengan dasbor: guru hanya bank miliknya,
+     * Lingkup daftar jadwal sama dengan Beranda: guru hanya bank miliknya,
      * pengawas hanya jadwal penugasannya. Pengawas tetap boleh membuka halaman
      * (layar baca), tetapi tombol tulis disembunyikan — endpoint tulisnya di
      * bawah cbt.role admin,guru,panitia memang menolak pengawas.

@@ -96,8 +96,9 @@ class ScoringRecalculator
                     $question->question_type,
                     $answer->answer,
                     $question->answer_key,
-                    $question->interaction_type,
-                    $question->interaction_data
+                    $question->interaction_type ?: $question->parent?->interaction_type,
+                    $question->interaction_data ?: $question->parent?->interaction_data,
+                    $question->options
                 );
 
                 $answer->score = $eval['skor'];

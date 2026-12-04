@@ -50,6 +50,7 @@ beforeEach(function () {
         'duration_minutes' => 60,
         'token' => 'SIMULASI1',
         'status' => 'active',
+        'randomize_options' => false,
     ]);
 
     $this->student = Student::create([

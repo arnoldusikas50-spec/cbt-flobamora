@@ -270,7 +270,7 @@ agar endpoint simpan jawaban tetap ringan.
 | `/cbt/documents/kartu-pengawas/{scheduleId}` | Kartu pengawas dari data penugasan |
 | `/cbt/documents/peserta-ujian/{scheduleId}` | Daftar peserta per ruang/sesi (ops. `room_id`, `session_id`) |
 
-### 4.3 Dasbor & Aksi Pengawas Ruang
+### 4.3 Beranda & Aksi Pengawas Ruang
 - **Monitor Realtime:** `GET /cbt/proctor/monitor/{scheduleId}`
 - **Reset Login Siswa:** `POST /cbt/proctor/attempts/{id}/reset-login`
 - **Tambah Waktu Ekstra:** `POST /cbt/proctor/attempts/{id}/add-time`

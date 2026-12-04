@@ -39,6 +39,7 @@ beforeEach(function () {
         'token' => 'IPA2026',
         'status' => 'active',
         'show_results' => true,
+        'randomize_options' => false,
     ]);
 
     $this->studentUser = User::create([

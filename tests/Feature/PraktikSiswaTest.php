@@ -191,7 +191,7 @@ test('peran non siswa ditolak pada rute praktik siswa', function () {
     $this->actingAs($guru)->get(route('cbt.praktik_siswa.index'))->assertForbidden();
 });
 
-test('dasbor siswa menautkan daftar ujian praktik', function () {
+test('Beranda siswa menautkan daftar ujian praktik', function () {
     $this->actingAs($this->siswa->user)
         ->get(route('cbt.siswa.dashboard'))
         ->assertOk()

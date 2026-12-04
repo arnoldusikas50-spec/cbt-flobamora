@@ -246,7 +246,7 @@ test('jalur delivery ujian dikhususkan untuk peran siswa', function () {
 });
 
 test('layar yang memang dibuka untuk pengawas tetap bisa dipakai', function () {
-    // Port ini sengaja melebarkan layar baca (dasbor, jadwal, monitoring, hasil, cetak,
+    // Port ini sengaja melebarkan layar baca (Beranda, jadwal, monitoring, hasil, cetak,
     // laporan) ke pengawas, yang di CI4 berbagi angka peran 4 dengan panitia.
     $nama = ['cbt.admin.dashboard', 'cbt.admin.jadwal', 'cbt.admin.pengawas', 'cbt.admin.nilai',
         'cbt.admin.cetak', 'cbt.laporan.index', 'cbt.profil.index', 'cbt.panduan.pengawas',

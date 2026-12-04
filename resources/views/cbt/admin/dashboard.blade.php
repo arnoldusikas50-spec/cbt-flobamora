@@ -26,8 +26,8 @@
     };
 @endphp
 
-@section('title', 'Dasbor CBT')
-@section('page-title', 'Dasbor Utama')
+@section('title', 'Beranda CBT')
+@section('page-title', 'Beranda Utama')
 @section('page-icon', 'ri-layout-column-fill')
 @section('page-subtitle')
     {{ $subjudulPeran }}

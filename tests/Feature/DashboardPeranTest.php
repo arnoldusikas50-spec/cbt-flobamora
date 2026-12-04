@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 /*
 |--------------------------------------------------------------------------
-| Dasbor terskop per peran
+| Beranda terskop per peran
 |--------------------------------------------------------------------------
 | P1 memindahkan batas pandang dari Blade ke kueri controller:
 |   - guru    : bank soal, jadwal, attempt, dan log miliknya (teacher_id);

@@ -65,7 +65,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         ->name('admin.')
         ->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])
         ->group(function () {
-            // Dasbor admin kanonik kini /dashboard (routes/web.php, nama route
+            // Beranda admin kanonik kini /dashboard (routes/web.php, nama route
             // `cbt.admin.dashboard`). URL lama ini hanya mengalihkan; cbt.role
             // tetap menolak siswa dengan 403 sebelum dialihkan.
             Route::get('/', fn () => redirect()->route('cbt.admin.dashboard'));

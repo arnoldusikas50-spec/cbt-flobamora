@@ -63,6 +63,7 @@ beforeEach(function () {
         'require_token' => false,
         'kkm' => 60,
         'show_results' => true,
+        'randomize_options' => false,
     ]);
 
     $this->attempt = ExamAttempt::create([

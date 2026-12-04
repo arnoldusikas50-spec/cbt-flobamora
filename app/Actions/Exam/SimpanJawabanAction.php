@@ -2,9 +2,11 @@
 
 namespace App\Actions\Exam;
 
+use App\Enums\QuestionType;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\Question;
+use App\Services\PengacakOpsi;
 use App\Services\ScoringService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -48,13 +50,26 @@ class SimpanJawabanAction
         }
 
         // 3. Load question & evaluate score immediately
-        $question = Question::findOrFail($questionId);
+        $question = Question::with('parent')->findOrFail($questionId);
+
+        $interactionType = $question->interaction_type ?: $question->parent?->interaction_type;
+
+        // Opsi PG/PGK ditampilkan dengan huruf acak per (attempt, soal); jawaban
+        // masuk memakai huruf tampilan dan harus dipetakan balik ke huruf kanonik
+        // sebelum diskor dan disimpan.
+        if ($attempt->examSchedule?->randomize_options
+            && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)
+            && ! in_array($interactionType, ['hotspot', 'numberline'], true)) {
+            $rawAnswer = PengacakOpsi::keKanonik($rawAnswer, $question->options, $attempt->id.'-'.$question->id);
+        }
+
         $evalResult = $this->scoring->skorSoal(
             $question->question_type,
             $rawAnswer,
             $question->answer_key,
-            $question->interaction_type,
-            $question->interaction_data
+            $interactionType,
+            $question->interaction_data ?: $question->parent?->interaction_data,
+            $question->options
         );
 
         $answerData = is_array($rawAnswer) ? $rawAnswer : (is_string($rawAnswer) ? trim($rawAnswer) : $rawAnswer);

@@ -125,7 +125,7 @@ class AdminCbtViewsTest extends TestCase
     }
 
     /**
-     * Dasbor boleh dibuka pengawas, tetapi jejak log peserta bersifat lintas
+     * Beranda boleh dibuka pengawas, tetapi jejak log peserta bersifat lintas
      * sekolah dan halamannya sendiri dibatasi cbt.role: admin, guru, panitia.
      * Panel log (dan tautan KPI mutu) harus ikut hilang untuk pengawas —
      * bukan tampil lalu berakhir 403 saat diklik.
@@ -173,7 +173,7 @@ class AdminCbtViewsTest extends TestCase
      * Panel log dibaca per baris: warna ikon diambil dari palet kategori per
      * event. Kalau palet dan warnanya memakai satu nama variabel, baris kedua
      * menimpa palet dengan string — halaman tetap 500 ("cannot access offset of
-     * type string on string"). Karena itu dasbor wajib dirender dengan lebih
+     * type string on string"). Karena itu Beranda wajib dirender dengan lebih
      * dari satu baris log.
      */
     public function test_dashboard_renders_several_activity_log_rows(): void
@@ -198,7 +198,7 @@ class AdminCbtViewsTest extends TestCase
         $response->assertOk();
         $response->assertSee('Log Aktivitas Terkini');
         // Nama siswa memang disimpan huruf besar semua (mutator Student::
-        // setNameAttribute, paritas CI4) — dasbor menampilkannya apa adanya.
+        // setNameAttribute, paritas CI4) — Beranda menampilkannya apa adanya.
         $response->assertSee('BUDI SANTOSO');
         $response->assertSee('10.0.0.1');
         $response->assertSee('10.0.0.3');

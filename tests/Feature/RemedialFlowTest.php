@@ -62,6 +62,7 @@ beforeEach(function () {
         'remedial_max_attempts' => 2,
         'kkm' => 75.00,
         'show_results' => true,
+        'randomize_options' => false,
     ]);
 
     $this->studentUser = User::create([
