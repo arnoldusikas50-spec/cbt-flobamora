@@ -269,7 +269,7 @@ class ApiCbtController extends Controller
                 $query->ditampilkan();
             }
 
-            $questions = $query->get();
+            $questions = $query->with('parent')->get();
         }
 
         $out = $questions->map(function (Question $q) use ($attempt, $schedule) {
@@ -288,9 +288,12 @@ class ApiCbtController extends Controller
             $pgkk = $q->adalahBenarSalah() ? $q->tampilanBenarSalah($saved?->answer) : null;
 
             // PG/PGK: acak opsi dengan huruf tampilan; jawaban tersimpan
-            // (huruf kanonik) diterjemahkan ke huruf tampilan.
+            // (huruf kanonik) diterjemahkan ke huruf tampilan. Soal interaktif
+            // (hotspot/numberline) tidak ikut — jawabannya bukan huruf opsi.
+            $interactionType = $q->interaction_type ?: $q->parent?->interaction_type;
             $isPilihan = ! $menjodohkan && ! $pgkk
-                && in_array($q->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true);
+                && in_array($q->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)
+                && ! in_array($interactionType, ['hotspot', 'numberline'], true);
             $benihOpsi = ($attempt?->id ?? 0).'-'.$q->id;
             $opsiAcak = ($isPilihan && $schedule?->randomize_options)
                 ? PengacakOpsi::opsiTampil($q->options, $benihOpsi)

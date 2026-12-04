@@ -37,7 +37,7 @@
         align-items: center;
         gap: 8px;
     }
-    .btn-toolbar {
+    .doc-toolbar {
         display: inline-flex;
         align-items: center;
         gap: 6px;
@@ -51,7 +51,7 @@
         color: #334155;
         text-decoration: none;
     }
-    .btn-toolbar-primary {
+    .doc-toolbar-primary {
         background: #059669;
         border-color: #059669;
         color: #ffffff;

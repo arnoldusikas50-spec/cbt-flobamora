@@ -404,13 +404,16 @@ class StudentExamController extends Controller
         // Jawaban PG/PGK tersimpan sebagai huruf kanonik; peta navigator dan
         // preselect opsi bekerja dalam huruf tampilan, jadi diterjemahkan di sini.
         $acakOpsi = (bool) $attempt->examSchedule?->randomize_options;
+        $attempt->loadMissing(['answers.question.parent']);
         $savedAnswersMap = $attempt->answers->mapWithKeys(function ($ans) use ($attempt, $acakOpsi) {
             $answer = $ans->answer;
             $question = $ans->question;
+            $interactionType = $question?->interaction_type ?: $question?->parent?->interaction_type;
 
             if ($acakOpsi
                 && $question
-                && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)) {
+                && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)
+                && ! in_array($interactionType, ['hotspot', 'numberline'], true)) {
                 $answer = PengacakOpsi::keTampilan($answer, $question->options, $attempt->id.'-'.$question->id);
             }
 

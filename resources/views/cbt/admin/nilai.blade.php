@@ -295,10 +295,10 @@
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <div class="flex items-center gap-2">
             <i class="ri ri-table-line text-primary-600"></i>
-            <h4 class="font-bold text-sm text-ink-strong m-0">Rekap Nilai Per Mapel &amp; Kelas</h4>
+            <h4 class="font-bold text-sm text-ink-strong m-0">Nilai Per Mapel &amp; Kelas</h4>
         </div>
         <p class="text-xs text-ink-muted m-0">
-            Agregat seluruh jadwal dalam lingkup Anda{{ $filter['mapel'] !== '' || $filter['kelas'] !== '' ? ' (mengikuti filter mapel/kelas)' : '' }}.
+            Rekap Nilai Per Mapel &amp; Kelas — agregat seluruh jadwal dalam lingkup Anda{{ $filter['mapel'] !== '' || $filter['kelas'] !== '' ? ' (mengikuti filter mapel/kelas)' : '' }}.
         </p>
     </div>
     <div class="w-full min-w-0 overflow-x-auto">

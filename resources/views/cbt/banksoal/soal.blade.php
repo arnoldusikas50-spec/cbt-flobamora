@@ -1015,9 +1015,23 @@
     },
     // PG Kompleks punya dua bentuk kunci: multikunci huruf (pgk) dan status Benar/Salah
     // per pernyataan (pgkk). Bentuk yang aktif menentukan field mana yang terkirim.
+    // Saat berpindah bentuk, kunci dibawa selama field tujuan masih kosong: huruf
+    // multikunci berarti pernyataan benar, sisanya salah, dan sebaliknya, supaya
+    // jawaban tidak tampak hilang. Isian yang sudah ada tidak pernah ditimpa.
     setBentukPg2(bentuk) {
         if (this.bentukPg2 === bentuk) return;
         this.bentukPg2 = bentuk;
+        this.hurufOpsiAktif().forEach(k => {
+            if (bentuk === 'pgkk') {
+                // Multikunci hanya menandai jawaban benar; pernyataan terisi lain
+                // otomatis Salah. Baris kosong dan isian yang sudah ada tidak disentuh.
+                if (this.selectedBs[k] === '' && this.isPernyataanTerisi(k)) {
+                    this.selectedBs[k] = this.selectedKeysPG2.includes(k) ? 'B' : 'S';
+                }
+            } else if (this.selectedBs[k] === 'B' && !this.selectedKeysPG2.includes(k)) {
+                this.selectedKeysPG2.push(k);
+            }
+        });
         this.isDirty = true;
     },
     kosongBenarSalah() {
@@ -1420,7 +1434,7 @@
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <span class="text-[0.7rem] font-bold text-ink-muted" x-text="nlMin"></span>
-                                            <input type="range" :min="nlMin" :max="nlMax" :step="nlStep || 1" :value="nlCorrectValue" disabled class="flex-1 accent-emerald-600">
+                                            <input type="range" :min="nlMin" :max="nlMax" :step="nlStep || 1" :value="nlCorrectValue" disabled class="flex-1 accent-blue-600">
                                             <span class="text-[0.7rem] font-bold text-ink-muted" x-text="nlMax"></span>
                                         </div>
                                     </div>
@@ -1502,7 +1516,7 @@
                                                         <input type="number" min="10" x-model.number="r.rad" @input="isDirty = true" class="{{ $inpSm }} w-full px-1 py-0.5 text-[0.7rem]" title="Radius lingkaran (px)" placeholder="Radius">
                                                     </div>
                                                 </template>
-                                                <div class="col-span-1 text-right">
+                                                <div class="text-right">
                                                     <button type="button" class="text-red-500 hover:text-red-700" @click="removeHotspotRegion(rIdx)" title="Hapus area">
                                                         <i class="ri ri-delete-bin-line"></i>
                                                     </button>

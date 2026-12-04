@@ -30,8 +30,8 @@
 <div class="preview-toolbar no-print">
     <div class="preview-toolbar-title">Pratinjau Cetak — Laporan Harian Pelaksanaan Ujian (Standar A4 Landscape)</div>
     <div class="preview-toolbar-actions">
-        <button type="button" class="btn-toolbar btn-toolbar-primary" onclick="window.print()">Cetak Dokumen</button>
-        <button type="button" class="btn-toolbar" onclick="window.close()">Tutup</button>
+        <button type="button" class="doc-toolbar doc-toolbar-primary" onclick="window.print()">Cetak Dokumen</button>
+        <button type="button" class="doc-toolbar" onclick="window.close()">Tutup</button>
     </div>
 </div>
 

@@ -144,7 +144,7 @@
 <x-admin::card padding="p-0" class="mb-5">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
         <div class="flex items-center gap-2">
-            <i class="ri ri-text-box-line text-primary"></i>
+            <i class="ri ri-survey-line text-primary"></i>
             <h4 class="font-semibold text-sm text-ink">Isian Singkat</h4>
         </div>
         <span class="text-xs text-slate-500">{{ $isian->count() }} butir dijawab</span>

@@ -167,7 +167,7 @@ class RemedialService
 
         $questions = $butir === []
             ? collect()
-            : Question::whereIn('id', $butir)->orderBy('number')->get();
+            : Question::whereIn('id', $butir)->with('parent')->orderBy('number')->get();
 
         $items = [];
         $benar = 0;
@@ -197,9 +197,12 @@ class RemedialService
             $savedTampil = $answer?->answer;
             $benihOpsi = $attempt->id.'-'.$question->id;
 
+            $interactionType = $question->interaction_type ?: $question->parent?->interaction_type;
+
             if (! $menjodohkan && ! $pgkk
                 && (bool) $schedule?->randomize_options
-                && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)) {
+                && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)
+                && ! in_array($interactionType, ['hotspot', 'numberline'], true)) {
                 $opsiTampil = PengacakOpsi::opsiTampil($question->options, $benihOpsi);
                 if ($opsiTampil !== null) {
                     $savedTampil = PengacakOpsi::keTampilan($savedTampil, $question->options, $benihOpsi);

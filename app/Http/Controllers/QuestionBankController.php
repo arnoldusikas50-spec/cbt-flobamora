@@ -712,7 +712,16 @@ class QuestionBankController extends Controller
             ->whereIn('question_type', $targetTypes)
             ->first();
 
-        if ($violation = $this->quotaViolation($bank, $typeEnum, 1, $question?->id)) {
+        // Kuota Kartu Soal hanya menahan PENAMBAHAN butir. Menyunting butir yang
+        // sudah ada di bucket yang sama tidak mengubah jumlah terisi, jadi bank
+        // yang sudah terlanjur over-plan tetap bisa diperbaiki — bukan dibekukan.
+        $bucketBaru = Kartusoal::quotaKey($typeEnum->value);
+        $bucketLama = $question
+            ? Kartusoal::quotaKey((string) ($question->question_type?->value ?? $question->question_type))
+            : null;
+        $menambahKuota = $question === null || $bucketLama !== $bucketBaru;
+
+        if ($menambahKuota && ($violation = $this->quotaViolation($bank, $typeEnum, 1, $question?->id))) {
             return response()->json([
                 'status' => false,
                 'message' => $violation,

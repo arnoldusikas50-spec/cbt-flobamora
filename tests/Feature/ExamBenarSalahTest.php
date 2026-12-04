@@ -5,9 +5,11 @@ use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamSchedule;
 use App\Models\Kartusoal;
+use App\Models\KartusoalItem;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\Student;
+use App\Models\Teacher;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -368,4 +370,148 @@ test('daftar butir bank soal tidak menukar nilai Benar dengan huruf opsi B', fun
     // 'B' sebagai kunci berarti "Benar"; ia tidak boleh membuat opsi B berkelas
     // option-correct seperti kunci multikunci.
     expect(substr_count($html, '<li class="option-correct">'))->toBe(0);
+});
+
+test('bank over-plan tetap bisa menyunting butir pgkk yang sudah ada, tapi penambahan baru tetap ditolak', function () {
+    // Bank 26 nyata: rencana Kartu Soal hanya 5 butir kompleks, tetapi bank sudah
+    // berisi 10 — kuota hanya boleh menahan PENAMBAHAN, bukan menyunting yang ada.
+    $guru = User::create([
+        'name' => 'Guru pgkk',
+        'username' => 'gurupgkk',
+        'email' => 'gurupgkk@sekolah.sch.id',
+        'password' => bcrypt('secret'),
+        'role' => 'guru',
+        'is_active' => true,
+    ]);
+    $teacher = Teacher::create([
+        'user_id' => $guru->id,
+        'nip' => '199001019999',
+        'name' => 'Guru pgkk',
+        'email' => 'gurupgkk@sekolah.sch.id',
+    ]);
+
+    $bank = QuestionBank::create([
+        'code' => 'BANK-PGKK-OVER',
+        'name' => 'Bank Over Plan',
+        'level' => '10',
+        'options_count' => 5,
+        'total_questions' => 0,
+        'teacher_id' => $teacher->id,
+        'is_active' => true,
+    ]);
+
+    // Tiga butir pgk/pgkk lebih banyak daripada rencana (2 item → kuota pgk = 2).
+    $pgk1 = Question::create([
+        'question_bank_id' => $bank->id,
+        'question_type' => QuestionType::MULTIPLE_CHOICE,
+        'number' => 1,
+        'content' => '<p>PGK 1</p>',
+        'options' => ['A' => 'a', 'B' => 'b'],
+        'answer_key' => ['A'],
+    ]);
+    $pgk2 = Question::create([
+        'question_bank_id' => $bank->id,
+        'question_type' => QuestionType::MULTIPLE_CHOICE,
+        'number' => 2,
+        'content' => '<p>PGK 2</p>',
+        'options' => ['A' => 'a', 'B' => 'b'],
+        'answer_key' => ['B'],
+    ]);
+    $pgkk = Question::create([
+        'question_bank_id' => $bank->id,
+        'question_type' => QuestionType::TRUE_FALSE_MATRIX,
+        'number' => 3,
+        'content' => '<p>PGKK ada</p>',
+        'options' => ['A' => 'P1', 'B' => 'P2'],
+        'answer_key' => ['A' => 'B', 'B' => 'S'],
+    ]);
+
+    $kartu = Kartusoal::create([
+        'judul' => 'Kisi-Kisi PGK',
+        'created_by' => $guru->id,
+        'updated_by' => $guru->id,
+        'status' => 'approved',
+        'teacher_id' => $teacher->id,
+    ]);
+    foreach ([$pgk1, $pgk2] as $i => $soal) {
+        KartusoalItem::create([
+            'kartu_soal_id' => $kartu->id,
+            'bank_id' => $bank->id,
+            'soal_id' => $soal->id,
+            'question_type' => 'pgk',
+            'nomor' => $i + 1,
+        ]);
+    }
+    $bank->update(['kartu_soal_id' => $kartu->id]);
+
+    $payload = [
+        'bank_id' => $bank->id,
+        'nomor_soal' => 3,
+        'jenis' => 2,
+        'subtipe_pg2' => 'pgkk',
+        'soal' => '<p>PGKK disunting</p>',
+        'options' => ['A' => 'P1', 'B' => 'P2', 'C' => '', 'D' => '', 'E' => ''],
+        'jawaban_pgkk' => ['A' => 'B', 'B' => 'B'],
+    ];
+
+    // Sunting butir pgkk yang sudah ada: jumlah terisi tidak berubah → lolos.
+    $this->actingAs($guru)
+        ->postJson(route('cbt.question_banks.save_soal_ajax'), $payload)
+        ->assertOk()
+        ->assertJsonPath('question.subtipe', 'pgkk');
+
+    // Tambah butir pgkk baru: kuota pgk memang penuh → tetap ditolak.
+    $payloadBaru = array_merge($payload, [
+        'nomor_soal' => 4,
+        'soal' => '<p>PGKK baru berbeda</p>',
+        'options' => ['A' => 'PX', 'B' => 'PY', 'C' => '', 'D' => '', 'E' => ''],
+    ]);
+    $this->actingAs($guru)
+        ->postJson(route('cbt.question_banks.save_soal_ajax'), $payloadBaru)
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'Kuota soal jenis ini sudah penuh sesuai Kartu Soal (rencana: 2, terisi: 3).');
+});
+
+test('memindahkan bentuk pgk ke pgkk dan kembali pada nomor yang sama mengonversi kunci dengan benar', function () {
+    $bank = $this->bank;
+
+    // Mulai dari pgkk lalu ubah jadi pgk pada nomor yang sama.
+    buatButirPgkk($bank);
+
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.save_soal_ajax'), [
+            'bank_id' => $bank->id,
+            'nomor_soal' => 1,
+            'jenis' => 2,
+            'subtipe_pg2' => 'pgk',
+            'soal' => '<p>Tandai benar atau salah tiap pernyataan.</p>',
+            'options' => ['A' => 'P1', 'B' => 'P2', 'C' => 'P3', 'D' => '', 'E' => ''],
+            'jawaban_benar_pg2' => ['A', 'C'],
+        ])
+        ->assertOk()
+        ->assertJsonPath('question.subtipe', 'pgk')
+        ->assertJsonPath('question.answer_key', ['A', 'C']);
+
+    $q = Question::where('question_bank_id', $bank->id)->where('number', 1)->first();
+    expect($q->question_type)->toBe(QuestionType::MULTIPLE_CHOICE)
+        ->and($q->answer_key)->toBe(['A', 'C']);
+
+    // Kembali ke pgkk: kunci multikunci tidak lagi relevan, pgkk menuntut peta B/S.
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.save_soal_ajax'), [
+            'bank_id' => $bank->id,
+            'nomor_soal' => 1,
+            'jenis' => 2,
+            'subtipe_pg2' => 'pgkk',
+            'soal' => '<p>Tandai benar atau salah tiap pernyataan.</p>',
+            'options' => ['A' => 'P1', 'B' => 'P2', 'C' => 'P3', 'D' => '', 'E' => ''],
+            'jawaban_pgkk' => ['A' => 'B', 'B' => 'S', 'C' => 'B'],
+        ])
+        ->assertOk()
+        ->assertJsonPath('question.subtipe', 'pgkk')
+        ->assertJsonPath('question.answer_key', ['A' => 'B', 'B' => 'S', 'C' => 'B']);
+
+    $q->refresh();
+    expect($q->question_type)->toBe(QuestionType::TRUE_FALSE_MATRIX)
+        ->and($q->answer_key)->toBe(['A' => 'B', 'B' => 'S', 'C' => 'B']);
 });

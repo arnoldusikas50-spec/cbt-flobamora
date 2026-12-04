@@ -281,29 +281,51 @@ class AdminCbtViewsTest extends TestCase
 
     public function test_kolom_pg_objektif_dan_esai_dihitung_dari_jawaban_siswa(): void
     {
+        // Kolom bentuk soal dipecah AgregasiNilaiService (bobot butir questions.weight
+        // lintas butir tugas): PG berbobot 3 menjawab sempurna (skor 1.0) dan esai
+        // berbobot 2 setengah benar (0.5); dua butir lain tidak dijawab tetapi tetap
+        // masuk penyebut. Total bobot = 3 + 2 + 1 + 2 = 8, sehingga kolom PG/Objektif
+        // = 3/8 = 37.5 dan kolom Esai = (0.5×2)/8 = 12.5.
+        $pg = Question::where('question_bank_id', $this->bank->id)->where('question_type', 'pg')->first();
+        $pg->update(['weight' => 3.0]);
+
         $esai = Question::create([
             'question_bank_id' => $this->bank->id,
             'question_type' => 'esai',
             'content' => 'Uraikan langkahmu.',
             'answer_key' => ['Rumus luas lingkaran.'],
+            'weight' => 2.0,
+        ]);
+
+        Question::create([
+            'question_bank_id' => $this->bank->id,
+            'question_type' => 'pg',
+            'content' => '<p>Butir PG kedua yang tidak dijawab.</p>',
+            'options' => ['A' => '1', 'B' => '2'],
+            'answer_key' => 'A',
             'weight' => 1.0,
         ]);
 
-        $pg = Question::where('question_bank_id', $this->bank->id)->where('question_type', 'pg')->first();
+        Question::create([
+            'question_bank_id' => $this->bank->id,
+            'question_type' => 'isian',
+            'content' => '<p>Isian yang tidak dijawab.</p>',
+            'answer_key' => '42',
+            'weight' => 2.0,
+        ]);
 
-        // 12 butir: objektif mengumpulkan 5 poin (41,7) dan esai 4 poin (33,3).
         ExamAnswer::create([
             'exam_attempt_id' => $this->attempt->id,
             'question_id' => $pg->id,
             'answer' => 'A',
-            'score' => 5.0,
+            'score' => 1.0,
             'is_correct' => true,
         ]);
         ExamAnswer::create([
             'exam_attempt_id' => $this->attempt->id,
             'question_id' => $esai->id,
             'answer' => 'L = pi r kuadrat',
-            'score' => 4.0,
+            'score' => 0.5,
             'is_correct' => false,
         ]);
 
@@ -311,8 +333,8 @@ class AdminCbtViewsTest extends TestCase
 
         $html = $this->get(route('cbt.admin.nilai', ['schedule_id' => $this->schedule->id]))->getContent();
 
-        $this->assertStringContainsString('41.7', $html);
-        $this->assertStringContainsString('33.3', $html);
+        $this->assertStringContainsString('37.5', $html);
+        $this->assertStringContainsString('12.5', $html);
     }
 
     public function test_renders_admin_cetak_hub_page(): void
