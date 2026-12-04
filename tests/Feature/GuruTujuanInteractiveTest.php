@@ -92,7 +92,7 @@ test('halaman index menampilkan ringkasan stats strip per mapel dan elemen UI CI
         ->assertSee('modalTp')
         ->assertSee('modalImport')
         ->assertSee('modalCopy')
-        ->assertSee('modalBatchTP');
+        ->assertDontSee('modalBatchTP');
 });
 
 test('export pdf menampilkan dokumen cetak resmi tujuan pembelajaran', function () {

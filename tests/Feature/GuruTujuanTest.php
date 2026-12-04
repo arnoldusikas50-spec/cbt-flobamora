@@ -160,6 +160,41 @@ test('guru mengabaikan id_guru dari klien dan hanya memakai barisnya sendiri', f
         ->assertDontSee('Rumusan milik guru sebelah');
 });
 
+test('statistik per mapel mengikuti scope semester yang dipilih', function () {
+    tpBaris($this->teacher, ['kode' => '10.1', 'deskripsi' => 'Rumusan semester aktif satu', 'mapel_id' => $this->mapel->id]);
+    tpBaris($this->teacher, ['kode' => '10.2', 'deskripsi' => 'Rumusan semester aktif dua', 'mapel_id' => $this->mapelLain->id]);
+    tpBaris($this->teacher, [
+        'kode' => '10.3',
+        'deskripsi' => 'Rumusan semester lalu',
+        'mapel_id' => $this->mapel->id,
+        'academic_semester_id' => $this->semesterLalu->id,
+    ]);
+
+    // Tanpa filter semester: semua TP tampil dan statistik menghitung keduanya.
+    $semua = $this->actingAs($this->guru)->get(route('cbt.guru.tujuan.index'));
+    $semua->assertOk();
+    expect($semua->viewData('tujuanList')->count())->toBe(3)
+        ->and($semua->viewData('stats')[$this->mapel->id]['count'])->toBe(2)
+        ->and($semua->viewData('stats')[$this->mapelLain->id]['count'])->toBe(1);
+
+    // Filter semester aktif: daftar dan statistik sama-sama menyempit.
+    $aktif = $this->actingAs($this->guru)
+        ->get(route('cbt.guru.tujuan.index', ['semester' => $this->semester->id]));
+    $aktif->assertOk();
+    expect($aktif->viewData('tujuanList')->count())->toBe(2)
+        ->and($aktif->viewData('stats')[$this->mapel->id]['count'])->toBe(1)
+        ->and($aktif->viewData('stats')[$this->mapelLain->id]['count'])->toBe(1)
+        ->and($aktif->viewData('tujuanList')->pluck('deskripsi'))->not->toContain('Rumusan semester lalu');
+
+    // Filter semester lalu: hanya baris semester itu.
+    $lalu = $this->actingAs($this->guru)
+        ->get(route('cbt.guru.tujuan.index', ['semester' => $this->semesterLalu->id]));
+    $lalu->assertOk();
+    expect($lalu->viewData('tujuanList')->count())->toBe(1)
+        ->and($lalu->viewData('stats')[$this->mapel->id]['count'])->toBe(1)
+        ->and($lalu->viewData('stats'))->not->toHaveKey($this->mapelLain->id);
+});
+
 test('role selain admin guru panitia ditolak', function () {
     $this->actingAs($this->siswa)->get(route('cbt.guru.tujuan.index'))->assertForbidden();
 });
@@ -572,6 +607,23 @@ test('ekspor xlsx hanya memuat baris guru ini', function () {
     expect($isi)->toContain('Rumusan milik bu Tujuan sendiri')
         ->and($isi)->toContain('Kode TP')
         ->and($isi)->not->toContain('Rumusan milik guru sebelah');
+});
+
+test('ekspor xlsx menolak admin yang belum memilih guru', function () {
+    $this->actingAs($this->admin)
+        ->get(route('cbt.guru.tujuan.export'))
+        ->assertNotFound();
+});
+
+test('guru mengirim id_guru menerima peringatan param diabaikan', function () {
+    tpBaris($this->teacher, ['kode' => '10.1', 'deskripsi' => 'Rumusan milik bu Tujuan sendiri']);
+    tpBaris($this->teacherLain, ['kode' => '10.2', 'deskripsi' => 'Rumusan milik guru sebelah']);
+
+    $this->actingAs($this->guru)
+        ->get(route('cbt.guru.tujuan.index', ['id_guru' => $this->teacherLain->id]))
+        ->assertOk()
+        ->assertSee('Parameter id_guru diabaikan')
+        ->assertDontSee('Rumusan milik guru sebelah');
 });
 
 /* ------------------------------------------------------------------

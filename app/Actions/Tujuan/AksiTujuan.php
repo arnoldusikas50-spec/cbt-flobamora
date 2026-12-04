@@ -87,8 +87,9 @@ abstract class AksiTujuan
         $tingkat = (int) ($input['tingkat'] ?? 0);
         $fase = CapaianPembelajaran::sanitasiTeks($input['fase'] ?? '') ?? CapaianPembelajaran::faseDariTingkat($tingkat);
         $level = CapaianPembelajaran::normalisasiLevelKognitif($input['level_kognitif'] ?? '');
+        $statusInput = (string) ($input['status'] ?? '');
 
-        return [
+        $kolom = [
             'teacher_id' => $guru->id,
             'mapel_id' => $subjectId,
             'academic_year_id' => $tahunId,
@@ -105,6 +106,15 @@ abstract class AksiTujuan
             'materi_pokok' => CapaianPembelajaran::sanitasiTeks($input['materi_pokok'] ?? ''),
             'kriteria_ketercapaian' => CapaianPembelajaran::sanitasiTeks($input['kriteria_ketercapaian'] ?? ''),
         ];
+
+        // Status hanya ditulis bila eksplisit dikirim — baris baru jatuh ke
+        // default 'approved', sedangkan update tidak boleh me-reset status
+        // draft yang sudah ada hanya karena field tidak ikut terkirim.
+        if (in_array($statusInput, ['draft', 'approved'], true)) {
+            $kolom['status'] = $statusInput;
+        }
+
+        return $kolom;
     }
 
     /**

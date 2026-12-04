@@ -15,9 +15,20 @@ use InvalidArgumentException;
 class GeminiClient
 {
     /**
+     * usageMetadata dari panggilan terakhir — diisi setelah kirimJson berhasil,
+     * dipakai pencatatan generation log tanpa mengubah bentuk hasil.
+     *
+     * @var array<string, mixed>
+     */
+    public array $lastUsage = [];
+
+    /** Model yang dipakai pada panggilan terakhir — untuk generation log. */
+    public string $lastModel = '';
+
+    /**
      * @return array<string, mixed>|array<int, mixed>
      */
-    public function kirimJson(string $apiKey, string $prompt, int $maxOutputTokens = 1024): array
+    public function kirimJson(string $apiKey, string $prompt, int $maxOutputTokens = 1024, ?string $systemInstruction = null): array
     {
         $model = '';
         try {
@@ -28,6 +39,7 @@ class GeminiClient
         if ($model === '') {
             $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
         }
+        $this->lastModel = $model;
         $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
 
@@ -51,6 +63,10 @@ class GeminiClient
             'generationConfig' => $generationConfig,
         ];
 
+        if ($systemInstruction !== null && trim($systemInstruction) !== '') {
+            $payload['system_instruction'] = ['parts' => [['text' => $systemInstruction]]];
+        }
+
         $gagal = null;
 
         for ($percobaan = 1; $percobaan <= $maxRetries; $percobaan++) {
@@ -58,6 +74,9 @@ class GeminiClient
                 $response = Http::timeout($timeout)->post($url, $payload);
 
                 if ($response->successful()) {
+                    $usage = $response->json('usageMetadata');
+                    $this->lastUsage = is_array($usage) ? $usage : [];
+
                     $parts = $response->json('candidates.0.content.parts');
                     $text = is_array($parts)
                         ? collect($parts)

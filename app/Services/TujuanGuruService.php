@@ -45,6 +45,8 @@ class TujuanGuruService
                 fn (Builder $q) => $q->where('tingkat', (string) $filter['tingkat']))
             ->when(($filter['status'] ?? '') === 'aktif', fn (Builder $q) => $q->where('is_active', true))
             ->when(($filter['status'] ?? '') === 'nonaktif', fn (Builder $q) => $q->where('is_active', false))
+            ->when(($filter['status'] ?? '') === 'draft', fn (Builder $q) => $q->where('status', 'draft'))
+            ->when(($filter['status'] ?? '') === 'approved', fn (Builder $q) => $q->where('status', 'approved'))
             ->when(! empty($filter['search']), function (Builder $q) use ($filter) {
                 $carian = '%'.$filter['search'].'%';
                 $q->where(fn (Builder $sub) => $sub->where('kode', 'like', $carian)

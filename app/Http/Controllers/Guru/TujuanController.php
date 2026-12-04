@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Guru;
 
 use App\Actions\Tujuan\BatchSimpanTujuanAction;
 use App\Actions\Tujuan\DuplikasiTujuanAction;
+use App\Actions\Tujuan\GenerasiAlutDariTpAction;
 use App\Actions\Tujuan\GenerasiKktpAction;
+use App\Actions\Tujuan\GenerasiTpDariCpAction;
 use App\Actions\Tujuan\HapusTujuanAction;
 use App\Actions\Tujuan\ImporTujuanCsvAction;
 use App\Actions\Tujuan\SalinTujuanAction;
@@ -52,44 +54,70 @@ class TujuanController extends Controller
         private SalinTujuanAction $salin,
         private BatchSimpanTujuanAction $batch,
         private ImporTujuanCsvAction $impor,
-        private GenerasiKktpAction $kktp
+        private GenerasiKktpAction $kktp,
+        private GenerasiTpDariCpAction $generateTp,
+        private GenerasiAlutDariTpAction $generateAlut
     ) {}
 
     public function index(Request $request): View
     {
-        [$guru, $bebas] = $this->guruTerpilih($request);
+        [$guru, $bebas, $idGuruDiabaikan] = $this->guruTerpilih($request);
 
         $filter = $this->filter($request);
-
-        // Seluruh baris terfilter dikirim ke view. Pencarian langsung (live search),
-        // pengurutan, dan paginasi dijalankan di sisi klien; paginasi server 25/halaman
-        // dahulu membuat baris ke-26 dst. tidak pernah tampil sekaligus bertabrakan
-        // dengan paginasi klien (total "dari N" jadi menyesatkan).
-        $tujuanList = $guru === null
-            ? collect()
-            : $this->tujuan->daftar($guru, $filter)->get();
-
-        $stats = [];
-        if ($guru !== null) {
-            $allGuruTp = $this->tujuan->daftar($guru, [])->with('subject')->get();
-            foreach ($allGuruTp as $tp) {
-                $mid = $tp->mapel_id ?? 0;
-                if (!isset($stats[$mid])) {
-                    $stats[$mid] = ['nama' => $tp->subject?->name ?? 'Umum', 'count' => 0];
-                }
-                $stats[$mid]['count']++;
-            }
-        }
 
         $activeYear = AcademicYear::query()->where('is_active', true)->first();
         $activeSemester = AcademicSemester::query()->where('is_active', true)->first();
 
         $subjects = Subject::query()->orderBy('name')->get();
 
-        // Guru hanya memilih mapel yang diampukan (assignments.mapel_kelas);
-        // admin/panitia tetap melihat seluruh mapel.
+        // Guru hanya memilih mapel yang diampukan (assignments.mapel_kelas via
+        // Teacher::mapelDiampuIds()); admin/panitia tetap melihat seluruh mapel.
+        // Catatan: sumber penugasan modul TP adalah tabel `assignments`, bukan
+        // question_banks/kartu_soal seperti PenugasanGuruService (yang dipakai
+        // modul Nilai). TP adalah perencanaan mengajar, jai assignments lebih tepat.
         if (! $bebas && $guru !== null) {
             $subjects = $subjects->whereIn('id', $guru->mapelDiampuIds())->values();
+        }
+
+        // Seluruh filter (semester/mapel/tingkat/status/pencarian) dijalankan di
+        // query oleh TujuanGuruService::daftar() — aturan filter hanya punya satu
+        // sumber, tidak lagi ditulis ulang di koleksi.
+        // Pencarian langsung (live search), pengurutan, dan paginasi tetap di
+        // sisi klien; paginasi server 25/halaman dahulu membuat baris ke-26 dst.
+        // tidak pernah tampil sekaligus dan bertabrakan dengan paginasi klien.
+        $tujuanList = $guru === null
+            ? collect()
+            : $this->tujuan->daftar($guru, $filter)->get()
+                // Diurutkan per kelas (tingkat) lalu mapel lalu fase lalu kode
+                // supaya tabel bisa dikelompokkan per kelas; TP tanpa tingkat
+                // selalu di akhir. sortBy stabil — kriteria prioritas terendah
+                // ditulis dulu.
+                ->sortBy(fn ($tp) => (string) ($tp->kode ?? ''))
+                ->sortBy(fn ($tp) => (string) ($tp->fase ?? ''))
+                ->sortBy(fn ($tp) => (string) ($tp->subject?->name ?? ''))
+                ->sortBy(fn ($tp) => ($tp->tingkat !== null && $tp->tingkat !== '') ? (int) $tp->tingkat : 999)
+                ->values();
+
+        // Statistik per mapel dihitung dengan satu query agregat ringan dalam
+        // scope semester yang sama dengan daftar — jadi angka chip "Ringkasan"
+        // konsisten dengan apa yang sedang dilihat. Filter lain (mapel/tingkat/
+        // status/pencarian) sengaja tidak ikut: strip ini navigator antar-mapel.
+        $stats = [];
+        if ($guru !== null) {
+            $semester = (string) ($filter['semester'] ?? '');
+            $counts = CapaianPembelajaran::query()
+                ->where('teacher_id', $guru->id)
+                ->when($semester !== '' && $semester !== 'all',
+                    fn ($q) => $q->where('academic_semester_id', (int) $semester))
+                ->groupBy('mapel_id')
+                ->selectRaw('mapel_id, COUNT(*) AS total')
+                ->pluck('total', 'mapel_id');
+            $namaMapel = $subjects->mapWithKeys(fn ($s) => [$s->id => $s->name]);
+            foreach ($counts as $mid => $total) {
+                $mid = (int) $mid;
+                $stats[$mid] = ['nama' => $namaMapel[$mid] ?? 'Umum', 'count' => (int) $total];
+            }
+            ksort($stats);
         }
 
         return view('guru.tujuan.index', [
@@ -101,6 +129,9 @@ class TujuanController extends Controller
             'idGuruSelected' => (int) ($guru?->id ?? 0),
             'isAdmin' => $request->user()?->role === 'admin',
             'isPanitia' => $request->user()?->role === 'panitia',
+            'peringatanGuru' => $idGuruDiabaikan
+                ? 'Parameter id_guru diabaikan — Anda hanya dapat mengelola Tujuan Pembelajaran milik sendiri.'
+                : null,
             'periode' => $this->tujuan->periode(),
             'activeYear' => $activeYear,
             'activeSemester' => $activeSemester,
@@ -136,10 +167,13 @@ class TujuanController extends Controller
 
         $input = $this->validasiTujuan($request);
 
-        // Validasi KKO vs level kognitif (warning, tidak memblokir)
+        // Validasi KKO vs level kognitif (warning, tidak memblokir).
+        // Field rumusan TP di model adalah `deskripsi` (bukan `tujuan`); sebelumnya
+        // pengecekan membaca $input['tujuan'] yang tidak pernah ada setelah validate(),
+        // sehingga level_warning tidak pernah terisi.
         $levelWarning = null;
-        if (! empty($input['tujuan']) && ! empty($input['level_kognitif'])) {
-            $detected = \App\Models\CapaianPembelajaran::deteksiLevelKognitif((string) $input['tujuan']);
+        if (! empty($input['deskripsi']) && ! empty($input['level_kognitif'])) {
+            $detected = \App\Models\CapaianPembelajaran::deteksiLevelKognitif((string) $input['deskripsi']);
             if ($detected !== strtoupper(trim((string) $input['level_kognitif']))) {
                 $levelWarning = "Level kognitif yang dipilih ({$input['level_kognitif']}) tidak sesuai dengan KKO (terdeteksi {$detected}).";
             }
@@ -162,8 +196,8 @@ class TujuanController extends Controller
         $input = $this->validasiTujuan($request);
 
         $levelWarning = null;
-        if (! empty($input['tujuan']) && ! empty($input['level_kognitif'])) {
-            $detected = \App\Models\CapaianPembelajaran::deteksiLevelKognitif((string) $input['tujuan']);
+        if (! empty($input['deskripsi']) && ! empty($input['level_kognitif'])) {
+            $detected = \App\Models\CapaianPembelajaran::deteksiLevelKognitif((string) $input['deskripsi']);
             if ($detected !== strtoupper(trim((string) $input['level_kognitif']))) {
                 $levelWarning = "Level kognitif yang dipilih ({$input['level_kognitif']}) tidak sesuai dengan KKO (terdeteksi {$detected}).";
             }
@@ -218,6 +252,23 @@ class TujuanController extends Controller
         $aktif = in_array($statusVal, ['aktif', true, 1, '1'], true);
 
         return $this->jalankan(fn () => $this->status->execute($this->guruTulis($request), $ids, $aktif));
+    }
+
+    /**
+     * Setujui TP berstatus draft — prasyarat ALUT & ekspor resmi.
+     */
+    public function approve(Request $request, int $id): JsonResponse
+    {
+        return $this->jalankan(function () use ($request, $id) {
+            $guru = $this->guruTulis($request);
+            $tp = CapaianPembelajaran::query()
+                ->where('id', $id)
+                ->where('teacher_id', $guru->id)
+                ->firstOrFail();
+            $tp->update(['status' => 'approved']);
+
+            return ['message' => 'TP disetujui.', 'id' => $tp->id];
+        });
     }
 
     public function duplicate(Request $request, ?int $id = null): JsonResponse
@@ -280,6 +331,7 @@ class TujuanController extends Controller
             'data.*.tp_sikap' => ['nullable', 'string'],
             'data.*.tp_keterampilan' => ['nullable', 'string'],
             'data.*.is_active' => ['nullable', 'boolean'],
+            'data.*.status' => ['nullable', 'string', Rule::in(['draft', 'approved'])],
             'skip_duplicates' => ['nullable', 'boolean'],
             'replace' => ['nullable', 'boolean'],
         ]);
@@ -385,6 +437,7 @@ class TujuanController extends Controller
             'fase' => ['nullable', 'string', 'max:10'],
             'jumlah' => ['nullable', 'integer', 'min:1', 'max:10'],
             'sertakan_kktp' => ['nullable', 'boolean'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $cpText = trim((string) ($input['cp'] ?? ''));
@@ -414,14 +467,6 @@ class TujuanController extends Controller
             }
         }
 
-        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
-        if (trim($apiKey) === '') {
-            return response()->json([
-                'success' => false,
-                'message' => 'API Key Gemini belum diatur di Profil Anda.',
-            ], 422);
-        }
-
         $jumlah = (int) ($input['jumlah'] ?? 5);
         $sertakanKktp = (bool) ($input['sertakan_kktp'] ?? true);
 
@@ -430,25 +475,7 @@ class TujuanController extends Controller
         $prefixKode = $tingkat !== '' ? $tingkat : ($fase !== '' ? 'F'.$fase : 'TP');
 
         // Jika teks CP belum diisi manual, ambil referensi Master CP aktif dari database (bila tersedia)
-        $masterCpKonteks = '';
-        if ($cpText === '') {
-            $masterQuery = CapaianPembelajaran::master()
-                ->where('mapel_id', $mapel->id)
-                ->where('is_active', true);
-
-            if ($fase !== '') {
-                $masterQuery->where('fase', $fase);
-            }
-
-            $masterRows = $masterQuery->limit(6)->get(['kode', 'elemen_cp', 'deskripsi']);
-            if ($masterRows->isNotEmpty()) {
-                $masterCpKonteks = $masterRows->map(function ($row) {
-                    $prefix = trim(($row->kode ? "[{$row->kode}] " : '').($row->elemen_cp ? "Elemen {$row->elemen_cp}: " : ''));
-
-                    return '- '.$prefix.trim((string) $row->deskripsi);
-                })->implode("\n");
-            }
-        }
+        $masterCpKonteks = $cpText === '' ? $this->konteksCpMaster($mapel, $fase) : '';
 
         $faseDeskripsi = match ($fase) {
             'D' => 'Fase D (SMP/MTs Kelas VII–IX)',
@@ -463,36 +490,21 @@ class TujuanController extends Controller
                 ? "Referensi Master CP Sekolah:\n{$masterCpKonteks}"
                 : "Tidak ada teks CP manual. Gunakan pengetahuan resmi Anda atas Capaian Pembelajaran (CP 046 / Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025) untuk mata pelajaran {$mapelNama} pada {$faseDeskripsi} guna menyusun TP dari elemen-elemen esensialnya secara proporsional.");
 
-        $kktpRule = $sertakanKktp
-            ? 'dan kriteria_ketercapaian (KKTP singkat 2-3 poin terukur)'
-            : 'dan kriteria_ketercapaian (kosongkan string "")';
-
-        $prompt = <<<PROMPT
-Anda adalah Pakar Kurikulum Merdeka Indonesia yang menguasai Capaian Pembelajaran terbaru sesuai Keputusan Kepala BSKAP Kemendikdasmen Nomor 046/H/KR/2025 (CP 046).
-
-Susun {$jumlah} Tujuan Pembelajaran (TP) yang operasional, terukur, dan selaras dengan CP 046 serta pendekatan Pembelajaran Mendalam (berkesadaran, bermakna, menggembirakan) untuk konteks berikut:
-- Mata Pelajaran: {$mapelNama}
-- Tingkat Kelas: {$tingkat}
-- Fase: {$faseDeskripsi}
-- Kode CP: {$kodeCp}
-- Elemen CP: {$elemenCp}
-- Capaian Pembelajaran / Fokus Kompetensi:
-{$sumberCp}
-
-Ketentuan setiap TP:
-1. kode: kode singkat berurutan diawali "{$prefixKode}.1", "{$prefixKode}.2", dst.
-2. elemen_cp: nama elemen CP resmi sesuai CP 046 untuk {$mapelNama} {$faseDeskripsi} (pakai "{$elemenCp}" bila sudah diisi, atau tentukan elemen yang tepat).
-3. tujuan: rumusan TP 1 kalimat efektif diawali Kata Kerja Operasional (KKO) Taksonomi Bloom revisi + kompetensi/konten esensial + konteks/pendekatan belajar.
-4. level_kognitif: tepat satu kode dari C1, C2, C3, C4, C5, C6 yang sesuai dengan KKO pada rumusan TP.
-5. materi_pokok: topik/materi esensial singkat (maks 8 kata).
-6. {$kktpRule}.
-
-Output WAJIB berupa JSON object MURNI dengan format:
-{"items": [{"kode": "{$prefixKode}.1", "elemen_cp": "...", "tujuan": "...", "level_kognitif": "C4", "materi_pokok": "...", "kriteria_ketercapaian": "..."}]}
-PROMPT;
-
         try {
-            $hasil = app(\App\Services\GeminiClient::class)->kirimJson($apiKey, $prompt, 2048);
+            $hasil = $this->generateTp->execute($request->user(), [
+                'mapel' => $mapelNama,
+                'fase' => $faseDeskripsi,
+                'tingkat' => $tingkat !== '' ? 'Kelas '.$tingkat : 'Umum',
+                'kelas_list' => $tingkat !== '' ? 'Kelas '.$tingkat : 'Semua tingkat',
+                'semester' => 0,
+                'elemen_cp' => $elemenCp,
+                'kode_cp' => $kodeCp,
+                'jumlah' => $jumlah,
+                'sertakan_kktp' => $sertakanKktp,
+                'catatan' => (string) ($input['catatan'] ?? ''),
+                'prefix_kode' => $prefixKode,
+                'sumber_cp' => $sumberCp,
+            ]);
         } catch (InvalidArgumentException $e) {
             return response()->json([
                 'success' => false,
@@ -507,35 +519,13 @@ PROMPT;
             ], 422);
         }
 
-        $rawItems = $hasil['items'] ?? ($hasil['data'] ?? $hasil);
-        if (! is_array($rawItems)) {
-            $rawItems = [];
-        }
-
-        $preview = [];
-        foreach (array_values(array_filter($rawItems, 'is_array')) as $idx => $item) {
-            $tujuanTeks = trim((string) ($item['tujuan'] ?? ($item['deskripsi'] ?? '')));
-            if ($tujuanTeks === '') {
-                continue;
-            }
-
-            $level = CapaianPembelajaran::normalisasiLevelKognitif((string) ($item['level_kognitif'] ?? ''))
-                ?? CapaianPembelajaran::deteksiLevelKognitif($tujuanTeks);
-
-            $preview[] = [
-                'kode' => mb_substr(trim((string) ($item['kode'] ?? ($prefixKode.'.'.($idx + 1)))), 0, 20),
-                'elemen_cp' => trim((string) ($item['elemen_cp'] ?? $elemenCp)),
-                'tujuan' => $tujuanTeks,
-                'level_kognitif' => $level,
-                'materi_pokok' => trim((string) ($item['materi_pokok'] ?? '')),
-                'kriteria_ketercapaian' => $sertakanKktp ? trim((string) ($item['kriteria_ketercapaian'] ?? '')) : '',
-            ];
-        }
+        $preview = $hasil['items'];
 
         if ($preview === []) {
             return response()->json([
                 'success' => false,
-                'message' => 'AI tidak mengembalikan rumusan TP yang valid. Coba perjelas teks CP atau elemen.',
+                'message' => 'AI tidak mengembalikan rumusan TP yang valid. Coba perjelas teks CP atau elemen.'
+                    .($hasil['catatan'] !== '' ? ' Catatan AI: '.$hasil['catatan'] : ''),
             ], 422);
         }
 
@@ -543,9 +533,333 @@ PROMPT;
             'success' => true,
             'data' => $preview,
             'fase' => $fase,
-            'cp_ref' => 'Kepka BSKAP No. 046/H/KR/2025',
+            'cakupan_cp' => $hasil['cakupan_cp'],
+            'catatan' => $hasil['catatan'],
+            'cp_ref' => GenerasiTpDariCpAction::RUJUKAN_CP,
             'ai_used' => true,
         ]);
+    }
+
+    /**
+     * Susun ulang satu TP hasil generate sesuai instruksi guru — padanan fitur
+     * "regenerate per baris". Memakai kaidah & teks CP yang sama dengan generate massal.
+     */
+    public function regenerateTp(Request $request): JsonResponse
+    {
+        $input = $request->validate([
+            'tujuan' => ['required', 'string', 'max:2000'],
+            'instruksi' => ['required', 'string', 'max:500'],
+            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
+            'cp' => ['nullable', 'string', 'max:4000'],
+            'elemen_cp' => ['nullable', 'string', 'max:255'],
+            'kode_cp' => ['nullable', 'string', 'max:100'],
+            'tingkat' => ['nullable', 'string', 'max:5'],
+            'fase' => ['nullable', 'string', 'max:10'],
+        ]);
+
+        $tingkat = trim((string) ($input['tingkat'] ?? ''));
+        $fase = strtoupper(trim((string) ($input['fase'] ?? '')))
+            ?: (CapaianPembelajaran::faseDariTingkat($tingkat) ?? '');
+
+        $user = $request->user();
+        if ($user !== null && ! $this->penugasan->bebas($user)) {
+            $guru = Teacher::query()->where('user_id', $user->id)->first();
+
+            try {
+                $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
+            } catch (InvalidArgumentException $e) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            }
+        }
+
+        $mapel = Subject::find((int) $input['mapel_id']);
+        $mapelNama = $mapel?->name ?? 'Umum';
+        $prefixKode = $tingkat !== '' ? $tingkat : ($fase !== '' ? 'F'.$fase : 'TP');
+        $cpText = trim((string) ($input['cp'] ?? ''));
+
+        $sumberCp = $cpText !== ''
+            ? $cpText
+            : ($this->konteksCpMaster($mapel, $fase) ?: 'Gunakan pengetahuan resmi CP 046 untuk '.$mapelNama);
+
+        try {
+            $item = $this->generateTp->regenerate($user, [
+                'mapel' => $mapelNama,
+                'fase' => $fase !== '' ? 'Fase '.$fase : '-',
+                'elemen_cp' => trim((string) ($input['elemen_cp'] ?? '')),
+                'kode_cp' => trim((string) ($input['kode_cp'] ?? '')),
+                'prefix_kode' => $prefixKode,
+                'sumber_cp' => $sumberCp,
+                'tujuan' => (string) $input['tujuan'],
+                'instruksi' => (string) $input['instruksi'],
+            ]);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gemini regenerateTp failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghubungi layanan Gemini AI. Silakan coba lagi.',
+            ], 422);
+        }
+
+        if ($item === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'AI tidak mengembalikan TP yang valid untuk instruksi tersebut.',
+            ], 422);
+        }
+
+        return response()->json(['success' => true, 'data' => $item]);
+    }
+
+    /**
+     * Susun ALUT/ATP dari TP yang sudah ada — AI hanya mengurutkan dan mengalokasikan
+     * JP per semester, tidak menulis ulang rumusan TP.
+     */
+    public function generateAlut(Request $request): JsonResponse
+    {
+        $input = $request->validate([
+            'tp_ids' => ['required', 'array', 'min:2', 'max:60'],
+            'tp_ids.*' => ['integer', 'exists:capaian_pembelajaran,id'],
+            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
+            'jp_total' => ['required', 'integer', 'min:2', 'max:60'],
+            'tingkat' => ['nullable', 'string', 'max:5'],
+            'fase' => ['nullable', 'string', 'max:10'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $user = $request->user();
+        if ($user === null) {
+            return response()->json(['success' => false, 'message' => 'Harus login.'], 403);
+        }
+
+        $guru = $this->guruTulis($request);
+
+        if (! $this->penugasan->bebas($user)) {
+            try {
+                $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
+            } catch (InvalidArgumentException $e) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            }
+        }
+
+        $tingkat = trim((string) ($input['tingkat'] ?? ''));
+        $fase = strtoupper(trim((string) ($input['fase'] ?? '')))
+            ?: (CapaianPembelajaran::faseDariTingkat($tingkat) ?? '');
+
+        $baris = CapaianPembelajaran::query()
+            ->whereIn('id', $input['tp_ids'])
+            ->where('teacher_id', $guru->id)
+            ->where('mapel_id', (int) $input['mapel_id'])
+            ->get()
+            ->keyBy('id');
+
+        // Semua TP terpilih harus milik guru ini pada mapel ini — tolak bila ada yang tidak cocok.
+        $tpList = [];
+        foreach ($input['tp_ids'] as $id) {
+            $tp = $baris->get((int) $id);
+            if ($tp === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Sebagian TP terpilih bukan milik guru/mapel ini atau sudah tidak ada.',
+                ], 422);
+            }
+            $tpList[] = [
+                'id' => $tp->id,
+                'kode' => trim((string) $tp->kode) !== '' ? $tp->kode : 'TP-'.$tp->id,
+                'tujuan' => trim((string) $tp->deskripsi),
+                'level_kognitif' => $tp->level_kognitif,
+                'elemen_cp' => $tp->elemen_cp,
+            ];
+        }
+
+        // ALUT hanya boleh disusun dari TP yang sudah disetujui guru.
+        $jumlahDraft = $baris->only($input['tp_ids'])->where('status', 'draft')->count();
+        if ($jumlahDraft > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => $jumlahDraft.' TP masih berstatus Draf. Setujui dulu sebelum menyusun ALUT.',
+            ], 422);
+        }
+
+        $mapel = Subject::find((int) $input['mapel_id']);
+
+        try {
+            $hasil = $this->generateAlut->execute($user, [
+                'mapel' => $mapel?->name ?? 'Umum',
+                'fase' => $fase !== '' ? 'Fase '.$fase : '-',
+                'jp_total' => (int) $input['jp_total'],
+                'tp' => $tpList,
+                'catatan' => trim((string) ($input['catatan'] ?? '')),
+            ]);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gemini generateAlut failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghubungi layanan Gemini AI. Silakan coba lagi.',
+            ], 422);
+        }
+
+        if ($hasil['alur'] === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'AI tidak mengembalikan ALUT yang valid.',
+            ], 422);
+        }
+
+        // Lampirkan rumusan TP agar pratinjau menampilkan konteks, bukan kode saja.
+        // tp_id hanya diisi bila kode unik dalam daftar — kode boleh sama antar
+        // semester, jadi kode ganda dibiarkan kosong dan applyAlut mencocokkan ulang.
+        $tujuanByKode = [];
+        $kodeCount = [];
+        $tpIdByKode = [];
+        foreach ($tpList as $tp) {
+            $tujuanByKode[$tp['kode']] = $tp['tujuan'];
+            $kodeCount[$tp['kode']] = ($kodeCount[$tp['kode']] ?? 0) + 1;
+            $tpIdByKode[$tp['kode']] = $tp['id'];
+        }
+        foreach ($hasil['alur'] as &$sem) {
+            foreach ($sem['items'] as &$it) {
+                $it['tujuan'] = $tujuanByKode[$it['kode']] ?? '';
+                $it['tp_id'] = ($kodeCount[$it['kode']] ?? 0) === 1 ? $tpIdByKode[$it['kode']] : null;
+            }
+            unset($it);
+        }
+        unset($sem);
+
+        return response()->json(['success' => true, 'data' => $hasil]);
+    }
+
+    /**
+     * Terapkan hasil ALUT ke baris TP: mengisi `urutan`, `jp`, dan memindahkan
+     * `academic_semester_id` ke semester Ganjil/Genap yang sesuai dalam tahun
+     * ajaran yang sama. Baris TP tidak diubah rumusannya.
+     */
+    public function applyAlut(Request $request): JsonResponse
+    {
+        $input = $request->validate([
+            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
+            'alur' => ['required', 'array', 'min:1'],
+            'alur.*.semester' => ['nullable', 'string', 'max:30'],
+            'alur.*.items' => ['required', 'array', 'min:1'],
+            'alur.*.items.*.tp_id' => ['nullable', 'integer'],
+            'alur.*.items.*.kode' => ['nullable', 'string', 'max:50'],
+            'alur.*.items.*.jp' => ['required', 'integer', 'min:1', 'max:20'],
+            'alur.*.items.*.urutan' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $user = $request->user();
+        if ($user === null) {
+            return response()->json(['success' => false, 'message' => 'Harus login.'], 403);
+        }
+
+        try {
+            $guru = $this->guruTulis($request);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        if (! $this->penugasan->bebas($user)) {
+            try {
+                $this->pastikanMapelDiampu($request, $guru, (int) $input['mapel_id']);
+            } catch (InvalidArgumentException $e) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            }
+        }
+
+        $mapelId = (int) $input['mapel_id'];
+        $updated = 0;
+        $dilewati = [];
+
+        // Kumpulan TP guru pada mapel ini untuk pencocokan by-kode saat tp_id kosong.
+        $kandidat = CapaianPembelajaran::query()
+            ->where('teacher_id', $guru->id)
+            ->where('mapel_id', $mapelId)
+            ->where('status', 'approved')
+            ->get();
+        $perKode = $kandidat->groupBy(fn ($tp) => (string) $tp->kode);
+
+        foreach ($input['alur'] as $semester) {
+            $label = strtolower(trim((string) ($semester['semester'] ?? '')));
+            $labelSemester = in_array($label, ['ganjil', 'genap'], true) ? $label : null;
+
+            foreach ($semester['items'] as $it) {
+                $tp = null;
+                $tpId = (int) ($it['tp_id'] ?? 0);
+                if ($tpId > 0) {
+                    $tp = $kandidat->firstWhere('id', $tpId);
+                }
+                if ($tp === null) {
+                    $kode = trim((string) ($it['kode'] ?? ''));
+                    $cocok = $kode !== '' ? ($perKode->get($kode) ?? collect()) : collect();
+                    // Kode boleh sama antar semester — hanya terapkan bila tepat satu.
+                    $tp = $cocok->count() === 1 ? $cocok->first() : null;
+                }
+                if ($tp === null) {
+                    $dilewati[] = $it['kode'] ?? ('#'.$tpId);
+                    continue;
+                }
+
+                $data = [
+                    'urutan' => max(1, (int) ($it['urutan'] ?? 1)),
+                    'jp' => max(1, (int) $it['jp']),
+                ];
+
+                // Pindahkan ke semester Ganjil/Genap dalam tahun ajaran yang sama.
+                if ($labelSemester !== null) {
+                    $target = AcademicSemester::query()
+                        ->where('academic_year_id', $tp->academic_year_id)
+                        ->whereRaw('LOWER(semester) = ?', [$labelSemester])
+                        ->first();
+                    if ($target !== null) {
+                        $data['academic_semester_id'] = $target->id;
+                    }
+                    // Semester Ganjil/Genap tidak ditemukan → urutan & JP tetap
+                    // diisi, hanya periode TP tidak dipindah.
+                }
+
+                $tp->update($data);
+                $updated++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $updated.' TP diperbarui'.($dilewati !== [] ? ', '.count($dilewati).' dilewati' : '').'.',
+            'data' => ['updated' => $updated, 'dilewati' => $dilewati],
+        ]);
+    }
+
+    /**
+     * Ringkasan master CP aktif untuk mapel+fase — dipakai bersama generate massal
+     * dan regenerate agar keduanya melihat sumber CP yang sama.
+     */
+    private function konteksCpMaster(?Subject $mapel, string $fase): string
+    {
+        if (! $mapel) {
+            return '';
+        }
+
+        $rows = CapaianPembelajaran::master()
+            ->where('mapel_id', $mapel->id)
+            ->where('is_active', true)
+            ->when($fase !== '', fn ($q) => $q->where('fase', $fase))
+            ->limit(6)
+            ->get(['kode', 'elemen_cp', 'deskripsi']);
+
+        if ($rows->isEmpty()) {
+            return '';
+        }
+
+        return $rows->map(function ($row) {
+            $prefix = trim(($row->kode ? "[{$row->kode}] " : '').($row->elemen_cp ? "Elemen {$row->elemen_cp}: " : ''));
+
+            return '- '.$prefix.trim((string) $row->deskripsi);
+        })->implode("\n");
     }
 
     /**
@@ -606,21 +920,23 @@ PROMPT;
 
         [$guru] = $this->guruTerpilih($request);
 
+        if ($guru === null) {
+            abort(404, 'Guru belum dipilih');
+        }
+
         $baris = [['No', 'Mata Pelajaran', 'Kelas', 'Kode TP', 'Rumusan TP', 'Level', 'Kode CP', 'Status']];
 
-        if ($guru !== null) {
-            foreach ($this->tujuan->daftar($guru, $this->filter($request))->get() as $idx => $tp) {
-                $baris[] = [
-                    $idx + 1,
-                    $tp->subject?->name ?? '',
-                    $tp->tingkat ?: '-',
-                    $tp->kode ?? '',
-                    $tp->deskripsi,
-                    $tp->level_kognitif ?? '',
-                    $tp->kode_cp ?? '',
-                    $tp->is_active ? 'Aktif' : 'Nonaktif',
-                ];
-            }
+        foreach ($this->tujuan->daftar($guru, $this->filter($request))->where('status', 'approved')->get() as $idx => $tp) {
+            $baris[] = [
+                $idx + 1,
+                $tp->subject?->name ?? '',
+                $tp->tingkat ?: '-',
+                $tp->kode ?? '',
+                $tp->deskripsi,
+                $tp->level_kognitif ?? '',
+                $tp->kode_cp ?? '',
+                $tp->is_active ? 'Aktif' : 'Nonaktif',
+            ];
         }
 
         // Unduhan selalu Excel (.xlsx); format=pdf tetap ke halaman cetak browser.
@@ -638,7 +954,7 @@ PROMPT;
         }
 
         $filter = $this->filter($request);
-        $list = $this->tujuan->daftar($guru, $filter)->with('subject')->get();
+        $list = $this->tujuan->daftar($guru, $filter)->where('status', 'approved')->with('subject')->get();
         $activeYear = AcademicYear::query()->where('is_active', true)->first();
         $activeSemester = AcademicSemester::query()->where('is_active', true)->first();
 
@@ -669,12 +985,68 @@ PROMPT;
         return $view;
     }
 
+    /**
+     * Dokumen ALUT/ATP: TP yang sudah dialokasikan JP & urutan (lewat alut-apply),
+     * dikelompokkan per semester Ganjil/Genap. ?unduh=pdf menghasilkan PDF.
+     */
+    public function alutExport(Request $request): View|Response
+    {
+        [$guru] = $this->guruTerpilih($request);
+        abort_if($guru === null, 404, 'Guru belum dipilih');
+
+        $mapelId = (int) $request->input('mapel_id');
+        if (! $this->penugasan->bebas($request->user()) && $mapelId > 0) {
+            try {
+                $this->pastikanMapelDiampu($request, $guru, $mapelId);
+            } catch (InvalidArgumentException $e) {
+                abort(422, $e->getMessage());
+            }
+        }
+        $mapelNama = 'Semua Mata Pelajaran';
+        if ($mapelId > 0) {
+            $subj = Subject::find($mapelId);
+            $mapelNama = $subj?->name ?? 'Mata Pelajaran';
+        }
+
+        $list = CapaianPembelajaran::query()
+            ->with(['subject', 'academicSemester'])
+            ->where('teacher_id', $guru->id)
+            ->when($mapelId > 0, fn ($q) => $q->where('mapel_id', $mapelId))
+            ->where('status', 'approved')
+            ->whereNotNull('urutan')
+            ->orderBy('mapel_id')
+            ->orderBy('urutan')
+            ->orderBy('kode')
+            ->get();
+
+        abort_if($list->isEmpty(), 404, 'Belum ada TP dengan alokasi ALUT. Susun ALUT lalu terapkan terlebih dahulu.');
+
+        $sekolah = \App\Models\AppSetting::instance();
+        $activeYear = AcademicYear::query()->where('is_active', true)->first();
+
+        $view = view('guru.tujuan.alut_pdf', [
+            'list' => $list,
+            'guru' => $guru,
+            'mapel_nama' => $mapelNama,
+            'tp' => $activeYear?->year ?? ($this->tujuan->periode()['tahun'] ?? '-'),
+            'sekolah' => $sekolah,
+        ]);
+
+        if ($request->query('unduh') === 'pdf') {
+            return app(DocumentPdfService::class)->download($view, 'alut-tujuan-pembelajaran.pdf', 'landscape');
+        }
+
+        return $view;
+    }
+
     /* ------------------------------------------------------------------
      | Internal
      ------------------------------------------------------------------ */
 
     /**
-     * @return array{0: ?Teacher, 1: bool}
+     * @return array{0: ?Teacher, 1: bool, 2: bool}
+     *   [guru, bebas, idGuruDiabaikan] — elemen ketiga true bila guru biasa
+     *   mengirim id_guru yang ditolak diam-diam.
      */
     private function guruTerpilih(Request $request): array
     {
@@ -688,17 +1060,20 @@ PROMPT;
             // Guru selalu memakai barisnya sendiri; id_guru dari klien diabaikan.
             $guru = Teacher::query()->where('user_id', $user->id)->first();
 
-            return [$guru, false];
+            return [$guru, false, $idGuru > 0];
         }
 
         if ($idGuru > 0) {
             $guru = Teacher::query()->find($idGuru);
             abort_if($guru === null, 404, 'Guru yang dipilih tidak ditemukan.');
 
-            return [$guru, true];
+            return [$guru, true, false];
         }
 
-        return [Teacher::query()->where('user_id', $user->id)->first(), true];
+        // Admin/panitia tanpa id_guru eksplisit → guru=null agar view menampilkan
+        // prompt "pilih guru". Sebelumnya jatuh ke record Teacher sendiri yang
+        // bisa membingungkan admin (mengira melihat semua, padahal lihat TP sendiri).
+        return [null, true, false];
     }
 
     /**
@@ -741,7 +1116,8 @@ PROMPT;
     private function filter(Request $request): array
     {
         return [
-            // 'all' = sengaja melihat gabungan dua semester; nilai kosong ikut semester aktif (CI4).
+            // 'all' atau kosong = semua semester (opsi default "— Semua Semester —"
+            // di view); nilai lain = id academic_semesters.
             'semester' => $request->input('semester'),
             'mapel' => $request->input('mapel_id') ?: $request->input('mapel'),
             'tingkat' => $request->input('tingkat'),
@@ -820,28 +1196,5 @@ PROMPT;
         } catch (InvalidArgumentException $e) {
             return response()->json(['success' => false, 'status' => false, 'message' => $e->getMessage()], 422);
         }
-    }
-
-    private function csv(array $baris): string
-    {
-        $handle = fopen('php://temp', 'r+');
-
-        foreach ($baris as $sel) {
-            fputcsv($handle, $sel);
-        }
-
-        rewind($handle);
-        $isi = (string) stream_get_contents($handle);
-        fclose($handle);
-
-        return $isi;
-    }
-
-    private function unduh(string $isi, string $nama): Response
-    {
-        return response($isi, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="'.$nama.'"',
-        ]);
     }
 }

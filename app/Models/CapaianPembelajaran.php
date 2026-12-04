@@ -31,6 +31,9 @@ class CapaianPembelajaran extends Model
         'materi_pokok',
         'kriteria_ketercapaian',
         'is_active',
+        'urutan',
+        'jp',
+        'status',
     ];
 
     protected $casts = [
@@ -39,6 +42,8 @@ class CapaianPembelajaran extends Model
         'academic_semester_id' => 'integer',
         'mapel_id' => 'integer',
         'is_active' => 'boolean',
+        'urutan' => 'integer',
+        'jp' => 'integer',
     ];
 
     /** Level kognitif Taksonomi Bloom yang diterima (CI4: C1–C6). */
@@ -144,6 +149,11 @@ class CapaianPembelajaran extends Model
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(Teacher::class, 'teacher_id');
+    }
+
+    public function academicSemester(): BelongsTo
+    {
+        return $this->belongsTo(AcademicSemester::class, 'academic_semester_id');
     }
 
     public function kartuSoalItems(): HasMany

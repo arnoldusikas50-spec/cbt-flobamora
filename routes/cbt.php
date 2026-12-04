@@ -818,6 +818,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('template', [TujuanController::class, 'template'])->name('template');
         Route::get('export', [TujuanController::class, 'ekspor'])->name('export');
         Route::get('export-pdf', [TujuanController::class, 'exportPdf'])->name('export_pdf');
+        Route::get('alut-export', [TujuanController::class, 'alutExport'])->name('alut_export');
         Route::get('next-kode', [TujuanController::class, 'nextKode'])->name('next_kode');
         Route::get('cp-opsi', [TujuanController::class, 'cpOpsi'])->name('cp_opsi');
         Route::post('import', [TujuanController::class, 'imporBerkas'])->name('import')->middleware('throttle:6,1');
@@ -827,12 +828,16 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::post('copy-from', [TujuanController::class, 'salinSemester'])->name('copy_from')->middleware('throttle:10,1');
         Route::post('kktp', [TujuanController::class, 'generateKktp'])->name('kktp')->middleware('throttle:10,1');
         Route::post('generate-tp', [TujuanController::class, 'generateTpFromCp'])->name('generate_tp')->middleware('throttle:10,1');
+        Route::post('regenerate-tp', [TujuanController::class, 'regenerateTp'])->name('regenerate_tp')->middleware('throttle:10,1');
+        Route::post('alut', [TujuanController::class, 'generateAlut'])->name('alut')->middleware('throttle:10,1');
+        Route::post('alut-apply', [TujuanController::class, 'applyAlut'])->name('alut_apply')->middleware('throttle:20,1');
 
         Route::post('/', [TujuanController::class, 'store'])->name('store')->middleware('throttle:30,1');
         Route::put('{id}', [TujuanController::class, 'update'])->whereNumber('id')->name('update')->middleware('throttle:30,1');
         Route::delete('{id}', [TujuanController::class, 'destroy'])->whereNumber('id')->name('destroy')->middleware('throttle:30,1');
         Route::post('{id}/duplicate', [TujuanController::class, 'duplicate'])->whereNumber('id')->name('duplicate')->middleware('throttle:20,1');
         Route::post('{id}/toggle', [TujuanController::class, 'toggleStatus'])->whereNumber('id')->name('toggle')->middleware('throttle:30,1');
+        Route::post('{id}/approve', [TujuanController::class, 'approve'])->whereNumber('id')->name('approve')->middleware('throttle:30,1');
     });
 
     // CI4 legacy alias for guru/tujuan

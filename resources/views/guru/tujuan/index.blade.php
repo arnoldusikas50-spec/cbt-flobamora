@@ -295,6 +295,24 @@
 }
 .tp-more:hover { text-decoration: underline; }
 
+/* Header grup per kelas/fase */
+.tp-group-row td {
+    background: #f1f5f9;
+    padding: 0.4rem 0.75rem;
+    border-top: 2px solid #e2e8f0;
+}
+.tp-group-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #334155;
+}
+.tp-group-label i { color: #6366f1; }
+
 /* Baris terpilih */
 .tp-row.row-selected { background-color: #eef2ff !important; }
 .tp-row.row-selected:hover { background-color: #e0e7ff !important; }
@@ -508,6 +526,9 @@
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.export') }}{{ $exportQs }}" target="_blank">
                         <i class="ri ri-file-excel-2-line text-emerald-600"></i>Ekspor Excel (.xlsx)
                     </a>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.alut_export') }}" target="_blank" title="Dokumen ALUT/ATP dari TP yang sudah dialokasikan JP">
+                        <i class="ri ri-route-line text-violet-600"></i>Ekspor ALUT (ATP)
+                    </a>
                     <hr class="my-1 border-slate-200">
                     <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Impor &amp; Template</p>
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="javascript:void(0)" onclick="openImportModal()">
@@ -529,9 +550,9 @@
                 <i class="ri ri-star-smile-line"></i>Generate AI
             </button>
 
-            <!-- Tambah Massal -->
-            <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" onclick="openBatchModal()" title="Tambah TP Massal">
-                <i class="ri ri-layout-column-line"></i>Tambah Massal
+            <!-- Susun ALUT AI dari TP terpilim -->
+            <button type="button" class="{{ $btnBase }} border border-violet-300 bg-violet-50 px-3 py-1.5 text-violet-700 hover:bg-violet-100 focus-visible:ring-violet-400" onclick="openAlutModal()" title="Susun Alur Tujuan Pembelajaran (ALUT) dari TP yang dicentang">
+                <i class="ri ri-route-line"></i>Susun ALUT
             </button>
 
             <!-- Tambah TP Utama -->
@@ -545,14 +566,8 @@
     <div class="border-b border-slate-200 bg-slate-50/75 px-4 py-2.5">
         <form action="{{ route('cbt.guru.tujuan.index') }}" method="get" id="filter-form" class="flex flex-wrap items-center gap-2">
             @if ($isAdmin || $isPanitia)
-            <div>
-                <select name="id_guru" id="filter-guru" aria-label="Filter guru" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:180px;">
-                    <option value="">— Semua Guru —</option>
-                    @foreach ($gurus as $g)
-                        <option value="{{ $g->id }}" {{ ((int)$idGuruSelected === (int)$g->id) ? 'selected' : '' }}>{{ $g->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+            {{-- Pemilihan guru ditangani oleh selector di kanan atas (page-actions) --}}
+            <input type="hidden" name="id_guru" value="{{ $idGuruSelected ?: '' }}">
             @endif
 
             <div>
@@ -589,6 +604,8 @@
                     <option value="">— Status —</option>
                     <option value="aktif" {{ $statusSelected === 'aktif' ? 'selected' : '' }}>Aktif</option>
                     <option value="nonaktif" {{ $statusSelected === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                    <option value="draft" {{ $statusSelected === 'draft' ? 'selected' : '' }}>Draf</option>
+                    <option value="approved" {{ $statusSelected === 'approved' ? 'selected' : '' }}>Disetujui</option>
                 </select>
             </div>
 
@@ -690,15 +707,30 @@
                         </td>
                     </tr>
                 @else
+                    @php $lastTpGroup = null; @endphp
                     @foreach ($tujuanList as $i => $tp)
                         @php
+                            // Header grup murni per kelas (tingkat) — fase hanya
+                            // badge per baris, supaya kelas yang sama tidak
+                            // terbelah karena beda nilai fase di data.
+                            $tpGroupLabel = $tp->tingkat
+                                ? 'Kelas '.$tingkatLabel($tp->tingkat)
+                                : ($tp->fase ? 'Fase '.$tp->fase : 'Tanpa Kelas/Fase');
+                            if ($tpGroupLabel !== $lastTpGroup) {
+                                $lastTpGroup = $tpGroupLabel;
+                                echo '<tr class="tp-group-row"><td colspan="8">'
+                                    .'<span class="tp-group-label"><i class="ri ri-folder-2-line"></i>'.$tpGroupLabel.'</span>'
+                                    .'</td></tr>';
+                            }
                             $isActive = (bool) $tp->is_active;
+                            $isDraft = ($tp->status ?? 'approved') === 'draft';
                             $isUsed = ((int)($tp->kartu_soal_items_count ?? 0) > 0 || (int)($tp->questions_count ?? 0) > 0);
                             $mapelNama = $tp->subject?->name ?? 'Umum';
                             $searchHaystack = mb_strtolower(($tp->kode ?? '') . ' ' . $tp->deskripsi . ' ' . ($tp->materi_pokok ?? '') . ' ' . $mapelNama);
                         @endphp
                         <tr class="tp-row {{ $isUsed ? 'bg-slate-100/40' : '' }}"
                             data-id="{{ $tp->id }}"
+                            data-tpgroup="{{ $tpGroupLabel }}"
                             data-mapel="{{ $tp->mapel_id }}"
                             data-tingkat="{{ $tp->tingkat }}"
                             data-status="{{ $isActive ? 'aktif' : 'nonaktif' }}"
@@ -732,6 +764,14 @@
                                 @if ($tp->level_kognitif)
                                     <span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-700">{{ $tp->level_kognitif }}</span>
                                 @endif
+                                @if ($isDraft)
+                                    <span class="inline-flex items-center rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[0.65rem] font-semibold text-orange-700" title="Belum disetujui — belum bisa diekspor / disusun ALUT">Draf</span>
+                                @endif
+                                @if ($tp->jp || $tp->urutan)
+                                    <span class="inline-flex items-center rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[0.65rem] font-semibold text-violet-700" title="Alokasi ALUT: urutan {{ $tp->urutan ?: '-' }}, {{ $tp->jp ?: '-' }} JP">
+                                        <i class="ri ri-route-line mr-0.5"></i>#{{ $tp->urutan ?: '-' }} · {{ $tp->jp ?: '-' }} JP
+                                    </span>
+                                @endif
                             </td>
                             <td class="text-xs">
                                 <div class="font-medium text-slate-800 tp-text" style="line-height: 1.45;" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this)" title="Klik untuk membentangkan/menciutkan">
@@ -758,6 +798,11 @@
                             </td>
                             <td class="text-center">
                                 <div class="tp-btn-action-group justify-center">
+                                    @if ($isDraft)
+                                        <button type="button" onclick="approveTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-edit" style="color:#059669" title="Setujui TP (hapus status Draf)" aria-label="Setujui TP {{ $tp->kode ?: $tp->id }}">
+                                            <i class="ri ri-checkbox-circle-line"></i>
+                                        </button>
+                                    @endif
                                     <button type="button" onclick="duplicateTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-magic" title="Duplikat TP" aria-label="Duplikat TP {{ $tp->kode ?: $tp->id }}">
                                         <i class="ri ri-file-copy-2-line"></i>
                                     </button>
@@ -825,7 +870,7 @@
         @endif
         @if (!empty($statusSelected))
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('status')" title="Hapus filter status">
-            {{ $statusSelected === 'aktif' ? 'Aktif' : 'Nonaktif' }} <span class="tp-filter-chip-remove" aria-label="Hapus filter status">×</span>
+            {{ ['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif', 'draft' => 'Draf', 'approved' => 'Disetujui'][$statusSelected] ?? $statusSelected }} <span class="tp-filter-chip-remove" aria-label="Hapus filter status">×</span>
         </button>
         @endif
         @if ($idGuruSelected > 0 && ($isAdmin || $isPanitia))
@@ -1112,102 +1157,51 @@
 </div>
 
 <!-- Modal Tambah TP Massal -->
-<div id="modalBatchTP" role="dialog" aria-modal="true" aria-labelledby="modalBatchTPTitle" tabindex="-1"
-     x-show="$store.modals.open === '#modalBatchTP'" x-cloak x-transition.opacity
-     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
-     class="{{ $modalOverlay }}">
-    <div class="{{ $modalPanel }} max-w-3xl">
-        <form id="formBatch">
-            @csrf
-            <div class="{{ $modalHead }}">
-                <h5 class="{{ $modalTitle }}" id="modalBatchTPTitle"><i class="ri ri-layout-column-line text-primary-600" aria-hidden="true"></i>Tambah TP Massal</h5>
-                <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
-            </div>
-            <div class="{{ $modalBody }}">
-                <div class="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
-                    <div class="sm:col-span-5">
-                        <label class="{{ $lbl }}">Mata Pelajaran <span class="text-red-600">*</span></label>
-                        <select id="batchMapel" class="{{ $inp }}" required>
-                            <option value="">&mdash; Pilih Mapel &mdash;</option>
-                            @foreach ($subjects as $sub)
-                                <option value="{{ $sub->id }}">{{ $sub->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="sm:col-span-3">
-                        <label class="{{ $lbl }}">Tingkat</label>
-                        <select id="batchTingkat" class="{{ $inp }}">
-                            <option value="">&mdash; Umum &mdash;</option>
-                            @foreach ($tingkatList as $t)
-                                <option value="{{ $t }}">Kelas {{ $tingkatLabel($t) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="sm:col-span-4">
-                        <label class="{{ $lbl }}">Semester</label>
-                        <select id="batchSemester" class="{{ $inp }}">
-                            @foreach ($semesters as $s)
-                                <option value="{{ $s->id }}" {{ $s->is_active ? 'selected' : '' }}>
-                                    {{ $s->semester }} ({{ $s->academicYear?->year ?? '' }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="{{ $lbl }}">Rumusan TP <span class="font-normal text-slate-400">(satu rumusan per baris)</span></label>
-                    <textarea id="batchTeks" class="{{ $inp }} font-mono" rows="8" placeholder="Menganalisis struktur teks eksplanasi dan kausalitas&#10;Merancang prosedur percobaan ilmiah sederhana"></textarea>
-                </div>
-                <div class="flex flex-wrap gap-4">
-                    <label class="flex items-start gap-2 text-xs text-slate-600">
-                        <input type="checkbox" id="batchSkip" value="1" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
-                        <span>Lewati rumusan yang sudah ada (&gt; 85% mirip)</span>
-                    </label>
-                    <label class="flex items-start gap-2 text-xs text-red-600">
-                        <input type="checkbox" id="batchReplace" value="1" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-400">
-                        <span>Timpa TP lama pada tingkat ini (TP terpakai tetap dilindungi)</span>
-                    </label>
-                </div>
-            </div>
-            <div class="{{ $modalFoot }}">
-                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
-                <button type="submit" class="{{ $btnBase }} bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" id="btn-submit-batch">
-                    <i class="ri ri-save-line"></i>Simpan Massal
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
 <!-- Modal Generate TP AI (CP 046 / Kepka BSKAP 046/H/KR/2025) -->
 <div id="modalAiTp" role="dialog" aria-modal="true" aria-labelledby="modalAiTpTitle" tabindex="-1"
      x-show="$store.modals.open === '#modalAiTp'" x-cloak x-transition.opacity
      @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
      class="{{ $modalOverlay }}">
-    <div id="modalAiTpPanel" class="{{ $modalPanel }} flex max-h-[90vh] max-w-xl flex-col transition-all duration-200">
+    <div id="modalAiTpPanel" class="{{ $modalPanel }} flex max-h-[90vh] max-w-xl flex-col transition-all duration-300">
+
+        {{-- Header --}}
         <div class="{{ $modalHead }} shrink-0">
             <div class="flex items-center gap-3">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/10 text-primary-600">
                     <i class="ri ri-star-smile-line text-base" aria-hidden="true"></i>
                 </div>
                 <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h5 class="{{ $modalTitle }}" id="modalAiTpTitle">Generator Tujuan Pembelajaran</h5>
-                        <span id="aiTpStepBadge" class="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-[0.68rem] font-bold text-primary-700"></span>
+                    <h5 class="{{ $modalTitle }}" id="modalAiTpTitle">Generator Tujuan Pembelajaran</h5>
+                    <div class="mt-0.5 flex items-center gap-2">
+                        <div class="flex items-center gap-1" aria-label="Langkah" role="list">
+                            <span id="aiTpPill1" role="listitem"
+                                  class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[0.65rem] font-bold ring-1 ring-inset transition-all duration-200 bg-primary-600 text-white ring-primary-600">1</span>
+                            <span class="text-[0.6rem] text-slate-300" aria-hidden="true">&ndash;&ndash;</span>
+                            <span id="aiTpPill2" role="listitem"
+                                  class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[0.65rem] font-bold ring-1 ring-inset transition-all duration-200 bg-white text-slate-400 ring-slate-300">2</span>
+                        </div>
+                        <p id="aiTpSubtitle" class="text-[0.7rem] text-slate-500">Konfigurasi &mdash; pilih mapel &amp; fase</p>
                     </div>
-                    <p id="aiTpSubtitle" class="mt-0.5 text-[0.72rem] text-slate-500">Langkah 1 / 2</p>
                 </div>
             </div>
-            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup">
+                <i class="ri ri-close-line"></i>
+            </button>
         </div>
 
+        {{-- Scrollable body --}}
         <div class="min-h-0 flex-1 overflow-y-auto">
-            {{-- Langkah 1: Konfigurasi Ringkas CP 046 --}}
-            <div id="aiTpStep1" class="{{ $modalBody }} space-y-3.5 text-xs">
+
+
+            <div id="aiTpStep1" class="{{ $modalBody }} space-y-4 text-xs">
+
+                {{-- Bidang wajib --}}
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label class="{{ $lbl }}" for="aiTpMapel">Mata Pelajaran <span class="text-red-600">*</span></label>
-                        <select id="aiTpMapel" class="{{ $inp }}" onchange="loadMasterCpOpsi()">
+                        <label class="{{ $lbl }}" for="aiTpMapel">
+                            Mata Pelajaran <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <select id="aiTpMapel" class="{{ $inp }}" onchange="onAiTpMapelChange()" aria-required="true">
                             <option value="">&mdash; Pilih Mapel &mdash;</option>
                             @foreach ($subjects as $sub)
                                 <option value="{{ $sub->id }}">{{ $sub->name }}</option>
@@ -1215,25 +1209,30 @@
                         </select>
                     </div>
                     <div>
-                        <label class="{{ $lbl }}" for="aiTpFase">Fase CP 046 <span class="text-red-600">*</span></label>
-                        <select id="aiTpFase" class="{{ $inp }}" onchange="loadMasterCpOpsi()">
+                        <label class="{{ $lbl }}" for="aiTpFase">
+                            Fase CP 046 <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <select id="aiTpFase" class="{{ $inp }}" onchange="onAiTpFaseChange()" aria-required="true">
                             <option value="">&mdash; Pilih Fase &mdash;</option>
-                            <option value="D">Fase D (Kls 7–9)</option>
-                            <option value="E">Fase E (Kls 10)</option>
-                            <option value="F">Fase F (Kls 11–12)</option>
+                            <option value="D">Fase D &mdash; Kls 7&ndash;9 (SMP/MTs)</option>
+                            <option value="E">Fase E &mdash; Kls 10 (SMA/MA/SMK)</option>
+                            <option value="F">Fase F &mdash; Kls 11&ndash;12 (SMA/MA/SMK)</option>
                         </select>
                     </div>
                     <div>
-                        <label class="{{ $lbl }}" for="aiTpTingkat">Tingkat Kelas <span class="font-normal text-slate-400">(opsional)</span></label>
-                        <select id="aiTpTingkat" class="{{ $inp }}" onchange="syncFaseDariTingkat(); loadMasterCpOpsi();">
-                            <option value="">Umum / Semua Tingkat</option>
+                        <label class="{{ $lbl }}" for="aiTpTingkat">
+                            Tingkat Kelas
+                            <span class="font-normal text-slate-400">(opsional)</span>
+                        </label>
+                        <select id="aiTpTingkat" class="{{ $inp }}" onchange="syncFaseDariTingkat(); onAiTpMapelChange();">
+                            <option value="">Semua Tingkat</option>
                             @foreach ($tingkatList as $t)
                                 <option value="{{ $t }}">Kelas {{ $tingkatLabel($t) }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="{{ $lbl }}" for="aiTpJumlah">Jumlah TP</label>
+                        <label class="{{ $lbl }}" for="aiTpJumlah">Jumlah TP yang digenerate</label>
                         <select id="aiTpJumlah" class="{{ $inp }}">
                             @foreach ([3, 4, 5, 6, 8, 10] as $jml)
                                 <option value="{{ $jml }}" {{ $jml === 5 ? 'selected' : '' }}>{{ $jml }} TP</option>
@@ -1242,11 +1241,24 @@
                     </div>
                 </div>
 
-                <details class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
-                    <summary class="cursor-pointer select-none font-semibold text-slate-600">
-                        Opsi lanjutan &amp; referensi CP khusus <span class="font-normal text-slate-400">(opsional)</span>
+                {{-- Panel CP master (muncul setelah mapel + fase dipilih) --}}
+                <div id="aiTpCpPanel" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/50">
+                    <div class="flex items-center justify-between gap-2 border-b border-emerald-100 px-3.5 py-2">
+                        <span class="text-[0.7rem] font-bold text-emerald-800">
+                            <i class="ri ri-file-list-3-line mr-1"></i>Teks CP Resmi &mdash; acuan AI
+                        </span>
+                        <span class="text-[0.65rem] italic text-emerald-600">read-only</span>
+                    </div>
+                    <div id="aiTpCpPanelBody" class="max-h-44 overflow-y-auto px-3.5 py-2.5 text-[0.72rem] leading-relaxed text-slate-700"></div>
+                </div>
+
+                {{-- Opsi lanjutan --}}
+                <details id="aiTpAdvanced" class="rounded-xl border border-slate-200 bg-slate-50/60">
+                    <summary class="flex cursor-pointer select-none list-none items-center justify-between gap-2 px-3.5 py-2.5 font-semibold text-slate-600">
+                        <span><i class="ri ri-settings-3-line mr-1.5 text-slate-400"></i>Opsi lanjutan &amp; teks CP khusus</span>
+                        <i class="ri ri-arrow-down-s-line text-slate-400 transition-transform"></i>
                     </summary>
-                    <div class="mt-3 space-y-3 border-t border-slate-200 pt-3">
+                    <div class="space-y-3 border-t border-slate-200 px-3.5 pb-3.5 pt-3">
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label class="{{ $lbl }}" for="aiTpSemester">Semester Tujuan</label>
@@ -1260,70 +1272,168 @@
                             </div>
                             <div>
                                 <label class="{{ $lbl }}" for="aiTpKodeCp">Kode CP</label>
-                                <input type="text" id="aiTpKodeCp" class="{{ $inpSm }}" placeholder="Contoh: CP-046-E1">
+                                <input type="text" id="aiTpKodeCp" class="{{ $inpSm }}" placeholder="mis. CP-046-E1">
                             </div>
                         </div>
-
                         <div id="aiTpMasterWrap" class="hidden">
-                            <label class="{{ $lbl }}" for="aiTpMasterSelect">Master CP Sekolah</label>
+                            <label class="{{ $lbl }}" for="aiTpMasterSelect">Pilih dari Master CP Sekolah</label>
                             <select id="aiTpMasterSelect" class="{{ $inpSm }}" onchange="applyMasterCpOpsi()">
-                                <option value="">&mdash; Pilih master CP (opsional) &mdash;</option>
+                                <option value="">&mdash; Generate otomatis atau pilih master CP &mdash;</option>
                             </select>
                         </div>
-
                         <div>
                             <label class="{{ $lbl }}" for="aiTpElemen">Elemen CP</label>
-                            <input type="text" id="aiTpElemen" class="{{ $inpSm }}" placeholder="Kosongkan agar AI menentukan elemen CP 046 otomatis">
+                            <input type="text" id="aiTpElemen" class="{{ $inpSm }}" placeholder="Kosongkan &rarr; AI menentukan elemen dari CP 046">
                         </div>
-
                         <div>
                             <label class="{{ $lbl }}" for="aiTpCp">Teks CP / Topik Khusus</label>
                             <textarea id="aiTpCp" class="{{ $inpSm }}" rows="2"
-                                      placeholder="Tempel bunyi CP tertentu atau topik khusus bila diperlukan..."></textarea>
+                                      placeholder="Tempel bunyi CP tertentu atau topik khusus (opsional)&hellip;"></textarea>
                         </div>
-
-                        <label class="flex items-center gap-2 text-xs text-slate-600">
-                            <input type="checkbox" id="aiTpKktp" value="1" checked class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                        <div>
+                            <label class="{{ $lbl }}" for="aiTpCatatan">Catatan untuk AI</label>
+                            <input type="text" id="aiTpCatatan" class="{{ $inpSm }}"
+                                   placeholder="mis. fokus konteks lokal, siswa pemula&hellip;">
+                        </div>
+                        <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+                            <input type="checkbox" id="aiTpKktp" value="1" checked
+                                   class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
                             <span>Sertakan saran KKTP otomatis</span>
                         </label>
                     </div>
                 </details>
 
-                <p class="text-[0.72rem] text-slate-500">
-                    <i class="ri ri-information-line mr-1 text-primary-600"></i>
-                    Cukup pilih <strong>Mapel</strong> dan <strong>Fase</strong>. AI menyusun TP terukur (KKO C1–C6) sesuai <strong>CP 046</strong> untuk ditinjau sebelum disimpan.
-                </p>
+                {{-- Hint --}}
+                <div class="flex items-start gap-2 rounded-xl border border-primary-100 bg-primary-50/60 px-3.5 py-2.5 text-[0.72rem] text-slate-600">
+                    <i class="ri ri-information-line mt-px shrink-0 text-primary-500"></i>
+                    <span>Pilih <strong>Mapel</strong> dan <strong>Fase</strong> &mdash; AI menyusun TP terukur (KKO C1&ndash;C6) sesuai <strong>CP 046</strong> untuk ditinjau sebelum disimpan.</span>
+                </div>
             </div>
 
-            {{-- Langkah 2: Pratinjau, Sunting, & Simpan --}}
+        ? 'Pratinjau — tinjau, sunting & pilih TP sebelum disimpan'
             <div id="aiTpStep2" class="{{ $modalBody }} hidden space-y-3 text-xs">
+
+                {{-- Toolbar atas --}}
                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" class="{{ $btnGhost }}" onclick="toggleAiTpAll()">
-                            <i class="ri ri-checkbox-line"></i><span id="aiTpToggleAllText">Batal Pilih Semua</span>
+                            <i class="ri ri-checkbox-line"></i>
+                            <span id="aiTpToggleAllText">Batal Pilih Semua</span>
                         </button>
-                        <span id="aiTpSelectedBadge" class="inline-flex items-center rounded-full bg-primary-50 px-2.5 py-0.5 text-[0.7rem] font-bold text-primary-700">0 / 0 TP dipilih</span>
+                        <span id="aiTpSelectedBadge"
+                              class="inline-flex items-center rounded-full bg-primary-50 px-2.5 py-0.5 text-[0.7rem] font-bold text-primary-700">
+                            0 / 0 TP dipilih
+                        </span>
                     </div>
-                    <label class="flex items-center gap-1.5 text-[0.72rem] text-slate-600">
-                        <input type="checkbox" id="aiTpSkipDup" value="1" checked class="h-3.5 w-3.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
-                        <span>Lewati TP duplikat (&gt; 85% mirip)</span>
+                    <label class="flex cursor-pointer items-center gap-1.5 text-[0.72rem] text-slate-600">
+                        <input type="checkbox" id="aiTpSkipDup" value="1" checked
+                               class="h-3.5 w-3.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                        <span>Lewati duplikat (&gt;85% mirip)</span>
                     </label>
+                </div>
+
+                <p class="text-[0.68rem] text-slate-400">
+                    <i class="ri ri-information-line mr-1"></i>Draf disusun AI dari teks CP resmi &mdash; periksa sebelum disimpan.
+                </p>
+
+                <div id="aiTpMetaPanel" class="hidden rounded-xl border border-sky-200 bg-sky-50/60 px-3.5 py-2.5 text-[0.72rem] text-sky-900"></div>
+
+                <div id="aiTpCoveragePanel" class="hidden rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+                    <div class="mb-1.5 flex flex-wrap items-center gap-3 text-[0.68rem] font-semibold">
+                        <span class="text-slate-600"><i class="ri ri-file-list-3-line mr-1"></i>Cakupan CP per bagian</span>
+                        <span class="inline-flex items-center gap-1 text-emerald-700">
+                            <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>tercakup TP
+                        </span>
+                        <span class="inline-flex items-center gap-1 text-amber-700">
+                            <span class="inline-block h-2 w-2 rounded-full bg-amber-400"></span>belum tercakup
+                        </span>
+                    </div>
+                    <div id="aiTpCoverageBody" class="max-h-40 overflow-y-auto text-[0.72rem] leading-relaxed text-slate-700"></div>
                 </div>
 
                 <div id="aiTpPreviewList" class="space-y-2.5"></div>
             </div>
         </div>
 
+        {{-- Footer: langkah 1 dan 2 dalam container terpisah agar tidak ada "ghost button" --}}
         <div class="{{ $modalFoot }} shrink-0">
-            <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
-            <button type="button" id="btnAiTpGenerate" class="{{ $btnBase }} bg-primary-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" onclick="runGenerateTpAi()">
-                <i class="ri ri-star-smile-line"></i>Generate
-            </button>
-            <button type="button" id="btnAiTpBack" class="{{ $btnGhost }} hidden" onclick="setAiTpStep(1)">
-                <i class="ri ri-arrow-left-line"></i>Kembali
-            </button>
-            <button type="button" id="btnAiTpSave" class="{{ $btnBase }} hidden bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="saveAiTpSelected()">
-                <i class="ri ri-save-line"></i>Simpan
+            {{-- Langkah 1: Batal | Generate --}}
+            <div id="aiTpFootStep1" class="flex w-full flex-wrap items-center justify-between gap-2">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">
+                    <i class="ri ri-close-line"></i>Batal
+                </button>
+                <button type="button" id="btnAiTpGenerate"
+                        class="{{ $btnBase }} bg-primary-600 px-5 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500 disabled:opacity-60"
+                        onclick="runGenerateTpAi()">
+                    <i class="ri ri-star-smile-line"></i>Generate
+                </button>
+            </div>
+            {{-- Langkah 2: Kembali | Simpan N TP --}}
+            <div id="aiTpFootStep2" class="hidden w-full flex-wrap items-center justify-between gap-2">
+                <button type="button" class="{{ $btnGhost }}" onclick="setAiTpStep(1)">
+                    <i class="ri ri-arrow-left-line"></i>Kembali
+                </button>
+                <button type="button" id="btnAiTpSave"
+                        class="{{ $btnBase }} bg-emerald-600 px-5 py-1.5 font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500 disabled:opacity-60"
+                        onclick="saveAiTpSelected()" disabled>
+                    <i class="ri ri-save-line"></i>Simpan TP Terpilih
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Susun ALUT AI dari TP terpilih -->
+<div id="modalAlut" role="dialog" aria-modal="true" aria-labelledby="modalAlutTitle" tabindex="-1"
+     x-show="$store.modals.open === '#modalAlut'" x-cloak x-transition.opacity
+     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
+     class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} flex max-h-[90vh] max-w-2xl flex-col transition-all duration-200">
+        <div class="{{ $modalHead }} shrink-0">
+            <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
+                    <i class="ri ri-route-line"></i>
+                </span>
+                <div>
+                    <h5 class="{{ $modalTitle }}" id="modalAlutTitle">Susun ALUT dengan AI</h5>
+                    <p class="text-[0.7rem] text-slate-400">Mengurutkan TP terpilih ke semester & alokasi JP — rumusan TP tidak diubah.</p>
+                </div>
+            </div>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
+        </div>
+
+        <div class="{{ $modalBody }} min-h-0 flex-1 space-y-3 overflow-y-auto">
+            <div id="alutSetup">
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div>
+                        <label class="{{ $lbl }}" for="alutMapel">Mata Pelajaran</label>
+                        <select id="alutMapel" class="{{ $inpSm }}"></select>
+                    </div>
+                    <div>
+                        <label class="{{ $lbl }}" for="alutJp">Total JP setahun</label>
+                        <input type="number" id="alutJp" class="{{ $inpSm }}" min="2" max="60" value="36">
+                    </div>
+                    <div>
+                        <label class="{{ $lbl }}" for="alutCatatan">Catatan (opsional)</label>
+                        <input type="text" id="alutCatatan" class="{{ $inpSm }}" placeholder="mis. semester ganjil lebih padat">
+                    </div>
+                </div>
+                <p id="alutCount" class="mt-2 text-[0.72rem] text-slate-500"></p>
+                <p class="mt-1 text-[0.68rem] text-amber-700"><i class="ri ri-error-warning-line mr-1"></i>Centang TP yang ingin disusun ALUT-nya pada tabel sebelum membuka modal ini.</p>
+            </div>
+
+            <div id="alutLoading" class="hidden items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-3 text-[0.78rem] text-violet-800">
+                <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-violet-500 border-t-transparent"></span>
+                Menyusun alur TP menjadi ALUT...
+            </div>
+
+            <div id="alutResult" class="hidden space-y-3"></div>
+        </div>
+
+        <div class="{{ $modalFoot }} shrink-0">
+            <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Tutup</button>
+            <button type="button" id="btnAlutGenerate" class="{{ $btnBase }} bg-violet-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-violet-700 focus-visible:ring-violet-500" onclick="runGenerateAlut()">
+                <i class="ri ri-route-line"></i>Susun ALUT
             </button>
         </div>
     </div>
@@ -1354,6 +1464,10 @@ const ROUTES = {
     batch: '{{ route('cbt.guru.tujuan.batch') }}',
     kktp: '{{ route('cbt.guru.tujuan.kktp') }}',
     generateTp: '{{ route('cbt.guru.tujuan.generate_tp') }}',
+    regenerateTp: '{{ route('cbt.guru.tujuan.regenerate_tp') }}',
+    alut: '{{ route('cbt.guru.tujuan.alut') }}',
+    alutApply: '{{ route('cbt.guru.tujuan.alut_apply') }}',
+    approve: '{{ url('cbt/learning-objectives') }}/',
     cpOpsi: '{{ route('cbt.guru.tujuan.cp_opsi') }}',
     nextKode: '{{ route('cbt.guru.tujuan.next_kode') }}',
 };
@@ -1502,6 +1616,10 @@ function tpInit() {
     const perPage = tpEl('tp-per-page');
     if (perPage) perPage.value = tpPageSize.toString();
     renderTpTable();
+
+    @if (!empty($peringatanGuru))
+    tpToast('warning', 'Parameter diabaikan', @json($peringatanGuru), 5000);
+    @endif
 
     const tingkatEl = tpEl('tingkat');
     if (tingkatEl) {
@@ -1688,62 +1806,6 @@ function tpInit() {
         });
     }
 
-    // Handler Form Tambah Massal
-    const formBatch = tpEl('formBatch');
-    if (formBatch) {
-        formBatch.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            const mapelId = tpVal('batchMapel');
-            const tingkat = tpVal('batchTingkat');
-            const semesterId = tpVal('batchSemester');
-            const teks = tpVal('batchTeks') || '';
-
-            const baris = teks.split('\n').map(s => s.trim()).filter(s => s.length > 0);
-            if (baris.length === 0) {
-                Swal.fire('Peringatan', 'Tuliskan minimal satu rumusan TP pada kotak isian.', 'warning');
-                return;
-            }
-
-            const dataArray = baris.map((deskripsi) => ({
-                mapel_id: mapelId,
-                tingkat: tingkat || null,
-                academic_semester_id: semesterId || null,
-                deskripsi: deskripsi
-            }));
-
-            const btn = tpEl('btn-submit-batch');
-            const origText = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...';
-
-            const batchSkip = tpEl('batchSkip');
-            const batchReplace = tpEl('batchReplace');
-            try {
-                const res = await tpApi(ROUTES.batch, {
-                    json: true,
-                    data: {
-                        data: dataArray,
-                        skip_duplicates: batchSkip ? batchSkip.checked : false,
-                        replace: batchReplace ? batchReplace.checked : false,
-                        id_guru: ID_GURU_SELECTED
-                    }
-                });
-                const data = res.json || {};
-                btn.disabled = false;
-                btn.innerHTML = origText;
-                if (data.status || data.success) {
-                    tpToast('success', 'Berhasil!', data.message || 'Data massal berhasil disimpan');
-                    setTimeout(() => location.reload(), 1200);
-                } else {
-                    Swal.fire('Gagal', data.message || 'Gagal menyimpan massal', 'error');
-                }
-            } catch (err) {
-                btn.disabled = false;
-                btn.innerHTML = origText;
-                Swal.fire('Error', 'Terjadi kesalahan sistem.', 'error');
-            }
-        });
-    }
 }
 
 if (document.readyState === 'loading') {
@@ -1810,6 +1872,7 @@ function renderTpTable() {
 
     if (totalMatches === 0) {
         allRows.forEach(function(r) { r.style.display = 'none'; });
+        syncTpGroupRows();
         if (emptySearch) emptySearch.style.display = '';
         const pf = tpEl('pagination-from'); if (pf) pf.textContent = '0';
         const pt = tpEl('pagination-to'); if (pt) pt.textContent = '0';
@@ -1828,29 +1891,80 @@ function renderTpTable() {
         effectivePageSize = totalMatches;
     }
 
-    const totalPages = Math.ceil(totalMatches / effectivePageSize) || 1;
+    // Paginasi per grup: baris dikelompokkan menurut data-tpgroup (kelas/fase)
+    // dan halaman diisi utuh per grup — satu kelas tidak pernah terpotong
+    // di antara dua halaman.
+    const tpGroups = [];
+    filteredTpRows.forEach(function(row) {
+        const key = row.getAttribute('data-tpgroup') || '';
+        const last = tpGroups[tpGroups.length - 1];
+        if (last && last.key === key) {
+            last.rows.push(row);
+        } else {
+            tpGroups.push({ key: key, rows: [row] });
+        }
+    });
+
+    const tpPages = [];
+    let curPageRows = [];
+    let curPageCount = 0;
+    tpGroups.forEach(function(g) {
+        if (curPageCount > 0 && curPageCount + g.rows.length > effectivePageSize) {
+            tpPages.push(curPageRows);
+            curPageRows = [];
+            curPageCount = 0;
+        }
+        curPageRows = curPageRows.concat(g.rows);
+        curPageCount += g.rows.length;
+    });
+    if (curPageRows.length) tpPages.push(curPageRows);
+
+    const totalPages = tpPages.length || 1;
     if (currentTpPage > totalPages) currentTpPage = totalPages;
     if (currentTpPage < 1) currentTpPage = 1;
 
-    const startIndex = (currentTpPage - 1) * effectivePageSize;
-    const endIndex = Math.min(startIndex + effectivePageSize, totalMatches);
+    let startIndex = 0;
+    for (let p = 0; p < currentTpPage - 1; p++) {
+        startIndex += tpPages[p] ? tpPages[p].length : 0;
+    }
+    const pageRows = tpPages[currentTpPage - 1] || [];
+    const endIndex = startIndex + pageRows.length;
 
     allRows.forEach(function(r) { r.style.display = 'none'; });
 
-    for (let i = startIndex; i < endIndex; i++) {
-        const row = filteredTpRows[i];
+    pageRows.forEach(function(row, i) {
         row.style.display = '';
         const numEl = row.querySelector('.tp-num');
-        if (numEl) numEl.textContent = i + 1;
+        if (numEl) numEl.textContent = startIndex + i + 1;
         syncMoreLabel(row.querySelector('.tp-text'));
-    }
+    });
+    syncTpGroupRows();
 
-    const pf = tpEl('pagination-from'); if (pf) pf.textContent = startIndex + 1;
+    const pf = tpEl('pagination-from'); if (pf) pf.textContent = pageRows.length ? startIndex + 1 : 0;
     const pt = tpEl('pagination-to'); if (pt) pt.textContent = endIndex;
     const ptt = tpEl('pagination-total'); if (ptt) ptt.textContent = totalMatches;
 
     buildPaginationNav(totalPages, currentTpPage);
     updateBulkState();
+}
+
+// Header grup per kelas/fase hanya tampil bila ada baris TP-nya yang terlihat
+// pada halaman aktif — grup tanpa baris tersembunyi otomatis.
+function syncTpGroupRows() {
+    const tbody = tpEl('tpTableBody');
+    if (!tbody) return;
+    tbody.querySelectorAll('.tp-group-row').forEach(function(g) {
+        let el = g.nextElementSibling;
+        let visible = false;
+        while (el && !el.classList.contains('tp-group-row')) {
+            if (el.classList.contains('tp-row') && el.style.display !== 'none') {
+                visible = true;
+                break;
+            }
+            el = el.nextElementSibling;
+        }
+        g.style.display = visible ? '' : 'none';
+    });
 }
 
 function buildPaginationNav(totalPages, page) {
@@ -2373,14 +2487,9 @@ function openCopyModal() {
     showModalById('modalCopy');
 }
 
-function openBatchModal() {
-    const form = tpEl('formBatch');
-    if (form) form.reset();
-    showModalById('modalBatchTP');
-}
-
 let aiTpItems = [];
 let aiTpMasterList = [];
+let aiTpMeta = { cakupan_cp: '', catatan: '', cp_ref: '' };
 
 function faseDariTingkatJs(t) {
     const n = parseInt(t, 10);
@@ -2397,120 +2506,234 @@ function syncFaseDariTingkat() {
         if (faseEl) faseEl.value = fase;
     }
 }
+// -- Helper: tampilkan/sembunyikan elemen tanpa menambah flex ke div biasa --
+function aiShow(id) {
+    const el = tpEl(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+}
+function aiHide(id) {
+    const el = tpEl(id);
+    if (!el) return;
+    el.classList.add('hidden');
+}
+// Khusus footer row yang perlu display:flex
+function aiShowFlex(id) {
+    const el = tpEl(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+}
+function aiHideFlex(id) {
+    const el = tpEl(id);
+    if (!el) return;
+    el.classList.remove('flex');
+    el.classList.add('hidden');
+}
+
+// â”€â”€ Pill helper: set class secara eksplisit, tidak lewat regex â”€â”€
+function setPillClasses(el, stateClasses) {
+    const base = 'inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[0.65rem] font-bold ring-1 ring-inset transition-all duration-200';
+    el.className = base + ' ' + stateClasses;
+}
 
 function setAiTpStep(step) {
     const isStep2 = step === 2;
-    const toggle = function(id, hidden) {
-        const el = tpEl(id);
-        if (el) el.classList.toggle('hidden', hidden);
-    };
-    toggle('aiTpStep1', isStep2);
-    toggle('aiTpStep2', !isStep2);
-    toggle('btnAiTpGenerate', isStep2);
-    toggle('btnAiTpBack', !isStep2);
-    toggle('btnAiTpSave', !isStep2);
+
+    // Body panels (div biasa, cukup toggle hidden)
+    isStep2 ? aiHide('aiTpStep1') : aiShow('aiTpStep1');
+    isStep2 ? aiShow('aiTpStep2') : aiHide('aiTpStep2');
+
+    // Footer rows (flex container)
+    isStep2 ? aiHideFlex('aiTpFootStep1') : aiShowFlex('aiTpFootStep1');
+    isStep2 ? aiShowFlex('aiTpFootStep2') : aiHideFlex('aiTpFootStep2');
+
+    // Modal width
     const panel = tpEl('modalAiTpPanel');
     if (panel) {
-        panel.classList.toggle('max-w-xl', !isStep2);
-        panel.classList.toggle('max-w-4xl', isStep2);
+        panel.classList.toggle('max-w-xl',  !isStep2);
+        panel.classList.toggle('max-w-4xl',  isStep2);
     }
-    const badge = tpEl('aiTpStepBadge');
-    if (badge) badge.textContent = isStep2 ? 'Langkah 2 / 2' : 'Langkah 1 / 2';
+
+    // Pills: 1 = done/aktif-selesai saat step2, aktif saat step1
+    const pill1 = tpEl('aiTpPill1');
+    const pill2 = tpEl('aiTpPill2');
+    if (pill1) setPillClasses(pill1, isStep2 ? 'bg-emerald-100 text-emerald-700 ring-emerald-300'     : 'bg-primary-600 text-white ring-primary-600');
+    if (pill2) setPillClasses(pill2, isStep2 ? 'bg-primary-600 text-white ring-primary-600'   : 'bg-white text-slate-400 ring-slate-300');
+
+    // Subtitle
     const subtitle = tpEl('aiTpSubtitle');
     if (subtitle) subtitle.textContent = isStep2
-        ? 'Tinjau, sunting, dan pilih rumusan TP sebelum disimpan ke daftar.'
-        : 'Susun rumusan TP terukur sesuai CP 046 (Kepka BSKAP No. 046/H/KR/2025).';
+        ? 'Pratinjau — tinjau, sunting & pilih TP sebelum disimpan'
+        : 'Konfigurasi — pilih mapel & fase';
 }
 
 function openAiTpModal() {
     aiTpItems = [];
-    const filterMapel = tpVal('filter-mapel');
+    aiTpMeta  = { cakupan_cp: '', catatan: '', cp_ref: '' };
+
+    // Pre-fill dari filter aktif di tabel
+    const filterMapel   = tpVal('filter-mapel');
     const filterTingkat = tpVal('filter-tingkat');
-    const mapelEl = tpEl('aiTpMapel');
-    if (mapelEl && filterMapel) mapelEl.value = filterMapel;
+    const mapelEl   = tpEl('aiTpMapel');
     const tingkatEl = tpEl('aiTpTingkat');
+    if (mapelEl   && filterMapel)   mapelEl.value   = filterMapel;
     if (tingkatEl && filterTingkat) {
         tingkatEl.value = filterTingkat;
         syncFaseDariTingkat();
     }
+
+    // Reset state
+    const saveBtn = tpEl('btnAiTpSave');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.innerHTML = '<i class="ri ri-save-line"></i>Simpan TP Terpilih'; }
+
     setAiTpStep(1);
     loadMasterCpOpsi();
     showModalById('modalAiTp');
 }
 
+// Thin wrappers untuk onchange HTML — bisa diperluas tanpa menyentuh HTML
+function onAiTpMapelChange() { loadMasterCpOpsi(); }
+function onAiTpFaseChange()  { loadMasterCpOpsi(); }
+
+// Muat daftar master CP (dari DB) lalu render panel read-only acuan AI.
+// Dipanggil setiap kali mapel atau fase berubah.
 async function loadMasterCpOpsi() {
     const mapelId = tpVal('aiTpMapel');
-    const fase = tpVal('aiTpFase') || faseDariTingkatJs(tpVal('aiTpTingkat'));
-    const wrap = tpEl('aiTpMasterWrap');
-    const sel = tpEl('aiTpMasterSelect');
+    const fase    = tpVal('aiTpFase') || faseDariTingkatJs(tpVal('aiTpTingkat'));
+    const wrap    = tpEl('aiTpMasterWrap');
+    const sel     = tpEl('aiTpMasterSelect');
+
+    // Tanpa mapel: sembunyikan semua dan bersihkan list
     if (!mapelId) {
         if (wrap) wrap.classList.add('hidden');
         aiTpMasterList = [];
+        renderAiTpCpPanel();
         return;
     }
 
     const res = await tpGet(ROUTES.cpOpsi, { mapel_id: mapelId, fase: fase });
     aiTpMasterList = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+
+    // Isi dropdown master CP (di dalam <details> opsi lanjutan)
     if (sel) {
-        sel.innerHTML = '<option value="">— Generate otomatis dari Mapel &amp; Fase atau pilih master CP —</option>';
+        sel.innerHTML = '<option value="">\u2014 Generate otomatis atau pilih master CP \u2014</option>';
         aiTpMasterList.forEach(function(cp, idx) {
-            const label = (cp.kode ? cp.kode + ' — ' : '') + (cp.elemen_cp ? '[' + cp.elemen_cp + '] ' : '') + (cp.deskripsi || '').slice(0, 90);
+            const label = (cp.kode ? cp.kode + ' \u2014 ' : '')
+                + (cp.elemen_cp ? '[' + cp.elemen_cp + '] ' : '')
+                + (cp.deskripsi || '').slice(0, 80);
             const opt = document.createElement('option');
-            opt.value = idx;
+            opt.value       = idx;
             opt.textContent = label;
             sel.appendChild(opt);
         });
     }
     if (wrap) wrap.classList.toggle('hidden', aiTpMasterList.length === 0);
+
+    renderAiTpCpPanel();
 }
 
+// Panel read-only teks CP resmi per elemen — guru melihat persis bahan AI.
+function renderAiTpCpPanel() {
+    const panel = tpEl('aiTpCpPanel');
+    const body  = tpEl('aiTpCpPanelBody');
+    if (!panel || !body) return;
+
+    if (!aiTpMasterList.length) {
+        panel.classList.add('hidden');
+        body.innerHTML = '';
+        return;
+    }
+
+    // Kelompokkan per elemen CP
+    const perElemen = {};
+    aiTpMasterList.forEach(function(cp) {
+        const el = (cp.elemen_cp || '').trim() || 'Umum';
+        (perElemen[el] = perElemen[el] || []).push(cp);
+    });
+
+    body.innerHTML = Object.keys(perElemen).map(function(el) {
+        const baris = perElemen[el].map(function(cp) {
+            const kodeSpan = cp.kode
+                ? '<span class="mr-1 font-semibold text-emerald-700">[' + escapeAiHtml(cp.kode) + ']</span>'
+                : '';
+            return '<div class="flex items-start gap-1 py-0.5">'
+                + '<span class="mt-0.5 mr-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 mt-1.5"></span>'
+                + kodeSpan
+                + '<span>' + escapeAiHtml(cp.deskripsi || '') + '</span>'
+                + '</div>';
+        }).join('');
+        return '<div class="mb-2">'
+            + '<div class="mb-0.5 text-[0.68rem] font-bold uppercase tracking-wide text-emerald-700">' + escapeAiHtml(el) + '</div>'
+            + baris
+            + '</div>';
+    }).join('');
+
+    panel.classList.remove('hidden');
+}
+
+// Isi form opsi lanjutan dari master CP yang dipilih dropdown,
+// lalu buka <details> agar guru langsung melihat hasilnya.
 function applyMasterCpOpsi() {
     const sel = tpEl('aiTpMasterSelect');
     const idx = sel ? sel.value : '';
     if (idx === '' || !aiTpMasterList[idx]) return;
     const cp = aiTpMasterList[idx];
-    const setVal = function(id, v) {
-        const el = tpEl(id);
-        if (el && v) el.value = v;
-    };
-    setVal('aiTpKodeCp', cp.kode);
-    setVal('aiTpElemen', cp.elemen_cp);
-    setVal('aiTpCp', cp.deskripsi);
+    const setIfVal = function(id, v) { const el = tpEl(id); if (el && v) el.value = v; };
+    setIfVal('aiTpKodeCp', cp.kode);
+    setIfVal('aiTpElemen', cp.elemen_cp);
+    setIfVal('aiTpCp',     cp.deskripsi);
+    // Buka panel opsi lanjutan agar guru melihat nilai yang terisi
+    const details = tpEl('aiTpAdvanced');
+    if (details && !details.open) details.open = true;
 }
-
 function runGenerateTpAi() {
     const mapelId = tpVal('aiTpMapel');
     const tingkat = tpVal('aiTpTingkat');
-    const fase = tpVal('aiTpFase') || faseDariTingkatJs(tingkat);
-    const cpText = (tpVal('aiTpCp') || '').trim();
-    const elemen = (tpVal('aiTpElemen') || '').trim();
+    const fase    = tpVal('aiTpFase') || faseDariTingkatJs(tingkat);
+    const cpText  = (tpVal('aiTpCp') || '').trim();
+    const elemen  = (tpVal('aiTpElemen') || '').trim();
 
-    if (!mapelId) {
-        Swal.fire('Peringatan', 'Pilih Mata Pelajaran terlebih dahulu.', 'warning');
+    // Validasi dengan visual feedback pada field wajib
+    const markError = function(id, hasError) {
+        const el = tpEl(id);
+        if (!el) return;
+        if (hasError) {
+            el.classList.add('ring-2', 'ring-red-400', 'border-red-400');
+        } else {
+            el.classList.remove('ring-2', 'ring-red-400', 'border-red-400');
+        }
+    };
+    const mapelErr = !mapelId;
+    const faseErr  = !fase && !tingkat;
+    markError('aiTpMapel', mapelErr);
+    markError('aiTpFase',  faseErr);
+    if (mapelErr || faseErr) {
+        const msg = mapelErr && faseErr
+            ? 'Pilih Mata Pelajaran dan Fase CP 046 terlebih dahulu.'
+            : (mapelErr ? 'Pilih Mata Pelajaran terlebih dahulu.' : 'Pilih Fase CP 046 (atau Tingkat Kelas) terlebih dahulu.');
+        Swal.fire({ icon: 'warning', title: 'Kolom wajib belum diisi', text: msg, timer: 3000, showConfirmButton: false });
         return;
     }
-    if (!fase && !tingkat) {
-        Swal.fire('Peringatan', 'Pilih Fase CP 046 (atau Tingkat Kelas) terlebih dahulu.', 'warning');
-        return;
-    }
 
-    const btn = tpEl('btnAiTpGenerate');
+    const btn  = tpEl('btnAiTpGenerate');
     const orig = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyusun AI...';
+    btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyusun TP&hellip;';
 
     const kktpEl = tpEl('aiTpKktp');
     tpApi(ROUTES.generateTp, {
         data: {
-            mapel_id: mapelId,
-            tingkat: tingkat,
-            fase: fase,
-            kode_cp: (tpVal('aiTpKodeCp') || '').trim(),
-            elemen_cp: elemen,
-            cp: cpText,
-            jumlah: tpVal('aiTpJumlah'),
+            mapel_id:      mapelId,
+            tingkat:       tingkat,
+            fase:          fase,
+            kode_cp:       (tpVal('aiTpKodeCp') || '').trim(),
+            elemen_cp:     elemen,
+            cp:            cpText,
+            jumlah:        tpVal('aiTpJumlah'),
             sertakan_kktp: kktpEl && kktpEl.checked ? 1 : 0,
-            _token: CSRF_TOKEN
+            catatan:       (tpVal('aiTpCatatan') || '').trim(),
+            _token:        CSRF_TOKEN
         }
     }).then(function(r) {
         const res = r.json;
@@ -2523,23 +2746,30 @@ function runGenerateTpAi() {
         aiTpItems = res.data.map(function(item) {
             return {
                 selected: true,
-                kode: item.kode || '',
-                elemen_cp: item.elemen_cp || elemen,
-                tujuan: item.tujuan || '',
-                level_kognitif: item.level_kognitif || 'C4',
-                materi_pokok: item.materi_pokok || '',
-                kriteria_ketercapaian: item.kriteria_ketercapaian || ''
+                kode:                item.kode || '',
+                elemen_cp:           item.elemen_cp || elemen,
+                tujuan:              item.tujuan || '',
+                level_kognitif:      item.level_kognitif || 'C4',
+                materi_pokok:        item.materi_pokok || '',
+                kriteria_ketercapaian: item.kriteria_ketercapaian || '',
+                bagian_cp_terkait:   item.bagian_cp_terkait || '',
+                peringatan:          Array.isArray(item.peringatan) ? item.peringatan : []
             };
         });
+        aiTpMeta = {
+            cakupan_cp: res.cakupan_cp || '',
+            catatan:    res.catatan    || '',
+            cp_ref:     res.cp_ref     || ''
+        };
+        renderAiTpMeta();
         renderAiTpPreview();
         setAiTpStep(2);
     }).catch(function() {
         btn.disabled = false;
         btn.innerHTML = orig;
-        Swal.fire('Error AI', 'Gagal menghubungi generator AI.', 'error');
+        Swal.fire('Error AI', 'Gagal menghubungi generator AI. Periksa koneksi atau coba lagi.', 'error');
     });
 }
-
 function escapeAiHtml(s) {
     return String(s ?? '')
         .replace(/&/g, '&amp;')
@@ -2572,123 +2802,436 @@ function toggleAiTpAll() {
     updateAiTpSelectionBadge();
 }
 
+function renderAiTpMeta() {
+    const panel = tpEl('aiTpMetaPanel');
+    if (!panel) return;
+    const rows = [];
+    if (aiTpMeta.cp_ref) {
+        rows.push('<div class="flex items-start gap-1.5"><i class="ri ri-bookmark-3-line mt-px shrink-0 text-sky-500"></i><span><span class="font-semibold">Dasar hukum:</span> ' + escapeAiHtml(aiTpMeta.cp_ref) + '</span></div>');
+    }
+    if (aiTpMeta.cakupan_cp) {
+        rows.push('<div class="flex items-start gap-1.5 mt-1.5"><i class="ri ri-file-list-3-line mt-px shrink-0 text-sky-500"></i><span><span class="font-semibold">Cakupan CP:</span> ' + escapeAiHtml(aiTpMeta.cakupan_cp) + '</span></div>');
+    }
+    if (aiTpMeta.catatan) {
+        rows.push('<div class="flex items-start gap-1.5 mt-1.5 text-amber-800"><i class="ri ri-alert-line mt-px shrink-0"></i><span><span class="font-semibold">Catatan AI:</span> ' + escapeAiHtml(aiTpMeta.catatan) + '</span></div>');
+    }
+    if (!rows.length) { panel.classList.add('hidden'); panel.innerHTML = ''; return; }
+    panel.innerHTML = rows.join('');
+    panel.classList.remove('hidden');
+}
+function levelBadgeClass(level) {
+    const map = { C1:'bg-slate-100 text-slate-600', C2:'bg-blue-100 text-blue-700', C3:'bg-cyan-100 text-cyan-700', C4:'bg-violet-100 text-violet-700', C5:'bg-amber-100 text-amber-700', C6:'bg-rose-100 text-rose-700' };
+    return map[level] || 'bg-slate-100 text-slate-600';
+}
 function renderAiTpPreview() {
     const list = tpEl('aiTpPreviewList');
-    const levels = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
     if (!list) return;
-
-    const kktpChecked = (function() {
-        const el = tpEl('aiTpKktp');
-        return el ? el.checked : false;
-    })();
-
+    const levels = ['C1','C2','C3','C4','C5','C6'];
+    const kktpOn = (function() { const el = tpEl('aiTpKktp'); return el ? el.checked : false; })();
     list.innerHTML = aiTpItems.map(function(item, idx) {
-        const levelOpts = levels.map(lv =>
-            '<option value="' + lv + '"' + (item.level_kognitif === lv ? ' selected' : '') + '>' + lv + '</option>'
-        ).join('');
-
-        const kktpBlock = item.kriteria_ketercapaian !== '' || kktpChecked
-            ? '<div class="mt-2">'
-              + '<label class="mb-1 block text-[0.68rem] font-semibold text-slate-500">KKTP (opsional)</label>'
-              + '<textarea rows="2" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700" oninput="aiTpItems[' + idx + '].kriteria_ketercapaian = this.value">' + escapeAiHtml(item.kriteria_ketercapaian) + '</textarea>'
+        const levelOpts = levels.map(function(lv) {
+            return '<option value="' + lv + '"' + (item.level_kognitif === lv ? ' selected' : '') + '>' + lv + '</option>';
+        }).join('');
+        const lvBadge = '<span id="lvBadge_' + idx + '" class="inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem] font-bold ' + levelBadgeClass(item.level_kognitif) + '">' + escapeAiHtml(item.level_kognitif || '-') + '</span>';
+        const warningBlock = (item.peringatan && item.peringatan.length)
+            ? '<div class="mb-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[0.68rem] leading-snug text-amber-800">'
+              + item.peringatan.map(function(w) { return '<div class="flex items-start gap-1"><i class="ri ri-error-warning-line mt-px shrink-0"></i>' + escapeAiHtml(w) + '</div>'; }).join('')
               + '</div>'
             : '';
-
-        const card = ''
-            + '<div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">'
-            + '  <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">'
-            + '    <label class="flex cursor-pointer items-center gap-2">'
-            + '      <input type="checkbox" id="aiTpChk_' + idx + '" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"' + (item.selected ? ' checked' : '') + ' onchange="aiTpItems[' + idx + '].selected = this.checked; updateAiTpSelectionBadge();">'
-            + '      <span class="font-bold text-slate-800">TP #' + (idx + 1) + '</span>'
-            + '    </label>'
-            + '    <div class="flex flex-wrap items-center gap-2">'
-            + '      <input type="text" class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700" value="' + escapeAiHtml(item.kode) + '" placeholder="Kode" oninput="aiTpItems[' + idx + '].kode = this.value">'
-            + '      <select class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700" onchange="aiTpItems[' + idx + '].level_kognitif = this.value">' + levelOpts + '</select>'
-            + '    </div>'
-            + '  </div>'
-            + '  <div class="mb-2 grid grid-cols-1 gap-2 sm:grid-cols-2">'
-            + '    <div>'
-            + '      <label class="mb-0.5 block text-[0.68rem] font-semibold text-slate-500">Elemen CP</label>'
-            + '      <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700" value="' + escapeAiHtml(item.elemen_cp) + '" oninput="aiTpItems[' + idx + '].elemen_cp = this.value">'
-            + '    </div>'
-            + '    <div>'
-            + '      <label class="mb-0.5 block text-[0.68rem] font-semibold text-slate-500">Materi Pokok</label>'
-            + '      <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700" value="' + escapeAiHtml(item.materi_pokok) + '" oninput="aiTpItems[' + idx + '].materi_pokok = this.value">'
-            + '    </div>'
-            + '  </div>'
-            + '  <div>'
-            + '    <label class="mb-0.5 block text-[0.68rem] font-semibold text-slate-500">Rumusan Tujuan Pembelajaran</label>'
-            + '    <textarea rows="2" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700" oninput="aiTpItems[' + idx + '].tujuan = this.value">' + escapeAiHtml(item.tujuan) + '</textarea>'
-            + '  </div>'
+        const kktpBlock = (item.kriteria_ketercapaian !== '' || kktpOn)
+            ? '<div class="mt-2.5 border-t border-slate-100 pt-2.5">'
+              + '<label class="mb-1 block text-[0.68rem] font-semibold text-slate-500">KKTP</label>'
+              + '<textarea rows="2" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 transition focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary-400/40" oninput="aiTpItems[' + idx + '].kriteria_ketercapaian = this.value">' + escapeAiHtml(item.kriteria_ketercapaian) + '</textarea>'
+              + '</div>'
+            : '';
+        const cpRef = item.bagian_cp_terkait
+            ? '<div class="mt-1 flex items-start gap-1 text-[0.63rem] italic text-slate-400"><i class="ri ri-link mt-px shrink-0"></i><span>CP: &ldquo;' + escapeAiHtml(item.bagian_cp_terkait) + '&rdquo;</span></div>'
+            : '';
+        return ''
+            + '<div class="rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300">'
+            + '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5">'
+            + '<label class="flex cursor-pointer items-center gap-2">'
+            + '<input type="checkbox" id="aiTpChk_' + idx + '" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"' + (item.selected ? ' checked' : '') + ' onchange="aiTpItems[' + idx + '].selected = this.checked; updateAiTpSelectionBadge();">'
+            + '<span class="text-sm font-bold text-slate-700">TP #' + (idx + 1) + '</span>'
+            + '</label>'
+            + '<div class="flex flex-wrap items-center gap-1.5">'
+            + '<input type="text" aria-label="Kode TP" class="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700 transition focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400/40" value="' + escapeAiHtml(item.kode) + '" placeholder="Kode" oninput="aiTpItems[' + idx + '].kode = this.value">'
+            + '<div class="flex items-center gap-1">' + lvBadge
+            + '<select aria-label="Level kognitif" class="rounded-lg border border-slate-200 bg-slate-50 py-1 pl-2 pr-6 text-xs font-bold text-slate-700 transition focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400/40" onchange="aiTpItems[' + idx + '].level_kognitif=this.value; const b=tpEl(\'lvBadge_' + idx + '\'); if(b){b.textContent=this.value; b.className=\'inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem] font-bold \'+levelBadgeClass(this.value);}">' + levelOpts + '</select>'
+            + '</div>'
+            + '<div class="flex items-center gap-0.5">'
+            + '<button type="button" title="Naikkan" ' + (idx===0?'disabled':'') + ' onclick="pindahAiTp(' + idx + ',-1)" class="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30"><i class="ri ri-arrow-up-s-line text-xs"></i></button>'
+            + '<button type="button" title="Turunkan" ' + (idx===aiTpItems.length-1?'disabled':'') + ' onclick="pindahAiTp(' + idx + ',1)" class="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30"><i class="ri ri-arrow-down-s-line text-xs"></i></button>'
+            + '</div>'
+            + '<button type="button" id="btnRegen_' + idx + '" onclick="regenerateAiTp(' + idx + ')" title="Susun ulang dengan AI" class="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1 text-[0.68rem] font-semibold text-sky-700 transition hover:bg-sky-100 disabled:opacity-50"><i class="ri ri-refresh-line"></i>Ulang</button>'
+            + '</div></div>'
+            + '<div class="space-y-2.5 px-3.5 py-3">'
+            + warningBlock
+            + '<div>'
+            + '<label class="mb-1 block text-[0.68rem] font-semibold text-slate-500">Rumusan Tujuan Pembelajaran</label>'
+            + '<textarea rows="2" class="w-full rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 py-1.5 text-xs text-slate-800 transition focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary-400/40" oninput="aiTpItems[' + idx + '].tujuan = this.value">' + escapeAiHtml(item.tujuan) + '</textarea>'
+            + cpRef + '</div>'
+            + '<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">'
+            + '<div><label class="mb-0.5 block text-[0.68rem] font-semibold text-slate-500">Elemen CP</label><input type="text" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 transition focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400/40" value="' + escapeAiHtml(item.elemen_cp) + '" oninput="aiTpItems[' + idx + '].elemen_cp = this.value"></div>'
+            + '<div><label class="mb-0.5 block text-[0.68rem] font-semibold text-slate-500">Materi Pokok</label><input type="text" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 transition focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400/40" value="' + escapeAiHtml(item.materi_pokok) + '" oninput="aiTpItems[' + idx + '].materi_pokok = this.value"></div>'
+            + '</div>'
             + kktpBlock
-            + '</div>';
-
-        return card;
+            + '</div></div>';
     }).join('');
-
     updateAiTpSelectionBadge();
+    renderAiTpCoverage();
+}
+function renderAiTpCoverage() {
+    const panel = tpEl('aiTpCoveragePanel');
+    const body  = tpEl('aiTpCoverageBody');
+    if (!panel || !body) return;
+    let barisCp = [];
+    const cpManual = (tpVal('aiTpCp') || '').trim();
+    if (cpManual !== '') {
+        barisCp = cpManual.split(/\n+/).flatMap(function(l) { return l.trim().length > 220 ? l.split(/\.\s+/) : [l]; }).map(function(s) { return s.trim(); }).filter(function(s) { return s.length >= 15; });
+    } else {
+        barisCp = aiTpMasterList.map(function(cp) { return ((cp.kode ? '[' + cp.kode + '] ' : '') + (cp.deskripsi || '')).trim(); }).filter(function(s) { return s.length >= 15; });
+    }
+    const norm = function(s) { return (s || '').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim(); };
+    const kutipan = aiTpItems.map(function(it) { return { kode: it.kode || '?', q: norm(it.bagian_cp_terkait) }; }).filter(function(x) { return x.q.length >= 10; });
+    if (!barisCp.length || !kutipan.length) { panel.classList.add('hidden'); body.innerHTML = ''; return; }
+    body.innerHTML = barisCp.map(function(cpLine) {
+        const n = norm(cpLine);
+        const cocok = kutipan.filter(function(k) { return n.indexOf(k.q) !== -1 || (k.q.length >= 15 && k.q.indexOf(n) !== -1); });
+        const cls  = cocok.length ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70';
+        const dot  = cocok.length ? '<span class="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500"></span>' : '<span class="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-amber-400"></span>';
+        const title = cocok.length ? 'Dicakup oleh: ' + cocok.map(function(c) { return c.kode; }).join(', ') : 'Belum ada TP yang mencakup bagian ini';
+        return '<div class="mb-1 flex items-start rounded-lg border px-2.5 py-1.5 ' + cls + '" title="' + escapeAiHtml(title) + '">' + dot + '<span>' + escapeAiHtml(cpLine) + '</span></div>';
+    }).join('');
+    panel.classList.remove('hidden');
+}
+function pindahAiTp(idx, arah) {
+    const target = idx + arah;
+    if (target < 0 || target >= aiTpItems.length) return;
+    const tmp = aiTpItems[idx]; aiTpItems[idx] = aiTpItems[target]; aiTpItems[target] = tmp;
+    renderAiTpPreview();
+}
+function regenerateAiTp(idx) {
+    const item = aiTpItems[idx];
+    if (!item || !(item.tujuan || '').trim()) return;
+    Swal.fire({
+        title: 'Susun Ulang TP #' + (idx + 1),
+        html: '<p class="text-sm text-slate-600 mb-3">Ketik instruksi singkat — AI akan menyusun ulang rumusan ini.</p><input id="swalRegen" class="swal2-input" placeholder="mis. lebih sederhana, naikkan ke C5, tambah konteks lokal">',
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: '<i class="ri ri-refresh-line mr-1"></i>Susun Ulang',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#0284c7',
+        preConfirm: function() {
+            const v = document.getElementById('swalRegen').value.trim();
+            if (!v) { Swal.showValidationMessage('Isi instruksi terlebih dahulu.'); return false; }
+            return v;
+        }
+    }).then(function(res) {
+        if (!res.isConfirmed) return;
+        const instruksi = res.value;
+        const regenBtn = tpEl('btnRegen_' + idx);
+        const origBtn  = regenBtn ? regenBtn.innerHTML : '';
+        if (regenBtn) { regenBtn.disabled = true; regenBtn.innerHTML = '<span class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>'; }
+        tpApi(ROUTES.regenerateTp, {
+            data: { tujuan: item.tujuan, instruksi: instruksi, mapel_id: tpVal('aiTpMapel'), tingkat: tpVal('aiTpTingkat'), fase: tpVal('aiTpFase') || faseDariTingkatJs(tpVal('aiTpTingkat')), cp: (tpVal('aiTpCp') || '').trim(), elemen_cp: (item.elemen_cp || '').trim(), kode_cp: (tpVal('aiTpKodeCp') || '').trim(), _token: CSRF_TOKEN }
+        }).then(function(r) {
+            const json = r.json || {};
+            if (regenBtn) { regenBtn.disabled = false; regenBtn.innerHTML = origBtn; }
+            if (!json.success || !json.data) { Swal.fire('Pemberitahuan', json.message || 'AI tidak menghasilkan TP baru.', 'info'); return; }
+            const baru = json.data;
+            aiTpItems[idx] = Object.assign({}, item, {
+                kode: baru.kode || item.kode,
+                elemen_cp: baru.elemen_cp || item.elemen_cp,
+                tujuan: baru.tujuan || item.tujuan,
+                level_kognitif: baru.level_kognitif || item.level_kognitif,
+                materi_pokok: baru.materi_pokok !== undefined ? baru.materi_pokok : item.materi_pokok,
+                kriteria_ketercapaian: baru.kriteria_ketercapaian !== undefined ? baru.kriteria_ketercapaian : item.kriteria_ketercapaian,
+                bagian_cp_terkait: baru.bagian_cp_terkait !== undefined ? baru.bagian_cp_terkait : item.bagian_cp_terkait,
+                peringatan: Array.isArray(baru.peringatan) ? baru.peringatan : []
+            });
+            renderAiTpPreview();
+            tpToast('success', 'TP diperbarui', 'TP #' + (idx + 1) + ' telah disusun ulang oleh AI.');
+        }).catch(function() {
+            if (regenBtn) { regenBtn.disabled = false; regenBtn.innerHTML = origBtn; }
+            Swal.fire('Error AI', 'Gagal menghubungi generator AI. Coba lagi.', 'error');
+        });
+    });
+}
+// ── Susun ALUT dari TP terpilih ──────────────────────────────────────────────
+function openAlutModal() {
+    const checked = Array.from(document.querySelectorAll('.check-item:checked')).map(cb => parseInt(cb.value, 10));
+    const countEl = tpEl('alutCount');
+    if (countEl) {
+        countEl.textContent = checked.length >= 2
+            ? checked.length + ' TP terpilih akan disusun menjadi ALUT.'
+            : 'Centang minimal 2 TP pada tabel untuk menyusun ALUT.';
+        countEl.className = 'mt-2 text-[0.72rem] ' + (checked.length >= 2 ? 'text-emerald-700' : 'text-amber-700');
+    }
+
+    // Salin opsi mapel dari filter agar konsisten dengan mapel yang diampu.
+    const src = tpEl('filter-mapel');
+    const dst = tpEl('alutMapel');
+    if (src && dst && !dst.options.length) {
+        Array.from(src.options).forEach(function(opt) {
+            dst.add(new Option(opt.text, opt.value));
+        });
+    }
+    if (dst && dst.options.length) {
+        dst.value = (src && src.value) ? src.value : (dst.options[1] ? dst.options[1].value : '');
+    }
+
+    tpEl('alutResult')?.classList.add('hidden');
+    tpEl('alutSetup')?.classList.remove('hidden');
+    const btn = tpEl('btnAlutGenerate');
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ri ri-route-line"></i>Susun ALUT'; }
+
+    showModalById('modalAlut');
 }
 
-function saveAiTpSelected() {
-    const chosen = aiTpItems.filter(i => i.selected && (i.tujuan || '').trim().length >= 10);
-    if (chosen.length === 0) {
-        Swal.fire('Peringatan', 'Pilih minimal satu TP dengan rumusan yang valid (min. 10 karakter).', 'warning');
+function runGenerateAlut() {
+    const checked = Array.from(document.querySelectorAll('.check-item:checked')).map(cb => parseInt(cb.value, 10)).filter(n => n > 0);
+    if (checked.length < 2) {
+        Swal.fire('Peringatan', 'Centang minimal 2 TP pada tabel untuk menyusun ALUT.', 'warning');
+        return;
+    }
+    const mapelId = tpVal('alutMapel');
+    const jp = parseInt(tpVal('alutJp') || '0', 10);
+    if (!mapelId) {
+        Swal.fire('Peringatan', 'Pilih mata pelajaran terlebih dahulu.', 'warning');
+        return;
+    }
+    if (!(jp >= 2 && jp <= 60)) {
+        Swal.fire('Peringatan', 'Total JP harus antara 2 dan 60.', 'warning');
         return;
     }
 
-    const mapelId = tpVal('aiTpMapel');
-    const tingkat = tpVal('aiTpTingkat') || null;
-    const fase = tpVal('aiTpFase') || faseDariTingkatJs(tingkat) || null;
-    const semesterId = tpVal('aiTpSemester') || null;
-    const kodeCp = (tpVal('aiTpKodeCp') || '').trim() || null;
-
-    const dataArray = chosen.map(function(item) {
-        return {
-            mapel_id: mapelId,
-            tingkat: tingkat,
-            fase: fase,
-            academic_semester_id: semesterId,
-            kode: (item.kode || '').trim(),
-            kode_cp: kodeCp,
-            elemen_cp: (item.elemen_cp || '').trim() || null,
-            deskripsi: (item.tujuan || '').trim(),
-            level_kognitif: item.level_kognitif || null,
-            materi_pokok: (item.materi_pokok || '').trim() || null,
-            kriteria_ketercapaian: (item.kriteria_ketercapaian || '').trim() || null
-        };
-    });
-
-    const btn = tpEl('btnAiTpSave');
+    const btn = tpEl('btnAlutGenerate');
     const orig = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...';
+    btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyusun...';
+    tpEl('alutLoading')?.classList.remove('hidden');
+    tpEl('alutLoading')?.classList.add('flex');
 
-    const skipDupEl = tpEl('aiTpSkipDup');
-    tpApi(ROUTES.batch, {
+    tpApi(ROUTES.alut, {
         json: true,
         data: {
-            data: dataArray,
-            skip_duplicates: skipDupEl ? skipDupEl.checked : false,
-            replace: false,
+            tp_ids: checked,
+            mapel_id: mapelId,
+            jp_total: jp,
+            catatan: (tpVal('alutCatatan') || '').trim(),
             id_guru: ID_GURU_SELECTED
         }
     }).then(function(r) {
         const res = r.json || {};
         btn.disabled = false;
         btn.innerHTML = orig;
-        if (res.status || res.success) {
-            tpToast('success', 'Berhasil!', res.message || 'TP hasil AI berhasil disimpan');
-            setTimeout(() => location.reload(), 1000);
-        } else {
-            Swal.fire('Gagal', res.message || 'Gagal menyimpan TP', 'error');
+        tpEl('alutLoading')?.classList.add('hidden');
+        tpEl('alutLoading')?.classList.remove('flex');
+        if (!res.success || !res.data) {
+            Swal.fire('Gagal', res.message || 'AI tidak menghasilkan ALUT.', 'error');
+            return;
         }
+        renderAlutResult(res.data);
     }).catch(function() {
         btn.disabled = false;
         btn.innerHTML = orig;
-        Swal.fire('Error', 'Terjadi kesalahan saat menyimpan TP.', 'error');
+        tpEl('alutLoading')?.classList.add('hidden');
+        tpEl('alutLoading')?.classList.remove('flex');
+        Swal.fire('Error', 'Terjadi kesalahan saat menyusun ALUT.', 'error');
     });
 }
 
+let alutHasil = null;
+
+function renderAlutResult(data) {
+    const box = tpEl('alutResult');
+    if (!box) return;
+    alutHasil = data;
+    tpEl('alutSetup')?.classList.add('hidden');
+    box.classList.remove('hidden');
+
+    const esc = escapeAiHtml;
+    let html = '<div class="rounded-xl border border-violet-200 bg-violet-50/60 px-3.5 py-2.5 text-[0.75rem] text-violet-900">'
+        + '<span class="font-bold">Total alokasi: ' + esc(String(data.total_jp || 0)) + ' JP</span> — disusun AI dari TP terpilih, periksa kembali sebelum dipakai.'
+        + (data.catatan ? '<div class="mt-1 text-violet-700"><i class="ri ri-information-line mr-1"></i>' + esc(data.catatan) + '</div>' : '')
+        + '</div>';
+
+    (data.alur || []).forEach(function(sem) {
+        html += '<div class="rounded-xl border border-slate-200 bg-white">'
+            + '<div class="flex items-center justify-between border-b border-slate-100 px-3.5 py-2">'
+            + '  <span class="text-[0.75rem] font-bold text-slate-800">Semester ' + esc(sem.semester || '-') + '</span>'
+            + '  <span class="text-[0.7rem] font-semibold text-slate-500">' + esc(String(sem.total_jp || 0)) + ' JP</span>'
+            + '</div>'
+            + '<table class="w-full text-left text-[0.72rem]">'
+            + '<thead><tr class="border-b border-slate-100 text-[0.65rem] uppercase tracking-wide text-slate-400">'
+            + '<th class="px-3.5 py-1.5 font-semibold">#</th><th class="px-2 py-1.5 font-semibold">Kode</th>'
+            + '<th class="px-2 py-1.5 font-semibold">TP</th><th class="px-2 py-1.5 font-semibold">JP</th>'
+            + '<th class="px-3.5 py-1.5 font-semibold">Alasan</th></tr></thead><tbody>';
+        (sem.items || []).forEach(function(it) {
+            html += '<tr class="border-b border-slate-50 align-top">'
+                + '<td class="px-3.5 py-1.5 text-slate-400">' + esc(String(it.urutan)) + '</td>'
+                + '<td class="px-2 py-1.5 font-semibold text-slate-700">' + esc(it.kode || '') + '</td>'
+                + '<td class="px-2 py-1.5 text-slate-600">' + esc(it.tujuan || '') + '</td>'
+                + '<td class="px-2 py-1.5 font-bold text-violet-700">' + esc(String(it.jp)) + '</td>'
+                + '<td class="px-3.5 py-1.5 text-slate-500">' + esc(it.alasan || '') + '</td>'
+                + '</tr>';
+        });
+        html += '</tbody></table></div>';
+    });
+
+    html += '<div class="flex justify-end gap-2 pt-1">'
+        + '<button type="button" class="{{ $btnGhost }}" onclick="alutHasil = null; tpEl(\'alutResult\')?.classList.add(\'hidden\'); tpEl(\'alutSetup\')?.classList.remove(\'hidden\');">Ubah Pengaturan</button>'
+        + '<button type="button" id="btnAlutApply" class="{{ $btnBase }} bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="applyAlut()">'
+        + '<i class="ri ri-save-line"></i>Terapkan ke TP</button>'
+        + '</div>';
+
+    box.innerHTML = html;
+}
+
+// Terapkan alur AI ke baris TP: isi urutan + JP, dan pindahkan periode ke
+// semester Ganjil/Genap yang sesuai. Rumusan TP tidak diubah.
+function applyAlut() {
+    if (!alutHasil || !(alutHasil.alur || []).length) return;
+    const mapelId = tpVal('alutMapel');
+    if (!mapelId) {
+        Swal.fire('Peringatan', 'Pilih mata pelajaran terlebih dahulu.', 'warning');
+        return;
+    }
+
+    Swal.fire({
+        title: 'Terapkan ALUT?',
+        text: 'Urutan, JP, dan periode semester TP terpilih akan ditimpa sesuai hasil ALUT. Rumusan TP tidak berubah.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Terapkan',
+        cancelButtonText: 'Batal'
+    }).then(function(res) {
+        if (!res.isConfirmed) return;
+
+        const btn = tpEl('btnAlutApply');
+        const orig = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...'; }
+
+        tpApi(ROUTES.alutApply, {
+            json: true,
+            data: {
+                mapel_id: mapelId,
+                alur: alutHasil.alur,
+                id_guru: ID_GURU_SELECTED
+            }
+        }).then(function(r) {
+            const json = r.json || {};
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+            if (json.success) {
+                tpToast('success', 'ALUT diterapkan', json.message || 'Urutan dan JP TP diperbarui.');
+                setTimeout(() => location.reload(), 1200);
+            } else {
+                Swal.fire('Gagal', json.message || 'Gagal menerapkan ALUT.', 'error');
+            }
+        }).catch(function() {
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+            Swal.fire('Error', 'Terjadi kesalahan saat menerapkan ALUT.', 'error');
+        });
+    });
+}
+
+function approveTp(id) {
+    tpApi(ROUTES.approve + id + '/approve', { data: { id_guru: ID_GURU_SELECTED } })
+        .then(function(r) {
+            const res = r.json || {};
+            if (res.status || res.success || res.message) {
+                tpToast('success', 'Disetujui', res.message || 'TP berhasil disetujui.');
+                setTimeout(() => location.reload(), 800);
+            } else {
+                tpToast('error', 'Gagal', res.message || 'Gagal menyetujui TP.');
+            }
+        })
+        .catch(function() {
+            tpToast('error', 'Error', 'Terjadi kesalahan saat menyetujui TP.');
+        });
+}
+
+function saveAiTpSelected() {
+    const chosen = aiTpItems.filter(function(i) {
+        return i.selected && (i.tujuan || '').trim().length >= 10;
+    });
+    if (chosen.length === 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Belum ada TP dipilih',
+            text: 'Centang minimal satu TP dengan rumusan yang valid (min. 10 karakter).',
+        });
+        return;
+    }
+    const mapelId    = tpVal('aiTpMapel');
+    const tingkat    = tpVal('aiTpTingkat') || null;
+    const fase       = tpVal('aiTpFase') || faseDariTingkatJs(tingkat) || null;
+    const semesterId = tpVal('aiTpSemester') || null;
+    const kodeCp     = (tpVal('aiTpKodeCp') || '').trim() || null;
+
+    const dataArray = chosen.map(function(item) {
+        return {
+            mapel_id:             mapelId,
+            tingkat:              tingkat,
+            fase:                 fase,
+            academic_semester_id: semesterId,
+            kode:                 (item.kode || '').trim(),
+            kode_cp:              kodeCp,
+            elemen_cp:            (item.elemen_cp || '').trim() || null,
+            deskripsi:            (item.tujuan || '').trim(),
+            level_kognitif:       item.level_kognitif || null,
+            materi_pokok:         (item.materi_pokok || '').trim() || null,
+            kriteria_ketercapaian: (item.kriteria_ketercapaian || '').trim() || null,
+            status:               'draft'
+        };
+    });
+
+    const btn  = tpEl('btnAiTpSave');
+    const orig = btn.innerHTML;
+
+    const doSave = function() {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan ' + chosen.length + ' TP...';
+        const skipDupEl = tpEl('aiTpSkipDup');
+        tpApi(ROUTES.batch, {
+            json: true,
+            data: {
+                data:            dataArray,
+                skip_duplicates: skipDupEl ? skipDupEl.checked : false,
+                replace:         false,
+                id_guru:         ID_GURU_SELECTED
+            }
+        }).then(function(r) {
+            const res = r.json || {};
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            if (res.status || res.success) {
+                tpToast('success', 'Tersimpan', res.message || chosen.length + ' TP berhasil disimpan');
+                setTimeout(function() { location.reload(); }, 1200);
+            } else {
+                Swal.fire('Gagal Menyimpan', res.message || 'Terjadi kesalahan. Coba lagi.', 'error');
+            }
+        }).catch(function() {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            Swal.fire('Error', 'Terjadi kesalahan saat menyimpan TP. Periksa koneksi.', 'error');
+        });
+    };
+
+    // Konfirmasi ringkas sebelum menyimpan
+    Swal.fire({
+        icon: 'question',
+        title: 'Simpan ' + chosen.length + ' TP?',
+        text: 'TP akan tersimpan sebagai draft dan bisa diedit sebelum disetujui.',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Simpan',
+        cancelButtonText: 'Batalkan',
+        confirmButtonColor: '#059669',
+    }).then(function(result) {
+        if (result.isConfirmed) doSave();
+    });
+}
 function generateKktpAi(btn) {
     const deskripsi = (tpVal('tujuan') || '').trim();
     if (deskripsi.length < 10) {
@@ -2857,17 +3400,18 @@ function showShortcutHelp() {
 function updateFilterChips() {
     const chips = document.getElementById('tp-filter-chips');
     if (!chips) return;
-    const mapel = document.getElementById('filter-mapel');
-    const tingkat = document.getElementById('filter-tingkat');
+    const mapel    = document.getElementById('filter-mapel');
+    const tingkat  = document.getElementById('filter-tingkat');
     const semester = document.getElementById('filter-semester');
-    const status = document.getElementById('filter-status');
-    const guru = document.getElementById('filter-guru');
-    const hasMapel = mapel && mapel.value;
-    const hasTingkat = tingkat && tingkat.value;
-    const hasSemester = semester && semester.value;
-    const hasStatus = status && status.value;
-    const hasGuru = guru && guru.value;
-    const anyActive = hasMapel || hasTingkat || hasSemester || hasStatus || hasGuru;
+    const status   = document.getElementById('filter-status');
+    // Guru dipilih via page-actions selector, cek dari URL param
+    const urlParams  = new URLSearchParams(window.location.search);
+    const hasMapel   = mapel    && mapel.value;
+    const hasTingkat = tingkat  && tingkat.value;
+    const hasSemester= semester && semester.value;
+    const hasStatus  = status   && status.value;
+    const hasGuru    = urlParams.get('id_guru') || (typeof ID_GURU_SELECTED !== 'undefined' && ID_GURU_SELECTED > 0);
+    const anyActive  = hasMapel || hasTingkat || hasSemester || hasStatus || hasGuru;
     chips.style.display = anyActive ? 'flex' : 'none';
 }
 
