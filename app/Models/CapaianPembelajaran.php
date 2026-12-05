@@ -109,6 +109,52 @@ class CapaianPembelajaran extends Model
     }
 
     /**
+     * TP yang masih berlaku untuk sebuah periode. Baris ber-periode 0/null adalah
+     * data lama/master dan berlaku di semua periode; selain itu tahun dan semester
+     * harus sama. Periode bernilai 0 (belum ada yang aktif) hanya cocok dengan
+     * baris tanpa periode — TP bersyarat tahun tidak boleh tercampur antar-semester.
+     */
+    public function scopeBerlakuPada(Builder $query, int $tahunId, int $semesterId): Builder
+    {
+        foreach ([['academic_year_id', $tahunId], ['academic_semester_id', $semesterId]] as [$kolom, $nilai]) {
+            if ($nilai > 0) {
+                $query->where(fn (Builder $q) => $q->whereNull($kolom)->orWhere($kolom, 0)->orWhere($kolom, $nilai));
+            } else {
+                $query->where(fn (Builder $q) => $q->whereNull($kolom)->orWhere($kolom, 0));
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * Apakah TP ini relevan untuk sebuah tingkat kelas. `tingkat` numerik adalah
+     * tingkat kelas ("10", "11"); nilai non-numerik seperti "C3" adalah level
+     * kognitif lama dan tidak membatasi kelas. TP tanpa tingkat/fase berlaku umum;
+     * TP ber-fase tanpa tingkat dibatasi fase kelasnya.
+     */
+    public static function cocokUntukKelas(mixed $tingkat, mixed $fase, string $levelKelas): bool
+    {
+        $t = trim((string) $tingkat);
+        $level = trim($levelKelas);
+
+        if ($t !== '' && ctype_digit($t)) {
+            // Level kelas tidak numerik tidak bisa dibandingkan — jangan sembunyikan TP.
+            return $level === '' || ! ctype_digit($level) || (int) $t === (int) $level;
+        }
+
+        $f = strtoupper(trim((string) $fase));
+
+        if ($f !== '') {
+            $faseKelas = self::faseDariTingkat($level);
+
+            return $faseKelas === null || $f === $faseKelas;
+        }
+
+        return true;
+    }
+
+    /**
      * Versi satu baris dari scopeCocokUntuk() — untuk pemeriksaan nilai yang baru dikirim.
      */
     public function bolehUntuk(?int $mapelId, ?int $tahunId = null, ?int $semesterId = null): bool

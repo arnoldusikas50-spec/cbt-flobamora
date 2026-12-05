@@ -435,7 +435,8 @@ class TujuanController extends Controller
             'kode_cp' => ['nullable', 'string', 'max:100'],
             'tingkat' => ['nullable', 'string', 'max:5'],
             'fase' => ['nullable', 'string', 'max:10'],
-            'jumlah' => ['nullable', 'integer', 'min:1', 'max:10'],
+            // Jumlah TP tidak dibatasi; `jumlah` hanya permintaan opsional dari guru.
+            'jumlah' => ['nullable', 'integer', 'min:1'],
             'sertakan_kktp' => ['nullable', 'boolean'],
             'catatan' => ['nullable', 'string', 'max:1000'],
         ]);
@@ -467,7 +468,9 @@ class TujuanController extends Controller
             }
         }
 
-        $jumlah = (int) ($input['jumlah'] ?? 5);
+        // 0 = AI bebas menentukan berapa TP yang dibutuhkan agar CP tercakup penuh;
+        // guru memilih TP mana yang ingin disimpan dari pratinjau.
+        $jumlah = (int) ($input['jumlah'] ?? 0);
         $sertakanKktp = (bool) ($input['sertakan_kktp'] ?? true);
 
         $mapel = Subject::find((int) $input['mapel_id']);
@@ -535,6 +538,9 @@ class TujuanController extends Controller
             'fase' => $fase,
             'cakupan_cp' => $hasil['cakupan_cp'],
             'catatan' => $hasil['catatan'],
+            // true = JSON AI terpotong (MAX_TOKENS) lalu TP disusun per elemen CP.
+            'terpotong' => (bool) ($hasil['terpotong'] ?? false),
+            'pecah_elemen' => (int) ($hasil['pecah_elemen'] ?? 0),
             'cp_ref' => GenerasiTpDariCpAction::RUJUKAN_CP,
             'ai_used' => true,
         ]);

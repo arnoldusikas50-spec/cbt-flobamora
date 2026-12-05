@@ -23,6 +23,8 @@
     </a>
 @endsection
 
+@section('hide-global-back', '1')
+
 @section('content')
 <x-admin::card class="mb-4" padding="p-0">
     <div class="p-3">
@@ -74,7 +76,7 @@
                     <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="w-[45px] px-3 py-2.5 text-center font-bold">No.</th>
-                            <th class="w-[120px] px-3 py-2.5 text-left font-bold">NIS</th>
+                            <th class="w-[120px] px-3 py-2.5 text-left font-bold">NISN</th>
                             <th class="min-w-[180px] px-3 py-2.5 text-left font-bold">Nama Siswa</th>
                             @foreach($listTp as $tp)
                                 <th class="min-w-[90px] px-3 py-2.5 text-center font-bold" title="{{ $tp->deskripsi }}">
@@ -93,7 +95,7 @@
                             @endphp
                             <tr class="transition hover:bg-slate-50/70">
                                 <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $idx + 1 }}</td>
-                                <td class="px-3 py-2.5 font-mono text-slate-600">{{ $s->nis ?? '-' }}</td>
+                                <td class="px-3 py-2.5 font-mono text-slate-600">{{ $s->nisn ?? '-' }}</td>
                                 <td class="px-3 py-2.5 font-semibold text-slate-800">{{ $s->name }}</td>
                                 @foreach($listTp as $tp)
                                     @php $row = $terisi->get($s->id.'_'.$tp->id); @endphp

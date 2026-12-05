@@ -61,7 +61,7 @@
         <thead>
             <tr>
                 <th rowspan="2" width="4%">No</th>
-                <th rowspan="2" width="14%">NIS</th>
+                <th rowspan="2" width="14%">NISN</th>
                 <th rowspan="2" width="22%">Nama Siswa</th>
                 <th colspan="4">Komponen</th>
                 <th rowspan="2" width="8%">Nilai Akhir</th>
@@ -80,7 +80,7 @@
                 @php $na = $r['nilai_akhir']; @endphp
                 <tr>
                     <td class="c">{{ $loop->iteration }}</td>
-                    <td>{{ $r['siswa']->nis ?? '-' }}</td>
+                    <td>{{ $r['siswa']->nisn ?? '-' }}</td>
                     <td>{{ $r['siswa']->name }}</td>
                     <td class="c">{{ $r['komponen']['proses'] ?? '-' }}</td>
                     <td class="c">{{ $r['komponen']['sts'] ?? '-' }}</td>

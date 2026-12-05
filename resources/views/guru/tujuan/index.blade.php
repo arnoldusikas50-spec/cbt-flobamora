@@ -526,8 +526,8 @@
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.export') }}{{ $exportQs }}" target="_blank">
                         <i class="ri ri-file-excel-2-line text-emerald-600"></i>Ekspor Excel (.xlsx)
                     </a>
-                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.alut_export') }}" target="_blank" title="Dokumen ALUT/ATP dari TP yang sudah dialokasikan JP">
-                        <i class="ri ri-route-line text-violet-600"></i>Ekspor ALUT (ATP)
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.alut_export') }}" target="_blank" title="Dokumen ATP/Sebaran Materi dari TP yang sudah dialokasikan JP">
+                        <i class="ri ri-route-line text-violet-600"></i>Ekspor ATP/Sebaran Materi (ATP)
                     </a>
                     <hr class="my-1 border-slate-200">
                     <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Impor &amp; Template</p>
@@ -550,9 +550,9 @@
                 <i class="ri ri-star-smile-line"></i>Generate AI
             </button>
 
-            <!-- Susun ALUT AI dari TP terpilim -->
-            <button type="button" class="{{ $btnBase }} border border-violet-300 bg-violet-50 px-3 py-1.5 text-violet-700 hover:bg-violet-100 focus-visible:ring-violet-400" onclick="openAlutModal()" title="Susun Alur Tujuan Pembelajaran (ALUT) dari TP yang dicentang">
-                <i class="ri ri-route-line"></i>Susun ALUT
+            <!-- Modal ATP/Sebaran Materi AI dari TP terpilih -->
+            <button type="button" class="{{ $btnBase }} border border-violet-300 bg-violet-50 px-3 py-1.5 text-violet-700 hover:bg-violet-100 focus-visible:ring-violet-400" onclick="openAlutModal()" title="Susun ATP/Sebaran Materi dari TP yang dicentang">
+                <i class="ri ri-route-line"></i>ATP/Sebaran Materi
             </button>
 
             <!-- Tambah TP Utama -->
@@ -765,10 +765,10 @@
                                     <span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-700">{{ $tp->level_kognitif }}</span>
                                 @endif
                                 @if ($isDraft)
-                                    <span class="inline-flex items-center rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[0.65rem] font-semibold text-orange-700" title="Belum disetujui — belum bisa diekspor / disusun ALUT">Draf</span>
+                                    <span class="inline-flex items-center rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[0.65rem] font-semibold text-orange-700" title="Belum disetujui — belum bisa diekspor / disusun ATP">Draf</span>
                                 @endif
                                 @if ($tp->jp || $tp->urutan)
-                                    <span class="inline-flex items-center rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[0.65rem] font-semibold text-violet-700" title="Alokasi ALUT: urutan {{ $tp->urutan ?: '-' }}, {{ $tp->jp ?: '-' }} JP">
+                                    <span class="inline-flex items-center rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[0.65rem] font-semibold text-violet-700" title="Alokasi ATP: urutan {{ $tp->urutan ?: '-' }}, {{ $tp->jp ?: '-' }} JP">
                                         <i class="ri ri-route-line mr-0.5"></i>#{{ $tp->urutan ?: '-' }} · {{ $tp->jp ?: '-' }} JP
                                     </span>
                                 @endif
@@ -1232,10 +1232,11 @@
                         </select>
                     </div>
                     <div>
-                        <label class="{{ $lbl }}" for="aiTpJumlah">Jumlah TP yang digenerate</label>
+                        <label class="{{ $lbl }}" for="aiTpJumlah">Jumlah TP <span class="font-normal text-slate-400">(otomatis = AI bebas menentukan)</span></label>
                         <select id="aiTpJumlah" class="{{ $inp }}">
-                            @foreach ([3, 4, 5, 6, 8, 10] as $jml)
-                                <option value="{{ $jml }}" {{ $jml === 5 ? 'selected' : '' }}>{{ $jml }} TP</option>
+                            <option value="" selected>Otomatis &mdash; AI menyusun sebanyak yang dibutuhkan</option>
+                            @foreach ([3, 4, 5, 6, 8, 10, 12, 15, 20] as $jml)
+                                <option value="{{ $jml }}">{{ $jml }} TP</option>
                             @endforeach
                         </select>
                     </div>
@@ -1306,7 +1307,7 @@
                 {{-- Hint --}}
                 <div class="flex items-start gap-2 rounded-xl border border-primary-100 bg-primary-50/60 px-3.5 py-2.5 text-[0.72rem] text-slate-600">
                     <i class="ri ri-information-line mt-px shrink-0 text-primary-500"></i>
-                    <span>Pilih <strong>Mapel</strong> dan <strong>Fase</strong> &mdash; AI menyusun TP terukur (KKO C1&ndash;C6) sesuai <strong>CP 046</strong> untuk ditinjau sebelum disimpan.</span>
+                    <span>Pilih <strong>Mapel</strong> dan <strong>Fase</strong> &mdash; AI menyusun TP terukur (KKO C1&ndash;C6) sesuai <strong>CP 046</strong> sebanyak yang dibutuhkan. Tinjau, sunting, lalu <strong>pilih TP yang ingin disimpan</strong>.</span>
                 </div>
             </div>
 
@@ -1383,7 +1384,7 @@
     </div>
 </div>
 
-<!-- Modal Susun ALUT AI dari TP terpilih -->
+<!-- Modal ATP/Sebaran Materi AI dari TP terpilih -->
 <div id="modalAlut" role="dialog" aria-modal="true" aria-labelledby="modalAlutTitle" tabindex="-1"
      x-show="$store.modals.open === '#modalAlut'" x-cloak x-transition.opacity
      @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
@@ -1395,7 +1396,7 @@
                     <i class="ri ri-route-line"></i>
                 </span>
                 <div>
-                    <h5 class="{{ $modalTitle }}" id="modalAlutTitle">Susun ALUT dengan AI</h5>
+                    <h5 class="{{ $modalTitle }}" id="modalAlutTitle">ATP/Sebaran Materi dengan AI</h5>
                     <p class="text-[0.7rem] text-slate-400">Mengurutkan TP terpilih ke semester & alokasi JP — rumusan TP tidak diubah.</p>
                 </div>
             </div>
@@ -1419,12 +1420,12 @@
                     </div>
                 </div>
                 <p id="alutCount" class="mt-2 text-[0.72rem] text-slate-500"></p>
-                <p class="mt-1 text-[0.68rem] text-amber-700"><i class="ri ri-error-warning-line mr-1"></i>Centang TP yang ingin disusun ALUT-nya pada tabel sebelum membuka modal ini.</p>
+                <p class="mt-1 text-[0.68rem] text-amber-700"><i class="ri ri-error-warning-line mr-1"></i>Centang TP yang ingin disusun ATP/Sebaran Materinya pada tabel sebelum membuka modal ini.</p>
             </div>
 
             <div id="alutLoading" class="hidden items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-3 text-[0.78rem] text-violet-800">
                 <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-violet-500 border-t-transparent"></span>
-                Menyusun alur TP menjadi ALUT...
+                Menyusun ATP/Sebaran Materi...
             </div>
 
             <div id="alutResult" class="hidden space-y-3"></div>
@@ -1433,7 +1434,7 @@
         <div class="{{ $modalFoot }} shrink-0">
             <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Tutup</button>
             <button type="button" id="btnAlutGenerate" class="{{ $btnBase }} bg-violet-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-violet-700 focus-visible:ring-violet-500" onclick="runGenerateAlut()">
-                <i class="ri ri-route-line"></i>Susun ALUT
+                <i class="ri ri-route-line"></i>ATP/Sebaran Materi
             </button>
         </div>
     </div>
@@ -2489,7 +2490,7 @@ function openCopyModal() {
 
 let aiTpItems = [];
 let aiTpMasterList = [];
-let aiTpMeta = { cakupan_cp: '', catatan: '', cp_ref: '' };
+let aiTpMeta = { cakupan_cp: '', catatan: '', cp_ref: '', terpotong: false, pecah_elemen: 0 };
 
 function faseDariTingkatJs(t) {
     const n = parseInt(t, 10);
@@ -2570,7 +2571,7 @@ function setAiTpStep(step) {
 
 function openAiTpModal() {
     aiTpItems = [];
-    aiTpMeta  = { cakupan_cp: '', catatan: '', cp_ref: '' };
+    aiTpMeta  = { cakupan_cp: '', catatan: '', cp_ref: '', terpotong: false, pecah_elemen: 0 };
 
     // Pre-fill dari filter aktif di tabel
     const filterMapel   = tpVal('filter-mapel');
@@ -2757,9 +2758,11 @@ function runGenerateTpAi() {
             };
         });
         aiTpMeta = {
-            cakupan_cp: res.cakupan_cp || '',
-            catatan:    res.catatan    || '',
-            cp_ref:     res.cp_ref     || ''
+            cakupan_cp:   res.cakupan_cp || '',
+            catatan:      res.catatan    || '',
+            cp_ref:       res.cp_ref     || '',
+            terpotong:    !!res.terpotong,
+            pecah_elemen: res.pecah_elemen || 0
         };
         renderAiTpMeta();
         renderAiTpPreview();
@@ -2806,6 +2809,9 @@ function renderAiTpMeta() {
     const panel = tpEl('aiTpMetaPanel');
     if (!panel) return;
     const rows = [];
+    if (aiTpMeta.terpotong) {
+        rows.push('<div class="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-amber-900"><i class="ri ri-error-warning-line mt-px shrink-0"></i><span><span class="font-semibold">Keluaran AI terpotong (MAX_TOKENS):</span> TP disusun per elemen CP \u2014 periksa cakupan di bawah, lalu generate elemen yang belum tercakup.</span></div>');
+    }
     if (aiTpMeta.cp_ref) {
         rows.push('<div class="flex items-start gap-1.5"><i class="ri ri-bookmark-3-line mt-px shrink-0 text-sky-500"></i><span><span class="font-semibold">Dasar hukum:</span> ' + escapeAiHtml(aiTpMeta.cp_ref) + '</span></div>');
     }
@@ -2958,14 +2964,14 @@ function regenerateAiTp(idx) {
         });
     });
 }
-// ── Susun ALUT dari TP terpilih ──────────────────────────────────────────────
+// ── Susun ATP/Sebaran Materi dari TP terpilih ──────────────────────────────────────────────
 function openAlutModal() {
     const checked = Array.from(document.querySelectorAll('.check-item:checked')).map(cb => parseInt(cb.value, 10));
     const countEl = tpEl('alutCount');
     if (countEl) {
         countEl.textContent = checked.length >= 2
-            ? checked.length + ' TP terpilih akan disusun menjadi ALUT.'
-            : 'Centang minimal 2 TP pada tabel untuk menyusun ALUT.';
+            ? checked.length + ' TP terpilih akan disusun menjadi ATP/Sebaran Materi.'
+            : 'Centang minimal 2 TP pada tabel untuk menyusun ATP/Sebaran Materi.';
         countEl.className = 'mt-2 text-[0.72rem] ' + (checked.length >= 2 ? 'text-emerald-700' : 'text-amber-700');
     }
 
@@ -2984,7 +2990,7 @@ function openAlutModal() {
     tpEl('alutResult')?.classList.add('hidden');
     tpEl('alutSetup')?.classList.remove('hidden');
     const btn = tpEl('btnAlutGenerate');
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ri ri-route-line"></i>Susun ALUT'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ri ri-route-line"></i>ATP/Sebaran Materi'; }
 
     showModalById('modalAlut');
 }
@@ -2992,7 +2998,7 @@ function openAlutModal() {
 function runGenerateAlut() {
     const checked = Array.from(document.querySelectorAll('.check-item:checked')).map(cb => parseInt(cb.value, 10)).filter(n => n > 0);
     if (checked.length < 2) {
-        Swal.fire('Peringatan', 'Centang minimal 2 TP pada tabel untuk menyusun ALUT.', 'warning');
+        Swal.fire('Peringatan', 'Centang minimal 2 TP pada tabel untuk menyusun ATP/Sebaran Materi.', 'warning');
         return;
     }
     const mapelId = tpVal('alutMapel');
@@ -3029,7 +3035,7 @@ function runGenerateAlut() {
         tpEl('alutLoading')?.classList.add('hidden');
         tpEl('alutLoading')?.classList.remove('flex');
         if (!res.success || !res.data) {
-            Swal.fire('Gagal', res.message || 'AI tidak menghasilkan ALUT.', 'error');
+            Swal.fire('Gagal', res.message || 'AI tidak menghasilkan ATP/Sebaran Materi.', 'error');
             return;
         }
         renderAlutResult(res.data);
@@ -3038,7 +3044,7 @@ function runGenerateAlut() {
         btn.innerHTML = orig;
         tpEl('alutLoading')?.classList.add('hidden');
         tpEl('alutLoading')?.classList.remove('flex');
-        Swal.fire('Error', 'Terjadi kesalahan saat menyusun ALUT.', 'error');
+        Swal.fire('Error', 'Terjadi kesalahan saat menyusun ATP/Sebaran Materi.', 'error');
     });
 }
 
@@ -3100,8 +3106,8 @@ function applyAlut() {
     }
 
     Swal.fire({
-        title: 'Terapkan ALUT?',
-        text: 'Urutan, JP, dan periode semester TP terpilih akan ditimpa sesuai hasil ALUT. Rumusan TP tidak berubah.',
+        title: 'Terapkan ATP/Sebaran Materi?',
+        text: 'Urutan, JP, dan periode semester TP terpilih akan ditimpa sesuai hasil ATP. Rumusan TP tidak berubah.',
         icon: 'question',
         showCancelButton: true,
         confirmButtonText: 'Ya, Terapkan',
@@ -3124,14 +3130,14 @@ function applyAlut() {
             const json = r.json || {};
             if (btn) { btn.disabled = false; btn.innerHTML = orig; }
             if (json.success) {
-                tpToast('success', 'ALUT diterapkan', json.message || 'Urutan dan JP TP diperbarui.');
+                tpToast('success', 'ATP diterapkan', json.message || 'Urutan dan JP TP diperbarui.');
                 setTimeout(() => location.reload(), 1200);
             } else {
-                Swal.fire('Gagal', json.message || 'Gagal menerapkan ALUT.', 'error');
+                Swal.fire('Gagal', json.message || 'Gagal menerapkan ATP/Sebaran Materi.', 'error');
             }
         }).catch(function() {
             if (btn) { btn.disabled = false; btn.innerHTML = orig; }
-            Swal.fire('Error', 'Terjadi kesalahan saat menerapkan ALUT.', 'error');
+            Swal.fire('Error', 'Terjadi kesalahan saat menerapkan ATP/Sebaran Materi.', 'error');
         });
     });
 }

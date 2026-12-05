@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ALUT - {{ $mapel_nama }}</title>
+    <title>ATP/Sebaran Materi - {{ $mapel_nama }}</title>
     <style>
         body {
             font-family: 'Helvetica', 'Arial', sans-serif;
@@ -122,7 +122,7 @@
     @endunless
 
     <div class="header">
-        <h1 class="header-title">ALUR TUJUAN PEMBELAJARAN (ALUT/ATP)</h1>
+        <h1 class="header-title">ATP / SEBARAN MATERI (Alur Tujuan Pembelajaran)</h1>
         <h2 class="header-subtitle">{{ $sekolah->school_name ?? ($sekolah->nama_sekolah ?? 'NAMA SEKOLAH') }}</h2>
         <div style="font-size: 10pt;">Tahun Pelajaran: {{ $tp }}</div>
     </div>

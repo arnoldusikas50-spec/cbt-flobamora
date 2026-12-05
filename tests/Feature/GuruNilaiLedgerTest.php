@@ -58,7 +58,7 @@ function ledgerJadwal(QuestionBank $bank, AcademicYear $tahun, AcademicSemester 
 }
 
 /**
- * Endpoint rekap mengekspor .xlsx (OfficeExportService) — bongkar isi selnya
+ * Endpoint rekap mengekspor .xlsx (PhpSpreadsheet) — bongkar isi selnya
  * menjadi teks pipe-separated supaya assertion tetap membaca data, bukan biner.
  */
 function rekapExportIsi(TestResponse $response): string
@@ -569,11 +569,14 @@ test('halaman rapor menampilkan komponen nyata dan rekap bisa dicetak', function
     $isi = rekapExportIsi($csv);
 
     expect($isi)
+        ->toContain('REKAPITULASI NILAI AKHIR SEMESTER')
+        ->toContain('Bobot Penilaian')
         ->toContain('Nama Siswa')
+        ->toContain('Nilai Rapor')
+        ->toContain('Capaian Tertinggi')
+        ->toContain('Perlu Bimbingan')
         ->toContain('ANDI CERIA')
-        ->toContain('BINA LARAS')
-        ->toContain('TUNTAS')       // 75 = KKM
-        ->toContain('BELUM LENGKAP'); // Bina belum punya komponen
+        ->toContain('BINA LARAS');
 });
 
 test('rekap hanya memuat siswa kelas yang dipilih', function () {
@@ -670,4 +673,149 @@ test('satu angka buruk membatalkan seluruh matriks, bukan hanya barisnya', funct
     ])->assertStatus(422);
 
     expect(NilaiGuru::count())->toBe(0);
+});
+
+test('penugasan bank soal hanya berlaku pada periode barisnya', function () {
+    $tahunLalu = AcademicYear::create(['year' => '2025/2026', 'name' => 'TA 2025/2026', 'is_active' => false]);
+    $semesterLalu = AcademicSemester::create([
+        'academic_year_id' => $tahunLalu->id,
+        'semester' => 'Ganjil',
+        'is_active' => false,
+    ]);
+
+    // Bank Fisika XII-A milik guru yang sama, tapi dibuat untuk semester lalu.
+    QuestionBank::create([
+        'code' => 'BANK-NL-LALU',
+        'name' => 'Bank Fisika lama',
+        'subject_id' => $this->mapelLain->id,
+        'teacher_id' => $this->teacher->id,
+        'academic_year_id' => $tahunLalu->id,
+        'academic_semester_id' => $semesterLalu->id,
+        'classrooms_scope' => [$this->kelasAsing->id],
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($this->guru)->get(route('cbt.guru.nilai.index'))
+        ->assertOk()
+        ->assertDontSee('Fisika', false)
+        ->assertDontSee('XII-A', false);
+
+    $this->actingAs($this->guru)
+        ->get(route('cbt.guru.nilai.sts', ['mapel' => $this->mapelLain->id, 'kelas' => $this->kelasAsing->id]))
+        ->assertForbidden();
+});
+
+test('penugasan dari assignments.mapel_kelas membuka buku nilai tanpa bank soal', function () {
+    $this->teacher->assignments = [
+        'mapel_kelas' => [[
+            'id_mapel' => $this->mapelLain->id,
+            'nama_mapel' => 'Fisika',
+            'kelas' => ['XII-A'],
+        ]],
+        'ekstra_kelas' => [],
+    ];
+    $this->teacher->save();
+
+    $this->actingAs($this->guru)->get(route('cbt.guru.nilai.index'))
+        ->assertOk()
+        ->assertSee('Fisika')
+        ->assertSee('XII-A');
+
+    // Penugasan cukup untuk menulis nilai — tidak mensyaratkan bank soal CBT.
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.save_sts'), [
+        'mapel' => $this->mapelLain->id,
+        'kelas' => $this->kelasAsing->id,
+        'nilai_sts' => [$this->sAsing->id => '88'],
+    ])->assertOk()->assertJson(['success' => true]);
+});
+
+test('kolom TP difilter periode aktif, status aktif, dan tingkat kelas', function () {
+    $tahunLalu = AcademicYear::create(['year' => '2025/2026', 'name' => 'TA 2025/2026', 'is_active' => false]);
+    $semesterLalu = AcademicSemester::create([
+        'academic_year_id' => $tahunLalu->id,
+        'semester' => 'Genap',
+        'is_active' => false,
+    ]);
+
+    $tpSemesterLalu = CapaianPembelajaran::create([
+        'kode' => 'TP-LALU-01',
+        'deskripsi' => 'TP semester lalu yang tidak boleh tampil',
+        'mapel_id' => $this->mapel->id,
+        'teacher_id' => $this->teacher->id,
+        'academic_year_id' => $tahunLalu->id,
+        'academic_semester_id' => $semesterLalu->id,
+        'tingkat' => '10',
+        'is_active' => true,
+    ]);
+
+    $tpTingkatLain = CapaianPembelajaran::create([
+        'kode' => 'TP-TINGKAT-11',
+        'deskripsi' => 'TP untuk kelas sebelas, bukan kelas sepuluh',
+        'mapel_id' => $this->mapel->id,
+        'teacher_id' => $this->teacher->id,
+        'academic_semester_id' => $this->semester->id,
+        'academic_year_id' => $this->tahun->id,
+        'tingkat' => '11',
+        'is_active' => true,
+    ]);
+
+    $tpNonaktif = CapaianPembelajaran::create([
+        'kode' => 'TP-NONAKTIF-01',
+        'deskripsi' => 'TP yang sudah dinonaktifkan',
+        'mapel_id' => $this->mapel->id,
+        'teacher_id' => $this->teacher->id,
+        'academic_semester_id' => $this->semester->id,
+        'academic_year_id' => $this->tahun->id,
+        'tingkat' => '10',
+        'is_active' => false,
+    ]);
+
+    // Baris tanpa mapel adalah TP mapel lain yang kehilangan rujukan — tidak boleh
+    // bocor sebagai kolom di buku nilai mapel mana pun.
+    $tpTanpaMapel = CapaianPembelajaran::create([
+        'kode' => 'TP-TANPA-MAPEL',
+        'deskripsi' => 'TP tanpa rujukan mapel yang tidak boleh tampil',
+        'mapel_id' => null,
+        'academic_semester_id' => $this->semester->id,
+        'academic_year_id' => $this->tahun->id,
+        'tingkat' => '10',
+        'is_active' => true,
+    ]);
+
+    $tpPeriodeIni = CapaianPembelajaran::create([
+        'kode' => 'TP-SMT-INI-01',
+        'deskripsi' => 'TP periode aktif tingkat sepuluh',
+        'mapel_id' => $this->mapel->id,
+        'teacher_id' => $this->teacher->id,
+        'academic_semester_id' => $this->semester->id,
+        'academic_year_id' => $this->tahun->id,
+        'tingkat' => '10',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($this->guru)
+        ->get(route('cbt.guru.nilai.proses', ['mapel' => $this->mapel->id, 'kelas' => $this->kelas->id]))
+        ->assertOk()
+        ->assertSee('TP-SMT-INI-01')
+        ->assertSee('CP-NL-001') // TP lama tanpa periode tetap berlaku
+        ->assertDontSee('TP-LALU-01')
+        ->assertDontSee('TP-TINGKAT-11')
+        ->assertDontSee('TP-NONAKTIF-01')
+        ->assertDontSee('TP-TANPA-MAPEL');
+
+    // TP di luar periode/tingkat juga ditolak saat disimpan.
+    $tolak = $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.save_proses'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'nilai' => [$this->s1->id => [$tpSemesterLalu->id => '80', $tpTingkatLain->id => '80', $tpTanpaMapel->id => '80', $tpPeriodeIni->id => '80']],
+    ]);
+
+    $tolak->assertStatus(422)->assertJsonFragment(['success' => false]);
+
+    // Hanya TP yang tampil sebagai kolom yang boleh menerima nilai.
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.save_proses'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'nilai' => [$this->s1->id => [$tpPeriodeIni->id => '80']],
+    ])->assertOk()->assertJson(['success' => true, 'tersimpan' => 1]);
 });

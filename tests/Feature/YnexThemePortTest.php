@@ -171,7 +171,10 @@ test('geometry shell dan tipografi ikut angka terukur, termasuk shadow kartu yan
     $root = ynex_blok(ynex_token(), ':root');
 
     expect(ynex_var($root, '--sidebar-width'))->toBe('240px', 'lebar sidebar Ynex terukur 240px');
-    expect(ynex_var($root, '--navbar-height'))->toBe('60px', 'tinggi navbar Ynex terukur 60px');
+    // Header sendiri `h-16` (64px) dan `--navbar-height` kini mengikutinya;
+    // dengan 60px, .app-main memakai padding-top yang 4px lebih pendek dari
+    // tinggi header sehingga baris pertama konten tertutup.
+    expect(ynex_var($root, '--navbar-height'))->toBe('64px', 'tinggi navbar harus sama dengan tinggi header efektif 64px');
     expect(ynex_var($root, '--card-radius'))->toBe('0.75rem', 'radius kartu');
     expect(ynex_var($root, '--card-border'))->toBe('#e2e8f0', 'border kartu');
 

@@ -3,6 +3,7 @@
 namespace App\Actions\Nilai;
 
 use App\Models\CapaianPembelajaran;
+use App\Models\Classroom;
 use App\Models\NilaiGuru;
 use App\Models\Teacher;
 use Illuminate\Support\Collection;
@@ -33,7 +34,7 @@ class SimpanNilaiProsesAction extends AksiNilaiGuru
             throw new InvalidArgumentException('Tidak ada nilai yang dikirim.');
         }
 
-        $tpBoleh = $this->tpMapel($subjectId, $guru->id);
+        $tpBoleh = $this->tpMapel($subjectId, $guru->id, $classroomId);
         $periode = $this->periode();
         $tersimpan = 0;
 
@@ -77,14 +78,25 @@ class SimpanNilaiProsesAction extends AksiNilaiGuru
     }
 
     /**
-     * TP yang boleh dinilai: punya guru ini atau master sekolah, pada mapel ini.
-     * Harus sama seperti daftar kolom yang dirender halaman input.
+     * TP yang boleh dinilai: punya guru ini atau master sekolah, pada mapel ini,
+     * berlaku pada periode aktif, aktif, dan cocok tingkat kelas — harus sama
+     * persis dengan kolom yang dirender NilaiController::tpUntuk().
+     *
+     * @return Collection<int, int>
      */
-    private function tpMapel(int $subjectId, int $teacherId): Collection
+    private function tpMapel(int $subjectId, int $teacherId, int $classroomId): Collection
     {
+        $periode = $this->periode();
+        $levelKelas = (string) (Classroom::query()->whereKey($classroomId)->value('level') ?? '');
+
         return CapaianPembelajaran::query()
             ->dipakaiOleh($teacherId)
-            ->where(fn ($q) => $q->where('mapel_id', $subjectId)->orWhereNull('mapel_id'))
-            ->pluck('id');
+            ->berlakuPada($periode['tahun'], $periode['semester'])
+            ->where('is_active', true)
+            ->where('mapel_id', $subjectId)
+            ->get(['id', 'tingkat', 'fase'])
+            ->filter(fn (CapaianPembelajaran $tp) => CapaianPembelajaran::cocokUntukKelas($tp->tingkat, $tp->fase, $levelKelas))
+            ->map->id
+            ->values();
     }
 }

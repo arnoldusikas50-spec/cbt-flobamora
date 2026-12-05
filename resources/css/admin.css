@@ -411,7 +411,7 @@ button,
     --nav-surface: #ffffff;
     --sidebar-link-active-bg: rgba(11, 95, 239, 0.22);
     --sidebar-width: 240px;
-    --navbar-height: 60px;
+    --navbar-height: 64px;
     --card-radius: 0.75rem;
     --card-border: #e2e8f0;
     --card-shadow: 0 1px 3px 0 rgba(5, 28, 69, 0.05), 0 1px 2px -1px rgba(5, 28, 69, 0.04);
@@ -705,7 +705,7 @@ html.dark .role-page-icon {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    min-height: var(--navbar-height, 60px);
+    min-height: var(--navbar-height, 64px);
     padding: 0 1rem;
     background: var(--nav-surface, #ffffff);
     border-bottom: 1px solid var(--line, #f2f4f5);
@@ -737,7 +737,7 @@ html.dark .role-page-icon {
     max-width: 100%;
     min-height: 100vh;
     margin-left: var(--sidebar-width, 240px);
-    padding-top: var(--navbar-height, 60px);
+    padding-top: var(--navbar-height, 64px);
     transition: margin-left 0.18s ease;
 }
 
@@ -838,6 +838,15 @@ html.dark .role-page-icon {
     .app-sidebar {
         width: var(--sidebar-width, 240px);
         transform: translateX(-100%);
+        box-sizing: border-box;
+        /* Notch dan home indicator iOS: isi drawer didorong ke area aman.
+           Padding berada DI DALAM lebar 240px (border-box), jadi laci yang
+           tertutup tetap sepenuhnya di luar layar — tidak ada sliver yang
+           tertinggal di kiri seperti bila `left` digeser sebesar inset. */
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
     }
 
     .app-sidebar.mobile-open {
@@ -861,7 +870,7 @@ html.dark .role-page-icon {
     align-items: center;
     justify-content: space-between;
     gap: 0.65rem;
-    min-height: var(--navbar-height, 60px);
+    min-height: var(--navbar-height, 64px);
     padding: 0.65rem 1rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -888,8 +897,10 @@ html.dark .role-page-icon {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 1.85rem;
-        height: 1.85rem;
+        /* 44px: satu-satunya jalan keluar laci selain backdrop/Esc, jadi ia
+           harus memenuhi ambang target sentuh iOS HIG & WCAG 2.5.8. */
+        width: 2.75rem;
+        height: 2.75rem;
         border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 0.4rem;
         background: rgba(255, 255, 255, 0.08);
@@ -1131,6 +1142,36 @@ details[open] > summary.sidebar-nav-link .nav-chevron {
     border-color: rgba(230, 83, 60, 0.4);
     color: #ffffff;
     box-shadow: 0 2px 6px rgba(230, 83, 60, 0.2);
+}
+
+/* Laci mobile: target sentuh 44px untuk baris menu (40px untuk submenu, yang
+   secara visual memang bertingkat) dan kunci gulir yang berlaku juga di iOS.
+   Diletakkan SETELAH aturan dasar karena `.sidebar-top { min-height }` di atas
+   spesifisitasnya sama dan blok media yang lebih awal akan kalah. */
+@media (max-width: 991.98px) {
+    .sidebar-nav-link {
+        min-height: 2.75rem;
+    }
+
+    .sidebar-submenu .sidebar-nav-link {
+        min-height: 2.5rem;
+    }
+
+    /* Jarak antarbaris dinaikkan dari 4px supaya dua baris 44px tidak saling
+       menempel dan salah tap saat jari bergeser. */
+    .sidebar-scroll ul[role="list"] {
+        row-gap: 0.375rem;
+    }
+
+    /* iOS Safari: `overflow: hidden` pada <body> tidak menghentikan gulir latar
+       (rubber-band). `contain` mencegah gesture di menu merambat ke halaman,
+       `touch-action: pan-y` membatasi ke satu sumbu, dan momentum scroll tetap
+       aktif lewat -webkit-overflow-scrolling. */
+    .sidebar-scroll {
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+    }
 }
 
 /* ── Toggle sidebar ─────────────────────────────────────────────────────── */
@@ -1893,6 +1934,33 @@ html.dark .app-footer {
 
     .navbar-user-btn {
         min-height: 2.75rem;
+    }
+}
+
+/* Panel notifikasi di bawah 640px: `w-72` (288px) yang digantung pada
+   `right-0` tombolnya bisa keluar layar di 320px. Di sini panel dilepas dari
+   aliran tombol dan direntangkan sepanjang lebar layar minus gutter + inset.
+   Logo navbar ikut menyusut karena tombol notifikasi kini selalu tampil;
+   tanpa itu aksi pengguna terdorong keluar layar di 320–375px. */
+@media (max-width: 639.98px) {
+    .navbar-notif-dropdown {
+        position: fixed;
+        top: calc(var(--navbar-height, 64px) + 0.5rem);
+        left: max(0.75rem, env(safe-area-inset-left, 0px));
+        right: max(0.75rem, env(safe-area-inset-right, 0px));
+        width: auto;
+        max-width: none;
+        margin-top: 0;
+    }
+
+    .navbar-logo {
+        max-width: 28vw;
+    }
+}
+
+@media (max-width: 399.98px) {
+    .navbar-logo {
+        max-width: 18vw;
     }
 }
 

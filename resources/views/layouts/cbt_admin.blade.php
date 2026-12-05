@@ -200,6 +200,11 @@
               }
           },
       }"
+      {{-- Saat laci terbuka di mobile, konten latar dikunci dari Tab MAUPUN dari
+           pembaca layar. `trapSidebarFocus` hanya menahan Tab: screen reader tetap
+           bisa swipe ke <main> dan navbar tanpa `inert`. `role="dialog"` pada laci
+           tanpa ini hanya setengah kebenaran. --}}
+      x-effect="document.getElementById('main-content').inert = (!desktopSidebar && mobileSidebarOpen); document.querySelector('.app-header').inert = (!desktopSidebar && mobileSidebarOpen)"
       :class="{ 'overflow-hidden': mobileSidebarOpen }"
       @resize.window.debounce.100ms="desktopSidebar = window.matchMedia('(min-width: 992px)').matches; if (desktopSidebar) mobileSidebarOpen = false"
       @keydown.escape.window="mobileSidebarOpen = false"
@@ -257,8 +262,8 @@
                         <div class="page-meta">@yield('page-meta')</div>
                     @endif
                 </div>
-                {{-- Tombol kembali ke halaman sebelumnya; disembunyikan di dashboard. --}}
-                @unless(request()->routeIs('cbt.admin.dashboard'))
+                {{-- Tombol kembali ke halaman sebelumnya; disembunyikan di dashboard & halaman yang menyediakan tombol kembali sendiri. --}}
+                @unless(request()->routeIs('cbt.admin.dashboard') || $__env->hasSection('hide-global-back'))
                 <x-admin::button variant="danger" size="sm" icon="ri ri-arrow-left-line" onclick="history.back()">Kembali</x-admin::button>
                 @endunless
                 @hasSection('page-actions')

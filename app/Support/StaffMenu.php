@@ -155,7 +155,7 @@ final class StaffMenu
         }
 
         $penugasan = app(PenugasanGuruService::class);
-        $pasangan = $penugasan->pasangan($teacher);
+        $pasangan = $penugasan->pasangan($teacher, $periode);
 
         if ($pasangan->isEmpty()) {
             return null;

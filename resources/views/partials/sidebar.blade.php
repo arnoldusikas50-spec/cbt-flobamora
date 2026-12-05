@@ -29,6 +29,13 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
      hidup di <html> (lihat layouts/cbt_admin.blade.php) supaya bertahan lintas navigasi
      dan sudah terpasang sebelum body digambar. --}}
 <aside id="app-sidebar" class="app-sidebar fixed top-0 bottom-0 left-0 z-40 flex flex-col w-[250px] bg-sidebar text-slate-200 transition-all duration-300 ease-in-out border-r border-white/10" :class="{ 'mobile-open translate-x-0 shadow-2xl': mobileSidebarOpen, '-translate-x-full lg:translate-x-0': !mobileSidebarOpen }" aria-label="Sidebar navigasi"
+       {{-- Saat terbuka di mobile laci adalah dialog modal: pembaca layar berhenti
+            melihatnya sebagai landmark `complementary` yang bisa dilewati. Kedua
+            atribut harus berpasangan — `aria-modal` tanpa `role="dialog"` diabaikan
+            sebagian besar pembaca layar, dan `role` tetap saja tanpa `aria-modal`
+            membuat konten di belakangnya ikut terbaca. --}}
+       :role="(!desktopSidebar && mobileSidebarOpen) ? 'dialog' : 'complementary'"
+       :aria-modal="(!desktopSidebar && mobileSidebarOpen) ? 'true' : null"
        :inert="!desktopSidebar && !mobileSidebarOpen"
        @keydown.tab="trapSidebarFocus($event)">
 

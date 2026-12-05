@@ -27,6 +27,8 @@
     </a>
 @endsection
 
+@section('hide-global-back', '1')
+
 @section('content')
 @php
     $predikatBase = 'inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
@@ -97,7 +99,7 @@
                     <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="w-[45px] px-3 py-2.5 text-center font-bold">No.</th>
-                            <th class="w-[130px] px-3 py-2.5 text-left font-bold">NIS</th>
+                            <th class="w-[130px] px-3 py-2.5 text-left font-bold">NISN</th>
                             <th class="px-3 py-2.5 text-left font-bold">Nama Siswa</th>
                             <th class="w-[100px] px-3 py-2.5 text-center font-bold">Formatif (TP)</th>
                             <th class="w-[90px] px-3 py-2.5 text-center font-bold">STS</th>
@@ -115,7 +117,7 @@
                             @endphp
                             <tr class="transition hover:bg-slate-50/70">
                                 <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $idx + 1 }}</td>
-                                <td class="px-3 py-2.5 font-mono text-slate-600">{{ $s->nis ?? '-' }}</td>
+                                <td class="px-3 py-2.5 font-mono text-slate-600">{{ $s->nisn ?? '-' }}</td>
                                 <td class="px-3 py-2.5 font-semibold text-slate-800">{{ $s->name }}</td>
                                 <td class="val-proses px-3 py-2.5 text-center font-mono text-slate-600">{{ $r['komponen']['proses'] ?? '—' }}</td>
                                 <td class="val-sts px-3 py-2.5 text-center font-mono text-slate-600">{{ $r['komponen']['sts'] ?? '—' }}</td>

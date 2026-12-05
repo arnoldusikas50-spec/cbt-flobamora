@@ -16,7 +16,6 @@ use App\Models\QuestionBank;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
-use App\Services\Document\OfficeExportService;
 use App\Services\DocumentPdfService;
 use App\Services\NilaiGuruService;
 use App\Services\PenugasanGuruService;
@@ -26,6 +25,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -87,7 +93,8 @@ class NilaiController extends Controller
         $periode = $this->nilai->periode();
 
         $subjek = Subject::query()->get()->keyBy('id');
-        $idsKelas = $this->penugasan->pasangan($guru)->pluck('classroom_id')->unique();
+        $pasangan = $this->penugasan->pasangan($guru, $periode);
+        $idsKelas = $pasangan->pluck('classroom_id')->unique();
         $kelas = Classroom::query()->whereIn('id', $idsKelas)->orderBy('name')->get()->keyBy('id');
         $jumlahSiswa = Classroom::query()
             ->whereIn('id', $idsKelas)
@@ -96,18 +103,27 @@ class NilaiController extends Controller
             ->keyBy('id')
             ->map(fn (Classroom $c) => (int) $c->students_count);
 
-        $tpPerMapel = CapaianPembelajaran::query()
+        // TP yang benar-benar akan tampil sebagai kolom nilai: milik guru ini atau
+        // master sekolah, berlaku pada periode aktif, aktif, dan cocok tingkat kelas.
+        // Master CP (mapel_id null) dihitung untuk setiap mapel karena memang dirender
+        // di semuanya — angka "TP Terdaftar" jadi mencerminkan kolom yang terlihat.
+        $tpSemua = CapaianPembelajaran::query()
             ->dipakaiOleh($guru->id)
-            ->get(['id', 'mapel_id'])
-            ->groupBy('mapel_id')
-            ->map->count();
+            ->berlakuPada($periode['tahun'], $periode['semester'])
+            ->where('is_active', true)
+            ->get(['id', 'mapel_id', 'tingkat', 'fase']);
 
         $mapelKelas = collect();
 
-        foreach ($this->penugasan->pasangan($guru) as $pasangan) {
+        foreach ($pasangan as $pasangan) {
             $subjectId = (int) $pasangan['subject_id'];
             $classroomId = (int) $pasangan['classroom_id'];
             $total = (int) ($jumlahSiswa[$classroomId] ?? 0);
+            $levelKelas = (string) ($kelas[$classroomId]?->level ?? '');
+            $jumlahTp = $tpSemua
+                ->filter(fn (CapaianPembelajaran $tp) => (int) $tp->mapel_id === $subjectId)
+                ->filter(fn (CapaianPembelajaran $tp) => CapaianPembelajaran::cocokUntukKelas($tp->tingkat, $tp->fase, $levelKelas))
+                ->count();
 
             $pct = function (string $jenis) use ($subjectId, $classroomId, $periode, $total): array {
                 $terisi = min($this->nilai->terisi($jenis, $subjectId, $classroomId, $periode['tahun'], $periode['semester']), $total);
@@ -129,7 +145,7 @@ class NilaiController extends Controller
                     'persen' => $harian['persen'],
                     'sudah_proses' => $harian['terisi'],
                     'total_siswa' => $total,
-                    'total_tp' => (int) ($tpPerMapel[$subjectId] ?? 0),
+                    'total_tp' => (int) $jumlahTp,
                     'persen_akhir' => $rapor['persen'],
                     'sudah_akhir' => $rapor['terisi'],
                 ],
@@ -147,7 +163,7 @@ class NilaiController extends Controller
 
         return view('guru.nilai.input_proses', $konteks + [
             'judul' => 'Input Nilai Formatif (Harian)',
-            'listTp' => $this->tpUntuk($konteks['subject_id'], $guru->id),
+            'listTp' => $this->tpUntuk($konteks['subject_id'], $guru->id, (string) $konteks['kelas']->level, $periode),
             'terisi' => $this->nilai->proses($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']),
             'periode' => $periode,
         ]);
@@ -214,34 +230,173 @@ class NilaiController extends Controller
         [$user, $guru] = $this->guruTarget($request);
         $konteks = $this->konteks($request, $user, $guru);
         $periode = $this->nilai->periode();
-        $kkm = $this->kkm($konteks['subject_id']);
+        $bobot = $this->bobotTerpilih($konteks, $periode);
+        $adaPraktik = (int) ($bobot['praktik'] ?? 0) > 0;
 
-        $baris = [['NIS', 'Nama Siswa', 'Formatif (TP)', 'STS', 'SAS', 'Praktik', 'Nilai Akhir', 'Predikat', 'Status']];
-
-        foreach ($this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']) as $r) {
-            $na = $r['nilai_akhir'];
-
-            $baris[] = [
-                $r['siswa']->nis ?: '-',
-                $r['siswa']->name,
-                $r['komponen']['proses'] ?? '',
-                $r['komponen']['sts'] ?? '',
-                $r['komponen']['sas'] ?? '',
-                $r['komponen']['praktik'] ?? '',
-                $na ?? '',
-                $r['predikat']['huruf'] ?? '',
-                $na === null ? 'BELUM LENGKAP' : ($na >= $kkm ? 'TUNTAS' : 'BELUM TUNTAS'),
-            ];
+        $headers = ['No', 'Nama Siswa', 'NISN', 'Rerata Sumatif (LM)', 'Nilai STS', 'Nilai SAS'];
+        if ($adaPraktik) {
+            $headers[] = 'Nilai Praktik';
         }
+        $headers = array_merge($headers, ['Nilai Rapor', 'Pred', 'Capaian Tertinggi', 'Perlu Bimbingan']);
+
+        $rows = [];
+        $no = 0;
+        foreach ($this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']) as $r) {
+            $no++;
+            $na = $r['nilai_akhir'];
+            $baris = [
+                $no,
+                $r['siswa']->name,
+                (string) ($r['siswa']->nisn ?? ''),
+                $r['komponen']['proses'] ?? null,
+                $r['komponen']['sts'] ?? null,
+                $r['komponen']['sas'] ?? null,
+            ];
+            if ($adaPraktik) {
+                $baris[] = $r['komponen']['praktik'] ?? null;
+            }
+            $baris[] = $na;
+            $baris[] = $r['predikat']['huruf'] ?? '';
+            $baris[] = $r['tertinggi'] ?? '';
+            $baris[] = $r['terendah'] ?? '';
+            $rows[] = $baris;
+        }
+
+        $tahunAjaran = AcademicYear::query()->whereKey($periode['tahun'])->value('name');
+        $tahunAjaran = $tahunAjaran !== null ? (string) preg_replace('/^Tahun Pelajaran\s*/i', '', $tahunAjaran) : '-';
+        $semester = strtolower((string) AcademicSemester::query()->whereKey($periode['semester'])->value('semester'));
+        $semesterLabel = match ($semester) {
+            'ganjil' => 'I (satu)',
+            'genap' => 'II (dua)',
+            default => $semester !== '' ? $semester : '-',
+        };
+        $info = [
+            ['Mata Pelajaran', $konteks['namaMapel']],
+            ['Kelas', $konteks['namaKelas']],
+            ['Tahun Pelajaran', $tahunAjaran],
+            ['Semester', $semesterLabel],
+            ['Bobot Penilaian', "Sumatif ({$bobot['proses']}%), STS ({$bobot['sts']}%), SAS ({$bobot['sas']}%), Praktik ({$bobot['praktik']}%)"],
+        ];
 
         $nama = strtolower(str_replace(' ', '_', (string) $konteks['namaMapel'].'_'.$konteks['namaKelas']));
 
-        // Unduhan selalu Excel (.xlsx) via PhpSpreadsheet.
-        $head = array_shift($baris);
-        $rows = $baris;
+        return $this->xlsxRekapNilai(
+            'REKAPITULASI NILAI AKHIR SEMESTER',
+            $info,
+            $headers,
+            $rows,
+            'rekap_'.$nama.'.xlsx',
+            'Rekap Nilai'
+        );
+    }
 
-        return app(OfficeExportService::class)
-            ->xlsx($head, $rows, 'rekap_'.$nama.'.xlsx', 'Rekap Nilai');
+    /**
+     * Lembar "Rekap Nilai Akhir Semester" berformat laporan: judul, blok info
+     * (mapel/kelas/tahun pelajaran/semester/bobot), lalu tabel data dengan
+     * kepala hijau, baris zebra, dan kolom nilai rapor yang disorot — mengikuti
+     * berkas contoh ekspor lama. Sel angka ditulis numerik supaya tetap bisa
+     * dijumlahkan di Excel; NISN dipaksa teks agar nol di depan tidak hilang.
+     *
+     * @param  array<int, array{0: string, 1: mixed}>  $info
+     * @param  array<int, string>  $headers
+     * @param  array<int, array<int, mixed>>  $rows
+     */
+    private function xlsxRekapNilai(string $title, array $info, array $headers, array $rows, string $filename, string $sheetTitle): StreamedResponse
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle(mb_substr($sheetTitle, 0, 31));
+
+        $lastCol = count($headers);
+        $lastColLetter = Coordinate::stringFromColumnIndex($lastCol);
+        $numericHeaders = ['No', 'Rerata Sumatif (LM)', 'Nilai STS', 'Nilai SAS', 'Nilai Praktik', 'Nilai Rapor'];
+        $raporIndex = array_search('Nilai Rapor', $headers, true);
+
+        // Judul
+        $sheet->mergeCells("A1:{$lastColLetter}1");
+        $sheet->setCellValue('A1', $title);
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 14, 'color' => ['rgb' => '00695C']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+        ]);
+
+        // Blok info
+        $row = 3;
+        foreach ($info as [$label, $value]) {
+            $sheet->setCellValue("A{$row}", $label);
+            $sheet->getStyle("A{$row}")->getFont()->setBold(true);
+            $sheet->mergeCells("B{$row}:{$lastColLetter}{$row}");
+            $sheet->setCellValue("B{$row}", (string) $value);
+            $row++;
+        }
+
+        // Kepala tabel
+        $headRow = $row + 1;
+        foreach ($headers as $c => $header) {
+            $sheet->setCellValue([$c + 1, $headRow], $header);
+        }
+        $sheet->getStyle("A{$headRow}:{$lastColLetter}{$headRow}")->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '00695C']],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '004D40']]],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+        ]);
+
+        // Baris data
+        $dataRow = $headRow + 1;
+        foreach ($rows as $r => $data) {
+            $excelRow = $dataRow + $r;
+            $zebra = $r % 2 === 1 ? 'F9F9F9' : 'FFFFFF';
+
+            foreach ($headers as $c => $header) {
+                $col = $c + 1;
+                $value = $data[$c] ?? null;
+                $coord = Coordinate::stringFromColumnIndex($col).$excelRow;
+
+                if ($header === 'NISN') {
+                    $sheet->setCellValueExplicit($coord, (string) $value, DataType::TYPE_STRING);
+                } elseif (in_array($header, $numericHeaders, true)) {
+                    $sheet->setCellValue($coord, $value === null || $value === '' ? null : (float) $value);
+                } else {
+                    $sheet->setCellValue($coord, (string) ($value ?? ''));
+                }
+
+                $isRapor = $c === $raporIndex;
+                $isDesc = in_array($header, ['Capaian Tertinggi', 'Perlu Bimbingan'], true);
+                $isNumeric = in_array($header, $numericHeaders, true) || in_array($header, ['NISN', 'Pred'], true);
+                $sheet->getStyle($coord)->applyFromArray([
+                    'font' => [
+                        'size' => $isDesc ? 8 : 10,
+                        'bold' => $isRapor || $header === 'Pred',
+                        'color' => $isRapor ? ['rgb' => '00695C'] : ['rgb' => '000000'],
+                    ],
+                    'fill' => $isRapor
+                        ? ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E0F2F1']]
+                        : ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $zebra]],
+                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CCCCCC']]],
+                    'alignment' => [
+                        'horizontal' => $isNumeric ? Alignment::HORIZONTAL_CENTER : Alignment::HORIZONTAL_LEFT,
+                        'vertical' => Alignment::VERTICAL_CENTER,
+                        'wrapText' => $isDesc,
+                    ],
+                ]);
+            }
+        }
+
+        // Lebar kolom
+        $widths = [8, 38, 15, 16, 12, 12, 12, 12, 10, 55, 55];
+        foreach ($headers as $c => $header) {
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($c + 1))
+                ->setWidth($widths[$c] ?? 14);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+
+        return response()->streamDownload(function () use ($writer): void {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     public function jadwalCbt(Request $request): JsonResponse
@@ -385,7 +540,8 @@ class NilaiController extends Controller
 
         abort_unless($mapel !== null && $kelas !== null, 404, 'Pilih mata pelajaran dan kelas terlebih dahulu.');
 
-        if (! $this->penugasan->bebas($user) && ! $this->penugasan->boleh($guru, $subjectId, $classroomId)) {
+        if (! $this->penugasan->bebas($user)
+            && ! $this->penugasan->boleh($guru, $subjectId, $classroomId, $this->nilai->periode())) {
             abort(403, 'Anda tidak memegang mapel ini pada kelas tersebut.');
         }
 
@@ -431,18 +587,28 @@ class NilaiController extends Controller
     }
 
     /**
-     * Kolom nilai formatif: TP milik guru ini pada mapel tersebut, ditambah master CP
-     * sekolah (baris tanpa teacher_id). Tanpa batasan guru, daftar kolom berisi TP guru lain.
+     * Kolom nilai formatif: TP milik guru ini atau master sekolah (baris tanpa
+     * teacher_id) yang mapel_id-nya persis mapel ini — baris ber-mapel NULL tidak
+     * ikut karena isinya mapel lain yang kehilangan rujukan mapel, dan mencampurnya
+     * ke semua buku nilai. TP juga dibatasi periode aktif, masih aktif, dan cocok
+     * tingkat kelasnya. Aturan yang sama dipakai SimpanNilaiProsesAction saat
+     * memvalidasi kiriman, jadi kolom yang tampil dan TP yang boleh dinilai tidak
+     * pernah berbeda.
      *
+     * @param  array{tahun: int, semester: int}  $periode
      * @return Collection<int, CapaianPembelajaran>
      */
-    private function tpUntuk(int $subjectId, int $teacherId): Collection
+    private function tpUntuk(int $subjectId, int $teacherId, string $levelKelas, array $periode): Collection
     {
         return CapaianPembelajaran::query()
             ->dipakaiOleh($teacherId)
-            ->where(fn ($q) => $q->where('mapel_id', $subjectId)->orWhereNull('mapel_id'))
+            ->berlakuPada($periode['tahun'], $periode['semester'])
+            ->where('is_active', true)
+            ->where('mapel_id', $subjectId)
             ->orderBy('kode')
-            ->get();
+            ->get()
+            ->filter(fn (CapaianPembelajaran $tp) => CapaianPembelajaran::cocokUntukKelas($tp->tingkat, $tp->fase, $levelKelas))
+            ->values();
     }
 
     private function kkm(int $subjectId): int

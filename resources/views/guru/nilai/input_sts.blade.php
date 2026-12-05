@@ -24,6 +24,8 @@
     </a>
 @endsection
 
+@section('hide-global-back', '1')
+
 @section('content')
 <x-admin::card class="mb-4" padding="p-0">
     <div class="p-3">
@@ -76,7 +78,7 @@
                     <thead class="bg-slate-50 text-[0.68rem] uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="w-[45px] px-3 py-2.5 text-center font-bold">No.</th>
-                            <th class="w-[140px] px-3 py-2.5 text-left font-bold">NIS</th>
+                            <th class="w-[140px] px-3 py-2.5 text-left font-bold">NISN</th>
                             <th class="px-3 py-2.5 text-left font-bold">Nama Siswa</th>
                             <th class="w-[130px] px-3 py-2.5 text-center font-bold">Nilai CBT</th>
                             <th class="w-[150px] px-3 py-2.5 text-center font-bold">Nilai STS (Final)</th>
@@ -91,7 +93,7 @@
                             @endphp
                             <tr class="transition hover:bg-slate-50/70">
                                 <td class="px-3 py-2.5 text-center font-bold text-slate-500">{{ $idx + 1 }}</td>
-                                <td class="px-3 py-2.5 font-mono text-slate-600">{{ $s->nis ?? '-' }}</td>
+                                <td class="px-3 py-2.5 font-mono text-slate-600">{{ $s->nisn ?? '-' }}</td>
                                 <td class="px-3 py-2.5 font-semibold text-slate-800">{{ $s->name }}</td>
                                 <td class="px-3 py-2.5 text-center font-mono {{ $darCbt === null ? 'text-slate-400' : 'text-slate-700' }}">
                                     @if($darCbt === null)

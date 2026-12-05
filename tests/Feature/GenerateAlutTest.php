@@ -231,7 +231,7 @@ test('ekspor ALUT menampilkan TP teralokasi per semester', function () {
     $this->actingAs($this->guru)
         ->get(route('cbt.guru.tujuan.alut_export'))
         ->assertOk()
-        ->assertSee('ALUR TUJUAN PEMBELAJARAN')
+        ->assertSee('ATP / SEBARAN MATERI')
         ->assertSee('Mengidentifikasi organel sel.')
         ->assertSee('Total JP');
 });

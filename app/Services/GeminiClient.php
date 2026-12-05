@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\GeminiMaxTokensException;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 
@@ -24,6 +25,9 @@ class GeminiClient
 
     /** Model yang dipakai pada panggilan terakhir — untuk generation log. */
     public string $lastModel = '';
+
+    /** finishReason panggilan terakhir (mis. STOP, MAX_TOKENS, SAFETY). */
+    public string $lastFinishReason = '';
 
     /**
      * @return array<string, mixed>|array<int, mixed>
@@ -68,6 +72,7 @@ class GeminiClient
         }
 
         $gagal = null;
+        $terpotong = false;
 
         for ($percobaan = 1; $percobaan <= $maxRetries; $percobaan++) {
             try {
@@ -85,13 +90,22 @@ class GeminiClient
                             ->filter(fn ($item) => is_string($item) && $item !== '')
                             ->implode('')
                         : '';
+                    $finishReason = (string) ($response->json('candidates.0.finishReason') ?? '');
+                    $this->lastFinishReason = $finishReason;
+
                     $decoded = self::urai($text);
 
                     if ($decoded !== []) {
                         return $decoded;
                     }
 
-                    $finishReason = (string) ($response->json('candidates.0.finishReason') ?? '');
+                    if ($finishReason === 'MAX_TOKENS') {
+                        // Jangan diulang: permintaan yang sama akan terpotong di titik yang
+                        // sama. Pemanggil memutuskan memecah CP per elemen.
+                        $terpotong = true;
+                        break;
+                    }
+
                     $gagal = 'Respons AI tidak dapat dibaca sebagai JSON.'
                         .($finishReason !== '' ? " (finishReason: {$finishReason})" : '');
                 } else {
@@ -104,6 +118,10 @@ class GeminiClient
             if ($percobaan < $maxRetries) {
                 sleep($retryDelay * $percobaan);
             }
+        }
+
+        if ($terpotong) {
+            throw new GeminiMaxTokensException($maxOutputTokens);
         }
 
         throw new InvalidArgumentException('Gagal memanggil Gemini AI: '.($gagal ?? 'penyebab tidak diketahui'));

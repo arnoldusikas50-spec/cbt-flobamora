@@ -64,7 +64,7 @@ abstract class AksiNilaiGuru
             throw new InvalidArgumentException('Kelas tidak ditemukan.');
         }
 
-        if (! $this->penugasan->boleh($guru, $subjectId, $classroomId)) {
+        if (! $this->penugasan->boleh($guru, $subjectId, $classroomId, $this->periode())) {
             throw new InvalidArgumentException(
                 'Anda tidak memegang mapel ini pada kelas tersebut — nilai tidak dapat disimpan.'
             );

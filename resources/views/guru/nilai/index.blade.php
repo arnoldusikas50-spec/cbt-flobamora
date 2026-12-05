@@ -182,8 +182,10 @@
                                 <td class="px-3 py-2.5">
                                     <div class="flex items-center gap-1.5">
                                         <i class="ri ri-checkbox-blank-fill {{ $harianSquareColor }}"></i>
-                                        <span class="{{ $toneMuted }}">{{ $mk->kode_mapel ?? '-' }}</span>
-                                        <b class="text-slate-800">{{ $mk->nama_mapel }}</b>
+                                        <div>
+                                            <b class="block text-slate-800">{{ $mk->nama_mapel }}</b>
+                                            <span class="block font-mono text-[0.72rem] text-slate-500">{{ $mk->kode_mapel ?? '-' }}</span>
+                                        </div>
                                     </div>
                                 </td>
                                 <td class="px-3 py-2.5 text-center">
