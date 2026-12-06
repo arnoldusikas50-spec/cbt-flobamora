@@ -37,11 +37,26 @@ class KartusoalItem extends Model
         'bank_id' => 'integer',
         'soal_id' => 'integer',
         'tujuan_pembelajaran_id' => 'integer',
+        'indikator_soal_id' => 'integer',
         'tingkat_kesulitan' => 'integer',
         'estimated_minutes' => 'integer',
         'opsi_json' => 'array',
         'jawaban_benar_json' => 'array',
     ];
+
+    protected static function booted(): void
+    {
+        // Dual-write fase 6: setiap simpan item menyelesaikan ulang tautan
+        // entitas indikator dari (tujuan TP, teks indikator_soal). Kolom teks
+        // tetap kontrak baca; indikator_soal_id adalah jalur entity paralel.
+        static::saving(function (KartusoalItem $item): void {
+            $item->indikator_soal_id = IndikatorSoal::untukItem(
+                $item->tujuan_pembelajaran_id !== null ? (int) $item->tujuan_pembelajaran_id : null,
+                $item->indikator_soal,
+                ['level_kognitif' => $item->level_kognitif]
+            )?->id;
+        });
+    }
 
     public function kartuSoal(): BelongsTo
     {
@@ -63,6 +78,12 @@ class KartusoalItem extends Model
         // Tanpa global scope: baris master CP harus tetap resolve (541 rujukan
         // existing menunjuk master, lihat docs/ANALISIS_REKOMENDASI_MODUL_TP.md §4 F2).
         return $this->belongsTo(CapaianPembelajaran::class, 'tujuan_pembelajaran_id');
+    }
+
+    /** Entitas indikator (fase 6); null untuk item ber-rujukan master CP. */
+    public function indikator(): BelongsTo
+    {
+        return $this->belongsTo(IndikatorSoal::class, 'indikator_soal_id');
     }
 
     public function getResolvedQuestionTypeAttribute(): string
