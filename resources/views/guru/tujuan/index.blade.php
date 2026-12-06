@@ -554,6 +554,9 @@
             <button type="button" class="{{ $btnBase }} border border-violet-300 bg-violet-50 px-3 py-1.5 text-violet-700 hover:bg-violet-100 focus-visible:ring-violet-400" onclick="openAlutModal()" title="Susun ATP/Sebaran Materi dari TP yang dicentang">
                 <i class="ri ri-route-line"></i>ATP/Sebaran Materi
             </button>
+            <button type="button" class="{{ $btnBase }} border border-violet-300 bg-white px-3 py-1.5 text-violet-700 hover:bg-violet-50 focus-visible:ring-violet-400" onclick="openAtpManual()" title="Susun urutan, JP, dan semester ATP secara manual dari TP yang dicentang">
+                <i class="ri ri-table-line"></i>ATP Manual
+            </button>
 
             <!-- Tambah TP Utama -->
             <button type="button" class="{{ $btnBase }} bg-primary-600 px-3.5 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" onclick="modalAdd()" id="btn-tambah-tp">
@@ -606,6 +609,7 @@
                     <option value="nonaktif" {{ $statusSelected === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
                     <option value="draft" {{ $statusSelected === 'draft' ? 'selected' : '' }}>Draf</option>
                     <option value="approved" {{ $statusSelected === 'approved' ? 'selected' : '' }}>Disetujui</option>
+                    <option value="rejected" {{ $statusSelected === 'rejected' ? 'selected' : '' }}>Ditolak</option>
                 </select>
             </div>
 
@@ -655,6 +659,8 @@
         @endforeach
     </div>
     @endif
+
+    @include("guru.tujuan.partials.cakupan-cp")
 
     <div class="p-0">
         <div class="tp-table-wrap">
@@ -723,7 +729,7 @@
                                     .'</td></tr>';
                             }
                             $isActive = (bool) $tp->is_active;
-                            $isDraft = ($tp->status ?? 'approved') === 'draft';
+                            $isDraft = in_array($tp->status ?? 'approved', ['draft', 'rejected'], true);
                             $isUsed = ((int)($tp->kartu_soal_items_count ?? 0) > 0 || (int)($tp->questions_count ?? 0) > 0);
                             $mapelNama = $tp->subject?->name ?? 'Umum';
                             $searchHaystack = mb_strtolower(($tp->kode ?? '') . ' ' . $tp->deskripsi . ' ' . ($tp->materi_pokok ?? '') . ' ' . $mapelNama);
@@ -736,7 +742,13 @@
                             data-status="{{ $isActive ? 'aktif' : 'nonaktif' }}"
                             data-nama="{{ e(mb_strtolower($mapelNama)) }}"
                             data-kode="{{ e(mb_strtolower($tp->kode ?? '')) }}"
-                            data-search="{{ e($searchHaystack) }}">
+                            data-search="{{ e($searchHaystack) }}"
+                            data-tp-kode="{{ e($tp->kode ?? '') }}"
+                            data-tp-tujuan="{{ e(\Illuminate\Support\Str::limit($tp->deskripsi, 120)) }}"
+                            data-tp-jp="{{ (int) ($tp->jp ?? 0) }}"
+                            data-tp-urutan="{{ (int) ($tp->urutan ?? 0) }}"
+                            data-tp-semester-id="{{ (int) ($tp->atp_semester_id ?? $tp->academic_semester_id ?? 0) }}"
+                            data-tp-semester="{{ e(($tp->atpSemester ?? $tp->academicSemester)?->semester ?? '') }}">
                             <td class="text-center">
                                 <input type="checkbox" class="check-item h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" value="{{ $tp->id }}" {{ $isUsed ? 'data-used="1" title="Sudah digunakan di Kartu Soal / Bank Soal"' : '' }}>
                             </td>
@@ -765,7 +777,11 @@
                                     <span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-700">{{ $tp->level_kognitif }}</span>
                                 @endif
                                 @if ($isDraft)
-                                    <span class="inline-flex items-center rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[0.65rem] font-semibold text-orange-700" title="Belum disetujui — belum bisa diekspor / disusun ATP">Draf</span>
+                                    @if (($tp->status ?? 'approved') === 'rejected')
+                                        <span class="inline-flex items-center rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[0.65rem] font-semibold text-red-700" title="Ditolak reviewer — edit untuk revisi lalu minta persetujuan ulang">Ditolak</span>
+                                    @else
+                                        <span class="inline-flex items-center rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[0.65rem] font-semibold text-orange-700" title="Belum disetujui — belum bisa diekspor / disusun ATP">Draf</span>
+                                    @endif
                                 @endif
                                 @if ($tp->jp || $tp->urutan)
                                     <span class="inline-flex items-center rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[0.65rem] font-semibold text-violet-700" title="Alokasi ATP: urutan {{ $tp->urutan ?: '-' }}, {{ $tp->jp ?: '-' }} JP">
@@ -798,10 +814,15 @@
                             </td>
                             <td class="text-center">
                                 <div class="tp-btn-action-group justify-center">
-                                    @if ($isDraft)
-                                        <button type="button" onclick="approveTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-edit" style="color:#059669" title="Setujui TP (hapus status Draf)" aria-label="Setujui TP {{ $tp->kode ?: $tp->id }}">
+                                    @if ($isDraft && auth()->user()?->hasRole(['admin', 'panitia']))
+                                        <button type="button" onclick="approveTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-edit" style="color:#059669" title="Setujui TP (hapus status Draf/Ditolak)" aria-label="Setujui TP {{ $tp->kode ?: $tp->id }}">
                                             <i class="ri ri-checkbox-circle-line"></i>
                                         </button>
+                                        @if (($tp->status ?? 'approved') === 'draft')
+                                            <button type="button" onclick="rejectTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-delete" style="color:#dc2626" title="Tolak TP (kembalikan untuk perbaikan)" aria-label="Tolak TP {{ $tp->kode ?: $tp->id }}">
+                                                <i class="ri ri-close-circle-line"></i>
+                                            </button>
+                                        @endif
                                     @endif
                                     <button type="button" onclick="duplicateTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-magic" title="Duplikat TP" aria-label="Duplikat TP {{ $tp->kode ?: $tp->id }}">
                                         <i class="ri ri-file-copy-2-line"></i>
@@ -870,7 +891,7 @@
         @endif
         @if (!empty($statusSelected))
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('status')" title="Hapus filter status">
-            {{ ['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif', 'draft' => 'Draf', 'approved' => 'Disetujui'][$statusSelected] ?? $statusSelected }} <span class="tp-filter-chip-remove" aria-label="Hapus filter status">×</span>
+            {{ ['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif', 'draft' => 'Draf', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$statusSelected] ?? $statusSelected }} <span class="tp-filter-chip-remove" aria-label="Hapus filter status">×</span>
         </button>
         @endif
         @if ($idGuruSelected > 0 && ($isAdmin || $isPanitia))
@@ -1311,7 +1332,6 @@
                 </div>
             </div>
 
-        ? 'Pratinjau — tinjau, sunting & pilih TP sebelum disimpan'
             <div id="aiTpStep2" class="{{ $modalBody }} hidden space-y-3 text-xs">
 
                 {{-- Toolbar atas --}}
@@ -1440,6 +1460,52 @@
     </div>
 </div>
 
+<!-- Modal ATP Manual: urutkan, atur JP & semester sendiri -->
+<div id="modalAtpManual" role="dialog" aria-modal="true" aria-labelledby="modalAtpManualTitle" tabindex="-1"
+     x-show="$store.modals.open === '#modalAtpManual'" x-cloak x-transition.opacity
+     @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()"
+     class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} flex max-h-[90vh] max-w-4xl flex-col">
+        <div class="{{ $modalHead }} shrink-0">
+            <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
+                    <i class="ri ri-table-line"></i>
+                </span>
+                <div>
+                    <h5 class="{{ $modalTitle }}" id="modalAtpManualTitle">Susun ATP Manual</h5>
+                    <p class="text-[0.7rem] text-slate-400">Atur urutan, JP, dan semester TP terpilih. Rumusan TP tidak diubah.</p>
+                </div>
+            </div>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line"></i></button>
+        </div>
+        <div class="{{ $modalBody }} min-h-0 flex-1 overflow-y-auto">
+            <div id="atpManualEmpty" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[0.78rem] text-amber-800"></div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-[0.75rem]">
+                    <thead>
+                        <tr class="border-b text-[0.65rem] uppercase tracking-wide text-slate-400">
+                            <th class="px-2 py-1.5">Kode</th>
+                            <th class="px-2 py-1.5">TP</th>
+                            <th class="px-2 py-1.5">Semester</th>
+                            <th class="px-2 py-1.5">Urutan</th>
+                            <th class="px-2 py-1.5">JP</th>
+                        </tr>
+                    </thead>
+                    <tbody id="atpManualBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="{{ $modalFoot }} shrink-0">
+            <button type="button" class="{{ $btnGhost }}" onclick="tampilkanRiwayatAtp()"><i class="ri ri-history-line"></i>Riwayat ATP</button>
+            <div class="ml-auto flex gap-2">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                <button type="button" id="btnAtpManualDraft" class="{{ $btnGhost }} border-amber-300 text-amber-700 hover:bg-amber-50 focus-visible:ring-amber-400" onclick="kirimAtpManual(false, true)"><i class="ri ri-draft-line"></i>Simpan Draft</button>
+                <button type="button" id="btnAtpManualApply" class="{{ $btnBase }} bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="kirimAtpManual(false)"><i class="ri ri-save-line"></i>Terapkan ATP</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 
@@ -1468,7 +1534,10 @@ const ROUTES = {
     regenerateTp: '{{ route('cbt.guru.tujuan.regenerate_tp') }}',
     alut: '{{ route('cbt.guru.tujuan.alut') }}',
     alutApply: '{{ route('cbt.guru.tujuan.alut_apply') }}',
+    atpRiwayat: '{{ route('cbt.guru.tujuan.atp_riwayat') }}',
+    atpTerapkanVersi: '{{ route('cbt.guru.tujuan.atp_terapkan_versi', ['versi' => '__ID__']) }}',
     approve: '{{ url('cbt/learning-objectives') }}/',
+    reject: '{{ url('cbt/learning-objectives') }}/',
     cpOpsi: '{{ route('cbt.guru.tujuan.cp_opsi') }}',
     nextKode: '{{ route('cbt.guru.tujuan.next_kode') }}',
 };
@@ -1702,8 +1771,18 @@ function tpInit() {
                 const data = res.json || {};
                 if (data.status || data.success) {
                     tpClearDirty();
-                    Swal.fire({ icon: 'success', title: 'Berhasil', text: data.message || 'Data berhasil disimpan', timer: 1400, showConfirmButton: false })
-                        .then(() => location.reload());
+                    const peringatan = Array.isArray(data.peringatan) ? data.peringatan : [];
+                    if (peringatan.length) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Tersimpan dengan catatan',
+                            html: '<ul style="text-align:left">' + peringatan.map(w => '<li>' + escapeAiHtml(w) + '</li>').join('') + '</ul>',
+                            confirmButtonText: 'Tinjau',
+                        }).then(() => location.reload());
+                    } else {
+                        Swal.fire({ icon: 'success', title: 'Berhasil', text: data.message || 'Data berhasil disimpan', timer: 1400, showConfirmButton: false })
+                            .then(() => location.reload());
+                    }
                 } else if (res.ok) {
                     Swal.fire('Gagal', data.message || 'Terjadi kesalahan', 'error');
                 } else {
@@ -2087,6 +2166,10 @@ function hintKkoTp() {
 async function autoGenerateNextKode() {
     const mapel = tpVal('id_mapel');
     const tingkat = tpVal('tingkat');
+
+    const faseEl = tpEl('fase');
+    const faseTingkat = getFaseFromTingkat(tingkat);
+    if (faseEl && faseTingkat) faseEl.value = faseTingkat;
 
     if (!mapel) {
         Swal.fire('Pemberitahuan', 'Pilih Mata Pelajaran terlebih dahulu.', 'info');
@@ -2732,6 +2815,7 @@ function runGenerateTpAi() {
             elemen_cp:     elemen,
             cp:            cpText,
             jumlah:        tpVal('aiTpJumlah'),
+            semester_id:   tpVal('aiTpSemester'),
             sertakan_kktp: kktpEl && kktpEl.checked ? 1 : 0,
             catatan:       (tpVal('aiTpCatatan') || '').trim(),
             _token:        CSRF_TOKEN
@@ -2750,7 +2834,9 @@ function runGenerateTpAi() {
                 kode:                item.kode || '',
                 elemen_cp:           item.elemen_cp || elemen,
                 tujuan:              item.tujuan || '',
-                level_kognitif:      item.level_kognitif || 'C4',
+                tp_sikap:            item.tp_sikap || '',
+                tp_keterampilan:     item.tp_keterampilan || '',
+                level_kognitif:      item.level_kognitif || '',
                 materi_pokok:        item.materi_pokok || '',
                 kriteria_ketercapaian: item.kriteria_ketercapaian || '',
                 bagian_cp_terkait:   item.bagian_cp_terkait || '',
@@ -3063,6 +3149,18 @@ function renderAlutResult(data) {
         + (data.catatan ? '<div class="mt-1 text-violet-700"><i class="ri ri-information-line mr-1"></i>' + esc(data.catatan) + '</div>' : '')
         + '</div>';
 
+    const cakupan = data.cakupan_fase;
+    if (cakupan) {
+        const belum = Array.isArray(cakupan.belum) ? cakupan.belum : [];
+        html += '<div class="rounded-xl border px-3.5 py-2.5 text-[0.75rem] ' + (belum.length ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900') + '">'
+            + '<span class="font-bold">' + (belum.length ? 'ATP belum tuntas Fase ' : 'ATP mencakup seluruh Fase ') + esc(cakupan.fase || '') + '</span>'
+            + ' <span>(' + esc(String(cakupan.terpilih || 0)) + '/' + esc(String(cakupan.total || 0)) + ' TP)</span>'
+            + (belum.length
+                ? '<div class="mt-1">Belum masuk: ' + belum.slice(0, 8).map(function(b) { return esc(b.kode || ('#' + b.id)); }).join(', ') + (belum.length > 8 ? ', ...' : '') + '</div>'
+                : '<div class="mt-1">Seluruh TP aktif fase ini sudah tercakup.</div>')
+            + '</div>';
+    }
+
     (data.alur || []).forEach(function(sem) {
         html += '<div class="rounded-xl border border-slate-200 bg-white">'
             + '<div class="flex items-center justify-between border-b border-slate-100 px-3.5 py-2">'
@@ -3088,6 +3186,7 @@ function renderAlutResult(data) {
 
     html += '<div class="flex justify-end gap-2 pt-1">'
         + '<button type="button" class="{{ $btnGhost }}" onclick="alutHasil = null; tpEl(\'alutResult\')?.classList.add(\'hidden\'); tpEl(\'alutSetup\')?.classList.remove(\'hidden\');">Ubah Pengaturan</button>'
+        + '<button type="button" id="btnAlutDraft" class="{{ $btnGhost }} border-amber-300 text-amber-700 hover:bg-amber-50 focus-visible:ring-amber-400" onclick="simpanAtpDraft()"><i class="ri ri-draft-line"></i>Simpan Draft</button>'
         + '<button type="button" id="btnAlutApply" class="{{ $btnBase }} bg-emerald-600 px-4 py-1.5 font-bold text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="applyAlut()">'
         + '<i class="ri ri-save-line"></i>Terapkan ke TP</button>'
         + '</div>';
@@ -3105,12 +3204,17 @@ function applyAlut() {
         return;
     }
 
+    const cakupan = alutHasil.cakupan_fase || null;
+    const belum = cakupan && Array.isArray(cakupan.belum) ? cakupan.belum : [];
+
     Swal.fire({
         title: 'Terapkan ATP/Sebaran Materi?',
-        text: 'Urutan, JP, dan periode semester TP terpilih akan ditimpa sesuai hasil ATP. Rumusan TP tidak berubah.',
-        icon: 'question',
+        text: belum.length
+            ? 'ATP ini belum mencakup ' + belum.length + ' TP pada Fase ' + (cakupan.fase || '') + '. Urutan, JP, dan periode tetap akan ditimpa. Lanjutkan?'
+            : 'Urutan, JP, dan periode semester TP terpilih akan ditimpa sesuai hasil ATP. Rumusan TP tidak berubah.',
+        icon: belum.length ? 'warning' : 'question',
         showCancelButton: true,
-        confirmButtonText: 'Ya, Terapkan',
+        confirmButtonText: belum.length ? 'Ya, Terapkan Parsial' : 'Ya, Terapkan',
         cancelButtonText: 'Batal'
     }).then(function(res) {
         if (!res.isConfirmed) return;
@@ -3124,6 +3228,8 @@ function applyAlut() {
             data: {
                 mapel_id: mapelId,
                 alur: alutHasil.alur,
+                jp_total: alutHasil.total_jp,
+                allow_partial: belum.length > 0 ? 1 : 0,
                 id_guru: ID_GURU_SELECTED
             }
         }).then(function(r) {
@@ -3142,6 +3248,255 @@ function applyAlut() {
     });
 }
 
+// Simpan hasil ALUT sebagai versi draft tanpa mengubah TP — bisa diterapkan
+// nanti lewat Riwayat ATP setelah ditinjau.
+function simpanAtpDraft() {
+    if (!alutHasil || !(alutHasil.alur || []).length) return;
+    const mapelId = tpVal('alutMapel');
+    if (!mapelId) {
+        Swal.fire('Peringatan', 'Pilih mata pelajaran terlebih dahulu.', 'warning');
+        return;
+    }
+
+    const btn = tpEl('btnAlutDraft');
+    const orig = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...'; }
+
+    tpApi(ROUTES.alutApply, {
+        json: true,
+        data: {
+            mapel_id: mapelId,
+            alur: alutHasil.alur,
+            jp_total: alutHasil.total_jp,
+            mode: 'draft',
+            id_guru: ID_GURU_SELECTED
+        }
+    }).then(function(r) {
+        const json = r.json || {};
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        if (json.success) {
+            tpToast('success', 'Draft ATP tersimpan', json.message || 'ATP draft tersimpan.');
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal menyimpan draft ATP.', 'error');
+        }
+    }).catch(function() {
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        Swal.fire('Error', 'Terjadi kesalahan saat menyimpan draft ATP.', 'error');
+    });
+}
+
+// ── ATP Manual: guru mengatur urutan, JP, dan semester sendiri ──────────────
+function openAtpManual() {
+    const rows = Array.from(document.querySelectorAll('.check-item:checked'))
+        .map(cb => cb.closest('tr'))
+        .filter(Boolean);
+
+    if (!rows.length) {
+        Swal.fire('Peringatan', 'Centang minimal satu TP pada tabel terlebih dahulu.', 'warning');
+        return;
+    }
+
+    const mapelIds = new Set(rows.map(tr => tr.dataset.mapel || '').filter(Boolean));
+    if (mapelIds.size > 1) {
+        Swal.fire('Peringatan', 'ATP manual disusun per mata pelajaran. Pilih TP dari satu mapel.', 'warning');
+        return;
+    }
+
+    const tingkatIds = new Set(rows.map(tr => (tr.dataset.tingkat || '').trim()).filter(Boolean));
+    if (tingkatIds.size > 1) {
+        Swal.fire('Peringatan', 'ATP disusun per kelas. Pilih TP dari satu tingkat kelas saja.', 'warning');
+        return;
+    }
+    const adaUmum = rows.some(tr => !(tr.dataset.tingkat || '').trim());
+    if (adaUmum && tingkatIds.size > 0) {
+        Swal.fire('Peringatan', 'ATP tidak boleh mencampur TP berkelas dengan TP umum (tanpa tingkat).', 'warning');
+        return;
+    }
+
+    const body = tpEl('atpManualBody');
+    if (!body) return;
+    const atpInp = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs';
+
+    body.innerHTML = rows.map(function(tr, idx) {
+        const kode = tr.dataset.tpKode || '-';
+        const tujuan = tr.dataset.tpTujuan || '';
+        const jp = parseInt(tr.dataset.tpJp || '0', 10);
+        const urut = parseInt(tr.dataset.tpUrutan || '0', 10);
+        const smt = (tr.dataset.tpSemester || '').toLowerCase() === 'genap' ? 'Genap' : 'Ganjil';
+
+        return '<tr data-tp-id="' + escapeAiHtml(tr.dataset.id) + '" data-tp-kode="' + escapeAiHtml(kode) + '" class="border-b border-slate-50 align-top">'
+            + '<td class="px-2 py-1.5 font-semibold text-slate-700">' + escapeAiHtml(kode) + '</td>'
+            + '<td class="px-2 py-1.5 text-slate-600">' + escapeAiHtml(tujuan) + '</td>'
+            + '<td class="px-2 py-1.5"><select class="atp-semester ' + atpInp + '">'
+            + '<option' + (smt === 'Ganjil' ? ' selected' : '') + '>Ganjil</option>'
+            + '<option' + (smt === 'Genap' ? ' selected' : '') + '>Genap</option></select></td>'
+            + '<td class="px-2 py-1.5"><input type="number" min="1" class="atp-urutan ' + atpInp + '" value="' + (urut > 0 ? urut : idx + 1) + '"></td>'
+            + '<td class="px-2 py-1.5"><input type="number" min="1" max="60" class="atp-jp ' + atpInp + '" value="' + (jp > 0 ? jp : 2) + '"></td>'
+            + '</tr>';
+    }).join('');
+
+    showModalById('modalAtpManual');
+}
+
+function kirimAtpManual(allowPartial, draft) {
+    draft = draft === true;
+    const rows = Array.from(document.querySelectorAll('#atpManualBody tr[data-tp-id]'));
+    if (!rows.length) return;
+
+    const mapelIds = new Set(Array.from(document.querySelectorAll('.check-item:checked'))
+        .map(cb => cb.closest('tr')?.dataset.mapel || '')
+        .filter(Boolean));
+    const mapelId = mapelIds.size === 1 ? Array.from(mapelIds)[0] : (tpVal('filter-mapel') || '');
+
+    if (!mapelId) {
+        Swal.fire('Peringatan', 'Pilih mata pelajaran terlebih dahulu.', 'warning');
+        return;
+    }
+
+    const perSemester = { Ganjil: [], Genap: [] };
+    let total = 0;
+    let invalid = false;
+
+    rows.forEach(function(tr) {
+        const jp = parseInt(tr.querySelector('.atp-jp').value, 10);
+        const urutan = parseInt(tr.querySelector('.atp-urutan').value, 10);
+        const semester = tr.querySelector('.atp-semester').value;
+
+        if (!(jp >= 1 && jp <= 60) || !(urutan >= 1)) {
+            invalid = true;
+            return;
+        }
+
+        perSemester[semester].push({
+            tp_id: parseInt(tr.dataset.tpId, 10),
+            kode: tr.dataset.tpKode || '',
+            jp: jp,
+            urutan: urutan,
+        });
+        total += jp;
+    });
+
+    if (invalid) {
+        Swal.fire('Peringatan', 'Isi urutan minimal 1 dan JP antara 1-60 untuk setiap TP.', 'warning');
+        return;
+    }
+
+    const alur = Object.keys(perSemester)
+        .filter(k => perSemester[k].length)
+        .map(k => ({ semester: k, items: perSemester[k] }));
+
+    if (!alur.length) return;
+
+    const btn = draft ? tpEl('btnAtpManualDraft') : tpEl('btnAtpManualApply');
+    const orig = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>Menyimpan...';
+    }
+
+    tpApi(ROUTES.alutApply, {
+        json: true,
+        data: {
+            mapel_id: mapelId,
+            alur: alur,
+            jp_total: total,
+            allow_partial: allowPartial ? 1 : 0,
+            mode: draft ? 'draft' : 'apply',
+            id_guru: ID_GURU_SELECTED
+        }
+    }).then(function(r) {
+        const json = r.json || {};
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+
+        if (json.success) {
+            tpToast('success', draft ? 'Draft ATP tersimpan' : 'ATP diterapkan', json.message || (draft ? 'ATP draft tersimpan.' : 'ATP manual tersimpan.'));
+            if (!draft) {
+                setTimeout(function() { location.reload(); }, 1200);
+            }
+            return;
+        }
+
+        const belum = json.data && Array.isArray(json.data.tp_belum_masuk) ? json.data.tp_belum_masuk : null;
+
+        if (!allowPartial && belum && belum.length) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'ATP belum tuntas fase',
+                text: belum.length + ' TP belum masuk: ' + belum.slice(0, 5).join(', ')
+                    + (belum.length > 5 ? ', ...' : '') + '. Tetap terapkan sebagai ATP parsial?',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Parsial',
+                cancelButtonText: 'Batal'
+            }).then(function(res) {
+                if (res.isConfirmed) kirimAtpManual(true);
+            });
+            return;
+        }
+
+        Swal.fire('Gagal', json.message || 'Gagal menerapkan ATP manual.', 'error');
+    }).catch(function() {
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        Swal.fire('Error', 'Terjadi kesalahan saat menerapkan ATP manual.', 'error');
+    });
+}
+
+function tampilkanRiwayatAtp() {
+    const mapelId = tpVal('filter-mapel') || '';
+
+    tpGet(ROUTES.atpRiwayat, { mapel_id: mapelId, id_guru: ID_GURU_SELECTED }).then(function(res) {
+        const list = res && Array.isArray(res.data) ? res.data : [];
+
+        if (!list.length) {
+            Swal.fire('Riwayat ATP', 'Belum ada versi ATP yang diterapkan.', 'info');
+            return;
+        }
+
+        const html = '<div style="text-align:left;font-size:0.8rem">' + list.map(function(v) {
+            return '<div style="padding:5px 0;border-bottom:1px solid #eee">'
+                + '<b>#' + escapeAiHtml(String(v.id)) + '</b> '
+                + escapeAiHtml(v.nama || 'ATP')
+                + (v.status === 'applied' ? ' <span style="color:#059669;font-weight:700">AKTIF</span>' : '')
+                + (v.status === 'draft' ? ' <span style="color:#d97706;font-weight:700">DRAFT</span>' : '')
+                + ' <button type="button" onclick="terapkanVersiAtp(' + parseInt(v.id, 10) + ')" style="margin-left:6px;color:#4f46e5;text-decoration:underline">Terapkan</button>'
+                + '<div style="color:#64748b">' + (v.tingkat ? 'Kelas ' + escapeAiHtml(v.tingkat) + ' · ' : '') + 'Fase ' + escapeAiHtml(v.fase || '-') + ' · ' + escapeAiHtml(String(v.total_jp || 0)) + ' JP · '
+                + escapeAiHtml(String(v.created_at || '').replace('T', ' ').slice(0, 16))
+                + (v.user && v.user.name ? ' · ' + escapeAiHtml(v.user.name) : '') + '</div></div>';
+        }).join('') + '</div>';
+
+        Swal.fire({ title: 'Riwayat ATP', html: html, width: '620px' });
+    }).catch(function() {
+        Swal.fire('Error', 'Gagal memuat riwayat ATP.', 'error');
+    });
+}
+
+function terapkanVersiAtp(id) {
+    Swal.fire({
+        title: 'Terapkan versi #' + id + '?',
+        text: 'Urutan, JP, dan semester TP akan diganti dengan isi versi ini.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Terapkan',
+        cancelButtonText: 'Batal'
+    }).then(function(res) {
+        if (!res.isConfirmed) return;
+
+        tpApi(ROUTES.atpTerapkanVersi.replace('__ID__', id), {
+            json: true,
+            data: { id_guru: ID_GURU_SELECTED }
+        }).then(function(r) {
+            const json = r.json || {};
+            if (json.success) {
+                tpToast('success', 'ATP dipulihkan', json.message || 'Versi ATP diterapkan ulang.');
+                setTimeout(function() { location.reload(); }, 1200);
+            } else {
+                Swal.fire('Gagal', json.message || 'Gagal menerapkan versi ATP.', 'error');
+            }
+        }).catch(function() {
+            Swal.fire('Error', 'Terjadi kesalahan saat menerapkan versi ATP.', 'error');
+        });
+    });
+}
+
 function approveTp(id) {
     tpApi(ROUTES.approve + id + '/approve', { data: { id_guru: ID_GURU_SELECTED } })
         .then(function(r) {
@@ -3156,6 +3511,49 @@ function approveTp(id) {
         .catch(function() {
             tpToast('error', 'Error', 'Terjadi kesalahan saat menyetujui TP.');
         });
+}
+
+function rejectTp(id) {
+    Swal.fire({
+        title: 'Tolak TP ini?',
+        text: 'TP akan ditandai Ditolak dan tidak bisa dipakai untuk ATP/ekspor sampai guru merevisinya.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        confirmButtonText: 'Ya, Tolak',
+        cancelButtonText: 'Batal',
+    }).then(function(result) {
+        if (!result.isConfirmed) return;
+        tpApi(ROUTES.reject + id + '/reject', { data: { id_guru: ID_GURU_SELECTED } })
+            .then(function(r) {
+                const res = r.json || {};
+                if (res.status || res.success || res.message) {
+                    tpToast('success', 'Ditolak', res.message || 'TP berhasil ditolak.');
+                    setTimeout(() => location.reload(), 800);
+                } else {
+                    tpToast('error', 'Gagal', res.message || 'Gagal menolak TP.');
+                }
+            })
+            .catch(function() {
+                tpToast('error', 'Error', 'Terjadi kesalahan saat menolak TP.');
+            });
+    });
+}
+
+function cpIdUntukItem(item) {
+    const daftar = aiTpMasterList || [];
+    if (!daftar.length) return null;
+    const elemen = (item.elemen_cp || '').trim().toLowerCase();
+    if (elemen) {
+        const cocok = daftar.find(cp => (cp.elemen_cp || '').trim().toLowerCase() === elemen);
+        if (cocok) return cocok.id;
+    }
+    const sel = tpEl('aiTpMasterSelect');
+    if (sel && sel.value !== '') {
+        const cp = daftar[sel.value];
+        if (cp && (!elemen || (cp.elemen_cp || '').trim().toLowerCase() === elemen)) return cp.id;
+    }
+    return null;
 }
 
 function saveAiTpSelected() {
@@ -3179,6 +3577,7 @@ function saveAiTpSelected() {
     const dataArray = chosen.map(function(item) {
         return {
             mapel_id:             mapelId,
+            cp_id:                cpIdUntukItem(item),
             tingkat:              tingkat,
             fase:                 fase,
             academic_semester_id: semesterId,
@@ -3186,6 +3585,8 @@ function saveAiTpSelected() {
             kode_cp:              kodeCp,
             elemen_cp:            (item.elemen_cp || '').trim() || null,
             deskripsi:            (item.tujuan || '').trim(),
+            tp_sikap:             (item.tp_sikap || '').trim() || null,
+            tp_keterampilan:      (item.tp_keterampilan || '').trim() || null,
             level_kognitif:       item.level_kognitif || null,
             materi_pokok:         (item.materi_pokok || '').trim() || null,
             kriteria_ketercapaian: (item.kriteria_ketercapaian || '').trim() || null,
@@ -3255,6 +3656,7 @@ function generateKktpAi(btn) {
             deskripsi: deskripsi,
             level_kognitif: tpVal('level_kognitif'),
             materi_pokok: tpVal('materi_pokok'),
+            tujuan_id: tpVal('id_tujuan'),
             id_guru: ID_GURU_SELECTED,
             _token: CSRF_TOKEN
         }

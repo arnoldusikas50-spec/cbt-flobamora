@@ -2,8 +2,9 @@
 
 namespace App\Actions\Tujuan;
 
-use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -33,7 +34,7 @@ class HapusTujuanAction extends AksiTujuan
         $dipakai = 0;
         $bukanMilik = 0;
 
-        foreach (CapaianPembelajaran::query()->whereIn('id', $ids)->get() as $tp) {
+        foreach (TujuanPembelajaran::query()->tp()->whereIn('id', $ids)->get() as $tp) {
             if ((int) $tp->teacher_id !== $guru->id) {
                 $bukanMilik++;
 
@@ -46,7 +47,7 @@ class HapusTujuanAction extends AksiTujuan
                 continue;
             }
 
-            $bolehHapus[] = $tp->id;
+            $bolehHapus[] = $tp;
         }
 
         if ($bolehHapus === []) {
@@ -57,10 +58,19 @@ class HapusTujuanAction extends AksiTujuan
             throw new InvalidArgumentException('Semua TP yang dipilih sedang digunakan dan tidak dapat dihapus');
         }
 
-        CapaianPembelajaran::query()
-            ->whereIn('id', $bolehHapus)
-            ->where('teacher_id', $guru->id)
-            ->delete();
+        // Satu per satu lewat model, bukan `whereIn(...)->delete()`: audit dipasang pada
+        // model event `deleted`, dan operasi massal lewat query builder tidak memicunya —
+        // akibatnya penghapusan TP tidak pernah tercatat di capaian_pembelajaran_audit.
+        // Transaksi menjaga agar penggantian satu DELETE massal menjadi N delete tetap atomik.
+        DB::transaction(function () use ($bolehHapus, $guru): void {
+            foreach ($bolehHapus as $tp) {
+                if ((int) $tp->teacher_id !== $guru->id) {
+                    continue;
+                }
+
+                $tp->delete();
+            }
+        });
 
         $pesan = count($bolehHapus).' data berhasil dihapus';
 

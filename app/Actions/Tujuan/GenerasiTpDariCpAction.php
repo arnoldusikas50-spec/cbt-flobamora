@@ -30,7 +30,7 @@ class GenerasiTpDariCpAction
     ) {}
 
     /**
-     * @param array<string, mixed> $konteks
+     * @param  array<string, mixed>  $konteks
      * @return array{items: array<int, array<string, mixed>>, cakupan_cp: string, catatan: string, terpotong: bool, pecah_elemen: int}
      */
     public function execute(User $user, array $konteks): array
@@ -71,7 +71,7 @@ class GenerasiTpDariCpAction
      * Susun ulang SATU TP sesuai instruksi guru (mis. "lebih sederhana",
      * "pakai konteks lokal", "naikkan ke C4") dengan kaidah & CP yang sama.
      *
-     * @param array<string, mixed> $konteks
+     * @param  array<string, mixed>  $konteks
      * @return array<string, mixed> item ternormalisasi + peringatan linter
      */
     public function regenerate(User $user, array $konteks): array
@@ -107,7 +107,7 @@ class GenerasiTpDariCpAction
             </instruksi_guru>
 
             Perbaiki TP di <tp_asal> sesuai <instruksi_guru>, tetap patuhi kaidah penulisan TP dan CP yang sama. Keluarkan JSON dengan satu objek TP:
-            {"items": [{"kode": "{$konteks['prefix_kode']}", "elemen_cp": "...", "tujuan": "...", "level_kognitif": "C4", "materi_pokok": "...", "kriteria_ketercapaian": "...", "bagian_cp_terkait": "kutipan bagian CP yang dituju"}]}
+            {"items": [{"kode": "{$konteks['prefix_kode']}", "elemen_cp": "...", "tujuan": "...", "tp_sikap": "...", "tp_keterampilan": "...", "level_kognitif": "C4", "materi_pokok": "...", "kriteria_ketercapaian": "...", "bagian_cp_terkait": "kutipan bagian CP yang dituju"}]}
             USER;
 
         try {
@@ -138,11 +138,11 @@ class GenerasiTpDariCpAction
             1. Satu TP = satu kompetensi (kata kerja operasional) + satu lingkup materi. Jangan menggabungkan dua kompetensi dengan kata "dan".
             2. Kompetensi memakai kata kerja operasional yang terukur dan dapat diamati (mis. menjelaskan, menganalisis, membuat, mendemonstrasikan, membandingkan, mengevaluasi). Hindari "memahami", "mengetahui", "mengerti".
             3. Lingkup materi ditulis konkret dan sesuai konteks.
-            4. TP berjenjang dari yang paling mudah ke yang paling kompleks, mencakup ranah kognitif C1-C6 secara proporsional.
+            4. Jangan mengurutkan TP — pengurutan dan alokasi JP adalah tahap ATP terpisah. Pastikan sebaran ranah kognitif C1-C6 proporsional.
             5. Seluruh isi CP pada setiap elemen harus tercakup oleh minimal satu TP. Jumlah TP tidak dibatasi — susun sebanyak yang dibutuhkan.
             6. Tingkat kesulitan dan kosakata sesuai fase yang diminta.
             7. Bahasa Indonesia baku, ringkas, satu kalimat per TP.
-            8. Untuk setiap TP, sertakan dimensi Profil Lulusan hanya jika benar-benar relevan.
+            8. Untuk setiap TP, isi tiga ranah: "tujuan" (sikap/afektif ranah pengetahuan ditulis sebagai TP itu sendiri), "tp_sikap" (ranah sikap/sosial dari CP), dan "tp_keterampilan" (ranah psikomotor/keterampilan dari CP). Kosongkan ranah yang tidak relevan dengan CP.
 
             KELUARAN
             Balas HANYA dengan JSON valid sesuai skema yang diberikan, tanpa teks pembuka, tanpa markdown.
@@ -150,7 +150,7 @@ class GenerasiTpDariCpAction
     }
 
     /**
-     * @param array<string, mixed> $k
+     * @param  array<string, mixed>  $k
      * @return array{0: string, 1: string} [systemPrompt, userPrompt]
      */
     public function bangunPrompt(array $k, ?string $systemPrompt = null): array
@@ -164,7 +164,7 @@ class GenerasiTpDariCpAction
 
         $kelasList = trim((string) ($k['kelas_list'] ?? ''));
         $jumlah = (int) ($k['jumlah'] ?? 0);
-        $semester = (int) ($k['semester'] ?? 0);
+        $semester = trim((string) ($k['semester_label'] ?? '')) ?: (string) (int) ($k['semester'] ?? 0);
         $catatan = trim((string) ($k['catatan'] ?? ''));
 
         // Guru boleh meminta jumlah tertentu, tetapi tanpa angka AI yang menentukan —
@@ -200,6 +200,8 @@ class GenerasiTpDariCpAction
                   "kode": "kode singkat berurutan, mis. {$k['prefix_kode']}.1",
                   "elemen_cp": "nama elemen CP resmi",
                   "tujuan": "rumusan TP satu kalimat diawali KKO",
+                  "tp_sikap": "ranah sikap dari CP atau string kosong",
+                  "tp_keterampilan": "ranah keterampilan dari CP atau string kosong",
                   "level_kognitif": "C1|C2|C3|C4|C5|C6",
                   "materi_pokok": "topik esensial singkat",
                   "kriteria_ketercapaian": "KKTP singkat atau string kosong",
@@ -218,8 +220,8 @@ class GenerasiTpDariCpAction
     }
 
     /**
-     * @param array<string, mixed> $hasil
-     * @param array<string, mixed> $konteks
+     * @param  array<string, mixed>  $hasil
+     * @param  array<string, mixed>  $konteks
      * @return array{items: array<int, array<string, mixed>>, cakupan_cp: string, catatan: string}
      */
     private function normalisasiHasil(array $hasil, array $konteks): array
@@ -247,6 +249,8 @@ class GenerasiTpDariCpAction
                 'kode' => mb_substr(trim((string) ($item['kode'] ?? ($prefixKode.'.'.($idx + 1)))), 0, 20),
                 'elemen_cp' => trim((string) ($item['elemen_cp'] ?? $elemenCp)),
                 'tujuan' => $tujuanTeks,
+                'tp_sikap' => trim((string) ($item['tp_sikap'] ?? '')),
+                'tp_keterampilan' => trim((string) ($item['tp_keterampilan'] ?? '')),
                 'level_kognitif' => $level,
                 'materi_pokok' => trim((string) ($item['materi_pokok'] ?? '')),
                 'kriteria_ketercapaian' => $sertakanKktp ? trim((string) ($item['kriteria_ketercapaian'] ?? '')) : '',

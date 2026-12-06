@@ -5,9 +5,9 @@
     $wf = strtolower($kartu->status ?? 'draft');
     // Enum kolom `status` memakai 'revision', bukan 'revisi' — nilai lama membuat
     // kartu hasil revisi tidak pernah tampil sebagai editable meski server mengizinkan.
-    $isEditable = in_array($wf, ['draft', 'revision'], true);
     $bisaKelola = auth()->user()?->hasRole(['admin', 'panitia'])
         || (int) $kartu->created_by === (int) auth()->id();
+    $isEditable = $bisaKelola && in_array($wf, ['draft', 'revision'], true);
     $wfProps = [
         'approved' => ['Disetujui', 'border-emerald-300 bg-emerald-50 text-emerald-700', 'checkbox-circle-fill'],
         'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700', 'timer-flash-line'],
@@ -145,13 +145,15 @@
                                 @endif
                             </div>
                         </details>
-                        <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}"
-                           class="{{ $btnBase }} border border-amber-300 bg-white px-3 py-1.5 text-amber-700 hover:bg-amber-50 focus-visible:ring-amber-400">
-                            <i class="ri ri-edit-line"></i> Edit Master
-                        </a>
-                        <button type="button" class="{{ $btnBase }} border border-emerald-300 bg-white px-3 py-1.5 text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-400" onclick="openModalGenBank({{ $kartu->id }}, '{{ addslashes($kartu->judul) }}')" title="Buat Paket Bank Soal Baru dari Kisi-kisi Ini">
-                            <i class="ri ri-archive-line"></i> Buat Bank Soal
-                        </button>
+                        @if($bisaKelola)
+                            <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}"
+                               class="{{ $btnBase }} border border-amber-300 bg-white px-3 py-1.5 text-amber-700 hover:bg-amber-50 focus-visible:ring-amber-400">
+                                <i class="ri ri-edit-line"></i> Edit Master
+                            </a>
+                            <button type="button" class="{{ $btnBase }} border border-emerald-300 bg-white px-3 py-1.5 text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-400" onclick="openModalGenBank({{ $kartu->id }}, '{{ addslashes($kartu->judul) }}')" title="Buat Paket Bank Soal Baru dari Kisi-kisi Ini">
+                                <i class="ri ri-archive-line"></i> Buat Bank Soal
+                            </button>
+                        @endif
                         @if($bisaKelola)
                             <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" onclick="openModalDuplikat()" title="Salin kartu soal ini ke periode lain">
                                 <i class="ri ri-file-copy-2-line"></i> Duplikat

@@ -540,7 +540,11 @@ test('setiap jalur yang memvalidasi semester terdaftar dan menyebut penjaga pasa
 
     // TP hanya mengirim semester; tahunnya diturunkan AksiTujuan dari FK semester,
     // jadi tidak ada pasangan untuk divalidasi di controller itu.
-    $dikecualikan = ['app/Http/Controllers/Guru/TujuanController.php'];
+    $dikecualikan = [
+        "app/Http/Controllers/Guru/TujuanControllerBase.php",
+        "app/Http/Controllers/Guru/TujuanCrudController.php",
+        "app/Http/Controllers/Guru/TujuanAiController.php",
+    ];
     $jalur = ppriJalur();
 
     expect(array_keys($ditemukan))->toEqualCanonicalizing(array_merge(array_keys($jalur), $dikecualikan));

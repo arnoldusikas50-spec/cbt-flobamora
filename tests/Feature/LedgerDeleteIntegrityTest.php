@@ -329,9 +329,17 @@ test('tidak ada jalur hapus induk baru yang lolos dari daftar penjaga', function
         }
     }
 
+    // Aksi TP menghapus per baris ($tp->delete() alih-alih mass delete) sejak celah
+    // audit F8 ditutup, sehingga pola itu kini terpindai. Aksi tersebut sudah terjaga
+    // lewat isUsed() dan sudah tercatat di ldgiJalur(), jadi hanya entri Actions/ yang
+    // sudah terdaftar dibuang dari temuan. Path Http tetap dibandingkan supaya penjaga
+    // ini juga gagal bila berkas terjaga berhenti memuat delete induknya.
+    $terdaftar = array_map(static fn (string $p): string => substr($p, 4), array_keys(ldgiJalur()));
+    $terjagaActions = array_values(array_filter($terdaftar, static fn (string $p): bool => str_starts_with($p, 'Actions/')));
+    $ditemukan = array_values(array_diff($ditemukan, $terjagaActions));
+
     sort($ditemukan);
-    $terjaga = array_map(static fn (string $p): string => substr($p, 4), array_keys(ldgiJalur()));
-    $terjaga = array_values(array_filter($terjaga, static fn (string $p): bool => ! str_starts_with($p, 'Actions/')));
+    $terjaga = array_values(array_filter($terdaftar, static fn (string $p): bool => ! str_starts_with($p, 'Actions/')));
     sort($terjaga);
 
     expect($ditemukan)->toBe($terjaga, 'Ada jalur hapus induk di luar daftar penjaga buku nilai.');

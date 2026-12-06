@@ -4,6 +4,7 @@ namespace App\Actions\Tujuan;
 
 use App\Models\AcademicSemester;
 use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Services\TujuanGuruService;
@@ -40,11 +41,11 @@ abstract class AksiTujuan
         return $subjectId;
     }
 
-    protected function milikGuru(Teacher $guru, int $tujuanId): CapaianPembelajaran
+    protected function milikGuru(Teacher $guru, int $tujuanId): TujuanPembelajaran
     {
-        $tp = CapaianPembelajaran::query()
+        $tp = TujuanPembelajaran::query()
+            ->milikGuru($guru->id)
             ->whereKey($tujuanId)
-            ->where('teacher_id', $guru->id)
             ->first();
 
         if ($tp === null) {
@@ -85,36 +86,97 @@ abstract class AksiTujuan
         // semester tahun lain menulis pasangan yang tidak pernah ada di master.
         $tahunId = AcademicSemester::tahunDariSemester($semesterId) ?? $periode['tahun'];
         $tingkat = (int) ($input['tingkat'] ?? 0);
-        $fase = CapaianPembelajaran::sanitasiTeks($input['fase'] ?? '') ?? CapaianPembelajaran::faseDariTingkat($tingkat);
+        $faseInput = strtoupper(trim((string) ($input['fase'] ?? '')));
+
+        // Fase CP 046 hanya A–F; jalur batch/impor tidak melewati Rule::in di
+        // validasiTujuan, jadi nilai di luar daftar ditolak di sini.
+        if ($faseInput !== '' && ! in_array($faseInput, ['A', 'B', 'C', 'D', 'E', 'F'], true)) {
+            throw new InvalidArgumentException('Fase tidak valid. Gunakan kode A sampai F.');
+        }
+
+        if ($tingkat > 0 && ! CapaianPembelajaran::tingkatDiizinkan($tingkat)) {
+            throw new InvalidArgumentException('Tingkat kelas tidak sesuai jenjang sekolah.');
+        }
+
+        // Kelas adalah sumber utama fase CP 046 (10=E, 11-12=F, 7-9=D); input fase
+        // yang bertentangan dengan kelas ditolak, bukan diam-diam ditimpa.
+        $faseDariKelas = CapaianPembelajaran::faseDariTingkat($tingkat);
+        if ($tingkat > 0 && $faseInput !== '' && $faseDariKelas !== null && $faseInput !== $faseDariKelas) {
+            throw new InvalidArgumentException("Fase {$faseInput} tidak sesuai dengan kelas {$tingkat} (Fase {$faseDariKelas}).");
+        }
+        $fase = $faseDariKelas ?? ($faseInput !== '' ? $faseInput : null);
         $level = CapaianPembelajaran::normalisasiLevelKognitif($input['level_kognitif'] ?? '');
         $statusInput = (string) ($input['status'] ?? '');
+        $kodeCp = CapaianPembelajaran::sanitasiKodeCp($input['kode_cp'] ?? '');
+        $elemenCp = CapaianPembelajaran::sanitasiTeks($input['elemen_cp'] ?? '');
 
         $kolom = [
             'teacher_id' => $guru->id,
             'mapel_id' => $subjectId,
+            'cp_id' => $this->resolusiCpId($subjectId, $input, $kodeCp, $elemenCp),
             'academic_year_id' => $tahunId,
             'academic_semester_id' => $semesterId,
             'tingkat' => $tingkat > 0 ? (string) $tingkat : null,
             'fase' => $fase,
             'kode' => mb_strtoupper(trim((string) ($input['kode'] ?? ''))),
-            'kode_cp' => CapaianPembelajaran::sanitasiKodeCp($input['kode_cp'] ?? ''),
-            'elemen_cp' => CapaianPembelajaran::sanitasiTeks($input['elemen_cp'] ?? ''),
+            'kode_cp' => $kodeCp !== null ? mb_substr($kodeCp, 0, 30) : null,
+            'elemen_cp' => $elemenCp !== null ? mb_substr($elemenCp, 0, 100) : null,
             'deskripsi' => $deskripsi,
             'tp_sikap' => CapaianPembelajaran::sanitasiTeks($input['tp_sikap'] ?? ''),
             'tp_keterampilan' => CapaianPembelajaran::sanitasiTeks($input['tp_keterampilan'] ?? ''),
             'level_kognitif' => $level ?? CapaianPembelajaran::deteksiLevelKognitif($deskripsi),
-            'materi_pokok' => CapaianPembelajaran::sanitasiTeks($input['materi_pokok'] ?? ''),
+            'materi_pokok' => ($m = CapaianPembelajaran::sanitasiTeks($input['materi_pokok'] ?? '')) !== null ? mb_substr($m, 0, 255) : null,
             'kriteria_ketercapaian' => CapaianPembelajaran::sanitasiTeks($input['kriteria_ketercapaian'] ?? ''),
         ];
 
         // Status hanya ditulis bila eksplisit dikirim — baris baru jatuh ke
         // default 'approved', sedangkan update tidak boleh me-reset status
         // draft yang sudah ada hanya karena field tidak ikut terkirim.
-        if (in_array($statusInput, ['draft', 'approved'], true)) {
+        // 'rejected' hanya bisa ditulis admin lewat jalur batch-nya sendiri;
+        // guru tidak pernah mengirimnya lewat form (validasiTujuan membatasi
+        // status ke draft/approved).
+        if (in_array($statusInput, ['draft', 'approved', 'rejected'], true)) {
             $kolom['status'] = $statusInput;
         }
 
         return $kolom;
+    }
+
+    /**
+     * CP induk untuk sebuah TP: `cp_id` eksplisit (harus master pada mapel yang sama)
+     * atau dicari dari `kode_cp`. Kode/element yang kosong diisi dari master.
+     */
+    private function resolusiCpId(int $subjectId, array $input, ?string &$kodeCp, ?string &$elemenCp): ?int
+    {
+        $cpId = (int) ($input['cp_id'] ?? 0);
+        $cp = null;
+
+        if ($cpId > 0) {
+            $cp = CapaianPembelajaran::query()
+                ->master()
+                ->whereKey($cpId)
+                ->where('mapel_id', $subjectId)
+                ->first();
+
+            if ($cp === null) {
+                throw new InvalidArgumentException('CP acuan tidak ditemukan pada mata pelajaran ini.');
+            }
+        } elseif ($kodeCp !== null) {
+            $cp = CapaianPembelajaran::query()
+                ->master()
+                ->where('mapel_id', $subjectId)
+                ->where('kode', $kodeCp)
+                ->first();
+        }
+
+        if ($cp === null) {
+            return null;
+        }
+
+        $kodeCp ??= $cp->kode;
+        $elemenCp ??= CapaianPembelajaran::sanitasiTeks($cp->elemen_cp);
+
+        return (int) $cp->id;
     }
 
     /**
@@ -128,8 +190,8 @@ abstract class AksiTujuan
             return;
         }
 
-        $ada = CapaianPembelajaran::query()
-            ->where('teacher_id', $teacherId)
+        $ada = TujuanPembelajaran::query()
+            ->milikGuru($teacherId)
             ->where('academic_semester_id', $semesterId)
             ->where('mapel_id', $subjectId)
             ->where('kode', $kode)

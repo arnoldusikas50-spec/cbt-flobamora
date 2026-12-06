@@ -582,6 +582,26 @@ test('impor csv format lengkap membaca sebelas kolom', function () {
         ->and($tp->kriteria_ketercapaian)->toBe('76-100 sangat baik');
 });
 
+test('impor csv dengan header tertukar atau kolom tidak dikenal ditolak', function () {
+    // Kolom tertukar: posisi 0 seharusnya "kode", ditemukan "tingkat".
+    $isi = "Tingkat,Kode TP,Rumusan TP\n10,10.1,Menganalisis struktur teks eksplanasi";
+
+    $this->actingAs($this->guru)->post(route('cbt.guru.tujuan.import'), [
+        'mapel_id' => $this->mapel->id,
+        'file_csv' => UploadedFile::fake()->createWithContent('salah.csv', $isi),
+    ])->assertStatus(422);
+
+    // Jumlah kolom di antara format ringkas dan lengkap tidak dikenal.
+    $isi2 = "Kode TP,Rumusan TP,Level,Tingkat,Fase\n10.1,Menganalisis struktur,C3,10,E";
+
+    $this->actingAs($this->guru)->post(route('cbt.guru.tujuan.import'), [
+        'mapel_id' => $this->mapel->id,
+        'file_csv' => UploadedFile::fake()->createWithContent('aneh.csv', $isi2),
+    ])->assertStatus(422);
+
+    expect(CapaianPembelajaran::whereNotNull('teacher_id')->count())->toBe(0);
+});
+
 test('impor berkas tanpa baris data ditolak', function () {
     $this->actingAs($this->guru)->post(route('cbt.guru.tujuan.import'), [
         'mapel_id' => $this->mapel->id,
@@ -677,4 +697,160 @@ test('kktp balas dengan json di dalam pagar markdown tetap terbaca', function ()
     $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.kktp'), [
         'deskripsi' => 'Menyimpulkan gagasan pokok setiap paragraf yang dibaca',
     ])->assertOk()->assertJson(['kktp' => 'Lulus bila skor di atas 75.']);
+});
+
+test('batch menolak campuran semester', function () {
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.batch'), [
+        'data' => [
+            ['mapel_id' => $this->mapel->id, 'academic_semester_id' => $this->semester->id, 'deskripsi' => 'Rumusan semester aktif yang panjang'],
+            ['mapel_id' => $this->mapel->id, 'academic_semester_id' => $this->semesterLalu->id, 'deskripsi' => 'Rumusan semester lalu yang panjang'],
+        ],
+    ])->assertStatus(422);
+
+    expect(CapaianPembelajaran::count())->toBe(0);
+});
+
+test('batch menyeragamkan baris tanpa semester ke semester yang dikirim', function () {
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.batch'), [
+        'skip_duplicates' => false,
+        'data' => [
+            ['mapel_id' => $this->mapel->id, 'academic_semester_id' => $this->semesterLalu->id, 'deskripsi' => 'Rumusan pertama semester lalu'],
+            ['mapel_id' => $this->mapel->id, 'deskripsi' => 'Rumusan kedua tanpa semester'],
+        ],
+    ])->assertOk();
+
+    expect(CapaianPembelajaran::where('academic_semester_id', $this->semesterLalu->id)->count())->toBe(2);
+});
+
+test('next-kode menghitung nomor per awalan kelas', function () {
+    tpBaris($this->teacher, ['kode' => '10.1']);
+    tpBaris($this->teacher, ['kode' => '10.2']);
+
+    $this->actingAs($this->guru)
+        ->getJson(route('cbt.guru.tujuan.next_kode', ['mapel_id' => $this->mapel->id, 'tingkat' => 11]))
+        ->assertOk()
+        ->assertJson(['kode' => '11.1']);
+
+    $this->actingAs($this->guru)
+        ->getJson(route('cbt.guru.tujuan.next_kode', ['mapel_id' => $this->mapel->id, 'tingkat' => 10]))
+        ->assertOk()
+        ->assertJson(['kode' => '10.3']);
+});
+
+/* ------------------------------------------------------------------
+ | Audit, duplikasi, dan siklus status
+ ------------------------------------------------------------------ */
+
+test('audit mencatat create update dan delete CP/TP', function () {
+    $this->actingAs($this->guru);
+
+    $tp = tpBaris($this->teacher, ['kode' => '10.9', 'deskripsi' => 'Rumusan audit yang cukup panjang']);
+    $tp->update(['deskripsi' => 'Rumusan audit yang sudah diubah']);
+    $tp->delete();
+
+    $audit = App\Models\CapaianPembelajaranAudit::where('capaian_pembelajaran_id', $tp->id)->orderBy('id')->get();
+
+    expect($audit->pluck('aksi')->all())->toBe(['CREATE', 'UPDATE', 'DELETE'])
+        ->and((int) $audit->first()->user_id)->toBe((int) $this->guru->id)
+        ->and($audit[1]->perubahan['baru'])->toHaveKey('deskripsi');
+});
+
+test('duplikasi TP menghasilkan draft tanpa alokasi ATP', function () {
+    $asal = tpBaris($this->teacher, ['kode' => '10.1', 'urutan' => 1, 'jp' => 4]);
+
+    $res = $this->actingAs($this->guru)
+        ->postJson(route('cbt.guru.tujuan.duplicate', $asal->id))
+        ->assertOk();
+
+    $baru = CapaianPembelajaran::findOrFail((int) $res->json('id'));
+
+    expect($baru->status)->toBe('draft')
+        ->and($baru->urutan)->toBeNull()
+        ->and($baru->jp)->toBeNull();
+});
+
+test('mengubah isi TP approved mengembalikan status ke draft', function () {
+    $tp = tpBaris($this->teacher, ['kode' => '10.1', 'status' => 'approved']);
+
+    $this->actingAs($this->guru)->putJson(route('cbt.guru.tujuan.update', $tp->id), [
+        'mapel_id' => $this->mapel->id,
+        'kode' => '10.1',
+        'tingkat' => 10,
+        'deskripsi' => 'Rumusan baru yang mengubah isi TP',
+    ])->assertOk()->assertJsonPath('data.status', 'draft');
+
+    expect($tp->fresh()->status)->toBe('draft');
+});
+
+test('halaman TP menyediakan editor ATP manual dan riwayatnya', function () {
+    $this->actingAs($this->guru)
+        ->get(route('cbt.guru.tujuan.index'))
+        ->assertOk()
+        ->assertSee('ATP Manual')
+        ->assertSee('modalAtpManual', false)
+        ->assertSee('Riwayat ATP');
+});
+
+test('approve mencatat penyetuju lalu edit mengosongkannya', function () {
+    $tp = tpBaris($this->teacher, ['kode' => '10.1', 'status' => 'draft']);
+
+    // Guru bukan reviewer: TP sendiri tidak boleh disetujui sendiri.
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.guru.tujuan.approve', $tp->id))
+        ->assertStatus(403);
+
+    // Admin/panitia menyetujui setelah memilih guru.
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.guru.tujuan.approve', $tp->id), ['id_guru' => $this->teacher->id])
+        ->assertOk();
+
+    $tp->refresh();
+    expect($tp->status)->toBe('approved')
+        ->and((int) $tp->disetujui_oleh)->toBe((int) $this->admin->id)
+        ->and($tp->disetujui_at)->not->toBeNull();
+
+    $this->actingAs($this->guru)->putJson(route('cbt.guru.tujuan.update', $tp->id), [
+        'mapel_id' => $this->mapel->id,
+        'kode' => '10.1',
+        'tingkat' => 10,
+        'deskripsi' => 'Rumusan berubah setelah disetujui',
+    ])->assertOk();
+
+    $tp->refresh();
+    expect($tp->status)->toBe('draft')
+        ->and($tp->disetujui_oleh)->toBeNull()
+        ->and($tp->disetujui_at)->toBeNull();
+});
+
+test('reject menandai TP ditolak lalu edit guru mengembalikan ke draft', function () {
+    $tp = tpBaris($this->teacher, ['kode' => '10.1', 'status' => 'draft']);
+
+    // Guru bukan reviewer: tidak boleh menolak TP sendiri.
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.guru.tujuan.reject', $tp->id))
+        ->assertStatus(403);
+
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.guru.tujuan.reject', $tp->id), ['id_guru' => $this->teacher->id])
+        ->assertOk();
+
+    expect($tp->fresh()->status)->toBe('rejected');
+
+    // TP ditolak tidak bisa masuk ALUT (butuh minimal 2 TP).
+    $tp2 = tpBaris($this->teacher, ['kode' => '10.2', 'status' => 'approved']);
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.guru.tujuan.alut'), [
+            'mapel_id' => $this->mapel->id,
+            'tp_ids' => [$tp->id, $tp2->id],
+        ])->assertStatus(422);
+
+    // Guru merevisi TP ditolak → kembali draft untuk ditinjau ulang.
+    $this->actingAs($this->guru)->putJson(route('cbt.guru.tujuan.update', $tp->id), [
+        'mapel_id' => $this->mapel->id,
+        'kode' => '10.1',
+        'tingkat' => 10,
+        'deskripsi' => 'Revisi setelah ditolak',
+    ])->assertOk()->assertJsonPath('data.status', 'draft');
+
+    expect($tp->fresh()->status)->toBe('draft');
 });

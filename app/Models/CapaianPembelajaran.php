@@ -2,26 +2,51 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerjejakAudit;
+use App\Models\Kurikulum\CpElemen;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Capaian Pembelajaran (CP) — sekaligus induk dari Tujuan Pembelajaran.
+ *
+ * Satu tabel dua peran: baris `teacher_id NULL` adalah master CP kelolaan
+ * admin/kurikulum, baris ber-`teacher_id` adalah TP guru (model
+ * `App\Models\Kurikulum\TujuanPembelajaran`). **Tanpa global scope**, lihat
+ * docs/ANALISIS_REKOMENDASI_MODUL_TP.md §4 F2: 541 rujukan kartu soal dan butir soal
+ * menunjuk baris master, jadi penyaringan dilakukan eksplisit lewat scope
+ * `master()`, `dipakaiOleh()`, `cocokUntuk()`, dan `berlakuPada()`.
+ *
+ * @internal Jalur baca/tulis TP memakai `TujuanPembelajaran`; model ini untuk master
+ *           CP dan helper pencocokan yang menurut desain mencakup master + TP.
+ *           Jangan menambahkan global scope `whereNotNull('teacher_id')` — itu
+ *           memutus rujukan master di kartu soal, butir soal, dan nilai.
+ */
 class CapaianPembelajaran extends Model
 {
+    use BerjejakAudit;
     use HasFactory;
 
     protected $table = 'capaian_pembelajaran';
 
-    protected $fillable = [
+    /**
+     * Kolom yang boleh ditulis. Dipakai bersama `TujuanPembelajaran` agar dua model
+     * pada satu tabel tidak menyimpang saat salah satu kolom ditambah.
+     */
+    public const KOLOM_TP = [
         'kode',
         'deskripsi',
         'tingkat',
         'mapel_id',
         'teacher_id',
+        'cp_id',
+        'elemen_id',
         'academic_year_id',
         'academic_semester_id',
+        'atp_semester_id',
         'kode_cp',
         'elemen_cp',
         'fase',
@@ -34,20 +59,38 @@ class CapaianPembelajaran extends Model
         'urutan',
         'jp',
         'status',
+        'disetujui_oleh',
+        'disetujui_at',
     ];
 
-    protected $casts = [
+    /** Cast bersama; lihat KOLOM_TP. */
+    public const CASTS = [
         'teacher_id' => 'integer',
+        'cp_id' => 'integer',
+        'elemen_id' => 'integer',
         'academic_year_id' => 'integer',
         'academic_semester_id' => 'integer',
+        'atp_semester_id' => 'integer',
         'mapel_id' => 'integer',
         'is_active' => 'boolean',
         'urutan' => 'integer',
         'jp' => 'integer',
+        'disetujui_oleh' => 'integer',
+        'disetujui_at' => 'datetime',
     ];
+
+    protected $fillable = self::KOLOM_TP;
+
+    protected $casts = self::CASTS;
 
     /** Level kognitif Taksonomi Bloom yang diterima (CI4: C1–C6). */
     public const LEVEL_KOGNITIF = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
+
+    /**
+     * Jejak audit dipasang lewat trait BerjejakAudit, dipakai bersama oleh model ini
+     * (master CP) dan TujuanPembelajaran (TP guru). Trait, bukan inheritance, supaya
+     * hook tidak terdaftar dua kali untuk satu penyimpanan.
+     */
 
     /**
      * Baris tanpa guru = master CP kelolaan admin; baris ber-guru = TP milik satu guru
@@ -61,6 +104,64 @@ class CapaianPembelajaran extends Model
     public function scopeMilik(Builder $query, int $teacherId): Builder
     {
         return $query->where('teacher_id', $teacherId);
+    }
+
+    /**
+     * Alias fase untuk pencocokan. Kolom `fase` adalah sumber utama, tetapi data lama
+     * menyimpan fase di `tingkat` (huruf fase atau angka kelas), sehingga keduanya
+     * perlu dikenali saat menyaring CP.
+     *
+     * @return array<int, string>
+     */
+    public static function aliasFase(mixed $raw): array
+    {
+        $v = strtoupper(trim((string) $raw));
+
+        if ($v === '') {
+            return [];
+        }
+
+        $petaKelas = [
+            '1' => 'A', '2' => 'A', '3' => 'B', '4' => 'B', '5' => 'C', '6' => 'C',
+            '7' => 'D', '8' => 'D', '9' => 'D', '10' => 'E', '11' => 'F', '12' => 'F', '13' => 'F',
+        ];
+
+        $fase = $petaKelas[$v] ?? (strlen($v) === 1 && ctype_alpha($v) ? $v : null);
+
+        if ($fase === null || ! in_array($fase, ['A', 'B', 'C', 'D', 'E', 'F'], true)) {
+            return [$v];
+        }
+
+        $alias = [$fase];
+        foreach ($petaKelas as $kelas => $f) {
+            if ($f === $fase) {
+                $alias[] = $kelas;
+            }
+        }
+
+        return array_values(array_unique($alias));
+    }
+
+    /**
+     * Saring CP berdasarkan fase, menerima huruf fase maupun angka kelas.
+     * Baris yang sudah punya kolom `fase` tidak lagi dicocokkan lewat `tingkat`
+     * supaya nilai lama yang bertentangan tidak menang.
+     */
+    public function scopeUntukFase(Builder $query, mixed $raw): Builder
+    {
+        $alias = self::aliasFase($raw);
+
+        if ($alias === []) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($alias) {
+            $q->where(function (Builder $sub) use ($alias) {
+                $sub->whereNotNull('fase')->whereIn('fase', $alias);
+            })->orWhere(function (Builder $sub) use ($alias) {
+                $sub->whereNull('fase')->whereIn('tingkat', $alias);
+            });
+        });
     }
 
     /**
@@ -86,7 +187,7 @@ class CapaianPembelajaran extends Model
      */
     public function scopeCocokUntuk(Builder $query, ?int $mapelId, ?int $tahunId = null, ?int $semesterId = null): Builder
     {
-        $query->where('is_active', true);
+        $query->where('is_active', true)->where('status', 'approved');
 
         if ($mapelId === null || $mapelId <= 0) {
             // Mapel acuan belum diketahui: tidak ada yang bisa dinyatakan cocok.
@@ -97,6 +198,17 @@ class CapaianPembelajaran extends Model
 
         foreach (['academic_year_id' => $tahunId, 'academic_semester_id' => $semesterId] as $kolom => $nilai) {
             if ($nilai === null || $nilai <= 0) {
+                continue;
+            }
+
+            if ($kolom === 'academic_semester_id') {
+                // Semester efektif TP = alokasi ATP bila ada, fallback semester asal.
+                $query->where(function (Builder $q) use ($nilai) {
+                    $q->whereRaw('COALESCE(atp_semester_id, academic_semester_id) IS NULL')
+                        ->orWhereRaw('COALESCE(atp_semester_id, academic_semester_id) = 0')
+                        ->orWhereRaw('COALESCE(atp_semester_id, academic_semester_id) = ?', [$nilai]);
+                });
+
                 continue;
             }
 
@@ -117,10 +229,15 @@ class CapaianPembelajaran extends Model
     public function scopeBerlakuPada(Builder $query, int $tahunId, int $semesterId): Builder
     {
         foreach ([['academic_year_id', $tahunId], ['academic_semester_id', $semesterId]] as [$kolom, $nilai]) {
+            // Semester efektif = alokasi ATP bila ada, fallback semester asal.
+            $ekspresi = $kolom === 'academic_semester_id'
+                ? 'COALESCE(atp_semester_id, academic_semester_id)'
+                : $kolom;
+
             if ($nilai > 0) {
-                $query->where(fn (Builder $q) => $q->whereNull($kolom)->orWhere($kolom, 0)->orWhere($kolom, $nilai));
+                $query->where(fn (Builder $q) => $q->whereRaw("{$ekspresi} IS NULL")->orWhereRaw("{$ekspresi} = 0")->orWhereRaw("{$ekspresi} = ?", [$nilai]));
             } else {
-                $query->where(fn (Builder $q) => $q->whereNull($kolom)->orWhere($kolom, 0));
+                $query->where(fn (Builder $q) => $q->whereRaw("{$ekspresi} IS NULL")->orWhereRaw("{$ekspresi} = 0"));
             }
         }
 
@@ -159,7 +276,7 @@ class CapaianPembelajaran extends Model
      */
     public function bolehUntuk(?int $mapelId, ?int $tahunId = null, ?int $semesterId = null): bool
     {
-        if (! $this->is_active) {
+        if (! $this->is_active || ($this->status ?? 'approved') !== 'approved') {
             return false;
         }
 
@@ -167,12 +284,18 @@ class CapaianPembelajaran extends Model
             return false;
         }
 
+        // Semester efektif = alokasi ATP bila ada, fallback semester asal.
+        $nilaiKolom = [
+            'academic_year_id' => (int) $this->academic_year_id,
+            'academic_semester_id' => (int) ($this->atp_semester_id ?: $this->academic_semester_id),
+        ];
+
         foreach (['academic_year_id' => $tahunId, 'academic_semester_id' => $semesterId] as $kolom => $nilai) {
             if ($nilai === null || $nilai <= 0) {
                 continue;
             }
 
-            $punya = (int) $this->{$kolom};
+            $punya = $nilaiKolom[$kolom];
 
             if ($punya !== 0 && $punya !== $nilai) {
                 return false;
@@ -197,14 +320,43 @@ class CapaianPembelajaran extends Model
         return $this->belongsTo(Teacher::class, 'teacher_id');
     }
 
+    public function penyetuju(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'disetujui_oleh');
+    }
+
     public function academicSemester(): BelongsTo
     {
         return $this->belongsTo(AcademicSemester::class, 'academic_semester_id');
     }
 
+    /** Semester alokasi hasil ATP (Ganjil/Genap); null = belum dialokasikan. */
+    public function atpSemester(): BelongsTo
+    {
+        return $this->belongsTo(AcademicSemester::class, 'atp_semester_id');
+    }
+
     public function kartuSoalItems(): HasMany
     {
         return $this->hasMany(KartusoalItem::class, 'tujuan_pembelajaran_id');
+    }
+
+    /** CP induk (master) dari sebuah TP. */
+    public function indukCp(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'cp_id');
+    }
+
+    /** TP yang diturunkan dari CP master ini. */
+    public function turunanTp(): HasMany
+    {
+        return $this->hasMany(self::class, 'cp_id');
+    }
+
+    /** Elemen CP milik master ini. */
+    public function elemen(): HasMany
+    {
+        return $this->hasMany(CpElemen::class, 'capaian_pembelajaran_id');
     }
 
     public function questions(): HasMany
@@ -220,7 +372,27 @@ class CapaianPembelajaran extends Model
     public function isUsed(): bool
     {
         // Ledger tanpa FK: TP yang hilang meninggalkan penunjuk yatim dan membuka duplikat indeks unik.
-        return $this->kartuSoalItems()->exists() || $this->questions()->exists() || $this->nilaiGuru()->exists();
+        return $this->kartuSoalItems()->exists()
+            || $this->questions()->exists()
+            || $this->nilaiGuru()->exists()
+            || $this->turunanTp()->exists();
+    }
+
+    /**
+     * Apakah tingkat kelas ini sesuai jenjang sekolah (pengaturan `/cbt/admin/setting`).
+     * SMA/SMK/MA -> 10-12, SMP -> 7-9, lainnya -> 1-13.
+     */
+    public static function tingkatDiizinkan(int $tingkat): bool
+    {
+        $jenjang = strtoupper(trim((string) AppSetting::instance()->jenjang));
+
+        $diizinkan = match (true) {
+            in_array($jenjang, ['SMA', 'SMK', 'MA'], true) => [10, 11, 12],
+            $jenjang === 'SMP' => [7, 8, 9],
+            default => range(1, 13),
+        };
+
+        return in_array($tingkat, $diizinkan, true);
     }
 
     /**
@@ -256,7 +428,8 @@ class CapaianPembelajaran extends Model
     }
 
     /**
-     * Kosong -> null; nilai tak dikenal -> C4 (CI4 menolak level abal-abal hasil impor/AI).
+     * Kosong -> null; nilai tak dikenal -> null (bukan ditebak C4) supaya data
+     * level kognitif tidak tercemar hasil pemaksaan saat impor/batch/AI.
      */
     public static function normalisasiLevelKognitif(mixed $raw): ?string
     {
@@ -266,14 +439,14 @@ class CapaianPembelajaran extends Model
             return null;
         }
 
-        return in_array($val, self::LEVEL_KOGNITIF, true) ? $val : 'C4';
+        return in_array($val, self::LEVEL_KOGNITIF, true) ? $val : null;
     }
 
     /**
      * Tebak level Bloom dari KKO di awal rumusan — CI4 memakainya saat guru tidak
      * mengisi level secara eksplisit.
      */
-    public static function deteksiLevelKognitif(string $tujuan): string
+    public static function deteksiLevelKognitif(string $tujuan): ?string
     {
         $lower = mb_strtolower(trim($tujuan));
 
@@ -286,15 +459,30 @@ class CapaianPembelajaran extends Model
             'C6' => ['merancang', 'menghasilkan', 'merumuskan', 'menciptakan', 'membangun', 'mengembangkan', 'menyusun', 'membuat'],
         ];
 
+        // KKO utama ada di awal rumusan: itu yang menentukan level, bukan kata
+        // yang kebetulan muncul di lingkup materi.
         foreach ($map as $level => $kkos) {
             foreach ($kkos as $kko) {
-                if (str_starts_with($lower, $kko) || str_contains($lower, ' '.$kko.' ') || str_contains($lower, ' '.$kko)) {
+                if ($lower === $kko || str_starts_with($lower, $kko.' ')) {
                     return $level;
                 }
             }
         }
 
-        return 'C4';
+        // Cadangan: KKO terpanjang yang muncul sebagai kata utuh.
+        $terbaik = null;
+        $terpanjang = 0;
+
+        foreach ($map as $level => $kkos) {
+            foreach ($kkos as $kko) {
+                if (mb_strlen($kko) > $terpanjang && preg_match('/\b'.preg_quote($kko, '/').'\b/u', $lower) === 1) {
+                    $terpanjang = mb_strlen($kko);
+                    $terbaik = $level;
+                }
+            }
+        }
+
+        return $terbaik;
     }
 
     /**

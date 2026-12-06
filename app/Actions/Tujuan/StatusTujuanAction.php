@@ -2,7 +2,7 @@
 
 namespace App\Actions\Tujuan;
 
-use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -30,7 +30,7 @@ class StatusTujuanAction extends AksiTujuan
             throw new InvalidArgumentException('Tidak ada data dipilih.');
         }
 
-        $baris = CapaianPembelajaran::query()->whereIn('id', $ids)->get()->keyBy('id');
+        $baris = TujuanPembelajaran::query()->tp()->whereIn('id', $ids)->get()->keyBy('id');
 
         $boleh = [];
         $dipakai = 0;
@@ -62,10 +62,20 @@ class StatusTujuanAction extends AksiTujuan
             throw new InvalidArgumentException('Data tidak ditemukan atau bukan milik Anda.');
         }
 
-        DB::transaction(fn () => CapaianPembelajaran::query()
-            ->whereIn('id', $boleh)
-            ->where('teacher_id', $guru->id)
-            ->update(['is_active' => $aktif]));
+        // Satu per satu lewat model, bukan `whereIn(...)->update()`: audit dipasang pada
+        // model event `updated`, dan mass update lewat query builder tidak memicunya —
+        // akibatnya aktif/nonaktif TP tidak pernah tercatat di capaian_pembelajaran_audit.
+        DB::transaction(function () use ($boleh, $baris, $guru, $aktif): void {
+            foreach ($boleh as $id) {
+                $tp = $baris[$id] ?? null;
+
+                if ($tp === null || (int) $tp->teacher_id !== $guru->id) {
+                    continue;
+                }
+
+                $tp->update(['is_active' => $aktif]);
+            }
+        });
 
         $pesan = count($boleh).' TP '.($aktif ? 'diaktifkan' : 'dinonaktifkan');
 

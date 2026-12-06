@@ -3513,7 +3513,29 @@ class QuestionBankController extends Controller
         ]);
 
         $bank = $this->bankBerwenang((int) $validated['bank_id']);
-        $item = \App\Models\KartusoalItem::findOrFail((int) $validated['item_id']);
+        $item = \App\Models\KartusoalItem::with(['kartuSoal', 'soal'])->findOrFail((int) $validated['item_id']);
+        $kartu = $item->kartuSoal;
+        $user = $request->user();
+
+        abort_if($kartu === null, 404, 'Butir tidak lagi terhubung ke kartu soal.');
+
+        // Butir kisi-kisi milik guru lain tidak boleh dibaca/disalin lewat id yang ditebak.
+        if (! $user?->hasRole(['admin', 'panitia'])
+            && (! $user?->hasRole('guru') || (int) $kartu->created_by !== (int) $user->id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak diizinkan memakai butir kartu soal ini.',
+            ], 403);
+        }
+
+        // TP butir ikut disalin ke bank, jadi harus sah untuk mapel/periode/pemilik bank.
+        $tujuanId = (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id);
+        if ($tujuanId > 0 && ! $this->tujuanValidForBank($bank, $tujuanId)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tujuan Pembelajaran butir tidak sesuai dengan mapel atau periode bank soal.',
+            ], 422);
+        }
 
         if ($this->isBankLockedBySchedule($bank)) {
             return response()->json(['success' => false, 'message' => 'Bank soal sedang aktif dipakai ujian.'], 422);

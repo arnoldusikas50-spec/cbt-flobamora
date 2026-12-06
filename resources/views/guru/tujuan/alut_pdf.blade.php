@@ -141,7 +141,7 @@
 
     @php
         $grup = $list->groupBy(function ($tp) {
-            $smt = $tp->academicSemester?->semester;
+            $smt = ($tp->atpSemester ?? $tp->academicSemester)?->semester;
             $mapel = $tp->subject?->name ?? 'Umum';
             return trim(($smt ? ucfirst($smt) : 'Tanpa Semester').'|'.$mapel);
         })->sortKeys();

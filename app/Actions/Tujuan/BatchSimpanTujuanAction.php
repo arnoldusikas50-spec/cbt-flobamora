@@ -2,7 +2,7 @@
 
 namespace App\Actions\Tujuan;
 
-use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +39,7 @@ class BatchSimpanTujuanAction extends AksiTujuan
 
         $sudahAda = [];
         $terlindungi = 0;
-        $idTimpa = [];
+        $timpa = [];
         $this->kodeLingkup = [];
 
         if ($replace) {
@@ -50,12 +50,15 @@ class BatchSimpanTujuanAction extends AksiTujuan
                     $terlindungi++;
                     $sudahAda[] = mb_strtolower(trim((string) $lama->deskripsi));
                 } else {
-                    $idTimpa[] = $lama->id;
+                    $timpa[] = $lama;
                 }
             }
         } elseif ($skipDuplicates) {
             $sudahAda = $this->tujuan->teksTujuan($guru, $semesterId, $subjectId ?: null, $tingkat ?: null);
         }
+
+        // Id dipakai siapkanKode() untuk menghitung kursi kode yang akan lowong.
+        $idTimpa = array_map(fn (TujuanPembelajaran $tp): int => (int) $tp->id, $timpa);
 
         $baru = [];
         $dilewati = 0;
@@ -103,16 +106,23 @@ class BatchSimpanTujuanAction extends AksiTujuan
             throw new InvalidArgumentException('Tidak ada data valid untuk disimpan');
         }
 
-        DB::transaction(function () use ($guru, $idTimpa, $baru) {
-            if ($idTimpa !== []) {
-                CapaianPembelajaran::query()
-                    ->whereIn('id', $idTimpa)
-                    ->where('teacher_id', $guru->id)
-                    ->delete();
+        DB::transaction(function () use ($guru, $timpa, $baru) {
+            if ($timpa !== []) {
+                // Satu per satu lewat model, bukan `whereIn(...)->delete()`: audit dipasang
+                // pada model event `deleted`, dan mass delete lewat query builder tidak
+                // memicunya — mode timpa menghapus TP yang sudah ada tanpa jejak apa pun,
+                // padahal justru inilah jalur paling destruktif di modul ini.
+                foreach ($timpa as $lama) {
+                    if ((int) $lama->teacher_id !== $guru->id) {
+                        continue;
+                    }
+
+                    $lama->delete();
+                }
             }
 
             foreach ($baru as $kolom) {
-                CapaianPembelajaran::create($kolom);
+                TujuanPembelajaran::create($kolom);
             }
         });
 
@@ -141,7 +151,8 @@ class BatchSimpanTujuanAction extends AksiTujuan
 
     private function cariTimpa(Teacher $guru, int $semesterId, int $subjectId, int $tingkat, string $fase): Builder
     {
-        return CapaianPembelajaran::query()
+        return TujuanPembelajaran::query()
+            ->tp()
             ->where('teacher_id', $guru->id)
             ->where('academic_semester_id', $semesterId)
             ->when($subjectId > 0, fn ($q) => $q->where('mapel_id', $subjectId))
@@ -163,7 +174,8 @@ class BatchSimpanTujuanAction extends AksiTujuan
         $kunci = $subjectId.'|'.$semesterId;
 
         if (! isset($this->kodeLingkup[$kunci])) {
-            $this->kodeLingkup[$kunci] = CapaianPembelajaran::query()
+            $this->kodeLingkup[$kunci] = TujuanPembelajaran::query()
+                ->tp()
                 ->where('teacher_id', $guru->id)
                 ->where('mapel_id', $subjectId)
                 ->where('academic_semester_id', $semesterId)

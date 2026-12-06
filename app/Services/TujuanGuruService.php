@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AcademicSemester;
 use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -34,12 +35,16 @@ class TujuanGuruService
     {
         $semester = $filter['semester'] ?? null;
 
-        return CapaianPembelajaran::query()
-            ->with(['subject', 'teacher'])
-            ->withCount(['kartuSoalItems', 'questions'])
-            ->where('teacher_id', $guru->id)
+        return TujuanPembelajaran::query()
+            ->milikGuru($guru->id)
+            ->with(['subject', 'teacher', 'academicSemester', 'atpSemester'])
+            // Alias mempertahankan nama atribut lama (`kartu_soal_items_count`,
+            // `questions_count`) yang dibaca resources/views/guru/tujuan/index.blade.php.
+            ->withCount(['kartuItems as kartu_soal_items_count', 'soal as questions_count'])
+            // Filter semester memakai semester efektif: alokasi ATP bila ada,
+            // fallback semester asal — konsisten dengan dokumen ATP.
             ->when($semester !== null && $semester !== '' && $semester !== 'all',
-                fn (Builder $q) => $q->where('academic_semester_id', (int) $semester))
+                fn (Builder $q) => $q->whereRaw('COALESCE(atp_semester_id, academic_semester_id) = ?', [(int) $semester]))
             ->when(! empty($filter['mapel']), fn (Builder $q) => $q->where('mapel_id', (int) $filter['mapel']))
             ->when(! empty($filter['tingkat']) && $filter['tingkat'] !== '0',
                 fn (Builder $q) => $q->where('tingkat', (string) $filter['tingkat']))
@@ -47,6 +52,7 @@ class TujuanGuruService
             ->when(($filter['status'] ?? '') === 'nonaktif', fn (Builder $q) => $q->where('is_active', false))
             ->when(($filter['status'] ?? '') === 'draft', fn (Builder $q) => $q->where('status', 'draft'))
             ->when(($filter['status'] ?? '') === 'approved', fn (Builder $q) => $q->where('status', 'approved'))
+            ->when(($filter['status'] ?? '') === 'rejected', fn (Builder $q) => $q->where('status', 'rejected'))
             ->when(! empty($filter['search']), function (Builder $q) use ($filter) {
                 $carian = '%'.$filter['search'].'%';
                 $q->where(fn (Builder $sub) => $sub->where('kode', 'like', $carian)
@@ -64,11 +70,14 @@ class TujuanGuruService
     {
         $prefix = $tingkat > 0 ? (string) $tingkat : 'TP';
 
-        $maks = CapaianPembelajaran::query()
-            ->where('teacher_id', $guru->id)
+        $maks = TujuanPembelajaran::query()
+            ->milikGuru($guru->id)
             ->where('mapel_id', $subjectId)
             ->where('academic_semester_id', $semesterId)
             ->pluck('kode')
+            // Nomor dihitung per awalan kelas: "10.1" tidak boleh membuat kode
+            // kelas 11 menjadi "11.2".
+            ->filter(fn (?string $kode): bool => str_starts_with(mb_strtoupper(trim((string) $kode)), $prefix.'.'))
             ->reduce(function (int $max, ?string $kode): int {
                 if (preg_match('/(\d+)$/', trim((string) $kode), $m) === 1) {
                     return max($max, (int) $m[1]);
@@ -120,8 +129,8 @@ class TujuanGuruService
      */
     public function teksTujuan(Teacher $guru, ?int $semesterId, ?int $subjectId, ?int $tingkat): array
     {
-        return CapaianPembelajaran::query()
-            ->where('teacher_id', $guru->id)
+        return TujuanPembelajaran::query()
+            ->milikGuru($guru->id)
             ->when($semesterId, fn (Builder $q) => $q->where('academic_semester_id', $semesterId))
             ->when($subjectId, fn (Builder $q) => $q->where('mapel_id', $subjectId))
             ->when($tingkat, fn (Builder $q) => $q->where('tingkat', (string) $tingkat))
@@ -133,6 +142,7 @@ class TujuanGuruService
     /**
      * Kode CP master (baris tanpa teacher_id) untuk satu mapel — pengganti
      * `getValidCpKodeList()`/`getCpByMapel()` CI4 yang membaca e_capaian_pembelajaran.
+     * Tetap memakai CapaianPembelajaran: ini pembacaan master, bukan TP.
      *
      * @return Builder<CapaianPembelajaran>
      */
@@ -140,9 +150,9 @@ class TujuanGuruService
     {
         return CapaianPembelajaran::query()
             ->master()
+            ->where('is_active', true)
             ->when($subjectId, fn (Builder $q) => $q->where('mapel_id', $subjectId))
-            ->when($fase, fn (Builder $q) => $q->where(fn (Builder $sub) => $sub->where('fase', strtoupper($fase))
-                ->orWhere('tingkat', strtoupper($fase))))
+            ->when($fase, fn (Builder $q) => $q->untukFase($fase))
             ->orderBy('kode');
     }
 }

@@ -76,6 +76,7 @@ test('generate TP mengembalikan item ternormalisasi lengkap dengan peringatan li
     $res = $this->actingAs($this->admin)->postJson(route('cbt.guru.tujuan.generate_tp'), [
         'mapel_id' => $this->mapel->id,
         'fase' => 'E',
+        'cp' => 'Peserta didik menganalisis sistem organ dan fungsinya.',
         'jumlah' => 5,
     ]);
 
@@ -100,6 +101,7 @@ test('setiap generate tercatat di ai_generation_logs dengan prompt, model, dan t
     $this->actingAs($this->admin)->postJson(route('cbt.guru.tujuan.generate_tp'), [
         'mapel_id' => $this->mapel->id,
         'fase' => 'F',
+        'cp' => 'Peserta didik menganalisis data cuaca.',
         'jumlah' => 3,
     ])->assertOk();
 
@@ -193,6 +195,7 @@ test('jumlah TP tidak dibatasi dan tanpa angka AI bebas menentukan sendiri', fun
     $this->actingAs($this->admin)->postJson(route('cbt.guru.tujuan.generate_tp'), [
         'mapel_id' => $this->mapel->id,
         'fase' => 'E',
+        'cp' => 'Peserta didik menganalisis pola data cuaca.',
         'jumlah' => 25,
     ])->assertOk()->assertJsonPath('success', true);
 
@@ -200,6 +203,7 @@ test('jumlah TP tidak dibatasi dan tanpa angka AI bebas menentukan sendiri', fun
     $this->actingAs($this->admin)->postJson(route('cbt.guru.tujuan.generate_tp'), [
         'mapel_id' => $this->mapel->id,
         'fase' => 'E',
+        'cp' => 'Peserta didik menganalisis pola data cuaca.',
     ])->assertOk()->assertJsonPath('success', true);
 
     $log = AiGenerationLog::latest('id')->first();

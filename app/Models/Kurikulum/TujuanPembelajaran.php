@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Models\Kurikulum;
+
+use App\Models\AcademicSemester;
+use App\Models\CapaianPembelajaran;
+use App\Models\Concerns\BerjejakAudit;
+use App\Models\KartusoalItem;
+use App\Models\NilaiGuru;
+use App\Models\Question;
+use App\Models\Subject;
+use App\Models\Teacher;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Tujuan Pembelajaran milik satu guru pada satu mapel dan periode.
+ *
+ * Berbagi tabel dengan `CapaianPembelajaran`: baris ber-`teacher_id` adalah TP,
+ * baris `teacher_id NULL` adalah master CP. Pemisahan peran dilakukan lewat scope
+ * eksplisit `tp()` / `milikGuru()`: **tanpa global scope**, lihat
+ * docs/ANALISIS_REKOMENDASI_MODUL_TP.md §4 F2 — 541 rujukan kartu soal dan butir
+ * soal menunjuk baris master, sehingga global scope akan memutusnya tanpa cara
+ * memulihkannya.
+ *
+ * Aturan yang sama berlaku pada `CapaianPembelajaran`; keduanya dijaga
+ * `tests/Feature/TujuanPemindaiModelTest.php` (query dasar tidak boleh memuat
+ * `teacher_id`).
+ *
+ * @internal Query domain wajib lewat TujuanGuruService, atau diawali `->tp()` /
+ *           `->milikGuru()`. `TujuanPembelajaran::query()` tanpa scope ikut memuat
+ *           600 baris master CP. Relasi `KartusoalItem`, `Question`, dan `NilaiGuru`
+ *           sengaja menunjuk model ini supaya baris master tetap resolve.
+ */
+class TujuanPembelajaran extends Model
+{
+    use BerjejakAudit;
+
+    protected $table = 'capaian_pembelajaran';
+
+    /** Kolom TP dipakai bersama CapaianPembelajaran supaya dua model tidak menyimpang. */
+    protected $fillable = CapaianPembelajaran::KOLOM_TP;
+
+    protected $casts = CapaianPembelajaran::CASTS;
+
+    /*
+     * Scope peran di bawah ini pengganti global scope (§3.5 rencana fase 1): setiap
+     * query domain wajib memanggil salah satunya secara eksplisit.
+     */
+
+    /** Hanya baris TP, tanpa master CP. */
+    public function scopeTp(Builder $query): Builder
+    {
+        return $query->whereNotNull('teacher_id');
+    }
+
+    public function scopeMilikGuru(Builder $query, int $teacherId): Builder
+    {
+        return $query->where('teacher_id', $teacherId);
+    }
+
+    /** TP yang boleh dipakai butir soal dan kartu soal: aktif dan sudah disetujui. */
+    public function scopeAktif(Builder $query): Builder
+    {
+        return $query->where('is_active', true)->where('status', 'approved');
+    }
+
+    /** CP master asal TP ini. */
+    public function cp(): BelongsTo
+    {
+        return $this->belongsTo(CapaianPembelajaran::class, 'cp_id');
+    }
+
+    /** Elemen CP terkait. */
+    public function elemen(): BelongsTo
+    {
+        return $this->belongsTo(CpElemen::class, 'elemen_id');
+    }
+
+    public function kartuItems(): HasMany
+    {
+        return $this->hasMany(KartusoalItem::class, 'tujuan_pembelajaran_id');
+    }
+
+    public function soal(): HasMany
+    {
+        return $this->hasMany(Question::class, 'tujuan_pembelajaran_id');
+    }
+
+    public function nilai(): HasMany
+    {
+        return $this->hasMany(NilaiGuru::class, 'tujuan_pembelajaran_id');
+    }
+
+    /*
+     * Relasi identitas TP. Dipertahankan setara CapaianPembelajaran supaya aksi yang
+     * mengembalikan model TP bisa `->load('subject')` dan tampilan/serialisasi JSON
+     * tidak berubah. Pindah ke trait bersama kalau 1C menambah pemakaian.
+     */
+    public function mapel(): BelongsTo
+    {
+        return $this->belongsTo(Subject::class, 'mapel_id');
+    }
+
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(Subject::class, 'mapel_id');
+    }
+
+    public function teacher(): BelongsTo
+    {
+        return $this->belongsTo(Teacher::class, 'teacher_id');
+    }
+
+    public function penyetuju(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'disetujui_oleh');
+    }
+
+    public function academicSemester(): BelongsTo
+    {
+        return $this->belongsTo(AcademicSemester::class, 'academic_semester_id');
+    }
+
+    /** Semester alokasi hasil ATP (Ganjil/Genap); null = belum dialokasikan. */
+    public function atpSemester(): BelongsTo
+    {
+        return $this->belongsTo(AcademicSemester::class, 'atp_semester_id');
+    }
+
+    /**
+     * TP turunan. Jarang terpakai karena `cp_id` biasanya menunjuk master CP,
+     * tetapi pemeriksaan `isUsed()` harus tetap setara dengan model lama.
+     */
+    public function turunan(): HasMany
+    {
+        return $this->hasMany(self::class, 'cp_id');
+    }
+
+    /**
+     * Setara `CapaianPembelajaran::isUsed()`. Sejak 1B jalur tulis dan 1C jalur baca TP
+     * memakai model ini; salinan di model lama dipertahankan karena baris master CP tetap
+     * dibaca lewat sana.
+     */
+    public function isUsed(): bool
+    {
+        return $this->kartuItems()->exists()
+            || $this->soal()->exists()
+            || $this->nilai()->exists()
+            || $this->turunan()->exists();
+    }
+}

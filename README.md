@@ -340,6 +340,8 @@ Dokumentasi lengkap tersedia di folder `docs/`:
 - [Analisis Bank Soal AI Regulasi](docs/ANALISIS_BANK_SOAL_AI_REGULASI.md)
 - [Analisis Kartu Soal AI Regulasi](docs/ANALISIS_KARTU_SOAL_AI_REGULASI.md)
 - [Analisis TP AI Regulasi](docs/ANALISIS_TP_AI_REGULASI.md)
+- [Analisis & Rekomendasi Bangun Ulang Modul TP](docs/ANALISIS_REKOMENDASI_MODUL_TP.md)
+- [Rencana Implementasi Fase 1 Modul TP](docs/RENCANA_FASE1_MODUL_TP.md)
 - [Analisis UI/UX Dashboard Peran](docs/ANALISIS_UI_UX_DASHBOARD_PERAN.md)
 - [Roadmap Asesmen Nasional STEM](docs/ROADMAP_ASESMEN_NASIONAL_STEM.md)
 - [Rencana Perbaikan UI/UX Editor Bank Soal](docs/Rencana%20Perbaikan%20UI_UX%20Editor%20Bank%20Soal.md)

@@ -198,12 +198,18 @@ class KartusoalController extends Controller
     public function store(StoreKartusoalRequest $request): JsonResponse
     {
         $setting = AppSetting::instance();
+        $user = $request->user();
+
+        // Guru tidak boleh menitipkan kartu ke guru lain; admin/panitia bebas memilih.
+        $teacherId = $user?->hasRole(['admin', 'panitia'])
+            ? ($request->integer('teacher_id') ?: $user->teacher?->id)
+            : $user?->teacher?->id;
 
         $kartu = Kartusoal::create([
             'judul' => $request->input('judul'),
             'deskripsi' => $request->input('deskripsi'),
             'subject_id' => $request->integer('subject_id') ?: null,
-            'teacher_id' => $request->integer('teacher_id') ?: $request->user()?->teacher?->id,
+            'teacher_id' => $teacherId,
             'level' => $request->input('level'),
             'academic_year_id' => $request->integer('academic_year_id') ?: $setting->academic_year_id,
             'academic_semester_id' => $request->integer('academic_semester_id') ?: $setting->academic_semester_id,
@@ -234,6 +240,9 @@ class KartusoalController extends Controller
     public function edit(int $id): View
     {
         $kartu = Kartusoal::with('items')->findOrFail($id);
+
+        abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
+
         $mapels = $this->mapelsDropdown();
         $levels = $this->tingkatTersedia();
 
@@ -270,6 +279,8 @@ class KartusoalController extends Controller
     {
         $kartu = Kartusoal::with(['items.bank', 'items.soal.tujuanPembelajaran', 'items.tujuanPembelajaran', 'creator', 'updater', 'audits.user', 'subject', 'academicYear', 'academicSemester'])
             ->findOrFail($id);
+
+        abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
 
         if ($request->input('view') === 'html' || $request->header('X-Requested-View') === 'html') {
             $banks = QuestionBank::dapatDilihat($request->user())->orderBy('code')->get();
@@ -317,11 +328,50 @@ class KartusoalController extends Controller
             ], 422);
         }
 
+        // Mapel/periode adalah konteks TP butir. Mengubahnya tanpa merekonsiliasi
+        // butir akan meninggalkan TP yang tidak lagi cocok (dan ikut tersalin ke bank).
+        $subjectBaru = $request->integer('subject_id') ?: $kartu->subject_id;
+        $tahunBaru = $request->integer('academic_year_id') ?: $kartu->academic_year_id;
+        $semesterBaru = $request->integer('academic_semester_id') ?: $kartu->academic_semester_id;
+
+        $petaBerubah = (int) $subjectBaru !== (int) $kartu->subject_id
+            || (int) $tahunBaru !== (int) $kartu->academic_year_id
+            || (int) $semesterBaru !== (int) $kartu->academic_semester_id;
+
+        if ($petaBerubah) {
+            $kartu->loadMissing('items.soal');
+
+            $tujuanIds = $kartu->items
+                ->map(fn (KartusoalItem $item) => $item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id)
+                ->filter()
+                ->unique()
+                ->values();
+
+            if ($tujuanIds->isNotEmpty()) {
+                $sah = CapaianPembelajaran::query()
+                    ->cocokUntuk($subjectBaru ?: null, $tahunBaru ?: null, $semesterBaru ?: null)
+                    ->whereIn('id', $tujuanIds->all())
+                    ->count();
+
+                if ($sah !== $tujuanIds->count()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Mapel/periode kartu tidak dapat diubah karena ada butir yang memakai Tujuan Pembelajaran di luar mapel/periode baru. Perbarui atau lepaskan TP butir tersebut terlebih dahulu.',
+                    ], 422);
+                }
+            }
+        }
+
+        $user = $request->user();
+        $teacherId = $user?->hasRole(['admin', 'panitia'])
+            ? ($request->integer('teacher_id') ?: ($kartu->teacher_id ?: $user->teacher?->id))
+            : ($kartu->teacher_id ?: $user?->teacher?->id);
+
         $kartu->update([
             'judul' => $request->input('judul', $kartu->judul),
             'deskripsi' => $request->input('deskripsi', $kartu->deskripsi),
             'subject_id' => $request->integer('subject_id') ?: $kartu->subject_id,
-            'teacher_id' => $request->integer('teacher_id') ?: ($kartu->teacher_id ?: $request->user()?->teacher?->id),
+            'teacher_id' => $teacherId,
             'level' => $request->input('level', $kartu->level),
             'academic_year_id' => $request->integer('academic_year_id') ?: $kartu->academic_year_id,
             'academic_semester_id' => $request->integer('academic_semester_id') ?: $kartu->academic_semester_id,
@@ -1274,6 +1324,9 @@ class KartusoalController extends Controller
     public function workflowCheck(int $kartuId): JsonResponse
     {
         $kartu = Kartusoal::with('items')->findOrFail($kartuId);
+
+        abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
+
         $validasi = KartusoalValidasiService::analisis($kartu);
 
         return response()->json([
@@ -1308,6 +1361,9 @@ class KartusoalController extends Controller
     public function printPdf(int $kartuId): JsonResponse|View
     {
         $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
+
+        abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
+
         $setting = AppSetting::instance();
         $items = $kartu->items;
 
@@ -1338,6 +1394,8 @@ class KartusoalController extends Controller
     {
         $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
 
+        abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
+
         $bank = collect($kartu->paketBanks())->first(fn (array $b) => $b['id'] === $bankId);
 
         if (! $bank) {
@@ -1362,12 +1420,17 @@ class KartusoalController extends Controller
     {
         $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
 
+        abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
+
         return $exporter->downloadPdf($kartu, AppSetting::instance(), $kartu->items);
     }
 
     public function downloadPdfPaket(int $kartuId, int $bankId, KartusoalExportService $exporter): Response
     {
         $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
+
+        abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
+
         $bank = collect($kartu->paketBanks())->first(fn (array $b) => $b['id'] === $bankId);
 
         if (! $bank) {
@@ -1387,6 +1450,8 @@ class KartusoalController extends Controller
     public function downloadWord(int $kartuId, KartusoalExportService $exporter): StreamedResponse
     {
         $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
+
+        abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
 
         return $exporter->downloadWord($kartu, AppSetting::instance(), $kartu->items);
     }
@@ -1456,12 +1521,15 @@ class KartusoalController extends Controller
 
         DB::beginTransaction();
         try {
-            // Guru tanpa baris teacher (atau kartu yang tidak menaut guru) akan melahirkan
-            // bank tanpa teacher_id — bank seperti itu tak terlihat oleh guru mana pun di
-            // scopeDapatDilihat, jadi tolak dulu sebelum transaksi jalan.
-            $bankTeacherId = $kartu->teacher_id ?: $kartu->creator?->teacher?->id;
+            // Guru selalu memiliki bank hasil generate-nya sendiri (sama dengan
+            // QuestionBankController::store). teacher_id kartu bisa menunjuk guru lain
+            // pada data lama/impor, dan bank itu tidak akan terlihat oleh pembuatnya.
+            $user = auth()->user();
+            $bankTeacherId = $user?->hasRole(['admin', 'panitia'])
+                ? ($kartu->teacher_id ?: $kartu->creator?->teacher?->id)
+                : $user?->teacher?->id;
 
-            if (! $bankTeacherId && ! auth()->user()?->hasRole(['admin', 'panitia'])) {
+            if (! $bankTeacherId && ! $user?->hasRole(['admin', 'panitia'])) {
                 DB::rollBack();
 
                 return response()->json([
@@ -1617,7 +1685,26 @@ class KartusoalController extends Controller
         ]);
 
         $jumlah = (int) ($validated['jumlah'] ?? 3);
-        $tps = CapaianPembelajaran::whereIn('id', $validated['tp_ids'])->get();
+
+        // TP harus lolos gerbang yang sama dengan jalur tulis butir manual: aktif,
+        // cocok mapel/periode kartu, dan (untuk guru) boleh dipakai guru ini.
+        $user = $request->user();
+        $tpQuery = CapaianPembelajaran::query()
+            ->cocokUntuk($kartu->subject_id ?: null, $kartu->academic_year_id ?: null, $kartu->academic_semester_id ?: null)
+            ->whereIn('id', $validated['tp_ids']);
+
+        if (! $user?->hasRole(['admin', 'panitia'])) {
+            $tpQuery->dipakaiOleh($user?->teacher?->id);
+        }
+
+        $tps = $tpQuery->get();
+
+        if ($tps->count() !== count(array_unique($validated['tp_ids']))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ada Tujuan Pembelajaran yang tidak valid untuk mapel/periode kartu soal ini atau bukan milik Anda.',
+            ], 422);
+        }
 
         if ($tps->isEmpty()) {
             return response()->json(['success' => false, 'message' => 'TP tidak ditemukan.'], 422);

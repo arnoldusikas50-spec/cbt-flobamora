@@ -2,7 +2,7 @@
 
 namespace App\Actions\Tujuan;
 
-use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
 
 /**
@@ -10,7 +10,7 @@ use App\Models\Teacher;
  */
 class DuplikasiTujuanAction extends AksiTujuan
 {
-    public function execute(Teacher $guru, int $tujuanId): CapaianPembelajaran
+    public function execute(Teacher $guru, int $tujuanId): TujuanPembelajaran
     {
         $asal = $this->milikGuru($guru, $tujuanId);
 
@@ -20,9 +20,10 @@ class DuplikasiTujuanAction extends AksiTujuan
         // menembus batas dan melempar error ke pengguna.
         $kode = $this->kodeKosong(mb_substr($kode, 0, 20), $asal);
 
-        $baru = CapaianPembelajaran::create([
+        $baru = TujuanPembelajaran::create([
             'teacher_id' => $guru->id,
             'mapel_id' => $asal->mapel_id,
+            'cp_id' => $asal->cp_id,
             'academic_year_id' => $asal->academic_year_id,
             'academic_semester_id' => $asal->academic_semester_id,
             'tingkat' => $asal->tingkat,
@@ -37,6 +38,12 @@ class DuplikasiTujuanAction extends AksiTujuan
             'materi_pokok' => $asal->materi_pokok,
             'kriteria_ketercapaian' => $asal->kriteria_ketercapaian,
             'is_active' => true,
+            // Salinan bukan TP baru yang siap dipakai: kembalikan ke draft dan
+            // lepaskan alokasi ATP agar tidak menggelembungkan cakupan/ATP.
+            'status' => 'draft',
+            'urutan' => null,
+            'jp' => null,
+            'atp_semester_id' => null,
         ]);
 
         return $baru;
@@ -47,13 +54,13 @@ class DuplikasiTujuanAction extends AksiTujuan
      * kode dipanggil ulang dengan angka buntut sampai bebas (CI4 menabrak dirinya sendiri
      * dengan dua "10.1-COPY").
      */
-    private function kodeKosong(string $kode, CapaianPembelajaran $asal): string
+    private function kodeKosong(string $kode, TujuanPembelajaran $asal): string
     {
         $uji = $kode;
 
         for ($nomor = 2; $nomor <= 999; $nomor++) {
-            $ada = CapaianPembelajaran::query()
-                ->where('teacher_id', (int) $asal->teacher_id)
+            $ada = TujuanPembelajaran::query()
+                ->milikGuru((int) $asal->teacher_id)
                 ->where('academic_semester_id', (int) $asal->academic_semester_id)
                 ->where('mapel_id', (int) $asal->mapel_id)
                 ->where('kode', $uji)

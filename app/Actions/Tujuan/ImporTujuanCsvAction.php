@@ -26,9 +26,10 @@ class ImporTujuanCsvAction extends AksiTujuan
     }
 
     /**
+     * @param  'draft'|null  $status  Status awal baris impor; null = default DB.
      * @return array{saved: int, skipped: int, replaced: int, protected: int, message: string}
      */
-    public function execute(Teacher $guru, int $subjectId, string $isi): array
+    public function execute(Teacher $guru, int $subjectId, string $isi, ?string $status = null): array
     {
         if ($subjectId <= 0) {
             throw new InvalidArgumentException('Pilih Mata Pelajaran terlebih dahulu');
@@ -44,7 +45,22 @@ class ImporTujuanCsvAction extends AksiTujuan
         // Dua format CI4: tiga kolom ringkas (kode | rumusan | tingkat) atau sebelas kolom
         // lengkap. Kolom keduanya sama-sama bernama "Rumusan TP", jadi yang membedakan
         // adalah jumlah kolom header, bukan namanya.
-        $sederhana = count($header) <= 3;
+        $jumlahKolom = count($header);
+
+        if ($jumlahKolom <= 3) {
+            $sederhana = true;
+            $this->pastikanHeader($header, ['kode', 'rumusan', 'tingkat'], 'format ringkas 3 kolom (Kode TP | Rumusan TP | Tingkat)');
+        } elseif ($jumlahKolom >= 11) {
+            $sederhana = false;
+            $this->pastikanHeader($header, [
+                'kode', 'rumusan', 'level', 'tingkat', 'fase', 'materi',
+                'kode', 'elemen', 'sikap', 'keterampilan', 'kktp',
+            ], 'format lengkap 11 kolom');
+        } else {
+            throw new InvalidArgumentException(
+                'Format berkas tidak dikenal: header memiliki '.$jumlahKolom.' kolom. Gunakan template unduhan (3 kolom ringkas atau 11 kolom lengkap).'
+            );
+        }
 
         $maks = (int) config('cbt.import.max_tp_rows', 500);
         $data = array_slice(array_slice($baris, 1), 0, $maks);
@@ -73,6 +89,7 @@ class ImporTujuanCsvAction extends AksiTujuan
                     'tingkat' => $tingkat,
                     'fase' => CapaianPembelajaran::faseDariTingkat($tingkat),
                     'mapel_id' => $subjectId,
+                    'status' => $status,
                 ];
 
                 continue;
@@ -97,6 +114,7 @@ class ImporTujuanCsvAction extends AksiTujuan
                 'tp_keterampilan' => trim((string) ($kolom[9] ?? '')),
                 'kriteria_ketercapaian' => trim((string) ($kolom[10] ?? '')),
                 'mapel_id' => $subjectId,
+                'status' => $status,
             ];
         }
 
@@ -114,6 +132,28 @@ class ImporTujuanCsvAction extends AksiTujuan
         }
 
         return $hasil;
+    }
+
+    /**
+     * Header menentukan posisi kolom data; berkas dengan kolom tertukar akan menulis
+     * nilai ke field yang salah tanpa terlihat. Kata kunci diperiksa longgar
+     * (huruf kecil, substring) karena judul header boleh berlabel panjang.
+     *
+     * @param  array<int, mixed>  $header
+     * @param  array<int, string>  $kataKunci
+     */
+    private function pastikanHeader(array $header, array $kataKunci, string $format): void
+    {
+        foreach ($kataKunci as $i => $kata) {
+            $judul = mb_strtolower(trim((string) ($header[$i] ?? '')));
+
+            if ($judul === '' || ! str_contains($judul, $kata)) {
+                throw new InvalidArgumentException(
+                    'Header berkas tidak sesuai '.$format
+                    .' (kolom ke-'.($i + 1).' seharusnya mengandung "'.$kata.'", ditemukan "'.trim((string) ($header[$i] ?? '')).'"). Unduh template terbaru.'
+                );
+            }
+        }
     }
 
     /**

@@ -109,20 +109,22 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse($capaians as $cp)
                 @php
-                    $faseText = '-';
-                    $faseBadge = $pillNeutral;
-                    if ($cp->tingkat === 'D') {
-                        $faseText = 'Fase D';
-                        $faseBadge = $pillSky;
-                    } elseif (in_array($cp->tingkat, ['10', 'E'])) {
-                        $faseText = 'Fase E';
-                        $faseBadge = $pillPrimary;
-                    } elseif (in_array($cp->tingkat, ['11', '12', 'F'])) {
-                        $faseText = 'Fase F';
-                        $faseBadge = $pillOk;
-                    } elseif ($cp->tingkat) {
-                        $faseText = 'Kls ' . $cp->tingkat;
-                    }
+                    $faseNilai = strtoupper((string) ($cp->fase ?: ''));
+                    $tingkatNilai = strtoupper((string) ($cp->tingkat ?: ''));
+                    $faseLabel = $faseNilai !== '' ? $faseNilai
+                        : (in_array($tingkatNilai, ['D', '7', '8', '9'], true) ? 'D'
+                        : (in_array($tingkatNilai, ['E', '10'], true) ? 'E'
+                        : (in_array($tingkatNilai, ['F', '11', '12', '13'], true) ? 'F'
+                        : (in_array($tingkatNilai, ['A', '1', '2'], true) ? 'A'
+                        : (in_array($tingkatNilai, ['B', '3', '4'], true) ? 'B'
+                        : (in_array($tingkatNilai, ['C', '5', '6'], true) ? 'C' : ''))))));
+                    $faseText = $faseLabel !== '' ? 'Fase '.$faseLabel : ($cp->tingkat ? 'Kls '.$cp->tingkat : '-');
+                    $faseBadge = match ($faseLabel) {
+                        'D' => $pillSky,
+                        'E' => $pillPrimary,
+                        'F' => $pillOk,
+                        default => $pillNeutral,
+                    };
                 @endphp
                 <tr class="transition hover:bg-slate-50/70">
                     <td class="px-4 py-2.5"><code class="font-mono text-[0.85rem] font-bold text-primary-600">{{ $cp->kode }}</code></td>
@@ -139,6 +141,8 @@
                             data-kode="{{ $cp->kode }}"
                             data-mapel="{{ $cp->mapel_id }}"
                             data-tingkat="{{ $cp->tingkat }}"
+                            data-fase="{{ $cp->fase }}"
+                            data-elemen="{{ $cp->elemen_cp }}"
                             data-deskripsi="{{ $cp->deskripsi }}"
                             title="Edit">
                             <i class="ri ri-edit-fill"></i>
@@ -194,7 +198,7 @@
                                placeholder="Contoh: MAT.D.1 / CP-001" maxlength="30" required>
                         <p class="mt-1 text-[0.7rem] text-slate-500">Unik per mata pelajaran &amp; fase.</p>
                     </div>
-                    <div class="col-span-12 md:col-span-5">
+                    <div class="col-span-12 md:col-span-4">
                         <label class="{{ $lbl }}" for="cp_mapel_id">Mata Pelajaran</label>
                         <select class="{{ $inp }} w-full" id="cp_mapel_id" name="mapel_id">
                             <option value="">-- Semua / Umum (Lintas Mapel) --</option>
@@ -203,15 +207,22 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-span-12 md:col-span-3">
-                        <label class="{{ $lbl }}" for="cp_tingkat">Fase / Tingkat</label>
-                        <select class="{{ $inp }} w-full" id="cp_tingkat" name="tingkat">
+                    <div class="col-span-12 md:col-span-4">
+                        <label class="{{ $lbl }}" for="cp_fase">Fase CP 046</label>
+                        <select class="{{ $inp }} w-full" id="cp_fase" name="fase">
                             <option value="">-- Pilih Fase --</option>
-                            <option value="D">D (SMP)</option>
-                            <option value="10">E (SMA Kelas 10)</option>
-                            <option value="11">F (SMA Kelas 11)</option>
-                            <option value="12">F (SMA Kelas 12)</option>
+                            <option value="A">A (Kelas 1-2 SD)</option>
+                            <option value="B">B (Kelas 3-4 SD)</option>
+                            <option value="C">C (Kelas 5-6 SD)</option>
+                            <option value="D">D (Kelas 7-9 SMP)</option>
+                            <option value="E">E (Kelas 10 SMA/SMK)</option>
+                            <option value="F">F (Kelas 11-12 SMA/SMK)</option>
                         </select>
+                    </div>
+                    <div class="col-span-12">
+                        <label class="{{ $lbl }}" for="cp_elemen_cp">Elemen CP</label>
+                        <input type="text" class="{{ $inp }} w-full" id="cp_elemen_cp" name="elemen_cp"
+                               placeholder="Contoh: Bilangan dan Operasi / Menyimak dan Berbicara" maxlength="100">
                     </div>
                     <div class="col-span-12">
                         <label class="{{ $lbl }}" for="cp_deskripsi">Deskripsi CP <span class="text-red-600">*</span></label>
@@ -281,7 +292,9 @@ document.addEventListener('DOMContentLoaded', function () {
         byId('cp_id').value = b.id;
         byId('cp_kode').value = b.kode;
         byId('cp_mapel_id').value = b.mapel || '';
-        byId('cp_tingkat').value = b.tingkat || '';
+        const faseDariTingkat = { 'D': 'D', '7': 'D', '8': 'D', '9': 'D', '10': 'E', 'E': 'E', '11': 'F', '12': 'F', '13': 'F', 'F': 'F', 'A': 'A', 'B': 'B', 'C': 'C' };
+        byId('cp_fase').value = b.fase || faseDariTingkat[b.tingkat] || '';
+        byId('cp_elemen_cp').value = b.elemen || '';
         byId('cp_deskripsi').value = b.deskripsi;
         Alpine.store('modals').open = '#modalCp';
     });

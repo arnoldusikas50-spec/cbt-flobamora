@@ -22,7 +22,7 @@ class GenerasiAlutDariTpAction
     ) {}
 
     /**
-     * @param array<string, mixed> $konteks keys: mapel, fase, jp_total, tp (list), catatan
+     * @param  array<string, mixed>  $konteks  keys: mapel, fase, jp_total, tp (list), catatan
      * @return array{alur: array<int, array<string, mixed>>, total_jp: int, catatan: string}
      */
     public function execute(User $user, array $konteks): array
@@ -48,7 +48,7 @@ class GenerasiAlutDariTpAction
     }
 
     /**
-     * @param array<string, mixed> $k
+     * @param  array<string, mixed>  $k
      * @return array{0: string, 1: string}
      */
     public function bangunPrompt(array $k): array
@@ -125,8 +125,8 @@ class GenerasiAlutDariTpAction
     }
 
     /**
-     * @param array<string, mixed> $hasil
-     * @param array<string, mixed> $konteks
+     * @param  array<string, mixed>  $hasil
+     * @param  array<string, mixed>  $konteks
      * @return array{alur: array<int, array<string, mixed>>, total_jp: int, catatan: string}
      */
     private function normalisasi(array $hasil, array $konteks): array

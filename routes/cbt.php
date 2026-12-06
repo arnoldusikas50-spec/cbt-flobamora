@@ -24,7 +24,12 @@ use App\Http\Controllers\ExamGradeController;
 use App\Http\Controllers\ExamReportController;
 use App\Http\Controllers\ExamScheduleController;
 use App\Http\Controllers\Guru\NilaiController as GuruNilaiController;
+use App\Http\Controllers\Guru\TujuanAtpController;
 use App\Http\Controllers\Guru\TujuanController;
+use App\Http\Controllers\Guru\TujuanCrudController;
+use App\Http\Controllers\Guru\TujuanAiController;
+use App\Http\Controllers\Guru\TujuanImportExportController;
+use App\Http\Controllers\Guru\TujuanIndexController;
 use App\Http\Controllers\KartusoalController;
 use App\Http\Controllers\Master\AcademicYearController;
 use App\Http\Controllers\Master\ClassroomController;
@@ -812,50 +817,53 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::prefix('learning-objectives')->name('guru.tujuan.')->middleware(['auth', 'cbt.role:admin,guru,panitia'])->group(function () {
-        Route::get('/', [TujuanController::class, 'index'])->name('index');
+        Route::get('/', [TujuanIndexController::class, 'index'])->name('index');
 
         // Berkas & daftar: URI statis didaftarkan lebih dulu agar tidak tertangkap /{id}.
-        Route::get('template', [TujuanController::class, 'template'])->name('template');
-        Route::get('export', [TujuanController::class, 'ekspor'])->name('export');
-        Route::get('export-pdf', [TujuanController::class, 'exportPdf'])->name('export_pdf');
-        Route::get('alut-export', [TujuanController::class, 'alutExport'])->name('alut_export');
-        Route::get('next-kode', [TujuanController::class, 'nextKode'])->name('next_kode');
-        Route::get('cp-opsi', [TujuanController::class, 'cpOpsi'])->name('cp_opsi');
-        Route::post('import', [TujuanController::class, 'imporBerkas'])->name('import')->middleware('throttle:6,1');
-        Route::post('batch', [TujuanController::class, 'batchStore'])->name('batch')->middleware('throttle:10,1');
-        Route::post('bulk-delete', [TujuanController::class, 'bulkDestroy'])->name('bulk_destroy')->middleware('throttle:20,1');
-        Route::post('bulk-toggle', [TujuanController::class, 'bulkToggleStatus'])->name('bulk_toggle')->middleware('throttle:20,1');
-        Route::post('copy-from', [TujuanController::class, 'salinSemester'])->name('copy_from')->middleware('throttle:10,1');
-        Route::post('kktp', [TujuanController::class, 'generateKktp'])->name('kktp')->middleware('throttle:10,1');
-        Route::post('generate-tp', [TujuanController::class, 'generateTpFromCp'])->name('generate_tp')->middleware('throttle:10,1');
-        Route::post('regenerate-tp', [TujuanController::class, 'regenerateTp'])->name('regenerate_tp')->middleware('throttle:10,1');
-        Route::post('alut', [TujuanController::class, 'generateAlut'])->name('alut')->middleware('throttle:10,1');
-        Route::post('alut-apply', [TujuanController::class, 'applyAlut'])->name('alut_apply')->middleware('throttle:20,1');
+        Route::get('template', [TujuanImportExportController::class, 'template'])->name('template');
+        Route::get('export', [TujuanImportExportController::class, 'ekspor'])->name('export');
+        Route::get('export-pdf', [TujuanImportExportController::class, 'exportPdf'])->name('export_pdf');
+        Route::get('alut-export', [TujuanImportExportController::class, 'alutExport'])->name('alut_export');
+        Route::get('next-kode', [TujuanIndexController::class, 'nextKode'])->name('next_kode');
+        Route::get('cp-opsi', [TujuanIndexController::class, 'cpOpsi'])->name('cp_opsi');
+        Route::post('import', [TujuanImportExportController::class, 'imporBerkas'])->name('import')->middleware('throttle:6,1');
+        Route::post('batch', [TujuanCrudController::class, 'batchStore'])->name('batch')->middleware('throttle:10,1');
+        Route::post('bulk-delete', [TujuanCrudController::class, 'bulkDestroy'])->name('bulk_destroy')->middleware('throttle:20,1');
+        Route::post('bulk-toggle', [TujuanCrudController::class, 'bulkToggleStatus'])->name('bulk_toggle')->middleware('throttle:20,1');
+        Route::post('copy-from', [TujuanCrudController::class, 'salinSemester'])->name('copy_from')->middleware('throttle:10,1');
+        Route::post('kktp', [TujuanAiController::class, 'generateKktp'])->name('kktp')->middleware('throttle:10,1');
+        Route::post('generate-tp', [TujuanAiController::class, 'generateTpFromCp'])->name('generate_tp')->middleware('throttle:10,1');
+        Route::post('regenerate-tp', [TujuanAiController::class, 'regenerateTp'])->name('regenerate_tp')->middleware('throttle:10,1');
+        Route::post('alut', [TujuanAiController::class, 'generateAlut'])->name('alut')->middleware('throttle:10,1');
+        Route::post('alut-apply', [TujuanAiController::class, 'applyAlut'])->name('alut_apply')->middleware('throttle:20,1');
+        Route::get('atp-riwayat', [TujuanAtpController::class, 'atpRiwayat'])->name('atp_riwayat');
+        Route::post('atp-riwayat/{versi}/terapkan', [TujuanAtpController::class, 'terapkanVersiAtp'])->whereNumber('versi')->name('atp_terapkan_versi');
 
-        Route::post('/', [TujuanController::class, 'store'])->name('store')->middleware('throttle:30,1');
-        Route::put('{id}', [TujuanController::class, 'update'])->whereNumber('id')->name('update')->middleware('throttle:30,1');
-        Route::delete('{id}', [TujuanController::class, 'destroy'])->whereNumber('id')->name('destroy')->middleware('throttle:30,1');
-        Route::post('{id}/duplicate', [TujuanController::class, 'duplicate'])->whereNumber('id')->name('duplicate')->middleware('throttle:20,1');
-        Route::post('{id}/toggle', [TujuanController::class, 'toggleStatus'])->whereNumber('id')->name('toggle')->middleware('throttle:30,1');
-        Route::post('{id}/approve', [TujuanController::class, 'approve'])->whereNumber('id')->name('approve')->middleware('throttle:30,1');
+        Route::post('/', [TujuanCrudController::class, 'store'])->name('store')->middleware('throttle:30,1');
+        Route::put('{id}', [TujuanCrudController::class, 'update'])->whereNumber('id')->name('update')->middleware('throttle:30,1');
+        Route::delete('{id}', [TujuanCrudController::class, 'destroy'])->whereNumber('id')->name('destroy')->middleware('throttle:30,1');
+        Route::post('{id}/duplicate', [TujuanCrudController::class, 'duplicate'])->whereNumber('id')->name('duplicate')->middleware('throttle:20,1');
+        Route::post('{id}/toggle', [TujuanCrudController::class, 'toggleStatus'])->whereNumber('id')->name('toggle')->middleware('throttle:30,1');
+        Route::post('{id}/approve', [TujuanCrudController::class, 'approve'])->whereNumber('id')->name('approve')->middleware('throttle:30,1');
+        Route::post('{id}/reject', [TujuanCrudController::class, 'reject'])->whereNumber('id')->name('reject')->middleware('throttle:30,1');
     });
 
     // CI4 legacy alias for guru/tujuan
     Route::prefix('guru/tujuan')->name('guru.tujuan.legacy.')->middleware(['auth', 'cbt.role:admin,guru,panitia'])->group(function () {
-        Route::get('/', [TujuanController::class, 'index']);
-        Route::get('template', [TujuanController::class, 'template']);
-        Route::get('download_template', [TujuanController::class, 'template']);
-        Route::get('export', [TujuanController::class, 'exportPdf']);
-        Route::get('export_excel', [TujuanController::class, 'ekspor']);
-        Route::get('get_next_kode', [TujuanController::class, 'nextKode']);
-        Route::get('cp_opsi', [TujuanController::class, 'cpOpsi']);
-        Route::post('create', [TujuanController::class, 'store']);
-        Route::post('delete', [TujuanController::class, 'destroy']);
-        Route::post('toggleStatus', [TujuanController::class, 'toggleStatus']);
-        Route::post('bulkToggleStatus', [TujuanController::class, 'bulkToggleStatus']);
-        Route::post('duplicate', [TujuanController::class, 'duplicate']);
-        Route::post('copy_from', [TujuanController::class, 'salinSemester']);
-        Route::post('import_excel', [TujuanController::class, 'imporBerkas']);
+        Route::get('/', [TujuanIndexController::class, 'index']);
+        Route::get('template', [TujuanImportExportController::class, 'template']);
+        Route::get('download_template', [TujuanImportExportController::class, 'template']);
+        Route::get('export', [TujuanImportExportController::class, 'exportPdf']);
+        Route::get('export_excel', [TujuanImportExportController::class, 'ekspor']);
+        Route::get('get_next_kode', [TujuanIndexController::class, 'nextKode']);
+        Route::get('cp_opsi', [TujuanIndexController::class, 'cpOpsi']);
+        Route::post('create', [TujuanCrudController::class, 'store']);
+        Route::post('delete', [TujuanCrudController::class, 'destroy']);
+        Route::post('toggleStatus', [TujuanCrudController::class, 'toggleStatus']);
+        Route::post('bulkToggleStatus', [TujuanCrudController::class, 'bulkToggleStatus']);
+        Route::post('duplicate', [TujuanCrudController::class, 'duplicate']);
+        Route::post('copy_from', [TujuanCrudController::class, 'salinSemester']);
+        Route::post('import_excel', [TujuanImportExportController::class, 'imporBerkas']);
     });
 
     /*

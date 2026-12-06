@@ -3,7 +3,7 @@
 namespace App\Actions\Tujuan;
 
 use App\Models\AcademicSemester;
-use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -33,7 +33,8 @@ class SalinTujuanAction extends AksiTujuan
             throw new InvalidArgumentException('Semester asal dan semester tujuan sama.');
         }
 
-        $asal = CapaianPembelajaran::query()
+        $asal = TujuanPembelajaran::query()
+            ->tp()
             ->where('teacher_id', $guru->id)
             ->where('mapel_id', $subjectId)
             ->where('academic_semester_id', $semesterAsal)
@@ -67,9 +68,10 @@ class SalinTujuanAction extends AksiTujuan
                 // bila sudah terpakai, ambil nomor berikutnya daripada menabrak indeks unik.
                 $kode = $this->pakaiKode($guru, $sumber, $target);
 
-                CapaianPembelajaran::create([
+                TujuanPembelajaran::create([
                     'teacher_id' => $guru->id,
                     'mapel_id' => $subjectId,
+                    'cp_id' => $sumber->cp_id,
                     'academic_year_id' => $tahunTarget ?? $sumber->academic_year_id,
                     'academic_semester_id' => $target,
                     'tingkat' => $sumber->tingkat,
@@ -84,6 +86,13 @@ class SalinTujuanAction extends AksiTujuan
                     'materi_pokok' => $sumber->materi_pokok,
                     'kriteria_ketercapaian' => $sumber->kriteria_ketercapaian,
                     'is_active' => true,
+                    // Salinan ke semester lain diperlakukan sebagai TP baru:
+                    // kembali ke draft agar tidak membawa status approved
+                    // tanpa peninjauan ulang (konsisten dengan duplikasi).
+                    'status' => 'draft',
+                    'atp_semester_id' => null,
+                    'urutan' => null,
+                    'jp' => null,
                 ]);
 
                 $sudahAda[] = $teks;
@@ -100,7 +109,7 @@ class SalinTujuanAction extends AksiTujuan
         return ['copied' => $tersalin, 'skipped' => $dilewati, 'message' => $pesan];
     }
 
-    private function pakaiKode(Teacher $guru, CapaianPembelajaran $sumber, int $target): string
+    private function pakaiKode(Teacher $guru, TujuanPembelajaran $sumber, int $target): string
     {
         $kode = trim((string) $sumber->kode);
         $tingkat = (int) ($sumber->tingkat ?? 0);
@@ -109,7 +118,8 @@ class SalinTujuanAction extends AksiTujuan
             return $this->tujuan->kodeBerikut($guru, (int) $sumber->mapel_id, $target, $tingkat);
         }
 
-        $terpakai = CapaianPembelajaran::query()
+        $terpakai = TujuanPembelajaran::query()
+            ->tp()
             ->where('teacher_id', $guru->id)
             ->where('academic_semester_id', $target)
             ->where('mapel_id', (int) $sumber->mapel_id)

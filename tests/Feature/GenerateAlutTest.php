@@ -178,7 +178,7 @@ test('generate ALUT menskala ulang JP bila total AI meleset', function () {
     expect($res->json('data.total_jp'))->toBe(30);
 });
 
-test('apply ALUT mengisi urutan JP dan memindahkan semester TP', function () {
+test('apply ALUT mengisi urutan JP dan mengalokasikan semester ATP', function () {
     $tahun = AcademicYear::query()->where('is_active', true)->first();
     $genap = AcademicSemester::create([
         'academic_year_id' => $tahun->id,
@@ -186,9 +186,11 @@ test('apply ALUT mengisi urutan JP dan memindahkan semester TP', function () {
         'is_active' => false,
     ]);
     $ganjil = AcademicSemester::query()->where('is_active', true)->first();
+    $semesterAsal = $this->tp1->academic_semester_id;
 
     $res = $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
         'mapel_id' => $this->mapel->id,
+        'jp_total' => 20,
         'alur' => [
             ['semester' => 'Ganjil', 'items' => [
                 ['tp_id' => $this->tp1->id, 'kode' => '10.1', 'jp' => 4, 'urutan' => 1],
@@ -204,16 +206,20 @@ test('apply ALUT mengisi urutan JP dan memindahkan semester TP', function () {
 
     $this->tp1->refresh();
     $this->tp3->refresh();
-    expect($this->tp1->academic_semester_id)->toBe($ganjil->id)
+    // Alokasi ATP disimpan di atp_semester_id; semester asal TP tidak ditimpa.
+    expect($this->tp1->atp_semester_id)->toBe($ganjil->id)
+        ->and($this->tp1->academic_semester_id)->toBe($semesterAsal)
         ->and($this->tp1->urutan)->toBe(1)
         ->and($this->tp1->jp)->toBe(4)
-        ->and($this->tp3->academic_semester_id)->toBe($genap->id)
+        ->and($this->tp3->atp_semester_id)->toBe($genap->id)
+        ->and($this->tp3->academic_semester_id)->toBe($semesterAsal)
         ->and($this->tp3->jp)->toBe(10);
 });
 
 test('apply ALUT menolak TP di luar wewenang guru', function () {
     $res = $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
         'mapel_id' => $this->mapel->id,
+        'jp_total' => 2,
         'alur' => [['semester' => 'Ganjil', 'items' => [
             ['tp_id' => 999999, 'kode' => 'X.1', 'jp' => 2, 'urutan' => 1],
         ]]],
@@ -264,9 +270,18 @@ test('TP hasil batch berstatus draf, ditolak ALUT, lalu bisa disetujui', functio
         'jp_total' => 20,
     ])->assertStatus(422)->assertJsonPath('success', false);
 
-    // Setujui → status approved.
+    // Setujui → status approved. Guru bukan reviewer, admin/panitia yang menyetujui.
     $this->actingAs($this->guru)
         ->postJson(route('cbt.guru.tujuan.approve', $draft->id))
+        ->assertStatus(403);
+
+    $admin = User::create([
+        'name' => 'Admin ALUT', 'username' => 'adminalut', 'email' => 'adminalut@sekolah.sch.id',
+        'password' => bcrypt('secret'), 'role' => 'admin', 'is_active' => true,
+    ]);
+
+    $this->actingAs($admin)
+        ->postJson(route('cbt.guru.tujuan.approve', $draft->id), ['id_guru' => $this->teacher->id])
         ->assertOk();
     expect($draft->fresh()->status)->toBe('approved');
 });
@@ -280,4 +295,248 @@ test('ekspor tidak memuat TP berstatus draf', function () {
         ->assertOk()
         ->assertDontSee('Mengidentifikasi organel sel.')
         ->assertSee('Menganalisis fungsi mitokondria.');
+});
+
+test('generate ALUT menolak TP nonaktif', function () {
+    $this->tp1->update(['is_active' => false]);
+
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut'), [
+        'tp_ids' => [$this->tp1->id, $this->tp2->id],
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 20,
+    ])->assertStatus(422)->assertJsonPath('success', false);
+});
+
+test('ekspor ALUT tidak memuat TP nonaktif', function () {
+    $this->tp1->update(['urutan' => 1, 'jp' => 4, 'is_active' => false]);
+    $this->tp2->update(['urutan' => 2, 'jp' => 6]);
+
+    $this->actingAs($this->guru)->get(route('cbt.guru.tujuan.alut_export'))
+        ->assertOk()
+        ->assertDontSee('Mengidentifikasi organel sel.')
+        ->assertSee('Menganalisis fungsi mitokondria.');
+});
+
+test('apply ALUT menolak TP yang muncul ganda', function () {
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 5,
+        'alur' => [['semester' => 'Ganjil', 'items' => [
+            ['tp_id' => $this->tp1->id, 'jp' => 2, 'urutan' => 1],
+            ['tp_id' => $this->tp1->id, 'jp' => 3, 'urutan' => 2],
+        ]]],
+    ])->assertStatus(422)->assertJsonPath('success', false);
+});
+
+test('apply ALUT menolak total JP yang tidak sama dengan yang disetujui', function () {
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 10,
+        'alur' => [['semester' => 'Ganjil', 'items' => [
+            ['tp_id' => $this->tp1->id, 'jp' => 2, 'urutan' => 1],
+            ['tp_id' => $this->tp2->id, 'jp' => 3, 'urutan' => 2],
+        ]]],
+    ])->assertStatus(422)->assertJsonPath('success', false);
+});
+
+test('apply ALUT mengganti alokasi lama dan menerima JP di atas dua puluh', function () {
+    $this->tp1->update(['urutan' => 1, 'jp' => 4]);
+    $this->tp3->update(['urutan' => 2, 'jp' => 6]);
+
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 30,
+        'allow_partial' => true,
+        'alur' => [['semester' => 'Ganjil', 'items' => [
+            ['tp_id' => $this->tp2->id, 'jp' => 30, 'urutan' => 1],
+        ]]],
+    ])->assertOk()
+        ->assertJsonPath('data.updated', 1)
+        ->assertJsonPath('data.dibersihkan', 2);
+
+    expect($this->tp1->fresh()->urutan)->toBeNull()
+        ->and($this->tp1->fresh()->jp)->toBeNull()
+        ->and($this->tp3->fresh()->urutan)->toBeNull()
+        ->and($this->tp2->fresh()->jp)->toBe(30);
+});
+
+test('apply ALUT melaporkan TP yang semester tujuannya tidak ditemukan', function () {
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 2,
+        'allow_partial' => true,
+        'alur' => [['semester' => 'Genap', 'items' => [
+            ['tp_id' => $this->tp1->id, 'jp' => 2, 'urutan' => 1],
+        ]]],
+    ])->assertOk()
+        ->assertJsonPath('data.semester_dilewati', ['10.1']);
+
+    expect((int) $this->tp1->fresh()->atp_semester_id)->toBe(0)
+        ->and($this->tp1->fresh()->jp)->toBe(2);
+});
+
+test('generate ALUT menolak TP dari fase berbeda', function () {
+    $tpFaseF = CapaianPembelajaran::create([
+        'teacher_id' => $this->teacher->id,
+        'mapel_id' => $this->mapel->id,
+        'academic_year_id' => AcademicYear::query()->value('id'),
+        'academic_semester_id' => AcademicSemester::query()->value('id'),
+        'tingkat' => '11',
+        'fase' => 'F',
+        'kode' => '11.1',
+        'deskripsi' => 'Menganalisis sistem gerak manusia.',
+        'status' => 'approved',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut'), [
+        'tp_ids' => [$this->tp1->id, $tpFaseF->id],
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 20,
+    ])->assertStatus(422)->assertJsonPath('success', false);
+});
+
+test('generate ALUT melaporkan TP fase yang belum dipilih', function () {
+    palsukanGeminiAlut([
+        'alur' => [[
+            'semester' => 'Ganjil',
+            'items' => [
+                ['kode' => '10.1', 'jp' => 5, 'urutan' => 1],
+                ['kode' => '10.2', 'jp' => 5, 'urutan' => 2],
+            ],
+        ]],
+    ]);
+
+    $res = $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut'), [
+        'tp_ids' => [$this->tp1->id, $this->tp2->id],
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 10,
+    ])->assertOk();
+
+    $cakupan = $res->json('data.cakupan_fase');
+
+    expect($cakupan['fase'])->toBe('E')
+        ->and($cakupan['total'])->toBe(3)
+        ->and($cakupan['terpilih'])->toBe(2)
+        ->and(array_column($cakupan['belum'], 'kode'))->toBe(['10.3']);
+});
+
+test('apply ALUT menolak ATP parsial tanpa allow_partial', function () {
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 4,
+        'alur' => [['semester' => 'Ganjil', 'items' => [
+            ['tp_id' => $this->tp2->id, 'jp' => 4, 'urutan' => 1],
+        ]]],
+    ])->assertStatus(422)
+        ->assertJsonPath('success', false)
+        ->assertJsonPath('data.fase', 'E')
+        ->assertJsonPath('data.tp_belum_masuk', ['10.1', '10.3']);
+});
+
+test('apply ALUT mencatat versi ATP dan riwayatnya dapat dibaca', function () {
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 9,
+        'alur' => [['semester' => 'Ganjil', 'items' => [
+            ['tp_id' => $this->tp1->id, 'jp' => 2, 'urutan' => 1],
+            ['tp_id' => $this->tp2->id, 'jp' => 3, 'urutan' => 2],
+            ['tp_id' => $this->tp3->id, 'jp' => 4, 'urutan' => 3],
+        ]]],
+    ])->assertOk();
+
+    $versi = App\Models\AtpVersi::where('teacher_id', $this->teacher->id)->firstOrFail();
+
+    expect((int) $versi->total_jp)->toBe(9)
+        ->and($versi->fase)->toBe('E')
+        ->and($versi->alur[0]['semester'])->toBe('Ganjil');
+
+    $this->actingAs($this->guru)
+        ->getJson(route('cbt.guru.tujuan.atp_riwayat', ['mapel_id' => $this->mapel->id]))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $versi->id)
+        ->assertJsonPath('data.0.total_jp', 9);
+});
+
+test('versi ATP lama dapat diterapkan ulang dan versi aktif diarsipkan', function () {
+    $terapkan = function (array $jp) {
+        $items = [];
+        foreach ([$this->tp1, $this->tp2, $this->tp3] as $i => $tp) {
+            $items[] = ['tp_id' => $tp->id, 'jp' => $jp[$i], 'urutan' => $i + 1];
+        }
+
+        $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
+            'mapel_id' => $this->mapel->id,
+            'jp_total' => array_sum($jp),
+            'alur' => [['semester' => 'Ganjil', 'items' => $items]],
+        ])->assertOk();
+    };
+
+    $terapkan([2, 3, 4]);
+    $versi1 = App\Models\AtpVersi::latest('id')->firstOrFail();
+
+    $terapkan([5, 5, 5]);
+    $versi2 = App\Models\AtpVersi::whereKeyNot($versi1->id)->latest('id')->firstOrFail();
+
+    // Terapkan ulang versi lama: versi sumber dipromosikan applied lagi,
+    // versi yang sebelumnya aktif menjadi arsip — identitas versi terjaga.
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.guru.tujuan.atp_terapkan_versi', ['versi' => $versi1->id]))
+        ->assertOk()
+        ->assertJsonPath('data.updated', 3);
+
+    expect($versi1->fresh()->status)->toBe('applied')
+        ->and($versi2->fresh()->status)->toBe('arsip')
+        ->and(App\Models\AtpVersi::where('status', 'applied')->count())->toBe(1);
+
+    expect($this->tp1->fresh()->jp)->toBe(2)
+        ->and($this->tp2->fresh()->jp)->toBe(3)
+        ->and($this->tp3->fresh()->jp)->toBe(4);
+});
+
+test('apply ALUT mode draft menyimpan versi tanpa mengubah TP lalu bisa diterapkan', function () {
+    $res = $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 9,
+        'mode' => 'draft',
+        'alur' => [['semester' => 'Ganjil', 'items' => [
+            ['tp_id' => $this->tp1->id, 'jp' => 2, 'urutan' => 1],
+            ['tp_id' => $this->tp2->id, 'jp' => 3, 'urutan' => 2],
+            ['tp_id' => $this->tp3->id, 'jp' => 4, 'urutan' => 3],
+        ]]],
+    ])->assertOk()->assertJsonPath('data.mode', 'draft');
+
+    $versi = App\Models\AtpVersi::latest('id')->firstOrFail();
+
+    expect($versi->status)->toBe('draft')
+        ->and($this->tp1->fresh()->urutan)->toBeNull()
+        ->and($this->tp1->fresh()->jp)->toBeNull()
+        ->and($this->tp1->fresh()->atp_semester_id)->toBeNull();
+
+    // Draft tidak menyingkirkan versi applied yang sudah ada.
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.tujuan.alut_apply'), [
+        'mapel_id' => $this->mapel->id,
+        'jp_total' => 6,
+        'alur' => [['semester' => 'Ganjil', 'items' => [
+            ['tp_id' => $this->tp1->id, 'jp' => 2, 'urutan' => 1],
+            ['tp_id' => $this->tp2->id, 'jp' => 4, 'urutan' => 2],
+        ]]],
+        'allow_partial' => true,
+    ])->assertOk();
+
+    expect($versi->fresh()->status)->toBe('draft')
+        ->and(App\Models\AtpVersi::where('status', 'applied')->count())->toBe(1);
+
+    // Draft diterapkan lewat riwayat: versi itu sendiri menjadi applied,
+    // versi applied sebelumnya diarsipkan.
+    $versiApplied = App\Models\AtpVersi::where('status', 'applied')->latest('id')->firstOrFail();
+
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.guru.tujuan.atp_terapkan_versi', ['versi' => $versi->id]))
+        ->assertOk();
+
+    expect($versi->fresh()->status)->toBe('applied')
+        ->and($versiApplied->fresh()->status)->toBe('arsip')
+        ->and(App\Models\AtpVersi::where('status', 'applied')->count())->toBe(1)
+        ->and($this->tp3->fresh()->jp)->toBe(4);
 });

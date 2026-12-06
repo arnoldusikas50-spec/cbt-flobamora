@@ -8,16 +8,22 @@ use App\Models\AcademicSemester;
 use App\Models\CapaianPembelajaran;
 use App\Models\ExamSchedule;
 use App\Models\Kartusoal;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\Subject;
 use App\Models\Teacher;
-use App\Support\StaffRole;
+use App\Models\User;
+use App\Services\AiKeyResolver;
+use App\Services\CpElemenSync;
 use App\Services\DuplicateDetectorService;
 use App\Services\ItemAnalysisService;
+use App\Support\StaffRole;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
@@ -445,6 +451,7 @@ class QualityDashboardController extends Controller
             ];
         }
         $fileName = 'laporan-standar-bank-soal.xlsx';
+
         return Excel::download(new NationalReportExport($exportRows, $headings, 'Laporan Standar'), $fileName);
     }
 
@@ -480,19 +487,19 @@ class QualityDashboardController extends Controller
         $prompt = "PERAN: Anda adalah Ahli Psikometri & Asesmen Pendidikan.\n\n";
         $prompt .= "TUGAS: Buat laporan naratif singkat (3-5 paragraf) tentang kualitas butir soal jadwal '{$schedule->title}'.\n";
         $prompt .= "Data:\n- Jumlah peserta: {$result['total_students']}\n";
-        $prompt .= "- Cronbach alpha: " . ($rel['cronbach_alpha'] ?? '-') . " (" . ($rel['category'] ?? '-') . ")\n";
-        $prompt .= "- SEM: " . ($rel['sem'] ?? '-') . "\n";
+        $prompt .= '- Cronbach alpha: '.($rel['cronbach_alpha'] ?? '-').' ('.($rel['category'] ?? '-').")\n";
+        $prompt .= '- SEM: '.($rel['sem'] ?? '-')."\n";
         $prompt .= "Butir:\n{$itemsText}\n\n";
-        $prompt .= "Sertakan: ringkasan kualitas, butir yang perlu direvisi, rekomendasi perbaikan, dan kesimpulan. Balas dalam bahasa Indonesia baku.";
+        $prompt .= 'Sertakan: ringkasan kualitas, butir yang perlu direvisi, rekomendasi perbaikan, dan kesimpulan. Balas dalam bahasa Indonesia baku.';
 
-        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+        $apiKey = app(AiKeyResolver::class)->forUser($request->user());
         $report = null;
         if ($apiKey !== '') {
             try {
                 $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
-                $response = \Illuminate\Support\Facades\Http::timeout(45)->post($url, [
+                $response = Http::timeout(45)->post($url, [
                     'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
                     'generationConfig' => ['temperature' => 0.6],
                 ]);
@@ -500,7 +507,7 @@ class QualityDashboardController extends Controller
                     $report = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
                 }
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Gemini generateReport failed: ' . $e->getMessage());
+                Log::warning('Gemini generateReport failed: '.$e->getMessage());
             }
         }
 
@@ -540,8 +547,7 @@ class QualityDashboardController extends Controller
             return response()->json(['success' => false, 'message' => $result['message']], 422);
         }
 
-        $revisi = collect($result['items'])->filter(fn ($it) =>
-            $it['tingkat_kesukaran']['index'] < 0.3 || $it['daya_beda']['index'] < 0.2
+        $revisi = collect($result['items'])->filter(fn ($it) => $it['tingkat_kesukaran']['index'] < 0.3 || $it['daya_beda']['index'] < 0.2
         );
 
         if ($revisi->isEmpty()) {
@@ -566,16 +572,16 @@ class QualityDashboardController extends Controller
         $prompt .= "TUGAS: Berikan saran perbaikan untuk butir soal berikut (TK rendah = terlalu sukar, DB rendah = tidak membedakan).\n";
         $prompt .= "Jadwal: {$schedule->title}\n";
         $prompt .= "Butir yang perlu direvisi:\n{$itemsText}\n\n";
-        $prompt .= "Saran: perbaikan konten, distraktor, atau tingkat kesulitan per butir. Balas dalam bahasa Indonesia baku, 3-5 poin.";
+        $prompt .= 'Saran: perbaikan konten, distraktor, atau tingkat kesulitan per butir. Balas dalam bahasa Indonesia baku, 3-5 poin.';
 
-        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+        $apiKey = app(AiKeyResolver::class)->forUser($request->user());
         $saran = null;
         if ($apiKey !== '') {
             try {
                 $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
-                $response = \Illuminate\Support\Facades\Http::timeout(45)->post($url, [
+                $response = Http::timeout(45)->post($url, [
                     'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
                     'generationConfig' => ['temperature' => 0.6],
                 ]);
@@ -583,7 +589,7 @@ class QualityDashboardController extends Controller
                     $saran = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
                 }
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Gemini suggestRevision failed: ' . $e->getMessage());
+                Log::warning('Gemini suggestRevision failed: '.$e->getMessage());
             }
         }
 
@@ -746,16 +752,16 @@ class QualityDashboardController extends Controller
                         ->orWhere('deskripsi', 'like', "%{$search}%");
                 });
             })
-            ->when(! empty($tingkat), fn ($q) => $q->where('tingkat', $tingkat))
+            ->when(! empty($tingkat), fn ($q) => $q->untukFase($tingkat))
             ->orderBy('kode');
 
         if (! $request->wantsJson() || $request->input('view') === 'html' || $request->header('X-Requested-View') === 'html') {
             $capaians = $query->paginate(15)->withQueryString();
             $subjects = Subject::orderBy('name')->get();
             $stats = [
-                'fase_d' => CapaianPembelajaran::master()->where('tingkat', 'D')->count(),
-                'fase_e' => CapaianPembelajaran::master()->whereIn('tingkat', ['10', 'E'])->count(),
-                'fase_f' => CapaianPembelajaran::master()->whereIn('tingkat', ['11', '12', 'F'])->count(),
+                'fase_d' => CapaianPembelajaran::master()->untukFase('D')->count(),
+                'fase_e' => CapaianPembelajaran::master()->untukFase('E')->count(),
+                'fase_f' => CapaianPembelajaran::master()->untukFase('F')->count(),
                 'total' => CapaianPembelajaran::master()->count(),
             ];
 
@@ -787,6 +793,8 @@ class QualityDashboardController extends Controller
             'kode' => $ruleKode,
             'deskripsi' => ['required', 'string'],
             'tingkat' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'fase' => ['sometimes', 'nullable', 'string', 'max:5', Rule::in(['A', 'B', 'C', 'D', 'E', 'F'])],
+            'elemen_cp' => ['sometimes', 'nullable', 'string', 'max:100'],
             'mapel_id' => ['sometimes', 'nullable', 'integer', 'exists:subjects,id'],
         ])->validate();
 
@@ -797,9 +805,15 @@ class QualityDashboardController extends Controller
             $cp->update([
                 'kode' => $validated['kode'],
                 'deskripsi' => $validated['deskripsi'],
-                'tingkat' => $validated['tingkat'] ?? null,
-                'mapel_id' => $validated['mapel_id'] ?? null,
+                // Kolom yang tidak dikirim tidak dikosongkan: form baru hanya mengirim fase,
+                // sedangkan baris lama masih menyimpan fase di `tingkat`.
+                'tingkat' => $request->has('tingkat') ? ($validated['tingkat'] ?? null) : $cp->tingkat,
+                'fase' => $request->has('fase') ? ($validated['fase'] ?? null) : $cp->fase,
+                'elemen_cp' => $request->has('elemen_cp') ? ($validated['elemen_cp'] ?? null) : $cp->elemen_cp,
+                'mapel_id' => $request->has('mapel_id') ? ($validated['mapel_id'] ?? null) : $cp->mapel_id,
             ]);
+
+            (new CpElemenSync)->sinkronkanMaster($cp->fresh());
 
             return response()->json([
                 'success' => true,
@@ -812,8 +826,12 @@ class QualityDashboardController extends Controller
             'kode' => $validated['kode'],
             'deskripsi' => $validated['deskripsi'],
             'tingkat' => $validated['tingkat'] ?? null,
+            'fase' => $validated['fase'] ?? null,
+            'elemen_cp' => $validated['elemen_cp'] ?? null,
             'mapel_id' => $validated['mapel_id'] ?? null,
         ]);
+
+        (new CpElemenSync)->sinkronkanMaster($cp->fresh());
 
         return response()->json([
             'success' => true,
@@ -884,12 +902,12 @@ class QualityDashboardController extends Controller
      *
      * @return array<int, array{nama_guru: string, name: string}>
      */
-    private function guruBelumTp(\App\Models\User $user): array
+    private function guruBelumTp(User $user): array
     {
         $semesterId = AcademicSemester::query()->where('is_active', true)->value('id');
 
-        $denganTp = CapaianPembelajaran::query()
-            ->whereNotNull('teacher_id')
+        $denganTp = TujuanPembelajaran::query()
+            ->tp()
             ->when($semesterId, fn ($q) => $q->where('academic_semester_id', $semesterId))
             ->distinct()
             ->pluck('teacher_id');
