@@ -16,7 +16,7 @@ class TujuanApprovalController extends TujuanControllerBase
     {
         // Persetujuan adalah tindakan reviewer, bukan penulis TP: guru tidak boleh
         // menyetujui TP-nya sendiri. Admin/panitia memilih guru lewat id_guru.
-        if (! $request->user()?->hasRole(['admin', 'panitia'])) {
+        if (! $this->kebijakan->menyetujui($request->user())) {
             return response()->json([
                 'success' => false,
                 'status' => false,
@@ -42,7 +42,7 @@ class TujuanApprovalController extends TujuanControllerBase
 
     public function reject(Request $request, int $id): JsonResponse
     {
-        if (! $request->user()?->hasRole(['admin', 'panitia'])) {
+        if (! $this->kebijakan->menyetujui($request->user())) {
             return response()->json([
                 'success' => false,
                 'status' => false,

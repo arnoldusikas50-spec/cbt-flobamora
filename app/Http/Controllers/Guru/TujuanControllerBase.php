@@ -16,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CapaianPembelajaran;
 use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
+use App\Policies\TujuanPolicy;
 use App\Services\CakupanCpService;
 use App\Services\PenugasanGuruService;
 use App\Services\TujuanGuruService;
@@ -52,7 +53,8 @@ class TujuanControllerBase extends Controller
         protected ImporTujuanCsvAction $impor,
         protected GenerasiKktpAction $kktp,
         protected GenerasiTpDariCpAction $generateTp,
-        protected GenerasiAlutDariTpAction $generateAlut
+        protected GenerasiAlutDariTpAction $generateAlut,
+        protected TujuanPolicy $kebijakan
     ) {}
 
     protected function tingkatList(): array

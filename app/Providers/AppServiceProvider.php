@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\ExamAnswer;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\User;
+use App\Policies\TujuanPolicy;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\Paginator;
@@ -49,6 +51,10 @@ class AppServiceProvider extends ServiceProvider
         // resources/views/components/admin; tanpa registrasi namespace ini
         // Blade melempar "Unable to locate ... component [admin::stat-card]".
         Blade::anonymousComponentNamespace('components/admin', 'admin');
+
+        // TujuanPolicy dipanggil langsung oleh controller TP; pendaftaran ini
+        // untuk jalur Gate::authorize di masa depan.
+        Gate::policy(TujuanPembelajaran::class, TujuanPolicy::class);
 
         Gate::define('grade-essay', function (?User $user, ExamAnswer $answer): bool {
             if (! $user) {
