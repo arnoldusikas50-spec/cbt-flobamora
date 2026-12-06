@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Actions\Tujuan\ImporTujuanCsvAction;
+use App\Http\Controllers\Guru\Concerns\AtpAlurHelpers;
 use App\Models\AcademicSemester;
 use App\Models\AcademicYear;
 use App\Models\AppSetting;
@@ -28,6 +29,8 @@ use InvalidArgumentException;
  */
 class TujuanImportExportController extends TujuanControllerBase
 {
+    use AtpAlurHelpers;
+
     public function template(): Response|StreamedResponse
     {
         $baris = [

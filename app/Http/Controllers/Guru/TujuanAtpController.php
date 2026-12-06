@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Guru;
 
+use App\Http\Controllers\Guru\Concerns\AtpAlurHelpers;
 use App\Models\AtpVersi;
 use App\Models\CapaianPembelajaran;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,8 @@ use InvalidArgumentException;
  */
 class TujuanAtpController extends TujuanControllerBase
 {
+    use AtpAlurHelpers;
+
     public function terapkanVersiAtp(Request $request, int $versiId): JsonResponse
     {
         $user = $request->user();

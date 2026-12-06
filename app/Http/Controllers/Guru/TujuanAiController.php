@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Actions\Tujuan\GenerasiTpDariCpAction;
+use App\Http\Controllers\Guru\Concerns\AtpAlurHelpers;
 use App\Models\AcademicSemester;
 use App\Models\CapaianPembelajaran;
 use App\Models\Subject;
@@ -25,6 +26,8 @@ use InvalidArgumentException;
  */
 class TujuanAiController extends TujuanControllerBase
 {
+    use AtpAlurHelpers;
+
     public function generateKktp(Request $request): JsonResponse
     {
         $input = $request->validate([

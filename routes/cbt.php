@@ -25,7 +25,7 @@ use App\Http\Controllers\ExamReportController;
 use App\Http\Controllers\ExamScheduleController;
 use App\Http\Controllers\Guru\NilaiController as GuruNilaiController;
 use App\Http\Controllers\Guru\TujuanAtpController;
-use App\Http\Controllers\Guru\TujuanController;
+use App\Http\Controllers\Guru\TujuanApprovalController;
 use App\Http\Controllers\Guru\TujuanCrudController;
 use App\Http\Controllers\Guru\TujuanAiController;
 use App\Http\Controllers\Guru\TujuanImportExportController;
@@ -829,7 +829,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::post('import', [TujuanImportExportController::class, 'imporBerkas'])->name('import')->middleware('throttle:6,1');
         Route::post('batch', [TujuanCrudController::class, 'batchStore'])->name('batch')->middleware('throttle:10,1');
         Route::post('bulk-delete', [TujuanCrudController::class, 'bulkDestroy'])->name('bulk_destroy')->middleware('throttle:20,1');
-        Route::post('bulk-toggle', [TujuanCrudController::class, 'bulkToggleStatus'])->name('bulk_toggle')->middleware('throttle:20,1');
+        Route::post('bulk-toggle', [TujuanApprovalController::class, 'bulkToggleStatus'])->name('bulk_toggle')->middleware('throttle:20,1');
         Route::post('copy-from', [TujuanCrudController::class, 'salinSemester'])->name('copy_from')->middleware('throttle:10,1');
         Route::post('kktp', [TujuanAiController::class, 'generateKktp'])->name('kktp')->middleware('throttle:10,1');
         Route::post('generate-tp', [TujuanAiController::class, 'generateTpFromCp'])->name('generate_tp')->middleware('throttle:10,1');
@@ -843,9 +843,9 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::put('{id}', [TujuanCrudController::class, 'update'])->whereNumber('id')->name('update')->middleware('throttle:30,1');
         Route::delete('{id}', [TujuanCrudController::class, 'destroy'])->whereNumber('id')->name('destroy')->middleware('throttle:30,1');
         Route::post('{id}/duplicate', [TujuanCrudController::class, 'duplicate'])->whereNumber('id')->name('duplicate')->middleware('throttle:20,1');
-        Route::post('{id}/toggle', [TujuanCrudController::class, 'toggleStatus'])->whereNumber('id')->name('toggle')->middleware('throttle:30,1');
-        Route::post('{id}/approve', [TujuanCrudController::class, 'approve'])->whereNumber('id')->name('approve')->middleware('throttle:30,1');
-        Route::post('{id}/reject', [TujuanCrudController::class, 'reject'])->whereNumber('id')->name('reject')->middleware('throttle:30,1');
+        Route::post('{id}/toggle', [TujuanApprovalController::class, 'toggleStatus'])->whereNumber('id')->name('toggle')->middleware('throttle:30,1');
+        Route::post('{id}/approve', [TujuanApprovalController::class, 'approve'])->whereNumber('id')->name('approve')->middleware('throttle:30,1');
+        Route::post('{id}/reject', [TujuanApprovalController::class, 'reject'])->whereNumber('id')->name('reject')->middleware('throttle:30,1');
     });
 
     // CI4 legacy alias for guru/tujuan
@@ -859,8 +859,8 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('cp_opsi', [TujuanIndexController::class, 'cpOpsi']);
         Route::post('create', [TujuanCrudController::class, 'store']);
         Route::post('delete', [TujuanCrudController::class, 'destroy']);
-        Route::post('toggleStatus', [TujuanCrudController::class, 'toggleStatus']);
-        Route::post('bulkToggleStatus', [TujuanCrudController::class, 'bulkToggleStatus']);
+        Route::post('toggleStatus', [TujuanApprovalController::class, 'toggleStatus']);
+        Route::post('bulkToggleStatus', [TujuanApprovalController::class, 'bulkToggleStatus']);
         Route::post('duplicate', [TujuanCrudController::class, 'duplicate']);
         Route::post('copy_from', [TujuanCrudController::class, 'salinSemester']);
         Route::post('import_excel', [TujuanImportExportController::class, 'imporBerkas']);
