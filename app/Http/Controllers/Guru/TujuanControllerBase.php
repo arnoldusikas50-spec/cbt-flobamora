@@ -13,17 +13,16 @@ use App\Actions\Tujuan\SalinTujuanAction;
 use App\Actions\Tujuan\SimpanTujuanAction;
 use App\Actions\Tujuan\StatusTujuanAction;
 use App\Http\Controllers\Controller;
-use App\Models\AppSetting;
 use App\Models\CapaianPembelajaran;
 use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
 use App\Services\CakupanCpService;
 use App\Services\PenugasanGuruService;
 use App\Services\TujuanGuruService;
+use App\Support\TingkatKelas;
 use App\Support\TujuanLinter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 /**
@@ -40,12 +39,6 @@ use InvalidArgumentException;
  */
 class TujuanControllerBase extends Controller
 {
-    protected const TINGKAT = ['7', '8', '9', '10', '11', '12', '13'];
-
-    protected const TINGKAT_SMA = ['10', '11', '12'];
-
-    protected const TINGKAT_SMP = ['7', '8', '9'];
-
     public function __construct(
         protected TujuanGuruService $tujuan,
         protected PenugasanGuruService $penugasan,
@@ -64,17 +57,7 @@ class TujuanControllerBase extends Controller
 
     protected function tingkatList(): array
     {
-        $jenjang = strtoupper(trim((string) AppSetting::instance()->jenjang));
-
-        if (in_array($jenjang, ['SMA', 'SMK', 'MA'], true)) {
-            return self::TINGKAT_SMA;
-        }
-
-        if ($jenjang === 'SMP') {
-            return self::TINGKAT_SMP;
-        }
-
-        return self::TINGKAT;
+        return TingkatKelas::daftar();
     }
 
     protected function guruTerpilih(Request $request): array
@@ -140,38 +123,6 @@ class TujuanControllerBase extends Controller
             'status' => $request->input('status'),
             'search' => $request->input('search'),
         ];
-    }
-
-    protected function validasiTujuan(Request $request): array
-    {
-        if (! $request->has('mapel_id') && $request->has('id_mapel')) {
-            $request->merge(['mapel_id' => $request->input('id_mapel')]);
-        }
-        if (! $request->has('deskripsi') && $request->has('tujuan')) {
-            $request->merge(['deskripsi' => $request->input('tujuan')]);
-        }
-        if (! $request->has('academic_semester_id') && $request->has('id_smt')) {
-            $request->merge(['academic_semester_id' => $request->input('id_smt')]);
-        }
-
-        return $request->validate([
-            'kode' => ['nullable', 'string', 'max:20'],
-            'deskripsi' => ['required', 'string'],
-            'tingkat' => ['nullable', 'integer', 'between:1,99'],
-            'fase' => ['nullable', 'string', Rule::in(['A', 'B', 'C', 'D', 'E', 'F'])],
-            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
-            'cp_id' => ['nullable', 'integer', 'exists:capaian_pembelajaran,id'],
-            'academic_semester_id' => ['nullable', 'integer', 'exists:academic_semesters,id'],
-            'kode_cp' => ['nullable', 'string', 'max:30'],
-            'elemen_cp' => ['nullable', 'string', 'max:100'],
-            'tp_sikap' => ['nullable', 'string', 'max:2000'],
-            'tp_keterampilan' => ['nullable', 'string', 'max:2000'],
-            'level_kognitif' => ['nullable', 'string', Rule::in(CapaianPembelajaran::LEVEL_KOGNITIF)],
-            'materi_pokok' => ['nullable', 'string', 'max:255'],
-            'kriteria_ketercapaian' => ['nullable', 'string', 'max:5000'],
-            'status' => ['nullable', Rule::in(['draft', 'approved'])],
-            'id_guru' => ['nullable', 'integer'],
-        ]);
     }
 
     protected function validasiIds(Request $request): array

@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Actions\Tujuan\BatchSimpanTujuanAction;
+use App\Http\Requests\Kurikulum\SimpanTujuanRequest;
 use App\Support\TujuanLinter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 /**
@@ -20,13 +20,13 @@ use InvalidArgumentException;
  */
 class TujuanCrudController extends TujuanControllerBase
 {
-    public function store(Request $request): JsonResponse
+    public function store(SimpanTujuanRequest $request): JsonResponse
     {
         if ($request->filled('id_tujuan')) {
             return $this->update($request, (int) $request->input('id_tujuan'));
         }
 
-        $input = $this->validasiTujuan($request);
+        $input = $request->validated();
 
         // TP buatan guru selalu berstatus draft: persetujuan adalah wewenang
         // admin/panitia (approve), jadi guru tidak dapat menetapkan 'approved'
@@ -56,9 +56,9 @@ class TujuanCrudController extends TujuanControllerBase
         });
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function update(SimpanTujuanRequest $request, int $id): JsonResponse
     {
-        $input = $this->validasiTujuan($request);
+        $input = $request->validated();
 
         // Guru tidak boleh menetapkan/mempertahankan status approved lewat update;
         // permintaan eksplisit 'approved' diturunkan ke draft.
@@ -141,34 +141,13 @@ class TujuanCrudController extends TujuanControllerBase
         });
     }
 
-    public function batchStore(Request $request): JsonResponse
+    public function batchStore(SimpanTujuanRequest $request): JsonResponse
     {
         // Semua kolom yang dibaca BatchSimpanTujuanAction/AksiTujuan::kolom harus lolos
-        // validate(); Laravel membuang kunci yang tidak dideklarasikan di sini, yang
+        // validate(); Laravel membuang kunci yang tidak dideklarasikan, yang
         // dulu membuat academic_semester_id/tingkat/fase baris batch hilang diam-diam
-        // dan batch mendarat di periode aktif.
-        $input = $request->validate([
-            'data' => ['required', 'array'],
-            'data.*.mapel_id' => ['required', 'integer'],
-            'data.*.cp_id' => ['nullable', 'integer', 'exists:capaian_pembelajaran,id'],
-            'data.*.deskripsi' => ['required', 'string'],
-            'data.*.tujuan' => ['nullable', 'string'],
-            'data.*.academic_semester_id' => ['nullable', 'integer', 'exists:academic_semesters,id'],
-            'data.*.tingkat' => ['nullable', 'integer', 'between:1,99'],
-            'data.*.fase' => ['nullable', 'string', 'max:5'],
-            'data.*.kode' => ['nullable', 'string', 'max:20'],
-            'data.*.kode_cp' => ['nullable', 'string', 'max:30'],
-            'data.*.elemen_cp' => ['nullable', 'string', 'max:100'],
-            'data.*.level_kognitif' => ['nullable', 'string', 'max:20'],
-            'data.*.materi_pokok' => ['nullable', 'string', 'max:255'],
-            'data.*.kriteria_ketercapaian' => ['nullable', 'string'],
-            'data.*.tp_sikap' => ['nullable', 'string'],
-            'data.*.tp_keterampilan' => ['nullable', 'string'],
-            'data.*.is_active' => ['nullable', 'boolean'],
-            'data.*.status' => ['nullable', 'string', Rule::in(['draft', 'approved', 'rejected'])],
-            'skip_duplicates' => ['nullable', 'boolean'],
-            'replace' => ['nullable', 'boolean'],
-        ]);
+        // dan batch mendarat di periode aktif. Aturan lengkap ada di SimpanTujuanRequest.
+        $input = $request->validated();
 
         // Guru tidak dapat menetapkan status approved lewat batch — semua baris
         // buatannya dipaksa draft sampai disetujui admin/panitia.

@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Guru;
 
 use App\Actions\Tujuan\GenerasiTpDariCpAction;
 use App\Http\Controllers\Guru\Concerns\AtpAlurHelpers;
+use App\Http\Requests\Kurikulum\ApplyAlutRequest;
+use App\Http\Requests\Kurikulum\GenerateAlutRequest;
+use App\Http\Requests\Kurikulum\GenerateTpRequest;
+use App\Http\Requests\Kurikulum\KktpRequest;
+use App\Http\Requests\Kurikulum\RegenerateTpRequest;
 use App\Models\AcademicSemester;
 use App\Models\CapaianPembelajaran;
 use App\Models\Subject;
 use App\Models\Teacher;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 /**
@@ -28,14 +31,9 @@ class TujuanAiController extends TujuanControllerBase
 {
     use AtpAlurHelpers;
 
-    public function generateKktp(Request $request): JsonResponse
+    public function generateKktp(KktpRequest $request): JsonResponse
     {
-        $input = $request->validate([
-            'deskripsi' => ['required', 'string'],
-            'level_kognitif' => ['nullable', 'string', 'max:5'],
-            'materi_pokok' => ['nullable', 'string', 'max:255'],
-            'tujuan_id' => ['nullable', 'integer'],
-        ]);
+        $input = $request->validated();
 
         return $this->jalankan(function () use ($request, $input) {
             $guru = $this->guruTulis($request);
@@ -67,21 +65,9 @@ class TujuanAiController extends TujuanControllerBase
         });
     }
 
-    public function generateTpFromCp(Request $request): JsonResponse
+    public function generateTpFromCp(GenerateTpRequest $request): JsonResponse
     {
-        $input = $request->validate([
-            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
-            'cp' => ['nullable', 'string', 'max:4000'],
-            'elemen_cp' => ['nullable', 'string', 'max:255'],
-            'kode_cp' => ['nullable', 'string', 'max:100'],
-            'tingkat' => ['nullable', 'string', 'max:5', Rule::in(array_map('strval', $this->tingkatList()))],
-            'fase' => ['nullable', 'string', 'max:10', Rule::in(['A', 'B', 'C', 'D', 'E', 'F'])],
-            'semester_id' => ['nullable', 'integer', 'exists:academic_semesters,id'],
-            // Jumlah TP tidak dibatasi; `jumlah` hanya permintaan opsional dari guru.
-            'jumlah' => ['nullable', 'integer', 'min:1'],
-            'sertakan_kktp' => ['nullable', 'boolean'],
-            'catatan' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $input = $request->validated();
 
         $cpText = trim((string) ($input['cp'] ?? ''));
         $elemenCp = trim((string) ($input['elemen_cp'] ?? ''));
@@ -208,18 +194,9 @@ class TujuanAiController extends TujuanControllerBase
         ]);
     }
 
-    public function regenerateTp(Request $request): JsonResponse
+    public function regenerateTp(RegenerateTpRequest $request): JsonResponse
     {
-        $input = $request->validate([
-            'tujuan' => ['required', 'string', 'max:2000'],
-            'instruksi' => ['required', 'string', 'max:500'],
-            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
-            'cp' => ['nullable', 'string', 'max:4000'],
-            'elemen_cp' => ['nullable', 'string', 'max:255'],
-            'kode_cp' => ['nullable', 'string', 'max:100'],
-            'tingkat' => ['nullable', 'string', 'max:5'],
-            'fase' => ['nullable', 'string', 'max:10'],
-        ]);
+        $input = $request->validated();
 
         $tingkat = trim((string) ($input['tingkat'] ?? ''));
         $fase = strtoupper(trim((string) ($input['fase'] ?? '')))
@@ -277,17 +254,9 @@ class TujuanAiController extends TujuanControllerBase
         return response()->json(['success' => true, 'data' => $item]);
     }
 
-    public function generateAlut(Request $request): JsonResponse
+    public function generateAlut(GenerateAlutRequest $request): JsonResponse
     {
-        $input = $request->validate([
-            'tp_ids' => ['required', 'array', 'min:2', 'max:60'],
-            'tp_ids.*' => ['integer', 'exists:capaian_pembelajaran,id'],
-            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
-            'jp_total' => ['required', 'integer', 'min:2', 'max:60'],
-            'tingkat' => ['nullable', 'string', 'max:5'],
-            'fase' => ['nullable', 'string', 'max:10'],
-            'catatan' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $input = $request->validated();
 
         $user = $request->user();
         if ($user === null) {
@@ -467,24 +436,9 @@ class TujuanAiController extends TujuanControllerBase
         return response()->json(['success' => true, 'data' => $hasil]);
     }
 
-    public function applyAlut(Request $request): JsonResponse
+    public function applyAlut(ApplyAlutRequest $request): JsonResponse
     {
-        $input = $request->validate([
-            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
-            'alur' => ['required', 'array', 'min:1'],
-            'alur.*.semester' => ['nullable', 'string', 'max:30'],
-            'alur.*.semester_id' => ['nullable', 'integer', 'exists:academic_semesters,id'],
-            'alur.*.items' => ['required', 'array', 'min:1'],
-            'alur.*.items.*.tp_id' => ['nullable', 'integer'],
-            'alur.*.items.*.kode' => ['nullable', 'string', 'max:50'],
-            'alur.*.items.*.jp' => ['required', 'integer', 'min:1', 'max:60'],
-            'alur.*.items.*.urutan' => ['nullable', 'integer', 'min:1'],
-            'alur.*.items.*.alasan' => ['nullable', 'string', 'max:300'],
-            'jp_total' => ['required', 'integer', 'min:2', 'max:60'],
-            'allow_partial' => ['nullable', 'boolean'],
-            'mode' => ['nullable', Rule::in(['apply', 'draft'])],
-            'nama' => ['nullable', 'string', 'max:200'],
-        ]);
+        $input = $request->validated();
 
         $user = $request->user();
         if ($user === null) {

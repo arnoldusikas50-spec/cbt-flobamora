@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Guru;
 
 use App\Actions\Tujuan\ImporTujuanCsvAction;
 use App\Http\Controllers\Guru\Concerns\AtpAlurHelpers;
+use App\Http\Requests\Kurikulum\ImporTujuanRequest;
 use App\Models\AcademicSemester;
 use App\Models\AcademicYear;
 use App\Models\AppSetting;
@@ -46,12 +47,9 @@ class TujuanImportExportController extends TujuanControllerBase
         );
     }
 
-    public function imporBerkas(Request $request): JsonResponse
+    public function imporBerkas(ImporTujuanRequest $request): JsonResponse
     {
-        $input = $request->validate([
-            'mapel_id' => ['required', 'integer'],
-            'file_csv' => ['required', 'file', 'max:'.(int) (config('cbt.import.max_upload_bytes') / 1024), 'mimes:csv,txt,xlsx,xls'],
-        ]);
+        $input = $request->validated();
 
         return $this->jalankan(function () use ($request, $input) {
             $guru = $this->guruTulis($request);
