@@ -1,5 +1,4 @@
 <script>
-}
 // -- Helper: tampilkan/sembunyikan elemen tanpa menambah flex ke div biasa --
 function aiShow(id) {
     const el = tpEl(id);

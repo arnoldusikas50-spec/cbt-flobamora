@@ -115,6 +115,11 @@ test('admin can upload settings asset file', function () {
 
     $setting = AppSetting::instance();
     expect($setting->logo_right)->not->toBeNull();
+
+    // Bersihkan artefak unggahan agar tidak menumpuk di public/uploads/settings.
+    if ($setting->logo_right) {
+        File::delete(public_path($setting->logo_right));
+    }
 });
 
 /*
