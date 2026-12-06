@@ -24,6 +24,9 @@ use App\Http\Controllers\ExamGradeController;
 use App\Http\Controllers\ExamReportController;
 use App\Http\Controllers\ExamScheduleController;
 use App\Http\Controllers\Guru\NilaiController as GuruNilaiController;
+use App\Http\Controllers\Guru\ModulAjarController;
+use App\Http\Controllers\Guru\ModulMasterController;
+use App\Http\Controllers\Guru\SebaranMateriController;
 use App\Http\Controllers\Guru\TujuanAtpController;
 use App\Http\Controllers\Guru\TujuanApprovalController;
 use App\Http\Controllers\Guru\TujuanCrudController;
@@ -916,6 +919,60 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::post('/{scheduleId}/batch-violations', [ExamGradeController::class, 'batchViolations'])->whereNumber('scheduleId')->name('batch_violations');
         Route::post('/{scheduleId}/batch-mark', [ExamGradeController::class, 'batchMark'])->whereNumber('scheduleId')->name('batch_mark');
         Route::post('/{scheduleId}/katrol', [ExamGradeController::class, 'katrol'])->whereNumber('scheduleId')->name('katrol');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Modul Ajar / RPM Terpadu (Bagian III)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('modul-ajar')->name('guru.modul_ajar.')->middleware(['auth', 'cbt.role:admin,guru,panitia'])->group(function () {
+        Route::get('/', [ModulAjarController::class, 'index'])->name('index');
+        Route::get('/generator', [ModulAjarController::class, 'generator'])->name('generator');
+        Route::post('/', [ModulAjarController::class, 'store'])->name('store');
+        Route::get('/master', [ModulMasterController::class, 'index'])->name('master.index');
+        Route::post('/master/sekolah', [ModulMasterController::class, 'updateSekolah'])->name('master.sekolah');
+        Route::post('/master/referensi', [ModulMasterController::class, 'storeReferensi'])->name('master.referensi.store');
+        Route::post('/master/referensi/{referensi}/verify', [ModulMasterController::class, 'verifyReferensi'])->name('master.referensi.verify');
+        Route::get('/rekap-pengesahan', [ModulMasterController::class, 'rekapPengesahan'])->name('rekap_pengesahan');
+        Route::get('/analisis-cp/export-docx', [ModulMasterController::class, 'exportAnalisisCpDocx'])->name('analisis_cp.export_docx');
+        Route::get('/{modul}', [ModulAjarController::class, 'show'])->name('show');
+        Route::delete('/{modul}', [ModulAjarController::class, 'destroy'])->name('destroy');
+        Route::post('/{modul}/rencana-alokasi', [ModulAjarController::class, 'rencanaAlokasi'])->name('rencana_alokasi');
+        Route::post('/{modul}/rekomendasi-model', [ModulAjarController::class, 'rekomendasiModel'])->name('rekomendasi_model');
+        Route::post('/{modul}/ganti-model', [ModulAjarController::class, 'gantiModel'])->name('ganti_model');
+        Route::get('/{modul}/status', [ModulAjarController::class, 'status'])->name('status');
+        Route::post('/{modul}/generate', [ModulAjarController::class, 'generate'])->name('generate')->middleware('throttle:6,1');
+        Route::put('/kegiatan/{kegiatan}', [ModulAjarController::class, 'updateKegiatan'])->name('kegiatan.update');
+        Route::post('/kegiatan/{kegiatan}/generate-ai', [ModulAjarController::class, 'generateKegiatanAi'])->name('kegiatan.generate_ai')->middleware('throttle:15,1');
+        Route::get('/{modul}/validasi', [ModulAjarController::class, 'validasi'])->name('validasi');
+        Route::post('/{modul}/finalisasi', [ModulAjarController::class, 'finalisasi'])->name('finalisasi');
+        Route::post('/{modul}/cetak', [ModulAjarController::class, 'cetak'])->name('cetak');
+        Route::post('/{modul}/revisi', [ModulAjarController::class, 'revisi'])->name('revisi');
+        Route::post('/{modul}/pengesahan/scan', [ModulAjarController::class, 'unggahScan'])->name('pengesahan.scan');
+        Route::get('/{modul}/export/docx', [ModulAjarController::class, 'exportDocx'])->name('export_docx');
+        Route::get('/{modul}/export/pdf', [ModulAjarController::class, 'exportPdf'])->name('export_pdf');
+        Route::post('/{modul}/rakit-asesmen', [ModulAjarController::class, 'rakitAsesmen'])->name('rakit_asesmen');
+        Route::get('/{modul}/remedial-cbt', [ModulAjarController::class, 'analisisRemedialCbt'])->name('remedial_cbt');
+        Route::post('/indikator/generate/{tp}', [ModulAjarController::class, 'generateIndikatorTp'])->name('indikator.generate')->middleware('throttle:10,1');
+        Route::post('/indikator/{indikator}/approve', [ModulAjarController::class, 'approveIndikator'])->name('indikator.approve');
+        Route::post('/kartu-item/{item}/telaah-ai', [ModulAjarController::class, 'telaahKartuItem'])->name('kartu_item.telaah_ai')->middleware('throttle:10,1');
+        Route::get('/ketercapaian-tp/{schedule}', [ModulAjarController::class, 'ketercapaianTp'])->name('ketercapaian_tp');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Sebaran Materi & Rincian Pekan Efektif (RPE / Promes)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('sebaran')->name('guru.sebaran.')->middleware(['auth', 'cbt.role:admin,guru,panitia'])->group(function () {
+        Route::get('/', [SebaranMateriController::class, 'index'])->name('index');
+        Route::post('/', [SebaranMateriController::class, 'store'])->name('store')->middleware('throttle:10,1');
+        Route::get('/{sebaran}', [SebaranMateriController::class, 'show'])->name('show');
+        Route::post('/{sebaran}/duplicate', [SebaranMateriController::class, 'duplicate'])->name('duplicate');
+        Route::delete('/{sebaran}', [SebaranMateriController::class, 'destroy'])->name('destroy');
+        Route::get('/{sebaran}/export/word', [SebaranMateriController::class, 'exportWord'])->name('export_word');
+        Route::get('/{sebaran}/export/pdf', [SebaranMateriController::class, 'exportPdf'])->name('export_pdf');
     });
 
     /*

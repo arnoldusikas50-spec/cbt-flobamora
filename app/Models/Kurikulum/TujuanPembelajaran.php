@@ -5,6 +5,7 @@ namespace App\Models\Kurikulum;
 use App\Models\AcademicSemester;
 use App\Models\CapaianPembelajaran;
 use App\Models\Concerns\BerjejakAudit;
+use App\Models\IndikatorSoal;
 use App\Models\KartusoalItem;
 use App\Models\NilaiGuru;
 use App\Models\Question;
@@ -14,6 +15,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -94,6 +96,22 @@ class TujuanPembelajaran extends Model
         return $this->hasMany(NilaiGuru::class, 'tujuan_pembelajaran_id');
     }
 
+    public function indikatorSoal(): HasMany
+    {
+        return $this->hasMany(IndikatorSoal::class, 'tujuan_pembelajaran_id');
+    }
+
+    public function modulAjarTp(): HasMany
+    {
+        return $this->hasMany(ModulAjarTp::class, 'tujuan_pembelajaran_id');
+    }
+
+    public function modulAjar(): BelongsToMany
+    {
+        return $this->belongsToMany(ModulAjar::class, 'modul_ajar_tp', 'tujuan_pembelajaran_id', 'modul_ajar_id')
+            ->withPivot(['urutan', 'jp_atp', 'jp_usulan', 'alasan_penyesuaian']);
+    }
+
     /*
      * Relasi identitas TP. Dipertahankan setara CapaianPembelajaran supaya aksi yang
      * mengembalikan model TP bisa `->load('subject')` dan tampilan/serialisasi JSON
@@ -149,6 +167,7 @@ class TujuanPembelajaran extends Model
         return $this->kartuItems()->exists()
             || $this->soal()->exists()
             || $this->nilai()->exists()
-            || $this->turunan()->exists();
+            || $this->turunan()->exists()
+            || $this->modulAjarTp()->exists();
     }
 }

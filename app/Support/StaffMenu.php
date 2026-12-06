@@ -235,6 +235,8 @@ final class StaffMenu
                             ['label' => 'Ruang/Sesi', 'link' => self::url('cbt.admin.exam.sesi_siswa.index'), 'icon' => 'ri-user-settings-fill'],
                             ['label' => 'Pengawas', 'link' => self::url('cbt.admin.exam.pengawas_ruang.index'), 'icon' => 'ri-id-card-fill'],
                             ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],
+                            ['label' => 'Sebaran Materi (RPE)', 'link' => self::url('cbt.guru.sebaran.index'), 'icon' => 'ri-calendar-check-line'],
+                            ['label' => 'Modul Ajar / RPM', 'link' => self::url('cbt.guru.modul_ajar.index'), 'icon' => 'ri-book-open-line'],
                             ['label' => 'Kartu Soal', 'link' => self::url('cbt.kartu_soal.index'), 'icon' => 'ri-stack-fill', 'badge' => $badge],
                             ['label' => 'Bank Soal', 'link' => self::url('cbt.admin.bank_soal'), 'icon' => 'ri-folder-open-fill', 'badge' => $bankBadge],
                             ['label' => 'Pengelolaan Nilai', 'link' => self::url('cbt.guru.nilai.index'), 'icon' => 'ri-clipboard-line'],
@@ -327,6 +329,8 @@ final class StaffMenu
                     ['label' => 'Ujian Praktik', 'link' => self::url('cbt.praktik.index'), 'icon' => 'ri-macbook-fill'],
                     ['label' => 'Template Rubrik', 'link' => self::url('cbt.praktik.templates.index'), 'icon' => 'ri-list-check-2'],
                     ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],
+                    ['label' => 'Sebaran Materi (RPE)', 'link' => self::url('cbt.guru.sebaran.index'), 'icon' => 'ri-calendar-check-line'],
+                    ['label' => 'Modul Ajar / RPM', 'link' => self::url('cbt.guru.modul_ajar.index'), 'icon' => 'ri-book-open-line'],
                 ],
             ],
             [

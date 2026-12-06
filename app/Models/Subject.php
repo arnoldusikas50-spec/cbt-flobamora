@@ -15,7 +15,12 @@ class Subject extends Model
         'code',
         'name',
         'short_name',
+        'kktp',
         'sync_uuid',
+    ];
+
+    protected $casts = [
+        'kktp' => 'integer',
     ];
 
     public function questionBanks(): HasMany

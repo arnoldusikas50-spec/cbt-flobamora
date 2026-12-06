@@ -146,17 +146,6 @@ class AppSettingController extends Controller
         $relativePath = 'uploads/settings/'.$filename;
 
         $setting = AppSetting::instance();
-
-        // Hapus berkas lama untuk field yang sama agar unggahan berulang tidak
-        // menumpuk berkas yatim (termasuk artefak gambar hitam dari pengujian).
-        $jalurLama = trim((string) ($setting->{$field} ?? ''));
-        if ($jalurLama !== '' && str_starts_with($jalurLama, 'uploads/settings/')) {
-            $berkasLama = public_path($jalurLama);
-            if (File::exists($berkasLama)) {
-                File::delete($berkasLama);
-            }
-        }
-
         $setting->update([$field => $relativePath]);
 
         return response()->json([

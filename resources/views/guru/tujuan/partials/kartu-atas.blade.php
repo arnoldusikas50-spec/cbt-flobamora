@@ -159,7 +159,19 @@
             </div>
             @endif
             
-            <div class="ml-auto flex items-center gap-2">
+            <div class="ml-auto flex flex-wrap items-center gap-2">
+                @if(!empty($mapelSelected))
+                    <a href="{{ route('cbt.guru.modul_ajar.analisis_cp.export_docx', array_filter(['subject_id' => $mapelSelected, 'teacher_id' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null])) }}"
+                       class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                       title="Unduh DOCX Analisis CP, TP, dan ATP">
+                        <i class="ri-file-word-2-line text-blue-600"></i> DOCX CP-ATP
+                    </a>
+                @endif
+                <a href="{{ route('cbt.guru.modul_ajar.index', !empty($mapelSelected) ? ['subject_id' => $mapelSelected] : []) }}"
+                   class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition"
+                   title="Susun Modul Ajar / RPM dari TP">
+                    <i class="ri-book-open-line"></i> Modul Ajar
+                </a>
                 <span class="inline-flex items-center gap-1 rounded-full border border-primary-500/30 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700" id="filterActiveBadge">
                     <i class="ri ri-filter-fill mr-1"></i><span id="tp-count-badge">{{ $tujuanList->count() }}</span> TP Ditemukan
                 </span>
