@@ -139,3 +139,4 @@ Keduanya aditif/expand-contract: indikator = tabel + kolom nullable baru; cleanu
 - `tests/Feature/IndikatorSoalTest.php` — 7 uji baru, semua hijau (dedup, master-CP negatif, update memindahkan tautan, id yatim).
 - Uji kartu soal regresi (`KartusoalTujuanIntegrasiTest` + `KartusoalTest`) — 41 lulus.
 - Migrasi 4D.2 sebelumnya sudah lolos siklus up→down→up di sqlite throwaway.
+- **V5 rollback (dev MariaDB, data nyata):** `migrate:rollback --step=2` menghapus tabel + kolom FK dengan 2.417 item & teks indikator utuh → `migrate` ulang mereproduksi state **identik** (1.488 entitas `asal=backfill`, 2.043 item tertaut, 0 master-CP).
