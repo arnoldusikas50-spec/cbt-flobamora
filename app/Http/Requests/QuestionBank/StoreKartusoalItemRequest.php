@@ -44,7 +44,7 @@ class StoreKartusoalItemRequest extends FormRequest
             'bank_id' => ['nullable', 'integer', 'exists:question_banks,id'],
             'soal_id' => ['nullable', 'integer', 'exists:questions,id'],
             'question_type' => ['nullable', 'string', 'in:pg,pgk,pgkk,jodohkan,isian,esai'],
-            'tujuan_pembelajaran_id' => ['nullable', 'integer', 'exists:capaian_pembelajaran,id'],
+            'tujuan_pembelajaran_id' => ['nullable', 'integer', 'exists:v_cakupan_pembelajaran,id'],
             'nomor' => ['sometimes', 'integer', 'min:1'],
             'materi' => ['nullable', 'string', 'max:255'],
             'indikator_soal' => ['nullable', 'string'],

@@ -41,6 +41,10 @@ class CakupanCpService
             ->where('mapel_id', $mapelId)
             ->where('is_active', true)
             ->where('status', 'approved')
+            // Urutan `oleh` adalah bagian output: kunci eksplisit id agar tidak
+            // bergantung pada index yang dipilih optimizer (dulu PK scan
+            // `capaian_pembelajaran`, kini `tp_scope_index` bisa menang).
+            ->orderBy('id')
             ->get(['id', 'kode', 'cp_id', 'kode_cp', 'elemen_cp', 'elemen_id']);
 
         $baris = [];

@@ -11,11 +11,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Capaian Pembelajaran (CP) — sekaligus induk dari Tujuan Pembelajaran.
+ * Capaian Pembelajaran (CP) — induk dari Tujuan Pembelajaran.
  *
- * Satu tabel dua peran: baris `teacher_id NULL` adalah master CP kelolaan
- * admin/kurikulum, baris ber-`teacher_id` adalah TP guru (model
- * `App\Models\Kurikulum\TujuanPembelajaran`). **Tanpa global scope**, lihat
+ * Sejak fase 4 (contract) bacaan model ini lewat VIEW union
+ * `v_cakupan_pembelajaran` yang memuat master CP (`teacher_id NULL`, tabel
+ * `capaian_pembelajaran`) dan TP (`teacher_id` terisi, tabel
+ * `tujuan_pembelajaran`). **Tanpa global scope**, lihat
  * docs/ANALISIS_REKOMENDASI_MODUL_TP.md §4 F2: 541 rujukan kartu soal dan butir soal
  * menunjuk baris master, jadi penyaringan dilakukan eksplisit lewat scope
  * `master()`, `dipakaiOleh()`, `cocokUntuk()`, dan `berlakuPada()`.
@@ -30,7 +31,19 @@ class CapaianPembelajaran extends Model
     use BerjejakAudit;
     use HasFactory;
 
-    protected $table = 'capaian_pembelajaran';
+    /**
+     * Sejak fase 4 (contract) model ini membaca VIEW union
+     * `v_cakupan_pembelajaran` — baris master CP + baris TP — sehingga semua
+     * query lama (termasuk 542 rujukan yang menunjuk master, keputusan R1)
+     * tetap resolve tanpa mengubah call site. Scope `master()`/`tp()` tetap
+     * berarti dan tetap eksplisit.
+     *
+     * Tulisan dialihkan ke tabel fisik yang sesuai peran baris oleh
+     * performInsert/performUpdate/performDeleteOnModel di bawah: baris
+     * `teacher_id NULL` → `capaian_pembelajaran`, sisanya →
+     * `tujuan_pembelajaran`. View UNION tidak bisa di-INSERT/UPDATE/DELETE.
+     */
+    protected $table = 'v_cakupan_pembelajaran';
 
     /**
      * Kolom yang boleh ditulis. Dipakai bersama `TujuanPembelajaran` agar dua model
@@ -135,7 +148,10 @@ class CapaianPembelajaran extends Model
         $alias = [$fase];
         foreach ($petaKelas as $kelas => $f) {
             if ($f === $fase) {
-                $alias[] = $kelas;
+                // String, bukan int: view union `v_cakupan_pembelajaran` tidak
+                // membawa afinitas kolom, jadi binding numerik tidak akan cocok
+                // dengan nilai TEXT '10' dari tabel master.
+                $alias[] = (string) $kelas;
             }
         }
 
@@ -505,5 +521,50 @@ class CapaianPembelajaran extends Model
         $val = trim((string) ($raw ?? ''));
 
         return $val === '' ? null : $val;
+    }
+
+    /*
+     * ------------------------------------------------------------------
+     * Penulisan ke tabel fisik (view union tidak bisa ditulis)
+     * ------------------------------------------------------------------
+     */
+
+    /**
+     * Tabel fisik tujuan tulis, dipilih dari peran baris.
+     */
+    protected function tabelFisik(): string
+    {
+        return $this->teacher_id === null ? 'capaian_pembelajaran' : 'tujuan_pembelajaran';
+    }
+
+    /**
+     * Jalankan $cb dengan `$this->table` menunjuk tabel fisik sementara,
+     * sehingga query yang dibangun di dalamnya memakai `from` yang benar.
+     */
+    private function denganTabelFisik(callable $cb): mixed
+    {
+        $asli = $this->table;
+        $this->table = $this->tabelFisik();
+
+        try {
+            return $cb();
+        } finally {
+            $this->table = $asli;
+        }
+    }
+
+    public function performInsert(Builder $query)
+    {
+        return $this->denganTabelFisik(fn () => parent::performInsert($this->newModelQuery()));
+    }
+
+    public function performUpdate(Builder $query)
+    {
+        return $this->denganTabelFisik(fn () => parent::performUpdate($this->newModelQuery()));
+    }
+
+    public function performDeleteOnModel()
+    {
+        return $this->denganTabelFisik(fn () => parent::performDeleteOnModel());
     }
 }

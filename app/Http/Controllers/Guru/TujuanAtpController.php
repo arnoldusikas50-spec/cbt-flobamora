@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Guru;
 use App\Http\Controllers\Guru\Concerns\AtpAlurHelpers;
 use App\Models\AtpVersi;
 use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +100,8 @@ class TujuanAtpController extends TujuanControllerBase
 
         DB::transaction(function () use ($guru, $mapelId, $rencana, $tingkatAtp, $faseAtp, $tahunId, &$updated, &$dibersihkan) {
             $dibersihkan = $this->batasiScopeAtp(
-                CapaianPembelajaran::query()
+                TujuanPembelajaran::query()
+                    ->tp()
                     ->where('teacher_id', $guru->id)
                     ->where('mapel_id', $mapelId)
                     ->where(fn ($q) => $q->whereNotNull('urutan')->orWhereNotNull('jp')->orWhereNotNull('atp_semester_id')),

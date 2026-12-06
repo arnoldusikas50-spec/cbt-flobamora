@@ -19,7 +19,7 @@ class GenerateAlutRequest extends FormRequest
     {
         return [
             'tp_ids' => ['required', 'array', 'min:2', 'max:60'],
-            'tp_ids.*' => ['integer', 'exists:capaian_pembelajaran,id'],
+            'tp_ids.*' => ['integer', 'exists:v_cakupan_pembelajaran,id'],
             'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
             'jp_total' => ['required', 'integer', 'min:2', 'max:60'],
             'tingkat' => ['nullable', 'string', 'max:5'],

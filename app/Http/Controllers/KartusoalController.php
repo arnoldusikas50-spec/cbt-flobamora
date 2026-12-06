@@ -725,7 +725,7 @@ class KartusoalController extends Controller
             'bank_id' => ['sometimes', 'nullable', 'integer', 'exists:question_banks,id'],
             'soal_id' => ['sometimes', 'nullable', 'integer', 'exists:questions,id'],
             'question_type' => ['sometimes', 'nullable', 'string', 'in:pg,pgk,pgkk,jodohkan,isian,esai'],
-            'tujuan_pembelajaran_id' => ['sometimes', 'nullable', 'integer', 'exists:capaian_pembelajaran,id'],
+            'tujuan_pembelajaran_id' => ['sometimes', 'nullable', 'integer', 'exists:v_cakupan_pembelajaran,id'],
             'nomor' => ['sometimes', 'integer', 'min:1'],
             'materi' => ['sometimes', 'nullable', 'string', 'max:255'],
             'indikator_soal' => ['sometimes', 'nullable', 'string'],
@@ -1680,7 +1680,7 @@ class KartusoalController extends Controller
 
         $validated = $request->validate([
             'tp_ids' => ['required', 'array', 'min:1'],
-            'tp_ids.*' => ['integer', 'exists:capaian_pembelajaran,id'],
+            'tp_ids.*' => ['integer', 'exists:v_cakupan_pembelajaran,id'],
             'jumlah' => ['nullable', 'integer', 'min:1', 'max:10'],
         ]);
 

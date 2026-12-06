@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\QuestionType;
-use App\Models\Kurikulum\TujuanPembelajaran;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,7 +62,7 @@ class KartusoalItem extends Model
     {
         // Tanpa global scope: baris master CP harus tetap resolve (541 rujukan
         // existing menunjuk master, lihat docs/ANALISIS_REKOMENDASI_MODUL_TP.md §4 F2).
-        return $this->belongsTo(TujuanPembelajaran::class, 'tujuan_pembelajaran_id');
+        return $this->belongsTo(CapaianPembelajaran::class, 'tujuan_pembelajaran_id');
     }
 
     public function getResolvedQuestionTypeAttribute(): string

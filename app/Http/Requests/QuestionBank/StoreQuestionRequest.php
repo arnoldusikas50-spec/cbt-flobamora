@@ -25,7 +25,7 @@ class StoreQuestionRequest extends FormRequest
             'weight' => ['nullable', 'numeric', 'min:0'],
             'bloom_level' => ['nullable', 'string', 'in:C1,C2,C3,C4,C5,C6,c1,c2,c3,c4,c5,c6'],
             'competency_target' => ['nullable', 'string', 'max:255'],
-            'tujuan_pembelajaran_id' => ['nullable', 'integer', 'exists:capaian_pembelajaran,id'],
+            'tujuan_pembelajaran_id' => ['nullable', 'integer', 'exists:v_cakupan_pembelajaran,id'],
         ];
     }
 }

@@ -19,27 +19,26 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Tujuan Pembelajaran milik satu guru pada satu mapel dan periode.
  *
- * Berbagi tabel dengan `CapaianPembelajaran`: baris ber-`teacher_id` adalah TP,
- * baris `teacher_id NULL` adalah master CP. Pemisahan peran dilakukan lewat scope
- * eksplisit `tp()` / `milikGuru()`: **tanpa global scope**, lihat
- * docs/ANALISIS_REKOMENDASI_MODUL_TP.md §4 F2 — 541 rujukan kartu soal dan butir
- * soal menunjuk baris master, sehingga global scope akan memutusnya tanpa cara
- * memulihkannya.
+ * Sejak fase 4 (contract) TP punya tabel fisik sendiri `tujuan_pembelajaran`.
+ * Model `CapaianPembelajaran` tetap menjadi model baca union (VIEW
+ * `v_cakupan_pembelajaran`) sehingga 542 rujukan yang menunjuk baris master CP
+ * tetap resolve — keputusan R1 fase 1, lihat
+ * docs/ANALISIS_REKOMENDASI_MODUL_TP.md §4 F2.
  *
- * Aturan yang sama berlaku pada `CapaianPembelajaran`; keduanya dijaga
- * `tests/Feature/TujuanPemindaiModelTest.php` (query dasar tidak boleh memuat
- * `teacher_id`).
+ * Scope peran tetap eksplisit: `tp()` / `milikGuru()` / `aktif()`. **Tanpa
+ * global scope** — model ini hanya memuat baris TP, tetapi scope tetap
+ * dipertahankan sebagai penjaga kontrak query domain.
  *
  * @internal Query domain wajib lewat TujuanGuruService, atau diawali `->tp()` /
- *           `->milikGuru()`. `TujuanPembelajaran::query()` tanpa scope ikut memuat
- *           600 baris master CP. Relasi `KartusoalItem`, `Question`, dan `NilaiGuru`
- *           sengaja menunjuk model ini supaya baris master tetap resolve.
+ *           `->milikGuru()`. Relasi `KartusoalItem`, `Question`, dan `NilaiGuru`
+ *           sengaja menunjuk `CapaianPembelajaran` (view union) supaya baris
+ *           master tetap resolve.
  */
 class TujuanPembelajaran extends Model
 {
     use BerjejakAudit;
 
-    protected $table = 'capaian_pembelajaran';
+    protected $table = 'tujuan_pembelajaran';
 
     /** Kolom TP dipakai bersama CapaianPembelajaran supaya dua model tidak menyimpang. */
     protected $fillable = CapaianPembelajaran::KOLOM_TP;

@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Jejak audit perubahan CP/TP.
  *
- * Dipakai bersama `CapaianPembelajaran` (baris master CP) dan `TujuanPembelajaran`
- * (baris TP guru) karena keduanya menulis ke tabel yang sama. Sengaja trait, bukan
- * inheritance: model anak yang mewarisi `booted()` akan mendaftarkan hook kedua
- * kalinya sehingga satu penyimpanan menulis dua baris audit.
+ * Dipakai bersama `CapaianPembelajaran` (baris master CP, tabel
+ * `capaian_pembelajaran`) dan `TujuanPembelajaran` (baris TP guru, tabel
+ * `tujuan_pembelajaran` sejak fase 4) — audit tetap satu tabel
+ * `capaian_pembelajaran_audit` karena id dua tabel disjoint. Sengaja trait,
+ * bukan inheritance: model anak yang mewarisi `booted()` akan mendaftarkan
+ * hook kedua kalinya sehingga satu penyimpanan menulis dua baris audit.
  */
 trait BerjejakAudit
 {

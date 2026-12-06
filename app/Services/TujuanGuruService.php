@@ -134,6 +134,8 @@ class TujuanGuruService
             ->when($semesterId, fn (Builder $q) => $q->where('academic_semester_id', $semesterId))
             ->when($subjectId, fn (Builder $q) => $q->where('mapel_id', $subjectId))
             ->when($tingkat, fn (Builder $q) => $q->where('tingkat', (string) $tingkat))
+            // Urutan masuk prompt AI — kunci id agar deterministik (dulu PK scan).
+            ->orderBy('id')
             ->pluck('deskripsi')
             ->map(fn (?string $t) => mb_strtolower(trim((string) $t)))
             ->all();

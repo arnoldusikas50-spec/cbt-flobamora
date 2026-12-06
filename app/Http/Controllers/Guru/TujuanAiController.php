@@ -11,6 +11,7 @@ use App\Http\Requests\Kurikulum\KktpRequest;
 use App\Http\Requests\Kurikulum\RegenerateTpRequest;
 use App\Models\AcademicSemester;
 use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Subject;
 use App\Models\Teacher;
 use Illuminate\Http\JsonResponse;
@@ -609,7 +610,8 @@ class TujuanAiController extends TujuanControllerBase
                 // Hanya alokasi pada scope ATP ini (kelas/fase + tahun ajaran)
                 // yang dibersihkan — ATP untuk kelas/fase lain tidak tersentuh.
                 $dibersihkan = $this->batasiScopeAtp(
-                    CapaianPembelajaran::query()
+                    TujuanPembelajaran::query()
+                        ->tp()
                         ->where('teacher_id', $guru->id)
                         ->where('mapel_id', $mapelId)
                         ->where(fn ($q) => $q->whereNotNull('urutan')->orWhereNotNull('jp')->orWhereNotNull('atp_semester_id')),
