@@ -26,6 +26,8 @@ const ROUTES = {
     atpTerapkanVersi: '{{ route('cbt.guru.tujuan.atp_terapkan_versi', ['versi' => '__ID__']) }}',
     approve: '{{ url('cbt/learning-objectives') }}/',
     reject: '{{ url('cbt/learning-objectives') }}/',
+    versi: '{{ url('cbt/learning-objectives') }}/__ID__/versi',
+    versiPulihkan: '{{ url('cbt/learning-objectives') }}/__ID__/versi/__V__/pulihkan',
     cpOpsi: '{{ route('cbt.guru.tujuan.cp_opsi') }}',
     nextKode: '{{ route('cbt.guru.tujuan.next_kode') }}',
 };

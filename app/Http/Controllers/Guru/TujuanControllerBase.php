@@ -9,6 +9,7 @@ use App\Actions\Tujuan\GenerasiKktpAction;
 use App\Actions\Tujuan\GenerasiTpDariCpAction;
 use App\Actions\Tujuan\HapusTujuanAction;
 use App\Actions\Tujuan\ImporTujuanCsvAction;
+use App\Actions\Tujuan\PulihkanVersiTujuanAction;
 use App\Actions\Tujuan\SalinTujuanAction;
 use App\Actions\Tujuan\SimpanTujuanAction;
 use App\Actions\Tujuan\StatusTujuanAction;
@@ -20,6 +21,7 @@ use App\Policies\TujuanPolicy;
 use App\Services\CakupanCpService;
 use App\Services\PenugasanGuruService;
 use App\Services\TujuanGuruService;
+use App\Services\TujuanVersiService;
 use App\Support\TingkatKelas;
 use App\Support\TujuanLinter;
 use Illuminate\Http\JsonResponse;
@@ -54,7 +56,9 @@ class TujuanControllerBase extends Controller
         protected GenerasiKktpAction $kktp,
         protected GenerasiTpDariCpAction $generateTp,
         protected GenerasiAlutDariTpAction $generateAlut,
-        protected TujuanPolicy $kebijakan
+        protected TujuanPolicy $kebijakan,
+        protected TujuanVersiService $versi,
+        protected PulihkanVersiTujuanAction $pulihkanVersi
     ) {}
 
     protected function tingkatList(): array

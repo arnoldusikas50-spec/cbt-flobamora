@@ -30,6 +30,7 @@ use App\Http\Controllers\Guru\TujuanCrudController;
 use App\Http\Controllers\Guru\TujuanAiController;
 use App\Http\Controllers\Guru\TujuanImportExportController;
 use App\Http\Controllers\Guru\TujuanIndexController;
+use App\Http\Controllers\Guru\TujuanVersiController;
 use App\Http\Controllers\KartusoalController;
 use App\Http\Controllers\Master\AcademicYearController;
 use App\Http\Controllers\Master\ClassroomController;
@@ -846,6 +847,8 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::post('{id}/toggle', [TujuanApprovalController::class, 'toggleStatus'])->whereNumber('id')->name('toggle')->middleware('throttle:30,1');
         Route::post('{id}/approve', [TujuanApprovalController::class, 'approve'])->whereNumber('id')->name('approve')->middleware('throttle:30,1');
         Route::post('{id}/reject', [TujuanApprovalController::class, 'reject'])->whereNumber('id')->name('reject')->middleware('throttle:30,1');
+        Route::get('{id}/versi', [TujuanVersiController::class, 'index'])->whereNumber('id')->name('versi')->middleware('throttle:60,1');
+        Route::post('{id}/versi/{versi}/pulihkan', [TujuanVersiController::class, 'pulihkan'])->whereNumber(['id', 'versi'])->name('versi_pulihkan')->middleware('throttle:20,1');
     });
 
     // CI4 legacy alias for guru/tujuan

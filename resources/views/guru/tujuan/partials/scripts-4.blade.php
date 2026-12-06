@@ -559,6 +559,65 @@ function removeTpFilter(type) {
     window.location.href = url.toString();
 }
 
+/* ---------- Riwayat Versi TP (fase 5) ---------- */
+const TP_ALASAN_LABEL = {
+    'migrasi': 'Migrasi data',
+    'approve': 'Disetujui',
+    'perubahan_materi': 'Sebelum ubah materi',
+    'pra_pulihkan': 'Sebelum dipulihkan'
+};
+
+async function muatRiwayatVersi(tpId) {
+    const wrap = tpEl('tpVersiWrap');
+    const list = tpEl('tpVersiList');
+    if (!wrap || !list) return;
+    if (!tpId) {
+        wrap.style.display = 'none';
+        list.innerHTML = '';
+        return;
+    }
+    wrap.style.display = '';
+    list.innerHTML = 'Memuat…';
+    const res = await tpGet(ROUTES.versi.replace('__ID__', tpId), { id_guru: ID_GURU_SELECTED });
+    const rows = (res && res.data) ? res.data : [];
+    if (!rows.length) {
+        list.innerHTML = '<span class="text-slate-400">Belum ada versi tercatat.</span>';
+        return;
+    }
+    list.innerHTML = rows.map(function(v) {
+        const alasan = TP_ALASAN_LABEL[v.alasan] || v.alasan || '-';
+        const oleh = (v.user && v.user.name) ? v.user.name : 'sistem';
+        const waktu = v.created_at ? new Date(v.created_at).toLocaleString('id-ID') : '';
+        const badge = v.arsip ? ' <span class="rounded bg-slate-200 px-1 text-[0.65rem] text-slate-500">arsip</span>' : '';
+        return '<div class="flex items-center justify-between gap-2 border-b border-slate-100 py-1 last:border-0">'
+            + '<span>v' + v.versi + ' — ' + alasan + badge + ' <span class="text-slate-400">· ' + waktu + ' · ' + oleh + '</span></span>'
+            + '<button type="button" class="shrink-0 rounded border border-amber-300 bg-white px-2 py-0.5 font-semibold text-amber-700 hover:bg-amber-50" '
+            + 'onclick="pulihkanVersiTp(\'' + tpId + '\', ' + v.versi + ')">Pulihkan</button>'
+            + '</div>';
+    }).join('');
+}
+
+async function pulihkanVersiTp(tpId, versi) {
+    const ok = await Swal.fire({
+        title: 'Pulihkan versi ' + versi + '?',
+        text: 'Isi TP akan ditimpa snapshot versi tersebut dan status kembali draft.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, pulihkan',
+        cancelButtonText: 'Batal'
+    });
+    if (!ok.isConfirmed) return;
+    const res = await tpApi(ROUTES.versiPulihkan.replace('__ID__', tpId).replace('__V__', versi), {
+        data: { id_guru: ID_GURU_SELECTED, _token: CSRF_TOKEN }
+    });
+    if (res.ok && res.json && res.json.success) {
+        await Swal.fire({ icon: 'success', title: 'Dipulihkan', text: res.json.message || 'TP dipulihkan.', timer: 1800, showConfirmButton: false });
+        window.location.reload();
+    } else {
+        Swal.fire({ icon: 'error', title: 'Gagal', text: (res.json && res.json.message) || 'Pulihkan versi gagal.' });
+    }
+}
+
 /* ---------- Init tambahan (chips filter & dirty tracking) ---------- */
 updateFilterChips();
 tpInitDirtyTracking();

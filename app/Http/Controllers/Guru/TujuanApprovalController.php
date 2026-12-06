@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -35,6 +36,13 @@ class TujuanApprovalController extends TujuanControllerBase
                 'disetujui_oleh' => $request->user()?->id,
                 'disetujui_at' => now(),
             ]);
+
+            // Snapshot konten yang disetujui sebagai versi baru (fase 5).
+            // Model view menulis ke tabel fisik; snapshot butuh model TP.
+            $tpModel = TujuanPembelajaran::query()->tp()->find($tp->id);
+            if ($tpModel !== null) {
+                $this->versi->snapshot($tpModel->fresh(), 'approve', $request->user());
+            }
 
             return ['message' => 'TP disetujui.', 'id' => $tp->id];
         });

@@ -5,6 +5,8 @@ namespace App\Actions\Tujuan;
 use App\Models\KartusoalItem;
 use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
+use App\Services\TujuanGuruService;
+use App\Services\TujuanVersiService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -14,6 +16,11 @@ use InvalidArgumentException;
  */
 class SimpanTujuanAction extends AksiTujuan
 {
+    public function __construct(TujuanGuruService $tujuan, private TujuanVersiService $versi)
+    {
+        parent::__construct($tujuan);
+    }
+
     /**
      * @param  array<string, mixed>  $input
      */
@@ -87,6 +94,14 @@ class SimpanTujuanAction extends AksiTujuan
                     $kolom['status'] = 'draft';
                     $kolom['disetujui_oleh'] = null;
                     $kolom['disetujui_at'] = null;
+                }
+
+                // TP approved yang materinya berubah: arsipkan konten approved
+                // saat ini sebagai versi sebelum ditimpa draft — "pengarsipan
+                // otomatis saat materi berubah" (RENCANA_FASE5 §2.3). Snapshot
+                // di dalam transaksi yang sama dengan update.
+                if ($berubahMateri && ($tp->status ?? '') === 'approved') {
+                    $this->versi->snapshot($tp, 'perubahan_materi', auth()->user(), arsip: true);
                 }
 
                 $this->pastikanKodeBaru($guru->id, $semesterId, (int) $kolom['mapel_id'], $kolom['kode'], $tp->id);

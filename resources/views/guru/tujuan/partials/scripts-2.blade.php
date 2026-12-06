@@ -202,6 +202,7 @@ function modalAdd() {
     const titleEl = tpEl('modalTitle');
     if (titleEl) titleEl.textContent = 'Tambah Tujuan Pembelajaran';
     hintKkoTp();
+    muatRiwayatVersi('');
     showModalById('modalTp');
 }
 
@@ -229,6 +230,7 @@ function editTp(data) {
     const titleEl = tpEl('modalTitle');
     if (titleEl) titleEl.textContent = 'Edit Tujuan Pembelajaran';
     hintKkoTp();
+    muatRiwayatVersi(data.id || data.id_tujuan || '');
     showModalById('modalTp');
 }
 

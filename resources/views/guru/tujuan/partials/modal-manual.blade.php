@@ -123,6 +123,12 @@
                         </div>
                     </div>
                 </details>
+
+                <!-- Riwayat Versi (hanya mode edit; diisi muatRiwayatVersi) -->
+                <details id="tpVersiWrap" class="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2" style="display:none">
+                    <summary class="cursor-pointer text-xs font-semibold text-slate-500"><i class="ri ri-history-line mr-1"></i>Riwayat Versi</summary>
+                    <div id="tpVersiList" class="py-2 text-xs text-slate-600">Memuat…</div>
+                </details>
             </div>
             <div class="{{ $modalFoot }} justify-between">
                 <small class="hidden text-slate-500 sm:block"><kbd class="rounded border border-slate-300 bg-white px-1 font-mono text-[0.65rem]">Ctrl</kbd> + <kbd class="rounded border border-slate-300 bg-white px-1 font-mono text-[0.65rem]">Enter</kbd> untuk simpan</small>
