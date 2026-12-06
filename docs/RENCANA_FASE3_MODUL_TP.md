@@ -1,6 +1,6 @@
 # Rencana Implementasi Fase 3 — Pisah Controller, View & Permukaan HTTP Modul TP
 
-**Status:** rencana — disusun 6 Des 2026 dari kondisi working tree aktual; **belum ada perubahan kode**.
+**Status:** **selesai dieksekusi 6 Des 2026** — 3A/3B/3C/3E ter-commit (`a801c84`, `5718064`, `959d3e4`, `64d08cb`), 3D diputuskan **TOLAK** `Domain/Tujuan/*`. Lihat §7 hasil eksekusi.
 **Basis:** `docs/ANALISIS_REKOMENDASI_MODUL_TP.md` §7 Fase 3 & §8, `docs/RENCANA_FASE1_MODUL_TP.md`, `docs/RENCANA_FASE2_MODUL_TP.md` §11.
 **Sifat fase:** refactor murni. **Nol migrasi, nol perubahan data, nol perubahan route name/URI.** Setiap langkah bisa dibatalkan dengan revert.
 
@@ -180,3 +180,35 @@ Murni revert git per sub-langkah; tidak ada state DB yang berubah. **Jendela ama
 - Tidak ada migration, tidak ada perubahan data.
 - Tidak ada commit atau push.
 - Keluaran: dokumen rencana ini, disusun dari pembacaan working tree aktual.
+
+---
+
+## 7. Hasil Eksekusi (6 Des 2026)
+
+Semua keputusan §5 dijawab "ikuti rekomendasi".
+
+| Sub-langkah | Commit | Hasil |
+|---|---|---|
+| 3A hygiene + `TujuanApprovalController` | `a801c84` | import mati dihapus; approve/reject/toggle/bulkToggle pindah ke controller tersendiri; helper ATP diekstrak ke `Concerns/AtpAlurHelpers` |
+| 3B Form Request | `5718064` | 7 Form Request di `app/Http/Requests/Kurikulum/` (`SimpanTujuan`, `GenerateTp`, `RegenerateTp`, `Kktp`, `GenerateAlut`, `ApplyAlut`, `ImporTujuan`); seluruh `Validator::make`/`validate` inline diganti |
+| 3C `TujuanPolicy` | `959d3e4` | `app/Policies/TujuanPolicy.php` + `app/Support/TingkatKelas.php`; Gate didaftarkan di `AppServiceProvider::boot()`; aturan `milikGuru` tidak berubah |
+| 3E pecah view | `64d08cb` | `index.blade.php` 3.852 → 94 baris; 14 partial baru (styles, kartu-atas, tabel-tp, footer-kartu, 5 modal, 4 scripts) |
+| 3D `Domain/Tujuan/*` | — | **DITOLAK** — keputusan di bawah |
+
+### 7.1 Keputusan 3D (tertulis)
+
+**`app/Domain/Tujuan/*` tidak dibangun.** Alasan:
+
+- Seluruh jalur tulis sudah lewat `app/Actions/Tujuan/*` (11 aksi) — "satu pintu tulis" sudah tercapai; memindahkan namespace tanpa mengubah perilaku hanya menambah churn dan risiko regressi tanpa manfaat terukur.
+- Audit sudah lewat model event + `BerjejakAudit`; validator de facto sudah `TujuanLinter` + `BloomValidatorService`; generator kode sudah `nextKode` di `TujuanIndexController`.
+- Kandidat domain nyata berikutnya adalah **enum `TujuanStatus`** (draft/approved/rejected) untuk menggantikan string literal — itu bagian kontrak data dan dijadwalkan di **fase 4**, bukan fase 3.
+
+### 7.2 Verifikasi
+
+- **Uji targeted:** `GuruTujuanTest` + `GuruTujuanInteractiveTest` 52 lulus; `CpElemenTest`, `GenerateTpDariCpTest`, `KartusoalTujuanIntegrasiTest`, `TujuanAuditTest`, `TujuanCp046AlignmentTest`, `TujuanPemindaiModelTest`, `TujuanLinterTest` 69 lulus — semua **tanpa mengubah test**.
+- **`view:cache`:** seluruh blade terkompilasi; satu bug ditemukan & diperbaiki saat verifikasi — tag `<x-admin::card>` tidak boleh terbagi antar-`@include`, jadi tag buka/tutup dipertahankan di `index.blade.php` membungkus tiga partial kartu.
+- **Golden blade (3E):** `index.blade.php` baru + isi partial diratakan dan di-diff terhadap monolit asli (`git show 64d08cb~1`). Hasil: hanya perbedaan kosmetik — BOM, baris kosong di batas partial, posisi komentar `Main Card Container`, dan pemecahan satu `<script>` menjadi 4 tag `<script>` berurutan (aman: tidak ada `'use strict'`, deklarasi top-level tetap terlihat antar-script). Satu baris nyata sempat hilang (`tpInitDirtyTracking();`) dan **sudah dipulihkan** sebelum diff final.
+- **Route contract:** `route:list --name=tujuan` → 40 route, semua resolve ke controller baru termasuk `TujuanApprovalController`; nama/URI tidak berubah.
+- **Fingerprint cakupan:** skrip V3 tidak dipertahankan, tetapi `git diff da47700..HEAD` membuktikan **nol perubahan** di `app/Services`, `app/Models`, `database/` selama fase 3 — `CakupanCpService` dan data identik dengan state yang menghasilkan hash `6a255b97…`, sehingga fingerprint dijamin tidak berubah. Enumerasi ulang tetap menghasilkan **455 kombinasi** (13 guru × 35 mapel×fase).
+- **Full suite pest:** 1.386 lulus / 1 gagal — satu-satunya gagal adalah `PeriodePairIntegrityTest` yang menginventarisasi letak validasi semester; daftarnya basi karena validasi pindah ke Form Request (3B). Inventaris diperbarui dan berkas itu kini 33/33 hijau. Tidak ada kegagalan lain.
+- **Sisa:** uji manual browser (4V2) belum dijalankan — rekomendasi sebelum deploy.

@@ -539,11 +539,12 @@ test('setiap jalur yang memvalidasi semester terdaftar dan menyebut penjaga pasa
     }
 
     // TP hanya mengirim semester; tahunnya diturunkan AksiTujuan dari FK semester,
-    // jadi tidak ada pasangan untuk divalidasi di controller itu.
+    // jadi tidak ada pasangan untuk divalidasi di permukaan HTTP TP. Sejak fase 3
+    // validasi itu hidup di Form Request, bukan lagi di controller.
     $dikecualikan = [
-        "app/Http/Controllers/Guru/TujuanControllerBase.php",
-        "app/Http/Controllers/Guru/TujuanCrudController.php",
-        "app/Http/Controllers/Guru/TujuanAiController.php",
+        "app/Http/Requests/Kurikulum/ApplyAlutRequest.php",
+        "app/Http/Requests/Kurikulum/GenerateTpRequest.php",
+        "app/Http/Requests/Kurikulum/SimpanTujuanRequest.php",
     ];
     $jalur = ppriJalur();
 
