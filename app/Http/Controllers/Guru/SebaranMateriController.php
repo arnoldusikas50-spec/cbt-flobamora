@@ -51,6 +51,7 @@ class SebaranMateriController extends Controller
 
         $query = SebaranMateri::query()
             ->with(['subject:id,name,code', 'teacher:id,name', 'academicSemester:id,semester'])
+            ->withCount('modulAjar as modul_ajar_count')
             ->orderByDesc('updated_at');
 
         if (! $bebas) {
@@ -140,12 +141,19 @@ class SebaranMateriController extends Controller
         $periode = AcademicSemester::periodeAktif();
         $tahunId = (int) ($periode['tahun'] ?? 0);
         $semesterId = $this->semesterIdUntuk($data['semester'], $tahunId);
-        $semesterScope = $semesterId > 0 ? $semesterId : (int) ($periode['semester'] ?? 0);
+
+        // Tanpa baris semester, periode dokumen tidak bisa dicatat dan scope TP
+        // akan menebak semester aktif yang belum tentu sama dengan pilihan guru.
+        if ($semesterId <= 0) {
+            throw ValidationException::withMessages([
+                'semester' => 'Semester '.$data['semester'].' belum terdaftar pada tahun ajaran aktif. Minta admin melengkapi data semester.',
+            ]);
+        }
 
         $tpList = $this->tpScope->query($guru->id, $subject->id, [
             'tingkat' => $data['tingkat'],
             'fase' => $data['fase'],
-            'semester_id' => $semesterScope,
+            'semester_id' => $semesterId,
             'tahun_id' => $tahunId,
         ])->get();
 
@@ -246,12 +254,21 @@ class SebaranMateriController extends Controller
         $periode = AcademicSemester::periodeAktif();
         $tahunId = (int) ($periode['tahun'] ?? 0);
         $semesterId = $this->semesterIdUntuk($data['semester'], $tahunId);
-        $semesterScope = $semesterId > 0 ? $semesterId : (int) ($periode['semester'] ?? 0);
+
+        if ($semesterId <= 0) {
+            return response()->json([
+                'ok' => true,
+                'tp_total' => 0,
+                'jp_atp' => 0,
+                'siap' => false,
+                'pesan' => 'Semester '.$data['semester'].' belum terdaftar pada tahun ajaran aktif. Minta admin melengkapi data semester.',
+            ]);
+        }
 
         $tpList = $this->tpScope->query($guru->id, (int) $data['subject_id'], [
             'tingkat' => $data['tingkat'],
             'fase' => $data['fase'],
-            'semester_id' => $semesterScope,
+            'semester_id' => $semesterId,
             'tahun_id' => $tahunId,
         ])->get();
 
@@ -274,7 +291,8 @@ class SebaranMateriController extends Controller
         $this->authorizeView($request, $sebaran);
         $sebaran->load(['subject', 'teacher', 'modulAjar', 'academicSemester']);
 
-        $validIds = $this->queryScope($sebaran)
+        $validTps = $this->queryScope($sebaran)->get(['id', 'kode']);
+        $validIds = $validTps
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->values();
@@ -311,9 +329,25 @@ class SebaranMateriController extends Controller
                 ->map(fn ($rows) => $rows->count())
                 ->all();
         } else {
-            // Dokumen lama (sebelum tabel tautan) tetap dihitung dari snapshot JSON.
-            $tpCovered = $snapshotIds->intersect($validIds)->unique()->count();
-            $coveredIds = $snapshotIds->intersect($validIds)->unique()->values();
+            // Dokumen lama (sebelum tabel tautan) tetap dihitung dari snapshot
+            // JSON. Unit lama sering hanya menyimpan daftar_tp (kode), jadi kode
+            // yang cocok dengan TP sah ikut dihitung tercakup.
+            $kodeKeId = $validTps
+                ->filter(fn (TujuanPembelajaran $tp) => trim((string) $tp->kode) !== '')
+                ->mapWithKeys(fn (TujuanPembelajaran $tp) => [trim((string) $tp->kode) => (int) $tp->id]);
+
+            $coveredIds = $snapshotIds->intersect($validIds)
+                ->merge(
+                    collect((array) ($sebaran->materi_units ?? []))
+                        ->flatMap(fn ($u) => (array) ($u['daftar_tp'] ?? []))
+                        ->map(fn ($tp) => trim((string) ($tp['kode'] ?? '')))
+                        ->filter()
+                        ->map(fn (string $kode) => $kodeKeId->get($kode))
+                        ->filter()
+                )
+                ->unique()
+                ->values();
+            $tpCovered = $coveredIds->count();
             $tpStale = $snapshotIds->diff($validIds)->count();
             $stalePerUnit = [];
             foreach ((array) ($sebaran->materi_units ?? []) as $idx => $unit) {
@@ -511,6 +545,11 @@ class SebaranMateriController extends Controller
             $copy->status = 'draft';
 
             $meta = (array) ($sebaran->meta ?? []);
+            // Metadata persetujuan/penolakan milik dokumen asal tidak boleh
+            // terbawa: salinan selalu draft baru.
+            foreach (['status_meta', 'catatan_revisi', 'dipulihkan_dari_versi', 'periode_direset'] as $kunci) {
+                unset($meta[$kunci]);
+            }
             $meta['disalin_dari'] = (int) $sebaran->id;
 
             // Salinan untuk tahun ajaran baru mengikuti periode aktif; salinan
@@ -543,6 +582,16 @@ class SebaranMateriController extends Controller
         if (! $request->user()->hasRole(['admin', 'panitia'])
             && ! in_array((string) $sebaran->status, ['draft', 'ditolak'], true)) {
             abort(403, 'Dokumen yang sudah diajukan/disetujui hanya dapat dihapus oleh admin/panitia.');
+        }
+
+        // Modul Ajar memakai FK nullOnDelete: menghapus Sebaran akan melepas
+        // asal-usul modul tanpa jejak. Tolak sampai modulnya dihapus/dilepas.
+        $jumlahModul = $sebaran->modulAjar()->count();
+        if ($jumlahModul > 0) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Dokumen masih menjadi sumber {$jumlahModul} Modul Ajar. Hapus modul terkait terlebih dahulu.",
+            ], 422);
         }
 
         $sebaran->delete();
@@ -595,13 +644,21 @@ class SebaranMateriController extends Controller
 
         DB::transaction(function () use ($sebaran, $versi, $request) {
             $this->simpanVersi($sebaran, (int) $request->user()->id, 'sebelum_pulihkan');
+
+            // Snapshot membawa metadata status saat itu. Karena pemulihan
+            // menghasilkan draft baru, metadata persetujuan/penolakan lama
+            // dibuang agar tidak muncul kembali di layar.
+            $meta = array_merge((array) ($sebaran->meta ?? []), (array) ($versi->meta ?? []));
+            foreach (['status_meta', 'catatan_revisi', 'dipulihkan_dari_versi', 'periode_direset', 'disalin_dari'] as $kunci) {
+                unset($meta[$kunci]);
+            }
+            $meta['dipulihkan_dari_versi'] = (int) $versi->id;
+
             $sebaran->update([
                 'nama_dokumen' => $versi->nama_dokumen ?: $sebaran->nama_dokumen,
                 'rpe_data' => $versi->rpe_data,
                 'materi_units' => $versi->materi_units,
-                'meta' => array_merge((array) ($sebaran->meta ?? []), (array) ($versi->meta ?? []), [
-                    'dipulihkan_dari_versi' => (int) $versi->id,
-                ]),
+                'meta' => $meta,
                 'status' => 'draft',
             ]);
             $this->sinkronkanTp($sebaran->fresh());
@@ -756,12 +813,22 @@ class SebaranMateriController extends Controller
         $meta = (array) ($sebaran->meta ?? []);
         $units = (array) ($sebaran->materi_units ?? []);
 
-        $tpTercatat = collect($units)
+        $tpIds = collect($units)
             ->flatMap(fn ($unit) => (array) ($unit['tp_ids'] ?? []))
             ->map(fn ($id) => (int) $id)
             ->filter()
-            ->unique()
-            ->count();
+            ->unique();
+
+        // Dokumen lama/AI kadang hanya mengisi daftar_tp; tanpa fallback ini
+        // header ekspor menulis "0 TP tercatat" padahal tabelnya memuat TP.
+        $tpTercatat = $tpIds->isNotEmpty()
+            ? $tpIds->count()
+            : collect($units)
+                ->flatMap(fn ($unit) => (array) ($unit['daftar_tp'] ?? []))
+                ->map(fn ($tp) => trim((string) ($tp['kode'] ?? '')))
+                ->filter()
+                ->unique()
+                ->count();
 
         return [
             'tp_tercatat' => $tpTercatat,
@@ -973,6 +1040,14 @@ class SebaranMateriController extends Controller
                 $snapshot = $daftar->get($pos);
                 $kodeSnapshot = trim((string) ($tp?->kode ?? ($snapshot['kode'] ?? '')));
                 $deskripsiSnapshot = (string) ($tp?->deskripsi ?? ($snapshot['deskripsi'] ?? ''));
+
+                // Id bisa sudah tidak sah (TP dipindah semester/dihapus) sementara
+                // kode snapshot masih menunjuk TP yang sah. Pakai kode sebagai
+                // jembatan agar tautan tidak jatuh ke NULL dan dihitung stale.
+                if ($tp === null && $kodeSnapshot !== '') {
+                    $tp = $byKode->get($kodeSnapshot);
+                    $deskripsiSnapshot = (string) ($tp?->deskripsi ?? $deskripsiSnapshot);
+                }
 
                 if ($tp === null && $kodeSnapshot === '') {
                     continue;

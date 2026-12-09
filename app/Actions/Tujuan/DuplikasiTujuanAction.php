@@ -61,7 +61,7 @@ class DuplikasiTujuanAction extends AksiTujuan
         for ($nomor = 2; $nomor <= 999; $nomor++) {
             $ada = TujuanPembelajaran::query()
                 ->milikGuru((int) $asal->teacher_id)
-                ->where('academic_semester_id', (int) $asal->academic_semester_id)
+                ->semesterEfektif((int) $asal->academic_semester_id)
                 ->where('mapel_id', (int) $asal->mapel_id)
                 ->where('kode', $uji)
                 ->exists();

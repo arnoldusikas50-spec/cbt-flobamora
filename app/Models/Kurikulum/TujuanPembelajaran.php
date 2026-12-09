@@ -69,6 +69,16 @@ class TujuanPembelajaran extends Model
         return $query->where('is_active', true)->where('status', 'approved');
     }
 
+    /**
+     * Semester efektif TP: alokasi ATP bila ada (0 dianggap belum
+     * dialokasikan), lalu semester asal. Dipakai filter tampilan sekaligus
+     * penomoran kode agar keduanya melihat kelompok TP yang sama.
+     */
+    public function scopeSemesterEfektif(Builder $query, int $semesterId): Builder
+    {
+        return $query->whereRaw('COALESCE(NULLIF(atp_semester_id, 0), academic_semester_id) = ?', [$semesterId]);
+    }
+
     /** CP master asal TP ini. */
     public function cp(): BelongsTo
     {

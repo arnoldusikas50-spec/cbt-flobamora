@@ -50,6 +50,18 @@ Prioritas berikutnya adalah mengurangi beban kognitif: antrean status, alasan pe
 - [x] **Mode gelap**: utilitas literal yang paling sering dipakai (`text-slate-800/700/600`, `border-slate-200/100`, `divide-slate-*`, `bg-slate-50/100`, varian opacity `bg-slate-50/*` dan `bg-white/*`) dipetakan ke token gelap di `admin.css`; badge berwarna tetap memakai warnanya sendiri.
 - Catatan: audit kontras visual menyeluruh untuk setiap halaman masih layak dilakukan manual; pemetaan di atas menutup penyebab struktural (teks gelap di atas permukaan gelap), bukan setiap kombinasi warna.
 
+### Cek lanjutan relasi & logika bisnis (9 Desember 2026)
+
+- [x] **Tautan unit tidak jatuh ke NULL bila kode masih sah**: `sinkronkanTp()` memakai kode snapshot sebagai jembatan saat id TP sudah tidak berlaku, sehingga TP yang sah tetap tertaut dan tidak salah dihitung stale.
+- [x] **Cakupan dokumen lama**: dokumen tanpa tabel tautan kini menghitung TP dari `daftar_tp` (kode), bukan hanya `tp_ids`; ringkasan ekspor PDF/Word memakai fallback yang sama agar tidak menulis “0 TP tercatat”.
+- [x] **Metadata status tidak menular**: salinan dokumen membuang `status_meta`/`catatan_revisi` asal, dan pemulihan versi tidak menghidupkan kembali metadata persetujuan/penolakan dari snapshot lama.
+- [x] **Batas Modul Ajar ↔ Sebaran**: `sebaran_id` harus milik guru pengampu yang sama dan satu mapel; TP yang dipakai wajib berstatus approved + aktif. Prefill generator memakai scope TP yang sama dengan halaman Sebaran, karena kode TP tidak unik lintas semester/tahun.
+- [x] **Satu ekspresi semester efektif**: `TujuanPembelajaran::scopeSemesterEfektif()` dipakai filter daftar, penomoran kode, cek duplikat, salin, dan batch; fase kini tetap dihormati ketika tingkat dikirim.
+- [x] **Periode tidak boleh 0**: pembuatan Sebaran ditolak dengan pesan validasi bila semester yang dipilih belum terdaftar, alih-alih menyimpan periode 0 lalu membaca semester aktif yang berbeda saat periode berganti.
+- [x] **Jejak Modul Ajar dijaga**: Sebaran yang masih menjadi sumber Modul Ajar tidak bisa dihapus; daftar menampilkan jumlah modul dan mengunci tombol hapus.
+- [x] **TP prasyarat prompt**: `tpPrasyarat()` mengambil semester/tahun dari TP utama bila kolom modul masih 0, lalu memakai semester efektif.
+- Pengujian: `SebaranRelasiTpTest`, `SebaranStoreTest`, `ModulAjarFeatureTest`, dan `GuruTujuanTest` bertambah 7 skenario.
+
 ---
 
 ## 2. Yang sudah baik

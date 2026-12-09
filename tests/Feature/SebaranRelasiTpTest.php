@@ -2,6 +2,9 @@
 
 use App\Models\AcademicSemester;
 use App\Models\AcademicYear;
+use App\Models\Kurikulum\ModulAjar;
+use App\Models\Kurikulum\ModelPembelajaran;
+use App\Models\Kurikulum\ModulTemplate;
 use App\Models\Kurikulum\SebaranMateri;
 use App\Models\Kurikulum\SebaranMateriTp;
 use App\Models\Kurikulum\SebaranMateriVersi;
@@ -92,12 +95,41 @@ function sebaranRelasiIds(SebaranMateri $sebaran): array
         ->all();
 }
 
+/** Dokumen Sebaran langsung ke tabel, untuk menguji data lama/tepi tanpa lewat generator. */
+function sebaranRelasiDokumen(Teacher $guru, Subject $mapel, array $units, array $attrs = []): SebaranMateri
+{
+    static $urut = 0;
+    $urut++;
+
+    return SebaranMateri::create(array_merge([
+        'kode_sebaran' => sprintf('SEB-UJI-%04d', $urut),
+        'nama_dokumen' => 'Dokumen Uji '.$urut,
+        'teacher_id' => $guru->id,
+        'subject_id' => $mapel->id,
+        'academic_year_id' => AcademicYear::query()->where('is_active', true)->value('id'),
+        'academic_semester_id' => AcademicSemester::query()->where('is_active', true)->value('id'),
+        'fase' => 'E',
+        'tingkat' => '10',
+        'jp_per_minggu' => 4,
+        'total_minggu_semester' => 18,
+        'minggu_tidak_efektif' => 2,
+        'minggu_efektif' => 16,
+        'jp_total' => 72,
+        'jp_tidak_efektif' => 8,
+        'jp_efektif' => 64,
+        'rpe_data' => [],
+        'materi_units' => $units,
+        'status' => 'draft',
+    ], $attrs));
+}
+
 it('hanya memakai TP yang cocok semester, tingkat, status, dan tahun ajaran', function () {
     $dipakai = sebaranRelasiTp($this->guru, $this->mapel);
     $tanpaTahun = sebaranRelasiTp($this->guru, $this->mapel, ['academic_year_id' => 0]);
 
     sebaranRelasiTp($this->guru, $this->mapel, ['academic_semester_id' => $this->genap->id, 'kode' => '10.301']);
     sebaranRelasiTp($this->guru, $this->mapel, ['tingkat' => '11', 'kode' => '10.302']);
+    sebaranRelasiTp($this->guru, $this->mapel, ['fase' => 'F', 'kode' => '10.307']);
     sebaranRelasiTp($this->guru, $this->mapel, ['status' => 'draft', 'kode' => '10.303']);
     sebaranRelasiTp($this->guru, $this->mapel, ['is_active' => false, 'kode' => '10.304']);
     sebaranRelasiTp($this->guru, $this->mapel, ['atp_semester_id' => $this->genap->id, 'kode' => '10.305']);
@@ -266,6 +298,11 @@ it('mereset periode salinan ke tahun ajaran aktif', function () {
             'tp_ids' => [$tp->id],
             'daftar_tp' => [['kode' => $tp->kode, 'deskripsi' => $tp->deskripsi]],
         ]],
+        'meta' => [
+            'status_meta' => ['status' => 'disetujui', 'oleh' => 'Admin Lama'],
+            'catatan_revisi' => 'Catatan dari dokumen asal',
+            'dipulihkan_dari_versi' => 7,
+        ],
         'status' => 'disetujui',
     ]);
 
@@ -278,7 +315,11 @@ it('mereset periode salinan ke tahun ajaran aktif', function () {
         ->and((int) $salinan['academic_semester_id'])->toBe($this->ganjil->id)
         ->and($salinan['status'])->toBe('draft')
         ->and((int) $salinan['meta']['disalin_dari'])->toBe($asal->id)
-        ->and($salinan['meta']['periode_direset'])->toBeTrue();
+        ->and($salinan['meta']['periode_direset'])->toBeTrue()
+        // Metadata persetujuan dokumen asal tidak boleh menempel pada salinan draft.
+        ->and($salinan['meta'])->not->toHaveKey('status_meta')
+        ->and($salinan['meta'])->not->toHaveKey('catatan_revisi')
+        ->and($salinan['meta'])->not->toHaveKey('dipulihkan_dari_versi');
 });
 
 it('membatasi hapus dokumen sesuai status dan peran', function () {
@@ -366,7 +407,12 @@ it('membatasi pemulihan versi dokumen yang sudah disetujui', function () {
         ->postJson(route('cbt.guru.sebaran.versi_pulihkan', ['sebaran' => $sebaran, 'versi' => $versi]))
         ->assertOk();
 
-    expect($sebaran->fresh()->status)->toBe('draft');
+    $segar = $sebaran->fresh();
+
+    expect($segar->status)->toBe('draft')
+        ->and($segar->meta['status_meta'] ?? null)->toBeNull()
+        ->and($segar->meta['catatan_revisi'] ?? null)->toBeNull()
+        ->and((int) ($segar->meta['dipulihkan_dari_versi'] ?? 0))->toBe($versi->id);
 });
 
 it('menandai TP yang dipakai sebaran di daftar tujuan', function () {
@@ -546,4 +592,115 @@ it('memakai label status Draf dan menampilkan TP yang belum tercakup', function 
         ->assertSee('10.997')
         ->assertSee('TP resmi belum masuk dokumen')
         ->assertViewHas('tpBelumTercakup', fn ($rows) => collect($rows)->pluck('kode')->contains('10.997'));
+});
+
+it('menautkan TP sah lewat kode saat id snapshot sudah tidak berlaku', function () {
+    $tp = sebaranRelasiTp($this->guru, $this->mapel);
+
+    $asal = sebaranRelasiDokumen($this->guru, $this->mapel, [[
+        'urutan' => 1,
+        'nama_unit' => 'Unit dengan id basi',
+        'lingkup_materi' => '',
+        'tingkat_kesulitan' => 'sedang',
+        'alokasi_jp' => 64,
+        'jumlah_pertemuan' => 16,
+        'tp_ids' => [999999],
+        'daftar_tp' => [['kode' => $tp->kode, 'deskripsi' => $tp->deskripsi]],
+    ]]);
+
+    $this->actingAs($this->guruUser)
+        ->postJson(route('cbt.guru.sebaran.duplicate', $asal))
+        ->assertCreated();
+
+    $salinan = SebaranMateri::query()->whereKeyNot($asal->id)->firstOrFail();
+
+    expect($salinan->tpLinks()->where('tujuan_pembelajaran_id', $tp->id)->exists())->toBeTrue()
+        ->and($salinan->tpLinks()->whereNull('tujuan_pembelajaran_id')->count())->toBe(0);
+});
+
+it('menghitung cakupan dokumen lama dari kode TP walau tautan belum ada', function () {
+    $tp = sebaranRelasiTp($this->guru, $this->mapel);
+
+    $sebaran = sebaranRelasiDokumen($this->guru, $this->mapel, [[
+        'urutan' => 1,
+        'nama_unit' => 'Unit lama',
+        'lingkup_materi' => '',
+        'tingkat_kesulitan' => 'sedang',
+        'alokasi_jp' => 32,
+        'jumlah_pertemuan' => 8,
+        'tp_ids' => [],
+        'daftar_tp' => [['kode' => $tp->kode, 'deskripsi' => $tp->deskripsi]],
+    ]]);
+
+    expect($sebaran->tpLinks()->count())->toBe(0);
+
+    $this->actingAs($this->guruUser)
+        ->get(route('cbt.guru.sebaran.show', $sebaran))
+        ->assertOk()
+        ->assertViewHas('tpCovered', 1)
+        ->assertViewHas('tpBelumTercakup', fn ($rows) => collect($rows)->isEmpty());
+});
+
+it('menghitung TP dari daftar_tp pada ringkasan ekspor dokumen lama', function () {
+    $tp = sebaranRelasiTp($this->guru, $this->mapel);
+
+    $sebaran = sebaranRelasiDokumen($this->guru, $this->mapel, [[
+        'urutan' => 1,
+        'nama_unit' => 'Unit lama tanpa id',
+        'lingkup_materi' => '',
+        'tingkat_kesulitan' => 'sedang',
+        'alokasi_jp' => 32,
+        'jumlah_pertemuan' => 8,
+        'tp_ids' => [],
+        'daftar_tp' => [['kode' => $tp->kode, 'deskripsi' => $tp->deskripsi]],
+    ]]);
+
+    $res = $this->actingAs($this->guruUser)
+        ->get(route('cbt.guru.sebaran.export_word', $sebaran))
+        ->assertOk();
+
+    $path = $res->baseResponse->getFile()->getPathname();
+    $zip = new \ZipArchive();
+    expect($zip->open($path))->toBeTrue();
+
+    $xml = $zip->getFromName('word/document.xml');
+    $zip->close();
+    @unlink($path);
+
+    expect($xml)->toContain('1 TP tercatat di unit materi');
+});
+
+it('menolak hapus sebaran yang masih menjadi sumber modul ajar', function () {
+    $tp = sebaranRelasiTp($this->guru, $this->mapel);
+
+    $sebaran = sebaranRelasiDokumen($this->guru, $this->mapel, [[
+        'urutan' => 1,
+        'nama_unit' => 'Unit Sumber Modul',
+        'lingkup_materi' => '',
+        'tingkat_kesulitan' => 'sedang',
+        'alokasi_jp' => 32,
+        'jumlah_pertemuan' => 8,
+        'tp_ids' => [$tp->id],
+        'daftar_tp' => [['kode' => $tp->kode, 'deskripsi' => $tp->deskripsi]],
+    ]]);
+
+    $model = ModelPembelajaran::create(['kode' => 'uji', 'nama' => 'Uji', 'sintaks' => [], 'diverifikasi' => true]);
+    $template = ModulTemplate::create(['kode' => 'uji', 'nama' => 'Uji', 'struktur' => [], 'aktif' => true]);
+
+    ModulAjar::create([
+        'teacher_id' => $this->guru->id,
+        'subject_id' => $this->mapel->id,
+        'sebaran_id' => $sebaran->id,
+        'model_pembelajaran_id' => $model->id,
+        'modul_template_id' => $template->id,
+        'judul' => 'Modul Turunan Sebaran',
+        'status' => 'draft',
+    ]);
+
+    $this->actingAs($this->guruUser)
+        ->deleteJson(route('cbt.guru.sebaran.destroy', $sebaran))
+        ->assertStatus(422)
+        ->assertJson(['ok' => false]);
+
+    expect(SebaranMateri::find($sebaran->id))->not->toBeNull();
 });

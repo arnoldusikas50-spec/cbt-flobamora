@@ -440,11 +440,23 @@ PROMPT;
             return 'Belum ada data TP prasyarat.';
         }
 
+        // Modul lama sering menyimpan semester/tahun 0; ambil dari TP utamanya
+        // agar prasyarat tidak kosong hanya karena kolom modul belum diisi.
+        $tpUtama = $modul->modulTp->first()?->tujuanPembelajaran;
+        $semesterId = (int) $modul->academic_semester_id
+            ?: (int) ($tpUtama?->atp_semester_id ?: $tpUtama?->academic_semester_id);
+        $tahunId = (int) $modul->academic_year_id ?: (int) ($tpUtama?->academic_year_id);
+
         $prasyarat = TujuanPembelajaran::query()
             ->tp()
+            ->aktif()
             ->milikGuru($modul->teacher_id)
             ->where('mapel_id', $modul->subject_id)
-            ->where('academic_semester_id', $modul->academic_semester_id)
+            ->when($semesterId > 0, fn ($q) => $q->semesterEfektif($semesterId))
+            ->when($tahunId > 0, fn ($q) => $q->where(fn ($sub) => $sub
+                ->whereNull('academic_year_id')
+                ->orWhere('academic_year_id', 0)
+                ->orWhere('academic_year_id', $tahunId)))
             ->where('urutan', '<', $urutanMin)
             ->orderBy('urutan')
             ->limit(10)

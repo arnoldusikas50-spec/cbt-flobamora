@@ -32,6 +32,7 @@ use App\Services\Kurikulum\ModulAjarGenerator;
 use App\Services\Kurikulum\ModulAsesmenBuilder;
 use App\Services\Kurikulum\SintaksPlanner;
 use App\Services\Kurikulum\TelaahKartuAiService;
+use App\Services\Kurikulum\TujuanScopeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +54,7 @@ class ModulAjarController extends Controller
         private IndikatorSoalService $indikatorService,
         private TelaahKartuAiService $telaahAi,
         private KetercapaianTpService $ketercapaianTp,
+        private TujuanScopeService $tpScope,
     ) {}
 
     public function index(Request $request)
@@ -153,11 +155,15 @@ class ModulAjarController extends Controller
 
                     $matchedTps = collect();
                     if ($unitTpIds !== [] || $unitTpCodes !== []) {
-                        $matchedTps = TujuanPembelajaran::query()
-                            ->tp()
-                            ->aktif()
-                            ->where('mapel_id', $sebaran->subject_id)
-                            ->when($sebaran->teacher_id, fn ($q) => $q->where('teacher_id', $sebaran->teacher_id))
+                        // Scope yang sama dengan halaman Sebaran: kode TP tidak unik
+                        // lintas semester/tahun, jadi tanpa scope ini prefill bisa
+                        // menarik TP dari periode lain.
+                        $matchedTps = $this->tpScope->query((int) $sebaran->teacher_id, (int) $sebaran->subject_id, [
+                            'tingkat' => $sebaran->tingkat,
+                            'fase' => $sebaran->fase,
+                            'semester_id' => (int) $sebaran->academic_semester_id ?: (int) (AcademicSemester::periodeAktif()['semester'] ?? 0),
+                            'tahun_id' => (int) $sebaran->academic_year_id ?: $this->tpScope->tahunAjaranAktifId(),
+                        ])
                             ->where(function ($q) use ($unitTpIds, $unitTpCodes) {
                                 if ($unitTpIds !== []) {
                                     $q->whereIn('id', $unitTpIds);
@@ -247,6 +253,7 @@ class ModulAjarController extends Controller
 
             $tpList = TujuanPembelajaran::query()
                 ->tp()
+                ->aktif()
                 ->where('mapel_id', $subject->id)
                 ->whereIn('id', $tpIds)
                 ->orderBy('urutan')
@@ -260,6 +267,7 @@ class ModulAjarController extends Controller
             $guru = Teacher::where('user_id', $user->id)->firstOrFail();
             $tpList = TujuanPembelajaran::query()
                 ->tp()
+                ->aktif()
                 ->milikGuru($guru->id)
                 ->where('mapel_id', $subject->id)
                 ->whereIn('id', $tpIds)
@@ -269,6 +277,14 @@ class ModulAjarController extends Controller
 
         $sekolah = School::first();
         abort_if($tpList->count() !== count($tpIds), 422, 'Sebagian TP tidak valid atau bukan milik guru/mapel yang dipilih.');
+
+        // Sebaran asal harus milik guru pengampu yang sama dan satu mapel:
+        // tautan silang akan membuat jejak hulu-hilir menyesatkan.
+        if (! empty($data['sebaran_id'])) {
+            $sebaran = SebaranMateri::find((int) $data['sebaran_id']);
+            abort_if(! $sebaran || (int) $sebaran->teacher_id !== (int) $guru->id, 422, 'Dokumen Sebaran yang dipilih bukan milik guru pengampu.');
+            abort_if((int) $sebaran->subject_id !== (int) $subject->id, 422, 'Mata pelajaran Sebaran tidak sama dengan Modul Ajar.');
+        }
 
         $modul = DB::transaction(function () use ($data, $guru, $sekolah, $subject, $tpList) {
             $totalJp = (int) $tpList->sum(fn ($tp) => (int) ($tp->jp ?: 2));

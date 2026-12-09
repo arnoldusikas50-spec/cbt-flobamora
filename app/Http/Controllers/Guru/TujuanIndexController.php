@@ -74,7 +74,7 @@ class TujuanIndexController extends TujuanControllerBase
             $counts = CapaianPembelajaran::query()
                 ->where('teacher_id', $guru->id)
                 ->when($semester !== '' && $semester !== 'all',
-                    fn ($q) => $q->where('academic_semester_id', (int) $semester))
+                    fn ($q) => $q->whereRaw('COALESCE(NULLIF(atp_semester_id, 0), academic_semester_id) = ?', [(int) $semester]))
                 ->groupBy('mapel_id')
                 ->selectRaw('mapel_id, COUNT(*) AS total')
                 ->pluck('total', 'mapel_id');

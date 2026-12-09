@@ -192,7 +192,7 @@ abstract class AksiTujuan
 
         $ada = TujuanPembelajaran::query()
             ->milikGuru($teacherId)
-            ->where('academic_semester_id', $semesterId)
+            ->semesterEfektif($semesterId)
             ->where('mapel_id', $subjectId)
             ->where('kode', $kode)
             ->when($kecualikan, fn ($q) => $q->whereKeyNot($kecualikan))

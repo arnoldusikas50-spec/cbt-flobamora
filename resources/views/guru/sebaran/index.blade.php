@@ -91,6 +91,11 @@
                                 @if($item->ai_generated)
                                     <span class="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 border border-emerald-200"><i class="ri-sparkling-line"></i> AI</span>
                                 @endif
+                                @if((int) ($item->modul_ajar_count ?? 0) > 0)
+                                    <span class="rounded bg-sky-50 px-2 py-0.5 font-semibold text-sky-700 border border-sky-200" title="Dipakai sebagai sumber Modul Ajar">
+                                        <i class="ri-links-line"></i> {{ $item->modul_ajar_count }} Modul
+                                    </span>
+                                @endif
                                 @if(($item->meta['jp_selisih'] ?? null) !== null && (int) $item->meta['jp_selisih'] !== 0)
                                     <span class="rounded bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 border border-amber-200" title="JP sebaran berbeda dari JP ATP">
                                         <i class="ri-scales-3-line"></i> JP belum selaras ATP
@@ -128,13 +133,20 @@
                                     <i class="ri-printer-line"></i>
                                 </a>
                                 @php
-                                    $bisaHapus = $bebas || in_array((string) $item->status, ['draft', 'ditolak'], true);
+                                    $jumlahModul = (int) ($item->modul_ajar_count ?? 0);
+                                    $bisaHapus = $jumlahModul === 0
+                                        && ($bebas || in_array((string) $item->status, ['draft', 'ditolak'], true));
                                 @endphp
                                 @if($bisaHapus)
                                 <button type="button" @click="hapus({{ $item->id }}, @json($item->nama_dokumen), @json($item->status))" title="Hapus dokumen" aria-label="Hapus {{ $item->nama_dokumen }}"
                                         class="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer">
                                     <i class="ri-delete-bin-line"></i>
                                 </button>
+                                @elseif($jumlahModul > 0)
+                                <span title="Tidak bisa dihapus: masih menjadi sumber {{ $jumlahModul }} Modul Ajar"
+                                      class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                                    <i class="ri-lock-2-line"></i>
+                                </span>
                                 @endif
                             </div>
                         </td>

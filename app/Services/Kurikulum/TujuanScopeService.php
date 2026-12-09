@@ -39,9 +39,7 @@ class TujuanScopeService
         $semesterId = (int) ($scope['semester_id'] ?? 0);
         if ($semesterId > 0) {
             // Semester efektif: alokasi ATP lebih dulu, lalu semester asal TP.
-            // ATP lama bisa menyimpan 0 sebagai "belum dialokasikan", jadi 0
-            // diperlakukan sama seperti NULL.
-            $query->whereRaw('COALESCE(NULLIF(atp_semester_id, 0), academic_semester_id) = ?', [$semesterId]);
+            $query->semesterEfektif($semesterId);
         }
 
         $tingkat = trim((string) ($scope['tingkat'] ?? ''));
@@ -49,7 +47,13 @@ class TujuanScopeService
 
         if ($tingkat !== '') {
             // Sebaran/ATP adalah dokumen per kelas; TP kelas lain tidak boleh ikut.
+            // Fase tetap dihormati bila dikirim: tingkat yang sama bisa punya
+            // baris fase berbeda karena kesalahan input atau remedial.
             $query->where('tingkat', $tingkat);
+
+            if ($fase !== '') {
+                $query->where(fn (Builder $q) => $q->where('fase', $fase)->orWhereNull('fase'));
+            }
         } elseif ($fase !== '') {
             // TP umum (tanpa tingkat) tetap boleh bila fasenya cocok atau belum diisi.
             $query->where(fn (Builder $q) => $q->where('fase', $fase)->orWhereNull('fase'));

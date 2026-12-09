@@ -37,7 +37,7 @@ class SalinTujuanAction extends AksiTujuan
             ->tp()
             ->where('teacher_id', $guru->id)
             ->where('mapel_id', $subjectId)
-            ->where('academic_semester_id', $semesterAsal)
+            ->semesterEfektif($semesterAsal)
             ->orderBy('kode')
             ->get();
 
@@ -121,7 +121,7 @@ class SalinTujuanAction extends AksiTujuan
         $terpakai = TujuanPembelajaran::query()
             ->tp()
             ->where('teacher_id', $guru->id)
-            ->where('academic_semester_id', $target)
+            ->semesterEfektif($target)
             ->where('mapel_id', (int) $sumber->mapel_id)
             ->where('kode', $kode)
             ->exists();

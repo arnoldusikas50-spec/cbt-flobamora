@@ -5,9 +5,11 @@ use App\Models\AcademicYear;
 use App\Models\CapaianPembelajaran;
 use App\Models\Kartusoal;
 use App\Models\KartusoalItem;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\TujuanGuruService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -853,4 +855,24 @@ test('reject menandai TP ditolak lalu edit guru mengembalikan ke draft', functio
     ])->assertOk()->assertJsonPath('data.status', 'draft');
 
     expect($tp->fresh()->status)->toBe('draft');
+});
+
+test('penomoran kode TP memakai semester efektif alokasi ATP', function () {
+    TujuanPembelajaran::create([
+        'teacher_id' => $this->teacher->id,
+        'mapel_id' => $this->mapel->id,
+        'academic_year_id' => $this->tahun->id,
+        // Disimpan di semester lalu, tetapi dialokasikan ATP ke semester aktif.
+        'academic_semester_id' => $this->semesterLalu->id,
+        'atp_semester_id' => $this->semester->id,
+        'tingkat' => '10',
+        'fase' => 'E',
+        'kode' => '10.1',
+        'deskripsi' => 'TP yang tampil di semester aktif lewat alokasi ATP',
+        'status' => 'approved',
+        'is_active' => true,
+    ]);
+
+    expect(app(TujuanGuruService::class)->kodeBerikut($this->teacher, $this->mapel->id, $this->semester->id, 10))
+        ->toBe('10.2');
 });

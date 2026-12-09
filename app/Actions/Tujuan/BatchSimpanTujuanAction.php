@@ -178,7 +178,7 @@ class BatchSimpanTujuanAction extends AksiTujuan
                 ->tp()
                 ->where('teacher_id', $guru->id)
                 ->where('mapel_id', $subjectId)
-                ->where('academic_semester_id', $semesterId)
+                ->semesterEfektif($semesterId)
                 ->when($akanDihapus !== [], fn ($q) => $q->whereNotIn('id', $akanDihapus))
                 ->pluck('kode')
                 ->filter()

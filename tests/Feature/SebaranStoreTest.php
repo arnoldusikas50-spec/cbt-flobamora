@@ -64,6 +64,14 @@ it('menyimpan periode aktif pada sebaran baru, bukan id 0', function () {
         ->and((int) $sebaran->academic_semester_id)->toBe($this->semester->id);
 });
 
+it('menolak semester yang belum terdaftar alih-alih menyimpan periode 0', function () {
+    kirimSebaran($this->guruUser, $this->mapel, ['semester' => 'genap'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('semester');
+
+    expect(SebaranMateri::query()->count())->toBe(0);
+});
+
 it('memberi kode unik berbasis id untuk sebaran baru dan salinannya', function () {
     $asal = kirimSebaran($this->guruUser, $this->mapel)->assertCreated()->json('sebaran');
     expect($asal['kode_sebaran'])->toMatch('/^SEB-MTK-\d{4}-\d{4,}$/')

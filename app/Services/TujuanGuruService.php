@@ -46,10 +46,10 @@ class TujuanGuruService
                 'sebaranLinks as sebaran_links_count',
             ])
             // Filter semester memakai semester efektif: alokasi ATP bila ada
-            // (0 dianggap kosong, sama seperti TujuanScopeService), fallback
-            // semester asal — supaya halaman TP dan Sebaran tidak berbeda.
+            // (0 dianggap kosong), fallback semester asal — supaya halaman TP
+            // dan Sebaran tidak berbeda.
             ->when($semester !== null && $semester !== '' && $semester !== 'all',
-                fn (Builder $q) => $q->whereRaw('COALESCE(NULLIF(atp_semester_id, 0), academic_semester_id) = ?', [(int) $semester]))
+                fn (Builder $q) => $q->semesterEfektif((int) $semester))
             ->when(! empty($filter['mapel']), fn (Builder $q) => $q->where('mapel_id', (int) $filter['mapel']))
             ->when(! empty($filter['tingkat']) && $filter['tingkat'] !== '0',
                 fn (Builder $q) => $q->where('tingkat', (string) $filter['tingkat']))
@@ -78,7 +78,7 @@ class TujuanGuruService
         $maks = TujuanPembelajaran::query()
             ->milikGuru($guru->id)
             ->where('mapel_id', $subjectId)
-            ->where('academic_semester_id', $semesterId)
+            ->semesterEfektif($semesterId)
             ->pluck('kode')
             // Nomor dihitung per awalan kelas: "10.1" tidak boleh membuat kode
             // kelas 11 menjadi "11.2".
@@ -136,7 +136,7 @@ class TujuanGuruService
     {
         return TujuanPembelajaran::query()
             ->milikGuru($guru->id)
-            ->when($semesterId, fn (Builder $q) => $q->where('academic_semester_id', $semesterId))
+            ->when($semesterId, fn (Builder $q) => $q->semesterEfektif((int) $semesterId))
             ->when($subjectId, fn (Builder $q) => $q->where('mapel_id', $subjectId))
             ->when($tingkat, fn (Builder $q) => $q->where('tingkat', (string) $tingkat))
             // Urutan masuk prompt AI — kunci id agar deterministik (dulu PK scan).
