@@ -67,6 +67,7 @@ test('generate TP mengembalikan item ternormalisasi lengkap dengan peringatan li
                 'level_kognitif' => 'C4',
                 'materi_pokok' => 'faktor osmosis',
                 'kriteria_ketercapaian' => '',
+                'bagian_cp_terkait' => 'faktor yang memengaruhi laju osmosis',
             ],
         ],
         'cakupan_cp' => 'Elemen Sistem Organ tercakup; Energi belum.',
@@ -88,9 +89,13 @@ test('generate TP mengembalikan item ternormalisasi lengkap dengan peringatan li
         ->assertJsonPath('data.1.level_kognitif', 'C4');
 
     // Item pertama memakai "Memahami" → linter menandainya.
+    // Item pertama juga tidak punya bagian_cp_terkait → peringatan ketertelusuran CP 046.
     $peringatan = collect($res->json('data.0.peringatan'));
     expect($peringatan->contains(fn ($w) => str_contains($w, 'memahami')))->toBeTrue()
-        ->and($res->json('data.1.peringatan'))->toBe([]);
+        ->and($peringatan->contains(fn ($w) => str_contains($w, 'ditelusuri ke CP 046')))->toBeTrue();
+
+    // Item kedua punya bagian_cp_terkait dan KKO terukur → hanya peringatan kosong.
+    expect($res->json('data.1.peringatan'))->toBe([]);
 });
 
 test('setiap generate tercatat di ai_generation_logs dengan prompt, model, dan token', function () {

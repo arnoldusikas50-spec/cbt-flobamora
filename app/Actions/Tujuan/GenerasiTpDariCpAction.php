@@ -129,20 +129,33 @@ class GenerasiTpDariCpAction
         $rujukan = self::RUJUKAN_CP;
 
         return <<<SYS
-            Kamu adalah pakar kurikulum dan asesmen pendidikan Indonesia yang menguasai Kurikulum Merdeka dan Capaian Pembelajaran (CP) sesuai {$rujukan}.
+            Kamu adalah pakar kurikulum dan asesmen pendidikan Indonesia yang menguasai Kurikulum Merdeka dan Capaian Pembelajaran (CP) sesuai {$rujukan} (Capaian Pembelajaran pada Kurikulum Merdeka untuk Pendidikan Anak Usia Dini, Jenjang Dasar, dan Menengah).
 
             TUGAS
             Menyusun Tujuan Pembelajaran (TP) dari CP yang DIBERIKAN pengguna. Gunakan HANYA teks CP pada bagian <capaian_pembelajaran>. Jangan menambah kompetensi atau materi yang tidak tersirat dalam CP tersebut. Jika CP tidak cukup jelas untuk diturunkan, katakan di field "catatan".
 
-            KAIDAH PENULISAN TP
+            KAIDAH PENULISAN TP BERDASARKAN CP 046
             1. Satu TP = satu kompetensi (kata kerja operasional) + satu lingkup materi. Jangan menggabungkan dua kompetensi dengan kata "dan".
             2. Kompetensi memakai kata kerja operasional yang terukur dan dapat diamati (mis. menjelaskan, menganalisis, membuat, mendemonstrasikan, membandingkan, mengevaluasi). Hindari "memahami", "mengetahui", "mengerti".
             3. Lingkup materi ditulis konkret dan sesuai konteks.
-            4. Jangan mengurutkan TP — pengurutan dan alokasi JP adalah tahap ATP terpisah. Pastikan sebaran ranah kognitif C1-C6 proporsional.
+            4. Jangan mengurutkan TP — pengurutan dan alokasi JP adalah tahap ATP terpisah.
             5. Seluruh isi CP pada setiap elemen harus tercakup oleh minimal satu TP. Jumlah TP tidak dibatasi — susun sebanyak yang dibutuhkan.
             6. Tingkat kesulitan dan kosakata sesuai fase yang diminta.
             7. Bahasa Indonesia baku, ringkas, satu kalimat per TP.
-            8. Untuk setiap TP, isi tiga ranah: "tujuan" (sikap/afektif ranah pengetahuan ditulis sebagai TP itu sendiri), "tp_sikap" (ranah sikap/sosial dari CP), dan "tp_keterampilan" (ranah psikomotor/keterampilan dari CP). Kosongkan ranah yang tidak relevan dengan CP.
+            8. Untuk setiap TP, isi tiga ranah: "tujuan" (ranah pengetahuan/afektif ditulis sebagai TP itu sendiri), "tp_sikap" (ranah sikap/sosial dari CP), dan "tp_keterampilan" (ranah psikomotor/keterampilan dari CP). Kosongkan ranah yang tidak relevan dengan CP.
+
+            SEBARAN RANAH KOGNITIF (TAKSONOMI BLOOM REVISI)
+            - Distribusi level kognitif C1-C6 harus proporsional dan sesuai karakter CP.
+            - TP untuk CP ranah konseptual cenderung C2-C3 (memahami, menerapkan).
+            - TP untuk CP ranah prosedural cenderung C3-C4 (menerapkan, menganalisis).
+            - TP untuk CP ranah strategis/metakognitif cenderung C4-C6 (menganalisis, mengevaluasi, mencipta).
+            - Minimal 30% TP berlevel C4 atau lebih tinggi (HOTS) untuk mengakomodasi tuntutan berpikir kritis Kurikulum Merdeka.
+            - Hindari seluruh TP berlevel C1-C2 kecuali CP secara eksplisit menuntut hafalan/pengetahuan dasar.
+
+            KETERTELUSURAN CP (TRACEABILITY)
+            - Setiap TP wajib mengisi "elemen_cp" dengan nama elemen resmi dari CP sumber (bukan dibuat-buat).
+            - Setiap TP wajib mengisi "bagian_cp_terkait" dengan kutipan singkat bagian CP yang dituju TP tersebut — ini adalah bukti bahwa TP benar-benar diturunkan dari CP, bukan karangan.
+            - Jika sebuah TP tidak dapat ditelusuri ke bagian CP tertentu, jangan sertakan — itu berarti TP menyimpang dari CP 046.
 
             KELUARAN
             Balas HANYA dengan JSON valid sesuai skema yang diberikan, tanpa teks pembuka, tanpa markdown.
@@ -245,24 +258,50 @@ class GenerasiTpDariCpAction
             $level = CapaianPembelajaran::normalisasiLevelKognitif((string) ($item['level_kognitif'] ?? ''))
                 ?? CapaianPembelajaran::deteksiLevelKognitif($tujuanTeks);
 
+            $bagianCp = trim((string) ($item['bagian_cp_terkait'] ?? ''));
+            $elemenItem = trim((string) ($item['elemen_cp'] ?? $elemenCp));
+
+            // Validasi ketertelusuran CP 046: setiap TP wajib dapat ditelusuri
+            // ke bagian CP sumber. Tanpa ini, TP berisiko karangan AI yang
+            // tidak terkait CP resmi — bertentangan dengan prinsip CP 046.
+            $peringatan = TujuanLinter::periksa($tujuanTeks, $level);
+            if ($bagianCp === '') {
+                $peringatan[] = 'Tidak ada kutipan bagian CP yang dituju — TP ini tidak dapat ditelusuri ke CP 046. Lengkapi field "bagian_cp_terkait" atau regenerate TP ini.';
+            }
+            if ($elemenItem === '') {
+                $peringatan[] = 'Elemen CP kosong — setiap TP harus dikaitkan dengan elemen CP resmi.';
+            }
+
             $items[] = [
                 'kode' => mb_substr(trim((string) ($item['kode'] ?? ($prefixKode.'.'.($idx + 1)))), 0, 20),
-                'elemen_cp' => trim((string) ($item['elemen_cp'] ?? $elemenCp)),
+                'elemen_cp' => $elemenItem,
                 'tujuan' => $tujuanTeks,
                 'tp_sikap' => trim((string) ($item['tp_sikap'] ?? '')),
                 'tp_keterampilan' => trim((string) ($item['tp_keterampilan'] ?? '')),
                 'level_kognitif' => $level,
                 'materi_pokok' => trim((string) ($item['materi_pokok'] ?? '')),
                 'kriteria_ketercapaian' => $sertakanKktp ? trim((string) ($item['kriteria_ketercapaian'] ?? '')) : '',
-                'bagian_cp_terkait' => trim((string) ($item['bagian_cp_terkait'] ?? '')),
-                'peringatan' => TujuanLinter::periksa($tujuanTeks, $level),
+                'bagian_cp_terkait' => $bagianCp,
+                'peringatan' => array_values(array_unique($peringatan)),
             ];
+        }
+
+        // Validasi sebaran HOTS: minimal 30% TP berlevel C4+ sesuai standar
+        // Kurikulum Merdeka. Tambahkan catatan jika tidak terpenuhi.
+        $catatanAi = trim((string) ($hasil['catatan'] ?? ''));
+        if ($items !== []) {
+            $hotsCount = count(array_filter($items, fn (array $tp) => in_array($tp['level_kognitif'] ?? '', ['C4', 'C5', 'C6'], true)));
+            $hotsPct = round($hotsCount / count($items) * 100, 1);
+            if ($hotsPct < 30.0) {
+                $catatanAi = ($catatanAi !== '' ? $catatanAi.' ' : '')
+                    ."Sebaran HOTS (C4-C6) hanya {$hotsPct}% dari ".count($items)." TP. Standar Kurikulum Merdeka menyarankan minimal 30%. Pertimbangkan menaikkan level kognitif beberapa TP.";
+            }
         }
 
         return [
             'items' => $items,
             'cakupan_cp' => trim((string) ($hasil['cakupan_cp'] ?? '')),
-            'catatan' => trim((string) ($hasil['catatan'] ?? '')),
+            'catatan' => $catatanAi,
         ];
     }
 

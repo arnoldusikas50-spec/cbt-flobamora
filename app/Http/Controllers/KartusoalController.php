@@ -1207,6 +1207,20 @@ class KartusoalController extends Controller
             ], 422);
         }
 
+        // Standar asesmen Kurikulum Merdeka: cakupan TP >= 70% sebelum diajukan.
+        // Tanpa gerbang ini, kartu dengan 0% TP bisa langsung disetujui.
+        $analisis = KartusoalValidasiService::analisis($kartu);
+        if ($analisis['tp_total'] > 0 && $analisis['pct_tp_cover'] < KartusoalValidasiService::AMBANG_CAKUPAN_TP) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cakupan Tujuan Pembelajaran hanya '
+                    . $analisis['pct_tp_cover'] . '% (' . $analisis['tp_tercover']
+                    . ' dari ' . $analisis['tp_total'] . ' TP aktif). '
+                    . 'Standar minimal pengajuan adalah ' . (int) KartusoalValidasiService::AMBANG_CAKUPAN_TP
+                    . '%. Tambahkan butir untuk TP yang belum tercakup.',
+            ], 422);
+        }
+
         $kartu->update([
             'status' => 'submitted',
             'submitted_at' => now(),
@@ -1237,6 +1251,20 @@ class KartusoalController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya kartu dengan status submitted yang dapat disetujui.',
+            ], 422);
+        }
+
+        // Persetujuan mengunci dokumen: pastikan cakupan TP masih memenuhi standar
+        // sebelum status berubah menjadi approved (tidak bisa diubah lagi).
+        $analisis = KartusoalValidasiService::analisis($kartu);
+        if ($analisis['tp_total'] > 0 && $analisis['pct_tp_cover'] < KartusoalValidasiService::AMBANG_CAKUPAN_TP) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cakupan Tujuan Pembelajaran hanya '
+                    . $analisis['pct_tp_cover'] . '% (' . $analisis['tp_tercover']
+                    . ' dari ' . $analisis['tp_total'] . ' TP aktif). '
+                    . 'Standar minimal persetujuan adalah ' . (int) KartusoalValidasiService::AMBANG_CAKUPAN_TP
+                    . '%. Kembalikan ke revisi agar guru menambah butir.',
             ], 422);
         }
 
@@ -1688,10 +1716,21 @@ class KartusoalController extends Controller
 
         // TP harus lolos gerbang yang sama dengan jalur tulis butir manual: aktif,
         // cocok mapel/periode kartu, dan (untuk guru) boleh dipakai guru ini.
+        // Tingkat/fase juga disaring agar konsisten dengan Sebaran & Modul Ajar
+        // yang memakai TujuanScopeService — tanpa ini TP kelas lain bisa lolos.
         $user = $request->user();
         $tpQuery = CapaianPembelajaran::query()
             ->cocokUntuk($kartu->subject_id ?: null, $kartu->academic_year_id ?: null, $kartu->academic_semester_id ?: null)
             ->whereIn('id', $validated['tp_ids']);
+
+        // Filter tingkat: TP dengan tingkat yang sama dengan kartu, atau TP
+        // tanpa tingkat (master CP kelolaan admin yang berlaku umum).
+        $levelKartu = trim((string) $kartu->level);
+        if ($levelKartu !== '') {
+            $tpQuery->where(function ($q) use ($levelKartu) {
+                $q->whereNull('tingkat')->orWhere('tingkat', '')->orWhere('tingkat', $levelKartu);
+            });
+        }
 
         if (! $user?->hasRole(['admin', 'panitia'])) {
             $tpQuery->dipakaiOleh($user?->teacher?->id);
@@ -1702,7 +1741,7 @@ class KartusoalController extends Controller
         if ($tps->count() !== count(array_unique($validated['tp_ids']))) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ada Tujuan Pembelajaran yang tidak valid untuk mapel/periode kartu soal ini atau bukan milik Anda.',
+                'message' => 'Ada Tujuan Pembelajaran yang tidak valid untuk mapel/periode/tingkat kartu soal ini atau bukan milik Anda.',
             ], 422);
         }
 
@@ -1822,15 +1861,25 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
         }
 
-        // Semua TP untuk mapel & periode kartu ini; guru memakai TP miliknya (master CP diizinkan)
+        // Semua TP untuk mapel, periode, dan tingkat/fase kartu ini; guru
+        // memakai TP miliknya (master CP diizinkan). Filter tingkat konsisten
+        // dengan TujuanScopeService agar daftar TP tidak tercampur antar-kelas.
         $user = $request->user();
-        $allTp = \App\Models\CapaianPembelajaran::cocokUntuk(
+        $allTpQuery = \App\Models\CapaianPembelajaran::cocokUntuk(
             $kartu->subject_id,
             $kartu->academic_year_id,
             $kartu->academic_semester_id
         )
-            ->when(! $user?->hasRole(['admin', 'panitia']), fn ($q) => $q->dipakaiOleh($user?->teacher?->id))
-            ->get();
+            ->when(! $user?->hasRole(['admin', 'panitia']), fn ($q) => $q->dipakaiOleh($user?->teacher?->id));
+
+        $levelKartu = trim((string) $kartu->level);
+        if ($levelKartu !== '') {
+            $allTpQuery->where(function ($q) use ($levelKartu) {
+                $q->whereNull('tingkat')->orWhere('tingkat', '')->orWhere('tingkat', $levelKartu);
+            });
+        }
+
+        $allTp = $allTpQuery->get();
 
         $coveredIds = $kartu->items->pluck('tujuan_pembelajaran_id')->filter()->unique()->values();
         $covered = $allTp->whereIn('id', $coveredIds);

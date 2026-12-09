@@ -727,6 +727,21 @@ class ModulAjarController extends Controller
             'komposisi.*.jumlah' => 'required|integer|min:1|max:50',
         ]);
 
+        // Validasi: setiap tp_id dalam komposisi harus merupakan TP yang
+        // terlampir pada modul (modul_ajar_tp). Tanpa ini, guru bisa memasukkan
+        // tp_id dari modul/periode lain yang tidak relevan.
+        $modulTpIds = $modul->modulTp()->pluck('tujuan_pembelajaran_id')->all();
+        $komposisiTpIds = array_map(fn ($baris) => (int) $baris['tp_id'], $data['komposisi']);
+        $tpTidakTerlampir = array_diff($komposisiTpIds, $modulTpIds);
+        if ($tpTidakTerlampir !== []) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Terdapat Tujuan Pembelajaran yang tidak terlampir pada modul ini: '
+                    . implode(', ', array_map('strval', $tpTidakTerlampir))
+                    . '. Hanya TP yang terdaftar di modul yang boleh dirakit asesmennya.',
+            ], 422);
+        }
+
         $hasil = $this->asesmen->rakitDariBlueprint($modul, $data['komposisi']);
         $remedialPengayaan = $this->asesmen->ambilSoalRemedialDanPengayaan($modul);
 

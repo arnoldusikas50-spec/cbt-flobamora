@@ -507,6 +507,18 @@ class SebaranMateriController extends Controller
             ]);
         }
 
+        // Sebelum diajukan/disetujui, pastikan dokumen masih punya TP resmi.
+        // Dokumen dengan 0 TP (mis. guru belum membuat TP) tidak boleh masuk
+        // antrean persetujuan karena tidak ada dasar kurikulum yang tercakup.
+        if (isset($data['status']) && in_array($data['status'], ['diajukan', 'disetujui'], true)) {
+            $validTps = $this->queryScope($sebaran)->count();
+            if ($validTps === 0) {
+                throw ValidationException::withMessages([
+                    'status' => 'Tidak dapat mengajukan dokumen: belum ada TP resmi (approved + aktif) untuk mapel, kelas, dan semester ini. Buat TP terlebih dahulu di menu Tujuan Pembelajaran.',
+                ]);
+            }
+        }
+
         if (array_key_exists('nama_dokumen', $data)) {
             $sebaran->nama_dokumen = $data['nama_dokumen'];
         }

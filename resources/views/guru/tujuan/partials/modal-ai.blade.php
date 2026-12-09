@@ -151,6 +151,12 @@
                     <i class="ri ri-information-line mt-px shrink-0 text-primary-500"></i>
                     <span>Pilih <strong>Mapel</strong> dan <strong>Fase</strong> &mdash; AI menyusun TP terukur (KKO C1&ndash;C6) sesuai <strong>CP 046</strong> sebanyak yang dibutuhkan. Tinjau, sunting, lalu <strong>pilih TP yang ingin disimpan</strong>.</span>
                 </div>
+
+                {{-- Badge dasar hukum CP 046 --}}
+                <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2 text-[0.7rem] text-emerald-800">
+                    <i class="ri ri-shield-check-line shrink-0 text-emerald-600"></i>
+                    <span><strong>Dasar Hukum:</strong> Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025 &mdash; setiap TP ditelusuri ke elemen CP resmi.</span>
+                </div>
             </div>
 
             <div id="aiTpStep2" class="{{ $modalBody }} hidden space-y-3 text-xs">
@@ -179,6 +185,18 @@
                 </p>
 
                 <div id="aiTpMetaPanel" class="hidden rounded-xl border border-sky-200 bg-sky-50/60 px-3.5 py-2.5 text-[0.72rem] text-sky-900"></div>
+
+                {{-- Ringkasan distribusi HOTS & elemen CP --}}
+                <div id="aiTpDistribusiPanel" class="hidden rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                    <div class="mb-1.5 flex items-center gap-2 text-[0.68rem] font-semibold text-slate-600">
+                        <i class="ri ri-bar-chart-grouped-line text-slate-400"></i>
+                        <span>Ringkasan Distribusi TP</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 text-[0.7rem]">
+                        <div id="aiTpHotsRingkasan" class="space-y-1"></div>
+                        <div id="aiTpElemenRingkasan" class="space-y-1"></div>
+                    </div>
+                </div>
 
                 <div id="aiTpCoveragePanel" class="hidden rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
                     <div class="mb-1.5 flex flex-wrap items-center gap-3 text-[0.68rem] font-semibold">

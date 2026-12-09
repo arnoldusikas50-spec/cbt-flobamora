@@ -684,6 +684,21 @@ PROMPT;
             $masalah[] = 'Belum ada Tujuan Pembelajaran (TP) yang dipilih.';
         }
 
+        // TP yang terlampir bisa berubah status setelah modul dibuat: admin
+        // mungkin menonaktifkan atau menulis ulang TP, sehingga modul final
+        // merujuk TP yang sudah tidak sah. Tanpa cek ini, finalisasi modul
+        // mengunci referensi ke TP yang sudah tidak berlaku.
+        foreach ($modul->modulTp as $modulTp) {
+            $tp = $modulTp->tujuanPembelajaran;
+            if (! $tp) {
+                $masalah[] = 'TP #' . $modulTp->tujuan_pembelajaran_id . ' tidak ditemukan (mungkin telah dihapus). Lepaskan TP ini dari modul atau pulihkan.';
+            } elseif (! $tp->is_active || ($tp->status ?? 'approved') !== 'approved') {
+                $masalah[] = 'TP ' . ($tp->kode ?? '#' . $tp->id) . ' tidak lagi aktif/approved (status: '
+                    . ($tp->status ?? '-') . ', aktif: ' . ($tp->is_active ? 'ya' : 'tidak')
+                    . '). Ganti dengan TP yang valid sebelum finalisasi.';
+            }
+        }
+
         if ($modul->pertemuan->isEmpty()) {
             $masalah[] = 'Rencana pertemuan belum disusun.';
         }

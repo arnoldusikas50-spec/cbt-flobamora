@@ -62,6 +62,20 @@ function setAiTpStep(step) {
 }
 
 function openAiTpModal() {
+    // Admin/panitia harus memilih guru sebelum generate TP — penyimpanan
+    // hasil generate memerlukan id_guru; tanpa guru, simpan akan gagal di
+    // guruTulis() dengan "Silakan pilih Guru terlebih dahulu".
+    if (!Number(ID_GURU_SELECTED) || Number(ID_GURU_SELECTED) <= 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Pilih Guru terlebih dahulu',
+            text: 'Pilih guru pada bilah pemantauan di kanan atas sebelum generate TP.',
+            timer: 3500,
+            showConfirmButton: false
+        });
+        return;
+    }
+
     aiTpItems = [];
     aiTpMeta  = { cakupan_cp: '', catatan: '', cp_ref: '', terpotong: false, pecah_elemen: 0 };
 
@@ -308,7 +322,7 @@ function renderAiTpMeta() {
         rows.push('<div class="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-amber-900"><i class="ri ri-error-warning-line mt-px shrink-0"></i><span><span class="font-semibold">Keluaran AI terpotong (MAX_TOKENS):</span> TP disusun per elemen CP \u2014 periksa cakupan di bawah, lalu generate elemen yang belum tercakup.</span></div>');
     }
     if (aiTpMeta.cp_ref) {
-        rows.push('<div class="flex items-start gap-1.5"><i class="ri ri-bookmark-3-line mt-px shrink-0 text-sky-500"></i><span><span class="font-semibold">Dasar hukum:</span> ' + escapeAiHtml(aiTpMeta.cp_ref) + '</span></div>');
+        rows.push('<div class="flex items-start gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-emerald-900"><i class="ri ri-shield-check-line mt-px shrink-0 text-emerald-600"></i><span><span class="font-semibold">Dasar Hukum:</span> ' + escapeAiHtml(aiTpMeta.cp_ref) + '</span></div>');
     }
     if (aiTpMeta.cakupan_cp) {
         rows.push('<div class="flex items-start gap-1.5 mt-1.5"><i class="ri ri-file-list-3-line mt-px shrink-0 text-sky-500"></i><span><span class="font-semibold">Cakupan CP:</span> ' + escapeAiHtml(aiTpMeta.cakupan_cp) + '</span></div>');
@@ -346,14 +360,18 @@ function renderAiTpPreview() {
               + '</div>'
             : '';
         const cpRef = item.bagian_cp_terkait
-            ? '<div class="mt-1 flex items-start gap-1 text-[0.63rem] italic text-slate-400"><i class="ri ri-link mt-px shrink-0"></i><span>CP: &ldquo;' + escapeAiHtml(item.bagian_cp_terkait) + '&rdquo;</span></div>'
-            : '';
+            ? '<div class="mt-1.5 flex items-start gap-1 rounded-md border border-slate-100 bg-slate-50/70 px-2 py-1 text-[0.63rem] text-slate-500"><i class="ri ri-link mt-px shrink-0 text-slate-400"></i><span><span class="font-semibold text-slate-600">CP 046:</span> &ldquo;' + escapeAiHtml(item.bagian_cp_terkait) + '&rdquo;</span></div>'
+            : '<div class="mt-1.5 flex items-start gap-1 rounded-md border border-amber-200 bg-amber-50/70 px-2 py-1 text-[0.63rem] text-amber-700"><i class="ri ri-alert-line mt-px shrink-0"></i><span>TP belum ditelusuri ke bagian CP 046 tertentu.</span></div>';
+        const elemenBadge = item.elemen_cp
+            ? '<span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[0.62rem] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">' + escapeAiHtml(item.elemen_cp) + '</span>'
+            : '<span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[0.62rem] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">tanpa elemen</span>';
         return ''
             + '<div class="rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300">'
             + '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5">'
             + '<label class="flex cursor-pointer items-center gap-2">'
             + '<input type="checkbox" id="aiTpChk_' + idx + '" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"' + (item.selected ? ' checked' : '') + ' onchange="aiTpItems[' + idx + '].selected = this.checked; updateAiTpSelectionBadge();">'
             + '<span class="text-sm font-bold text-slate-700">TP #' + (idx + 1) + '</span>'
+            + elemenBadge
             + '</label>'
             + '<div class="flex flex-wrap items-center gap-1.5">'
             + '<input type="text" aria-label="Kode TP" class="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700 transition focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400/40" value="' + escapeAiHtml(item.kode) + '" placeholder="Kode" oninput="aiTpItems[' + idx + '].kode = this.value">'
@@ -381,6 +399,85 @@ function renderAiTpPreview() {
     }).join('');
     updateAiTpSelectionBadge();
     renderAiTpCoverage();
+    renderAiTpDistribusi();
+}
+
+// ── Ringkasan distribusi HOTS & elemen CP ──────────────────────────────────
+// Memeriksa apakah sebaran TP sudah memenuhi standar Kurikulum Merdeka:
+// - HOTS (C4-C6) minimal 30% dari total TP
+// - Setiap elemen CP yang tercakup ditampilkan agar guru tahu cakupannya
+function renderAiTpDistribusi() {
+    const panel = tpEl('aiTpDistribusiPanel');
+    const hotsBox = tpEl('aiTpHotsRingkasan');
+    const elemBox = tpEl('aiTpElemenRingkasan');
+    if (!panel || !hotsBox || !elemBox) return;
+
+    if (!aiTpItems.length) {
+        panel.classList.add('hidden');
+        return;
+    }
+
+    // Distribusi HOTS
+    const total = aiTpItems.length;
+    const hotsCount = aiTpItems.filter(function(it) {
+        return ['C4','C5','C6'].indexOf(it.level_kognitif || '') !== -1;
+    }).length;
+    const hotsPct = Math.round(hotsCount / total * 100);
+    const hotsOk = hotsPct >= 30;
+    const hotsColor = hotsOk ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-amber-800 bg-amber-50 border-amber-200';
+    const hotsIcon = hotsOk ? 'ri-check-line text-emerald-600' : 'ri-alert-line text-amber-600';
+
+    // Distribusi per level
+    const perLevel = {};
+    ['C1','C2','C3','C4','C5','C6'].forEach(function(lv) { perLevel[lv] = 0; });
+    aiTpItems.forEach(function(it) {
+        const lv = it.level_kognitif || '-';
+        if (perLevel[lv] !== undefined) perLevel[lv]++;
+    });
+    const levelBars = ['C1','C2','C3','C4','C5','C6'].map(function(lv) {
+        const count = perLevel[lv];
+        if (count === 0) return '';
+        const pct = Math.round(count / total * 100);
+        const cls = levelBadgeClass(lv);
+        return '<div class="flex items-center gap-1.5">'
+            + '<span class="inline-flex items-center justify-center rounded px-1 text-[0.6rem] font-bold ' + cls + '" style="min-width:1.5rem">' + lv + '</span>'
+            + '<div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">'
+            + '<div class="h-full rounded-full" style="width:' + pct + '%;background:currentColor;opacity:0.6" ></div></div>'
+            + '<span class="text-[0.62rem] text-slate-500">' + count + '</span>'
+            + '</div>';
+    }).filter(Boolean).join('');
+
+    hotsBox.innerHTML = ''
+        + '<div class="flex items-center gap-1.5 rounded-lg border px-2 py-1 ' + hotsColor + '">'
+        + '<i class="ri ' + hotsIcon + ' shrink-0"></i>'
+        + '<span class="font-semibold">HOTS ' + hotsPct + '%</span>'
+        + '<span class="text-[0.62rem] opacity-75">(' + hotsCount + '/' + total + ', min. 30%)</span>'
+        + '</div>'
+        + (levelBars ? '<div class="mt-1.5 space-y-0.5">' + levelBars + '</div>' : '');
+
+    // Distribusi per elemen CP
+    const perElemen = {};
+    aiTpItems.forEach(function(it) {
+        const el = (it.elemen_cp || '').trim() || '(tanpa elemen)';
+        perElemen[el] = (perElemen[el] || 0) + 1;
+    });
+    const elemenKeys = Object.keys(perElemen).sort();
+    const elemenBars = elemenKeys.map(function(el) {
+        const count = perElemen[el];
+        const pct = Math.round(count / total * 100);
+        const isMissing = el === '(tanpa elemen)';
+        const warnCls = isMissing ? 'text-amber-700' : 'text-slate-600';
+        return '<div class="flex items-center gap-1.5">'
+            + '<span class="shrink-0 truncate text-[0.65rem] font-semibold ' + warnCls + '" style="max-width:8rem" title="' + escapeAiHtml(el) + '">' + escapeAiHtml(el) + '</span>'
+            + '<div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">'
+            + '<div class="h-full rounded-full bg-primary-400" style="width:' + pct + '%"></div></div>'
+            + '<span class="text-[0.62rem] text-slate-500">' + count + '</span>'
+            + '</div>';
+    }).join('');
+
+    elemBox.innerHTML = '<div class="text-[0.65rem] font-semibold text-slate-500 mb-1">Per Elemen CP</div>' + elemenBars;
+
+    panel.classList.remove('hidden');
 }
 function renderAiTpCoverage() {
     const panel = tpEl('aiTpCoveragePanel');

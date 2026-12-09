@@ -167,9 +167,10 @@ class KartusoalValidasiService
     }
 
     /**
-     * Denominator cakupan: TP aktif pada mapel & periode kartu, sebatas yang boleh dipakai
-     * guru pemilik kartu. CI4 hanya menyaring mapel + is_active, sehingga TP guru lain atau
-     * periode lain ikut menghitung dan cakupan selalu terlihat jelek.
+     * Denominator cakupan: TP aktif pada mapel, periode, dan tingkat/fase kartu,
+     * sebatas yang boleh dipakai guru pemilik kartu. CI4 hanya menyaring mapel +
+     * is_active, sehingga TP guru lain, periode lain, atau kelas lain ikut
+     * menghitung dan cakupan selalu terlihat jelek.
      */
     public static function tpAktif(Kartusoal $kartu): int
     {
@@ -177,9 +178,21 @@ class KartusoalValidasiService
             return 0;
         }
 
-        return CapaianPembelajaran::query()
+        $query = CapaianPembelajaran::query()
             ->cocokUntuk((int) $kartu->subject_id, $kartu->academic_year_id ?: null, $kartu->academic_semester_id ?: null)
-            ->dipakaiOleh($kartu->teacher_id ?: null)
-            ->count();
+            ->dipakaiOleh($kartu->teacher_id ?: null);
+
+        // Filter tingkat konsisten dengan TujuanScopeService: TP dengan
+        // tingkat yang sama dengan kartu, atau TP tanpa tingkat (master CP
+        // kelolaan admin yang berlaku umum). Fase tidak disaring terpisah
+        // karena master CP tidak punya fase — filter tingkat sudah cukup.
+        $levelKartu = trim((string) $kartu->level);
+        if ($levelKartu !== '') {
+            $query->where(function ($q) use ($levelKartu) {
+                $q->whereNull('tingkat')->orWhere('tingkat', '')->orWhere('tingkat', $levelKartu);
+            });
+        }
+
+        return $query->count();
     }
 }
