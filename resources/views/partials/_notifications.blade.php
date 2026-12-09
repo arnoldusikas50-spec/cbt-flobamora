@@ -98,6 +98,7 @@
      }"
      @cbt-dialog.window="show($event.detail || {})"
      @keydown.escape.window="if (open) close(false)"
+     x-focus-trap
      x-show="open"
      x-cloak
      x-transition.opacity.duration.150ms

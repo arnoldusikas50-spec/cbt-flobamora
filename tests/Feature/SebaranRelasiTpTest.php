@@ -193,6 +193,12 @@ it('menyusun ulang dokumen dari TP yang sah dan menyimpan versi lama', function 
     expect(SebaranMateriVersi::query()->where('sebaran_id', $sebaran->id)->count())->toBe(1)
         ->and(SebaranMateriVersi::query()->firstOrFail()->alasan)->toBe('sebelum_regenerate')
         ->and($sebaran->fresh()->status)->toBe('draft');
+
+    $this->actingAs($this->guruUser)
+        ->getJson(route('cbt.guru.sebaran.versi', $sebaran))
+        ->assertOk()
+        ->assertJsonPath('data.0.alasan_label', 'Disusun ulang')
+        ->assertJsonPath('data.0.alasan', 'sebelum_regenerate');
 });
 
 it('mengalirkan status draf ke pengajuan guru lalu persetujuan admin', function () {
@@ -425,4 +431,119 @@ it('menyertakan TP dan tanda tangan pada ekspor PDF dan Word', function () {
         ->toContain('Guru Mata Pelajaran');
 
     @unlink($path);
+});
+
+it('memfilter daftar sebaran berdasarkan status dan menghitung tab', function () {
+    sebaranRelasiTp($this->guru, $this->mapel);
+
+    sebaranRelasiKirim($this->guruUser, $this->mapel, ['nama_dokumen' => 'Dokumen Draf'])->assertCreated();
+    $draf = SebaranMateri::query()->where('nama_dokumen', 'Dokumen Draf')->firstOrFail();
+
+    sebaranRelasiKirim($this->guruUser, $this->mapel, ['nama_dokumen' => 'Dokumen Diajukan'])->assertCreated();
+    $diajukan = SebaranMateri::query()->where('nama_dokumen', 'Dokumen Diajukan')->firstOrFail();
+    $diajukan->update(['status' => 'diajukan']);
+
+    $res = $this->actingAs($this->guruUser)
+        ->get(route('cbt.guru.sebaran.index', ['status' => 'diajukan']))
+        ->assertOk()
+        ->assertViewHas('statusFilter', 'diajukan')
+        ->assertViewHas('statusCounts', fn ($counts) => (int) ($counts['draft'] ?? 0) === 1
+            && (int) ($counts['diajukan'] ?? 0) === 1
+            && (int) ($counts['disetujui'] ?? 0) === 0);
+
+    $daftar = $res->viewData('list');
+    expect($daftar->pluck('id')->all())->toBe([$diajukan->id]);
+});
+
+it('mewajibkan alasan penolakan dan menampilkannya kepada guru', function () {
+    sebaranRelasiTp($this->guru, $this->mapel);
+    sebaranRelasiKirim($this->guruUser, $this->mapel)->assertCreated();
+    $sebaran = SebaranMateri::query()->firstOrFail();
+
+    $admin = User::create([
+        'name' => 'Admin Penolakan Sebaran',
+        'username' => 'adminpenolakansebaran',
+        'email' => 'adminpenolakansebaran@sekolah.sch.id',
+        'password' => bcrypt('secret'),
+        'role' => 'admin',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin)
+        ->putJson(route('cbt.guru.sebaran.update', $sebaran), ['status' => 'ditolak'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('catatan');
+
+    $this->actingAs($admin)
+        ->putJson(route('cbt.guru.sebaran.update', $sebaran), [
+            'status' => 'ditolak',
+            'catatan' => 'JP pekan 3–4 belum sesuai kalender akademik.',
+        ])
+        ->assertOk();
+
+    $sebaran->refresh();
+    expect($sebaran->status)->toBe('ditolak')
+        ->and($sebaran->meta['catatan_revisi'] ?? null)->toBe('JP pekan 3–4 belum sesuai kalender akademik.')
+        ->and($sebaran->meta['status_meta']['oleh'] ?? null)->toBe('Admin Penolakan Sebaran');
+
+    $this->actingAs($this->guruUser)
+        ->get(route('cbt.guru.sebaran.show', $sebaran))
+        ->assertOk()
+        ->assertSee('Dokumen ditolak')
+        ->assertSee('JP pekan 3–4 belum sesuai kalender akademik.');
+
+    // Catatan revisi lama tidak boleh menempel setelah dokumen disetujui.
+    $this->actingAs($admin)
+        ->putJson(route('cbt.guru.sebaran.update', $sebaran), ['status' => 'disetujui'])
+        ->assertOk();
+
+    expect($sebaran->fresh()->meta['catatan_revisi'] ?? null)->toBeNull();
+});
+
+it('melaporkan jumlah TP pada preflight sebelum generate', function () {
+    sebaranRelasiTp($this->guru, $this->mapel);
+    sebaranRelasiTp($this->guru, $this->mapel, ['kode' => '10.998']);
+
+    $this->actingAs($this->guruUser)
+        ->getJson(route('cbt.guru.sebaran.preflight', [
+            'subject_id' => $this->mapel->id,
+            'fase' => 'E',
+            'tingkat' => '10',
+            'semester' => 'ganjil',
+        ]))
+        ->assertOk()
+        ->assertJson(['ok' => true, 'tp_total' => 2, 'siap' => true]);
+
+    $this->actingAs($this->guruUser)
+        ->getJson(route('cbt.guru.sebaran.preflight', [
+            'subject_id' => $this->mapelLain->id,
+            'fase' => 'E',
+            'tingkat' => '10',
+            'semester' => 'ganjil',
+        ]))
+        ->assertOk()
+        ->assertJson(['ok' => true, 'tp_total' => 0, 'siap' => false]);
+});
+
+it('memakai label status Draf dan menampilkan TP yang belum tercakup', function () {
+    sebaranRelasiTp($this->guru, $this->mapel);
+    sebaranRelasiKirim($this->guruUser, $this->mapel)->assertCreated();
+    $sebaran = SebaranMateri::query()->firstOrFail();
+
+    // TP yang ditambahkan setelah dokumen dibuat tidak mungkin sudah tercatat
+    // di snapshot, jadi pasti muncul sebagai "belum tercakup".
+    sebaranRelasiTp($this->guru, $this->mapel, ['kode' => '10.997']);
+
+    $this->actingAs($this->guruUser)
+        ->get(route('cbt.guru.sebaran.index'))
+        ->assertOk()
+        ->assertSee('Draf')
+        ->assertDontSee('>Draft<', false);
+
+    $this->actingAs($this->guruUser)
+        ->get(route('cbt.guru.sebaran.show', $sebaran))
+        ->assertOk()
+        ->assertSee('10.997')
+        ->assertSee('TP resmi belum masuk dokumen')
+        ->assertViewHas('tpBelumTercakup', fn ($rows) => collect($rows)->pluck('kode')->contains('10.997'));
 });

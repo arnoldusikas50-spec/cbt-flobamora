@@ -27,6 +27,29 @@ Prioritas berikutnya adalah mengurangi beban kognitif: antrean status, alasan pe
 - [x] Dialog `confirm()` pada regenerate/restore diganti `cbtConfirm`.
 - Pengujian: `php artisan test` → **1454 passed (9164 assertions)**.
 
+### Status implementasi P1 (9 Desember 2026)
+
+- [x] **Tab + filter status** di daftar Sebaran (`?status=draft|diajukan|disetujui|ditolak`) dengan angka per status, serta banner “Antrean persetujuan” untuk admin/panitia.
+- [x] **Alasan penolakan wajib** saat status diubah ke `ditolak`; disimpan di `meta.status_meta` + `meta.catatan_revisi`, ditampilkan sebagai banner di detail dan ringkasan di daftar.
+- [x] **Preflight TP** lewat `GET /cbt/sebaran/preflight`; modal menampilkan jumlah TP + JP ATP sebelum generate dan memperingatkan bila TP kosong.
+- [x] **Validasi inline** per field pada modal pembuatan, termasuk pemetaan error 422 dari server.
+- [x] **Hierarki aksi detail**: tautan kembali dipindah ke atas, ekspor Word/PDF digabung dalam dropdown “Unduh”.
+- [x] **Tabel lebih nyaman di ponsel**: lebar minimum tabel daftar/detail ditetapkan agar kolom tidak gepeng dan scroll horizontal tetap tersedia.
+- Pengujian: `SebaranRelasiTpTest` bertambah 3 skenario (filter status, alasan penolakan, preflight).
+
+### Status implementasi P2 (9 Desember 2026)
+
+- [x] **Label & tone status satu sumber**: `SebaranMateri::labelStatus()`, `toneStatus()`, `iconStatus()`; “Draft” kini konsisten menjadi “Draf” di daftar, detail, dan ekspor.
+- [x] **Riwayat versi ramah**: `SebaranMateriVersi::alasanLabel()` (“Disusun ulang”, “Sebelum dipulihkan”), ringkasan jumlah unit/TP/JP, dan modal ber-`role="dialog"`.
+- [x] **Cakupan TP informatif**: badge menjelaskan “TP resmi”, peringatan eksplisit bila 0 TP, dan daftar TP yang belum tercakup bisa dibuka.
+- [x] **Unifikasi dialog/notifikasi**: `confirm()`/`alert()` di Modul Ajar dan Master diganti `cbtConfirm`/`cbtAlert`/`cbtToast`; `tpToast` Tujuan kini mendelegasikan ke toast global.
+- [x] **Aksesibilitas dasar**: modal Sebaran/Modul/Riwayat punya `role`, `aria-modal`, label, dan Escape; tombol ikon diberi `aria-label`; teks TP yang bisa dibentangkan menjadi `<button>`.
+- [x] **Integrasi Modul ↔ Sebaran**: daftar Modul menampilkan badge “Dari Sebaran SEB-…” dengan tautan balik, dan tombol “Buat Modul Ajar Baru” kini mengarah ke generator (modal form kedua dihapus); Bank TP generator punya pencarian kode/isi.
+- [x] **Konsistensi semester TP**: filter TP memakai `COALESCE(NULLIF(atp_semester_id,0), academic_semester_id)` seperti scope Sebaran.
+- [x] **Focus trap dialog**: direktif Alpine `x-focus-trap` (tanpa dependensi baru) menjepit Tab/Shift+Tab di dalam dialog yang terbuka dan mengembalikan fokus ke pemicu saat ditutup; dipakai modal bersama, dialog global, dan modal Sebaran.
+- [x] **Mode gelap**: utilitas literal yang paling sering dipakai (`text-slate-800/700/600`, `border-slate-200/100`, `divide-slate-*`, `bg-slate-50/100`, varian opacity `bg-slate-50/*` dan `bg-white/*`) dipetakan ke token gelap di `admin.css`; badge berwarna tetap memakai warnanya sendiri.
+- Catatan: audit kontras visual menyeluruh untuk setiap halaman masih layak dilakukan manual; pemetaan di atas menutup penyebab struktural (teks gelap di atas permukaan gelap), bukan setiap kombinasi warna.
+
 ---
 
 ## 2. Yang sudah baik

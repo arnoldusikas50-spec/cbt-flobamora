@@ -45,10 +45,11 @@ class TujuanGuruService
                 'soal as questions_count',
                 'sebaranLinks as sebaran_links_count',
             ])
-            // Filter semester memakai semester efektif: alokasi ATP bila ada,
-            // fallback semester asal — konsisten dengan dokumen ATP.
+            // Filter semester memakai semester efektif: alokasi ATP bila ada
+            // (0 dianggap kosong, sama seperti TujuanScopeService), fallback
+            // semester asal — supaya halaman TP dan Sebaran tidak berbeda.
             ->when($semester !== null && $semester !== '' && $semester !== 'all',
-                fn (Builder $q) => $q->whereRaw('COALESCE(atp_semester_id, academic_semester_id) = ?', [(int) $semester]))
+                fn (Builder $q) => $q->whereRaw('COALESCE(NULLIF(atp_semester_id, 0), academic_semester_id) = ?', [(int) $semester]))
             ->when(! empty($filter['mapel']), fn (Builder $q) => $q->where('mapel_id', (int) $filter['mapel']))
             ->when(! empty($filter['tingkat']) && $filter['tingkat'] !== '0',
                 fn (Builder $q) => $q->where('tingkat', (string) $filter['tingkat']))

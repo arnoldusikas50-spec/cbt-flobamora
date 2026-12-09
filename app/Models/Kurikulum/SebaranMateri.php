@@ -103,4 +103,39 @@ class SebaranMateri extends Model
             default => $semester !== '' ? ucfirst($semester) : '-',
         };
     }
+
+    /** Label status manusiawi; satu sumber untuk daftar, detail, dan ekspor. */
+    public function labelStatus(): string
+    {
+        return match ((string) $this->status) {
+            'draft' => 'Draf',
+            'diajukan' => 'Diajukan',
+            'disetujui' => 'Disetujui',
+            'ditolak' => 'Ditolak',
+            default => $this->status !== null && $this->status !== ''
+                ? ucfirst((string) $this->status)
+                : 'Draf',
+        };
+    }
+
+    /** Tone badge status (border + background + teks) agar konsisten antarlayar. */
+    public function toneStatus(): string
+    {
+        return match ((string) $this->status) {
+            'disetujui' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+            'diajukan' => 'border-sky-200 bg-sky-50 text-sky-700',
+            'ditolak' => 'border-rose-200 bg-rose-50 text-rose-700',
+            default => 'border-amber-200 bg-amber-50 text-amber-800',
+        };
+    }
+
+    public function iconStatus(): string
+    {
+        return match ((string) $this->status) {
+            'disetujui' => 'ri-checkbox-circle-line',
+            'diajukan' => 'ri-send-plane-line',
+            'ditolak' => 'ri-close-circle-line',
+            default => 'ri-draft-line',
+        };
+    }
 }

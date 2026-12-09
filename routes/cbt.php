@@ -969,6 +969,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     Route::prefix('sebaran')->name('guru.sebaran.')->middleware(['auth', 'cbt.role:admin,guru,panitia'])->group(function () {
         Route::get('/', [SebaranMateriController::class, 'index'])->name('index');
         Route::post('/', [SebaranMateriController::class, 'store'])->name('store')->middleware('throttle:10,1');
+        Route::get('/preflight', [SebaranMateriController::class, 'preflight'])->name('preflight');
         Route::get('/{sebaran}', [SebaranMateriController::class, 'show'])->name('show');
         Route::put('/{sebaran}', [SebaranMateriController::class, 'update'])->name('update')->middleware('throttle:30,1');
         Route::post('/{sebaran}/duplicate', [SebaranMateriController::class, 'duplicate'])->name('duplicate');

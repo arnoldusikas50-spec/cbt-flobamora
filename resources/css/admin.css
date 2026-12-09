@@ -1696,6 +1696,51 @@ html.dark :where(.bg-white) {
     background-color: var(--surface);
 }
 
+/* Utilitas literal (bukan token) yang dipakai ratusan view ikut dipetakan ke
+   palet gelap. Tanpa ini `text-slate-800` tetap hitam di atas permukaan gelap
+   dan kepala tabel tetap terang. Varian opacity hanya dipetakan sebagai token
+   utuh (class~=) supaya `hover:bg-slate-50/70` tidak berubah jadi latar permanen. */
+html.dark :where(.text-slate-900, .text-slate-800) {
+    color: var(--ink-strong);
+}
+
+html.dark :where(.text-slate-700) {
+    color: var(--ink);
+}
+
+html.dark :where(.text-slate-600) {
+    color: var(--ink-muted);
+}
+
+html.dark :where(.border-slate-200) {
+    border-color: var(--line-strong);
+}
+
+html.dark :where(.border-slate-100) {
+    border-color: var(--line);
+}
+
+html.dark :where(.divide-slate-100) > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--line);
+}
+
+html.dark :where(.divide-slate-200) > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--line-strong);
+}
+
+html.dark :where(.bg-slate-50, .bg-slate-100) {
+    background-color: var(--surface-muted);
+}
+
+html.dark :where(
+    [class~="bg-slate-50/40"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"],
+    [class~="bg-slate-50/70"], [class~="bg-slate-50/75"], [class~="bg-slate-50/80"],
+    [class~="bg-slate-50/90"], [class~="bg-white/80"], [class~="bg-white/85"],
+    [class~="bg-white/90"], [class~="bg-white/95"]
+) {
+    background-color: var(--surface);
+}
+
 html.dark body {
     background-color: var(--page-bg);
     color: var(--ink);

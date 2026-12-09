@@ -74,6 +74,11 @@ class ModulAjar extends Model
         return $this->belongsTo(Subject::class, 'subject_id');
     }
 
+    public function sebaran(): BelongsTo
+    {
+        return $this->belongsTo(SebaranMateri::class, 'sebaran_id');
+    }
+
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class, 'classroom_id');

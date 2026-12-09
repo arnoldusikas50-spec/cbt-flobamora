@@ -133,12 +133,12 @@
                                 @endif
                             </td>
                             <td class="text-xs">
-                                <div class="font-medium text-slate-800 tp-text" style="line-height: 1.45;" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this)" title="Klik untuk membentangkan/menciutkan">
+                                <button type="button" class="font-medium text-slate-800 tp-text w-full text-left bg-transparent border-0 p-0" style="line-height: 1.45;" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this)" title="Klik untuk membentangkan/menciutkan" aria-label="Bentangkan atau ciutkan rumusan TP {{ $tp->kode ?: $tp->id }}">
                                     @if ($isUsed)
                                         <i class="ri ri-link text-sky-600 mr-1" title="Terdapat di Kartu Soal, Bank Soal, atau Sebaran Materi (masih bisa diedit)"></i>
                                     @endif
                                     {{ $tp->deskripsi }}
-                                </div>
+                                </button>
                                 <div class="flex items-center gap-2 mt-1">
                                     <button type="button" class="tp-more hidden" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this.closest('tr').querySelector('.tp-text'))">Selengkapnya</button>
                                     <button type="button" class="tp-copy" onclick="copyTpText(this)" title="Salin rumusan TP" aria-label="Salin rumusan TP"><i class="ri ri-clipboard-line"></i></button>

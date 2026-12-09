@@ -410,6 +410,13 @@ let tpDirtyForm = false;
 
 /* ---------- Toast Notification ---------- */
 function tpToast(type, title, msg, duration = 3000) {
+    // Pakai toast global agar tema, animasi, dan aksesibilitas konsisten
+    // dengan halaman lain. Fallback lama dipertahankan untuk halaman yang
+    // memuat partial ini tanpa layout utama.
+    if (typeof window.cbtToast === 'function') {
+        window.cbtToast(type, msg, title);
+        return;
+    }
     const container = document.getElementById('tp-toast-container');
     if (!container) return;
     const el = document.createElement('div');

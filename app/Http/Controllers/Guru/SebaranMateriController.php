@@ -67,6 +67,28 @@ class SebaranMateriController extends Controller
                 ->orWhere('kode_sebaran', 'like', "%{$search}%"));
         }
 
+        // Tab status menjadi antrean kerja: admin/panitia bisa langsung membuka
+        // "Diajukan" tanpa memindai seluruh daftar.
+        $statusFilter = strtolower(trim((string) $request->input('status', '')));
+        if (! in_array($statusFilter, ['draft', 'diajukan', 'disetujui', 'ditolak'], true)) {
+            $statusFilter = '';
+        }
+
+        // Hitung tab dari scope pengguna + pencarian, bukan dari filter status
+        // yang sedang aktif, supaya angka di setiap tab tetap bermakna.
+        $statusCounts = (clone $query)
+            ->reorder()
+            ->selectRaw('LOWER(status) as status_key, COUNT(*) as total')
+            ->groupBy('status_key')
+            ->pluck('total', 'status_key')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+        $totalDokumen = array_sum($statusCounts);
+
+        if ($statusFilter !== '') {
+            $query->whereRaw('LOWER(status) = ?', [$statusFilter]);
+        }
+
         $list = $query->paginate(20)->withQueryString();
         $subjects = Subject::orderBy('name')->get(['id', 'name', 'code']);
         $teachers = $bebas ? Teacher::where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect();
@@ -75,7 +97,16 @@ class SebaranMateriController extends Controller
             return response()->json(['list' => $list]);
         }
 
-        return view('guru.sebaran.index', compact('list', 'subjects', 'teachers', 'bebas', 'search'));
+        return view('guru.sebaran.index', compact(
+            'list',
+            'subjects',
+            'teachers',
+            'bebas',
+            'search',
+            'statusFilter',
+            'statusCounts',
+            'totalDokumen',
+        ));
     }
 
     public function store(Request $request): JsonResponse
@@ -178,6 +209,66 @@ class SebaranMateriController extends Controller
         ], 201);
     }
 
+    /**
+     * Preflight sebelum generate: berapa TP resmi yang akan dipakai.
+     * Dipanggil modal pembuatan sebaran agar pengguna tidak menunggu AI lalu
+     * mendapatkan dokumen tanpa TP.
+     */
+    public function preflight(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'subject_id' => 'required|exists:subjects,id',
+            'teacher_id' => 'nullable|exists:teachers,id',
+            'fase' => 'required|string|max:5',
+            'tingkat' => 'required|string|max:20',
+            'semester' => 'required|in:ganjil,genap',
+        ]);
+
+        $user = $request->user();
+        $bebas = $user->hasRole(['admin', 'panitia']);
+
+        $guru = $bebas
+            ? (! empty($data['teacher_id']) ? Teacher::find((int) $data['teacher_id']) : null)
+            : Teacher::where('user_id', $user->id)->first();
+
+        if (! $guru) {
+            return response()->json([
+                'ok' => true,
+                'tp_total' => 0,
+                'jp_atp' => 0,
+                'siap' => false,
+                'pesan' => $bebas
+                    ? 'Pilih guru pengampu untuk melihat TP yang tersedia.'
+                    : 'Akun Anda belum terhubung ke data guru.',
+            ]);
+        }
+
+        $periode = AcademicSemester::periodeAktif();
+        $tahunId = (int) ($periode['tahun'] ?? 0);
+        $semesterId = $this->semesterIdUntuk($data['semester'], $tahunId);
+        $semesterScope = $semesterId > 0 ? $semesterId : (int) ($periode['semester'] ?? 0);
+
+        $tpList = $this->tpScope->query($guru->id, (int) $data['subject_id'], [
+            'tingkat' => $data['tingkat'],
+            'fase' => $data['fase'],
+            'semester_id' => $semesterScope,
+            'tahun_id' => $tahunId,
+        ])->get();
+
+        $total = $tpList->count();
+        $jp = (int) $tpList->sum(fn (TujuanPembelajaran $tp) => (int) ($tp->jp ?? 0));
+
+        return response()->json([
+            'ok' => true,
+            'tp_total' => $total,
+            'jp_atp' => $jp,
+            'siap' => $total > 0,
+            'pesan' => $total > 0
+                ? $total.' TP resmi siap dipakai'.($jp > 0 ? ' ('.$jp.' JP ATP)' : '').'.'
+                : 'Belum ada TP approved+aktif untuk mapel, kelas, dan semester ini. Dokumen tetap bisa dibuat, tetapi unitnya akan berisi TP kosong.',
+        ]);
+    }
+
     public function show(Request $request, SebaranMateri $sebaran)
     {
         $this->authorizeView($request, $sebaran);
@@ -204,6 +295,7 @@ class SebaranMateriController extends Controller
                 ->unique()
                 ->values();
             $tpCovered = $linkedIds->intersect($validIds)->unique()->count();
+            $coveredIds = $linkedIds->intersect($validIds)->unique()->values();
             // TP yang tautannya NULL atau berada di luar scope dihitung stale.
             $staleLinks = $links->filter(fn (SebaranMateriTp $link) => ! $link->tujuan_pembelajaran_id
                 || ! $validIds->contains((int) $link->tujuan_pembelajaran_id));
@@ -221,6 +313,7 @@ class SebaranMateriController extends Controller
         } else {
             // Dokumen lama (sebelum tabel tautan) tetap dihitung dari snapshot JSON.
             $tpCovered = $snapshotIds->intersect($validIds)->unique()->count();
+            $coveredIds = $snapshotIds->intersect($validIds)->unique()->values();
             $tpStale = $snapshotIds->diff($validIds)->count();
             $stalePerUnit = [];
             foreach ((array) ($sebaran->materi_units ?? []) as $idx => $unit) {
@@ -236,15 +329,30 @@ class SebaranMateriController extends Controller
             }
         }
 
+        // Daftar TP resmi yang belum masuk dokumen. Dipakai untuk menjelaskan
+        // bahwa cakupan < 100% bisa jadi disengaja, bukan otomatis kesalahan.
+        $tpBelumTercakup = $this->queryScope($sebaran)
+            ->when($coveredIds->isNotEmpty(), fn (Builder $q) => $q->whereNotIn('id', $coveredIds->all()))
+            ->orderBy('kode')
+            ->get(['id', 'kode', 'deskripsi'])
+            ->map(fn (TujuanPembelajaran $tp) => [
+                'kode' => (string) ($tp->kode ?: 'TP'),
+                'deskripsi' => Str::limit((string) $tp->deskripsi, 140),
+            ])
+            ->values();
+
         return view('guru.sebaran.detail', [
             'sebaran' => $sebaran,
             'rpeData' => (array) ($sebaran->rpe_data ?? []),
             'materiUnits' => (array) ($sebaran->materi_units ?? []),
             'tpTotal' => $validIds->count(),
             'tpCovered' => $tpCovered,
+            'tpBelumTercakup' => $tpBelumTercakup,
             'tpStale' => $tpStale,
             'stalePerUnit' => $stalePerUnit,
             'meta' => (array) ($sebaran->meta ?? []),
+            'catatanRevisi' => $this->catatanRevisi($sebaran),
+            'statusMeta' => (array) (((array) ($sebaran->meta ?? []))['status_meta'] ?? []),
             'bebas' => $request->user()->hasRole(['admin', 'panitia']),
         ]);
     }
@@ -341,6 +449,7 @@ class SebaranMateriController extends Controller
         $data = $request->validate([
             'nama_dokumen' => 'sometimes|required|string|max:255',
             'status' => 'sometimes|required|in:draft,diajukan,disetujui,ditolak',
+            'catatan' => 'nullable|string|max:1000',
         ]);
 
         $bebas = $request->user()->hasRole(['admin', 'panitia']);
@@ -353,11 +462,39 @@ class SebaranMateriController extends Controller
             abort(403, 'Guru hanya dapat mengajukan atau mengembalikan dokumen ke draf.');
         }
 
+        $catatan = trim((string) ($data['catatan'] ?? ''));
+
+        // Penolakan tanpa alasan membuat guru tidak tahu apa yang harus
+        // diperbaiki, jadi catatan wajib diisi saat status menjadi ditolak.
+        if (($data['status'] ?? null) === 'ditolak' && $catatan === '') {
+            throw ValidationException::withMessages([
+                'catatan' => 'Tuliskan alasan penolakan agar guru tahu bagian yang perlu direvisi.',
+            ]);
+        }
+
         if (array_key_exists('nama_dokumen', $data)) {
             $sebaran->nama_dokumen = $data['nama_dokumen'];
         }
         if (array_key_exists('status', $data)) {
             $sebaran->status = $data['status'];
+
+            $meta = (array) ($sebaran->meta ?? []);
+            $meta['status_meta'] = [
+                'status' => $data['status'],
+                'catatan' => $catatan !== '' ? $catatan : null,
+                'oleh' => $request->user()->name,
+                'pada' => now()->toIso8601String(),
+            ];
+
+            if ($catatan !== '') {
+                $meta['catatan_revisi'] = $catatan;
+            }
+            if ($data['status'] === 'disetujui') {
+                // Catatan revisi lama tidak relevan lagi setelah disetujui.
+                unset($meta['catatan_revisi']);
+            }
+
+            $sebaran->meta = $meta;
         }
         $sebaran->save();
 
@@ -425,8 +562,10 @@ class SebaranMateriController extends Controller
             ->map(fn (SebaranMateriVersi $v) => [
                 'id' => $v->id,
                 'alasan' => $v->alasan,
+                'alasan_label' => $v->alasanLabel(),
                 'nama_dokumen' => $v->nama_dokumen,
                 'jumlah_unit' => $v->jumlahUnit(),
+                'jumlah_tp' => $v->jumlahTp(),
                 'total_jp' => collect((array) ($v->materi_units ?? []))->sum(fn ($u) => (int) ($u['alokasi_jp'] ?? 0)),
                 'user' => $v->user?->name,
                 'created_at' => optional($v->created_at)->translatedFormat('d M Y H:i'),
@@ -523,7 +662,7 @@ class SebaranMateriController extends Controller
         $section->addText("Fase / Kelas      : Fase {$sebaran->fase} / {$sebaran->tingkat}");
         $section->addText("Jam Efektif       : {$sebaran->jp_efektif} JP ({$sebaran->minggu_efektif} Pekan x {$sebaran->jp_per_minggu} JP)");
         $section->addText('Cakupan TP        : '.$this->teksCakupanTp($ringkasan));
-        $section->addText('Status Dokumen    : '.ucfirst((string) $sebaran->status));
+        $section->addText('Status Dokumen    : '.$sebaran->labelStatus());
         $section->addTextBreak(1);
 
         $section->addText('1. Rincian Pekan Efektif (RPE)', ['bold' => true, 'size' => 11, 'color' => '1E40AF']);
@@ -631,6 +770,18 @@ class SebaranMateriController extends Controller
             'jp_atp' => isset($meta['jp_atp']) ? (int) $meta['jp_atp'] : null,
             'jp_selisih' => isset($meta['jp_selisih']) ? (int) $meta['jp_selisih'] : null,
         ];
+    }
+
+    /**
+     * Catatan revisi terakhir yang harus terlihat oleh guru pemilik dokumen.
+     */
+    private function catatanRevisi(SebaranMateri $sebaran): ?string
+    {
+        $meta = (array) ($sebaran->meta ?? []);
+        $catatan = $meta['catatan_revisi'] ?? ($meta['status_meta']['catatan'] ?? null);
+        $catatan = is_string($catatan) ? trim($catatan) : '';
+
+        return $catatan !== '' ? $catatan : null;
     }
 
     private function authorizeView(Request $request, SebaranMateri $sebaran): void

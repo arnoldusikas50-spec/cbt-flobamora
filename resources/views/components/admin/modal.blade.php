@@ -11,6 +11,7 @@
 
 <div class="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-xs {{ $class }}" id="{{ $id }}" role="dialog" aria-modal="true" tabindex="-1"
      @if ($title) aria-labelledby="{{ $id }}-title" @endif
+     x-focus-trap
      x-show="{{ $terbuka }}" x-cloak x-transition.opacity.duration.200ms
      @click.self="{{ $tutup }}" @keydown.escape.window="{{ $tutup }}">
     <div class="relative w-full {{ $lebar }}"

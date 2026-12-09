@@ -87,10 +87,15 @@ function buatSiswa(string $username, string $nama, int $kelasId): Student
         'is_active' => true,
     ]);
 
+    // NIS acak 4 digit bisa bentrok antar pemanggilan dalam satu test;
+    // penghitung statis menjamin unik (DB di-reset tiap test).
+    static $nisUrut = 0;
+    $nisUrut++;
+
     return Student::create([
         'user_id' => $user->id,
         'classroom_id' => $kelasId,
-        'nis' => '9'.random_int(1000, 9999),
+        'nis' => '9'.str_pad((string) $nisUrut, 4, '0', STR_PAD_LEFT),
         'name' => $nama,
     ]);
 }

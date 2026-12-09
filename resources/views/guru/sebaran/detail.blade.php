@@ -10,16 +10,16 @@
 
 @section('content')
 <div class="space-y-5" x-data="sebaranDetail()">
+    <a href="{{ route('cbt.guru.sebaran.index') }}"
+       class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-primary-600">
+        <i class="ri-arrow-left-line"></i> Daftar Sebaran Materi
+    </a>
+
     {{-- Top Action & Metadata Card --}}
     @php
         $status = (string) $sebaran->status;
-        $statusClass = match ($status) {
-            'disetujui' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-            'diajukan' => 'border-sky-200 bg-sky-50 text-sky-700',
-            'ditolak' => 'border-rose-200 bg-rose-50 text-rose-700',
-            default => 'border-amber-200 bg-amber-50 text-amber-800',
-        };
-        $statusLabel = ucfirst($status);
+        $statusClass = $sebaran->toneStatus();
+        $statusLabel = $sebaran->labelStatus();
     @endphp
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -117,26 +117,51 @@
                         class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50">
                     <i class="ri-history-line"></i> Riwayat
                 </button>
-                <a href="{{ route('cbt.guru.sebaran.export_word', $sebaran) }}"
-                   class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 font-semibold text-indigo-700 hover:bg-indigo-100 transition">
-                    <i class="ri-file-word-2-line"></i> Unduh Word
-                </a>
-                <a href="{{ route('cbt.guru.sebaran.export_pdf', $sebaran) }}"
-                   class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50 transition">
-                    <i class="ri-printer-line"></i> Cetak PDF
-                </a>
+                <details class="relative">
+                    <summary class="inline-flex list-none cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 font-semibold text-indigo-700 hover:bg-indigo-100 transition">
+                        <i class="ri-download-2-line"></i> Unduh
+                        <i class="ri-arrow-down-s-line text-[10px]"></i>
+                    </summary>
+                    <div class="absolute right-0 z-20 mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white text-xs shadow-lg">
+                        <a href="{{ route('cbt.guru.sebaran.export_word', $sebaran) }}"
+                           class="flex items-center gap-2 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50">
+                            <i class="ri-file-word-2-line text-blue-600"></i> Word (.docx)
+                        </a>
+                        <a href="{{ route('cbt.guru.sebaran.export_pdf', $sebaran) }}"
+                           class="flex items-center gap-2 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50">
+                            <i class="ri-printer-line text-slate-600"></i> PDF
+                        </a>
+                    </div>
+                </details>
                 <button type="button" @click="duplikat()" :disabled="duplicating"
                         class="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2 font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-60 transition cursor-pointer">
                     <i :class="duplicating ? 'ri-loader-4-line animate-spin' : 'ri-file-copy-line'"></i>
                     <span x-text="duplicating ? 'Menduplikat...' : 'Duplikat'"></span>
                 </button>
-                <a href="{{ route('cbt.guru.sebaran.index') }}"
-                   class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50 transition">
-                    <i class="ri-arrow-left-line"></i> Kembali
-                </a>
             </div>
         </div>
     </div>
+
+    @if($status === 'ditolak' && !empty($catatanRevisi))
+    <div class="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-xs text-rose-800">
+        <div class="flex items-start gap-2.5">
+            <i class="ri-error-warning-line mt-0.5 text-lg text-rose-600"></i>
+            <div class="space-y-1">
+                <p class="font-bold">Dokumen ditolak — perlu revisi</p>
+                <p class="leading-relaxed">{{ $catatanRevisi }}</p>
+                @if(!empty($statusMeta['oleh']))
+                    <p class="text-[11px] text-rose-600">
+                        Oleh {{ $statusMeta['oleh'] }}
+                        @if(!empty($statusMeta['pada']))
+                            &middot; {{ \Illuminate\Support\Carbon::parse($statusMeta['pada'])->translatedFormat('d M Y H:i') }}
+                        @endif
+                    </p>
+                @endif
+                <p class="text-[11px]">Perbaiki dokumen lewat <strong>Susun Ulang</strong>, lalu ajukan kembali.</p>
+            </div>
+        </div>
+    </div>
+    @endif
 
     {{-- SECTION 1: RINCIAN PEKAN EFEKTIF PER BULAN (RPE) --}}
     @if(!empty($rpeData))
@@ -215,9 +240,16 @@
             <div class="flex items-center gap-2 text-xs">
                 @if($tpTotal > 0)
                     @php $covPct = min(100, (int) round(($tpCovered / $tpTotal) * 100)); @endphp
-                    <span class="rounded-full border px-3 py-1 font-bold {{ $covPct >= 80 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200' }}">
-                        <i class="ri-focus-2-line"></i> Cakupan TP: {{ $tpCovered }}/{{ $tpTotal }} ({{ $covPct }}%)
+                    <span class="rounded-full border px-3 py-1 font-bold {{ $covPct >= 80 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200' }}"
+                          title="Dari {{ $tpTotal }} TP resmi yang sah untuk mapel, kelas, dan semester ini">
+                        <i class="ri-focus-2-line"></i> Cakupan TP: {{ $tpCovered }}/{{ $tpTotal }} resmi ({{ $covPct }}%)
                     </span>
+                    @if($tpCovered === 0)
+                        <span class="rounded-full border border-rose-200 bg-rose-50 px-3 py-1 font-bold text-rose-700"
+                              title="Dokumen ini belum menautkan satu pun TP resmi">
+                            <i class="ri-link-unlink"></i> Belum memuat TP
+                        </span>
+                    @endif
                 @endif
                 <span class="rounded-full bg-indigo-600 px-3 py-1 font-bold text-white">
                     Total: {{ count($materiUnits) }} Unit Materi
@@ -225,8 +257,25 @@
             </div>
         </div>
 
+        @if(($tpBelumTercakup ?? collect())->isNotEmpty())
+        <details class="border-b border-slate-100 bg-amber-50/40">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-5 py-2.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-50">
+                <span><i class="ri-information-line"></i> {{ $tpBelumTercakup->count() }} TP resmi belum masuk dokumen ini — cakupan di bawah 100% bisa disengaja.</span>
+                <span class="inline-flex items-center gap-1 text-amber-700">Lihat daftar <i class="ri-arrow-down-s-line"></i></span>
+            </summary>
+            <ul class="max-h-48 space-y-1 overflow-y-auto px-5 py-3 text-[11px] text-slate-600">
+                @foreach($tpBelumTercakup as $tp)
+                    <li class="flex items-start gap-1.5">
+                        <span class="shrink-0 rounded bg-white px-1.5 py-0.5 font-mono font-bold text-amber-700 border border-amber-200">{{ $tp['kode'] }}</span>
+                        <span>{{ $tp['deskripsi'] }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </details>
+        @endif
+
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <table class="min-w-[900px] w-full divide-y divide-slate-200 text-xs">
                 <thead class="bg-slate-50 text-left font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
                         <th class="px-3 py-3 text-center w-10">No</th>
@@ -303,15 +352,15 @@
     </div>
 
     {{-- Riwayat versi dokumen --}}
-    <div x-show="riwayatTerbuka" x-cloak
+    <div x-show="riwayatTerbuka" x-cloak role="dialog" aria-modal="true" aria-labelledby="modal-riwayat-title" x-focus-trap
          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
          @keydown.escape.window="riwayatTerbuka = false">
         <div class="w-full max-w-2xl rounded-2xl bg-white shadow-xl" @click.outside="riwayatTerbuka = false">
             <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-                <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                <h4 id="modal-riwayat-title" class="flex items-center gap-2 text-sm font-bold text-slate-800">
                     <i class="ri-history-line text-indigo-600"></i> Riwayat Versi Dokumen
                 </h4>
-                <button type="button" @click="riwayatTerbuka = false" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+                <button type="button" @click="riwayatTerbuka = false" aria-label="Tutup riwayat" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
                     <i class="ri-close-line text-lg"></i>
                 </button>
             </div>
@@ -326,12 +375,14 @@
                     <template x-for="v in riwayat" :key="v.id">
                         <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5">
                             <div class="text-xs">
-                                <div class="font-semibold text-slate-800" x-text="v.nama_dokumen"></div>
-                                <div class="text-[11px] text-slate-500">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-semibold text-slate-800" x-text="v.nama_dokumen"></span>
+                                    <span class="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700" x-text="v.alasan_label"></span>
+                                </div>
+                                <div class="mt-0.5 text-[11px] text-slate-500">
                                     <span x-text="v.created_at"></span> &middot;
-                                    <span x-text="v.jumlah_unit + ' unit / ' + v.total_jp + ' JP'"></span>
+                                    <span x-text="v.jumlah_unit + ' unit / ' + v.jumlah_tp + ' TP / ' + v.total_jp + ' JP'"></span>
                                     <template x-if="v.user"><span> &middot; <span x-text="v.user"></span></span></template>
-                                    <template x-if="v.alasan"><span> &middot; <span x-text="v.alasan"></span></span></template>
                                 </div>
                             </div>
                             @if($bebas || $sebaran->status !== 'disetujui')
@@ -418,16 +469,39 @@ function sebaranDetail() {
         },
         async ubahStatus(status) {
             if (this.busyStatus) return;
+
+            let catatan = null;
+            if (status === 'ditolak') {
+                const alasan = window.cbtPrompt
+                    ? await window.cbtPrompt('Tuliskan alasan penolakan atau bagian yang perlu direvisi. Catatan ini akan tampil kepada guru.', {
+                        title: 'Tolak dokumen?',
+                        placeholder: 'Contoh: JP pekan 3–4 belum sesuai kalender akademik.',
+                        inputType: 'textarea',
+                        okText: 'Tolak dokumen',
+                        icon: 'warning',
+                    })
+                    : prompt('Alasan penolakan:');
+                catatan = (alasan === null || alasan === undefined) ? '' : String(alasan).trim();
+                if (!catatan) {
+                    this.notify('info', 'Dibatalkan', 'Penolakan membutuhkan alasan revisi.');
+                    return;
+                }
+            }
+
             this.busyStatus = true;
             try {
+                const payload = catatan !== null ? { status, catatan } : { status };
                 const res = await fetch('{{ route("cbt.guru.sebaran.update", $sebaran) }}', {
                     method: 'PUT',
                     headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                    body: JSON.stringify({ status })
+                    body: JSON.stringify(payload)
                 });
-                const d = await res.json();
+                const d = await res.json().catch(() => ({}));
                 if (!res.ok) {
-                    this.notify('error', 'Gagal', d.message || 'Status gagal diubah.');
+                    const pesan = d.errors && d.errors.catatan
+                        ? (Array.isArray(d.errors.catatan) ? d.errors.catatan[0] : d.errors.catatan)
+                        : (d.message || 'Status gagal diubah.');
+                    this.notify('error', 'Gagal', pesan);
                     return;
                 }
                 this.notify('success', 'Status Diubah', 'Status dokumen kini: ' + status + '.');

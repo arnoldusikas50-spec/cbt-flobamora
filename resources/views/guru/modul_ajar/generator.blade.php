@@ -62,9 +62,16 @@
                 </span>
                 <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">1-Klik Auto-Isi</span>
             </div>
+            <div class="relative">
+                <i class="ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-emerald-600" aria-hidden="true"></i>
+                <input type="search" x-model="cariTp" placeholder="Cari kode atau isi TP..."
+                       aria-label="Cari TP di bank TP"
+                       class="w-full rounded-lg border border-emerald-200 bg-white py-1.5 pl-7 pr-2 text-[11px] text-slate-700 focus:border-emerald-500 focus:outline-none">
+            </div>
             <div class="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-emerald-200 bg-white p-2">
                 @forelse($tpList as $tp)
-                    <label x-show="(!form.teacher_id || String(form.teacher_id) === '{{ $tp->teacher_id }}') && (!form.subject_id || String(form.subject_id) === '{{ $tp->mapel_id }}')"
+                    <label data-tp-cari="{{ mb_strtolower(trim(($tp->kode ?? '').' '.($tp->deskripsi ?? ''))) }}"
+                           x-show="(!cariTp || $el.dataset.tpCari.includes(cariTp.toLowerCase())) && (!form.teacher_id || String(form.teacher_id) === '{{ $tp->teacher_id }}') && (!form.subject_id || String(form.subject_id) === '{{ $tp->mapel_id }}')"
                            class="flex items-start gap-2 cursor-pointer rounded p-1.5 hover:bg-emerald-50/70 transition">
                         <input type="checkbox" value="{{ $tp->id }}" x-model="form.tp_ids"
                                @change="autoIsiDariTp('{{ $tp->id }}', $event.target.checked)"
@@ -392,6 +399,7 @@ function studioRpmGenerator() {
     return {
         busy: false,
         showAdvanced: false,
+        cariTp: '',
         activeTab: 'paket',
         formatDokumen: 'paket',
         modeGenerate: 'ai',

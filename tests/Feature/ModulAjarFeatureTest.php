@@ -72,3 +72,29 @@ test('guru dapat membuat modul ajar, guru lain ditolak 403, dan revisi membuat v
     $rev = $this->actingAs($userA)->postJson("/cbt/modul-ajar/{$modulId}/revisi");
     $rev->assertCreated()->assertJsonPath('modul.versi', 2);
 });
+
+test('daftar modul mengarah ke generator, bukan modal form kedua', function () {
+    ModelPembelajaran::create([
+        'kode' => 'pjbl',
+        'nama' => 'PjBL',
+        'sintaks' => [['urutan' => 1, 'nama' => 'Pertanyaan mendasar', 'pengalaman' => ['memahami'], 'bobot_waktu' => 100]],
+        'diverifikasi' => true,
+    ]);
+    ModulTemplate::create([
+        'kode' => 'pm-ubd',
+        'nama' => 'UbD',
+        'struktur' => ['bagian' => [['kunci' => 'identitas', 'judul' => 'Identitas']]],
+        'aktif' => true,
+    ]);
+
+    $user = User::create(['name' => 'Guru Index', 'username' => 'guruindex', 'email' => 'guruindex@test.id', 'password' => bcrypt('x'), 'role' => 'guru', 'is_active' => true]);
+    Teacher::create(['user_id' => $user->id, 'name' => 'Guru Index']);
+
+    $this->actingAs($user)
+        ->get(route('cbt.guru.modul_ajar.index'))
+        ->assertOk()
+        ->assertSee('Buat Modul Ajar Baru')
+        ->assertSee('/cbt/modul-ajar/generator', false)
+        // Form pembuatan kedua sudah dihapus; satu-satunya jalur adalah generator.
+        ->assertDontSee('Buat Modul Ajar / RPM Baru');
+});

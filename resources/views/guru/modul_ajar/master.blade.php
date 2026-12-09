@@ -167,8 +167,15 @@ function modulMaster() {
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                 body: JSON.stringify(this.sekolah)
             });
-            const d = await res.json();
-            alert(res.ok ? 'Profil sekolah berhasil disimpan.' : (d.message || 'Gagal menyimpan'));
+            const d = await res.json().catch(() => ({}));
+            if (window.cbtAlert) {
+                window.cbtAlert(res.ok ? 'Profil sekolah berhasil disimpan.' : (d.message || 'Gagal menyimpan'), {
+                    title: res.ok ? 'Tersimpan' : 'Gagal',
+                    icon: res.ok ? 'success' : 'error',
+                });
+            } else {
+                alert(res.ok ? 'Profil sekolah berhasil disimpan.' : (d.message || 'Gagal menyimpan'));
+            }
         },
         async tambahReferensi() {
             const res = await fetch('{{ route("cbt.guru.modul_ajar.master.referensi.store") }}', {

@@ -62,6 +62,7 @@ class ModulAjarController extends Controller
             ->with([
                 'subject:id,name,code',
                 'teacher:id,name',
+                'sebaran:id,kode_sebaran,nama_dokumen',
                 'classroom:id,name',
                 'modelPembelajaran:id,kode,nama',
                 'template:id,kode,nama',
@@ -104,15 +105,8 @@ class ModulAjarController extends Controller
         }
 
         $subjects = Subject::orderBy('name')->get(['id', 'name', 'code']);
-        $tpList = TujuanPembelajaran::query()
-            ->tp()
-            ->aktif()
-            ->when(! $this->policy->bebas($user), fn ($q) => $guru ? $q->milikGuru($guru->id) : $q->whereRaw('1 = 0'))
-            ->orderBy('urutan')
-            ->limit(100)
-            ->get(['id', 'kode', 'deskripsi', 'mapel_id', 'fase', 'tingkat', 'jp']);
 
-        return view('guru.modul_ajar.index', compact('moduls', 'models', 'templates', 'subjects', 'tpList'));
+        return view('guru.modul_ajar.index', compact('moduls', 'subjects'));
     }
 
     public function generator(Request $request)

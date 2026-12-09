@@ -44,7 +44,7 @@
                     {{ $ringkasan['tp_tercatat'] ?? 0 }} TP tercatat di unit materi
                 @endif
             </td>
-            <td class="lbl">Status</td><td>{{ ucfirst((string) $sebaran->status) }}</td>
+            <td class="lbl">Status</td><td>{{ $sebaran->labelStatus() }}</td>
         </tr>
     </tbody>
 </table>

@@ -24,18 +24,14 @@
                     <i class="ri-file-word-2-line text-blue-600"></i> DOCX CP-ATP
                 </button>
             </form>
-            <a href="{{ route('cbt.guru.modul_ajar.generator') }}"
-               class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">
-                <i class="ri-sparkling-2-line"></i> Generator RPM
-            </a>
             <a href="{{ route('cbt.guru.modul_ajar.master.index') }}"
                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
                 <i class="ri-settings-4-line"></i> Master &amp; Referensi
             </a>
-            <button type="button" @click="openModal = true"
-                    class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-700 transition cursor-pointer">
+            <a href="{{ route('cbt.guru.modul_ajar.generator', request()->only('subject_id')) }}"
+               class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-700 transition">
                 <i class="ri-add-line"></i> Buat Modul Ajar Baru
-            </button>
+            </a>
         </div>
     </div>
 
@@ -88,6 +84,13 @@
                                         <i class="ri-barcode-line"></i> {{ $m->kode_dokumen }}
                                     </span>
                                 @endif
+                                @if($m->sebaran)
+                                    <a href="{{ route('cbt.guru.sebaran.show', $m->sebaran) }}"
+                                       title="Dibuat dari {{ $m->sebaran->nama_dokumen }}"
+                                       class="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 font-semibold text-sky-700 hover:bg-sky-100">
+                                        <i class="ri-links-line"></i> Dari Sebaran {{ $m->sebaran->kode_sebaran }}
+                                    </a>
+                                @endif
                                 <span class="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700">
                                     <i class="ri-shield-check-line"></i> {{ strtoupper($m->template?->kode ?? 'PM-UBD') }}
                                 </span>
@@ -131,24 +134,24 @@
                         </td>
                         <td class="px-4 py-4">
                             <div class="flex items-center justify-center gap-1.5">
-                                <a href="{{ route('cbt.guru.modul_ajar.show', $m) }}" title="Pratinjau A4"
+                                <a href="{{ route('cbt.guru.modul_ajar.show', $m) }}" title="Pratinjau A4" aria-label="Pratinjau {{ $m->judul }}"
                                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">
                                     <i class="ri-eye-line"></i>
                                 </a>
-                                <a href="{{ route('cbt.guru.modul_ajar.show', ['modul' => $m, 'mode' => 'edit']) }}" title="Edit Modul"
+                                <a href="{{ route('cbt.guru.modul_ajar.show', ['modul' => $m, 'mode' => 'edit']) }}" title="Edit Modul" aria-label="Edit {{ $m->judul }}"
                                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
                                     <i class="ri-edit-line"></i>
                                 </a>
-                                <a href="{{ route('cbt.guru.modul_ajar.export_docx', $m) }}" title="Unduh Word (.docx)"
+                                <a href="{{ route('cbt.guru.modul_ajar.export_docx', $m) }}" title="Unduh Word (.docx)" aria-label="Unduh Word {{ $m->judul }}"
                                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
                                     <i class="ri-file-word-2-line"></i>
                                 </a>
-                                <a href="{{ route('cbt.guru.modul_ajar.export_pdf', $m) }}" title="Unduh PDF"
+                                <a href="{{ route('cbt.guru.modul_ajar.export_pdf', $m) }}" title="Unduh PDF" aria-label="Unduh PDF {{ $m->judul }}"
                                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
                                     <i class="ri-printer-line"></i>
                                 </a>
                                 @if(!in_array($m->status, ['dicetak', 'disahkan'], true))
-                                <button type="button" @click="hapusModul({{ $m->id }})" title="Hapus Modul"
+                                <button type="button" @click="hapusModul({{ $m->id }})" title="Hapus Modul" aria-label="Hapus {{ $m->judul }}"
                                         class="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer">
                                     <i class="ri-delete-bin-line"></i>
                                 </button>
@@ -173,138 +176,34 @@
         @endif
     </div>
 
-    {{-- Modal Buat Modul Ajar --}}
-    <div x-show="openModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-        <div class="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl" @click.away="openModal = false">
-            <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-sm font-semibold text-slate-800">Buat Modul Ajar / RPM Baru</h3>
-                <button type="button" @click="openModal = false" class="text-slate-400 hover:text-slate-600"><i class="ri-close-line text-lg"></i></button>
-            </div>
 
-            <form @submit.prevent="simpanModul" class="space-y-4 text-xs">
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-1 block font-medium text-slate-700">Mata Pelajaran</label>
-                        <select x-model="form.subject_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                            <option value="">-- Pilih Mapel --</option>
-                            @foreach($subjects as $s)
-                                <option value="{{ $s->id }}">{{ $s->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="mb-1 block font-medium text-slate-700">Judul / Topik Modul</label>
-                        <input type="text" x-model="form.judul" required placeholder="Mis. Penelitian Fenomena Ekonomi"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                    </div>
-                    <div>
-                        <label class="mb-1 block font-medium text-slate-700">Model Pembelajaran</label>
-                        <select x-model="form.model_pembelajaran_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                            @foreach($models as $mod)
-                                <option value="{{ $mod->id }}">{{ $mod->nama }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="mb-1 block font-medium text-slate-700">Template Dokumen</label>
-                        <select x-model="form.modul_template_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                            @foreach($templates as $tpl)
-                                <option value="{{ $tpl->id }}">{{ $tpl->nama }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-1 block font-medium text-slate-700">Blok Jadwal Mingguan (JP per sesi, pisah koma)</label>
-                        <input type="text" x-model="blokInput" placeholder="2,3" class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                    </div>
-                    <div>
-                        <label class="mb-1 block font-medium text-slate-700">Konteks Tambahan (opsional)</label>
-                        <input type="text" x-model="form.konteks_tambahan" placeholder="Karakteristik kelas / sarpras"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="mb-1 block font-medium text-slate-700">Pilih Tujuan Pembelajaran (TP) dari ATP</label>
-                    <div class="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 p-2.5">
-                        @forelse($tpList as $tp)
-                            <label x-show="!form.subject_id || String(form.subject_id) === '{{ $tp->mapel_id }}'"
-                                   class="flex items-start gap-2 rounded p-1 hover:bg-slate-50 cursor-pointer">
-                                <input type="checkbox" value="{{ $tp->id }}" x-model="form.tp_ids" class="mt-0.5 rounded border-slate-300">
-                                <span><strong>{{ $tp->kode }}</strong> ({{ $tp->jp ?: 2 }} JP) &mdash; {{ $tp->deskripsi }}</span>
-                            </label>
-                        @empty
-                            <p class="text-slate-400">Belum ada TP berstatus approved. Buat &amp; setujui TP di menu Tujuan Pembelajaran terlebih dahulu.</p>
-                        @endforelse
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="openModal = false" class="rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-600 hover:bg-slate-50">Batal</button>
-                    <button type="submit" :disabled="saving" class="rounded-lg bg-primary-600 px-4 py-2 font-semibold text-white hover:bg-primary-700 disabled:opacity-50">
-                        <span x-show="!saving">Simpan Modul</span>
-                        <span x-show="saving">Menyimpan...</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
 </div>
 
 <script>
 function modulAjarIndex() {
     return {
-        openModal: false,
-        saving: false,
-        blokInput: '2,3',
-        form: {
-            subject_id: '{{ request('subject_id', '') }}',
-            judul: '',
-            model_pembelajaran_id: '{{ $models->first()?->id }}',
-            modul_template_id: '{{ $templates->first()?->id }}',
-            konteks_tambahan: '',
-            tp_ids: [],
-        },
-        async simpanModul() {
-            if (this.form.tp_ids.length === 0) {
-                alert('Pilih minimal satu Tujuan Pembelajaran (TP).');
-                return;
-            }
-            this.saving = true;
-            const blok = this.blokInput.split(',').map(v => parseInt(v.trim(), 10)).filter(v => v > 0);
-            try {
-                const res = await fetch('{{ route("cbt.guru.modul_ajar.store") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({ ...this.form, blok_jadwal: blok.length ? blok : [2] })
-                });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.message || 'Gagal menyimpan modul');
-                window.location.href = '{{ url("/cbt/modul-ajar") }}/' + data.modul.id;
-            } catch (e) {
-                alert(e.message);
-            } finally {
-                this.saving = false;
-            }
-        },
         async hapusModul(id) {
-            if (!confirm('Hapus modul ajar ini?')) return;
+            const pesan = 'Hapus modul ajar ini? Tindakan ini tidak dapat dibatalkan.';
+            const setuju = window.cbtConfirm
+                ? await window.cbtConfirm(pesan, { title: 'Hapus modul?', okText: 'Ya, hapus', icon: 'warning' })
+                : confirm(pesan);
+            if (!setuju) return;
+
             const res = await fetch(`{{ url('/cbt/modul-ajar') }}/${id}`, {
                 method: 'DELETE',
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
             });
-            const d = await res.json();
+            const d = await res.json().catch(() => ({}));
             if (!res.ok) {
-                alert(d.message || 'Gagal menghapus modul');
+                const galat = d.message || 'Gagal menghapus modul';
+                if (window.cbtAlert) {
+                    window.cbtAlert(galat, { title: 'Gagal', icon: 'error' });
+                } else {
+                    alert(galat);
+                }
                 return;
             }
+            if (window.cbtToast) window.cbtToast('success', 'Modul ajar dihapus.', 'Terhapus');
             window.location.reload();
         }
     };
