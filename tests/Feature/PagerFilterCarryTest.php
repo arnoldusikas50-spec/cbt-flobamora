@@ -336,6 +336,8 @@ function pager_inventaris_links(): array
         'cbt/quality/capaian_pembelajaran.blade.php',
         'cbt/siswa/absensi.blade.php',
         'cbt/siswa/nilai.blade.php',
+        'guru/modul_ajar/index.blade.php',
+        'guru/sebaran/index.blade.php',
     ];
 }
 

@@ -171,7 +171,11 @@ class AlokasiWaktuService
      */
     public function formatIdentitasAlokasi(ModulAjar $modul): string
     {
-        $modul->loadMissing('pertemuan');
+        // Jangan panggil loadMissing bila relasi sudah dimuat: loadMissing tetap
+        // membangun query dan butuh koneksi DB, padahal datanya sudah ada.
+        if (! $modul->relationLoaded('pertemuan')) {
+            $modul->loadMissing('pertemuan');
+        }
         $menit = (int) ($modul->menit_per_jp ?: 45);
         $pertemuan = $modul->pertemuan->sortBy('nomor')->values();
 

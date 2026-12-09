@@ -9,12 +9,21 @@
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div>
             <h2 class="text-base font-bold text-slate-800">Daftar Dokumen Sebaran Materi (RPE &amp; Promes)</h2>
-            <p class="text-xs text-slate-500">Pemetaan pekan efektif semester dan alokasi JP proporsional per unit materi.</p>
+            <p class="text-xs text-slate-500">Pemetaan pekan efektif semester dan alokasi JP proporsional per unit materi. TP diambil dari dokumen ATP/ALUT (Tujuan Pembelajaran) yang sudah disetujui.</p>
         </div>
-        <button type="button" @click="openModal = true"
-                class="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-700 cursor-pointer">
-            <i class="ri-sparkling-line"></i> Buat Sebaran Materi Baru
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="GET" action="{{ route('cbt.guru.sebaran.index') }}" class="flex items-center gap-1.5">
+                <input type="text" name="q" value="{{ $search ?? '' }}" placeholder="Cari dokumen / kode..."
+                       class="w-44 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-primary-500 focus:outline-none">
+                <button type="submit" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    <i class="ri-search-line"></i>
+                </button>
+            </form>
+            <button type="button" @click="openModal = true"
+                    class="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary-700 cursor-pointer">
+                <i class="ri-sparkling-line"></i> Buat Sebaran Materi Baru
+            </button>
+        </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -40,9 +49,23 @@
                             </a>
                             <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
                                 <span class="rounded bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700 border border-indigo-200">{{ $item->kode_sebaran }}</span>
-                                <span class="rounded bg-slate-100 px-2 py-0.5 text-slate-600">{{ $item->academic_semester_id === 2 ? 'Semester Genap' : 'Semester Ganjil' }}</span>
+                                @php
+                                    $nadaStatus = match ((string) $item->status) {
+                                        'disetujui' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                                        'diajukan' => 'border-sky-200 bg-sky-50 text-sky-700',
+                                        'ditolak' => 'border-rose-200 bg-rose-50 text-rose-700',
+                                        default => 'border-amber-200 bg-amber-50 text-amber-800',
+                                    };
+                                @endphp
+                                <span class="rounded border px-2 py-0.5 font-semibold {{ $nadaStatus }}">{{ ucfirst((string) $item->status) }}</span>
+                                <span class="rounded bg-slate-100 px-2 py-0.5 text-slate-600">Semester {{ $item->labelSemester() }}</span>
                                 @if($item->ai_generated)
                                     <span class="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 border border-emerald-200"><i class="ri-sparkling-line"></i> AI</span>
+                                @endif
+                                @if(($item->meta['jp_selisih'] ?? null) !== null && (int) $item->meta['jp_selisih'] !== 0)
+                                    <span class="rounded bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 border border-amber-200" title="JP sebaran berbeda dari JP ATP">
+                                        <i class="ri-scales-3-line"></i> JP belum selaras ATP
+                                    </span>
                                 @endif
                             </div>
                         </td>
@@ -69,10 +92,15 @@
                                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100">
                                     <i class="ri-printer-line"></i>
                                 </a>
-                                <button type="button" @click="hapus({{ $item->id }})" title="Hapus"
+                                @php
+                                    $bisaHapus = $bebas || in_array((string) $item->status, ['draft', 'ditolak'], true);
+                                @endphp
+                                @if($bisaHapus)
+                                <button type="button" @click="hapus({{ $item->id }}, @json($item->nama_dokumen), @json($item->status))" title="Hapus dokumen"
                                         class="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer">
                                     <i class="ri-delete-bin-line"></i>
                                 </button>
+                                @endif
                             </div>
                         </td>
                     </tr>
@@ -99,7 +127,7 @@
                 <div>
                     <label class="mb-1 block font-semibold text-slate-700">Guru Pengampu</label>
                     <select x-model="form.teacher_id" class="w-full rounded-lg border border-slate-300 px-3 py-2">
-                        <option value="">-- Otomatis --</option>
+                        <option value="">-- Pilih guru pengampu --</option>
                         @foreach($teachers as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
                     </select>
                 </div>
@@ -197,15 +225,30 @@ function sebaranIndex() {
                 this.busy = false;
             }
         },
-        async hapus(id) {
+        async hapus(id, nama, status) {
+            const pesan = `Hapus dokumen "${nama}"? Tindakan ini tidak dapat dibatalkan.`;
+            const setuju = window.cbtConfirm
+                ? await window.cbtConfirm(pesan, {
+                    title: status === 'disetujui' ? 'Hapus dokumen disetujui?' : 'Hapus dokumen?',
+                    okText: 'Ya, hapus',
+                    icon: 'warning',
+                })
+                : window.confirm(pesan);
+            if (!setuju) return;
+
             const res = await fetch(`{{ url('/cbt/sebaran') }}/${id}`, {
                 method: 'DELETE',
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
             });
-            if (res.ok) {
-                this.notify('success', 'Terhapus', 'Dokumen sebaran dihapus.');
-                setTimeout(() => window.location.reload(), 500);
+
+            if (!res.ok) {
+                const d = await res.json().catch(() => ({}));
+                this.notify('error', 'Gagal', d.message || 'Dokumen gagal dihapus.');
+                return;
             }
+
+            this.notify('success', 'Terhapus', 'Dokumen sebaran dihapus.');
+            setTimeout(() => window.location.reload(), 500);
         }
     };
 }

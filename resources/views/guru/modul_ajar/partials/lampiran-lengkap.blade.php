@@ -17,7 +17,7 @@
 @if(!empty($lampDiagnostik) || !empty($lampRubrik) || !empty($lampSoal))
 <div style="page-break-before: always;">
     <div style="{{ $boxHeader }}">
-        <div style="color: #1e40af; font-size: 11.5pt; font-weight: bold; text-transform: uppercase;">LAMPIRAN 1: ASESMEN PEMBELAJARAN LENGKAP</div>
+        <div id="lampiran-1" style="color: #1e40af; font-size: 11.5pt; font-weight: bold; text-transform: uppercase;">LAMPIRAN 1: ASESMEN PEMBELAJARAN LENGKAP</div>
         <div style="font-size: 8.5pt; font-style: italic; color: #475569; margin-top: 2px;">Instrumen Diagnostik, Rubrik 4-Level, Kisi-kisi, dan Evaluasi</div>
     </div>
 
@@ -96,7 +96,7 @@
 @if(!empty($lampMateri['bagian']))
 <div style="page-break-before: always;">
     <div style="{{ $boxHeader }}">
-        <div style="color: #1e40af; font-size: 11.5pt; font-weight: bold; text-transform: uppercase;">LAMPIRAN 2: BAHAN AJAR SISWA (RINGKASAN MATERI LENGKAP)</div>
+        <div id="lampiran-2" style="color: #1e40af; font-size: 11.5pt; font-weight: bold; text-transform: uppercase;">LAMPIRAN 2: BAHAN AJAR SISWA (RINGKASAN MATERI LENGKAP)</div>
         <div style="font-size: 8.5pt; font-style: italic; color: #475569; margin-top: 2px;">BAHAN AJAR SISWA: {{ $modul->judul }}</div>
     </div>
     @foreach((array) $lampMateri['bagian'] as $mb)
@@ -126,7 +126,7 @@
 @if(!empty($lampLkpd))
 <div style="page-break-before: always;">
     <div style="{{ $boxHeader }}">
-        <div style="color: #1e40af; font-size: 11.5pt; font-weight: bold; text-transform: uppercase;">LAMPIRAN 3: LEMBAR KERJA PESERTA DIDIK (LKPD)</div>
+        <div id="lampiran-3" style="color: #1e40af; font-size: 11.5pt; font-weight: bold; text-transform: uppercase;">LAMPIRAN 3: LEMBAR KERJA PESERTA DIDIK (LKPD)</div>
         <div style="font-size: 8.5pt; font-style: italic; color: #475569; margin-top: 2px;">Aktivitas Pembelajaran Kolaboratif Berbasis {{ $modul->modelPembelajaran?->nama ?? 'Model Pembelajaran' }}</div>
     </div>
     @foreach($lampLkpd as $lk)
@@ -185,7 +185,7 @@
 @if(!empty($lampMedia))
 <div style="page-break-before: always;">
     <div style="{{ $boxHeader }}">
-        <div style="color: #1e40af; font-size: 11.5pt; font-weight: bold; text-transform: uppercase;">LAMPIRAN 5: MEDIA PEMBELAJARAN DIGITAL DAN NON-DIGITAL</div>
+        <div id="lampiran-5" style="color: #1e40af; font-size: 11.5pt; font-weight: bold; text-transform: uppercase;">LAMPIRAN 5: MEDIA PEMBELAJARAN DIGITAL DAN NON-DIGITAL</div>
         <div style="font-size: 8.5pt; font-style: italic; color: #475569; margin-top: 2px;">Matriks Integrasi Media Teknologi dan Alat Peraga Pembelajaran</div>
     </div>
     <table style="width: 100%; border-collapse: collapse; font-size: 9pt; margin-bottom: 10px;">

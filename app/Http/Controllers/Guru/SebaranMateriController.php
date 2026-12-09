@@ -3,17 +3,26 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicSemester;
 use App\Models\AppSetting;
 use App\Models\Kurikulum\SebaranMateri;
+use App\Models\Kurikulum\SebaranMateriTp;
+use App\Models\Kurikulum\SebaranMateriVersi;
 use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\School;
 use App\Models\Subject;
 use App\Models\Teacher;
+use App\Models\User;
 use App\Services\DocumentPdfService;
 use App\Services\Kurikulum\SebaranGeneratorService;
+use App\Services\Kurikulum\TujuanScopeService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\Settings;
@@ -21,10 +30,18 @@ use PhpOffice\PhpWord\SimpleType\Jc;
 
 /**
  * Manajemen Sebaran Materi & Alokasi Waktu Efektif (RPE & Program Semester).
+ *
+ * Sebaran adalah dokumen turunan dari Tujuan Pembelajaran. Sejak perbaikan
+ * relasi, TP sumber diambil lewat TujuanScopeService (semester efektif,
+ * tingkat/fase, tahun ajaran, approved+active) dan setiap unit dicatat di
+ * `sebaran_materi_tp` agar cakupan serta TP yang sudah dihapus dapat dideteksi.
  */
 class SebaranMateriController extends Controller
 {
-    public function __construct(private SebaranGeneratorService $generator) {}
+    public function __construct(
+        private SebaranGeneratorService $generator,
+        private TujuanScopeService $tpScope,
+    ) {}
 
     public function index(Request $request)
     {
@@ -33,8 +50,7 @@ class SebaranMateriController extends Controller
         $guru = $bebas ? null : Teacher::where('user_id', $user->id)->first();
 
         $query = SebaranMateri::query()
-            ->with(['subject:id,name,code', 'teacher:id,name'])
-            ->withCount('modulAjar')
+            ->with(['subject:id,name,code', 'teacher:id,name', 'academicSemester:id,semester'])
             ->orderByDesc('updated_at');
 
         if (! $bebas) {
@@ -45,7 +61,13 @@ class SebaranMateriController extends Controller
             }
         }
 
-        $list = $query->paginate(20);
+        $search = trim((string) $request->input('q', ''));
+        if ($search !== '') {
+            $query->where(fn (Builder $q) => $q->where('nama_dokumen', 'like', "%{$search}%")
+                ->orWhere('kode_sebaran', 'like', "%{$search}%"));
+        }
+
+        $list = $query->paginate(20)->withQueryString();
         $subjects = Subject::orderBy('name')->get(['id', 'name', 'code']);
         $teachers = $bebas ? Teacher::where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect();
 
@@ -53,11 +75,14 @@ class SebaranMateriController extends Controller
             return response()->json(['list' => $list]);
         }
 
-        return view('guru.sebaran.index', compact('list', 'subjects', 'teachers', 'bebas'));
+        return view('guru.sebaran.index', compact('list', 'subjects', 'teachers', 'bebas', 'search'));
     }
 
     public function store(Request $request): JsonResponse
     {
+        // Pembuatan memanggil AI secara sinkron (retry 3 x timeout 30 detik).
+        @set_time_limit(180);
+
         $data = $request->validate([
             'subject_id' => 'required|exists:subjects,id',
             'teacher_id' => 'nullable|exists:teachers,id',
@@ -74,22 +99,24 @@ class SebaranMateriController extends Controller
 
         $user = $request->user();
         $bebas = $user->hasRole(['admin', 'panitia']);
-        if ($bebas) {
-            $guru = ! empty($data['teacher_id'])
-                ? Teacher::findOrFail((int) $data['teacher_id'])
-                : (Teacher::where('user_id', $user->id)->first() ?? Teacher::first());
-            abort_if(! $guru, 422, 'Data guru belum tersedia.');
-        } else {
-            $guru = Teacher::where('user_id', $user->id)->firstOrFail();
+        $guru = $this->tentukanGuru($user, isset($data['teacher_id']) ? (int) $data['teacher_id'] : null);
+        $subject = Subject::findOrFail($data['subject_id']);
+
+        if (! $bebas) {
+            $this->pastikanMapelDiampu($guru, $subject->id);
         }
 
-        $subject = Subject::findOrFail($data['subject_id']);
-        $tpList = TujuanPembelajaran::query()
-            ->tp()
-            ->milikGuru($guru->id)
-            ->where('mapel_id', $subject->id)
-            ->orderBy('urutan')
-            ->get();
+        $periode = AcademicSemester::periodeAktif();
+        $tahunId = (int) ($periode['tahun'] ?? 0);
+        $semesterId = $this->semesterIdUntuk($data['semester'], $tahunId);
+        $semesterScope = $semesterId > 0 ? $semesterId : (int) ($periode['semester'] ?? 0);
+
+        $tpList = $this->tpScope->query($guru->id, $subject->id, [
+            'tingkat' => $data['tingkat'],
+            'fase' => $data['fase'],
+            'semester_id' => $semesterScope,
+            'tahun_id' => $tahunId,
+        ])->get();
 
         $hasil = $this->generator->generate($subject, $user, [
             'fase' => $data['fase'],
@@ -102,77 +129,269 @@ class SebaranMateriController extends Controller
             'use_ai' => $data['use_ai'] ?? true,
         ], $tpList);
 
-        $mggEfektif = max(1, $data['total_minggu_semester'] - $data['minggu_tidak_efektif']);
-        $jpTotal = $data['total_minggu_semester'] * $data['jp_per_minggu'];
-        $jpNonEfektif = $data['minggu_tidak_efektif'] * $data['jp_per_minggu'];
-        $jpEfektif = $mggEfektif * $data['jp_per_minggu'];
-
-        $kode = sprintf(
-            'SEB-%s-%s-%04d',
-            strtoupper(substr($subject->code ?: 'MPL', 0, 4)),
-            date('Y'),
-            (SebaranMateri::max('id') ?? 0) + 1
+        $jp = $this->hitungJp(
+            (int) $data['jp_per_minggu'],
+            (int) $data['total_minggu_semester'],
+            (int) $data['minggu_tidak_efektif'],
         );
+        $meta = $this->metaDari($hasil, $tpList, $jp, (string) $data['fase'], (string) $data['tingkat'], $semesterId);
 
-        $sebaran = SebaranMateri::create([
-            'kode_sebaran' => $kode,
+        $atribut = [
             'nama_dokumen' => $data['nama_dokumen'],
             'teacher_id' => $guru->id,
             'subject_id' => $subject->id,
-            'academic_year_id' => 0,
-            'academic_semester_id' => $data['semester'] === 'genap' ? 2 : 1,
+            'academic_year_id' => $tahunId,
+            'academic_semester_id' => $semesterId,
             'fase' => $data['fase'],
             'tingkat' => $data['tingkat'],
             'jp_per_minggu' => $data['jp_per_minggu'],
             'total_minggu_semester' => $data['total_minggu_semester'],
             'minggu_tidak_efektif' => $data['minggu_tidak_efektif'],
-            'minggu_efektif' => $mggEfektif,
-            'jp_total' => $jpTotal,
-            'jp_tidak_efektif' => $jpNonEfektif,
-            'jp_efektif' => $jpEfektif,
+            'minggu_efektif' => $jp['minggu_efektif'],
+            'jp_total' => $jp['jp_total'],
+            'jp_tidak_efektif' => $jp['jp_tidak_efektif'],
+            'jp_efektif' => $jp['jp_efektif'],
             'rpe_data' => $hasil['rpe_data'],
             'materi_units' => $hasil['materi_units'],
+            'meta' => $meta,
             'status' => 'draft',
             'ai_generated' => $hasil['ai_generated'],
-        ]);
+        ];
 
-        return response()->json(['ok' => true, 'sebaran' => $sebaran], 201);
+        $sebaran = DB::transaction(function () use ($atribut) {
+            $sebaran = $this->simpanKodeBaru(new SebaranMateri($atribut));
+            $this->sinkronkanTp($sebaran);
+
+            return $sebaran;
+        });
+
+        return response()->json([
+            'ok' => true,
+            'sebaran' => $sebaran->load(['subject:id,name,code', 'teacher:id,name', 'academicSemester:id,semester']),
+            'meta' => $meta,
+            'cakupan' => [
+                'tp_total' => $meta['tp_total'],
+                'tp_tercakup' => $meta['tp_tercakup'],
+                'jp_atp' => $meta['jp_atp'],
+                'jp_selisih' => $meta['jp_selisih'],
+            ],
+        ], 201);
     }
 
     public function show(Request $request, SebaranMateri $sebaran)
     {
         $this->authorizeView($request, $sebaran);
-        $sebaran->load(['subject', 'teacher', 'modulAjar']);
+        $sebaran->load(['subject', 'teacher', 'modulAjar', 'academicSemester']);
 
-        $tpTotal = TujuanPembelajaran::query()
-            ->tp()
-            ->milikGuru($sebaran->teacher_id)
-            ->where('mapel_id', $sebaran->subject_id)
-            ->count();
+        $validIds = $this->queryScope($sebaran)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values();
 
-        $coveredIds = collect($sebaran->materi_units ?? [])
+        $links = $sebaran->tpLinks()->get();
+        $snapshotIds = collect((array) ($sebaran->materi_units ?? []))
             ->flatMap(fn ($u) => (array) ($u['tp_ids'] ?? []))
+            ->map(fn ($id) => (int) $id)
             ->filter()
             ->unique()
-            ->count();
+            ->values();
+
+        if ($links->isNotEmpty()) {
+            $linkedIds = $links
+                ->pluck('tujuan_pembelajaran_id')
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values();
+            $tpCovered = $linkedIds->intersect($validIds)->unique()->count();
+            // TP yang tautannya NULL atau berada di luar scope dihitung stale.
+            $staleLinks = $links->filter(fn (SebaranMateriTp $link) => ! $link->tujuan_pembelajaran_id
+                || ! $validIds->contains((int) $link->tujuan_pembelajaran_id));
+            $tpStale = $staleLinks
+                ->map(fn (SebaranMateriTp $link) => $link->tujuan_pembelajaran_id
+                    ? 'id:'.$link->tujuan_pembelajaran_id
+                    : 'kode:'.($link->kode_snapshot ?? ''))
+                ->unique()
+                ->count();
+            // Jumlah TP stale per unit agar baris yang bermasalah bisa ditandai langsung.
+            $stalePerUnit = $staleLinks
+                ->groupBy(fn (SebaranMateriTp $link) => (int) $link->unit_index)
+                ->map(fn ($rows) => $rows->count())
+                ->all();
+        } else {
+            // Dokumen lama (sebelum tabel tautan) tetap dihitung dari snapshot JSON.
+            $tpCovered = $snapshotIds->intersect($validIds)->unique()->count();
+            $tpStale = $snapshotIds->diff($validIds)->count();
+            $stalePerUnit = [];
+            foreach ((array) ($sebaran->materi_units ?? []) as $idx => $unit) {
+                $jumlah = collect((array) ($unit['tp_ids'] ?? []))
+                    ->map(fn ($id) => (int) $id)
+                    ->filter()
+                    ->unique()
+                    ->diff($validIds)
+                    ->count();
+                if ($jumlah > 0) {
+                    $stalePerUnit[$idx] = $jumlah;
+                }
+            }
+        }
 
         return view('guru.sebaran.detail', [
             'sebaran' => $sebaran,
             'rpeData' => (array) ($sebaran->rpe_data ?? []),
             'materiUnits' => (array) ($sebaran->materi_units ?? []),
-            'tpTotal' => $tpTotal,
-            'tpCovered' => $coveredIds,
+            'tpTotal' => $validIds->count(),
+            'tpCovered' => $tpCovered,
+            'tpStale' => $tpStale,
+            'stalePerUnit' => $stalePerUnit,
+            'meta' => (array) ($sebaran->meta ?? []),
+            'bebas' => $request->user()->hasRole(['admin', 'panitia']),
         ]);
+    }
+
+    /**
+     * Susun ulang snapshot dari TP yang sah saat ini tanpa menghapus riwayat.
+     */
+    public function regenerate(Request $request, SebaranMateri $sebaran): JsonResponse
+    {
+        $this->authorizeView($request, $sebaran);
+        @set_time_limit(180);
+
+        if (! $request->user()->hasRole(['admin', 'panitia']) && $sebaran->status === 'disetujui') {
+            abort(403, 'Dokumen yang sudah disetujui hanya dapat disusun ulang oleh admin/panitia.');
+        }
+
+        $data = $request->validate([
+            'fokus_materi' => 'nullable|string|max:1000',
+            'use_ai' => 'boolean',
+        ]);
+
+        $sebaran->loadMissing(['subject', 'teacher', 'academicSemester']);
+        $subject = $sebaran->subject;
+        $guru = $sebaran->teacher;
+        if (! $subject || ! $guru) {
+            return response()->json(['ok' => false, 'message' => 'Mapel atau guru pengampu tidak ditemukan.'], 422);
+        }
+
+        $semesterId = (int) $sebaran->academic_semester_id;
+        if ($semesterId <= 0) {
+            $semesterId = (int) (AcademicSemester::periodeAktif()['semester'] ?? 0);
+        }
+        $semesterLabel = strtolower(trim((string) ($sebaran->academicSemester?->semester ?? 'ganjil')));
+        if (! in_array($semesterLabel, ['ganjil', 'genap'], true)) {
+            $semesterLabel = 'ganjil';
+        }
+
+        $tpList = $this->tpScope->query($guru->id, $subject->id, [
+            'tingkat' => $sebaran->tingkat,
+            'fase' => $sebaran->fase,
+            'semester_id' => $semesterId,
+            'tahun_id' => (int) $sebaran->academic_year_id ?: $this->tpScope->tahunAjaranAktifId(),
+        ])->get();
+
+        $hasil = $this->generator->generate($subject, $request->user(), [
+            'fase' => $sebaran->fase,
+            'tingkat' => $sebaran->tingkat,
+            'semester' => $semesterLabel,
+            'jp_per_minggu' => (int) $sebaran->jp_per_minggu,
+            'total_minggu_semester' => (int) $sebaran->total_minggu_semester,
+            'minggu_tidak_efektif' => (int) $sebaran->minggu_tidak_efektif,
+            'fokus_materi' => $data['fokus_materi'] ?? '',
+            'use_ai' => $data['use_ai'] ?? true,
+        ], $tpList);
+
+        $jp = $this->hitungJp(
+            (int) $sebaran->jp_per_minggu,
+            (int) $sebaran->total_minggu_semester,
+            (int) $sebaran->minggu_tidak_efektif,
+        );
+        $meta = $this->metaDari($hasil, $tpList, $jp, (string) $sebaran->fase, (string) $sebaran->tingkat, $semesterId);
+
+        DB::transaction(function () use ($sebaran, $request, $hasil, $jp, $meta) {
+            $this->simpanVersi($sebaran, (int) $request->user()->id, 'sebelum_regenerate');
+            $sebaran->update([
+                'minggu_efektif' => $jp['minggu_efektif'],
+                'jp_total' => $jp['jp_total'],
+                'jp_tidak_efektif' => $jp['jp_tidak_efektif'],
+                'jp_efektif' => $jp['jp_efektif'],
+                'rpe_data' => $hasil['rpe_data'],
+                'materi_units' => $hasil['materi_units'],
+                'meta' => $meta,
+                'status' => 'draft',
+                'ai_generated' => $hasil['ai_generated'],
+            ]);
+            $this->sinkronkanTp($sebaran->fresh());
+        });
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Sebaran berhasil disusun ulang dari TP yang sah saat ini.',
+            'meta' => $meta,
+            'sebaran' => $sebaran->fresh(['subject:id,name,code', 'teacher:id,name', 'academicSemester:id,semester']),
+        ]);
+    }
+
+    /**
+     * Ubah nama dokumen dan status persetujuan. Perubahan JP harus lewat regenerate.
+     */
+    public function update(Request $request, SebaranMateri $sebaran): JsonResponse
+    {
+        $this->authorizeView($request, $sebaran);
+
+        $data = $request->validate([
+            'nama_dokumen' => 'sometimes|required|string|max:255',
+            'status' => 'sometimes|required|in:draft,diajukan,disetujui,ditolak',
+        ]);
+
+        $bebas = $request->user()->hasRole(['admin', 'panitia']);
+
+        if (! $bebas && $sebaran->status === 'disetujui') {
+            abort(403, 'Dokumen yang sudah disetujui hanya dapat diubah oleh admin/panitia.');
+        }
+
+        if (isset($data['status']) && ! $bebas && ! in_array($data['status'], ['draft', 'diajukan'], true)) {
+            abort(403, 'Guru hanya dapat mengajukan atau mengembalikan dokumen ke draf.');
+        }
+
+        if (array_key_exists('nama_dokumen', $data)) {
+            $sebaran->nama_dokumen = $data['nama_dokumen'];
+        }
+        if (array_key_exists('status', $data)) {
+            $sebaran->status = $data['status'];
+        }
+        $sebaran->save();
+
+        return response()->json(['ok' => true, 'sebaran' => $sebaran]);
     }
 
     public function duplicate(Request $request, SebaranMateri $sebaran): JsonResponse
     {
         $this->authorizeView($request, $sebaran);
-        $copy = $sebaran->replicate(['kode_sebaran', 'created_at', 'updated_at']);
-        $copy->kode_sebaran = $sebaran->kode_sebaran.'-COPY-'.rand(10, 99);
-        $copy->nama_dokumen = $sebaran->nama_dokumen.' (Salinan)';
-        $copy->status = 'draft';
-        $copy->save();
+
+        $copy = DB::transaction(function () use ($sebaran) {
+            $copy = $sebaran->replicate(['kode_sebaran', 'created_at', 'updated_at']);
+            $copy->nama_dokumen = $sebaran->nama_dokumen.' (Salinan)';
+            $copy->status = 'draft';
+
+            $meta = (array) ($sebaran->meta ?? []);
+            $meta['disalin_dari'] = (int) $sebaran->id;
+
+            // Salinan untuk tahun ajaran baru mengikuti periode aktif; salinan
+            // dalam tahun yang sama mempertahankan periode asal.
+            $tahunAktif = $this->tpScope->tahunAjaranAktifId();
+            $periode = AcademicSemester::periodeAktif();
+            if ($tahunAktif > 0 && (int) $sebaran->academic_year_id !== $tahunAktif) {
+                $copy->academic_year_id = $tahunAktif;
+                $copy->academic_semester_id = (int) ($periode['semester'] ?? 0);
+                $meta['periode_direset'] = true;
+            }
+            $copy->meta = $meta;
+
+            $copy = $this->simpanKodeBaru($copy);
+            $this->sinkronkanTp($copy);
+
+            return $copy;
+        });
 
         return response()->json(['ok' => true, 'sebaran' => $copy], 201);
     }
@@ -180,15 +399,82 @@ class SebaranMateriController extends Controller
     public function destroy(Request $request, SebaranMateri $sebaran): JsonResponse
     {
         $this->authorizeView($request, $sebaran);
+
+        // Guru hanya boleh menghapus draf/revisi. Dokumen yang sudah diajukan
+        // atau disetujui menyimpan jejak persetujuan, jadi penghapusannya
+        // diserahkan ke admin/panitia.
+        if (! $request->user()->hasRole(['admin', 'panitia'])
+            && ! in_array((string) $sebaran->status, ['draft', 'ditolak'], true)) {
+            abort(403, 'Dokumen yang sudah diajukan/disetujui hanya dapat dihapus oleh admin/panitia.');
+        }
+
         $sebaran->delete();
 
         return response()->json(['ok' => true]);
     }
 
+    /** Riwayat snapshot sebelum regenerate/pemulihan. */
+    public function versi(Request $request, SebaranMateri $sebaran): JsonResponse
+    {
+        $this->authorizeView($request, $sebaran);
+
+        $rows = $sebaran->versi()
+            ->with('user:id,name')
+            ->limit(50)
+            ->get()
+            ->map(fn (SebaranMateriVersi $v) => [
+                'id' => $v->id,
+                'alasan' => $v->alasan,
+                'nama_dokumen' => $v->nama_dokumen,
+                'jumlah_unit' => $v->jumlahUnit(),
+                'total_jp' => collect((array) ($v->materi_units ?? []))->sum(fn ($u) => (int) ($u['alokasi_jp'] ?? 0)),
+                'user' => $v->user?->name,
+                'created_at' => optional($v->created_at)->translatedFormat('d M Y H:i'),
+            ]);
+
+        return response()->json(['ok' => true, 'data' => $rows]);
+    }
+
+    public function pulihkanVersi(Request $request, SebaranMateri $sebaran, int $versiId): JsonResponse
+    {
+        $this->authorizeView($request, $sebaran);
+
+        // Dokumen yang sudah disetujui tidak boleh dikembalikan ke versi lama
+        // oleh guru: itu sama dengan membatalkan persetujuan secara diam-diam.
+        if (! $request->user()->hasRole(['admin', 'panitia']) && $sebaran->status === 'disetujui') {
+            abort(403, 'Dokumen yang sudah disetujui hanya dapat dipulihkan oleh admin/panitia.');
+        }
+
+        $versi = $sebaran->versi()->find($versiId);
+        if ($versi === null) {
+            return response()->json(['ok' => false, 'message' => 'Versi tidak ditemukan.'], 404);
+        }
+
+        if (! $versi->materi_units && ! $versi->rpe_data) {
+            return response()->json(['ok' => false, 'message' => 'Versi ini tidak memiliki snapshot materi.'], 422);
+        }
+
+        DB::transaction(function () use ($sebaran, $versi, $request) {
+            $this->simpanVersi($sebaran, (int) $request->user()->id, 'sebelum_pulihkan');
+            $sebaran->update([
+                'nama_dokumen' => $versi->nama_dokumen ?: $sebaran->nama_dokumen,
+                'rpe_data' => $versi->rpe_data,
+                'materi_units' => $versi->materi_units,
+                'meta' => array_merge((array) ($sebaran->meta ?? []), (array) ($versi->meta ?? []), [
+                    'dipulihkan_dari_versi' => (int) $versi->id,
+                ]),
+                'status' => 'draft',
+            ]);
+            $this->sinkronkanTp($sebaran->fresh());
+        });
+
+        return response()->json(['ok' => true, 'message' => 'Versi berhasil dipulihkan.']);
+    }
+
     public function exportPdf(Request $request, SebaranMateri $sebaran, DocumentPdfService $pdf)
     {
         $this->authorizeView($request, $sebaran);
-        $sebaran->load(['subject', 'teacher']);
+        $sebaran->load(['subject', 'teacher', 'academicSemester']);
         $sekolah = School::first();
         $appSetting = AppSetting::instance();
 
@@ -196,6 +482,7 @@ class SebaranMateriController extends Controller
             'sebaran' => $sebaran,
             'rpeData' => (array) ($sebaran->rpe_data ?? []),
             'materiUnits' => (array) ($sebaran->materi_units ?? []),
+            'ringkasan' => $this->ringkasanEkspor($sebaran),
             'namaSekolah' => $sekolah?->name ?: ($appSetting->namaSekolah() ?: '-'),
             'kepalaSekolah' => $sekolah?->headmaster_name ?: ($appSetting->headmaster_name ?: '-'),
             'nipKepala' => $sekolah?->headmaster_nip ?: ($appSetting->headmaster_nip ?: '-'),
@@ -210,10 +497,14 @@ class SebaranMateriController extends Controller
     public function exportWord(Request $request, SebaranMateri $sebaran)
     {
         $this->authorizeView($request, $sebaran);
-        $sebaran->load(['subject', 'teacher']);
+        $sebaran->load(['subject', 'teacher', 'academicSemester']);
         $sekolah = School::first();
         $appSetting = AppSetting::instance();
         $namaSekolah = $sekolah?->name ?: ($appSetting->namaSekolah() ?: '-');
+        $kepalaSekolah = $sekolah?->headmaster_name ?: ($appSetting->headmaster_name ?: '-');
+        $nipKepala = $sekolah?->headmaster_nip ?: ($appSetting->headmaster_nip ?: '-');
+        $kotaTtd = $sekolah?->kota_tanda_tangan ?: ($appSetting->village ?: 'Nunuanah');
+        $ringkasan = $this->ringkasanEkspor($sebaran);
 
         Settings::setOutputEscapingEnabled(true);
         $word = new PhpWord();
@@ -227,8 +518,12 @@ class SebaranMateriController extends Controller
 
         $section->addText("Satuan Pendidikan : {$namaSekolah}");
         $section->addText('Mata Pelajaran    : '.($sebaran->subject?->name ?? '-'));
+        $section->addText('Guru Pengampu     : '.($sebaran->teacher?->name ?? '-'));
+        $section->addText("Semester          : {$sebaran->labelSemester()}");
         $section->addText("Fase / Kelas      : Fase {$sebaran->fase} / {$sebaran->tingkat}");
         $section->addText("Jam Efektif       : {$sebaran->jp_efektif} JP ({$sebaran->minggu_efektif} Pekan x {$sebaran->jp_per_minggu} JP)");
+        $section->addText('Cakupan TP        : '.$this->teksCakupanTp($ringkasan));
+        $section->addText('Status Dokumen    : '.ucfirst((string) $sebaran->status));
         $section->addTextBreak(1);
 
         $section->addText('1. Rincian Pekan Efektif (RPE)', ['bold' => true, 'size' => 11, 'color' => '1E40AF']);
@@ -247,26 +542,95 @@ class SebaranMateriController extends Controller
         }
 
         $section->addTextBreak(1);
-        $section->addText('2. Peta Distribusi Lingkup Materi & Alokasi Pertemuan', ['bold' => true, 'size' => 11, 'color' => '1E40AF']);
+        $section->addText('2. Peta Distribusi Lingkup Materi, TP & Alokasi Pertemuan', ['bold' => true, 'size' => 11, 'color' => '1E40AF']);
         $t2 = $section->addTable(['borderSize' => 6, 'borderColor' => '93C5FD', 'cellMargin' => 80]);
         $t2->addRow();
-        foreach (['No', 'Unit Materi', 'Kesulitan', 'Alokasi JP', 'Pertemuan'] as $h) {
-            $t2->addCell(1900, ['bgColor' => '2563EB'])->addText($h, ['bold' => true, 'color' => 'FFFFFF', 'size' => 9]);
+        foreach (['No', 'Unit Materi', 'Kesulitan', 'Tujuan Pembelajaran (TP)', 'Alokasi JP', 'Pertemuan'] as $i => $h) {
+            $lebar = [600, 2600, 1000, 3400, 1000, 1000][$i] ?? 1000;
+            $t2->addCell($lebar, ['bgColor' => '2563EB'])->addText($h, ['bold' => true, 'color' => 'FFFFFF', 'size' => 8]);
         }
         foreach ((array) ($sebaran->materi_units ?? []) as $i => $u) {
             $t2->addRow();
-            $t2->addCell(800)->addText((string) ($i + 1), ['size' => 9]);
-            $t2->addCell(4000)->addText((string) ($u['nama_unit'] ?? '-'), ['bold' => true, 'size' => 9]);
-            $t2->addCell(1500)->addText(ucfirst((string) ($u['tingkat_kesulitan'] ?? 'sedang')), ['size' => 9]);
-            $t2->addCell(1600)->addText(($u['alokasi_jp'] ?? 0).' JP', ['size' => 9]);
-            $t2->addCell(1600)->addText(($u['jumlah_pertemuan'] ?? 1).' Pertemuan', ['size' => 9]);
+            $t2->addCell(600)->addText((string) ($i + 1), ['size' => 9]);
+            $t2->addCell(2600)->addText((string) ($u['nama_unit'] ?? '-'), ['bold' => true, 'size' => 9]);
+            $t2->addCell(1000)->addText(ucfirst((string) ($u['tingkat_kesulitan'] ?? 'sedang')), ['size' => 8]);
+            $selTp = $t2->addCell(3400);
+            $daftarTp = (array) ($u['daftar_tp'] ?? []);
+            if ($daftarTp === []) {
+                $selTp->addText('-', ['size' => 8]);
+            } else {
+                foreach ($daftarTp as $tp) {
+                    $selTp->addText(trim(((string) ($tp['kode'] ?? 'TP')).' — '.((string) ($tp['deskripsi'] ?? ''))), ['size' => 8]);
+                }
+            }
+            $t2->addCell(1000)->addText(($u['alokasi_jp'] ?? 0).' JP', ['size' => 9]);
+            $t2->addCell(1000)->addText(($u['jumlah_pertemuan'] ?? 1).' Pertemuan', ['size' => 8]);
         }
+
+        // Blok tanda tangan wajib sama dengan versi PDF.
+        $section->addTextBreak(1);
+        $tandaTangan = $section->addTable(['borderSize' => 0, 'cellMargin' => 80]);
+        $tandaTangan->addRow();
+        $kiri = $tandaTangan->addCell(4500);
+        $kiri->addText('Mengetahui,', ['size' => 9]);
+        $kiri->addText('Kepala '.$namaSekolah, ['size' => 9]);
+        $kiri->addTextBreak(3);
+        $kiri->addText($kepalaSekolah, ['bold' => true, 'underline' => 'single', 'size' => 9.5]);
+        $kiri->addText('NIP. '.$nipKepala, ['size' => 9]);
+
+        $kanan = $tandaTangan->addCell(4500);
+        $kanan->addText($kotaTtd.', '.now()->translatedFormat('d F Y'), ['size' => 9]);
+        $kanan->addText('Guru Mata Pelajaran', ['size' => 9]);
+        $kanan->addTextBreak(3);
+        $kanan->addText($sebaran->teacher?->name ?? '-', ['bold' => true, 'underline' => 'single', 'size' => 9.5]);
+        $kanan->addText('NIP. '.($sebaran->teacher?->nip ?? '-'), ['size' => 9]);
 
         $path = storage_path("app/exports/sebaran-{$sebaran->id}.docx");
         @mkdir(dirname($path), 0775, true);
         IOFactory::createWriter($word, 'Word2007')->save($path);
 
         return response()->download($path, "sebaran-{$sebaran->kode_sebaran}.docx")->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Kalimat cakupan TP yang dipakai header PDF/Word.
+     *
+     * @param  array{tp_tercatat:int, tp_tercakup:?int, tp_total:?int}  $ringkasan
+     */
+    private function teksCakupanTp(array $ringkasan): string
+    {
+        if ($ringkasan['tp_total'] !== null && $ringkasan['tp_total'] > 0) {
+            return ($ringkasan['tp_tercakup'] ?? 0).'/'.$ringkasan['tp_total'].' TP resmi semester ini';
+        }
+
+        return $ringkasan['tp_tercatat'].' TP tercatat di unit materi';
+    }
+
+    /**
+     * Ringkasan yang wajib tampil sama di PDF dan Word: jumlah TP yang
+     * tercatat di unit serta status rekonsiliasi JP terhadap ATP.
+     *
+     * @return array{tp_tercatat:int, tp_tercakup:?int, tp_total:?int, jp_atp:?int, jp_selisih:?int}
+     */
+    private function ringkasanEkspor(SebaranMateri $sebaran): array
+    {
+        $meta = (array) ($sebaran->meta ?? []);
+        $units = (array) ($sebaran->materi_units ?? []);
+
+        $tpTercatat = collect($units)
+            ->flatMap(fn ($unit) => (array) ($unit['tp_ids'] ?? []))
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->count();
+
+        return [
+            'tp_tercatat' => $tpTercatat,
+            'tp_tercakup' => isset($meta['tp_tercakup']) ? (int) $meta['tp_tercakup'] : null,
+            'tp_total' => isset($meta['tp_total']) ? (int) $meta['tp_total'] : null,
+            'jp_atp' => isset($meta['jp_atp']) ? (int) $meta['jp_atp'] : null,
+            'jp_selisih' => isset($meta['jp_selisih']) ? (int) $meta['jp_selisih'] : null,
+        ];
     }
 
     private function authorizeView(Request $request, SebaranMateri $sebaran): void
@@ -277,5 +641,270 @@ class SebaranMateriController extends Controller
         }
         $guru = Teacher::where('user_id', $user->id)->first();
         abort_unless($guru && (int) $sebaran->teacher_id === (int) $guru->id, 403);
+    }
+
+    private function tentukanGuru(User $user, ?int $teacherId): Teacher
+    {
+        if ($user->hasRole(['admin', 'panitia'])) {
+            if ($teacherId !== null && $teacherId > 0) {
+                return Teacher::findOrFail($teacherId);
+            }
+            $sendiri = Teacher::where('user_id', $user->id)->first();
+            if ($sendiri) {
+                return $sendiri;
+            }
+
+            throw ValidationException::withMessages([
+                'teacher_id' => 'Pilih guru pengampu terlebih dahulu. Admin/panitia tidak lagi otomatis memakai guru pertama.',
+            ]);
+        }
+
+        $guru = Teacher::where('user_id', $user->id)->first();
+        if ($guru === null) {
+            throw ValidationException::withMessages([
+                'teacher_id' => 'Akun Anda belum terhubung ke data guru. Hubungi admin.',
+            ]);
+        }
+
+        return $guru;
+    }
+
+    private function pastikanMapelDiampu(Teacher $guru, int $subjectId): void
+    {
+        $diampu = $guru->mapelDiampuIds();
+
+        // Guru yang belum punya data penugasan tidak dikunci (data lama), tetapi
+        // begitu penugasan diisi, mapel di luar daftar ditolak.
+        if ($diampu !== [] && ! in_array($subjectId, $diampu, true)) {
+            throw ValidationException::withMessages([
+                'subject_id' => 'Anda hanya dapat membuat sebaran untuk mata pelajaran yang diampukan.',
+            ]);
+        }
+    }
+
+    /**
+     * @return array{minggu_efektif:int, jp_total:int, jp_tidak_efektif:int, jp_efektif:int}
+     */
+    private function hitungJp(int $jpMinggu, int $totalMinggu, int $nonEfektif): array
+    {
+        $jpMinggu = max(1, $jpMinggu);
+        $totalMinggu = max(10, $totalMinggu);
+        $nonEfektif = max(0, $nonEfektif);
+        $mingguEfektif = max(1, $totalMinggu - $nonEfektif);
+
+        return [
+            'minggu_efektif' => $mingguEfektif,
+            'jp_total' => $totalMinggu * $jpMinggu,
+            'jp_tidak_efektif' => $nonEfektif * $jpMinggu,
+            'jp_efektif' => $mingguEfektif * $jpMinggu,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $hasil
+     * @param  Collection<int, TujuanPembelajaran>  $tpList
+     * @param  array{minggu_efektif:int, jp_total:int, jp_tidak_efektif:int, jp_efektif:int}  $jp
+     * @return array<string, mixed>
+     */
+    private function metaDari(array $hasil, Collection $tpList, array $jp, string $fase, string $tingkat, int $semesterId): array
+    {
+        $units = collect((array) ($hasil['materi_units'] ?? []));
+        $jpAtp = (int) ($hasil['jp_atp'] ?? 0);
+
+        return [
+            'versi_format' => 2,
+            'sumber' => ($hasil['ai_generated'] ?? false) ? 'ai' : 'fallback',
+            'semester_id' => $semesterId,
+            'fase' => $fase,
+            'tingkat' => $tingkat,
+            'tp_total' => $tpList->count(),
+            'tp_tercakup' => (int) ($hasil['tp_tercakup'] ?? 0),
+            'tp_dengan_jp' => (int) ($hasil['tp_dengan_jp'] ?? 0),
+            'jp_atp' => $jpAtp > 0 ? $jpAtp : null,
+            'jp_selisih' => $jpAtp > 0 ? $jp['jp_efektif'] - $jpAtp : null,
+            'unit_tanpa_jp' => $units->filter(fn ($u) => (int) ($u['alokasi_jp'] ?? 0) <= 0)->count(),
+        ];
+    }
+
+    private function semesterIdUntuk(string $semester, int $tahunId): int
+    {
+        if ($tahunId > 0) {
+            $id = (int) AcademicSemester::query()
+                ->where('academic_year_id', $tahunId)
+                ->whereRaw('LOWER(semester) = ?', [strtolower($semester)])
+                ->value('id');
+            if ($id > 0) {
+                return $id;
+            }
+        }
+
+        $aktif = AcademicSemester::query()->where('is_active', true)->first();
+        if ($aktif && strtolower(trim((string) $aktif->semester)) === strtolower($semester)) {
+            return (int) $aktif->id;
+        }
+
+        return 0;
+    }
+
+    private function queryScope(SebaranMateri $sebaran): Builder
+    {
+        return $this->tpScope->query((int) $sebaran->teacher_id, (int) $sebaran->subject_id, [
+            'tingkat' => $sebaran->tingkat,
+            'fase' => $sebaran->fase,
+            'semester_id' => (int) $sebaran->academic_semester_id ?: (int) (AcademicSemester::periodeAktif()['semester'] ?? 0),
+            'tahun_id' => (int) $sebaran->academic_year_id ?: $this->tpScope->tahunAjaranAktifId(),
+        ]);
+    }
+
+    /**
+     * Simpan tautan unit ke TP. Tautan dengan FK NULL tetap dibuat bila ada
+     * snapshot kode, sehingga TP yang kemudian dihapus/dikeluarkan dari scope
+     * muncul sebagai "stale" pada halaman detail.
+     */
+    private function sinkronkanTp(SebaranMateri $sebaran): void
+    {
+        $sebaran->tpLinks()->delete();
+
+        $units = array_values((array) ($sebaran->materi_units ?? []));
+        $allIds = [];
+        $allKode = [];
+
+        foreach ($units as $unit) {
+            foreach ((array) ($unit['tp_ids'] ?? []) as $id) {
+                if ((int) $id > 0) {
+                    $allIds[(int) $id] = true;
+                }
+            }
+            foreach ((array) ($unit['daftar_tp'] ?? []) as $baris) {
+                $kode = trim((string) ($baris['kode'] ?? ''));
+                if ($kode !== '') {
+                    $allKode[$kode] = true;
+                }
+            }
+        }
+
+        if ($allIds === [] && $allKode === []) {
+            return;
+        }
+
+        $ids = array_keys($allIds);
+        $kode = array_keys($allKode);
+        $valid = $this->queryScope($sebaran)
+            ->where(function (Builder $q) use ($ids, $kode) {
+                if ($ids !== []) {
+                    $q->whereIn('id', $ids);
+                }
+                if ($kode !== []) {
+                    $ids !== [] ? $q->orWhereIn('kode', $kode) : $q->whereIn('kode', $kode);
+                }
+            })
+            ->get();
+
+        $byId = $valid->keyBy(fn (TujuanPembelajaran $tp) => (int) $tp->id);
+        $byKode = $valid
+            ->filter(fn (TujuanPembelajaran $tp) => trim((string) $tp->kode) !== '')
+            ->keyBy(fn (TujuanPembelajaran $tp) => trim((string) $tp->kode));
+
+        $rows = [];
+        $now = now();
+
+        foreach ($units as $idx => $unit) {
+            $unitIds = collect((array) ($unit['tp_ids'] ?? []))
+                ->map(fn ($id) => (int) $id)
+                ->filter(fn (int $id) => $id > 0)
+                ->unique()
+                ->values();
+            $daftar = collect((array) ($unit['daftar_tp'] ?? []))->values();
+            $terpakai = [];
+
+            foreach ($unitIds as $pos => $tpId) {
+                $tp = $byId->get($tpId);
+                $snapshot = $daftar->get($pos);
+                $kodeSnapshot = trim((string) ($tp?->kode ?? ($snapshot['kode'] ?? '')));
+                $deskripsiSnapshot = (string) ($tp?->deskripsi ?? ($snapshot['deskripsi'] ?? ''));
+
+                if ($tp === null && $kodeSnapshot === '') {
+                    continue;
+                }
+
+                $kunci = $kodeSnapshot !== '' ? 'k:'.$kodeSnapshot : 'i:'.$tpId;
+                if (isset($terpakai[$kunci])) {
+                    continue;
+                }
+                $terpakai[$kunci] = true;
+
+                $rows[] = [
+                    'sebaran_id' => $sebaran->id,
+                    'unit_index' => $idx,
+                    'tujuan_pembelajaran_id' => $tp?->id,
+                    'kode_snapshot' => $kodeSnapshot !== '' ? $kodeSnapshot : null,
+                    'deskripsi_snapshot' => $deskripsiSnapshot !== '' ? $deskripsiSnapshot : null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            // Daftar TP yang tidak punya tp_ids (umum pada keluaran AI) tetap ditautkan.
+            foreach ($daftar as $baris) {
+                $kodeSnapshot = trim((string) ($baris['kode'] ?? ''));
+                if ($kodeSnapshot === '' || isset($terpakai['k:'.$kodeSnapshot])) {
+                    continue;
+                }
+                $tp = $byKode->get($kodeSnapshot);
+                $terpakai['k:'.$kodeSnapshot] = true;
+
+                $rows[] = [
+                    'sebaran_id' => $sebaran->id,
+                    'unit_index' => $idx,
+                    'tujuan_pembelajaran_id' => $tp?->id,
+                    'kode_snapshot' => $kodeSnapshot,
+                    'deskripsi_snapshot' => (string) ($tp?->deskripsi ?? ($baris['deskripsi'] ?? '')),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            SebaranMateriTp::insert($chunk);
+        }
+    }
+
+    private function simpanVersi(SebaranMateri $sebaran, int $userId, string $alasan): SebaranMateriVersi
+    {
+        return $sebaran->versi()->create([
+            'user_id' => $userId,
+            'nama_dokumen' => $sebaran->nama_dokumen,
+            'rpe_data' => $sebaran->rpe_data,
+            'materi_units' => $sebaran->materi_units,
+            'meta' => $sebaran->meta,
+            'alasan' => $alasan,
+        ]);
+    }
+
+    /**
+     * Simpan dokumen lalu lengkapi kode berbasis id baris.
+     *
+     * Kode memakai placeholder unik sebelum baris tersimpan agar constraint
+     * `kode_sebaran` yang unik tetap terpenuhi pada INSERT pertama.
+     */
+    private function simpanKodeBaru(SebaranMateri $sebaran): SebaranMateri
+    {
+        if (! $sebaran->exists) {
+            $sebaran->kode_sebaran = 'TMP-'.Str::uuid();
+            $sebaran->save();
+
+            $subject = Subject::find($sebaran->subject_id);
+            $prefix = strtoupper(substr($subject?->code ?: 'MPL', 0, 4));
+
+            $sebaran->kode_sebaran = sprintf('SEB-%s-%s-%04d', $prefix, date('Y'), $sebaran->id);
+            $sebaran->save();
+
+            return $sebaran;
+        }
+
+        $sebaran->save();
+
+        return $sebaran;
     }
 }

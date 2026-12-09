@@ -2,6 +2,7 @@
 
 namespace App\Models\Kurikulum;
 
+use App\Models\AcademicSemester;
 use App\Models\Subject;
 use App\Models\Teacher;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,7 @@ class SebaranMateri extends Model
         'jp_efektif',
         'rpe_data',
         'materi_units',
+        'meta',
         'status',
         'ai_generated',
     ];
@@ -51,6 +53,7 @@ class SebaranMateri extends Model
         'jp_efektif' => 'integer',
         'rpe_data' => 'array',
         'materi_units' => 'array',
+        'meta' => 'array',
         'ai_generated' => 'boolean',
     ];
 
@@ -64,8 +67,40 @@ class SebaranMateri extends Model
         return $this->belongsTo(Subject::class, 'subject_id');
     }
 
+    public function academicSemester(): BelongsTo
+    {
+        return $this->belongsTo(AcademicSemester::class, 'academic_semester_id');
+    }
+
     public function modulAjar(): HasMany
     {
         return $this->hasMany(ModulAjar::class, 'sebaran_id');
+    }
+
+    /** Tautan unit materi ke TP; FK nullable agar TP terhapus tetap terdeteksi. */
+    public function tpLinks(): HasMany
+    {
+        return $this->hasMany(SebaranMateriTp::class, 'sebaran_id');
+    }
+
+    /** Riwayat snapshot sebelum regenerate/pulihkan. */
+    public function versi(): HasMany
+    {
+        return $this->hasMany(SebaranMateriVersi::class, 'sebaran_id')->orderByDesc('id');
+    }
+
+    /**
+     * Label semester dari relasi, bukan dari nilai id. Id academic_semesters
+     * adalah auto-increment lintas tahun sehingga tidak boleh dibaca sebagai enum.
+     */
+    public function labelSemester(): string
+    {
+        $semester = strtolower(trim((string) ($this->academicSemester?->semester ?? '')));
+
+        return match ($semester) {
+            'ganjil', '1' => 'Ganjil',
+            'genap', '2' => 'Genap',
+            default => $semester !== '' ? ucfirst($semester) : '-',
+        };
     }
 }

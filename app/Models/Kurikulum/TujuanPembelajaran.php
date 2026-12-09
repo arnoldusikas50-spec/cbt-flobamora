@@ -106,6 +106,12 @@ class TujuanPembelajaran extends Model
         return $this->hasMany(ModulAjarTp::class, 'tujuan_pembelajaran_id');
     }
 
+    /** Baris tautan unit Sebaran Materi yang menunjuk TP ini. */
+    public function sebaranLinks(): HasMany
+    {
+        return $this->hasMany(SebaranMateriTp::class, 'tujuan_pembelajaran_id');
+    }
+
     public function modulAjar(): BelongsToMany
     {
         return $this->belongsToMany(ModulAjar::class, 'modul_ajar_tp', 'tujuan_pembelajaran_id', 'modul_ajar_id')
@@ -168,6 +174,7 @@ class TujuanPembelajaran extends Model
             || $this->soal()->exists()
             || $this->nilai()->exists()
             || $this->turunan()->exists()
-            || $this->modulAjarTp()->exists();
+            || $this->modulAjarTp()->exists()
+            || $this->sebaranLinks()->exists();
     }
 }

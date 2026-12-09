@@ -35,6 +35,17 @@
             <td class="lbl">Guru Pengampu</td><td>{{ $sebaran->teacher?->name ?? '-' }}</td>
             <td class="lbl">Jam Efektif</td><td>{{ $sebaran->jp_efektif }} JP ({{ $sebaran->minggu_efektif }} Pekan &times; {{ $sebaran->jp_per_minggu }} JP)</td>
         </tr>
+        <tr>
+            <td class="lbl">Cakupan TP</td>
+            <td>
+                @if(($ringkasan['tp_total'] ?? 0) > 0)
+                    {{ $ringkasan['tp_tercakup'] ?? 0 }}/{{ $ringkasan['tp_total'] }} TP resmi semester ini
+                @else
+                    {{ $ringkasan['tp_tercatat'] ?? 0 }} TP tercatat di unit materi
+                @endif
+            </td>
+            <td class="lbl">Status</td><td>{{ ucfirst((string) $sebaran->status) }}</td>
+        </tr>
     </tbody>
 </table>
 
@@ -52,15 +63,30 @@
     </tbody>
 </table>
 
-<h4>2. PETA DISTRIBUSI LINGKUP MATERI &amp; ALOKASI PERTEMUAN</h4>
-<table>
-    <thead><tr><th>No</th><th>Unit Materi</th><th>Kesulitan</th><th>Alokasi</th><th>Pertemuan</th></tr></thead>
+<h4>2. PETA DISTRIBUSI LINGKUP MATERI, TP &amp; ALOKASI PERTEMUAN</h4>
+<table style="table-layout: fixed;">
+    <colgroup>
+        <col style="width:5%">
+        <col style="width:23%">
+        <col style="width:9%">
+        <col style="width:35%">
+        <col style="width:12%">
+        <col style="width:16%">
+    </colgroup>
+    <thead><tr><th>No</th><th>Unit Materi</th><th>Kesulitan</th><th>Tujuan Pembelajaran (TP)</th><th>Alokasi</th><th>Pertemuan</th></tr></thead>
     <tbody>
         @foreach($materiUnits as $i => $u)
         <tr>
             <td>{{ $i + 1 }}</td>
             <td><strong>{{ $u['nama_unit'] ?? '-' }}</strong><br><small>{{ $u['lingkup_materi'] ?? '' }}</small></td>
             <td>{{ ucfirst($u['tingkat_kesulitan'] ?? 'sedang') }}</td>
+            <td>
+                @forelse((array)($u['daftar_tp'] ?? []) as $tp)
+                    <div style="margin-bottom:3px;"><strong>{{ $tp['kode'] ?? 'TP' }}</strong> &mdash; {{ $tp['deskripsi'] ?? '' }}</div>
+                @empty
+                    <span>-</span>
+                @endforelse
+            </td>
             <td>{{ $u['alokasi_jp'] ?? 0 }} JP</td>
             <td>{{ $u['jumlah_pertemuan'] ?? 1 }} Pertemuan</td>
         </tr>

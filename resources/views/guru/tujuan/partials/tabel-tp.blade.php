@@ -66,7 +66,8 @@
                             }
                             $isActive = (bool) $tp->is_active;
                             $isDraft = in_array($tp->status ?? 'approved', ['draft', 'rejected'], true);
-                            $isUsed = ((int)($tp->kartu_soal_items_count ?? 0) > 0 || (int)($tp->questions_count ?? 0) > 0);
+                            $dipakaiSebaran = (int) ($tp->sebaran_links_count ?? 0) > 0;
+                            $isUsed = ((int)($tp->kartu_soal_items_count ?? 0) > 0 || (int)($tp->questions_count ?? 0) > 0 || $dipakaiSebaran);
                             $mapelNama = $tp->subject?->name ?? 'Umum';
                             $searchHaystack = mb_strtolower(($tp->kode ?? '') . ' ' . $tp->deskripsi . ' ' . ($tp->materi_pokok ?? '') . ' ' . $mapelNama);
                         @endphp
@@ -86,7 +87,7 @@
                             data-tp-semester-id="{{ (int) ($tp->atp_semester_id ?? $tp->academic_semester_id ?? 0) }}"
                             data-tp-semester="{{ e(($tp->atpSemester ?? $tp->academicSemester)?->semester ?? '') }}">
                             <td class="text-center">
-                                <input type="checkbox" class="check-item h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" value="{{ $tp->id }}" {{ $isUsed ? 'data-used="1" title="Sudah digunakan di Kartu Soal / Bank Soal"' : '' }}>
+                                <input type="checkbox" class="check-item h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" value="{{ $tp->id }}" {{ $isUsed ? 'data-used="1" title="Sudah digunakan di Kartu Soal, Bank Soal, atau Sebaran Materi"' : '' }}>
                             </td>
                             <td class="text-center font-semibold text-slate-500 font-mono tp-num">{{ $i + 1 }}</td>
                             <td>
@@ -124,11 +125,17 @@
                                         <i class="ri ri-route-line mr-0.5"></i>#{{ $tp->urutan ?: '-' }} · {{ $tp->jp ?: '-' }} JP
                                     </span>
                                 @endif
+                                @if ($dipakaiSebaran)
+                                    <span class="inline-flex items-center rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[0.65rem] font-semibold text-sky-700"
+                                          title="Dipakai di {{ $tp->sebaran_links_count }} unit Sebaran Materi">
+                                        <i class="ri ri-links-line mr-0.5"></i>Dipakai di Sebaran · {{ $tp->sebaran_links_count }} unit
+                                    </span>
+                                @endif
                             </td>
                             <td class="text-xs">
                                 <div class="font-medium text-slate-800 tp-text" style="line-height: 1.45;" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this)" title="Klik untuk membentangkan/menciutkan">
                                     @if ($isUsed)
-                                        <i class="ri ri-link text-sky-600 mr-1" title="Terdapat di Kartu Soal / Bank Soal (masih bisa diedit)"></i>
+                                        <i class="ri ri-link text-sky-600 mr-1" title="Terdapat di Kartu Soal, Bank Soal, atau Sebaran Materi (masih bisa diedit)"></i>
                                     @endif
                                     {{ $tp->deskripsi }}
                                 </div>
@@ -139,7 +146,7 @@
                             </td>
                             <td class="text-center">
                                 @if ($isUsed && $isActive)
-                                    <button type="button" class="tp-switch is-locked" aria-checked="true" aria-disabled="true" title="Terkunci: sudah digunakan di Kartu Soal / Bank Soal" onclick="Swal.fire('Informasi', 'TP yang sudah digunakan di Kartu Soal / Bank Soal tidak dapat dinonaktifkan.', 'info')">
+                                    <button type="button" class="tp-switch is-locked" aria-checked="true" aria-disabled="true" title="Terkunci: sudah digunakan di Kartu Soal, Bank Soal, atau Sebaran Materi" onclick="Swal.fire('Informasi', 'TP yang sudah digunakan di Kartu Soal, Bank Soal, atau Sebaran Materi tidak dapat dinonaktifkan.', 'info')">
                                         <span class="track"></span><span class="lbl">Aktif</span>
                                     </button>
                                 @else
@@ -169,7 +176,7 @@
                                     </button>
 
                                     @if ($isUsed)
-                                        <button type="button" class="tp-btn-action tp-btn-action-delete" style="cursor: not-allowed;" onclick="Swal.fire('Informasi', 'Tujuan Pembelajaran yang sudah digunakan di Kartu Soal / Bank Soal tidak dapat dihapus.', 'info')" title="Terkunci (Sudah Digunakan)" aria-label="Hapus dikunci">
+                                        <button type="button" class="tp-btn-action tp-btn-action-delete" style="cursor: not-allowed;" onclick="Swal.fire('Informasi', 'Tujuan Pembelajaran yang sudah digunakan di Kartu Soal, Bank Soal, atau Sebaran Materi tidak dapat dihapus.', 'info')" title="Terkunci (Sudah Digunakan)" aria-label="Hapus dikunci">
                                             <i class="ri ri-delete-bin-fill"></i>
                                         </button>
                                     @else

@@ -59,7 +59,7 @@
             </div>
 
             {{-- A. IDENTITAS MODUL AJAR --}}
-            <h4 style="{{ $h4Style }}">A. IDENTITAS MODUL AJAR</h4>
+            <h4 id="bagian-identitas" style="{{ $h4Style }}">A. IDENTITAS MODUL AJAR</h4>
             <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 14px;">
                 <tbody>
                     <tr>
@@ -130,7 +130,7 @@
             </table>
 
             {{-- C. DESAIN PEMBELAJARAN --}}
-            <h4 style="{{ $h4Style }}">C. DESAIN PEMBELAJARAN</h4>
+            <h4 id="bagian-desain" style="{{ $h4Style }}">C. DESAIN PEMBELAJARAN</h4>
             <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 14px;">
                 <tbody>
                     <tr>
@@ -241,7 +241,7 @@
             </table>
 
             {{-- D. PENGALAMAN BELAJAR --}}
-            <h4 style="{{ $h4Style }}">D. PENGALAMAN BELAJAR</h4>
+            <h4 id="bagian-pengalaman" style="{{ $h4Style }}">D. PENGALAMAN BELAJAR</h4>
             <p style="font-size: 9.5pt; font-style: italic; color: #475569; margin: 0 0 8px 0;">
                 Pengalaman belajar dirancang berdasarkan prinsip <strong>Mindful</strong>, <strong>Meaningful</strong>, dan <strong>Joyful</strong> dengan model {{ $modul->modelPembelajaran?->nama }}.
             </p>
@@ -319,7 +319,7 @@
             @endforelse
 
             {{-- E. ASESMEN PEMBELAJARAN --}}
-            <h4 style="{{ $h4Style }}">E. ASESMEN PEMBELAJARAN</h4>
+            <h4 id="bagian-asesmen" style="{{ $h4Style }}">E. ASESMEN PEMBELAJARAN</h4>
             <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 14px;">
                 <thead>
                     <tr>
@@ -337,7 +337,7 @@
             </table>
 
             {{-- F. REFLEKSI --}}
-            <h4 style="{{ $h4Style }}">F. REFLEKSI GURU DAN PESERTA DIDIK</h4>
+            <h4 id="bagian-refleksi" style="{{ $h4Style }}">F. REFLEKSI GURU DAN PESERTA DIDIK</h4>
             <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 14px;">
                 <thead>
                     <tr>
@@ -363,7 +363,7 @@
 
             {{-- G. GLOSARIUM --}}
             @if(!empty($glosarium))
-                <h4 style="{{ $h4Style }}">G. GLOSARIUM</h4>
+                <h4 id="bagian-glosarium" style="{{ $h4Style }}">G. GLOSARIUM</h4>
                 <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 14px;">
                     <thead><tr><th style="{{ $thStyle }} width: 25%;">Istilah</th><th style="{{ $thStyle }}">Penjelasan</th></tr></thead>
                     <tbody>
@@ -375,7 +375,7 @@
             @endif
 
             {{-- H. DAFTAR PUSTAKA --}}
-            <h4 style="{{ $h4Style }}">H. DAFTAR PUSTAKA</h4>
+            <h4 id="bagian-pustaka" style="{{ $h4Style }}">H. DAFTAR PUSTAKA</h4>
             <ul style="margin: 0 0 18px 0; padding-left: 18px; font-size: 9.5pt;">
                 @forelse($referensi as $r)
                     <li style="margin-bottom: 3px;">{{ $r->sitasi }}</li>

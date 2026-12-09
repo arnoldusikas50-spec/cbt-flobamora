@@ -668,7 +668,7 @@ test('kktp memakai kunci api guru dan mengembalikan teks ai', function () {
         'materi_pokok' => 'Teks eksplanasi',
     ])->assertOk()->assertJson(['success' => true, 'kktp' => 'Peserta didik mencapai TP bila mampu membedakan fakta dan opini.']);
 
-    Http::assertSent(fn ($request) => str_contains($request->url(), 'key=kunci-guru-123'));
+    Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'kunci-guru-123'));
 });
 
 test('kktp tanpa api key membalas pesan yang jelas', function () {

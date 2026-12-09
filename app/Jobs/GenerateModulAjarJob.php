@@ -40,7 +40,14 @@ class GenerateModulAjarJob implements ShouldQueue
             $generator->generateDesain($modul, $user);
             $generator->generatePengalamanSemuaPertemuan($modul, $user);
             $generator->generateAsesmenNonSoal($modul, $user);
-            $generator->generateLampiranPelengkap($modul, $user);
+            $lampiran = $generator->generateLampiranPelengkap($modul, $user);
+
+            if ($lampiran['gagal'] !== []) {
+                logger()->warning('Sebagian lampiran modul ajar gagal dibuat.', [
+                    'modul_ajar_id' => $modul->id,
+                    'gagal' => $lampiran['gagal'],
+                ]);
+            }
 
             $modul->update(['status' => 'review']);
         } catch (\Throwable $e) {

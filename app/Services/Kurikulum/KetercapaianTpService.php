@@ -36,7 +36,7 @@ class KetercapaianTpService
             ->get();
 
         $tpIds = $answers->pluck('question.tujuan_pembelajaran_id')->filter()->unique()->values()->all();
-        $tpMap = TujuanPembelajaran::whereIn('id', $tpIds)->get(['id', 'kode', 'deskripsi'])->keyBy('id');
+        $tpMap = TujuanPembelajaran::query()->tp()->whereIn('id', $tpIds)->get(['id', 'kode', 'deskripsi'])->keyBy('id');
 
         $byAttempt = $answers->groupBy('exam_attempt_id');
         $agregatTp = [];

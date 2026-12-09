@@ -86,7 +86,7 @@ class ModulAjarController extends Controller
             $query->where('subject_id', (int) $request->input('subject_id'));
         }
 
-        $moduls = $query->paginate(20);
+        $moduls = $query->paginate(20)->withQueryString();
         if (ModelPembelajaran::where('diverifikasi', true)->count() === 0 || ModulTemplate::where('aktif', true)->count() === 0) {
             (new ModulAjarMasterSeeder())->run();
         }
@@ -177,17 +177,8 @@ class ModulAjarController extends Controller
                             ->get(['id', 'teacher_id', 'kode', 'deskripsi', 'materi_pokok', 'mapel_id', 'fase', 'tingkat', 'jp']);
                     }
 
-                    if ($matchedTps->isEmpty()) {
-                        $matchedTps = TujuanPembelajaran::query()
-                            ->tp()
-                            ->aktif()
-                            ->where('mapel_id', $sebaran->subject_id)
-                            ->when($sebaran->teacher_id, fn ($q) => $q->where('teacher_id', $sebaran->teacher_id))
-                            ->orderBy('urutan')
-                            ->limit(1)
-                            ->get(['id', 'teacher_id', 'kode', 'deskripsi', 'materi_pokok', 'mapel_id', 'fase', 'tingkat', 'jp']);
-                    }
-
+                    // Bila tidak ada TP yang cocok, biarkan kosong: prefill TP yang
+                    // salah lebih berbahaya daripada guru memilih TP secara manual.
                     $tpList = $tpList->concat($matchedTps)->unique('id')->values();
                     $resolvedTpIds = $matchedTps->pluck('id')->map(fn ($id) => (string) $id)->values()->all();
 
@@ -217,6 +208,7 @@ class ModulAjarController extends Controller
                         'blok_input' => implode(',', $blokArr),
                         'alokasi_teks' => "{$alokasiJp} JP ({$pertemuan} Pertemuan)",
                         'tp_ids' => $resolvedTpIds,
+                        'tp_tidak_ditemukan' => $matchedTps->isEmpty(),
                         'selected_quick_tp' => $resolvedTpIds[0] ?? '',
                         'tingkat_kesulitan' => (string) ($unit['tingkat_kesulitan'] ?? 'sedang'),
                     ];
@@ -430,7 +422,10 @@ class ModulAjarController extends Controller
         }
 
         @set_time_limit(180);
+        $statusAwal = $modul->status;
         $modul->update(['status' => 'generating']);
+
+        $lampiran = ['berhasil' => [], 'gagal' => []];
 
         try {
             match ($tahap) {
@@ -440,8 +435,8 @@ class ModulAjarController extends Controller
                 'desain' => $this->generator->generateDesain($modul, $user),
                 'pengalaman' => $this->generator->generatePengalamanSemuaPertemuan($modul, $user),
                 'asesmen' => $this->generator->generateAsesmenNonSoal($modul, $user),
-                'lampiran' => $this->generator->generateLampiranPelengkap($modul, $user),
-                default => (function () use ($modul, $user) {
+                'lampiran' => $lampiran = $this->generator->generateLampiranPelengkap($modul, $user),
+                default => (function () use ($modul, $user, &$lampiran) {
                     if ($modul->unitMateri()->count() === 0) {
                         $this->generator->generateUnitMateri($modul, $user);
                     }
@@ -449,18 +444,24 @@ class ModulAjarController extends Controller
                     $this->generator->generateDesain($modul, $user);
                     $this->generator->generatePengalamanSemuaPertemuan($modul, $user);
                     $this->generator->generateAsesmenNonSoal($modul, $user);
-                    $this->generator->generateLampiranPelengkap($modul, $user);
+                    $lampiran = $this->generator->generateLampiranPelengkap($modul, $user);
                 })(),
             };
 
             $modul->update(['status' => in_array($tahap, ['all', 'lampiran', 'template'], true) ? 'review' : 'draft']);
         } catch (\Throwable $e) {
-            $modul->update(['status' => 'failed']);
+            // Gagal membuat ulang lampiran tidak membatalkan dokumen inti yang sudah ada.
+            $statusBaru = $tahap === 'lampiran' && in_array($statusAwal, ['draft', 'review'], true)
+                ? $statusAwal
+                : 'failed';
+
+            $modul->update(['status' => $statusBaru]);
             report($e);
 
             return response()->json([
                 'ok' => false,
                 'tahap' => $tahap,
+                'status' => $statusBaru,
                 'message' => $e->getMessage(),
             ], 422);
         }
@@ -469,8 +470,40 @@ class ModulAjarController extends Controller
             'ok' => true,
             'queued' => false,
             'tahap' => $tahap,
+            'lampiran_gagal' => $lampiran['gagal'],
             'modul' => $modul->fresh(['pertemuan.kegiatan', 'lampiran']),
         ]);
+    }
+
+    /**
+     * Kanvas A4 mentah untuk iframe di halaman generator.
+     * Memakai partial dokumen yang sama dengan halaman pratinjau.
+     */
+    public function canvas(Request $request, ModulAjar $modul)
+    {
+        abort_unless($this->policy->view($request->user(), $modul), 403);
+
+        $modul->load([
+            'subject',
+            'classroom',
+            'teacher',
+            'modelPembelajaran',
+            'template',
+            'modulTp.tujuanPembelajaran',
+            'pertemuan.kegiatan',
+            'lampiran',
+        ]);
+
+        $identitasAlokasi = $this->alokasi->formatIdentitasAlokasi($modul);
+        $sekolah = School::first();
+        $referensi = Referensi::query()
+            ->where('diverifikasi', true)
+            ->where(fn ($q) => $q->whereNull('subject_id')->orWhere('subject_id', $modul->subject_id))
+            ->get();
+
+        return response()
+            ->view('guru.modul_ajar.canvas_embed', compact('modul', 'identitasAlokasi', 'sekolah', 'referensi'))
+            ->header('X-Frame-Options', 'SAMEORIGIN');
     }
 
     public function status(Request $request, ModulAjar $modul): JsonResponse

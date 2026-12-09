@@ -3,6 +3,7 @@
 namespace App\Services\Kurikulum;
 
 use App\Models\AiGenerationLog;
+use App\Models\Kurikulum\DimensiProfil;
 use App\Models\Kurikulum\ModelPembelajaran;
 use App\Models\Kurikulum\ModulAjar;
 use App\Models\Kurikulum\ModulAjarKegiatan;
@@ -14,6 +15,7 @@ use App\Services\AiKeyResolver;
 use App\Services\GeminiClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -28,6 +30,8 @@ class ModulAjarGenerator
         private ModulAjarPromptBuilder $prompt,
         private AlokasiWaktuService $alokasi,
         private SintaksPlanner $sintaks,
+        private ModulAjarLinter $linter,
+        private DimensiProfilMatcher $dimensiMatcher,
     ) {}
 
     /**
@@ -122,7 +126,7 @@ class ModulAjarGenerator
                 'tingkat_kesulitan' => (string) ($kar['tingkat_kesulitan'] ?? 'Sedang.'),
                 'struktur_materi' => (string) ($kar['struktur_materi'] ?? 'Disusun bertahap dari konsep dasar menuju penerapan.'),
             ],
-            'dimensi' => is_array($out['dimensi'] ?? null) ? $out['dimensi'] : [],
+            'dimensi' => $this->saringDimensi($modul, is_array($out['dimensi'] ?? null) ? $out['dimensi'] : []),
         ];
 
         $bagian = (array) ($modul->bagian ?? []);
@@ -272,51 +276,129 @@ class ModulAjarGenerator
     }
 
     /**
-     * Tahap 6.5: Materi ajar, LKPD, media, refleksi, glosarium (dipecah/toleran agar bebas MAX_TOKENS).
+     * Tahap 6.5: Materi ajar, LKPD, media, refleksi, glosarium.
+     *
+     * Dipecah menjadi empat panggilan terpisah supaya tiap jawaban tidak kena
+     * batas token keluaran (MAX_TOKENS). Setiap bagian disimpan sendiri.
+     *
+     * Satu bagian yang gagal tidak menghentikan bagian lain. Bagian yang gagal
+     * dikumpulkan lalu dilaporkan di akhir.
+     *
+     * @return array{berhasil: list<string>, gagal: array<string, string>}
      */
-    public function generateLampiranPelengkap(ModulAjar $modul, User $user): void
+    public function generateLampiranPelengkap(ModulAjar $modul, User $user): array
     {
         $modul->load(['subject', 'modulTp.tujuanPembelajaran', 'pertemuan.kegiatan', 'modelPembelajaran']);
-        [$system, $userPrompt] = $this->prompt->lampiranPelengkap($modul);
 
-        $out = $this->panggilDanValidasi($user, 'modul_lampiran', $system, $userPrompt, 8192, [
-            'materi_ajar' => 'nullable|array',
-            'lkpd' => 'nullable|array',
-            'media' => 'nullable|array',
-            'refleksi' => 'nullable|array',
+        $tugas = [
+            'Materi Ajar' => fn () => $this->generateMateriAjar($modul, $user),
+            'LKPD' => fn () => $this->generateLkpd($modul, $user),
+            'Media Pembelajaran' => fn () => $this->generateMedia($modul, $user),
+            'Refleksi & Glosarium' => fn () => $this->generateRefleksiGlosarium($modul, $user),
+        ];
+
+        $berhasil = [];
+        $gagal = [];
+
+        foreach ($tugas as $nama => $jalankan) {
+            try {
+                $jalankan();
+                $berhasil[] = $nama;
+            } catch (\Throwable $e) {
+                report($e);
+                $gagal[$nama] = $this->pesanGagalLampiran($e);
+            }
+        }
+
+        return ['berhasil' => $berhasil, 'gagal' => $gagal];
+    }
+
+    /**
+     * Pesan kegagalan yang bisa dibaca guru, bukan pesan teknis penyedia AI.
+     */
+    private function pesanGagalLampiran(\Throwable $e): string
+    {
+        if ($e instanceof ValidationException) {
+            return 'Jawaban AI tidak sesuai format yang diminta. Coba lagi.';
+        }
+
+        $pesan = trim($e->getMessage());
+
+        if ($pesan === '') {
+            return 'Bagian ini gagal dibuat. Coba lagi.';
+        }
+
+        return str($pesan)->limit(160)->toString();
+    }
+
+    private function generateMateriAjar(ModulAjar $modul, User $user): void
+    {
+        [$system, $userPrompt] = $this->prompt->materiAjar($modul);
+
+        $out = $this->panggilDanValidasi($user, 'modul_lampiran_materi', $system, $userPrompt, 4096, [
+            'bagian' => 'required|array|min:1',
+        ]);
+
+        $materiAjar = ['bagian' => is_array($out['bagian']) && $out['bagian'] !== []
+            ? $out['bagian']
+            : [['judul' => $modul->judul, 'paragraf' => [$modul->modulTp->map(fn ($m) => $m->tujuanPembelajaran?->deskripsi)->filter()->implode(' ')]]]];
+
+        $modul->lampiran()->updateOrCreate(
+            ['jenis' => 'materi'],
+            ['judul' => 'Lampiran 2 Materi Ajar', 'isi' => $materiAjar]
+        );
+    }
+
+    private function generateLkpd(ModulAjar $modul, User $user): void
+    {
+        [$system, $userPrompt] = $this->prompt->lkpd($modul);
+
+        $out = $this->panggilDanValidasi($user, 'modul_lampiran_lkpd', $system, $userPrompt, 4096, [
+            'lkpd' => 'required|array|min:1',
+        ]);
+
+        $modul->lampiran()->updateOrCreate(
+            ['jenis' => 'lkpd'],
+            ['judul' => 'Lampiran 3 Lembar Kerja Peserta Didik (LKPD)', 'isi' => $out['lkpd']]
+        );
+    }
+
+    private function generateMedia(ModulAjar $modul, User $user): void
+    {
+        [$system, $userPrompt] = $this->prompt->media($modul);
+
+        $out = $this->panggilDanValidasi($user, 'modul_lampiran_media', $system, $userPrompt, 2048, [
+            'media' => 'required|array|min:1',
+        ]);
+
+        $modul->lampiran()->updateOrCreate(
+            ['jenis' => 'media'],
+            ['judul' => 'Lampiran 5 Media Pembelajaran', 'isi' => $out['media']]
+        );
+    }
+
+    private function generateRefleksiGlosarium(ModulAjar $modul, User $user): void
+    {
+        [$system, $userPrompt] = $this->prompt->refleksiGlosarium($modul);
+
+        $out = $this->panggilDanValidasi($user, 'modul_lampiran_refleksi', $system, $userPrompt, 2048, [
+            'refleksi.guru' => 'required|array|min:5',
+            'refleksi.murid' => 'required|array|min:5',
             'glosarium' => 'nullable|array',
         ]);
 
-        $materiAjar = is_array($out['materi_ajar'] ?? null) && ! empty($out['materi_ajar']['bagian'])
-            ? $out['materi_ajar']
-            : ['bagian' => [['judul' => $modul->judul, 'paragraf' => [$modul->modulTp->map(fn ($m) => $m->tujuanPembelajaran?->deskripsi)->filter()->implode(' ')]]]];
-
-        $lkpd = is_array($out['lkpd'] ?? null) ? $out['lkpd'] : [];
-        $media = is_array($out['media'] ?? null) ? $out['media'] : [];
-        $refleksi = [
-            'guru' => (array) ($out['refleksi']['guru'] ?? ['Apakah tujuan pembelajaran tercapai?']),
-            'murid' => (array) ($out['refleksi']['murid'] ?? ['Apa hal paling bermakna hari ini?']),
+        $bagian = (array) ($modul->bagian ?? []);
+        $bagian['refleksi'] = [
+            'guru' => array_values((array) $out['refleksi']['guru']),
+            'murid' => array_values((array) $out['refleksi']['murid']),
         ];
+        // Jangan hapus glosarium lama bila AI tidak mengirim glosarium baru.
+        $glosarium = (array) ($out['glosarium'] ?? []);
+        if ($glosarium !== []) {
+            $bagian['glosarium'] = $glosarium;
+        }
 
-        DB::transaction(function () use ($modul, $materiAjar, $lkpd, $media, $refleksi, $out) {
-            $modul->lampiran()->updateOrCreate(
-                ['jenis' => 'materi'],
-                ['judul' => 'Lampiran 2 Materi Ajar', 'isi' => $materiAjar]
-            );
-            $modul->lampiran()->updateOrCreate(
-                ['jenis' => 'lkpd'],
-                ['judul' => 'Lampiran 3 Lembar Kerja Peserta Didik (LKPD)', 'isi' => $lkpd]
-            );
-            $modul->lampiran()->updateOrCreate(
-                ['jenis' => 'media'],
-                ['judul' => 'Lampiran 5 Media Pembelajaran', 'isi' => $media]
-            );
-
-            $bagian = (array) ($modul->bagian ?? []);
-            $bagian['refleksi'] = $refleksi;
-            $bagian['glosarium'] = (array) ($out['glosarium'] ?? []);
-            $modul->update(['bagian' => $bagian]);
-        });
+        $modul->update(['bagian' => $bagian]);
     }
 
     /**
@@ -338,11 +420,15 @@ class ModulAjarGenerator
         };
 
         $system = ModulAjarPromptBuilder::SYSTEM_KURIKULUM;
+        $standar = $this->prompt->standar($modul);
+        $konteks = $this->prompt->konteksTeks($modul);
         $prompt = <<<PROMPT
 Susun isi kegiatan pembelajaran untuk 1 tahap berikut:
 Mapel: {$modul->subject?->name} | Topik: {$modul->judul} | Model: {$modul->modelPembelajaran?->nama}
 Pertemuan {$pertemuan->nomor}: {$pertemuan->judul} | Jenis: {$kegiatan->jenis} | Tahap: {$kegiatan->tahap} | Alokasi: {$kegiatan->menit} menit
 TP: {$tpText}
+{$standar}
+Konteks dari guru: {$konteks}
 Potensi lokal: {$sekolah?->potensi_lokal}
 Keluaran JSON WAJIB persis skema: {$skema}
 PROMPT;
@@ -365,7 +451,7 @@ PROMPT;
      */
     public function generateDariTemplate(ModulAjar $modul): void
     {
-        $modul->load(['subject', 'modelPembelajaran', 'modulTp.tujuanPembelajaran', 'pertemuan']);
+        $modul->load(['subject', 'template', 'modelPembelajaran', 'modulTp.tujuanPembelajaran', 'pertemuan']);
         $sekolah = School::first();
 
         DB::transaction(function () use ($modul, $sekolah) {
@@ -398,11 +484,18 @@ PROMPT;
                     'tingkat_kesulitan' => 'Sedang; materi dibangun bertahap dari pemahaman konsep dasar menuju penerapan kontekstual.',
                     'struktur_materi' => 'Disusun mengikuti tahapan model '.($modul->modelPembelajaran?->nama ?? 'pembelajaran aktif').'.',
                 ],
-                'dimensi' => [
-                    ['dimensi' => 'Penalaran Kritis', 'indikator_pemilihan' => 'Menganalisis konsep dan bukti', 'alasan' => 'Murid mengolah informasi dan mengambil simpulan berbasis fakta.'],
-                    ['dimensi' => 'Kolaborasi', 'indikator_pemilihan' => 'Bekerja sama dalam kelompok', 'alasan' => 'Aktivitas inti dirancang berkelompok untuk melatih sinergi.'],
-                    ['dimensi' => 'Kemandirian', 'indikator_pemilihan' => 'Menyelesaikan tugas sesuai tanggung jawab', 'alasan' => 'Murid melakukan refleksi dan penyelesaian LKPD secara mandiri.'],
-                ],
+                // Ikuti kerangka profil template; jangan paksakan dimensi Profil Lulusan
+                // pada template yang memakai kerangka lain (mis. P5).
+                'dimensi' => DimensiProfil::where('kerangka', $modul->template?->kerangka_profil ?: 'profil_lulusan')
+                    ->take(3)
+                    ->get(['nama', 'deskripsi'])
+                    ->map(fn ($d) => [
+                        'dimensi' => $d->nama,
+                        'indikator_pemilihan' => 'Tampak pada aktivitas pembelajaran '.$modul->judul.'.',
+                        'alasan' => $d->deskripsi,
+                    ])
+                    ->values()
+                    ->all(),
             ];
 
             $bagian['desain'] = [
@@ -616,6 +709,9 @@ PROMPT;
             $masalah[] = 'Lampiran rubrik penilaian skala 1–4 belum tersedia.';
         }
 
+        // Kelengkapan isi menurut struktur template yang dipilih guru.
+        array_push($masalah, ...$this->linter->periksa($modul));
+
         return $masalah;
     }
 
@@ -637,10 +733,12 @@ PROMPT;
         }
 
         $attempt = 0;
+        $promptKirim = $userPrompt;
+
         while (true) {
             $attempt++;
             try {
-                $json = $this->gemini->kirimJson($apiKey, $userPrompt, $maxTokens, $system);
+                $json = $this->gemini->kirimJson($apiKey, $promptKirim, $maxTokens, $system);
                 Validator::make($json, $rules)->validate();
 
                 AiGenerationLog::create([
@@ -657,6 +755,23 @@ PROMPT;
                 ]);
 
                 return $json;
+            } catch (ValidationException $e) {
+                AiGenerationLog::create([
+                    'user_id' => $user->id,
+                    'fitur' => $fitur,
+                    'prompt' => $userPrompt,
+                    'system_instruction' => $system,
+                    'response' => $e->getMessage(),
+                    'model' => $this->gemini->lastModel ?: 'unknown',
+                    'status' => 'error',
+                ]);
+
+                if ($attempt >= 2) {
+                    throw $e;
+                }
+
+                // Ulangi dengan menyebut kesalahan skema, bukan mengirim prompt yang sama.
+                $promptKirim = $userPrompt."\n\n".$this->pesanPerbaikan($e->errors());
             } catch (\Throwable $e) {
                 AiGenerationLog::create([
                     'user_id' => $user->id,
@@ -673,5 +788,36 @@ PROMPT;
                 }
             }
         }
+    }
+
+    /**
+     * Buang dimensi profil yang tidak ada pada kerangka profil template.
+     *
+     * @param  array<int, mixed>  $dimensi
+     * @return array<int, mixed>
+     */
+    private function saringDimensi(ModulAjar $modul, array $dimensi): array
+    {
+        $kerangka = $modul->template?->kerangka_profil ?: 'profil_lulusan';
+        $sah = DimensiProfil::where('kerangka', $kerangka)
+            ->get(['nama', 'deskripsi'])
+            ->map(fn ($d) => ['nama' => (string) $d->nama, 'deskripsi' => (string) $d->deskripsi])
+            ->all();
+
+        return $this->dimensiMatcher->saring($dimensi, $sah, (string) $modul->judul);
+    }
+
+    /**
+     * Prompt perbaikan berisi setiap pelanggaran skema yang dilaporkan validator.
+     *
+     * @param  array<string, array<int, string>>  $errors
+     */
+    private function pesanPerbaikan(array $errors): string
+    {
+        $daftar = collect($errors)
+            ->flatMap(fn ($pesan, $field) => collect((array) $pesan)->map(fn ($p) => "- {$field}: {$p}"))
+            ->implode("\n");
+
+        return "JAWABAN SEBELUMNYA TIDAK SESUAI SKEMA. Perbaiki kesalahan berikut, lalu kirim ulang HANYA objek JSON valid tanpa teks lain:\n{$daftar}";
     }
 }

@@ -45,7 +45,7 @@ class GeminiClient
         }
         $this->lastModel = $model;
         $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
-        $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+        $url = "{$baseUri}/models/{$model}:generateContent";
 
         $timeout = (int) config('ai.gemini.timeout', 30);
         $maxRetries = max(1, (int) config('ai.gemini.max_retries', 3));
@@ -76,7 +76,10 @@ class GeminiClient
 
         for ($percobaan = 1; $percobaan <= $maxRetries; $percobaan++) {
             try {
-                $response = Http::timeout($timeout)->post($url, $payload);
+                // Kunci dikirim lewat header, bukan query string, supaya tidak tercatat di log proksi.
+                $response = Http::timeout($timeout)
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
+                    ->post($url, $payload);
 
                 if ($response->successful()) {
                     $usage = $response->json('usageMetadata');

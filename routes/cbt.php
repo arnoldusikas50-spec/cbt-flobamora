@@ -942,6 +942,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::post('/{modul}/rekomendasi-model', [ModulAjarController::class, 'rekomendasiModel'])->name('rekomendasi_model');
         Route::post('/{modul}/ganti-model', [ModulAjarController::class, 'gantiModel'])->name('ganti_model');
         Route::get('/{modul}/status', [ModulAjarController::class, 'status'])->name('status');
+        Route::get('/{modul}/canvas', [ModulAjarController::class, 'canvas'])->name('canvas');
         Route::post('/{modul}/generate', [ModulAjarController::class, 'generate'])->name('generate')->middleware('throttle:6,1');
         Route::put('/kegiatan/{kegiatan}', [ModulAjarController::class, 'updateKegiatan'])->name('kegiatan.update');
         Route::post('/kegiatan/{kegiatan}/generate-ai', [ModulAjarController::class, 'generateKegiatanAi'])->name('kegiatan.generate_ai')->middleware('throttle:15,1');
@@ -969,7 +970,12 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('/', [SebaranMateriController::class, 'index'])->name('index');
         Route::post('/', [SebaranMateriController::class, 'store'])->name('store')->middleware('throttle:10,1');
         Route::get('/{sebaran}', [SebaranMateriController::class, 'show'])->name('show');
+        Route::put('/{sebaran}', [SebaranMateriController::class, 'update'])->name('update')->middleware('throttle:30,1');
         Route::post('/{sebaran}/duplicate', [SebaranMateriController::class, 'duplicate'])->name('duplicate');
+        Route::post('/{sebaran}/regenerate', [SebaranMateriController::class, 'regenerate'])->name('regenerate')->middleware('throttle:6,1');
+        Route::get('/{sebaran}/versi', [SebaranMateriController::class, 'versi'])->name('versi');
+        Route::post('/{sebaran}/versi/{versi}/pulihkan', [SebaranMateriController::class, 'pulihkanVersi'])
+            ->whereNumber('versi')->name('versi_pulihkan')->middleware('throttle:20,1');
         Route::delete('/{sebaran}', [SebaranMateriController::class, 'destroy'])->name('destroy');
         Route::get('/{sebaran}/export/word', [SebaranMateriController::class, 'exportWord'])->name('export_word');
         Route::get('/{sebaran}/export/pdf', [SebaranMateriController::class, 'exportPdf'])->name('export_pdf');

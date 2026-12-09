@@ -21,6 +21,11 @@
                 <div class="text-[10px] text-slate-600 mt-0.5">
                     {{ count($sebaranPrefill['tp_ids']) }} TP &middot; {{ $sebaranPrefill['alokasi_teks'] }}
                 </div>
+                @if(!empty($sebaranPrefill['tp_tidak_ditemukan']))
+                <div class="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] text-amber-800">
+                    <i class="ri-alert-line"></i> TP sumber unit ini tidak lagi aktif/disetujui. Pilih TP pengganti secara manual.
+                </div>
+                @endif
             </div>
             <a href="{{ route('cbt.guru.sebaran.show', $sebaranPrefill['sebaran_id']) }}"
                class="shrink-0 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-100">
@@ -262,13 +267,17 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 text-xs">
             <div class="flex flex-wrap items-center gap-1.5">
                 @foreach([
-                    ['paket', 'Paket Terpadu', 'ri-stack-line'],
-                    ['modul', 'Modul Ajar', 'ri-file-text-line'],
+                    ['paket', 'Semua', 'ri-stack-line'],
+                    ['identitas', 'Identitas', 'ri-file-list-3-line'],
+                    ['desain', 'Desain', 'ri-draft-line'],
+                    ['pengalaman', 'Pengalaman', 'ri-route-line'],
+                    ['asesmen', 'Asesmen', 'ri-checkbox-multiple-line'],
                     ['materi', 'Bahan Ajar', 'ri-book-2-line'],
                     ['lkpd', 'LKPD', 'ri-edit-2-line'],
-                    ['asesmen', 'Asesmen', 'ri-checkbox-multiple-line'],
+                    ['media', 'Media', 'ri-computer-line'],
+                    ['refleksi', 'Refleksi', 'ri-quill-pen-line'],
                 ] as [$tk, $tl, $ti])
-                    <button type="button" @click="activeTab = '{{ $tk }}'"
+                    <button type="button" @click="pilihTab('{{ $tk }}')"
                             :class="activeTab === '{{ $tk }}' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
                             class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition cursor-pointer">
                         <i class="{{ $ti }}"></i> {{ $tl }}
@@ -299,6 +308,32 @@
             <span class="text-[11px] font-medium text-slate-400" x-text="progressText"></span>
         </div>
 
+        {{-- Lampiran Gagal --}}
+        <template x-if="lampiranGagal.length">
+            <div class="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs">
+                <div class="flex items-start gap-2">
+                    <i class="ri-error-warning-line mt-0.5 text-amber-600"></i>
+                    <div class="flex-1">
+                        <div class="font-bold text-amber-900">Sebagian lampiran gagal dibuat</div>
+                        <p class="mt-0.5 text-amber-800">Dokumen lain tetap tersimpan. Buat ulang bagian ini saat AI sudah siap.</p>
+                        <ul class="mt-1.5 space-y-1">
+                            <template x-for="g in lampiranGagal" :key="g.label">
+                                <li class="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5">
+                                    <span class="font-semibold text-amber-900" x-text="g.label"></span>
+                                    <span class="text-slate-500" x-text="g.pesan ? ` — ${g.pesan}` : ''"></span>
+                                </li>
+                            </template>
+                        </ul>
+                        <button type="button" @click="buatUlangLampiran()" :disabled="busy || retryingLampiran"
+                                class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700 disabled:opacity-60 transition cursor-pointer">
+                            <i :class="retryingLampiran ? 'ri-loader-4-line animate-spin' : 'ri-refresh-line'"></i>
+                            <span x-text="retryingLampiran ? 'Membuat ulang lampiran...' : 'Buat ulang lampiran'"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
         {{-- Preview Body + AI Loader --}}
         <div class="relative flex-1 flex flex-col bg-slate-100/70 p-4 overflow-auto" style="background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 16px 16px;">
             {{-- Loader AI Overlay --}}
@@ -327,7 +362,7 @@
             </div>
 
             {{-- Empty State --}}
-            <template x-if="!busy && !generatedModul">
+            <template x-if="!busy && !generatedId">
                 <div class="flex-1 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-white text-center p-8" style="min-height: 540px;">
                     <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
                         <i class="ri-file-text-line text-2xl"></i>
@@ -337,63 +372,13 @@
                 </div>
             </template>
 
-            {{-- Generated Result --}}
-            <template x-if="!busy && generatedModul">
-                <div class="mx-auto max-w-[210mm] rounded-xl border border-slate-200 bg-white p-8 shadow-sm text-xs space-y-4">
-                    <div class="text-center border-b-2 border-blue-900 pb-3">
-                        <div class="text-base font-extrabold text-blue-900">MODUL AJAR</div>
-                        <div class="font-bold text-blue-800 mt-0.5" x-text="generatedModul.judul"></div>
-                    </div>
-
-                    <div x-show="activeTab === 'paket' || activeTab === 'modul'" class="space-y-3">
-                        <h4 class="font-bold text-blue-800 uppercase border-b border-blue-700 pb-1">Pengalaman Belajar</h4>
-                        <template x-for="p in (generatedModul.pertemuan || [])" :key="p.id">
-                            <div class="rounded-lg border border-blue-200 overflow-hidden">
-                                <div class="bg-blue-900 text-white px-3 py-1.5 font-bold flex justify-between">
-                                    <span x-text="`PERTEMUAN ${p.nomor}: ${p.judul}`"></span>
-                                    <span x-text="`${p.jp} JP`"></span>
-                                </div>
-                                <template x-for="k in (p.kegiatan || [])" :key="k.id">
-                                    <div class="border-t border-slate-100 px-3 py-2 flex justify-between gap-2">
-                                        <div><strong class="text-blue-900" x-text="k.tahap"></strong></div>
-                                        <span class="text-slate-500 font-semibold shrink-0" x-text="`${k.menit} menit`"></span>
-                                    </div>
-                                </template>
-                            </div>
-                        </template>
-                    </div>
-
-                    <div x-show="activeTab === 'paket' || activeTab === 'materi'" class="space-y-2">
-                        <h4 class="font-bold text-blue-800 uppercase border-b border-blue-700 pb-1">Lampiran 2: Materi Ajar</h4>
-                        <template x-for="(mb, idx) in ((lampiranByJenis('materi')?.bagian) || [])" :key="idx">
-                            <div class="rounded-lg border border-slate-200 p-3">
-                                <div class="font-bold text-slate-800" x-text="mb.judul"></div>
-                                <template x-for="(pg, pi) in (mb.paragraf || [])" :key="pi">
-                                    <p class="mt-1 text-slate-600 leading-relaxed" x-text="pg"></p>
-                                </template>
-                            </div>
-                        </template>
-                    </div>
-
-                    <div x-show="activeTab === 'paket' || activeTab === 'lkpd'" class="space-y-2">
-                        <h4 class="font-bold text-blue-800 uppercase border-b border-blue-700 pb-1">Lampiran 3: LKPD</h4>
-                        <template x-for="(lk, idx) in (lampiranByJenis('lkpd') || [])" :key="idx">
-                            <div class="rounded-lg border border-slate-200 p-3">
-                                <div class="font-bold text-slate-800" x-text="`Pertemuan ${lk.pertemuan || idx+1}: ${lk.judul || ''}`"></div>
-                                <p class="text-slate-500 mt-0.5" x-text="lk.tujuan"></p>
-                            </div>
-                        </template>
-                    </div>
-
-                    <div x-show="activeTab === 'paket' || activeTab === 'asesmen'" class="space-y-2">
-                        <h4 class="font-bold text-blue-800 uppercase border-b border-blue-700 pb-1">Lampiran 1: Asesmen &amp; Rubrik</h4>
-                        <template x-for="(dg, idx) in (lampiranByJenis('diagnostik') || [])" :key="idx">
-                            <div class="rounded-lg border border-slate-200 p-2.5">
-                                <div class="font-semibold text-slate-800" x-text="dg.pertanyaan"></div>
-                                <div class="text-slate-500 mt-0.5" x-text="'Kunci: ' + dg.kunci"></div>
-                            </div>
-                        </template>
-                    </div>
+            {{-- Generated Result: kanvas A4 nyata dari partial dokumen yang sama --}}
+            <template x-if="!busy && generatedId">
+                <div class="flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <iframe x-ref="canvas" :src="canvasUrl" @load="scrollTab()"
+                            title="Pratinjau dokumen A4"
+                            class="w-full border-0 bg-white"
+                            style="height: calc(100vh - 230px); min-height: 560px;"></iframe>
                 </div>
             </template>
         </div>
@@ -416,6 +401,19 @@ function studioRpmGenerator() {
         stepItems: [],
         generatedId: null,
         generatedModul: null,
+        lampiranGagal: [],
+        retryingLampiran: false,
+        canvasUrl: 'about:blank',
+        anchorTab: {
+            identitas: 'bagian-identitas',
+            desain: 'bagian-desain',
+            pengalaman: 'bagian-pengalaman',
+            asesmen: 'lampiran-1',
+            materi: 'lampiran-2',
+            lkpd: 'lampiran-3',
+            media: 'lampiran-5',
+            refleksi: 'bagian-refleksi',
+        },
         form: {
             sebaran_id: sebaranPrefill?.sebaran_id || null,
             teacher_id: sebaranPrefill?.teacher_id || '',
@@ -476,10 +474,60 @@ function studioRpmGenerator() {
                 this.form.judul = tp.materi_pokok || tp.deskripsi.slice(0, 80);
             }
         },
-        lampiranByJenis(jenis) {
-            if (!this.generatedModul || !this.generatedModul.lampiran) return null;
-            const found = this.generatedModul.lampiran.find(l => l.jenis === jenis);
-            return found ? found.isi : null;
+        canvasBuat() {
+            if (!this.generatedId) return 'about:blank';
+            return `{{ url('/cbt/modul-ajar') }}/${this.generatedId}/canvas?v=${Date.now()}`;
+        },
+        pilihTab(tab) {
+            this.activeTab = tab;
+            this.$nextTick(() => this.scrollTab());
+        },
+        scrollTab() {
+            const frame = this.$refs.canvas;
+            if (!frame || !frame.contentWindow) return;
+
+            // Tab "Semua" kembali ke awal dokumen.
+            if (this.activeTab === 'paket') {
+                frame.contentWindow.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            const anchor = this.anchorTab[this.activeTab];
+            if (!anchor || !frame.contentDocument) return;
+            const el = frame.contentDocument.getElementById(anchor);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        },
+        async buatUlangLampiran() {
+            if (!this.generatedId || this.retryingLampiran) return;
+            this.retryingLampiran = true;
+            this.progressText = 'Membuat ulang lampiran...';
+            try {
+                const res = await fetch(`{{ url('/cbt/modul-ajar') }}/${this.generatedId}/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify({ tahap: 'lampiran' })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || 'Kesalahan server');
+
+                const gagal = data.lampiran_gagal || {};
+                this.lampiranGagal = Object.keys(gagal).map(label => ({ label, pesan: gagal[label] }));
+                this.generatedModul = data.modul;
+                this.canvasUrl = this.canvasBuat();
+
+                if (this.lampiranGagal.length) {
+                    this.progressText = 'Lampiran dibuat ulang. Sebagian masih gagal.';
+                    this.notify('warning', 'Sebagian Lampiran Gagal', `${this.lampiranGagal.map(g => g.label).join(', ')} masih gagal dibuat. Coba lagi.`);
+                } else {
+                    this.progressText = 'Semua lampiran berhasil dibuat ulang.';
+                    this.notify('success', 'Lampiran Lengkap', 'Semua bagian lampiran berhasil dibuat.');
+                }
+            } catch (e) {
+                this.progressText = 'Buat ulang lampiran gagal.';
+                this.notify('error', 'Buat Ulang Gagal', e.message);
+            } finally {
+                this.retryingLampiran = false;
+            }
         },
         async mulaiGenerate() {
             if (!this.form.subject_id || !this.form.judul) {
@@ -492,6 +540,7 @@ function studioRpmGenerator() {
             }
 
             this.busy = true;
+            this.lampiranGagal = [];
             this.progressPercent = 5;
             const blok = this.blokInput.split(',').map(v => parseInt(v.trim(), 10)).filter(v => v > 0);
 
@@ -535,6 +584,7 @@ function studioRpmGenerator() {
                 const created = await createRes.json();
                 if (!createRes.ok) throw new Error(created.message || 'Gagal membuat kerangka modul');
                 this.generatedId = created.modul.id;
+                this.canvasUrl = this.canvasBuat();
 
                 let lastData = null;
                 for (let i = 0; i < tahapan.length; i++) {
@@ -551,14 +601,24 @@ function studioRpmGenerator() {
                     const genData = await genRes.json();
                     if (!genRes.ok) throw new Error(`Gagal pada tahap ${tahap}: ${genData.message || 'Kesalahan server'}`);
 
+                    const gagal = genData.lampiran_gagal || {};
+                    Object.keys(gagal).forEach(label => {
+                        this.lampiranGagal.push({ label, pesan: gagal[label] });
+                    });
+
                     this.stepItems[i].status = 'done';
                     this.progressPercent = Math.round(((i + 1) / tahapan.length) * 100);
                     lastData = genData.modul;
+                    this.canvasUrl = this.canvasBuat();
                 }
 
                 this.generatedModul = lastData;
                 this.progressText = 'Selesai! Modul siap dicetak & diunduh.';
-                this.notify('success', 'Generate Berhasil', 'Perangkat pembelajaran berhasil disusun.');
+                if (this.lampiranGagal.length) {
+                    this.notify('warning', 'Sebagian Lampiran Gagal', `${this.lampiranGagal.map(g => g.label).join(', ')} gagal dibuat. Buat ulang bagian ini.`);
+                } else {
+                    this.notify('success', 'Generate Berhasil', 'Perangkat pembelajaran berhasil disusun.');
+                }
             } catch (e) {
                 this.progressText = 'Proses dihentikan.';
                 this.notify('error', 'Generate Gagal', e.message);

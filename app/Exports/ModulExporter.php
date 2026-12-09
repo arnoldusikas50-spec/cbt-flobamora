@@ -88,7 +88,7 @@ class ModulExporter
         );
         $section->addText("Topik : {$modul->judul}", ['bold' => true, 'size' => 10.5, 'color' => '0F172A'], ['alignment' => Jc::CENTER]);
         $section->addText(
-            'Disusun dengan Pendekatan Understanding by Design (UbD)',
+            'Format dokumen: '.($modul->template?->nama ?: 'Modul Ajar'),
             ['italic' => true, 'size' => 9.5, 'color' => '475569'],
             ['alignment' => Jc::CENTER]
         );
@@ -98,7 +98,7 @@ class ModulExporter
         $this->renderIdentifikasi($section, $modul);
         $this->renderDesain($section, $modul, $sekolah);
         $this->renderPengalaman($section, $modul);
-        $this->renderAsesmen($section);
+        $this->renderAsesmen($section, $modul);
         $this->renderRefleksi($section, $modul);
         $this->renderGlosarium($section, $modul);
         $this->renderDaftarPustaka($section, $modul);
@@ -118,9 +118,23 @@ class ModulExporter
         $section->addText($title, ['bold' => true, 'size' => 11, 'color' => '1E40AF']);
     }
 
+    /**
+     * Judul bagian mengikuti template yang dipilih guru, dengan cadangan judul bawaan.
+     */
+    private function judulBagian(ModulAjar $modul, string $kunci, string $bawaan): string
+    {
+        foreach ((array) ($modul->template?->struktur['bagian'] ?? []) as $def) {
+            if (is_array($def) && ($def['kunci'] ?? null) === $kunci && filled($def['judul'] ?? null)) {
+                return (string) $def['judul'];
+            }
+        }
+
+        return $bawaan;
+    }
+
     private function renderIdentitas($section, ModulAjar $modul, string $namaSekolah): void
     {
-        $this->addHeading($section, 'A. IDENTITAS MODUL AJAR');
+        $this->addHeading($section, $this->judulBagian($modul, 'identitas', 'A. IDENTITAS MODUL AJAR'));
         $t = $section->addTable(self::BORDER_STD);
 
         $rows = [
@@ -141,7 +155,7 @@ class ModulExporter
 
     private function renderIdentifikasi($section, ModulAjar $modul): void
     {
-        $this->addHeading($section, 'B. IDENTIFIKASI');
+        $this->addHeading($section, $this->judulBagian($modul, 'identifikasi', 'B. IDENTIFIKASI'));
         $ident = (array) ($modul->bagian['identifikasi'] ?? []);
         $kar = (array) ($ident['karakteristik'] ?? []);
 
@@ -187,7 +201,7 @@ class ModulExporter
 
     private function renderDesain($section, ModulAjar $modul, ?School $sekolah): void
     {
-        $this->addHeading($section, 'C. DESAIN PEMBELAJARAN');
+        $this->addHeading($section, $this->judulBagian($modul, 'desain', 'C. DESAIN PEMBELAJARAN'));
         $desain = (array) ($modul->bagian['desain'] ?? []);
 
         $cpTexts = $modul->modulTp->map(fn ($m) => strip_tags((string) $m->tujuanPembelajaran?->cp?->deskripsi))->filter()->unique()->implode("\n");
@@ -234,7 +248,7 @@ class ModulExporter
 
     private function renderPengalaman($section, ModulAjar $modul): void
     {
-        $this->addHeading($section, 'D. PENGALAMAN BELAJAR');
+        $this->addHeading($section, $this->judulBagian($modul, 'pengalaman', 'D. PENGALAMAN BELAJAR'));
         $section->addText(
             'Pengalaman belajar dirancang berdasarkan prinsip Mindful, Meaningful, dan Joyful dengan model '.($modul->modelPembelajaran?->nama ?? '-').'.',
             ['italic' => true, 'size' => 9.5, 'color' => '475569']
@@ -302,9 +316,9 @@ class ModulExporter
         }
     }
 
-    private function renderAsesmen($section): void
+    private function renderAsesmen($section, ModulAjar $modul): void
     {
-        $this->addHeading($section, 'E. ASESMEN PEMBELAJARAN');
+        $this->addHeading($section, $this->judulBagian($modul, 'asesmen', 'E. ASESMEN PEMBELAJARAN'));
         $t = $section->addTable(self::BORDER_STD);
         $t->addRow();
         $t->addCell(2400, self::CELL_HEADER)->addText('Jenis Asesmen', ['bold' => true, 'color' => 'FFFFFF', 'size' => 9.5]);
@@ -326,7 +340,7 @@ class ModulExporter
 
     private function renderRefleksi($section, ModulAjar $modul): void
     {
-        $this->addHeading($section, 'F. REFLEKSI GURU DAN PESERTA DIDIK');
+        $this->addHeading($section, $this->judulBagian($modul, 'refleksi', 'F. REFLEKSI GURU DAN PESERTA DIDIK'));
         $ref = (array) ($modul->bagian['refleksi'] ?? []);
         $t = $section->addTable(self::BORDER_STD);
         $t->addRow();
@@ -349,7 +363,7 @@ class ModulExporter
         if ($glos === []) {
             return;
         }
-        $this->addHeading($section, 'G. GLOSARIUM');
+        $this->addHeading($section, $this->judulBagian($modul, 'glosarium', 'G. GLOSARIUM'));
         $t = $section->addTable(self::BORDER_STD);
         $t->addRow();
         $t->addCell(2500, self::CELL_HEADER)->addText('Istilah', ['bold' => true, 'color' => 'FFFFFF', 'size' => 9.5]);
@@ -363,7 +377,7 @@ class ModulExporter
 
     private function renderDaftarPustaka($section, ModulAjar $modul): void
     {
-        $this->addHeading($section, 'H. DAFTAR PUSTAKA');
+        $this->addHeading($section, $this->judulBagian($modul, 'daftar_pustaka', 'H. DAFTAR PUSTAKA'));
         $refs = Referensi::query()
             ->where('diverifikasi', true)
             ->where(fn ($q) => $q->whereNull('subject_id')->orWhere('subject_id', $modul->subject_id))

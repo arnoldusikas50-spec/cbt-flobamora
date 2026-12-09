@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\AiKeyResolver;
 use App\Services\GeminiClient;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Generator Sebaran Materi & Rincian Pekan Efektif (RPE) dengan AI Gemini
@@ -23,7 +24,7 @@ class SebaranGeneratorService
 
     /**
      * @param  array<string, mixed>  $params
-     * @return array{rpe_data: list<array<string, mixed>>, materi_units: list<array<string, mixed>>, ai_generated: bool}
+     * @return array{rpe_data: list<array<string, mixed>>, materi_units: list<array<string, mixed>>, ai_generated: bool, tp_total: int, tp_tercakup: int, tp_dengan_jp: int, jp_atp: int}
      */
     public function generate(Subject $subject, User $user, array $params, Collection $tpList): array
     {
@@ -33,6 +34,11 @@ class SebaranGeneratorService
         $mggEfektif = max(1, $totMinggu - $nonEfektif);
         $jpEfektif = $mggEfektif * $jpMinggu;
         $semester = (string) ($params['semester'] ?? 'ganjil');
+
+        // JP hasil ATP adalah acuan resmi bila sudah ada. Selisih terhadap JP
+        // efektif dokumen dicatat di meta oleh pemanggil, tidak ditimpa diam-diam.
+        $jpAtp = (int) $tpList->sum(fn (TujuanPembelajaran $tp) => (int) ($tp->jp ?? 0));
+        $tpDenganJp = $tpList->filter(fn (TujuanPembelajaran $tp) => (int) ($tp->jp ?? 0) > 0)->count();
 
         $rpeDefault = $this->bangunRpeDefault($semester, $totMinggu, $nonEfektif);
         $useAi = (bool) ($params['use_ai'] ?? true);
@@ -45,6 +51,8 @@ class SebaranGeneratorService
                     'kode' => $tp->kode,
                     'deskripsi' => $tp->deskripsi,
                     'materi' => $tp->materi_esensial ?: $tp->materi_pokok,
+                    'urutan_atp' => $tp->urutan,
+                    'jp_atp' => (int) ($tp->jp ?? 0),
                 ])->values()->toJson(JSON_UNESCAPED_UNICODE);
 
                 $system = 'Anda perancang Program Semester & Sebaran Materi Kurikulum Merdeka. Keluaran HANYA JSON valid.';
@@ -54,6 +62,7 @@ Total Jam Efektif tersedia: {$jpEfektif} JP ({$mggEfektif} pekan efektif x {$jpM
 Daftar TP resmi: {$tpJson}
 Fokus materi tambahan: {$params['fokus_materi']}
 Aturan: bagi menjadi beberapa unit materi berurutan, tentukan tingkat_kesulitan (rendah|sedang|tinggi), alokasi_jp (bilangan bulat, total mendekati {$jpEfektif} JP), jumlah_pertemuan, dan daftar_tp yang dicakup.
+Gunakan HANYA id/kode TP dari daftar resmi. Bila TP memiliki jp_atp, jadikan JP tersebut sebagai acuan proporsi alokasi unit.
 Keluaran JSON:
 {"materi_units":[{"nama_unit":"","lingkup_materi":"","tingkat_kesulitan":"rendah|sedang|tinggi","alokasi_jp":8,"jumlah_pertemuan":2,"tp_ids":[1],"daftar_tp":[{"kode":"","deskripsi":""}]}]}
 PROMPT;
@@ -75,21 +84,38 @@ PROMPT;
                         'status' => 'ok',
                     ]);
 
+                    $materiUnits = $this->normalisasiUnits($units, $jpEfektif, $jpMinggu, $tpList);
+
                     return [
                         'rpe_data' => $rpeDefault,
-                        'materi_units' => $this->normalisasiUnits($units, $jpEfektif, $jpMinggu),
+                        'materi_units' => $materiUnits,
                         'ai_generated' => true,
+                        'tp_total' => $tpList->count(),
+                        'tp_tercakup' => $this->hitungTpTercakup($materiUnits, $tpList),
+                        'tp_dengan_jp' => $tpDenganJp,
+                        'jp_atp' => $jpAtp,
                     ];
                 }
-            } catch (\Throwable) {
-                // Fallback ke generator algoritmik di bawah
+            } catch (\Throwable $e) {
+                // Kegagalan AI tidak menggagalkan permintaan: pakai generator algoritmik,
+                // tetapi penyebabnya tetap dicatat supaya bisa ditelusuri.
+                Log::warning('Generator sebaran materi gagal memakai AI; memakai fallback algoritmik.', [
+                    'subject_id' => $subject->id,
+                    'error' => $e->getMessage(),
+                ]);
             }
         }
 
+        $materiUnits = $this->fallbackUnits($subject, $tpList, $jpEfektif, $jpMinggu);
+
         return [
             'rpe_data' => $rpeDefault,
-            'materi_units' => $this->fallbackUnits($subject, $tpList, $jpEfektif, $jpMinggu),
+            'materi_units' => $materiUnits,
             'ai_generated' => false,
+            'tp_total' => $tpList->count(),
+            'tp_tercakup' => $this->hitungTpTercakup($materiUnits, $tpList),
+            'tp_dengan_jp' => $tpDenganJp,
+            'jp_atp' => $jpAtp,
         ];
     }
 
@@ -106,19 +132,48 @@ PROMPT;
         $baseMinggu = intdiv($totMinggu, $count);
         $sisaMinggu = $totMinggu % $count;
 
-        $rows = [];
-        $sisaNonEfektif = $nonEfektif;
+        $totalPerBulan = [];
         foreach ($bulanList as $idx => $bulan) {
-            $totalM = $baseMinggu + ($idx < $sisaMinggu ? 1 : 0);
-            $ne = ($sisaNonEfektif > 0 && ($idx === 0 || $idx === $count - 1)) ? 1 : 0;
-            if ($ne > 0) {
-                $sisaNonEfektif--;
+            $totalPerBulan[$idx] = $baseMinggu + ($idx < $sisaMinggu ? 1 : 0);
+        }
+
+        /*
+         * Seluruh pekan non-efektif harus tampil di RPE: jumlah minggu_efektif tabel
+         * wajib sama dengan kolom sebaran.minggu_efektif, yang dihitung pemanggil sebagai
+         * max(1, total - non-efektif). Karena itu alokasi dibatasi total-1 agar minimal
+         * satu pekan efektif tetap ada (konsisten dengan jp_efektif).
+         */
+        $sisaNonEfektif = min(max(0, $nonEfektif), max(0, $totMinggu - 1));
+        $nonEfektifPerBulan = array_fill(0, $count, 0);
+
+        // Sebar bergantian dari awal dan akhir semester, satu pekan per bulan per putaran;
+        // putaran berikutnya mengisi bulan yang masih punya pekan bersisa.
+        $urutan = [];
+        for ($i = 0; $i < $count; $i++) {
+            $urutan[] = $i;
+            if ($count - 1 - $i > $i) {
+                $urutan[] = $count - 1 - $i;
             }
+        }
+
+        while ($sisaNonEfektif > 0) {
+            foreach ($urutan as $idx) {
+                if ($sisaNonEfektif > 0 && $nonEfektifPerBulan[$idx] < $totalPerBulan[$idx]) {
+                    $nonEfektifPerBulan[$idx]++;
+                    $sisaNonEfektif--;
+                }
+            }
+        }
+
+        $rows = [];
+        foreach ($bulanList as $idx => $bulan) {
+            $totalM = $totalPerBulan[$idx];
+            $ne = $nonEfektifPerBulan[$idx];
             $rows[] = [
                 'bulan' => $bulan,
                 'total_minggu' => $totalM,
-                'minggu_efektif' => max(0, $totalM - $ne),
-                'kegiatan_non_efektif' => $ne > 0 ? ($idx === 0 ? 'MPLS / Awal Semester' : 'Asesmen Akhir Semester') : '-',
+                'minggu_efektif' => $totalM - $ne,
+                'kegiatan_non_efektif' => $ne > 0 ? $this->labelKegiatanNonEfektif($idx, $count) : '-',
             ];
         }
 
@@ -126,30 +181,177 @@ PROMPT;
     }
 
     /**
+     * Keterangan agenda non-efektif untuk satu baris RPE.
+     */
+    private function labelKegiatanNonEfektif(int $idx, int $count): string
+    {
+        return match ($idx) {
+            0 => 'MPLS / Awal Semester',
+            $count - 1 => 'Asesmen Akhir Semester',
+            default => 'Kegiatan Non-Efektif',
+        };
+    }
+
+    /**
+     * Normalisasi unit hasil AI.
+     *
+     * `$tpList` opsional agar pemanggil lama (unit test refleksi) tetap bekerja.
+     * Bila diberikan, id/kode TP karangan model dibuang dan teks TP diganti
+     * dengan rumusan resmi dari database — pola yang sama dengan ATP/ALUT.
+     *
      * @param  array<int, array<string, mixed>>  $units
+     * @param  Collection<int, TujuanPembelajaran>|null  $tpList
      * @return list<array<string, mixed>>
      */
-    private function normalisasiUnits(array $units, int $jpEfektif, int $jpMinggu): array
+    private function normalisasiUnits(array $units, int $jpEfektif, int $jpMinggu, ?Collection $tpList = null): array
     {
+        $units = array_values($units);
+        $bobot = array_map(fn ($u) => max(1, (int) ($u['alokasi_jp'] ?? 2)), $units);
+        $jpPerUnit = $this->bagiJpProporsional($bobot, $jpEfektif);
+        $indeksTp = $tpList === null ? null : $this->indeksTp($tpList);
+
         $hasil = [];
-        $totalAi = max(1, array_sum(array_map(fn ($u) => (int) ($u['alokasi_jp'] ?? 2), $units)));
 
         foreach ($units as $idx => $u) {
-            $jp = max(2, (int) round(((int) ($u['alokasi_jp'] ?? 2) / $totalAi) * $jpEfektif));
+            $jp = $jpPerUnit[$idx];
             $diff = strtolower((string) ($u['tingkat_kesulitan'] ?? 'sedang'));
             if (! in_array($diff, ['rendah', 'sedang', 'tinggi'], true)) {
                 $diff = 'sedang';
             }
+            [$tpIds, $daftarTp] = $this->resolusiTpUnit($u, $indeksTp);
+
             $hasil[] = [
                 'urutan' => $idx + 1,
                 'nama_unit' => (string) ($u['nama_unit'] ?? 'Unit '.($idx + 1)),
                 'lingkup_materi' => (string) ($u['lingkup_materi'] ?? ''),
                 'tingkat_kesulitan' => $diff,
                 'alokasi_jp' => $jp,
-                'jumlah_pertemuan' => max(1, (int) ceil($jp / max(1, $jpMinggu))),
-                'tp_ids' => array_values(array_map('intval', (array) ($u['tp_ids'] ?? []))),
-                'daftar_tp' => (array) ($u['daftar_tp'] ?? []),
+                'jumlah_pertemuan' => $this->pertemuanDariJp($jp, $jpMinggu),
+                'tp_ids' => $tpIds,
+                'daftar_tp' => $daftarTp,
             ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * @param  Collection<int, TujuanPembelajaran>  $tpList
+     * @return array{id: Collection<int, TujuanPembelajaran>, kode: Collection<string, TujuanPembelajaran>}
+     */
+    private function indeksTp(Collection $tpList): array
+    {
+        return [
+            'id' => $tpList->keyBy(fn (TujuanPembelajaran $tp) => (int) $tp->id),
+            'kode' => $tpList
+                ->filter(fn (TujuanPembelajaran $tp) => trim((string) $tp->kode) !== '')
+                ->keyBy(fn (TujuanPembelajaran $tp) => trim((string) $tp->kode)),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $unit
+     * @param  array{id: Collection<int, TujuanPembelajaran>, kode: Collection<string, TujuanPembelajaran>}|null  $indeksTp
+     * @return array{0: list<int>, 1: list<array{kode: string, deskripsi: string}>}
+     */
+    private function resolusiTpUnit(array $unit, ?array $indeksTp): array
+    {
+        if ($indeksTp === null) {
+            return [
+                array_values(array_unique(array_map('intval', (array) ($unit['tp_ids'] ?? [])))),
+                (array) ($unit['daftar_tp'] ?? []),
+            ];
+        }
+
+        $ids = collect((array) ($unit['tp_ids'] ?? []))
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $indeksTp['id']->has($id))
+            ->unique()
+            ->values();
+
+        // AI kadang hanya mengisi daftar_tp tanpa tp_ids; cocokkan lewat kode resmi.
+        if ($ids->isEmpty()) {
+            foreach ((array) ($unit['daftar_tp'] ?? []) as $baris) {
+                $kode = trim((string) ($baris['kode'] ?? ''));
+                $tp = $kode !== '' ? $indeksTp['kode']->get($kode) : null;
+                if ($tp !== null) {
+                    $ids->push((int) $tp->id);
+                }
+            }
+            $ids = $ids->unique()->values();
+        }
+
+        $daftar = $ids
+            ->map(function (int $id) use ($indeksTp): array {
+                $tp = $indeksTp['id']->get($id);
+
+                return [
+                    'kode' => trim((string) ($tp?->kode ?? '')),
+                    'deskripsi' => (string) ($tp?->deskripsi ?? ''),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [$ids->all(), $daftar];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $materiUnits
+     * @param  Collection<int, TujuanPembelajaran>  $tpList
+     */
+    private function hitungTpTercakup(array $materiUnits, Collection $tpList): int
+    {
+        $valid = $tpList->map(fn (TujuanPembelajaran $tp) => (int) $tp->id);
+
+        return collect($materiUnits)
+            ->flatMap(fn (array $unit) => (array) ($unit['tp_ids'] ?? []))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->intersect($valid)
+            ->count();
+    }
+
+    private function pertemuanDariJp(int $jp, int $jpMinggu): int
+    {
+        if ($jp <= 0) {
+            return 0;
+        }
+
+        return max(1, (int) ceil($jp / max(1, $jpMinggu)));
+    }
+
+    /**
+     * Bagi total JP ke unit secara proporsional terhadap $bobot, lalu bulatkan dengan
+     * metode sisa terbesar sehingga jumlah akhir TEPAT sama dengan $jpTotal.
+     *
+     * @param  list<int>  $bobot
+     * @return list<int>
+     */
+    private function bagiJpProporsional(array $bobot, int $jpTotal): array
+    {
+        $n = count($bobot);
+        if ($n === 0) {
+            return [];
+        }
+
+        // Lantai 2 JP per unit, otomatis turun bila total JP tidak cukup.
+        $hasil = array_fill(0, $n, min(2, intdiv($jpTotal, $n)));
+        $sisa = $jpTotal - array_sum($hasil);
+        $totalBobot = max(1, array_sum($bobot));
+        $pecahan = [];
+
+        foreach ($bobot as $idx => $b) {
+            $ideal = ($b / $totalBobot) * $sisa;
+            $bulat = (int) floor($ideal);
+            $hasil[$idx] += $bulat;
+            $pecahan[$idx] = $ideal - $bulat;
+        }
+
+        // Sisa pembulatan ke bawah diberikan ke unit dengan pecahan terbesar.
+        arsort($pecahan);
+        foreach (array_slice(array_keys($pecahan), 0, $jpTotal - array_sum($hasil)) as $idx) {
+            $hasil[$idx]++;
         }
 
         return $hasil;
@@ -167,26 +369,31 @@ PROMPT;
                 'lingkup_materi' => 'Penguasaan konsep esensial dan penerapan kontekstual',
                 'tingkat_kesulitan' => 'sedang',
                 'alokasi_jp' => $jpEfektif,
-                'jumlah_pertemuan' => max(1, (int) ceil($jpEfektif / max(1, $jpMinggu))),
+                'jumlah_pertemuan' => $this->pertemuanDariJp($jpEfektif, $jpMinggu),
                 'tp_ids' => [],
                 'daftar_tp' => [],
             ]];
         }
 
         $count = $tpList->count();
-        $jpPerTp = max(2, intdiv($jpEfektif, $count));
-        $sisa = max(0, $jpEfektif - ($jpPerTp * $count));
+        // Bila TP sudah punya JP hasil ATP, pakai JP itu sebagai bobot proporsi;
+        // TP tanpa JP tetap berbobot 1. Total akhir tetap tepat jp_efektif.
+        $bobot = $tpList
+            ->map(fn (TujuanPembelajaran $tp) => max(1, (int) ($tp->jp ?? 0)))
+            ->values()
+            ->all();
+        $jpPerUnit = $this->bagiJpProporsional($bobot, $jpEfektif);
         $units = [];
 
         foreach ($tpList->values() as $idx => $tp) {
-            $jp = $jpPerTp + ($idx === $count - 1 ? $sisa : 0);
+            $jp = $jpPerUnit[$idx];
             $units[] = [
                 'urutan' => $idx + 1,
                 'nama_unit' => $tp->materi_pokok ?: ($tp->materi_esensial ?: "Unit {$tp->kode}"),
                 'lingkup_materi' => $tp->deskripsi,
                 'tingkat_kesulitan' => 'sedang',
                 'alokasi_jp' => $jp,
-                'jumlah_pertemuan' => max(1, (int) ceil($jp / max(1, $jpMinggu))),
+                'jumlah_pertemuan' => $this->pertemuanDariJp($jp, $jpMinggu),
                 'tp_ids' => [$tp->id],
                 'daftar_tp' => [['kode' => $tp->kode, 'deskripsi' => $tp->deskripsi]],
             ];

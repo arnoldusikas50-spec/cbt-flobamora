@@ -1,25 +1,44 @@
 @extends('layouts.cbt_admin')
 
-@section('title', $sebaran->nama_dokumen)
-@section('page-title', $sebaran->nama_dokumen)
+@section('title')
+{{ $sebaran->nama_dokumen }}
+@endsection
+@section('page-title')
+{{ $sebaran->nama_dokumen }}
+@endsection
 @section('page-icon', 'ri-calendar-check-line')
 
 @section('content')
 <div class="space-y-5" x-data="sebaranDetail()">
     {{-- Top Action & Metadata Card --}}
+    @php
+        $status = (string) $sebaran->status;
+        $statusClass = match ($status) {
+            'disetujui' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+            'diajukan' => 'border-sky-200 bg-sky-50 text-sky-700',
+            'ditolak' => 'border-rose-200 bg-rose-50 text-rose-700',
+            default => 'border-amber-200 bg-amber-50 text-amber-800',
+        };
+        $statusLabel = ucfirst($status);
+    @endphp
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="space-y-2.5">
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
-                        <i class="ri-pencil-line"></i> {{ ucfirst($sebaran->status) }}
+                    <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-semibold {{ $statusClass }}">
+                        <i class="ri-flag-line"></i> {{ $statusLabel }}
                     </span>
                     <span class="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-bold text-indigo-700">
                         <i class="ri-barcode-line"></i> {{ $sebaran->kode_sebaran }}
                     </span>
                     <span class="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 font-semibold text-sky-700">
-                        <i class="ri-pie-chart-line"></i> Semester {{ $sebaran->academic_semester_id === 2 ? 'Genap (II)' : 'Ganjil (I)' }}
+                        <i class="ri-pie-chart-line"></i> Semester {{ $sebaran->labelSemester() }}
                     </span>
+                    @if($sebaran->ai_generated)
+                        <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">
+                            <i class="ri-sparkling-line"></i> AI
+                        </span>
+                    @endif
                 </div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
                     <span class="inline-flex items-center gap-1.5">
@@ -38,9 +57,66 @@
                         <i class="ri-time-line text-emerald-600"></i> Beban: <strong class="text-slate-900">{{ $sebaran->jp_per_minggu }} JP/Pekan</strong> &middot; <strong class="text-emerald-700">{{ $sebaran->jp_efektif }} JP Efektif</strong> ({{ $sebaran->minggu_efektif }}/{{ $sebaran->total_minggu_semester }} Pekan)
                     </span>
                 </div>
+                @if($tpStale > 0 || (($meta['jp_selisih'] ?? null) !== null && (int) $meta['jp_selisih'] !== 0) || (($meta['unit_tanpa_jp'] ?? 0) > 0))
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    @if($tpStale > 0)
+                        <span class="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-700" title="TP source sudah dihapus atau keluar dari scope semester/tingkat/status">
+                            <i class="ri-link-unlink"></i> {{ $tpStale }} TP snapshot tidak valid lagi
+                        </span>
+                    @endif
+                    @if(($meta['jp_selisih'] ?? null) !== null && (int) $meta['jp_selisih'] !== 0)
+                        <span class="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800" title="JP hasil ATP berbeda dari JP efektif dokumen">
+                            <i class="ri-scales-3-line"></i> JP ATP {{ $meta['jp_atp'] }} &middot; JP sebaran {{ $sebaran->jp_efektif }} &middot; selisih {{ (int) $meta['jp_selisih'] }}
+                        </span>
+                    @endif
+                    @if(($meta['unit_tanpa_jp'] ?? 0) > 0)
+                        <span class="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
+                            <i class="ri-error-warning-line"></i> {{ $meta['unit_tanpa_jp'] }} unit tanpa JP
+                        </span>
+                    @endif
+                </div>
+                @endif
             </div>
 
             <div class="flex flex-wrap items-center gap-2 text-xs shrink-0">
+                @if($bebas && $sebaran->status === 'diajukan')
+                    <button type="button" @click="ubahStatus('disetujui')" :disabled="busyStatus"
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60">
+                        <i class="ri-check-line"></i> Setujui
+                    </button>
+                    <button type="button" @click="ubahStatus('ditolak')" :disabled="busyStatus"
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60">
+                        <i class="ri-close-line"></i> Tolak
+                    </button>
+                @endif
+                @if(!$bebas && in_array($sebaran->status, ['draft', 'ditolak'], true))
+                    <button type="button" @click="ubahStatus('diajukan')" :disabled="busyStatus"
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-60">
+                        <i class="ri-send-plane-line"></i> Ajukan
+                    </button>
+                @endif
+                @if($bebas && $sebaran->status === 'disetujui')
+                    <button type="button" @click="ubahStatus('draft')" :disabled="busyStatus"
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-60">
+                        <i class="ri-arrow-go-back-line"></i> Kembalikan
+                    </button>
+                @endif
+                @if($bebas || $sebaran->status !== 'disetujui')
+                <button type="button" @click="regenerate()" :disabled="regenerating"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-60">
+                    <i :class="regenerating ? 'ri-loader-4-line animate-spin' : 'ri-refresh-line'"></i>
+                    <span x-text="regenerating ? 'Menyusun...' : 'Susun Ulang'"></span>
+                </button>
+                @else
+                <span class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 font-semibold text-slate-400"
+                      title="Dokumen yang sudah disetujui hanya dapat disusun ulang oleh admin/panitia.">
+                    <i class="ri-lock-2-line"></i> Susun Ulang
+                </span>
+                @endif
+                <button type="button" @click="bukaRiwayat()"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50">
+                    <i class="ri-history-line"></i> Riwayat
+                </button>
                 <a href="{{ route('cbt.guru.sebaran.export_word', $sebaran) }}"
                    class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 font-semibold text-indigo-700 hover:bg-indigo-100 transition">
                     <i class="ri-file-word-2-line"></i> Unduh Word
@@ -111,7 +187,7 @@
                 </tbody>
                 <tfoot class="bg-slate-50/80 border-t border-slate-200 font-bold text-slate-700">
                     <tr>
-                        <td colspan="2" class="px-4 py-2.5 text-right uppercase tracking-wider text-[11px] text-slate-500">Total Semester {{ $sebaran->academic_semester_id === 2 ? 'Genap' : 'Ganjil' }}</td>
+                        <td colspan="2" class="px-4 py-2.5 text-right uppercase tracking-wider text-[11px] text-slate-500">Total Semester {{ $sebaran->labelSemester() }}</td>
                         <td class="px-4 py-2.5 text-center">{{ $sebaran->total_minggu_semester }} Minggu</td>
                         <td class="px-4 py-2.5 text-center text-emerald-700 bg-emerald-50/50">{{ $sebaran->minggu_efektif }} Minggu</td>
                         <td class="px-4 py-2.5 text-slate-500 font-medium">Total {{ $sebaran->jp_efektif }} JP Efektif Pembelajaran</td>
@@ -133,7 +209,7 @@
                 <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100"><i class="ri-node-tree text-base"></i></span>
                 <div>
                     <h4 class="text-sm font-bold text-slate-800">Peta Distribusi Lingkup Materi, Dekomposisi TP &amp; Alokasi Pertemuan</h4>
-                    <p class="text-xs text-slate-500">Alokasi jam proporsional berbasis tingkat kesulitan kompetensi.</p>
+                    <p class="text-xs text-slate-500">Alokasi jam proporsional berbasis tingkat kesulitan kompetensi; unit mengacu pada TP resmi hasil ATP/ALUT.</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 text-xs">
@@ -192,6 +268,12 @@
                             @empty
                                 <span class="text-slate-400 italic">-</span>
                             @endforelse
+                            @if(($stalePerUnit[$idx] ?? 0) > 0)
+                                <div class="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700"
+                                     title="TP sumber unit ini sudah dihapus atau keluar dari scope semester/tingkat/status">
+                                    <i class="ri-link-unlink"></i> {{ $stalePerUnit[$idx] }} TP tidak valid lagi
+                                </div>
+                            @endif
                         </td>
                         <td class="px-3 py-3.5 text-center font-bold text-slate-800 whitespace-nowrap">{{ $unit['alokasi_jp'] ?? 0 }} JP</td>
                         <td class="px-3 py-3.5 text-center font-semibold text-indigo-700 whitespace-nowrap">{{ $unit['jumlah_pertemuan'] ?? 1 }} Pertemuan</td>
@@ -219,6 +301,57 @@
             </table>
         </div>
     </div>
+
+    {{-- Riwayat versi dokumen --}}
+    <div x-show="riwayatTerbuka" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+         @keydown.escape.window="riwayatTerbuka = false">
+        <div class="w-full max-w-2xl rounded-2xl bg-white shadow-xl" @click.outside="riwayatTerbuka = false">
+            <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+                <h4 class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                    <i class="ri-history-line text-indigo-600"></i> Riwayat Versi Dokumen
+                </h4>
+                <button type="button" @click="riwayatTerbuka = false" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+                    <i class="ri-close-line text-lg"></i>
+                </button>
+            </div>
+            <div class="max-h-[60vh] overflow-y-auto p-5">
+                <template x-if="memuatRiwayat">
+                    <p class="py-8 text-center text-xs text-slate-500"><i class="ri-loader-4-line animate-spin"></i> Memuat riwayat...</p>
+                </template>
+                <template x-if="!memuatRiwayat && riwayat.length === 0">
+                    <p class="py-8 text-center text-xs text-slate-500">Belum ada versi tersimpan. Versi dibuat otomatis setiap kali dokumen disusun ulang atau dipulihkan.</p>
+                </template>
+                <ul class="space-y-2">
+                    <template x-for="v in riwayat" :key="v.id">
+                        <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5">
+                            <div class="text-xs">
+                                <div class="font-semibold text-slate-800" x-text="v.nama_dokumen"></div>
+                                <div class="text-[11px] text-slate-500">
+                                    <span x-text="v.created_at"></span> &middot;
+                                    <span x-text="v.jumlah_unit + ' unit / ' + v.total_jp + ' JP'"></span>
+                                    <template x-if="v.user"><span> &middot; <span x-text="v.user"></span></span></template>
+                                    <template x-if="v.alasan"><span> &middot; <span x-text="v.alasan"></span></span></template>
+                                </div>
+                            </div>
+                            @if($bebas || $sebaran->status !== 'disetujui')
+                            <button type="button" @click="pulihkan(v.id)" :disabled="memulihkan === v.id"
+                                    class="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-[11px] font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-60">
+                                <i class="ri-arrow-go-back-line"></i>
+                                <span x-text="memulihkan === v.id ? 'Memulihkan...' : 'Pulihkan'"></span>
+                            </button>
+                            @else
+                            <span class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-400"
+                                  title="Dokumen yang sudah disetujui hanya dapat dipulihkan oleh admin/panitia.">
+                                <i class="ri-lock-2-line"></i> Terkunci
+                            </span>
+                            @endif
+                        </li>
+                    </template>
+                </ul>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -226,6 +359,12 @@ function sebaranDetail() {
     return {
         showRpe: false,
         duplicating: false,
+        regenerating: false,
+        busyStatus: false,
+        riwayatTerbuka: false,
+        memuatRiwayat: false,
+        memulihkan: null,
+        riwayat: [],
         notify(type, title, message) {
             window.dispatchEvent(new CustomEvent('toast', { detail: { type, title, message } }));
         },
@@ -248,6 +387,96 @@ function sebaranDetail() {
                 this.notify('error', 'Kesalahan', 'Gagal menghubungi server.');
             } finally {
                 this.duplicating = false;
+            }
+        },
+        async regenerate() {
+            if (this.regenerating) return;
+            const pesan = 'Susun ulang sebaran dari TP yang sah saat ini? Versi lama otomatis disimpan ke riwayat.';
+            const setuju = window.cbtConfirm
+                ? await window.cbtConfirm(pesan, { title: 'Susun ulang sebaran?', okText: 'Ya, susun ulang', icon: 'question' })
+                : confirm(pesan);
+            if (!setuju) return;
+            this.regenerating = true;
+            try {
+                const res = await fetch('{{ route("cbt.guru.sebaran.regenerate", $sebaran) }}', {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify({ use_ai: true })
+                });
+                const d = await res.json();
+                if (!res.ok) {
+                    this.notify('error', 'Gagal', d.message || 'Gagal menyusun ulang sebaran.');
+                    return;
+                }
+                this.notify('success', 'Disusun Ulang', d.message || 'Sebaran berhasil disusun ulang.');
+                setTimeout(() => window.location.reload(), 700);
+            } catch (e) {
+                this.notify('error', 'Kesalahan', 'Gagal menghubungi server.');
+            } finally {
+                this.regenerating = false;
+            }
+        },
+        async ubahStatus(status) {
+            if (this.busyStatus) return;
+            this.busyStatus = true;
+            try {
+                const res = await fetch('{{ route("cbt.guru.sebaran.update", $sebaran) }}', {
+                    method: 'PUT',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify({ status })
+                });
+                const d = await res.json();
+                if (!res.ok) {
+                    this.notify('error', 'Gagal', d.message || 'Status gagal diubah.');
+                    return;
+                }
+                this.notify('success', 'Status Diubah', 'Status dokumen kini: ' + status + '.');
+                setTimeout(() => window.location.reload(), 600);
+            } catch (e) {
+                this.notify('error', 'Kesalahan', 'Gagal menghubungi server.');
+            } finally {
+                this.busyStatus = false;
+            }
+        },
+        async bukaRiwayat() {
+            this.riwayatTerbuka = true;
+            this.memuatRiwayat = true;
+            try {
+                const res = await fetch('{{ route("cbt.guru.sebaran.versi", $sebaran) }}', {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const d = await res.json();
+                this.riwayat = d.data || [];
+            } catch (e) {
+                this.notify('error', 'Kesalahan', 'Gagal memuat riwayat.');
+            } finally {
+                this.memuatRiwayat = false;
+            }
+        },
+        async pulihkan(id) {
+            if (this.memulihkan) return;
+            const pesan = 'Pulihkan versi ini? Kondisi saat ini akan disimpan sebagai versi baru.';
+            const setuju = window.cbtConfirm
+                ? await window.cbtConfirm(pesan, { title: 'Pulihkan versi?', okText: 'Ya, pulihkan', icon: 'warning' })
+                : confirm(pesan);
+            if (!setuju) return;
+            this.memulihkan = id;
+            try {
+                const res = await fetch(`{{ url('/cbt/sebaran') }}/{{ $sebaran->id }}/versi/${id}/pulihkan`, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+                });
+                const d = await res.json();
+                if (!res.ok) {
+                    this.notify('error', 'Gagal', d.message || 'Versi gagal dipulihkan.');
+                    return;
+                }
+                this.notify('success', 'Dipulihkan', d.message || 'Versi berhasil dipulihkan.');
+                setTimeout(() => window.location.reload(), 700);
+            } catch (e) {
+                this.notify('error', 'Kesalahan', 'Gagal menghubungi server.');
+            } finally {
+                this.memulihkan = null;
             }
         }
     };

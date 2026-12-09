@@ -1,7 +1,11 @@
 @extends('layouts.cbt_admin')
 
-@section('title', $modul->judul)
-@section('page-title', $modul->judul)
+@section('title')
+{{ $modul->judul }}
+@endsection
+@section('page-title')
+{{ $modul->judul }}
+@endsection
 @section('page-icon', 'ri-book-open-line')
 
 @section('styles')

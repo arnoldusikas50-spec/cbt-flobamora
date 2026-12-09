@@ -40,7 +40,11 @@ class TujuanGuruService
             ->with(['subject', 'teacher', 'academicSemester', 'atpSemester'])
             // Alias mempertahankan nama atribut lama (`kartu_soal_items_count`,
             // `questions_count`) yang dibaca resources/views/guru/tujuan/index.blade.php.
-            ->withCount(['kartuItems as kartu_soal_items_count', 'soal as questions_count'])
+            ->withCount([
+                'kartuItems as kartu_soal_items_count',
+                'soal as questions_count',
+                'sebaranLinks as sebaran_links_count',
+            ])
             // Filter semester memakai semester efektif: alokasi ATP bila ada,
             // fallback semester asal — konsisten dengan dokumen ATP.
             ->when($semester !== null && $semester !== '' && $semester !== 'all',
