@@ -79,6 +79,7 @@ class SebaranMateriController extends Controller
         // yang sedang aktif, supaya angka di setiap tab tetap bermakna.
         $statusCounts = (clone $query)
             ->reorder()
+            ->select([])
             ->selectRaw('LOWER(status) as status_key, COUNT(*) as total')
             ->groupBy('status_key')
             ->pluck('total', 'status_key')
