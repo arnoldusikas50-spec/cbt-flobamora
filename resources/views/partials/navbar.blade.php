@@ -45,8 +45,8 @@ $roleIcon = match (StaffRole::of($user)) {
      @keydown.escape.stop.prevent="closePanel(true)"
      @click.outside="closePanel()"
      @focusin.window="if (!$el.contains($event.target)) closePanel()">
-    <div class="navbar-leading flex items-center gap-2.5 sm:gap-3">
-        <a href="{{ route('cbt.admin.dashboard') }}" class="navbar-logo-link hidden max-lg:flex items-center mr-1" title="Beranda Dashboard">
+    <div class="flex items-center gap-2.5 sm:gap-3">
+        <a href="{{ route('cbt.admin.dashboard') }}" class="hidden max-lg:flex items-center mr-1 transition-transform hover:scale-[1.02]" title="Beranda Dashboard">
             <img src="{{ asset('assets/img/logo_cbt.png') }}"
                  alt="Logo CBT"
                  class="navbar-logo h-8 w-auto object-contain"
@@ -55,7 +55,7 @@ $roleIcon = match (StaffRole::of($user)) {
 
         <button type="button"
                 id="sidebar-toggle"
-                class="sidebar-toggle-btn flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 hover:border-primary-300 dark:hover:border-primary-700 transition cursor-pointer shadow-xs"
+                class="flex shrink-0 items-center justify-center size-11 lg:size-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 hover:border-primary-300 dark:hover:border-primary-700 transition cursor-pointer shadow-xs"
                 :class="{ 'is-active bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 border-primary-300 dark:border-primary-800': sidebarMini }"
                 :aria-pressed="sidebarMini"
                 :aria-expanded="desktopSidebar ? !sidebarMini : mobileSidebarOpen"
@@ -67,20 +67,20 @@ $roleIcon = match (StaffRole::of($user)) {
                 title="Menu navigasi"
                 :aria-label="desktopSidebar ? (sidebarMini ? 'Perlebar menu samping' : 'Perkecil menu samping') : (mobileSidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi')"
                 :title="desktopSidebar ? (sidebarMini ? 'Perlebar menu samping' : 'Perkecil menu samping') : (mobileSidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi')">
-            <i class="ri ri-grid-fill sidebar-toggle-icon-mini text-base" aria-hidden="true"></i>
-            <i class="ri ri-list-unordered sidebar-toggle-icon-drawer text-lg" aria-hidden="true"></i>
+            <i class="ri ri-grid-fill hidden lg:inline-block text-base" aria-hidden="true"></i>
+            <i class="ri ri-list-unordered lg:hidden text-lg" aria-hidden="true"></i>
         </button>
 
         @unless($isSupervisor)
-        <div class="navbar-period hidden sm:flex items-center">
-            <div class="navbar-active-pill inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200/80 dark:border-primary-800/80 shadow-xs">
-                <span class="pill-item flex items-center gap-1.5 whitespace-nowrap">
+        <div class="hidden sm:flex items-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200/80 dark:border-primary-800/80 shadow-xs">
+                <span class="flex items-center gap-1.5 whitespace-nowrap">
                     <i class="ri-calendar-fill text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                     {{ $tpLabel ?: 'Periode belum diatur' }}
                 </span>
                 @if($tpLabel)
-                <span class="pill-divider w-px h-3.5 bg-primary-300 dark:bg-primary-700" aria-hidden="true"></span>
-                <span class="pill-item flex items-center gap-1.5 whitespace-nowrap">
+                <span class="w-px h-3.5 bg-primary-300 dark:bg-primary-700" aria-hidden="true"></span>
+                <span class="flex items-center gap-1.5 whitespace-nowrap">
                     <i class="ri-bookmark-fill text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                     Smt: {{ $smtLabel }}
                 </span>
@@ -97,10 +97,10 @@ $roleIcon = match (StaffRole::of($user)) {
         </span>
     </div>
 
-    <ul class="navbar-actions flex items-center gap-1 sm:gap-2 list-none m-0 p-0">
+    <ul class="flex items-center gap-1 sm:gap-2 list-none m-0 p-0">
         <li class="flex items-center">
             <button type="button"
-                    class="navbar-icon-btn hs-tooltip flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    class="hs-tooltip relative flex shrink-0 items-center justify-center max-lg:size-11 size-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     id="theme-toggle"
                     title="Tema gelap"
                     aria-label="Tema gelap"
@@ -115,7 +115,7 @@ $roleIcon = match (StaffRole::of($user)) {
              layar 320px. --}}
         <li class="flex items-center relative">
             <button type="button"
-                    class="navbar-icon-btn hs-tooltip flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                    class="hs-tooltip relative flex shrink-0 items-center justify-center max-lg:size-11 size-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                     @click="togglePanel('notifications', $event.currentTarget)"
                     aria-haspopup="dialog"
                     aria-controls="navbar-notifications"
@@ -132,14 +132,14 @@ $roleIcon = match (StaffRole::of($user)) {
                  x-transition:leave="transition ease-in duration-100"
                  x-transition:leave-start="opacity-100 scale-100 translate-y-0"
                  x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                 class="navbar-panel navbar-notif-dropdown absolute top-full right-0 mt-2 w-72 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-0 z-50 overflow-hidden"
+                 class="absolute top-full right-0 mt-2 w-72 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-0 z-50 overflow-hidden max-sm:fixed max-sm:top-[72px] max-sm:left-3 max-sm:right-3 max-sm:mt-0 max-sm:w-auto max-sm:max-w-none"
                  role="dialog" aria-label="Notifikasi">
-                <div class="notif-header flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-700/60 bg-slate-50/50 dark:bg-slate-800/50">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-700/60 bg-slate-50/50 dark:bg-slate-800/50">
                     <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Notifikasi</span>
                     <i class="ri-check-double-line text-slate-400 text-xs" aria-hidden="true"></i>
                 </div>
-                <div class="notif-body p-4">
-                    <div class="notif-empty flex flex-col items-center justify-center py-4 text-center text-slate-400">
+                <div class="p-4">
+                    <div class="flex flex-col items-center justify-center gap-1.5 py-4 text-center text-xs text-slate-400">
                         <i class="ri-notification-off-line text-2xl mb-1 text-slate-300 dark:text-slate-600" aria-hidden="true"></i>
                         <p class="text-xs m-0">Belum ada notifikasi baru</p>
                     </div>
@@ -148,7 +148,7 @@ $roleIcon = match (StaffRole::of($user)) {
         </li>
         <li class="hidden xl:flex items-center">
             <button type="button"
-                    class="navbar-icon-btn hs-tooltip flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                    class="hs-tooltip relative flex shrink-0 items-center justify-center max-lg:size-11 size-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                     onclick="(async () => { try { if (document.fullscreenElement) { await document.exitFullscreen?.(); } else { await document.documentElement.requestFullscreen?.(); } } catch (_) {} })()"
                     aria-label="Layar penuh">
                 <i class="ri-fullscreen-line text-base" aria-hidden="true"></i>
@@ -156,7 +156,7 @@ $roleIcon = match (StaffRole::of($user)) {
             </button>
         </li>
         <li class="hidden 2xl:flex items-center">
-            <div class="navbar-clock flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 shadow-2xs" title="Waktu saat ini">
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 shadow-2xs" title="Waktu saat ini">
                 <i class="ri ri-time-line text-primary-500" aria-hidden="true"></i>
                 <span id="live-clock">--:--:--</span>
             </div>
@@ -174,7 +174,7 @@ $roleIcon = match (StaffRole::of($user)) {
                      alt="Foto {{ $userName }}"
                      data-fallback-src="{{ $defaultAvatar }}"
                      onerror="this.onerror = null; this.src = this.dataset.fallbackSrc;">
-                <span class="navbar-user-info hidden lg:flex flex-col text-left">
+                <span class="hidden lg:flex flex-col text-left">
                     <span class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight block truncate max-w-[120px]">{{ $userName }}</span>
                     <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 capitalize block">{{ $userRole }}</span>
                 </span>
@@ -188,18 +188,18 @@ $roleIcon = match (StaffRole::of($user)) {
                  x-transition:leave="transition ease-in duration-100"
                  x-transition:leave-start="opacity-100 scale-100 translate-y-0"
                  x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                 class="navbar-panel dropdown-menu-user absolute top-full right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-3 z-50"
+                 class="absolute top-full right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-3 z-50"
                  role="dialog" aria-label="Menu pengguna">
-                <div class="dropdown-user-header flex flex-col items-center text-center pb-3 border-b border-slate-100 dark:border-slate-700/60">
+                <div class="flex flex-col items-center text-center pb-3 border-b border-slate-100 dark:border-slate-700/60">
                     <img src="{{ $avatar }}"
                          class="w-12 h-12 rounded-full object-cover ring-2 ring-primary-500/20 mb-2"
                          alt="Foto {{ $userName }}"
                          data-fallback-src="{{ $defaultAvatar }}"
                          onerror="this.onerror = null; this.src = this.dataset.fallbackSrc;">
-                    <p class="name text-xs font-bold text-slate-800 dark:text-slate-100 m-0">{{ $userName }}</p>
-                    <span class="role text-[10px] font-medium text-slate-500 dark:text-slate-400 capitalize mt-0.5">{{ $userRole }}</span>
+                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100 m-0">{{ $userName }}</p>
+                    <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 capitalize mt-0.5">{{ $userRole }}</span>
                 </div>
-                <div class="dropdown-user-footer flex items-center gap-2 mt-3 pt-1">
+                <div class="flex items-center gap-2 mt-3 pt-1">
                     <a href="{{ $profilLink }}"
                        class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                         <i class="ri-account-circle-fill" aria-hidden="true"></i>

@@ -131,6 +131,7 @@ button,
         @apply cursor-help underline decoration-dotted;
     }
 }
+
 /* ── Scan Blade & JS files for utility class names ─────────────────────────── */
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
@@ -389,25 +390,6 @@ html[data-role] .sidebar-nav-link.is-active {
     border-color: color-mix(in srgb, var(--role-accent, #0b5fef) 48%, transparent);
 }
 
-/* Ikon judul halaman — permukaan identitas ketiga, dipakai semua halaman staf. */
-.role-page-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 0.75rem;
-    flex-shrink: 0;
-    background: var(--role-accent-soft, #e1edff);
-    color: var(--role-accent, #0b5fef);
-    font-size: 1.25rem;
-}
-
-html.dark .role-page-icon {
-    background: color-mix(in srgb, var(--role-accent-on-dark, #5a95ff) 20%, transparent);
-    color: var(--role-accent-on-dark, #5a95ff);
-}
-
 /* Backdrop modal & sidebar mobile — dipindah dari backend-base.css
    (.modal-backdrop Bootstrap). z-index tetap di-inline style pemakai. */
 .modal-backdrop {
@@ -422,38 +404,9 @@ html.dark .role-page-icon {
 }
 
 @media (max-width: 991.98px) {
-
-    .app-sidebar.mobile-open {
+.app-sidebar.mobile-open {
         transform: none;
         box-shadow: 0 0 30px rgba(0, 0, 0, 0.3);
-    }
-}
-
-.sidebar-close-btn {
-    display: none;
-}
-
-@media (max-width: 991.98px) {
-    .sidebar-close-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        /* 44px: satu-satunya jalan keluar laci selain backdrop/Esc, jadi ia
-           harus memenuhi ambang target sentuh iOS HIG & WCAG 2.5.8. */
-        width: 2.75rem;
-        height: 2.75rem;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 0.4rem;
-        background: rgba(255, 255, 255, 0.08);
-        color: rgba(255, 255, 255, 0.85);
-        font-size: 0.8rem;
-        cursor: pointer;
-        transition: all 0.15s ease;
-    }
-
-    .sidebar-close-btn:hover {
-        background: rgba(255, 255, 255, 0.2);
-        color: #ffffff;
     }
 }
 
@@ -485,16 +438,14 @@ html.dark .role-page-icon {
     background: rgba(255, 255, 255, 0.22);
 }
 
-/* Laci mobile: kunci gulir yang berlaku juga di iOS. Target sentuh 44px untuk
-   baris menu kini ditulis sebagai utilitas max-lg:min-h-11 di partial sidebar. */
 @media (max-width: 991.98px) {
-    /* Jarak antarbaris dinaikkan dari 4px supaya dua baris 44px tidak saling
+/* Jarak antarbaris dinaikkan dari 4px supaya dua baris 44px tidak saling
        menempel dan salah tap saat jari bergeser. */
     .sidebar-scroll ul[role="list"] {
         row-gap: 0.375rem;
     }
 
-    /* iOS Safari: `overflow: hidden` pada <body> tidak menghentikan gulir latar
+/* iOS Safari: `overflow: hidden` pada <body> tidak menghentikan gulir latar
        (rubber-band). `contain` mencegah gesture di menu merambat ke halaman,
        `touch-action: pan-y` membatasi ke satu sumbu, dan momentum scroll tetap
        aktif lewat -webkit-overflow-scrolling. */
@@ -502,48 +453,6 @@ html.dark .role-page-icon {
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
         touch-action: pan-y;
-    }
-}
-
-/* ── Toggle sidebar ─────────────────────────────────────────────────────── */
-.sidebar-toggle-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border: 0;
-    border-radius: 0.4rem;
-    background: transparent;
-    color: var(--cbt-ink-muted);
-    font-size: 1.05rem;
-}
-
-.sidebar-toggle-btn:hover {
-    background: var(--cbt-surface-muted);
-    color: var(--cbt-primary);
-}
-
-.sidebar-toggle-btn.is-active {
-    background: var(--cbt-primary-soft);
-    color: var(--cbt-primary);
-}
-
-.sidebar-toggle-icon-mini {
-    display: none;
-}
-
-.sidebar-toggle-icon-drawer {
-    display: inline-block;
-}
-
-@media (min-width: 992px) {
-    .sidebar-toggle-icon-mini {
-        display: inline-block;
-    }
-
-    .sidebar-toggle-icon-drawer {
-        display: none;
     }
 }
 
@@ -566,44 +475,10 @@ html.dark .role-page-icon {
     }
 }
 
-/* Pengguna yang meminta gerak dikurangi tetap mendapat konten pada keadaan
-   akhir — tanpa animasi masuk. */
 @media (prefers-reduced-motion: reduce) {
-    .fade-in-up {
+.fade-in-up {
         animation: none;
     }
-}
-
-.avatar-img {
-    /* Ukuran datang dari utilitas Tailwind (h-10 w-10 / h-[110px] w-[110px]) di markup,
-       bukan dari sini — supaya satu kelas bisa melayani beberapa ukuran. */
-    border-radius: 50%;
-    background: var(--cbt-surface-muted);
-    object-fit: cover;
-}
-
-.navbar-icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border: 1px solid transparent;
-    border-radius: 0.5rem;
-    background: transparent;
-    color: var(--ink-muted, #8c9097);
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.navbar-icon-btn:hover {
-    background: var(--surface-muted, #f8fafc);
-    color: var(--ynex-primary);
-    border-color: var(--line-strong, #e2e8f0);
-}
-
-.navbar-icon-btn.hs-tooltip {
-    position: relative;
 }
 
 .hs-tooltip-content {
@@ -631,174 +506,9 @@ html.dark .role-page-icon {
     transform: translate(-50%, 0);
 }
 
-.navbar-active-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.75rem;
-    border: 1px solid var(--line-strong, #e2e8f0);
-    border-radius: 9999px;
-    background: var(--surface-muted, #f8fafc);
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--ink-strong);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-}
-
-.pill-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    white-space: nowrap;
-}
-
-.pill-item i {
-    color: var(--ynex-primary);
-}
-
-.pill-divider {
-    width: 1px;
-    height: 0.85rem;
-    background: var(--line-strong, #e2e8f0);
-}
-
-.navbar-clock {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.65rem;
-    border: 1px solid var(--line-strong, #e2e8f0);
-    border-radius: 0.5rem;
-    background: var(--surface-muted, #f8fafc);
-    color: var(--ink-strong);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.navbar-clock i {
-    color: var(--ynex-primary);
-    font-size: 0.85rem;
-}
-
-.navbar-panel {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    z-index: 1050;
-    background: var(--surface, #ffffff);
-    border: 1px solid var(--line-strong, #e2e8f0);
-    border-radius: 0.75rem;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-}
-
-.dropdown-menu-user {
-    width: 220px;
-    padding: 0.75rem;
-}
-
-.dropdown-user-header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 0.5rem 0.25rem 0.75rem;
-    border-bottom: 1px solid var(--line, #f2f4f5);
-}
-
-.dropdown-user-header img {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    object-fit: cover;
-    margin-bottom: 0.5rem;
-    border: 2px solid var(--line-strong, #e2e8f0);
-}
-
-.dropdown-user-header .name {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--ink-strong);
-    margin: 0;
-}
-
-.dropdown-user-header .role {
-    font-size: 0.7rem;
-    color: var(--ink-muted);
-    text-transform: capitalize;
-}
-
-.dropdown-user-footer {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-}
-
-.navbar-notif-dropdown {
-    width: 300px;
-    padding: 0;
-}
-
-.notif-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.65rem 0.85rem;
-    border-bottom: 1px solid var(--line, #f2f4f5);
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--ink-strong);
-}
-
-.notif-body {
-    padding: 0.85rem;
-}
-
-.notif-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 1rem 0;
-    color: var(--ink-muted);
-    font-size: 0.75rem;
-    text-align: center;
-}
-
-.notif-empty i {
-    font-size: 1.5rem;
-    opacity: 0.6;
-}
-
-.app-content {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    padding: 0.75rem var(--shell-gutter) 1.5rem;
-}
-
-.app-footer {
-    display: block;
-    margin-top: auto;
-    padding: 1rem var(--shell-gutter);
-    background: var(--surface, #ffffff);
-    border-top: 1px solid var(--line, #f2f4f5);
-    font-size: 0.75rem;
-    color: var(--ink-muted, #8c9097);
-    transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
 @media (max-width: 767.98px) {
-    :root {
+:root {
         --shell-gutter: 1rem;
-    }
-
-    .app-content {
-        padding: 0.5rem var(--shell-gutter) 1rem;
-    }
-
-    .app-footer {
-        padding: 0.85rem var(--shell-gutter);
     }
 }
 
@@ -826,13 +536,6 @@ html.dark ::-webkit-scrollbar-thumb {
 
 html.dark ::-webkit-scrollbar-thumb:hover {
     background: #9aa0a6;
-}
-
-.line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
 }
 
 /* =============================================================================
@@ -872,6 +575,7 @@ button,
 [type="submit"] {
     text-decoration: none;
 }
+
 h1,
 h2,
 h3,
@@ -901,6 +605,7 @@ pre,
     -webkit-backdrop-filter: saturate(1.4) blur(16px);
     border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
+
 /* .card, .table, dan utilitas warna Bootstrap sudah dihapus: namanya dihasilkan
    Tailwind dari token @theme (bg-primary, text-primary, text-danger, ...),
    dan sisa pemakaian .card di view diganti utilitas. */
@@ -958,160 +663,9 @@ html.dark body {
     background-color: var(--page-bg);
     color: var(--ink);
 }
-.navbar-leading {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
 
-.navbar-logo-link:hover {
-    transform: scale(1.02);
-}
-
-.navbar-period {
-    display: flex;
-    align-items: center;
-}
-
-.navbar-active-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.75rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 9999px;
-    background: var(--surface-muted);
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--ink-strong);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-}
-
-.pill-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    white-space: nowrap;
-}
-
-.pill-divider {
-    width: 1px;
-    height: 0.85rem;
-    background: var(--line-strong);
-}
-
-.navbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.navbar-icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border: 1px solid transparent;
-    border-radius: 0.5rem;
-    background: transparent;
-    color: var(--ink-muted);
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.navbar-icon-btn:hover {
-    background: var(--surface-muted);
-    color: var(--ynex-primary);
-    border-color: var(--line-strong);
-}
-
-.navbar-clock {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.65rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 0.5rem;
-    background: var(--surface-muted);
-    color: var(--ink-strong);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-html.dark .navbar-active-pill {
-    background: var(--surface-muted);
-    border-color: var(--line-strong);
-    color: #90b9ff;
-}
-
-html.dark .navbar-clock {
-    background: var(--surface-muted);
-    border-color: var(--line-strong);
-}
-
-html.dark .app-footer {
-    background: var(--surface);
-    border-top-color: var(--line-strong);
-}
-@media (max-width: 768px) {
-    .navbar-leading {
-        gap: 0.5rem;
-    }
-
-    .navbar-period {
-        display: none;
-    }
-
-    .navbar-actions {
-        gap: 0.25rem;
-    }
-
-    .navbar-user-info {
-        display: none;
-    }
-}
-
-/* Navbar mobile: target sentuh diperbesar, logo dibatasi, dan padding mengikuti
-   safe-area iPhone agar tombol tidak ketutup notch/home indicator. */
-@media (max-width: 991.98px) {
-
-    .navbar-leading,
-    .navbar-actions {
-        min-width: 0;
-    }
-
-    .sidebar-toggle-btn,
-    .navbar-icon-btn {
-        width: 2.75rem;
-        height: 2.75rem;
-    }
-}
-
-/* Panel notifikasi di bawah 640px: `w-72` (288px) yang digantung pada
-   `right-0` tombolnya bisa keluar layar di 320px. Di sini panel dilepas dari
-   aliran tombol dan direntangkan sepanjang lebar layar minus gutter + inset.
-   Logo navbar ikut menyusut karena tombol notifikasi kini selalu tampil;
-   tanpa itu aksi pengguna terdorong keluar layar di 320–375px. */
-@media (max-width: 639.98px) {
-    .navbar-notif-dropdown {
-        position: fixed;
-        top: calc(var(--navbar-height, 64px) + 0.5rem);
-        left: max(0.75rem, env(safe-area-inset-left, 0px));
-        right: max(0.75rem, env(safe-area-inset-right, 0px));
-        width: auto;
-        max-width: none;
-        margin-top: 0;
-    }
-}
-
-/* Tooltip hover tidak berguna di layar sentuh dan bisa tertinggal setelah tap. */
 @media (hover: none), (pointer: coarse) {
-    .hs-tooltip-content {
+.hs-tooltip-content {
         display: none;
     }
 }
-/* YNEX-THEME-END */

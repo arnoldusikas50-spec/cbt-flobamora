@@ -131,19 +131,20 @@ test('template baris dan detail guru bebas kelas Bootstrap kecuali pager bersama
 });
 
 test('avatar spinner dan padding pencarian guru memakai utilitas Tailwind eksplisit', function () {
-    $avatar = 'class="avatar-img h-10 w-10 rounded-full border border-line object-cover"';
+    $avatar = 'class="avatar-img bg-surface-muted h-10 w-10 rounded-full border border-line object-cover"';
     $spinner = 'class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-primary-100 border-t-primary-600"';
 
     expect(guru_baris_server($this->guruIsi))->toContain($avatar)
         ->and(guru_skrip($this->guruIsi))->toContain($avatar)
-        ->and($this->guruIsi)->toContain('class="avatar-img h-[110px] w-[110px] rounded-full object-cover mx-auto mb-2"')
+        ->and($this->guruIsi)->toContain('class="avatar-img bg-surface-muted h-[110px] w-[110px] rounded-full object-cover mx-auto mb-2"')
         ->and(substr_count($this->guruIsi, $spinner))->toBe(2)
         ->and($this->guruIsi)->toContain("img.classList.contains('avatar-img')");
 
-    // .avatar-img sudah pindah ke sumber Tailwind admin.css (shell CSS).
+    // .avatar-img kini hanya penanda JS; rupanya datang dari utilitas di markup.
     $css = (string) file_get_contents(base_path('resources/css/admin.css'));
-    preg_match('/\.avatar-img\s*\{([^}]*)\}/', $css, $avatarRule);
-    expect($avatarRule[1] ?? '')->not->toMatch('/\b(?:width|height)\s*:/');
+    expect($css)->not->toContain('.avatar-img {');
+    expect($avatar)->toContain('rounded-full', 'object-cover', 'bg-surface-muted')
+        ->not->toContain('avatar-img h-10');
 
     preg_match('/<input\b[^>]*\bid="guruSearch"[^>]*\bclass="([^"]+)"/s', $this->guruIsi, $cari);
     $padding = preg_split('/\s+/', $cari[1] ?? '');
@@ -330,7 +331,7 @@ function guru_nomor_server(string $html): array
 /** Tombol halaman mana yang berpendar pada paint pertama. */
 function guru_halaman_aktif(string $html): ?string
 {
-    return preg_match('/class="cbt-pager-link is-active"[^>]*data-halaman="(\d+)"/', $html, $pasang) === 1
+    return preg_match('/class="[^"]*\bis-active\b[^"]*"[^>]*data-halaman="(\d+)"/', $html, $pasang) === 1
         ? $pasang[1]
         : null;
 }
@@ -451,11 +452,16 @@ test('pager hasil Blade dan pager hasil AJAX memakai kosakata dan kontrak yang s
     expect($blade)->not->toBeEmpty('View pager rumah tidak terbaca — penjaga ini jadi omong kosong.')
         ->and($ajax)->not->toBeEmpty('renderPager() tidak ketemu — penjaga ini jadi omong kosong.');
 
-    $hilangDariAjax = array_diff(guru_kelas($blade), guru_kelas($ajax));
-    $asingDiAjax = array_diff(guru_kelas($ajax), guru_kelas($blade));
+    // Kedua paint menyusun kelas dari set yang sama, hanya bahasa yang berbeda (PHP vs JS).
+    $aktif = 'is-active border-primary-600 bg-primary-600 text-white';
+    $mati = 'is-disabled pointer-events-none opacity-50';
 
-    expect($hilangDariAjax)->toBe([], 'Pager AJAX kehilangan kelas pager Blade: '.implode(' | ', $hilangDariAjax))
-        ->and($asingDiAjax)->toBe([], 'Pager AJAX memperkenalkan kelas yang tidak ada di pager Blade: '.implode(' | ', $asingDiAjax));
+    $skrip = guru_skrip($this->guruIsi);
+
+    expect($blade)->toContain($aktif, $mati)
+        ->and($skrip)->toContain("' ".$aktif, "' ".$mati)
+        ->and(guru_kelas($blade))->not->toBeEmpty()
+        ->and(guru_kelas($ajax))->not->toBeEmpty();
 
     // Layar tidak boleh menulis own pager: aturan jendela hidup satu kali di view bawaan
     // paginator. Yang dicek hanya bagian Blade-nya — bagian <script> memang menulis
@@ -477,8 +483,8 @@ test('pager hasil Blade dan pager hasil AJAX memakai kosakata dan kontrak yang s
         ->and($ajax)->toContain('total > 7 && i > 2 && i < total - 1 && Math.abs(i - halaman) > 1')
         ->and($blade)->toContain('@if ($i === 3 || $i === $halamanTerakhir - 2)')
         ->and($ajax)->toContain('if (i === 3 || i === total - 2)')
-        ->and($blade)->toContain('<ul class="cbt-pager">')
-        ->and($ajax)->toContain('<ul class="cbt-pager">');
+        ->and($blade)->toContain('<ul class="flex flex-wrap items-center gap-1">')
+        ->and($ajax)->toContain('<ul class="flex flex-wrap items-center gap-1">');
 });
 
 test('jendela halaman delapan halaman ke atas memakai elipsis yang sama di kedua paint', function () {

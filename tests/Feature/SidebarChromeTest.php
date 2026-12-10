@@ -262,12 +262,11 @@ test('ikon toggle memakai media query yang sama dengan ambang sidebar', function
     // Alpine jalan. Kelas CSS murni tidak punya dua masalah itu. Yang digugat adalah
     // atributnya pada elemen <i>, bukan kalimat penjelas di komentar Blade.
     expect($navbar)->not->toMatch('/<i\b[^>]*x-show=[^>]*matchMedia/', 'Ikon toggle masih dipilih lewat x-show(matchMedia).');
-    expect($navbar)->toMatch('/<i\b[^>]*class="ri ri-grid-fill sidebar-toggle-icon-mini[^"]*"/');
-    expect($navbar)->toMatch('/<i\b[^>]*class="ri ri-list-unordered sidebar-toggle-icon-drawer[^"]*"/');
+    expect($navbar)->toMatch('/<i\b[^>]*class="ri ri-grid-fill[^"]*hidden lg:inline-block[^"]*"/');
+    expect($navbar)->toMatch('/<i\b[^>]*class="ri ri-list-unordered[^"]*lg:hidden[^"]*"/');
 
-    // Ambangnya harus sama dengan titik transisi sidebar (992px), bukan lg Tailwind.
-    expect($this->css)->toMatch('/\.sidebar-toggle-icon-mini \{\s*display: none/s');
-    expect($this->css)->toMatch('/@media \(min-width: 992px\)[^}]*\.sidebar-toggle-icon-mini \{\s*display: inline-block/s');
+    // Visibilitas ikon kini utilitas lg:, bukan blok CSS.
+    expect($this->css)->not->toContain('.sidebar-toggle-icon-mini');
 });
 
 test('preferensi mini dipasang sebelum body dan bertahan lintas navigasi', function () {
@@ -337,11 +336,11 @@ test('logo mini terpusat tanpa mengubah jarak brand saat sidebar diperlebar', fu
 
 test('header dan konten berbagi gutter tanpa padding bertumpuk', function () {
     $html = $this->actingAs($this->admin)->get(route('cbt.admin.master.guru.index'))->assertOk()->getContent();
-    expect($html)->toContain('class="app-content"')
-        ->not->toContain('class="app-content px-3', 'class="w-full px-[0.75rem]"');
-    // Page header kini memakai utilitas padding; app-content tetap memakai gutter tema.
+    expect($html)->toMatch('/class="app-content [^"]*px-\(--shell-gutter\)/')
+        ->not->toContain('class="w-full px-[0.75rem]"');
+    // Page header dan konten memakai utilitas padding yang sama; gutter dari token tema.
     $layout = file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php'));
     expect($layout)->toContain('cbt-page-header');
     expect($layout)->toMatch('/class="cbt-page-header[^"]*px-4/');
-    expect($this->css)->toMatch('/\.app-content\s*\{[^}]*var\(--shell-gutter\)/s');
+    expect($this->css)->not->toContain('.app-content {');
 });

@@ -246,7 +246,7 @@
                     <div class="flex items-center gap-3">
                         {{-- Ikon judul mengambil aksen peran: identitas terbaca
                              bahkan sebelum pengguna membaca menu. --}}
-                        <span class="role-page-icon inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-xl bg-[var(--role-accent-soft,#e1edff)] text-[var(--role-accent,#0b5fef)] dark:bg-[color-mix(in_srgb,var(--role-accent-on-dark,#5a95ff)_20%,transparent)] dark:text-[var(--role-accent-on-dark,#5a95ff)]">
+                        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-xl bg-[var(--role-accent-soft,#e1edff)] text-[var(--role-accent,#0b5fef)] dark:bg-[color-mix(in_srgb,var(--role-accent-on-dark,#5a95ff)_20%,transparent)] dark:text-[var(--role-accent-on-dark,#5a95ff)]">
                             <i class="ri @yield('page-icon', 'ri-speed-line')" aria-hidden="true"></i>
                         </span>
                         <div class="min-w-0 flex-1">
@@ -273,7 +273,7 @@
             @endif
 
             {{-- Page body â€” div.app-content & div pembungkus konten ditutup oleh footer partial --}}
-            <div class="app-content">
+            <div class="app-content flex-1 w-full min-w-0 px-(--shell-gutter) pt-3 pb-6 max-md:pt-2 max-md:pb-4">
                 <div class="w-full min-w-0">
                     {{-- Shared session flash messages â€” rendered once for every page --}}
                     @include('partials._flash')

@@ -196,7 +196,7 @@
                                     <td class="{{ $sel }}">
                                         <div class="flex items-center gap-3">
                                             @if ($foto)
-                                                <img class="avatar-img h-10 w-10 shrink-0 rounded-full border border-line object-cover"
+                                                <img class="avatar-img bg-surface-muted h-10 w-10 shrink-0 rounded-full border border-line object-cover"
                                                      src="{{ $foto }}" alt="{{ $s->name }}">
                                                 <span class="avatar-initials hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-bold text-white">{{ $initials }}</span>
                                             @else
@@ -636,7 +636,7 @@ function siswaManager() {
                 const nama = esc(s.nama);
                 const initials = s.nama ? String(s.nama).charAt(0).toUpperCase() : '?';
                 const avatarHtml = s.foto && !String(s.foto).includes('siswa_sm.png')
-                    ? `<img class="avatar-img h-10 w-10 shrink-0 rounded-full border border-line object-cover" src="${esc(s.foto)}" alt="${nama}">
+                    ? `<img class="avatar-img bg-surface-muted h-10 w-10 shrink-0 rounded-full border border-line object-cover" src="${esc(s.foto)}" alt="${nama}">
                        <span class="avatar-initials hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-bold text-white">${esc(initials)}</span>`
                     : `<span class="avatar-initials flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-bold text-white">${esc(initials)}</span>`;
 

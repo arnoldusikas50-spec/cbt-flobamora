@@ -4,7 +4,7 @@
                 </div>{{-- /pembungkus konten --}}
             </div>{{-- /.app-content --}}
 
-            <footer class="app-footer mt-auto px-4 sm:px-6 lg:px-8 py-4 border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md transition-colors" role="contentinfo">
+            <footer class="block mt-auto px-4 sm:px-6 lg:px-8 pt-4 pb-4 text-xs border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md transition-colors" role="contentinfo">
                 <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2 flex-wrap text-xs">
                         <strong class="font-bold text-slate-800 dark:text-slate-100 font-heading tracking-tight">CBTAps</strong>

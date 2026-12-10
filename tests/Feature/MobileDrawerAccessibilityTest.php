@@ -85,11 +85,12 @@ function laciAturan(string $css, string $selektor): string
 test('tombol tutup dan baris menu laci memenuhi target sentuh 44px di mobile', function () {
     $mobile = laciMobileCss($this->css);
 
-    $tutup = laciAturan($mobile, '.sidebar-close-btn');
-    expect($tutup)->toContain('width: 2.75rem', 'height: 2.75rem');
+    // Tombol tutup 44px kini utilitas size-11 di partial, bukan blok CSS.
+    $partial = file_get_contents(base_path('resources/views/partials/sidebar.blade.php'));
+    expect($partial)->toMatch('/id="sidebar-close"[^>]*class="[^"]*size-11/')
+        ->and($this->css)->not->toContain('.sidebar-close-btn');
 
     // Baris menu puncak: 44px, submenu 40px. Gaya kini utilitas di partial.
-    $partial = file_get_contents(base_path('resources/views/partials/sidebar.blade.php'));
     expect($partial)->toContain('max-lg:min-h-11');
     expect($partial)->toContain('max-lg:min-h-10');
 

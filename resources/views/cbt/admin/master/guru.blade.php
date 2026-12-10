@@ -98,7 +98,7 @@
                                 <td class="px-4 py-2.5 align-middle">
                                     <div class="flex items-center">
                                         <div class="relative mr-3 shrink-0">
-                                            <img src="{{ $foto }}" class="avatar-img h-10 w-10 rounded-full border border-line object-cover" alt="{{ $guru->name }}">
+                                            <img src="{{ $foto }}" class="avatar-img bg-surface-muted h-10 w-10 rounded-full border border-line object-cover" alt="{{ $guru->name }}">
                                             @if ($statusActive)
                                                 <span class="absolute bottom-0 right-0 h-2.5 w-2.5 bg-emerald-500 border border-surface rounded-full"></span>
                                             @endif
@@ -310,7 +310,7 @@ const PAGER_MATI = PAGER_NORMAL + ' is-disabled pointer-events-none opacity-50';
                 <td class="px-4 py-2.5 align-middle">
                     <div class="flex items-center">
                         <div class="relative mr-3 shrink-0">
-                            <img src="${esc(guru.foto)}" class="avatar-img h-10 w-10 rounded-full border border-line object-cover" alt="${nama}">
+                            <img src="${esc(guru.foto)}" class="avatar-img bg-surface-muted h-10 w-10 rounded-full border border-line object-cover" alt="${nama}">
                             ${aktif ? '<span class="absolute bottom-0 right-0 h-2.5 w-2.5 bg-emerald-500 border border-surface rounded-full"></span>' : ''}
                         </div>
                         <div class="min-w-0">
@@ -531,7 +531,7 @@ const PAGER_MATI = PAGER_NORMAL + ' is-disabled pointer-events-none opacity-50';
                     document.getElementById('modalDetailBody').innerHTML = `
                         <div class="flex flex-wrap gap-4 text-left">
                             <div class="min-w-[180px] text-center">
-                                <img src="${esc(g.foto)}" class="avatar-img h-[110px] w-[110px] rounded-full object-cover mx-auto mb-2" alt="${esc(g.nama_guru)}">
+                                <img src="${esc(g.foto)}" class="avatar-img bg-surface-muted h-[110px] w-[110px] rounded-full object-cover mx-auto mb-2" alt="${esc(g.nama_guru)}">
                                 <div class="font-bold text-slate-800 mb-0">${esc(g.nama_guru)}</div>
                                 <div class="text-xs text-slate-500 mb-2">${esc(g.nip ? 'NIP: ' + g.nip : 'Tanpa NIP')}</div>
                                 ${badge(aktif ? 'success' : 'secondary', aktif ? 'Aktif' : 'Nonaktif')}

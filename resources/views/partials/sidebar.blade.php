@@ -47,7 +47,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                  alt="Logo Aplikasi"
                  onerror="this.onerror=null;this.src='{{ asset('assets/img/logo.png') }}'">
         </a>
-        <button type="button" id="sidebar-close" class="sidebar-close-btn lg:hidden flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition cursor-pointer" @click="mobileSidebarOpen = false" aria-label="Tutup menu samping">
+        <button type="button" id="sidebar-close" class="lg:hidden flex items-center justify-center size-11 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition cursor-pointer" @click="mobileSidebarOpen = false" aria-label="Tutup menu samping">
             <i class="ri ri-close-line text-sm" aria-hidden="true"></i>
         </button>
     </div>
