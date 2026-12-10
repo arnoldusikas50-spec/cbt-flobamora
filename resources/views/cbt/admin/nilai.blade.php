@@ -105,7 +105,7 @@
 
 @if (! $selectedSchedule)
     <x-admin::card padding="p-0">
-        <div class="empty-state py-12 text-center">
+        <div class="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center text-ink-muted [&_i]:mb-2 [&_i]:text-[2.5rem] [&_i]:opacity-40 py-12 text-center">
             <i class="ri ri-file-text-line text-4xl text-slate-300 mb-2 block"></i>
             <p class="text-sm text-slate-500">Pilih jadwal ujian di atas untuk meninjau rekapitulasi nilai peserta.</p>
         </div>

@@ -729,6 +729,9 @@ test('setiap kelas pada layar yang dirapikan ke gaya rumah punya aturan css yang
             if ($kelas === 'ri' || str_starts_with($kelas, 'ri-') || str_starts_with($kelas, 'x-') || $kelas === 'katex') {
                 continue; // ikon & KaTeX dari CDN, atribut Alpine bukan kelas gaya
             }
+            if ($kelas === 'is-active' || $kelas === 'is-disabled') {
+                continue; // penanda keadaan pager untuk JS; gayanya kini utilitas Tailwind
+            }
             if (preg_match('/\.'.preg_quote($kelas, '/').'(?![\w-])\s*[,{]/', $isi) === 1) {
                 continue; // halaman mendefinisikan kelasnya sendiri lewat <style> (CSS cetak)
             }

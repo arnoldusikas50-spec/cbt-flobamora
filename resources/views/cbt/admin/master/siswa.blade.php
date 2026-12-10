@@ -242,13 +242,13 @@
                                                     title="Detail Profil" aria-label="Detail profil {{ $s->name }}">
                                                 <i class="ri ri-eye-line"></i>
                                             </button>
-                                            <a class="btn-action btn-action-edit"
+                                            <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
                                                href="{{ route('cbt.admin.master.siswa.edit', $s->id) }}"
                                                title="Edit Profil Siswa" aria-label="Edit profil {{ $s->name }}">
                                                 <i class="ri ri-edit-line"></i>
                                             </a>
                                             <button type="button"
-                                                    class="btn-action btn-action-delete"
+                                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
                                                     data-aksi="hapus" data-siswa-id="{{ $s->id }}"
                                                     data-siswa-nama="{{ $s->name }}"
                                                     title="Hapus" aria-label="Hapus {{ $s->name }}">
@@ -345,6 +345,12 @@
 
 @push('scripts')
 <script>
+// Rupa pager: tiga set utilitas utuh, bukan kelas dasar bertumpuk.
+const PAGER_BASE = 'inline-flex h-7 min-w-7 items-center justify-center rounded-md border px-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40';
+const PAGER_NORMAL = PAGER_BASE + ' border-line bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink-strong';
+const PAGER_AKTIF = PAGER_BASE + ' is-active border-primary-600 bg-primary-600 text-white hover:bg-primary-600 hover:text-white';
+const PAGER_MATI = PAGER_NORMAL + ' is-disabled pointer-events-none opacity-50';
+
 // Semua URL aksi dari nama rute, bukan string yang dirangkai sendiri: kalau rute
 // berganti prefix, yang berubah cuma satu tempat dan penjaga bisa membacanya.
 const URL_LIST     = @json(route('cbt.admin.master.siswa.list'));
@@ -388,7 +394,7 @@ function badge(variant, isi) {
 // keduanya memakai satu komponen rumah `.empty-state`.
 function barisPesan(ikon, judul, isi) {
     return `<tr><td colspan="5" class="px-4 py-10 text-center">
-                <div class="empty-state">
+                <div class="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center text-ink-muted [&_i]:mb-2 [&_i]:text-[2.5rem] [&_i]:opacity-40">
                     <div class="flex flex-col items-center justify-center gap-1 text-center py-12">
                         <i class="ri ${esc(ikon)} text-5xl text-ink-muted/70 mb-1" aria-hidden="true"></i>
                         <div class="text-sm font-semibold text-ink">${esc(judul)}</div>
@@ -400,7 +406,7 @@ function barisPesan(ikon, judul, isi) {
 
 // ── Pager ────────────────────────────────────────────────────────────────────
 // Blade (footer) dan salinan ini harus menghasilkan markup yang sama persis:
-// komponen Tailwind .cbt-pager / .cbt-pager-link + kontrak data-halaman.
+// utilitas pager rumah (PAGER_*) + kontrak data-halaman.
 let siswaKomponen = null;
 
 function tautanHalaman(nomor) {
@@ -421,8 +427,10 @@ function tautanHalaman(nomor) {
 
 function tombolHalaman(nomor, label, kelas, aria) {
     const n = Number(nomor) || 1;
+    const keadaan = kelas || '';
+    const rupa = keadaan.includes('is-active') ? PAGER_AKTIF : (keadaan.includes('is-disabled') ? PAGER_MATI : PAGER_NORMAL);
 
-    return `<li><a class="cbt-pager-link ${kelas}" href="${tautanHalaman(n)}" data-halaman="${n}" aria-label="${esc(aria || 'Halaman ' + n)}">${label}</a></li>`;
+    return `<li><a class="${rupa}" href="${tautanHalaman(n)}" data-halaman="${n}" aria-label="${esc(aria || 'Halaman ' + n)}">${label}</a></li>`;
 }
 
 function renderPaginasi(data, pesan) {
@@ -452,7 +460,7 @@ function renderPaginasi(data, pesan) {
     for (let i = 1; i <= terakhir; i++) {
         if (terakhir > 7 && i > 2 && i < terakhir - 1 && Math.abs(i - halaman) > 1) {
             if (i === 3 || i === terakhir - 2) {
-                item += '<li><span class="cbt-pager-link is-disabled">&hellip;</span></li>';
+                item += `<li><span class="${PAGER_MATI}">&hellip;</span></li>`;
             }
             continue;
         }
@@ -462,7 +470,7 @@ function renderPaginasi(data, pesan) {
     item += tombolHalaman(Math.min(terakhir, halaman + 1), '<i class="ri ri-arrow-right-s-line"></i>',
         halaman >= terakhir ? 'is-disabled' : '', 'Halaman berikutnya');
 
-    wadah.innerHTML = `<ul class="cbt-pager">${item}</ul>`;
+    wadah.innerHTML = `<ul class="flex flex-wrap items-center gap-1">${item}</ul>`;
 }
 
 function siswaManager() {
@@ -670,13 +678,13 @@ function siswaManager() {
                                     title="Detail Profil" aria-label="Detail profil ${nama}">
                                 <i class="ri ri-eye-line"></i>
                             </button>
-                            <a class="btn-action btn-action-edit"
+                            <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
                                href="${urlTautan(URL_EDIT, s.id_siswa)}"
                                title="Edit Profil Siswa" aria-label="Edit profil ${nama}">
                                 <i class="ri ri-edit-line"></i>
                             </a>
                             <button type="button"
-                                    class="btn-action btn-action-delete"
+                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
                                     data-aksi="hapus" data-siswa-id="${esc(s.id_siswa)}"
                                     data-siswa-nama="${nama}"
                                     title="Hapus" aria-label="Hapus ${nama}">

@@ -150,7 +150,7 @@
                     {{ $imports->links() }}
                 </div>
             @else
-                <div class="empty-state p-8 text-center text-slate-400">
+                <div class="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center text-ink-muted [&_i]:mb-2 [&_i]:text-[2.5rem] [&_i]:opacity-40 p-8 text-center text-slate-400">
                     <i class="ri ri-inbox-line text-4xl opacity-40 mb-2 block"></i>
                     <p class="mb-0 text-sm">Belum ada riwayat impor.</p>
                 </div>
@@ -217,7 +217,7 @@
                     {{ $exports->links() }}
                 </div>
             @else
-                <div class="empty-state p-8 text-center text-slate-400">
+                <div class="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center text-ink-muted [&_i]:mb-2 [&_i]:text-[2.5rem] [&_i]:opacity-40 p-8 text-center text-slate-400">
                     <i class="ri ri-download-line text-4xl opacity-40 mb-2 block"></i>
                     <p class="mb-0 text-sm">Belum ada riwayat ekspor.</p>
                 </div>

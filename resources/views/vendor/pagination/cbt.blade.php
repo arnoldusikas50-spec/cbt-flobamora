@@ -7,9 +7,10 @@
     di layar master guru & siswa: paint pertama harus menghasilkan markup yang sama
     dengan paint AJAX. Perubahan di sini dilihat oleh penjaga kedua layar itu.
 
-    Rupa pager adalah komponen Tailwind v4 (.cbt-pager / .cbt-pager-link, didefinisikan
-    di resources/css/admin.css). Kelas keadaan is-active / is-disabled ditulis literal
-    di sini dan di salinan JS supaya perbandingan kosakata kedua paint tetap jujur.
+    Rupa pager kini utilitas Tailwind. Tiga set kelas ($tautanNormal / $tautanAktif /
+    $tautanMati) dipilih utuh, bukan ditumpuk, supaya bg/text keadaan aktif tidak
+    kalah urutan dari warna dasar. Kelas keadaan is-active / is-disabled tetap
+    ditulis literal sebagai penanda yang dibaca JS kedua layar master.
 
     href selalu dari $paginator->url(): angka halaman saja yang ditambahkan, parameter
     yang menempel lewat withQueryString() di controller ikut terbawa apa adanya.
@@ -20,10 +21,15 @@
     @php
         $halamanAktif = min(max(1, $paginator->currentPage()), max(1, $paginator->lastPage()));
         $halamanTerakhir = max(1, $paginator->lastPage());
+
+        $tautan = 'inline-flex h-7 min-w-7 items-center justify-center rounded-md border px-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40';
+        $tautanNormal = $tautan.' border-line bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink-strong';
+        $tautanAktif = $tautan.' is-active border-primary-600 bg-primary-600 text-white hover:bg-primary-600 hover:text-white';
+        $tautanMati = $tautanNormal.' is-disabled pointer-events-none opacity-50';
     @endphp
-    <ul class="cbt-pager">
+    <ul class="flex flex-wrap items-center gap-1">
         <li>
-            <a class="cbt-pager-link {{ $halamanAktif <= 1 ? 'is-disabled' : '' }}"
+            <a class="{{ $halamanAktif <= 1 ? $tautanMati : $tautanNormal }}"
                href="{{ $paginator->url(max(1, $halamanAktif - 1)) }}"
                data-halaman="{{ max(1, $halamanAktif - 1) }}" aria-label="Halaman sebelumnya">
                 <i class="ri ri-arrow-left-s-line"></i>
@@ -32,18 +38,18 @@
         @for ($i = 1; $i <= $halamanTerakhir; $i++)
             @if ($halamanTerakhir > 7 && $i > 2 && $i < $halamanTerakhir - 1 && abs($i - $halamanAktif) > 1)
                 @if ($i === 3 || $i === $halamanTerakhir - 2)
-                    <li><span class="cbt-pager-link is-disabled">&hellip;</span></li>
+                    <li><span class="{{ $tautanMati }}">&hellip;</span></li>
                 @endif
             @else
                 <li>
-                    <a class="cbt-pager-link {{ $i === $halamanAktif ? 'is-active' : '' }}"
+                    <a class="{{ $i === $halamanAktif ? $tautanAktif : $tautanNormal }}"
                        href="{{ $paginator->url($i) }}"
                        data-halaman="{{ $i }}" aria-label="Halaman {{ $i }}">{{ $i }}</a>
                 </li>
             @endif
         @endfor
         <li>
-            <a class="cbt-pager-link {{ $halamanAktif >= $halamanTerakhir ? 'is-disabled' : '' }}"
+            <a class="{{ $halamanAktif >= $halamanTerakhir ? $tautanMati : $tautanNormal }}"
                href="{{ $paginator->url(min($halamanTerakhir, $halamanAktif + 1)) }}"
                data-halaman="{{ min($halamanTerakhir, $halamanAktif + 1) }}" aria-label="Halaman berikutnya">
                 <i class="ri ri-arrow-right-s-line"></i>

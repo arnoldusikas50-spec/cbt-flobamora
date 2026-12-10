@@ -175,13 +175,13 @@
                         </div>
 
                         @if($isAdmin)
-                        <div class="btn-action-group ml-1">
-                            <button type="button" class="btn-action btn-action-edit"
+                        <div class="inline-flex flex-wrap items-center gap-1.5 ml-1">
+                            <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
                                     onclick="editPost({{ $p->id }})" title="Edit pengumuman"
                                     aria-label="Edit pengumuman">
                                 <i class="ri ri-edit-line"></i>
                             </button>
-                            <button type="button" class="btn-action btn-action-delete"
+                            <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
                                     onclick="hapusPost({{ $p->id }})" title="Hapus pengumuman"
                                     aria-label="Hapus pengumuman">
                                 <i class="ri ri-delete-bin-line"></i>

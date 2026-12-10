@@ -355,15 +355,15 @@
                                     <x-admin::badge variant="info" class="mt-0.5 text-[0.65rem]">{{ $bloom }}</x-admin::badge>
                                 </td>
                                 <td class="whitespace-nowrap px-3 text-center">
-                                    <div class="btn-action-group flex-nowrap justify-center">
-                                        <button type="button" class="btn-action btn-action-status" onclick="previewSoal({{ $pos }})" title="Pratinjau Butir Soal">
+                                    <div class="inline-flex flex-wrap items-center gap-1.5 flex-nowrap justify-center">
+                                        <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]" onclick="previewSoal({{ $pos }})" title="Pratinjau Butir Soal">
                                             <i class="ri ri-eye-line"></i>
                                         </button>
                                         @if($isEditable)
-                                        <button type="button" class="btn-action btn-action-info" onclick="cloneItem({{ $item->id }})" title="Duplikasi Butir (sebagai blueprint)">
+                                        <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0284c7_22%,transparent)] bg-[color-mix(in_srgb,#0284c7_12%,transparent)] text-[#0284c7] hover:border-[#0284c7] hover:bg-[#0284c7]" onclick="cloneItem({{ $item->id }})" title="Duplikasi Butir (sebagai blueprint)">
                                             <i class="ri ri-file-copy-line"></i>
                                         </button>
-                                        <button type="button" class="btn-action btn-action-delete" onclick="hapusItem({{ $item->id }})" title="Hapus Butir">
+                                        <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" onclick="hapusItem({{ $item->id }})" title="Hapus Butir">
                                             <i class="ri ri-delete-bin-fill"></i>
                                         </button>
                                         @endif

@@ -87,9 +87,7 @@
                 <button type="button"
                         @click="filterRoom = (filterRoom === item.key ? '' : item.key)"
                         class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[0.72rem] font-semibold transition"
-                        :class="filterRoom === item.key
-                            ? 'border-primary bg-primary text-white'
-                            : (item.key === 'unassigned' ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-line bg-surface-muted text-ink hover:border-primary/40')">
+                        :class="filterRoom === item.key ? 'border-primary bg-primary text-white' : (item.key === 'unassigned' ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-line bg-surface-muted text-ink hover:border-primary/40')">
                     <span x-text="item.label"></span>
                     <span class="rounded-full px-1.5 py-0.2 font-mono text-[0.68rem]"
                           :class="filterRoom === item.key ? 'bg-white/20 text-white' : 'bg-surface text-ink-strong'"
@@ -214,7 +212,7 @@
                                             x-show="row.exam_room_id || row.exam_session_id || row.seat_number"
                                             @click="clearRow(row)"
                                             :disabled="row.saving"
-                                            class="btn-action btn-action-delete"
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
                                             title="Kosongkan alokasi siswa ini">
                                         <i class="ri ri-close-line" aria-hidden="true"></i>
                                         <span class="sr-only">Kosongkan alokasi</span>

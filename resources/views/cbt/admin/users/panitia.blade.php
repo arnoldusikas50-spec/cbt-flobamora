@@ -120,13 +120,13 @@
                                 <div class="inline-flex items-center justify-center gap-1">
                                     <button type="button"
                                             @click="openEdit(@js(['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'role' => $u->role]))"
-                                            class="btn-action btn-action-edit" title="Edit" aria-label="Edit {{ $u->name }}">
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" title="Edit" aria-label="Edit {{ $u->name }}">
                                         <i class="ri ri-edit-line" aria-hidden="true"></i>
                                         <span class="sr-only">Edit {{ $u->name }}</span>
                                     </button>
                                     <button type="button"
                                             @click="openPassword({{ $u->id }}, @js($u->name), @js($u->username))"
-                                            class="btn-action btn-action-view" title="Reset Password" aria-label="Reset password {{ $u->name }}">
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#2563eb_22%,transparent)] bg-[color-mix(in_srgb,#2563eb_12%,transparent)] text-[#2563eb] hover:border-[#2563eb] hover:bg-[#2563eb]" title="Reset Password" aria-label="Reset password {{ $u->name }}">
                                         <i class="ri ri-key-fill" aria-hidden="true"></i>
                                         <span class="sr-only">Reset password {{ $u->name }}</span>
                                     </button>
@@ -137,7 +137,7 @@
                                               data-confirm="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }} akun {{ $u->name }}?">
                                             @csrf
                                             <button type="submit"
-                                                    class="btn-action {{ $u->is_active ? 'btn-action-delete' : 'btn-action-status' }}"
+                                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 {{ $u->is_active ? 'border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]' : 'border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]' }}"
                                                     title="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}"
                                                     aria-label="{{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }} {{ $u->name }}">
                                                 <i class="ri {{ $u->is_active ? 'ri-toggle-fill' : 'ri-toggle-line' }}" aria-hidden="true"></i>
@@ -150,7 +150,7 @@
                                                   class="inline-flex"
                                                   data-confirm="Reset sesi login {{ $u->name }}?">
                                                 @csrf
-                                                <button type="submit" class="btn-action btn-action-edit" title="Reset Sesi" aria-label="Reset sesi {{ $u->name }}">
+                                                <button type="submit" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" title="Reset Sesi" aria-label="Reset sesi {{ $u->name }}">
                                                     <i class="ri ri-refresh-line" aria-hidden="true"></i>
                                                     <span class="sr-only">Reset sesi {{ $u->name }}</span>
                                                 </button>
@@ -159,7 +159,7 @@
                                         <form method="POST" action="{{ route('cbt.admin.users.panitia.destroy', $u->id) }}"
                                               class="inline-flex" data-confirm="Hapus akun {{ $u->name }}?">
                                             @csrf @method('DELETE')
-                                            <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus {{ $u->name }}">
+                                            <button type="submit" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" title="Hapus" aria-label="Hapus {{ $u->name }}">
                                                 <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                                 <span class="sr-only">Hapus {{ $u->name }}</span>
                                             </button>

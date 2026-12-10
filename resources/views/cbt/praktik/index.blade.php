@@ -129,7 +129,7 @@
                                         Nilai
                                     </x-admin::button>
                                     <button type="button"
-                                            class="btn-action btn-action-delete"
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
                                             onclick="hapusPraktik({{ $p->id }}, '{{ addslashes($p->judul) }}')"
                                             title="Hapus Praktik"
                                             aria-label="Hapus {{ $p->judul }}">

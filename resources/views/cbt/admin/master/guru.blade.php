@@ -154,7 +154,7 @@
                                                 title="Detail Profil" aria-label="Detail profil {{ $guru->name }}">
                                             <i class="ri ri-eye-line"></i>
                                         </button>
-                                        <a class="btn-action btn-action-edit"
+                                        <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
                                            href="{{ route('cbt.admin.master.guru.edit', $guru->id) }}" title="Edit Profil" aria-label="Edit profil {{ $guru->name }}">
                                             <i class="ri ri-edit-line"></i>
                                         </a>
@@ -163,7 +163,7 @@
                                             <i class="ri ri-equalizer-line"></i>
                                         </a>
                                         <button type="button" data-aksi="hapus" data-guru-id="{{ $guru->id }}" data-guru-nama="{{ $guru->name }}"
-                                                class="btn-action btn-action-delete"
+                                                class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
                                                 title="Hapus" aria-label="Hapus data {{ $guru->name }}">
                                             <i class="ri ri-delete-bin-line"></i>
                                         </button>
@@ -219,6 +219,12 @@
 @push('scripts')
 
 <script>
+// Rupa pager: tiga set utilitas utuh, bukan kelas dasar bertumpuk.
+const PAGER_BASE = 'inline-flex h-7 min-w-7 items-center justify-center rounded-md border px-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40';
+const PAGER_NORMAL = PAGER_BASE + ' border-line bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink-strong';
+const PAGER_AKTIF = PAGER_BASE + ' is-active border-primary-600 bg-primary-600 text-white hover:bg-primary-600 hover:text-white';
+const PAGER_MATI = PAGER_NORMAL + ' is-disabled pointer-events-none opacity-50';
+
     const URL_LIST   = @json(route('cbt.admin.master.guru.list'));
     const URL_SHOW   = @json(route('cbt.admin.master.guru.show', ['guru' => '__ID__']));
     const URL_EDIT   = @json(route('cbt.admin.master.guru.edit', ['guru' => '__ID__']));
@@ -328,14 +334,14 @@
                                 class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" title="Detail Profil" aria-label="Detail profil ${nama}">
                             <i class="ri ri-eye-line"></i>
                         </button>
-                        <a class="btn-action btn-action-edit" href="${urlTautan(URL_EDIT, guru.id_guru)}" title="Edit Profil" aria-label="Edit profil ${nama}">
+                        <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" href="${urlTautan(URL_EDIT, guru.id_guru)}" title="Edit Profil" aria-label="Edit profil ${nama}">
                             <i class="ri ri-edit-line"></i>
                         </a>
                         <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" href="${urlTautan(URL_MAPEL, guru.id_guru)}" title="Penugasan Mapel & Kelas" aria-label="Penugasan mapel ${nama}">
                             <i class="ri ri-equalizer-line"></i>
                         </a>
                         <button type="button" data-aksi="hapus" data-guru-id="${esc(guru.id_guru)}" data-guru-nama="${esc(guru.nama_guru)}"
-                                class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus data ${nama}">
+                                class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" title="Hapus" aria-label="Hapus data ${nama}">
                             <i class="ri ri-delete-bin-line"></i>
                         </button>
                     </div>
@@ -414,7 +420,10 @@
                 const nomor = Number(halaman) || 1;
                 const labelAria = aria || `Halaman ${nomor}`;
 
-                return `<li><a class="cbt-pager-link ${kelas}" href="${esc(this.tautanHalaman(nomor))}" data-halaman="${nomor}" aria-label="${esc(labelAria)}">${label}</a></li>`;
+                const keadaan = kelas || '';
+                const rupa = keadaan.includes('is-active') ? PAGER_AKTIF : (keadaan.includes('is-disabled') ? PAGER_MATI : PAGER_NORMAL);
+
+                return `<li><a class="${rupa}" href="${esc(this.tautanHalaman(nomor))}" data-halaman="${nomor}" aria-label="${esc(labelAria)}">${label}</a></li>`;
             },
 
             renderPager(pagination) {
@@ -436,7 +445,7 @@
                 for (let i = 1; i <= total; i++) {
                     if (total > 7 && i > 2 && i < total - 1 && Math.abs(i - halaman) > 1) {
                         if (i === 3 || i === total - 2) {
-                            item += '<li><span class="cbt-pager-link is-disabled">&hellip;</span></li>';
+                            item += `<li><span class="${PAGER_MATI}">&hellip;</span></li>`;
                         }
                         continue;
                     }
@@ -445,7 +454,7 @@
 
                 item += this.tombolHalaman(Math.min(total, halaman + 1), '<i class="ri ri-arrow-right-s-line"></i>', halaman >= total ? 'is-disabled' : '', 'Halaman berikutnya');
 
-                wadah.innerHTML = `<ul class="cbt-pager">${item}</ul>`;
+                wadah.innerHTML = `<ul class="flex flex-wrap items-center gap-1">${item}</ul>`;
             },
 
             async fetchGuruData(page) {

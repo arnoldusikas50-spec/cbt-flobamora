@@ -410,18 +410,18 @@
 
                                 {{-- Aksi --}}
                                 <td class="whitespace-nowrap px-4 py-3 text-center">
-                                    <div class="btn-action-group flex-nowrap justify-center">
+                                    <div class="inline-flex flex-wrap items-center gap-1.5 flex-nowrap justify-center">
                                         <a href="{{ route('cbt.kartu_soal.print_pdf', ['id' => $c->id]) }}"
-                                            class="btn-action btn-action-status" target="_blank"
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]" target="_blank"
                                             title="Cetak PDF Kartu Soal">
                                             <i class="ri ri-printer-fill"></i>
                                         </a>
                                         <a href="{{ route('cbt.kartu_soal.show', ['id' => $c->id, 'view' => 'html']) }}"
-                                            class="btn-action btn-action-magic"
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0b5fef_24%,transparent)] bg-[color-mix(in_srgb,#0b5fef_14%,transparent)] text-[#0a53d3] hover:border-[#0a53d3] hover:bg-[#0a53d3]"
                                             title="Kelola / Detail Butir Soal">
                                             <i class="ri ri-magic-line"></i>
                                         </a>
-                                        <button type="button" class="btn-action btn-action-warning btnGenBankIndex"
+                                        <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#d97706_24%,transparent)] bg-[color-mix(in_srgb,#d97706_14%,transparent)] text-[#d97706] hover:border-[#d97706] hover:bg-[#d97706] btnGenBankIndex"
                                             data-id="{{ (int)$c->id }}"
                                             data-clean="{{ e(preg_replace('/[^a-zA-Z0-9]/', '', $c->judul ?? 'SOAL')) }}"
                                             data-judul="{{ e($c->judul ?? '') }}"
@@ -430,11 +430,11 @@
                                         </button>
                                         @if($can_manage ?? false)
                                             <a href="{{ route('cbt.kartu_soal.edit', ['id' => $c->id]) }}"
-                                                class="btn-action btn-action-edit"
+                                                class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
                                                 title="Edit Master Kartu">
                                                 <i class="ri ri-edit-fill"></i>
                                             </a>
-                                            <button type="button" class="btn-action btn-action-delete btnDeleteKartu"
+                                            <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626] btnDeleteKartu"
                                                 data-uuid="{{ e($uuid) }}"
                                                 data-judul="{{ e($c->judul ?? '') }}"
                                                 title="{{ $bankUsage > 0 ? 'Hapus (dipakai '.$bankUsage.' bank aktif)' : 'Hapus Kartu Soal' }}">

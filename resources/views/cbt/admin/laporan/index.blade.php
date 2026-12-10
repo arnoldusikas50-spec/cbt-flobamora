@@ -208,47 +208,47 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            <div class="btn-action-group justify-end" role="group" aria-label="Aksi laporan">
+                            <div class="inline-flex flex-wrap items-center gap-1.5 justify-end" role="group" aria-label="Aksi laporan">
                                 @if($r->content)
-                                    <a class="btn-action btn-action-view" target="_blank" rel="noopener"
+                                    <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#2563eb_22%,transparent)] bg-[color-mix(in_srgb,#2563eb_12%,transparent)] text-[#2563eb] hover:border-[#2563eb] hover:bg-[#2563eb]" target="_blank" rel="noopener"
                                        href="{{ route('cbt.laporan.cetak', $r->id) }}" title="Cetak laporan">
                                         <i class="ri ri-printer-line" aria-hidden="true"></i>
                                         <span class="sr-only">Cetak laporan</span>
                                     </a>
                                 @endif
-                                <button type="button" class="btn-action btn-action-view"
+                                <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#2563eb_22%,transparent)] bg-[color-mix(in_srgb,#2563eb_12%,transparent)] text-[#2563eb] hover:border-[#2563eb] hover:bg-[#2563eb]"
                                         @click="openDetail({{ $r->id }})" title="Detail laporan">
                                     <i class="ri ri-eye-line" aria-hidden="true"></i>
                                     <span class="sr-only">Detail laporan</span>
                                 </button>
                                 @if($r->document_type === \App\Models\ExamOfficialReport::TYPE_BERITA_ACARA && $r->isEditableBy($actor))
-                                    <button type="button" class="btn-action btn-action-edit" title="Ubah berita acara"
+                                    <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" title="Ubah berita acara"
                                             @click="editBeritaAcara({{ $r->id }})">
                                         <i class="ri ri-edit-box-line" aria-hidden="true"></i>
                                         <span class="sr-only">Ubah berita acara</span>
                                     </button>
                                 @endif
                                 @if($r->document_type === \App\Models\ExamOfficialReport::TYPE_PAKTA_INTEGRITAS && $r->isEditableBy($actor))
-                                    <button type="button" class="btn-action btn-action-edit" title="Ubah pakta integritas"
+                                    <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" title="Ubah pakta integritas"
                                             @click="editPakta({{ $r->id }})">
                                         <i class="ri ri-edit-box-line" aria-hidden="true"></i>
                                         <span class="sr-only">Ubah pakta integritas</span>
                                     </button>
                                 @endif
                                 @if($canApprove && $r->status !== \App\Models\ExamOfficialReport::STATUS_APPROVED)
-                                    <button type="button" class="btn-action btn-action-status" title="Setujui laporan"
+                                    <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]" title="Setujui laporan"
                                             @click="approve({{ $r->id }})">
                                         <i class="ri ri-checkbox-circle-line" aria-hidden="true"></i>
                                         <span class="sr-only">Setujui laporan</span>
                                     </button>
-                                    <button type="button" class="btn-action btn-action-delete" title="Kembalikan untuk perbaikan"
+                                    <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" title="Kembalikan untuk perbaikan"
                                             @click="openReject({{ $r->id }}, @js($r->title))">
                                         <i class="ri ri-close-circle-line" aria-hidden="true"></i>
                                         <span class="sr-only">Kembalikan untuk perbaikan</span>
                                     </button>
                                 @endif
                                 @if($r->isDeletableBy($actor))
-                                    <button type="button" class="btn-action btn-action-delete" title="Hapus laporan"
+                                    <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" title="Hapus laporan"
                                             @click="hapus({{ $r->id }}, @js($r->title))">
                                         <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         <span class="sr-only">Hapus laporan</span>

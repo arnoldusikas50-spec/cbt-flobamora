@@ -117,7 +117,7 @@
                             <td class="px-3 py-2.5 font-bold text-primary">{{ $al->teacher->name }}</td>
                             <td class="px-3 py-2.5 font-mono text-ink-muted">{{ $al->teacher->nip ?? '—' }}</td>
                             <td class="px-4 py-2.5 text-center">
-                                <div class="btn-action-group justify-center">
+                                <div class="inline-flex flex-wrap items-center gap-1.5 justify-center">
                                     @php
                                         $sStartLabel = $al->examSession?->start_time ? \Carbon\Carbon::parse($al->examSession->start_time)->format('H:i') : null;
                                         $sEndLabel = $al->examSession?->end_time ? \Carbon\Carbon::parse($al->examSession->end_time)->format('H:i') : null;
@@ -131,13 +131,13 @@
                                                 session_id: {{ (int) $al->exam_session_id }},
                                                 pair_label: @js($pairLabel)
                                             })"
-                                            class="btn-action btn-action-edit" title="Edit" aria-label="Edit penugasan pengawas">
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" title="Edit" aria-label="Edit penugasan pengawas">
                                         <i class="ri ri-edit-line" aria-hidden="true"></i>
                                     </button>
                                     <form method="POST" action="{{ route('cbt.admin.exam.pengawas_ruang.destroy', $al->id) }}"
                                           class="inline-flex" data-confirm="Hapus penugasan pengawas ini?">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="btn-action btn-action-delete" title="Hapus" aria-label="Hapus penugasan pengawas">
+                                        <button type="submit" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" title="Hapus" aria-label="Hapus penugasan pengawas">
                                             <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         </button>
                                     </form>

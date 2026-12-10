@@ -143,7 +143,7 @@
                                         <form method="POST" action="{{ route('cbt.admin.users.siswa.toggle_status', $st->user->id) }}" class="inline-flex">
                                             @csrf
                                             <button type="submit"
-                                                    class="btn-action {{ $st->user->is_active ? 'btn-action-delete' : 'btn-action-status' }}"
+                                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 {{ $st->user->is_active ? 'border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]' : 'border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]' }}"
                                                     title="{{ $st->user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}"
                                                     aria-label="{{ $st->user->is_active ? 'Nonaktifkan' : 'Aktifkan' }} {{ $st->name }}">
                                                 <i class="ri {{ $st->user->is_active ? 'ri-toggle-fill' : 'ri-toggle-line' }}" aria-hidden="true"></i>
@@ -155,14 +155,14 @@
                                                   class="inline-flex"
                                                   data-confirm="Paksa logout {{ $st->name }}?">
                                                 @csrf
-                                                <button type="submit" class="btn-action btn-action-edit" title="Reset Sesi" aria-label="Reset sesi {{ $st->name }}">
+                                                <button type="submit" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" title="Reset Sesi" aria-label="Reset sesi {{ $st->name }}">
                                                     <i class="ri ri-refresh-line" aria-hidden="true"></i>
                                                 </button>
                                             </form>
                                         @endif
                                         <button type="button"
                                                 @click="openPassword({{ $st->user->id }}, @js($st->name), @js($st->user->username), @js($st->nisn ?: $st->nis ?: '123456'))"
-                                                class="btn-action btn-action-view" title="Reset Password" aria-label="Reset password {{ $st->name }}">
+                                                class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#2563eb_22%,transparent)] bg-[color-mix(in_srgb,#2563eb_12%,transparent)] text-[#2563eb] hover:border-[#2563eb] hover:bg-[#2563eb]" title="Reset Password" aria-label="Reset password {{ $st->name }}">
                                             <i class="ri ri-key-fill" aria-hidden="true"></i>
                                         </button>
                                     @endif

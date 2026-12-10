@@ -323,39 +323,39 @@
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-3">
-                                <div class="btn-action-group flex-nowrap justify-center">
+                                <div class="inline-flex flex-wrap items-center gap-1.5 flex-nowrap justify-center">
                                     <a href="{{ route('cbt.question_banks.edit', $bank->id) }}"
-                                       class="btn-action btn-action-edit {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
+                                       class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9] {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                                        title="Edit konfigurasi bank soal" aria-label="Edit bank soal">
                                         <i class="ri ri-edit-fill" aria-hidden="true"></i>
                                     </a>
 
                                     <a href="{{ route('cbt.question_banks.questions.import', $bank->id) }}"
-                                       class="btn-action btn-action-warning {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
+                                       class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#d97706_24%,transparent)] bg-[color-mix(in_srgb,#d97706_14%,transparent)] text-[#d97706] hover:border-[#d97706] hover:bg-[#d97706] {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                                        title="Import soal dari Word (.docx)" aria-label="Import soal Word">
                                         <i class="ri ri-upload-line" aria-hidden="true"></i>
                                     </a>
 
                                     <a href="{{ route('cbt.question_banks.detail', $bank->id) }}"
-                                       class="btn-action btn-action-magic"
+                                       class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0b5fef_24%,transparent)] bg-[color-mix(in_srgb,#0b5fef_14%,transparent)] text-[#0a53d3] hover:border-[#0a53d3] hover:bg-[#0a53d3]"
                                        title="Kelola &amp; detail butir soal" aria-label="Kelola butir soal">
                                         <i class="ri {{ $butirNyata == 0 ? 'ri-add-line' : 'ri-magic-line' }}" aria-hidden="true"></i>
                                     </a>
 
                                     <a href="{{ route('cbt.question_banks.export_backup', $bank->id) }}"
-                                       class="btn-action btn-action-info"
+                                       class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0284c7_22%,transparent)] bg-[color-mix(in_srgb,#0284c7_12%,transparent)] text-[#0284c7] hover:border-[#0284c7] hover:bg-[#0284c7]"
                                        title="Backup bank soal (JSON)" aria-label="Backup bank soal">
                                         <i class="ri ri-file-zip-line" aria-hidden="true"></i>
                                     </a>
 
                                     <button type="button" onclick="exportBankSoalToWord({{ $bank->id }})"
-                                            class="btn-action btn-action-status"
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]"
                                             title="Download naskah soal Word (.docx)" aria-label="Download naskah Word">
                                         <i class="ri ri-download-line" aria-hidden="true"></i>
                                     </button>
 
                                     <button type="button" @click="quickCopy({{ $bank->id }})"
-                                            class="btn-action btn-action-success"
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#16a34a_22%,transparent)] bg-[color-mix(in_srgb,#16a34a_12%,transparent)] text-[#16a34a] hover:border-[#16a34a] hover:bg-[#16a34a]"
                                             title="Duplikasi bank soal ini" aria-label="Duplikasi bank soal">
                                         <i class="ri ri-file-copy-line" aria-hidden="true"></i>
                                     </button>
@@ -363,7 +363,7 @@
                                     <button type="button"
                                             @click="deleteSingleBank({{ $bank->id }}, $el.dataset.name)"
                                             data-name="{{ $bank->name }}"
-                                            class="btn-action btn-action-delete {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626] {{ $adaAktif ? 'pointer-events-none opacity-40' : '' }}"
                                             title="Hapus bank soal" aria-label="Hapus bank soal">
                                         <i class="ri ri-delete-bin-fill" aria-hidden="true"></i>
                                     </button>

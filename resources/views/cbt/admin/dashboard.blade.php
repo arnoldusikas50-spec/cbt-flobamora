@@ -969,7 +969,7 @@
                                                 </button>
                                             @endif
                                             <a href="{{ route('cbt.admin.jadwal', ['q' => $schedule->token]) }}"
-                                               class="btn-action btn-action-edit size-11!"
+                                               class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9] size-11!"
                                                title="Detail dan edit {{ $schedule->title }}"
                                                aria-label="Detail dan edit {{ $schedule->title }}">
                                                 <i class="ri ri-edit-line" aria-hidden="true"></i>
@@ -1036,7 +1036,7 @@
                                     </button>
                                 @endif
                                 <a href="{{ route('cbt.admin.jadwal', ['q' => $schedule->token]) }}"
-                                   class="btn-action btn-action-edit size-11!"
+                                   class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9] size-11!"
                                    title="Detail dan edit {{ $schedule->title }}"
                                    aria-label="Detail dan edit {{ $schedule->title }}">
                                     <i class="ri ri-edit-line" aria-hidden="true"></i>
