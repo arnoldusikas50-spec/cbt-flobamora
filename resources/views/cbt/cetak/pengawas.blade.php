@@ -83,7 +83,7 @@
                     @endif
 
                     <div class="jp-title">DAFTAR &amp; JADWAL PENGAWAS RUANG UJIAN ASESMEN</div>
-                    <div class="text-center mb-3 text-muted small">Tahun Pelajaran {{ date('Y') . '/' . (date('Y') + 1) }}</div>
+                    <div class="text-center mb-3 text-muted text-sm">Tahun Pelajaran {{ date('Y') . '/' . (date('Y') + 1) }}</div>
 
                     <table class="jp-table">
                         <thead>
@@ -259,7 +259,7 @@
                     + '<div class="text-muted" style="font-size:7.5pt">' + esc(r.schedule_title) + '</div></td>'
                     + '<td class="text-center">' + esc(r.room_name) + '<div class="text-muted" style="font-size:7.5pt">' + esc(r.session_name) + '</div></td>'
                     + '<td>' + esc(r.nama) + (r.nip ? '<div class="text-muted" style="font-size:7.5pt">NIP ' + esc(r.nip) + '</div>' : '') + '</td>'
-                    + '<td class="text-center text-muted small">' + (i + 1) + '. ......</td>'
+                    + '<td class="text-center text-muted text-sm">' + (i + 1) + '. ......</td>'
                     + '</tr>';
             });
             tbody.innerHTML = tbody_html;

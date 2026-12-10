@@ -409,17 +409,19 @@ test('palet tombol aksi tidak lagi ditimpa per halaman', function () {
     }
 });
 
-test('slot header baru punya aturan css sendiri', function () {
-    $css = $this->css_layout;
+test('slot header baru membawa utilitas tailwind sendiri', function () {
+    $layout = file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php'));
 
+    // Kelas slot kini hanya penanda; rupanya datang dari utilitas di elemen yang sama.
     foreach (slot_header_layout() as $bagian) {
-        expect(str_contains($css, '.'.$bagian))->toBeTrue('backend.css kehilangan .'.$bagian.', padahal layout memakainya untuk slot judul halaman.');
+        expect(preg_match('/class="'.$bagian.' [^"]*(flex|items|gap|text-|mt-)/', $layout))
+            ->toBe(1, 'Slot .'.$bagian.' tidak membawa utilitas Tailwind pada elemennya.');
     }
 
     // Kelas yang sudah tidak dipakai di mana pun tidak boleh dibiarkan sebagai umpan.
     // Batas kata dipakai supaya `.cbt-table-admin` (kelas hidup) tidak terbaca
     // sebagai kebangkitan `.cbt-table` yang sudah mati.
-    expect(preg_match('/\.cbt-table(?![\w-])/', $css))->toBe(0, 'backend.css kembali mendefinisikan .cbt-table yang sudah tidak dipakai halaman mana pun.');
+    expect(preg_match('/\.cbt-table(?![\w-])/', $this->css_layout))->toBe(0, 'backend.css kembali mendefinisikan .cbt-table yang sudah tidak dipakai halaman mana pun.');
     expect(glob_all_views())->not->toBeEmpty();
 });
 
@@ -487,14 +489,14 @@ test('halaman yang mengisi slot header memang menaruh isinya di bar header', fun
     // Layout membungkus tiap slot dengan <div> bernama sama; kalau salah satu
     // @hasSection hilang, halaman yang mengisinya diam-diam tidak menampilkan apa pun.
     foreach (['page-meta', 'page-actions'] as $slot) {
-        expect(preg_match("/<div class=\"$slot\">@yield\('$slot'\)/", $layout))
+        expect(preg_match("/<div class=\"$slot [^\"]*\">@yield\('$slot'\)/", $layout))
             ->toBe(1, 'Layout tidak lagi merender slot '.$slot.'.');
     }
 
     // Dan satu render nyata: tombol aksi Dashboard Duplikasi jatuh di bar header,
     // bukan terulang di badan halaman.
     $html = $this->get(route('cbt.quality.duplikasi'))->assertOk()->getContent();
-    $slot = strpos($html, 'class="page-actions"');
+    $slot = strpos($html, 'class="page-actions ');
     expect($slot)->toBeInt()
         ->and($slot)->toBeLessThan(strpos($html, 'class="app-content'));
 });
@@ -564,7 +566,7 @@ test('pusat cetak menaruh judulnya satu kali dan aksinya di bar header', functio
 
     $header = strpos($html, 'class="cbt-page-header');
     $badan = strpos($html, 'class="app-content');
-    $aksi = strpos($html, 'class="page-actions"');
+    $aksi = strpos($html, 'class="page-actions ');
 
     expect($header)->toBeInt()
         ->and($aksi)->toBeInt('Tombol Pusat Cetak tidak lagi masuk slot page-actions layout.')
@@ -599,7 +601,7 @@ test('pengumuman menaruh aksinya di bar header dan merakit URL dari nama rute', 
 
     $html = $this->get(route('cbt.pengumuman.index'))->assertOk()->getContent();
 
-    $aksi = strpos($html, 'class="page-actions"');
+    $aksi = strpos($html, 'class="page-actions ');
     $badan = strpos($html, 'class="app-content');
     expect($aksi)->toBeInt('Tombol Pengumuman tidak lagi masuk slot page-actions layout.')
         ->and($badan)->toBeInt()
@@ -653,7 +655,7 @@ test('slot aksi pengumuman menyusut sesuai peran', function () {
     foreach (['guru' => [false, false], 'pengawas' => [false, true], 'admin' => [true, false]] as $nama => [$admin, $pengawas]) {
         $html = $render($admin, $pengawas);
 
-        $aksi = strpos($html, 'class="page-actions"');
+        $aksi = strpos($html, 'class="page-actions ');
         $badan = strpos($html, 'class="app-content');
         expect($aksi)->toBeInt($nama.': slot page-actions hilang.')
             ->and($badan)->toBeInt();

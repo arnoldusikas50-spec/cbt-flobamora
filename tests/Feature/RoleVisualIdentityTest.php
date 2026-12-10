@@ -39,7 +39,7 @@ test('setiap peran memasang data-role dan chip labelnya di halaman', function (s
     $html = $this->actingAs($user)->get(route('cbt.admin.dashboard'))->assertOk()->getContent();
 
     expect($html)->toContain('data-role="'.$role.'"')
-        ->and($html)->toContain('class="role-chip"')
+        ->and($html)->toContain('class="role-chip ')
         ->and($html)->toContain($label);
 })->with([
     ['admin', 'Administrator'],

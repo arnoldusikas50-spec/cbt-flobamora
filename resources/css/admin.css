@@ -40,127 +40,97 @@ button,
 }
 
 /* =============================================================================
-   BASE — port reboot backend-base.css (Bootstrap 5.3 subset)
+   BASE — gaya elemen dasar, ditulis dengan utilitas Tailwind
    -----------------------------------------------------------------------------
-   Dulu backend.css (reboot + stub) dimuat SETELAH bundel ini, sehingga gaya
-   elemen di bawah yang menang atas preflight Tailwind. Bagian itu kini hidup di
-   sini dengan token tema; hanya aturan yang masih berdampak visual yang dibawa
-   (heading scale, margin list/paragraf, hr, mono, dst). Sisanya — reset
-   form/input, tabel, dan kelas komponen Bootstrap — sudah dicover preflight
-   Tailwind atau tidak dipakai view.
+   Dulu blok ini adalah salinan reboot Bootstrap 5.3 (backend-base.css) yang
+   dimuat setelah bundel. Sekarang nilainya ditulis lewat @apply, jadi satu
+   sistem: Tailwind. Hanya aturan yang masih berdampak visual yang dibawa.
    ============================================================================= */
 @layer base {
-    /* Heading: preflight mereset h1–h6 ke inherit; reboot lama memberi skala
-       Bootstrap. h5/h6 memang tidak punya font-size di backend-base (ikut
-       inherit) — perilaku itu dipertahankan. */
     h1,
     h2,
     h3,
     h4,
     h5,
     h6 {
-        margin-top: 0;
-        margin-bottom: 0.5rem;
-        font-weight: 500;
-        line-height: 1.2;
-        color: var(--ink-strong, inherit);
+        @apply mt-0 mb-2 font-medium leading-tight text-ink-strong;
     }
-    h1 { font-size: 2.5rem; }
-    h2 { font-size: 2rem; }
-    h3 { font-size: 1.75rem; }
-    h4 { font-size: 1.5rem; }
+
+    h1 { @apply text-[2.5rem]; }
+    h2 { @apply text-[2rem]; }
+    h3 { @apply text-[1.75rem]; }
+    h4 { @apply text-[1.5rem]; }
 
     p {
-        margin-top: 0;
-        margin-bottom: 1rem;
+        @apply mt-0 mb-4;
     }
 
     ul,
     ol {
-        padding-left: 2rem;
+        @apply pl-8;
     }
 
     dl {
-        margin-top: 0;
-        margin-bottom: 1rem;
-    }
-    dt {
-        font-weight: 700;
-    }
-    dd {
-        margin-bottom: 0.5rem;
-        margin-left: 0;
+        @apply mt-0 mb-4;
     }
 
-    blockquote {
-        margin: 0 0 1rem;
+    dt {
+        @apply font-bold;
     }
+
+    dd {
+        @apply mb-2 ml-0;
+    }
+
+    blockquote,
     figure {
-        margin: 0 0 1rem;
+        @apply mt-0 mb-4;
     }
+
     address {
-        margin-bottom: 1rem;
-        font-style: normal;
-        line-height: inherit;
+        @apply mb-4 not-italic;
     }
 
     hr {
-        margin: 1rem 0;
-        color: inherit;
-        border: 0;
-        border-top: 1px solid var(--color-line, #e2e8f0);
-        opacity: 0.25;
+        @apply my-4 border-0 border-t border-line opacity-25;
     }
 
-    /* Reboot menulis `.small, small` — kelas .small masih dipakai halaman cetak. */
-    .small,
     small {
-        font-size: 0.875em;
+        @apply text-sm;
     }
+
     sub,
     sup {
-        position: relative;
-        font-size: 0.75em;
-        line-height: 0;
-        vertical-align: baseline;
+        @apply relative align-baseline text-xs leading-none;
     }
+
     mark {
-        padding: 0.1875em;
-        color: #212529;
-        background-color: #fff3cd;
+        @apply bg-amber-100 p-1 text-slate-900;
     }
 
     code,
     kbd,
     pre,
     samp {
-        font-family: var(--font-mono);
-        font-size: 1em;
+        @apply font-mono text-[1em];
     }
 
-    table {
-        caption-side: bottom;
-    }
     caption {
-        padding-top: 0.5rem;
-        padding-bottom: 0.5rem;
-        color: var(--ink-muted, #64748b);
-        text-align: left;
+        @apply py-2 text-left text-ink-muted;
     }
+
     th {
-        text-align: inherit;
+        @apply text-inherit;
     }
 
     label {
-        display: inline-block;
+        @apply inline-block;
     }
+
     abbr[title] {
-        text-decoration: underline dotted;
-        cursor: help;
-        text-decoration-skip-ink: none;
+        @apply cursor-help underline decoration-dotted;
     }
 }
-
 /* ── Scan Blade & JS files for utility class names ─────────────────────────── */
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
@@ -535,27 +505,6 @@ html[data-role] .sidebar-nav-link.is-active {
     border-color: color-mix(in srgb, var(--role-accent, #0b5fef) 48%, transparent);
 }
 
-/* Chip peran di navbar: warna + label + ikon (warna saja tidak cukup). */
-.role-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--role-accent, #0b5fef) 28%, transparent);
-    background: var(--role-accent-soft, #e1edff);
-    color: var(--role-accent-strong, #0943aa);
-    font-size: 0.68rem;
-    font-weight: 700;
-    line-height: 1.2;
-    white-space: nowrap;
-}
-
-.role-chip i {
-    font-size: 0.85rem;
-    color: var(--role-accent, #0b5fef);
-}
-
 /* Ikon judul halaman — permukaan identitas ketiga, dipakai semua halaman staf. */
 .role-page-icon {
     display: inline-flex;
@@ -570,175 +519,9 @@ html[data-role] .sidebar-nav-link.is-active {
     font-size: 1.25rem;
 }
 
-html.dark .role-chip {
-    background: color-mix(in srgb, var(--role-accent-on-dark, #5a95ff) 18%, transparent);
-    border-color: color-mix(in srgb, var(--role-accent-on-dark, #5a95ff) 38%, transparent);
-    color: var(--role-accent-on-dark, #5a95ff);
-}
-
-html.dark .role-chip i {
-    color: var(--role-accent-on-dark, #5a95ff);
-}
-
 html.dark .role-page-icon {
     background: color-mix(in srgb, var(--role-accent-on-dark, #5a95ff) 20%, transparent);
     color: var(--role-accent-on-dark, #5a95ff);
-}
-
-/* Di bawah 576px navbar dipakai logo + tombol menu; chip disembunyikan agar
-   tidak mendesak aksi. Identitas peran tetap hadir lewat rel sidebar, ikon
-   judul, dan label menu. */
-@media (max-width: 575.98px) {
-    .role-chip {
-        display: none;
-    }
-}
-
-/* =============================================================================
-   SHELL — sidebar / navbar / page-header (dulu backend-custom.css).
-   Unlayered di sini tetap mengalahkan utilitas Tailwind (layered) persis seperti
-   saat berkas itu dimuat setelah bundel — jadi markup campuran tidak berubah.
-   ============================================================================= */
-
-/* ── Page header ─────────────────────────────────────────────────────────── */
-.cbt-page-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
-    padding: 1.25rem var(--shell-gutter) 0.5rem;
-}
-
-.cbt-page-header h3 {
-    margin: 0.25rem 0 0 0;
-    font-size: 1.35rem;
-    font-weight: 800;
-    font-family: var(--font-heading);
-    color: var(--ink-strong, var(--cbt-ink));
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    letter-spacing: -0.01em;
-}
-
-.cbt-page-header h3 i {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.15rem;
-    height: 2.15rem;
-    font-size: 1.15rem;
-    color: var(--ynex-primary);
-    background: var(--brand-soft, rgba(11, 95, 239, 0.1));
-    border-radius: 0.55rem;
-    flex-shrink: 0;
-}
-
-.page-subtitle {
-    margin: 0.35rem 0 0 0;
-    font-size: 0.82rem;
-    color: var(--ink-muted, var(--cbt-ink-muted));
-    line-height: 1.45;
-}
-
-.page-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-}
-
-.page-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    font-size: 0.75rem;
-    color: var(--cbt-ink-muted);
-    margin-top: 0.5rem;
-}
-
-.skip-link {
-    position: absolute;
-    top: 0;
-    left: -999px;
-    z-index: 2000;
-    padding: 0.5rem 1rem;
-    border-radius: 0 0 0.5rem 0;
-    background: var(--cbt-primary);
-    color: #ffffff;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.skip-link:focus {
-    left: 0;
-}
-
-/* ── Kerangka app ───────────────────────────────────────────────────────── */
-.app-wrapper {
-    min-height: 100vh;
-    overflow-x: clip;
-}
-
-.app-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    z-index: 1040;
-    display: flex;
-    flex-direction: column;
-    width: var(--sidebar-width, 240px);
-    background: var(--sidebar-bg, #1b2234);
-    color: rgba(255, 255, 255, 0.82);
-    transition: width 0.18s ease, transform 0.2s ease;
-}
-
-.app-header {
-    position: fixed;
-    top: 0;
-    right: 0;
-    left: var(--sidebar-width, 240px);
-    z-index: 1030;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: var(--navbar-height, 64px);
-    padding: 0 1rem;
-    background: var(--nav-surface, #ffffff);
-    border-bottom: 1px solid var(--line, #f2f4f5);
-    transition: left 0.18s ease;
-}
-
-.navbar-logo-link {
-    display: none;
-}
-
-@media (max-width: 991.98px) {
-    .navbar-logo-link {
-        display: flex;
-        align-items: center;
-        margin-right: 0.25rem;
-    }
-}
-
-.navbar-logo {
-    height: 30px;
-    width: auto;
-    object-fit: contain;
-}
-
-.app-main {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    max-width: 100%;
-    min-height: 100vh;
-    margin-left: var(--sidebar-width, 240px);
-    padding-top: var(--navbar-height, 64px);
-    transition: margin-left 0.18s ease;
 }
 
 /* Backdrop modal & sidebar mobile — dipindah dari backend-base.css
@@ -835,57 +618,11 @@ html.dark .role-page-icon {
 }
 
 @media (max-width: 991.98px) {
-    .app-sidebar {
-        width: var(--sidebar-width, 240px);
-        transform: translateX(-100%);
-        box-sizing: border-box;
-        /* Notch dan home indicator iOS: isi drawer didorong ke area aman.
-           Padding berada DI DALAM lebar 240px (border-box), jadi laci yang
-           tertutup tetap sepenuhnya di luar layar — tidak ada sliver yang
-           tertinggal di kiri seperti bila `left` digeser sebesar inset. */
-        padding-top: env(safe-area-inset-top, 0px);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-        padding-left: env(safe-area-inset-left, 0px);
-        padding-right: env(safe-area-inset-right, 0px);
-    }
 
     .app-sidebar.mobile-open {
         transform: none;
         box-shadow: 0 0 30px rgba(0, 0, 0, 0.3);
     }
-
-    .app-header {
-        left: 0;
-    }
-
-    .app-main {
-        margin-left: 0;
-    }
-}
-
-/* ── Sidebar ────────────────────────────────────────────────────────────── */
-.sidebar-brand-wrap {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem;
-    min-height: var(--navbar-height, 64px);
-    padding: 0.65rem 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.sidebar-brand-wrap > a {
-    justify-content: center;
-}
-
-.brand-img {
-    height: 40px;
-    width: auto;
-    max-width: 160px;
-    flex-shrink: 0;
-    object-fit: contain;
-    border-radius: 6px;
 }
 
 .sidebar-close-btn {
@@ -916,53 +653,6 @@ html.dark .role-page-icon {
     }
 }
 
-.sidebar-school-info {
-    flex-shrink: 0;
-    padding: 0.55rem 0.85rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.sidebar-school-info .school-card {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.45rem 0.65rem;
-    border-radius: 0.5rem;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.sidebar-school-info .school-card-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: 0.375rem;
-    background: rgba(11, 95, 239, 0.22);
-    color: #90b9ff;
-    font-size: 0.95rem;
-    flex-shrink: 0;
-}
-
-.school-name {
-    margin: 0;
-    color: rgba(255, 255, 255, 0.95);
-    font-size: 0.76rem;
-    font-weight: 600;
-    line-height: 1.25;
-}
-
-.school-label {
-    display: block;
-    color: rgba(255, 255, 255, 0.42);
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    margin-top: 0.1rem;
-}
-
 .sidebar-scroll {
     flex: 1 1 auto;
     overflow-x: hidden;
@@ -991,172 +681,9 @@ html.dark .role-page-icon {
     background: rgba(255, 255, 255, 0.22);
 }
 
-.sidebar-scroll .simplebar-content {
-    padding: 0.35rem 0.6rem 0.75rem;
-}
-
-.sidebar-section-header {
-    margin: 1rem 0.65rem 0.35rem;
-    color: rgba(255, 255, 255, 0.38);
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-}
-
-.sidebar-nav-link {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    width: 100%;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid transparent;
-    border-radius: 0.45rem;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.75);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.25;
-    text-align: left;
-    text-decoration: none;
-    transition: all 0.15s ease-in-out;
-}
-
-.sidebar-nav-link:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.sidebar-nav-link.is-active {
-    color: #ffffff;
-    font-weight: 600;
-    background: linear-gradient(90deg, rgba(11, 95, 239, 0.42) 0%, rgba(11, 95, 239, 0.18) 100%);
-    border-color: rgba(11, 95, 239, 0.45);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
-.sidebar-nav-link .nav-icon {
-    width: 1.2rem;
-    flex-shrink: 0;
-    font-size: 1.05rem;
-    text-align: center;
-    color: rgba(255, 255, 255, 0.65);
-    transition: color 0.15s ease;
-}
-
-.sidebar-nav-link:hover .nav-icon,
-.sidebar-nav-link.is-active .nav-icon {
-    color: #ffffff;
-}
-
-.sidebar-nav-link .nav-label {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.sidebar-group {
-    list-style: none;
-}
-
-.sidebar-top {
-    min-height: 2.35rem;
-}
-
-summary.sidebar-nav-link {
-    cursor: pointer;
-    list-style: none;
-}
-
-summary.sidebar-nav-link::-webkit-details-marker {
-    display: none;
-}
-
-summary.sidebar-nav-link .nav-chevron {
-    transform: rotate(-90deg);
-    flex-shrink: 0;
-    font-size: 0.68rem;
-    color: rgba(255, 255, 255, 0.45);
-    transition: transform 0.15s ease, color 0.15s ease;
-}
-
-details[open] > summary.sidebar-nav-link .nav-chevron {
-    transform: rotate(0deg);
-    color: rgba(255, 255, 255, 0.85);
-}
-
-.sidebar-submenu {
-    position: relative;
-    margin: 0.15rem 0 0.35rem;
-    padding: 0.15rem 0 0.15rem 0.65rem;
-    list-style: none;
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
-    margin-left: 1.25rem;
-}
-
-.sidebar-submenu .sidebar-nav-link {
-    padding-top: 0.4rem;
-    padding-bottom: 0.4rem;
-    padding-left: 0.65rem;
-    font-size: 0.78rem;
-}
-
-.sidebar-badge {
-    margin-left: auto;
-    border-radius: 999px;
-    padding: 0 0.4rem;
-    background: var(--cbt-primary);
-    color: #ffffff;
-    font-size: 0.65rem;
-}
-
-.sidebar-footer {
-    flex-shrink: 0;
-    padding: 0.65rem 0.75rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(0, 0, 0, 0.12);
-}
-
-.sidebar-logout-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    width: 100%;
-    padding: 0.52rem 0.75rem;
-    border: 1px solid rgba(230, 83, 60, 0.25);
-    border-radius: 0.45rem;
-    background: rgba(230, 83, 60, 0.12);
-    color: #fca5a5;
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.15s ease-in-out;
-}
-
-.sidebar-logout-link:hover {
-    background: rgba(230, 83, 60, 0.25);
-    border-color: rgba(230, 83, 60, 0.4);
-    color: #ffffff;
-    box-shadow: 0 2px 6px rgba(230, 83, 60, 0.2);
-}
-
-/* Laci mobile: target sentuh 44px untuk baris menu (40px untuk submenu, yang
-   secara visual memang bertingkat) dan kunci gulir yang berlaku juga di iOS.
-   Diletakkan SETELAH aturan dasar karena `.sidebar-top { min-height }` di atas
-   spesifisitasnya sama dan blok media yang lebih awal akan kalah. */
+/* Laci mobile: kunci gulir yang berlaku juga di iOS. Target sentuh 44px untuk
+   baris menu kini ditulis sebagai utilitas max-lg:min-h-11 di partial sidebar. */
 @media (max-width: 991.98px) {
-    .sidebar-nav-link {
-        min-height: 2.75rem;
-    }
-
-    .sidebar-submenu .sidebar-nav-link {
-        min-height: 2.5rem;
-    }
-
     /* Jarak antarbaris dinaikkan dari 4px supaya dua baris 44px tidak saling
        menempel dan salah tap saat jari bergeser. */
     .sidebar-scroll ul[role="list"] {
@@ -1350,46 +877,6 @@ details[open] > summary.sidebar-nav-link .nav-chevron {
     font-size: 0.85rem;
 }
 
-.navbar-user-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.25rem 0.55rem;
-    border: 1px solid transparent;
-    border-radius: 0.6rem;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.navbar-user-btn:hover {
-    background: var(--surface-muted, #f8fafc);
-    border-color: var(--line-strong, #e2e8f0);
-}
-
-.user-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: var(--cbt-surface-muted);
-    object-fit: cover;
-    border: 1.5px solid var(--line-strong, #e2e8f0);
-}
-
-.user-name {
-    color: var(--ink-strong);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.15;
-}
-
-.user-role {
-    color: var(--ink-muted);
-    font-size: 0.62rem;
-    text-transform: capitalize;
-}
-
 .navbar-panel {
     position: absolute;
     top: calc(100% + 0.5rem);
@@ -1502,10 +989,6 @@ details[open] > summary.sidebar-nav-link .nav-chevron {
         --shell-gutter: 1rem;
     }
 
-    .cbt-page-header {
-        padding: 1rem var(--shell-gutter) 0.5rem;
-    }
-
     .app-content {
         padding: 0.5rem var(--shell-gutter) 1rem;
     }
@@ -1606,13 +1089,6 @@ button,
 [type="submit"] {
     text-decoration: none;
 }
-.btn,
-.navbar a,
-.sidebar a,
-.sidebar summary{
-    text-decoration: none !important;
-}
-
 h1,
 h2,
 h3,
@@ -1642,55 +1118,9 @@ pre,
     -webkit-backdrop-filter: saturate(1.4) blur(16px);
     border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
-.card{
-    border: 1px solid var(--card-border);
-    border-radius: var(--card-radius);
-    box-shadow: var(--card-shadow);
-    background: var(--surface);
-}
-
-.table thead th {
-    background-color: var(--surface-muted);
-    color: var(--ink);
-    border-bottom-color: var(--line-strong);
-    font-weight: 600;
-}
-
-.bg-primary {
-    background-color: var(--ynex-primary) !important;
-}
-
-.text-primary {
-    color: var(--ynex-primary) !important;
-}
-
-.text-danger {
-    color: var(--ynex-danger) !important;
-}
-
-.text-success {
-    color: var(--ynex-success) !important;
-}
-
-.bg-warning {
-    background-color: var(--ynex-warning) !important;
-}
-
-.text-warning {
-    color: var(--ynex-warning) !important;
-}
-
-.bg-info {
-    background-color: var(--ynex-info) !important;
-}
-
-.text-info {
-    color: var(--ynex-info) !important;
-}
-
-.table > :not(caption) > * > * {
-    border-bottom-color: var(--line);
-}
+/* .card, .table, dan utilitas warna Bootstrap sudah dihapus: namanya dihasilkan
+   Tailwind dari token @theme (bg-primary, text-primary, text-danger, ...),
+   dan sisa pemakaian .card di view diganti utilitas. */
 
 html.dark :where(.bg-white) {
     background-color: var(--surface);
@@ -1745,47 +1175,14 @@ html.dark body {
     background-color: var(--page-bg);
     color: var(--ink);
 }
-html.dark .card{
-    background-color: var(--surface);
-    border-color: var(--line-strong);
-    color: var(--ink);
-}
-
-html.dark .table {
-    --bs-table-color: var(--ink);
-    --bs-table-bg: transparent;
-    --bs-table-border-color: var(--line-strong);
-}
-
-html.dark .text-dark {
-    color: var(--ink) !important;
-}
 .navbar-leading {
     display: flex;
     align-items: center;
     gap: 0.75rem;
 }
 
-.navbar-logo-link {
-    display: none;
-    align-items: center;
-    transition: transform 0.2s ease;
-}
-
-@media (max-width: 991.98px) {
-    .navbar-logo-link {
-        display: flex;
-        margin-right: 0.25rem;
-    }}
-
 .navbar-logo-link:hover {
     transform: scale(1.02);
-}
-
-.navbar-logo {
-    height: 32px;
-    width: auto;
-    object-fit: contain;
 }
 
 .navbar-period {
@@ -1862,56 +1259,6 @@ html.dark .text-dark {
     font-size: 0.75rem;
     font-weight: 600;
 }
-
-.navbar-user-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.25rem 0.55rem;
-    border: 1px solid transparent;
-    border-radius: 0.6rem;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.navbar-user-btn:hover {
-    background: var(--surface-muted);
-    border-color: var(--line-strong);
-}
-
-.user-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 1.5px solid var(--line-strong);
-}
-
-.user-name {
-    color: var(--ink-strong);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.15;
-}
-
-.user-role {
-    color: var(--ink-muted);
-    font-size: 0.62rem;
-    text-transform: capitalize;
-}
-html.dark .app-header {
-    background: rgba(17, 24, 39, 0.84);
-    backdrop-filter: saturate(1.4) blur(16px);
-    -webkit-backdrop-filter: saturate(1.4) blur(16px);
-    border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-
-html.dark .app-sidebar {
-    border-right-color: var(--line);
-}
-
 html.dark .navbar-active-pill {
     background: var(--surface-muted);
     border-color: var(--line-strong);
@@ -1932,10 +1279,6 @@ html.dark .app-footer {
         gap: 0.5rem;
     }
 
-    .navbar-logo {
-        height: 28px;
-    }
-
     .navbar-period {
         display: none;
     }
@@ -1947,38 +1290,21 @@ html.dark .app-footer {
     .navbar-user-info {
         display: none;
     }
-
-    .user-avatar {
-        width: 30px;
-        height: 30px;
-    }
 }
 
 /* Navbar mobile: target sentuh diperbesar, logo dibatasi, dan padding mengikuti
    safe-area iPhone agar tombol tidak ketutup notch/home indicator. */
 @media (max-width: 991.98px) {
-    .app-header {
-        padding-left: max(1rem, env(safe-area-inset-left, 0px));
-        padding-right: max(1rem, env(safe-area-inset-right, 0px));
-    }
 
     .navbar-leading,
     .navbar-actions {
         min-width: 0;
     }
 
-    .navbar-logo {
-        max-width: 42vw;
-    }
-
     .sidebar-toggle-btn,
     .navbar-icon-btn {
         width: 2.75rem;
         height: 2.75rem;
-    }
-
-    .navbar-user-btn {
-        min-height: 2.75rem;
     }
 }
 
@@ -1996,16 +1322,6 @@ html.dark .app-footer {
         width: auto;
         max-width: none;
         margin-top: 0;
-    }
-
-    .navbar-logo {
-        max-width: 28vw;
-    }
-}
-
-@media (max-width: 399.98px) {
-    .navbar-logo {
-        max-width: 18vw;
     }
 }
 

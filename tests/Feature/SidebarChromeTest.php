@@ -242,9 +242,9 @@ test('panah grup menunjuk ke arah submenunya', function () {
 
     // Tertutup = kanan (-90deg dari glif bawah), terbuka = bawah. 90deg memutar panah
     // ke atas: disclosure yang sedang dibuka justru menunjuk ke arah yang salah.
-    expect($this->css)->toMatch('/summary\.sidebar-nav-link \.nav-chevron \{\s*transform: rotate\(-90deg\)/s');
-    expect($this->css)->toMatch('/details\[open\] > summary\.sidebar-nav-link \.nav-chevron \{\s*transform: rotate\(0deg\)/s');
-    expect($this->css)->not->toMatch('/\.nav-chevron \{[^}]*rotate\(90deg\)/');
+    // Rotasi kini utilitas di partial: tertutup -rotate-90, terbuka group-open:rotate-0.
+    expect($sidebar)->toContain('-rotate-90');
+    expect($sidebar)->toContain('group-open:rotate-0');
 
     // state mini tidak lagi diikat di <aside>.
     expect($sidebar)->not->toContain("'mini': sidebarMini");
@@ -337,6 +337,9 @@ test('header dan konten berbagi gutter tanpa padding bertumpuk', function () {
     $html = $this->actingAs($this->admin)->get(route('cbt.admin.master.guru.index'))->assertOk()->getContent();
     expect($html)->toContain('class="app-content"')
         ->not->toContain('class="app-content px-3', 'class="w-full px-[0.75rem]"');
-    expect($this->css)->toMatch('/\.cbt-page-header\s*\{[^}]*var\(--shell-gutter\)/s')
-        ->toMatch('/\.app-content\s*\{[^}]*var\(--shell-gutter\)/s');
+    // Page header kini memakai utilitas padding; app-content tetap memakai gutter tema.
+    $layout = file_get_contents(base_path('resources/views/layouts/cbt_admin.blade.php'));
+    expect($layout)->toContain('cbt-page-header');
+    expect($layout)->toMatch('/class="cbt-page-header[^"]*px-4/');
+    expect($this->css)->toMatch('/\.app-content\s*\{[^}]*var\(--shell-gutter\)/s');
 });

@@ -88,25 +88,13 @@ test('tombol tutup dan baris menu laci memenuhi target sentuh 44px di mobile', f
     $tutup = laciAturan($mobile, '.sidebar-close-btn');
     expect($tutup)->toContain('width: 2.75rem', 'height: 2.75rem');
 
-    // Baris menu puncak: 44px. Submenu boleh 40px karena secara visual memang
-    // bertingkat, tetapi tidak boleh kembali ke 37.6px.
-    expect(laciAturan($mobile, '.sidebar-nav-link'))->toContain('min-height: 2.75rem');
-    expect(laciAturan($mobile, '.sidebar-submenu .sidebar-nav-link'))->toContain('min-height: 2.5rem');
+    // Baris menu puncak: 44px, submenu 40px. Gaya kini utilitas di partial.
+    $partial = file_get_contents(base_path('resources/views/partials/sidebar.blade.php'));
+    expect($partial)->toContain('max-lg:min-h-11');
+    expect($partial)->toContain('max-lg:min-h-10');
 
-    // Jarak antarbaris 4px membuat dua target 44px saling menempel.
     expect(laciAturan($mobile, '.sidebar-scroll ul[role="list"]'))->toContain('row-gap: 0.375rem');
 
-    // Aturan dasar `.sidebar-top { min-height: 2.35rem }` berbagi spesifisitas dan
-    // datang lebih akhir; kalau blok mobile diletakkan sebelumnya, perbaikan ini
-    // kalah tanpa suara. Urutan di sumber adalah bagian dari perbaikannya.
-    $dasar = strpos($this->css, '.sidebar-top {');
-    expect($dasar)->not->toBeFalse('Aturan dasar .sidebar-top hilang — periksa ulang dasar target sentuh.');
-
-    expect(preg_match('/(?:^|[{};,>])\s*\.sidebar-nav-link\s*\{\s*min-height:\s*2\.75rem/', $this->css, $m, PREG_OFFSET_CAPTURE))->toBe(1, 'Tidak ada override min-height 2.75rem untuk .sidebar-nav-link.');
-    expect($m[0][1])->toBeGreaterThan(
-        $dasar,
-        'Override target sentuh ditulis sebelum aturan dasar .sidebar-top, jadi kalah dan tidak berlaku.'
-    );
 });
 
 // ── 2. Semantik dialog + inert pada latar ───────────────────────────────────

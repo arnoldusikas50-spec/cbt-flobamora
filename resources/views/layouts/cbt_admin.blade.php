@@ -216,7 +216,7 @@
       }))">
 
     {{-- Accessibility: skip to main content --}}
-    <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+    <a href="#main-content" class="skip-link absolute top-0 -left-[999px] z-[2000] rounded-br-lg bg-primary px-4 py-2 font-semibold text-white no-underline focus:left-0">Lewati ke konten utama</a>
 
     {{-- Mobile sidebar backdrop (Alpine) --}}
     <div x-show="mobileSidebarOpen" x-cloak x-transition.opacity
@@ -230,23 +230,23 @@
          @click="$store.modals.hide()"
          class="modal-backdrop" style="z-index: 40;"></div>
 
-    <div class="app-wrapper">
+    <div class="app-wrapper min-h-screen overflow-x-clip">
 
         @include('partials.navbar')
         @include('partials.sidebar')
 
         {{-- â”€â”€ Main area â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
-        <main class="app-main" id="main-content">
+        <main class="app-main flex min-h-screen flex-col ml-0 pt-16 lg:ml-[250px]" id="main-content">
 
             @hasSection('page-title')
             {{-- Page header bar (Tailwind v4 clean layout) --}}
-            <div class="cbt-page-header fade-in-up">
+            <div class="cbt-page-header no-print fade-in-up flex flex-wrap items-center justify-between gap-4 mb-3 px-4 pb-1 pt-4 lg:px-5">
                 {{-- Judul + subjudul halaman --}}
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-3">
                         {{-- Ikon judul mengambil aksen peran: identitas terbaca
                              bahkan sebelum pengguna membaca menu. --}}
-                        <span class="role-page-icon">
+                        <span class="role-page-icon inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-xl bg-[var(--role-accent-soft,#e1edff)] text-[var(--role-accent,#0b5fef)] dark:bg-[color-mix(in_srgb,var(--role-accent-on-dark,#5a95ff)_20%,transparent)] dark:text-[var(--role-accent-on-dark,#5a95ff)]">
                             <i class="ri @yield('page-icon', 'ri-speed-line')" aria-hidden="true"></i>
                         </span>
                         <div class="min-w-0 flex-1">
@@ -259,7 +259,7 @@
                         </div>
                     </div>
                     @hasSection('page-meta')
-                        <div class="page-meta">@yield('page-meta')</div>
+                        <div class="page-meta mt-2 flex items-center gap-3 text-xs text-ink-muted">@yield('page-meta')</div>
                     @endif
                 </div>
                 {{-- Tombol kembali ke halaman sebelumnya; disembunyikan di dashboard & halaman yang menyediakan tombol kembali sendiri. --}}
@@ -267,7 +267,7 @@
                 <x-admin::button variant="danger" size="sm" icon="ri ri-arrow-left-line" onclick="history.back()">Kembali</x-admin::button>
                 @endunless
                 @hasSection('page-actions')
-                    <div class="page-actions">@yield('page-actions')</div>
+                    <div class="page-actions flex flex-wrap items-center gap-2">@yield('page-actions')</div>
                 @endif
             </div>
             @endif

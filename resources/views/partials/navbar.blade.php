@@ -40,7 +40,7 @@ $roleIcon = match (StaffRole::of($user)) {
 };
 @endphp
 
-<nav class="app-header fixed top-0 right-0 z-30 flex items-center justify-between h-16 min-h-[64px] px-4 lg:px-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-xs transition-all duration-300" aria-label="Navigasi utama"
+<nav class="app-header fixed top-0 right-0 left-0 z-30 flex items-center justify-between h-16 min-h-[64px] px-4 lg:left-[250px] lg:px-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-xs transition-all duration-300" aria-label="Navigasi utama"
      x-data="backendNavbar()"
      @keydown.escape.stop.prevent="closePanel(true)"
      @click.outside="closePanel()"
@@ -91,8 +91,8 @@ $roleIcon = match (StaffRole::of($user)) {
 
         {{-- Chip peran: kanal identitas kedua setelah warna sidebar. Labelnya
              selalu hadir supaya warna bukan satu-satunya pembeda. --}}
-        <span class="role-chip" title="Anda masuk sebagai {{ $userRole }}">
-            <i class="ri {{ $roleIcon }}" aria-hidden="true"></i>
+        <span class="role-chip inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.68rem] font-bold leading-tight border-[color-mix(in_srgb,var(--role-accent,#0b5fef)_28%,transparent)] bg-[var(--role-accent-soft,#e1edff)] text-[var(--role-accent-strong,#0943aa)] max-[575.98px]:hidden dark:bg-[color-mix(in_srgb,var(--role-accent-on-dark,#5a95ff)_18%,transparent)] dark:border-[color-mix(in_srgb,var(--role-accent-on-dark,#5a95ff)_38%,transparent)] dark:text-[var(--role-accent-on-dark,#5a95ff)]" title="Anda masuk sebagai {{ $userRole }}">
+            <i class="ri {{ $roleIcon }} text-[0.85rem] text-[var(--role-accent,#0b5fef)] dark:text-[var(--role-accent-on-dark,#5a95ff)]" aria-hidden="true"></i>
             <span>{{ $userRole }}</span>
         </span>
     </div>
@@ -163,20 +163,20 @@ $roleIcon = match (StaffRole::of($user)) {
         </li>
         <li class="list-none relative">
             <button type="button"
-                    class="navbar-user-btn flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+                    class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
                     @click="togglePanel('user', $event.currentTarget)"
                     aria-haspopup="dialog"
                     aria-controls="navbar-user-menu"
                     :aria-expanded="panel === 'user'"
                     aria-label="Menu pengguna">
                 <img src="{{ $avatar }}"
-                     class="user-avatar w-8 h-8 rounded-full object-cover ring-2 ring-primary-500/20"
+                     class="w-8 h-8 rounded-full object-cover ring-2 ring-primary-500/20"
                      alt="Foto {{ $userName }}"
                      data-fallback-src="{{ $defaultAvatar }}"
                      onerror="this.onerror = null; this.src = this.dataset.fallbackSrc;">
                 <span class="navbar-user-info hidden lg:flex flex-col text-left">
-                    <span class="user-name text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight block truncate max-w-[120px]">{{ $userName }}</span>
-                    <span class="user-role text-[10px] font-medium text-slate-500 dark:text-slate-400 capitalize block">{{ $userRole }}</span>
+                    <span class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight block truncate max-w-[120px]">{{ $userName }}</span>
+                    <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 capitalize block">{{ $userRole }}</span>
                 </span>
                 <i class="ri ri-arrow-down-s-line text-[10px] text-slate-400 ml-0.5" aria-hidden="true"></i>
             </button>

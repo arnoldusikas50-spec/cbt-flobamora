@@ -43,7 +43,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
     <div class="sidebar-brand-wrap shrink-0 flex items-center justify-between min-h-[64px] h-[64px] px-4 border-b border-white/10 bg-sidebar">
         <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-x-3" title="Ke beranda">
             <img src="{{ $logo_app }}"
-                 class="brand-img h-10 w-auto max-w-[160px] shrink-0 object-contain"
+                 class="h-10 w-auto max-w-[160px] shrink-0 object-contain"
                  alt="Logo Aplikasi"
                  onerror="this.onerror=null;this.src='{{ asset('assets/img/logo.png') }}'">
         </a>
@@ -54,13 +54,13 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
     {{-- ── School info ──────────────────────────────────────────────────── --}}
     <div class="sidebar-school-info shrink-0 px-3 py-2.5 border-b border-white/10" title="{{ $schoolName }}">
-        <div class="school-card flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.07] transition">
-            <div class="school-card-icon flex items-center justify-center w-8 h-8 rounded-lg bg-primary-500/20 text-primary-300 ring-1 ring-primary-400/25 shrink-0">
+        <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.07] transition">
+            <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-500/20 text-primary-300 ring-1 ring-primary-400/25 shrink-0">
                 <i class="ri-government-line text-base" aria-hidden="true"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <p class="school-name text-xs font-semibold text-white/95 truncate m-0 leading-tight">{{ $schoolName }}</p>
-                <span class="school-label block text-[10px] font-bold tracking-wider text-primary-300/80 uppercase mt-0.5">Sistem Ujian Sekolah</span>
+                <p class="text-xs font-semibold text-white/95 truncate m-0 leading-tight">{{ $schoolName }}</p>
+                <span class="block text-[10px] font-bold tracking-wider text-primary-300/80 uppercase mt-0.5">Sistem Ujian Sekolah</span>
             </div>
         </div>
     </div>
@@ -99,7 +99,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
                             <li role="listitem" class="sidebar-group">
                                 <details @if ($grupAktif) open @endif class="group">
-                                    <summary class="sidebar-nav-link sidebar-top is-group {{ $grupAktif ? 'is-active bg-primary-600/35 text-white font-semibold border border-primary-400/30' : 'text-slate-300 hover:text-white hover:bg-white/[0.08]' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg cursor-pointer transition select-none"
+                                    <summary class="sidebar-nav-link sidebar-top is-group {{ $grupAktif ? 'is-active bg-primary-600/35 text-white font-semibold border-primary-400/30' : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border-transparent' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer transition select-none list-none [&::-webkit-details-marker]:hidden max-lg:min-h-11"
                                              title="{{ $label }}">
                                         <div class="flex items-center gap-2.5 min-w-0">
                                             <i class="nav-icon {{ $item['icon'] ?? '' }} text-base w-5 text-center shrink-0 {{ $grupAktif ? 'text-white' : 'text-slate-400' }}" aria-hidden="true"></i>
@@ -107,7 +107,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                                         </div>
                                         {{-- ri-arrow-down-s-line, bukan -left: tertutup diputar ke kanan,
                                              terbuka menunjuk ke bawah (arah submenu-nya). --}}
-                                        <i class="nav-chevron ri ri-arrow-down-s-line text-[11px] shrink-0 transition-transform duration-200 {{ $grupAktif ? 'text-white' : 'text-slate-400/80' }}" aria-hidden="true"></i>
+                                        <i class="nav-chevron ri ri-arrow-down-s-line -rotate-90 group-open:rotate-0 text-[11px] shrink-0 transition-transform duration-200 {{ $grupAktif ? 'text-white' : 'text-slate-400/80' }}" aria-hidden="true"></i>
                                     </summary>
 
                                     <ul class="sidebar-submenu list-none mt-1 ml-4 pl-3 border-l border-white/10 space-y-1 p-0" role="list">
@@ -118,7 +118,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                                             @endphp
                                             <li role="listitem">
                                                 <a href="{{ $childLink !== '' ? $childLink : '#' }}"
-                                                   class="sidebar-nav-link {{ $childAktif ? 'is-active bg-primary-600/35 text-white font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/[0.08]' }} flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md transition no-underline"
+                                                   class="sidebar-nav-link {{ $childAktif ? 'is-active bg-primary-600/35 text-white font-semibold border-primary-400/30' : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border-transparent' }} flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md border transition no-underline max-lg:min-h-10"
                                                    title="{{ $child['label'] ?? '' }}"
                                                    @if ($childAktif) aria-current="page" @endif>
                                                     <div class="flex items-center gap-2 min-w-0">
@@ -126,7 +126,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                                                         <span class="nav-label truncate">{{ $child['label'] ?? '' }}</span>
                                                     </div>
                                                     @if (! empty($child['badge']))
-                                                        <span class="sidebar-badge {{ $child['badge']['class'] }} text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                                                        <span class="sidebar-badge {{ $child['badge']['class'] }} ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-medium text-white"
                                                               title="{{ $child['badge']['title'] ?? '' }}">
                                                             {{ $child['badge']['text'] }}
                                                         </span>
@@ -145,7 +145,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
                             <li role="listitem">
                                 <a href="{{ $bisaAktif ? $link : '#' }}"
-                                   class="sidebar-nav-link sidebar-top {{ $itemAktif ? 'is-active bg-primary-600/35 text-white font-semibold border border-primary-400/30 shadow-xs' : 'text-slate-300 hover:text-white hover:bg-white/[0.08]' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg transition no-underline"
+                                   class="sidebar-nav-link sidebar-top {{ $itemAktif ? 'is-active bg-primary-600/35 text-white font-semibold border-primary-400/30 shadow-xs' : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border-transparent' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg border transition no-underline max-lg:min-h-11"
                                    title="{{ $label }}"
                                    @if ($itemAktif) aria-current="page" @endif>
                                     <div class="flex items-center gap-2.5 min-w-0">
@@ -153,7 +153,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                                         <span class="nav-label truncate">{{ $label }}</span>
                                     </div>
                                     @if (! empty($item['badge']))
-                                        <span class="sidebar-badge {{ $item['badge']['class'] }} text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                                        <span class="sidebar-badge {{ $item['badge']['class'] }} ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-medium text-white"
                                               title="{{ $item['badge']['title'] ?? '' }}">
                                             {{ $item['badge']['text'] }}
                                         </span>
@@ -178,7 +178,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
     <div class="sidebar-footer shrink-0 p-3 border-t border-white/10 bg-black/15">
         <form action="{{ route('logout') }}" method="POST" class="m-0">
             @csrf
-            <button type="submit" class="sidebar-logout-link flex items-center justify-center gap-2 w-full px-3 py-2 text-xs font-semibold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white border border-rose-500/25 transition cursor-pointer">
+            <button type="submit" class="flex items-center justify-center gap-2 w-full px-3 py-2 text-xs font-semibold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white border border-rose-500/25 transition cursor-pointer">
                 <i class="nav-icon ri-logout-box-r-line text-sm" aria-hidden="true"></i>
                 <span class="nav-label">Keluar Sistem</span>
             </button>

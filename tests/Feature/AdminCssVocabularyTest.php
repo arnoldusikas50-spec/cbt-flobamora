@@ -521,6 +521,13 @@ function voc_diizinkan(): array
         'bp-opsi' => 'cbt/kartusoal/detail.blade.php:553 input sudah lengkap oleh kelas Tailwind $inpSm pada elemen yang sama',
         'kisi-kisi-section' => 'cbt/kartusoal/print_pdf.blade.php:257 pembungkus bagian cetak; seluruh tata letak datang dari selector anak di blok <style> berkas yang sama (.header-table, .bordered-table, .page-break)',
         'kartu-soal-section' => 'cbt/kartusoal/print_pdf.blade.php:401 sama seperti .kisi-kisi-section: anaknya yang bergaya (.kartu-container, .kartu-header, .kartu-body)',
+
+        // Shell admin: sisanya hanya penanda (hook) yang dibaca test chrome atau JS,
+        // rupa dan warnanya kini ditulis sebagai utilitas Tailwind di partial.
+        'role-chip' => 'partials/navbar.blade.php: penanda chip peran; warna dari utilitas role-accent',
+        'navbar-logo' => 'partials/navbar.blade.php: penanda logo mobile; ukuran dari utilitas',
+        'sidebar-top' => 'partials/sidebar.blade.php: penanda baris puncak menu; padding/tinggi dari utilitas',
+        'nav-icon' => 'partials/sidebar.blade.php: penanda ikon menu; ukuran/warna dari utilitas',
     ];
 }
 
@@ -579,7 +586,7 @@ test('kurung dan komentar stylesheet inti utuh dan tidak ada kepala aturan yang 
         array_column(voc_aturan_inti(), 'selektor'),
         array_column(voc_aturan_css(voc_bersih((string) file_get_contents(base_path('resources/css/admin.css'))), 'admin.css'), 'selektor')
     );
-    expect($selektor)->toContain('.page-actions');
+    expect($selektor)->toContain('.app-sidebar::before');
 
     // Dan penjaga ini sendiri pernah salah tuduh: pengekstrak nama berupa regex
     // "kepala aturan" mengecualikan kurung dan tidak pernah masuk ke `@layer
@@ -588,7 +595,7 @@ test('kurung dan komentar stylesheet inti utuh dan tidak ada kepala aturan yang 
     // dibaca adalah HASIL PARSE, bukan teks berkas.
     $terdefinisi = voc_nama_terdefinisi();
     expect($terdefinisi)->toHaveKey('space-y-2', 'Utilitas Tailwind di dalam @layer utilities tidak lagi terbaca — penjaga akan menuduh puluhan kelas yatim.')
-        ->and($terdefinisi)->toHaveKey('sidebar-top', 'Selektor bersarang kurung (…:not(…):not(…) .sidebar-top…) tidak lagi terbaca.');
+        ->and($terdefinisi)->toHaveKey('nav-label', 'Selektor bersarang kurung (…:not(…):not(…) .nav-label…) tidak lagi terbaca.');
 });
 
 // ── 2. ARAH SATU: nama yang ditulis halaman harus terlayani ──────────────────
