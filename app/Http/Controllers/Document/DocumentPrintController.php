@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Document;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\AppSetting;
 use App\Models\Classroom;
@@ -17,7 +19,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-class DocumentController extends Controller
+/**
+ * Pencetakan dokumen ujian (FR-OP-03): kartu peserta, daftar hadir, berita acara,
+ * kartu meja/pengawas, pakta integritas, dan jadwal pengawas. Controller impor/
+ * ekspor dokumen ada di DocumentController pada namespace yang sama.
+ */
+class DocumentPrintController extends Controller
 {
     protected DocumentPrintService $printService;
 

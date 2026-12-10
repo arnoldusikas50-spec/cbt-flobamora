@@ -350,14 +350,12 @@ class ExamGradeController extends Controller
             ], 403);
         }
 
-        // Guru hanya boleh mengubah nilai pada jadwal yang mapelnya miliknya.
-        if ($user->hasRole('guru') && ! $user->hasRole(['admin', 'panitia'])) {
-            if ((int) $schedule->questionBank?->teacher_id !== (int) ($user->teacher?->id ?? 0)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Anda tidak diizinkan mengubah nilai pada jadwal ini.',
-                ], 403);
-            }
+        // Guru hanya boleh mengubah nilai pada jadwal yang mapelnya miliknya (ExamSchedulePolicy).
+        if ($user->hasRole('guru') && ! app(\App\Policies\ExamSchedulePolicy::class)->milik($user, $schedule)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak diizinkan mengubah nilai pada jadwal ini.',
+            ], 403);
         }
 
         $updated = 0;
@@ -509,19 +507,14 @@ class ExamGradeController extends Controller
 
     /**
      * Admin/panitia boleh semua jadwal; guru hanya jadwal dari bank miliknya.
+     * Aturan pemilik dipusatkan di ExamSchedulePolicy::milik() (satu rumah).
      */
     private function pastikanBolehMenilai(?User $user, ?ExamSchedule $schedule): void
     {
         abort_unless($user !== null, 403, 'Harus login untuk mengubah nilai.');
 
-        if ($user->hasRole(['admin', 'panitia'])) {
-            return;
-        }
-
-        $teacherId = (int) ($user->teacher?->id ?? 0);
-
         abort_unless(
-            $schedule !== null && $teacherId > 0 && (int) $schedule->questionBank?->teacher_id === $teacherId,
+            $schedule !== null && app(\App\Policies\ExamSchedulePolicy::class)->milik($user, $schedule),
             403,
             'Anda tidak mengajar bank soal pada jadwal ini.'
         );

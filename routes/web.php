@@ -95,9 +95,9 @@ Route::middleware('auth')->group(function () {
     // Tanpa cbt.role di sini, siswa yang tahu URL-nya bisa melewati seluruh penjaga peran.
     Route::middleware('cbt.role:admin,guru,panitia')->group(function () {
         Route::post('/cbtbanksoal/get_detail', [QuestionBankController::class, 'getDetailPost']);
-        Route::post('/cbtbanksoal/generate_ai', [QuestionBankController::class, 'generateAi']);
-        Route::post('/cbtbanksoal/save_ai_generated', [QuestionBankController::class, 'saveAiGenerated']);
-        Route::post('/cbtbanksoal/generate_similar_ai', [QuestionBankController::class, 'generateSimilarAi']);
+        Route::post('/cbtbanksoal/generate_ai', [QuestionBankAiController::class, 'generateAi']);
+        Route::post('/cbtbanksoal/save_ai_generated', [QuestionBankAiController::class, 'saveAiGenerated']);
+        Route::post('/cbtbanksoal/generate_similar_ai', [QuestionBankAiController::class, 'generateSimilarAi']);
         Route::get('/cbtbanksoal/api-check-sync/{id}', [QuestionBankController::class, 'checkSyncStatus']);
         Route::post('/cbtbanksoal/api-sync-kartu', [QuestionBankController::class, 'syncKartu']);
     });

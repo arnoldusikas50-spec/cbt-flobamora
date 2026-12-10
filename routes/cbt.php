@@ -12,7 +12,7 @@ use App\Http\Controllers\CbtStatusController;
 use App\Http\Controllers\DapodikController;
 use App\Http\Controllers\DatabaseBackupController;
 use App\Http\Controllers\DataCleanupController;
-use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\Document\DocumentPrintController;
 use App\Http\Controllers\Exam\AlokasiWaktuController;
 use App\Http\Controllers\Exam\ExamRoomController;
 use App\Http\Controllers\Exam\ExamSessionController;
@@ -52,7 +52,10 @@ use App\Http\Controllers\PraktikTemplateController;
 use App\Http\Controllers\ProctorController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\QualityDashboardController;
+use App\Http\Controllers\QuestionBankAiController;
 use App\Http\Controllers\QuestionBankController;
+use App\Http\Controllers\QuestionBankImportController;
+use App\Http\Controllers\QuestionBankQuestionController;
 use App\Http\Controllers\StudentExamController;
 use App\Http\Controllers\User\UserAdminController;
 use App\Http\Controllers\User\UserGuruController;
@@ -529,23 +532,23 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     | wajib sesi login & peran panitia/ujian.
     */
     Route::prefix('documents')->name('documents.')->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])->group(function () {
-        Route::get('/kartu-peserta', [DocumentController::class, 'printKartuPeserta'])->name('kartu_peserta');
-        Route::get('/daftar-hadir/{scheduleId}', [DocumentController::class, 'printDaftarHadir'])->name('daftar_hadir');
-        Route::get('/berita-acara/{scheduleId}', [DocumentController::class, 'printBeritaAcara'])->name('berita_acara');
+        Route::get('/kartu-peserta', [DocumentPrintController::class, 'printKartuPeserta'])->name('kartu_peserta');
+        Route::get('/daftar-hadir/{scheduleId}', [DocumentPrintController::class, 'printDaftarHadir'])->name('daftar_hadir');
+        Route::get('/berita-acara/{scheduleId}', [DocumentPrintController::class, 'printBeritaAcara'])->name('berita_acara');
         // Dokumen cetak lanjutan (port Cbtcetak, FR-OP-03)
-        Route::get('/kartu-meja/{scheduleId}', [DocumentController::class, 'printKartuMeja'])->name('kartu_meja');
-        Route::get('/pakta-integritas/{scheduleId}', [DocumentController::class, 'printPaktaIntegritas'])->name('pakta_integritas');
-        Route::get('/kartu-pengawas/{scheduleId}', [DocumentController::class, 'printKartuPengawas'])->name('kartu_pengawas');
-        Route::get('/peserta-ujian/{scheduleId}', [DocumentController::class, 'printPesertaUjian'])->name('peserta_ujian');
+        Route::get('/kartu-meja/{scheduleId}', [DocumentPrintController::class, 'printKartuMeja'])->name('kartu_meja');
+        Route::get('/pakta-integritas/{scheduleId}', [DocumentPrintController::class, 'printPaktaIntegritas'])->name('pakta_integritas');
+        Route::get('/kartu-pengawas/{scheduleId}', [DocumentPrintController::class, 'printKartuPengawas'])->name('kartu_pengawas');
+        Route::get('/peserta-ujian/{scheduleId}', [DocumentPrintController::class, 'printPesertaUjian'])->name('peserta_ujian');
         // Padanan cetak interaktif tanpa jadwal: kartu meja per filter peserta,
         // pakta integritas pribadi, kartu pengawas terpilih, dan jadwal pengawas.
-        Route::get('/kartu-meja-peserta', [DocumentController::class, 'printKartuMejaPeserta'])->name('kartu_meja_peserta');
-        Route::get('/pakta-diri', [DocumentController::class, 'printPaktaDiri'])->name('pakta_diri');
-        Route::get('/kartu-pengawas-pilih', [DocumentController::class, 'printKartuPengawasPilih'])->name('kartu_pengawas_pilih');
-        Route::get('/jadwal-pengawas', [DocumentController::class, 'printJadwalPengawas'])->name('jadwal_pengawas');
+        Route::get('/kartu-meja-peserta', [DocumentPrintController::class, 'printKartuMejaPeserta'])->name('kartu_meja_peserta');
+        Route::get('/pakta-diri', [DocumentPrintController::class, 'printPaktaDiri'])->name('pakta_diri');
+        Route::get('/kartu-pengawas-pilih', [DocumentPrintController::class, 'printKartuPengawasPilih'])->name('kartu_pengawas_pilih');
+        Route::get('/jadwal-pengawas', [DocumentPrintController::class, 'printJadwalPengawas'])->name('jadwal_pengawas');
         // Kaskade pemilih peserta untuk Kartu Peserta (port Cbtcetak::getKelas/getSiswaKelas/getSiswaRuang)
-        Route::get('/referensi/kelas', [DocumentController::class, 'referensiKelas'])->name('referensi.kelas');
-        Route::get('/referensi/siswa', [DocumentController::class, 'referensiSiswa'])->name('referensi.siswa');
+        Route::get('/referensi/kelas', [DocumentPrintController::class, 'referensiKelas'])->name('referensi.kelas');
+        Route::get('/referensi/siswa', [DocumentPrintController::class, 'referensiSiswa'])->name('referensi.siswa');
     });
 
     /*
@@ -596,15 +599,15 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             // bersama: guru lain bisa membuang berkas milik guru yang sedang mengunggah tapi
             // belum menyimpan butirnya. Pembersihan satu disk bersama dikhususkan bagi
             // admin/panitia; guru tetap bisa menghapus gambarnya sendiri dari editor butir.
-            Route::get('/cleanup', [QuestionBankController::class, 'cleanupView'])->name('cleanup')
+            Route::get('/cleanup', [QuestionBankQuestionController::class, 'cleanupView'])->name('cleanup')
                 ->middleware('cbt.role:admin,panitia');
-            Route::post('/cleanup/do', [QuestionBankController::class, 'cleanupDo'])->name('cleanup.do')
+            Route::post('/cleanup/do', [QuestionBankQuestionController::class, 'cleanupDo'])->name('cleanup.do')
                 ->middleware('cbt.role:admin,panitia');
             Route::post('/bulk-delete', [QuestionBankController::class, 'bulkDelete'])->name('bulk_delete');
             Route::post('/restore', [QuestionBankController::class, 'restoreBackup'])->name('restore_backup');
-            Route::post('/save-soal-ajax', [QuestionBankController::class, 'saveSoalAjax'])->name('save_soal_ajax');
-            Route::post('/upload-image', [QuestionBankController::class, 'uploadImage'])->name('upload_image');
-            Route::post('/upload-remote-image', [QuestionBankController::class, 'uploadRemoteImage'])->name('upload_remote_image');
+            Route::post('/save-soal-ajax', [QuestionBankQuestionController::class, 'saveSoalAjax'])->name('save_soal_ajax');
+            Route::post('/upload-image', [QuestionBankQuestionController::class, 'uploadImage'])->name('upload_image');
+            Route::post('/upload-remote-image', [QuestionBankQuestionController::class, 'uploadRemoteImage'])->name('upload_remote_image');
 
             Route::get('/{id}', [QuestionBankController::class, 'show'])->name('show');
             Route::get('/{id}/detail', [QuestionBankController::class, 'detailView'])->name('detail');
@@ -614,9 +617,9 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::post('/api-sync-kartu', [QuestionBankController::class, 'syncKartu'])->name('sync_kartu');
             Route::post('/reorder-questions', [QuestionBankController::class, 'reorderQuestions'])->name('reorder_questions');
             Route::post('/soal-tampil', [QuestionBankController::class, 'saveTampilkan'])->name('save_tampilkan');
-            Route::post('/generate-ai', [QuestionBankController::class, 'generateAi'])->name('generate_ai');
-            Route::post('/save-ai-generated', [QuestionBankController::class, 'saveAiGenerated'])->name('save_ai_generated');
-            Route::post('/generate-similar-ai', [QuestionBankController::class, 'generateSimilarAi'])->name('generate_similar_ai');
+            Route::post('/generate-ai', [QuestionBankAiController::class, 'generateAi'])->name('generate_ai');
+            Route::post('/save-ai-generated', [QuestionBankAiController::class, 'saveAiGenerated'])->name('save_ai_generated');
+            Route::post('/generate-similar-ai', [QuestionBankAiController::class, 'generateSimilarAi'])->name('generate_similar_ai');
             Route::get('/{id}/edit', [QuestionBankController::class, 'editView'])->name('edit');
             Route::get('/{id}/editor', [QuestionBankController::class, 'editorView'])->name('editor');
             Route::get('/{id}/buatsoal', [QuestionBankController::class, 'editorView'])->name('buatsoal');
@@ -625,20 +628,20 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::put('/{id}', [QuestionBankController::class, 'update'])->name('update');
             Route::delete('/{id}', [QuestionBankController::class, 'destroy'])->name('destroy');
             Route::post('/{id}/copy', [QuestionBankController::class, 'copyBank'])->name('copy');
-            Route::post('/questions', [QuestionBankController::class, 'storeQuestion'])->name('questions.store');
-            Route::delete('/questions/{id}', [QuestionBankController::class, 'deleteQuestion'])->name('questions.destroy');
-            Route::post('/check-duplicate', [QuestionBankController::class, 'checkDuplicate'])->name('check_duplicate');
-            Route::get('/{id}/validate-bloom', [QuestionBankController::class, 'validateBloom'])->name('validate_bloom');
+            Route::post('/questions', [QuestionBankQuestionController::class, 'storeQuestion'])->name('questions.store');
+            Route::delete('/questions/{id}', [QuestionBankQuestionController::class, 'deleteQuestion'])->name('questions.destroy');
+            Route::post('/check-duplicate', [QuestionBankQuestionController::class, 'checkDuplicate'])->name('check_duplicate');
+            Route::get('/{id}/validate-bloom', [QuestionBankQuestionController::class, 'validateBloom'])->name('validate_bloom');
 
             // Impor soal dari Word (.docx) — port Cbtbanksoal::import / uploadSoal (FR-QB-03)
-            Route::get('/{bankId}/import', [QuestionBankController::class, 'importView'])
+            Route::get('/{bankId}/import', [QuestionBankImportController::class, 'importView'])
                 ->middleware(['auth', 'cbt.role:admin,guru,panitia'])
                 ->name('questions.import');
-            Route::post('/generate-from-kartu-item', [QuestionBankController::class, 'generateFromKartuItem'])->name('generate_from_kartu_item');
-            Route::post('/paraphrase-question', [QuestionBankController::class, 'paraphraseQuestion'])->name('paraphrase_question');
-            Route::post('/improve-distractors', [QuestionBankController::class, 'improveDistractors'])->name('improve_distractors');
-            Route::post('/validate-question', [QuestionBankController::class, 'validateQuestion'])->name('validate_question');
-            Route::post('/{bankId}/questions/import', [QuestionBankController::class, 'importQuestions'])
+            Route::post('/generate-from-kartu-item', [QuestionBankAiController::class, 'generateFromKartuItem'])->name('generate_from_kartu_item');
+            Route::post('/paraphrase-question', [QuestionBankAiController::class, 'paraphraseQuestion'])->name('paraphrase_question');
+            Route::post('/improve-distractors', [QuestionBankAiController::class, 'improveDistractors'])->name('improve_distractors');
+            Route::post('/validate-question', [QuestionBankAiController::class, 'validateQuestion'])->name('validate_question');
+            Route::post('/{bankId}/questions/import', [QuestionBankImportController::class, 'importQuestions'])
                 ->middleware(['auth', 'cbt.role:admin,guru,panitia'])
                 ->name('questions.import_store');
         });

@@ -3,8 +3,14 @@
 namespace App\Providers;
 
 use App\Models\ExamAnswer;
+use App\Models\ExamResult;
+use App\Models\ExamSchedule;
+use App\Models\QuestionBank;
 use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\User;
+use App\Policies\ExamResultPolicy;
+use App\Policies\ExamSchedulePolicy;
+use App\Policies\QuestionBankPolicy;
 use App\Policies\TujuanPolicy;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -55,6 +61,9 @@ class AppServiceProvider extends ServiceProvider
         // TujuanPolicy dipanggil langsung oleh controller TP; pendaftaran ini
         // untuk jalur Gate::authorize di masa depan.
         Gate::policy(TujuanPembelajaran::class, TujuanPolicy::class);
+        Gate::policy(QuestionBank::class, QuestionBankPolicy::class);
+        Gate::policy(ExamSchedule::class, ExamSchedulePolicy::class);
+        Gate::policy(ExamResult::class, ExamResultPolicy::class);
 
         Gate::define('grade-essay', function (?User $user, ExamAnswer $answer): bool {
             if (! $user) {

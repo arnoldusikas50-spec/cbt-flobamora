@@ -104,7 +104,6 @@ cbt-flobamora/
 │   ├── views/            # Blade templates (cbt admin, siswa, cetak, pengumuman)
 │   └── css/              # Source CSS
 ├── routes/               # Route definitions
-├── scripts/              # Skrip build aset (backend.css)
 ├── storage/              # File storage
 ├── tests/                # Pest tests (Feature + Unit)
 ├── vendor/               # Composer dependencies
@@ -206,10 +205,7 @@ php artisan storage:link
 ### 6. Build Assets
 
 ```bash
-# Build CSS custom theme
-npm run build:css
-
-# Build Vite assets
+# Build Vite assets (Tailwind admin.css/app.css + app.js)
 npm run build
 ```
 
@@ -283,18 +279,15 @@ VITE_REVERB_SCHEME="${REVERB_SCHEME}"
 
 Seluruh aset runtime berada di `public/assets/`:
 
-- `app/css/backend.css` — bundel tema. **Dihasilkan**, jangan diedit langsung.
-- `app/css/backend-custom.css` — sumber kustomisasi; edit di sini.
-- `app/css/backend-base.css` — subset Bootstrap/reset sebagai lapisan dasar.
-- `app/css/ynex-theme.css` — salinan dari `ynex-theme.manual.css` (sumber tema gelap).
+- Tema admin dibangun dari `resources/css/admin.css` + `resources/css/app.css` via Vite (`npm run build`); bundel lama `backend.css`/`ynex-theme.css` sudah dipensiunkan (lihat `resources/views/layouts/cbt_admin.blade.php`).
 - `plugins/`, `app/js/`, `fonts/` — salinan lokal jQuery, SweetAlert2, KaTeX, Tribute, html-docx, FileSaver, Bootstrap Icons, dan font.
 
 ### Regenerasi Bundel CSS
 
-Setelah mengubah file CSS di `resources/css/` atau `public/assets/app/css/backend-custom.css`:
+Setelah mengubah file CSS di `resources/css/` (admin.css/app.css sumber tema admin):
 
 ```bash
-npm run build:css
+npm run build
 ```
 
 ## 🧪 Pengujian
