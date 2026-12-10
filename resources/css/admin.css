@@ -143,6 +143,10 @@ button,
    dinding siswa, bukan terhadap tombol yang mereka klik. */
 @custom-variant dark (&:where(html.dark, html.dark *));
 
+/* Mode sidebar mini hanya berlaku di desktop; di bawah 992px sidebar adalah laci
+   yang digerakkan .mobile-open. Varian ini menggantikan blok state di CSS. */
+@custom-variant mini (&:where(html.sidebar-mini, html.sidebar-mini *));
+
 /* ── Design tokens ──────────────────────────────────────────────────────────
    Inilah satu-satunya tempat warna/ukuran admin dideklarasikan untuk Tailwind.
    Dua jenis nilai hidup di sini:
@@ -535,86 +539,6 @@ html.dark .role-page-icon {
     height: 100vh;
     background-color: #000;
     opacity: 0.5;
-}
-
-/* Mode mini hanya masuk akal di desktop — di bawah 992px sidebar adalah laci
-   yang digerakkan .mobile-open, jadi aturannya digate media query yang sama
-   dengan ambang transisi sidebar. */
-@media (min-width: 992px) {
-    html.sidebar-mini .app-sidebar {
-        width: 70px;
-    }
-
-    html.sidebar-mini .app-header {
-        left: 70px;
-    }
-
-    html.sidebar-mini .app-main {
-        margin-left: 70px;
-    }
-
-    html.sidebar-mini .app-sidebar:hover,
-    html.sidebar-mini .app-sidebar:focus-within {
-        width: var(--sidebar-width, 240px);
-        box-shadow: 0 0 28px rgba(0, 0, 0, 0.28);
-    }
-
-    html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .nav-label,
-    html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .nav-chevron,
-    html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-badge,
-    html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-school-info,
-    html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-section-header {
-        display: none;
-    }
-
-    html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-nav-link {
-        justify-content: center;
-        padding-right: 0;
-        padding-left: 0;
-    }
-
-    html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-brand-wrap {
-        justify-content: center;
-        padding-right: 0;
-        padding-left: 0;
-    }
-
-    html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-brand-wrap > a {
-        justify-content: center;
-        gap: 0;
-    }
-
-    html.sidebar-mini .app-sidebar .sidebar-footer form {
-        display: flex;
-        justify-content: center;
-    }
-
-    html.sidebar-mini .app-sidebar:hover .nav-label,
-    html.sidebar-mini .app-sidebar:focus-within .nav-label,
-    html.sidebar-mini .app-sidebar:hover .nav-chevron,
-    html.sidebar-mini .app-sidebar:focus-within .nav-chevron,
-    html.sidebar-mini .app-sidebar:hover .sidebar-badge,
-    html.sidebar-mini .app-sidebar:focus-within .sidebar-badge,
-    html.sidebar-mini .app-sidebar:hover .sidebar-section-header,
-    html.sidebar-mini .app-sidebar:focus-within .sidebar-section-header {
-        display: block;
-    }
-
-    html.sidebar-mini .app-sidebar:hover .sidebar-nav-link,
-    html.sidebar-mini .app-sidebar:focus-within .sidebar-nav-link {
-        justify-content: flex-start;
-        padding-right: 0.65rem;
-        padding-left: 0.65rem;
-    }
-
-    html.sidebar-mini .app-sidebar:hover .sidebar-school-info,
-    html.sidebar-mini .app-sidebar:focus-within .sidebar-school-info {
-        display: block;
-    }
-
-    html.sidebar-mini .app-sidebar .sidebar-group:not(:hover):not(:focus-within) .sidebar-submenu {
-        display: none;
-    }
 }
 
 @media (max-width: 991.98px) {

@@ -528,6 +528,15 @@ function voc_diizinkan(): array
         'navbar-logo' => 'partials/navbar.blade.php: penanda logo mobile; ukuran dari utilitas',
         'sidebar-top' => 'partials/sidebar.blade.php: penanda baris puncak menu; padding/tinggi dari utilitas',
         'nav-icon' => 'partials/sidebar.blade.php: penanda ikon menu; ukuran/warna dari utilitas',
+        'nav-label' => 'partials/sidebar.blade.php: penanda label menu; disembunyikan varian mini',
+        'nav-chevron' => 'partials/sidebar.blade.php: penanda panah grup; rotasi dari utilitas',
+        'sidebar-badge' => 'partials/sidebar.blade.php: penanda badge menu; rupa dari utilitas',
+        'sidebar-group' => 'partials/sidebar.blade.php: pembungkus grup submenu; grup hover dari utilitas',
+        'sidebar-submenu' => 'partials/sidebar.blade.php: penanda submenu; tampil atas hover/fokus grup',
+        'sidebar-brand-wrap' => 'partials/sidebar.blade.php: penanda area brand; tata letak dari utilitas',
+        'sidebar-school-info' => 'partials/sidebar.blade.php: penanda kartu sekolah; disembunyikan varian mini',
+        'sidebar-section-header' => 'partials/sidebar.blade.php: penanda judul seksi; disembunyikan varian mini',
+        'sidebar-footer' => 'partials/sidebar.blade.php: penanda area keluar; tata letak dari utilitas',
     ];
 }
 
@@ -595,7 +604,7 @@ test('kurung dan komentar stylesheet inti utuh dan tidak ada kepala aturan yang 
     // dibaca adalah HASIL PARSE, bukan teks berkas.
     $terdefinisi = voc_nama_terdefinisi();
     expect($terdefinisi)->toHaveKey('space-y-2', 'Utilitas Tailwind di dalam @layer utilities tidak lagi terbaca — penjaga akan menuduh puluhan kelas yatim.')
-        ->and($terdefinisi)->toHaveKey('nav-label', 'Selektor bersarang kurung (…:not(…):not(…) .nav-label…) tidak lagi terbaca.');
+        ->and($terdefinisi)->toHaveKey('sidebar-scroll', 'Selektor pseudo-elemen (::-webkit-scrollbar) tidak lagi terbaca.');
 });
 
 // ── 2. ARAH SATU: nama yang ditulis halaman harus terlayani ──────────────────

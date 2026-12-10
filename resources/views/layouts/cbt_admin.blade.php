@@ -236,7 +236,7 @@
         @include('partials.sidebar')
 
         {{-- â”€â”€ Main area â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
-        <main class="app-main flex min-h-screen flex-col ml-0 pt-16 lg:ml-[250px]" id="main-content">
+        <main class="app-main flex min-h-screen flex-col ml-0 pt-16 lg:ml-[250px] lg:mini:ml-[70px]" id="main-content">
 
             @hasSection('page-title')
             {{-- Page header bar (Tailwind v4 clean layout) --}}

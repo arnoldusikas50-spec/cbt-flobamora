@@ -224,7 +224,10 @@ test('mode mini tidak pernah mengubur submenu tanpa gerbang hover/fokus', functi
         );
     }
 
-    expect($this->css)->toMatch('/html\.sidebar-mini \.app-sidebar \{/', 'Kelas mini tidak lagi dipasang di <html>.');
+    // State mini kini varian Tailwind; tidak ada lagi blok CSS untuknya.
+    $sidebar = file_get_contents(base_path('resources/views/partials/sidebar.blade.php'));
+    expect($this->css)->toContain('@custom-variant mini');
+    expect($sidebar)->toContain('lg:mini:w-[70px]', 'lg:mini:hidden', 'lg:mini:group-hover/nav:block');
 
     // Kelas lama tidak ada yang memproduksi lagi: aturannya cuma jadi bangkai.
     expect($this->css)->not->toMatch('/\.app-sidebar\.mini(?![-a-z])/');
@@ -318,19 +321,18 @@ test('laci mobile mengelola fokus dan menu tidak mewarisi indentasi daftar bawaa
     expect($sidebar)->toContain(':inert="!desktopSidebar && !mobileSidebarOpen"', '@keydown.tab="trapSidebarFocus($event)"', 'id="sidebar-close"')
         ->not->toContain(':aria-hidden=');
     expect($layout)->toContain('@keydown.escape.window="mobileSidebarOpen = false"', "'overflow-hidden': mobileSidebarOpen");
-    expect($this->css)->toMatch('/\.sidebar-scroll nav > ul\s*\{[^}]*padding:\s*0;/s');
-    expect($this->css)->toMatch('/@media \(min-width: 992px\)\s*\{\s*html\.sidebar-mini/s');
+    // Netralisasi daftar dan gerbang desktop kini utilitas: p-0/m-0 + varian mini.
+    expect($sidebar)->toContain('p-0 m-0');
+    expect($this->css)->toContain('@custom-variant mini');
 });
 
 test('logo mini terpusat tanpa mengubah jarak brand saat sidebar diperlebar', function () {
-    $selector = 'html.sidebar-mini .app-sidebar:not(:hover):not(:focus-within) .sidebar-brand-wrap';
-    $blocks = sidebarBlok($this->css);
+    $sidebar = file_get_contents(base_path('resources/views/partials/sidebar.blade.php'));
 
-    expect(file_get_contents(base_path('resources/views/partials/sidebar.blade.php')))
-        ->toContain('class="flex min-w-0 flex-1 items-center gap-x-3"');
-    expect($blocks[$selector])->toContain('padding-right: 0;', 'padding-left: 0;');
-    expect($blocks[$selector.' > a'])->toContain('justify-content: center;', 'gap: 0;');
-    expect($this->css)->not->toContain('html.sidebar-mini .app-sidebar .sidebar-brand-wrap {');
+    // Mini: brand dan isinya dipusatkan, jarak logo dilepas; hover/fokus mengembalikannya.
+    expect($sidebar)->toContain('lg:mini:justify-center', 'lg:mini:px-0');
+    expect($sidebar)->toContain('lg:mini:gap-x-0');
+    expect($sidebar)->toContain('lg:mini:group-hover/nav:gap-x-3', 'lg:mini:group-hover/nav:px-4');
 });
 
 test('header dan konten berbagi gutter tanpa padding bertumpuk', function () {
