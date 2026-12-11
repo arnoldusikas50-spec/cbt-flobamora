@@ -903,3 +903,27 @@ test('butir kartu menolak TP dengan tingkat berbeda walau pemanggilnya admin', f
 
     expect(KartusoalItem::where('kartu_soal_id', $this->kartu->id)->count())->toBe(0);
 });
+
+test('validate coverage memakai tp efektif yang sama dengan analisis', function () {
+    // Butir tidak menyimpan TP sendiri; TP-nya hanya ada di soal bank yang ditaut.
+    $soal = integSoal($this->bank, 'pg', $this->tp->id);
+    KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'bank_id' => $this->bank->id,
+        'soal_id' => $soal->id,
+        'question_type' => 'pg',
+        'nomor' => 1,
+    ]);
+
+    $analisis = KartusoalValidasiService::analisis($this->kartu->fresh());
+
+    $res = $this->actingAs($this->guru)
+        ->getJson(route('cbt.kartu_soal.validate_coverage', ['id' => $this->kartu->id]))
+        ->assertStatus(200)
+        ->assertJsonPath('data.covered_count', $analisis['tp_tercover'])
+        ->assertJsonPath('data.total_tp', $analisis['tp_total'])
+        ->assertJsonPath('data.covered.0.kode', 'TP-INTEG-1')
+        ->assertJsonPath('data.missing_count', 0);
+
+    expect((float) $res->json('data.coverage_pct'))->toBe((float) $analisis['pct_tp_cover']);
+});

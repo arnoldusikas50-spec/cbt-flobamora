@@ -311,6 +311,11 @@ bisa berbeda dari angka gerbang.
 
 Saran: turunkan `linked_tujuan_count` dari hasil `analisis()`.
 
+Tindak lanjut: `linked_tujuan_count` kini diambil dari `analisis()`. `validateCoverage()`
+juga memakai TP efektif (kolom butir, lalu fallback TP soal bank) dan menambahkan TP
+tersebut ke total, sehingga `covered_count`, `total_tp`, dan `coverage_pct` sama dengan
+`tp_tercover`, `tp_total`, dan `pct_tp_cover`.
+
 ---
 
 ## 8. Sumber yang diperiksa

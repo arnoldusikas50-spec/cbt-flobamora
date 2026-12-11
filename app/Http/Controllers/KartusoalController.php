@@ -1883,7 +1883,7 @@ class KartusoalController extends Controller
      */
     public function validateCoverage(Request $request, int $kartuId): JsonResponse
     {
-        $kartu = Kartusoal::with(['items.tujuanPembelajaran'])->findOrFail($kartuId);
+        $kartu = Kartusoal::with(['items.tujuanPembelajaran', 'items.soal'])->findOrFail($kartuId);
 
         if (! $this->canManageKartu($kartu)) {
             return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
@@ -1893,9 +1893,24 @@ class KartusoalController extends Controller
         // item, supaya total di sini tidak bisa berbeda dari tp_total analisis().
         $allTp = KartusoalValidasiService::tujuanQuery($kartu)->get();
 
-        $coveredIds = $kartu->items->pluck('tujuan_pembelajaran_id')->filter()->unique()->values();
-        $covered = $allTp->whereIn('id', $coveredIds);
-        $missing = $allTp->whereNotIn('id', $coveredIds);
+        // TP efektif sama dengan analisis(): kolom butir menang, lalu fallback TP soal
+        // bank yang ditaut. Tanpa fallback ini angka cakupan di sini lebih kecil dari
+        // tp_tercover walau butirnya sama.
+        $coveredIds = $kartu->items
+            ->map(fn (KartusoalItem $item) => (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id))
+            ->filter()
+            ->unique()
+            ->values();
+
+        // TP tertaut di luar daftar dasar tetap ikut, sama seperti tpAktif(), agar
+        // total di sini sama dengan tp_total dan cakupan tidak melebihi 100%.
+        $diLuarDasar = CapaianPembelajaran::query()
+            ->whereIn('id', $coveredIds->diff($allTp->pluck('id'))->all())
+            ->get();
+        $semuaTp = $allTp->concat($diLuarDasar);
+
+        $covered = $semuaTp->whereIn('id', $coveredIds);
+        $missing = $semuaTp->whereNotIn('id', $coveredIds);
 
         // Saran AI untuk TP yang belum tercakup (opsional)
         $saran = null;
@@ -1925,7 +1940,7 @@ class KartusoalController extends Controller
             }
         }
 
-        $total = $allTp->count();
+        $total = $semuaTp->count();
         $pct = $total > 0 ? round($covered->count() / $total * 100, 1) : 0;
 
         return response()->json([
