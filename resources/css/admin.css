@@ -390,13 +390,6 @@ html[data-role] .sidebar-nav-link.is-active {
     border-color: color-mix(in srgb, var(--role-accent, #0b5fef) 48%, transparent);
 }
 
-@media (max-width: 991.98px) {
-    .app-sidebar.mobile-open {
-        transform: none;
-        box-shadow: 0 0 30px rgba(0, 0, 0, 0.3);
-    }
-}
-
 .sidebar-scroll {
     flex: 1 1 auto;
     overflow-x: hidden;
@@ -579,18 +572,6 @@ pre,
     font-family: var(--font-mono);
 }
 
-.sidebar {
-    width: var(--sidebar-width);
-    background: var(--sidebar-bg);
-}
-
-.navbar {
-    min-height: var(--navbar-height);
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: saturate(1.4) blur(16px);
-    -webkit-backdrop-filter: saturate(1.4) blur(16px);
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-}
 
 /* .card, .table, dan utilitas warna Bootstrap sudah dihapus: namanya dihasilkan
    Tailwind dari token @theme (bg-primary, text-primary, text-danger, ...),
