@@ -83,7 +83,8 @@ class KartusoalController extends Controller
         $q           = trim((string) ($request->input('q') ?: $request->input('search', '')));
         $mapelFilter = (int) $request->input('mapel_id', 0);
         $jenisFilter = (int) $request->input('id_jenis', 0);
-        $tpFilter    = (int) $request->input('tp_id', 0);
+        // `tp_id` adalah nama lama CI4 untuk tahun ajaran; alias barunya `academic_year_id`.
+        $tpFilter    = (int) ($request->input('academic_year_id') ?: $request->input('tp_id', 0));
         $smtFilter   = (int) $request->input('smt_id', 0);
         $statusFilter = strtolower(trim((string) $request->input('status', '')));
         // Enum DB memakai 'revision'; 'revisi' hanya alias dari tautan lama.
@@ -784,6 +785,15 @@ class KartusoalController extends Controller
             ? ($dipilih > 0 ? $dipilih : null)
             : ($item->tujuan_pembelajaran_id ?: ($soalTaut?->tujuan_pembelajaran_id ?: null));
 
+        // Butir dan soal tautan berbagi satu kolom TP (asQuestion() memakai TP butir).
+        // Mengosongkan butir sementara soalnya ber-TP akan memisahkan keduanya.
+        if ($adaTujuan && $efektif === null && $soalTaut?->tujuan_pembelajaran_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tujuan Pembelajaran butir tidak dapat dikosongkan karena soal bank yang ditaut memiliki tujuan. Lepas tautan soal atau pilih tujuan yang sama.',
+            ], 422);
+        }
+
         if ($error = $this->validasiTujuanButir($kartu, $dipilih, $efektif, $soalTaut)) {
             return response()->json(['success' => false, 'message' => $error], 422);
         }
@@ -1207,9 +1217,19 @@ class KartusoalController extends Controller
             ], 422);
         }
 
+        $analisis = KartusoalValidasiService::analisis($kartu);
+
+        // Kartu "Umum" (tanpa mapel) memang tidak punya TP. Kartu bermapel yang belum
+        // punya TP aktif+approved tidak boleh lolos sebagai 0% cakupan.
+        if ($kartu->subject_id && $analisis['tp_total'] === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mapel kartu ini belum memiliki Tujuan Pembelajaran aktif yang disetujui untuk periode tersebut. Lengkapi TP terlebih dahulu, atau kosongkan mapel bila kartu memang bersifat umum.',
+            ], 422);
+        }
+
         // Standar asesmen Kurikulum Merdeka: cakupan TP >= 70% sebelum diajukan.
         // Tanpa gerbang ini, kartu dengan 0% TP bisa langsung disetujui.
-        $analisis = KartusoalValidasiService::analisis($kartu);
         if ($analisis['tp_total'] > 0 && $analisis['pct_tp_cover'] < KartusoalValidasiService::AMBANG_CAKUPAN_TP) {
             return response()->json([
                 'success' => false,
@@ -1238,6 +1258,14 @@ class KartusoalController extends Controller
 
     public function approve(KartusoalActionRequest $request, int $kartuId): JsonResponse
     {
+        // Pemisahan tugas: penyusun tidak boleh menyetujui kartunya sendiri.
+        if (! $request->user()?->hasRole(['admin', 'panitia'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya admin atau panitia yang dapat menyetujui kartu soal.',
+            ], 403);
+        }
+
         $kartu = Kartusoal::findOrFail($kartuId);
 
         if (! $this->canManageKartu($kartu)) {
@@ -1257,6 +1285,14 @@ class KartusoalController extends Controller
         // Persetujuan mengunci dokumen: pastikan cakupan TP masih memenuhi standar
         // sebelum status berubah menjadi approved (tidak bisa diubah lagi).
         $analisis = KartusoalValidasiService::analisis($kartu);
+
+        if ($kartu->subject_id && $analisis['tp_total'] === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mapel kartu ini belum memiliki Tujuan Pembelajaran aktif yang disetujui untuk periode tersebut. Kembalikan ke revisi agar guru melengkapi TP.',
+            ], 422);
+        }
+
         if ($analisis['tp_total'] > 0 && $analisis['pct_tp_cover'] < KartusoalValidasiService::AMBANG_CAKUPAN_TP) {
             return response()->json([
                 'success' => false,
@@ -1285,6 +1321,14 @@ class KartusoalController extends Controller
 
     public function cancelApproval(KartusoalActionRequest $request, int $kartuId): JsonResponse
     {
+        // Membatalkan persetujuan membuka kunci dokumen, jadi hanya peninjau yang boleh.
+        if (! $request->user()?->hasRole(['admin', 'panitia'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya admin atau panitia yang dapat membatalkan persetujuan kartu soal.',
+            ], 403);
+        }
+
         $kartu = Kartusoal::findOrFail($kartuId);
 
         if (! $this->canManageKartu($kartu)) {
@@ -1364,7 +1408,8 @@ class KartusoalController extends Controller
                 'judul' => $kartu->judul,
                 'status' => $kartu->status,
                 'item_count' => $kartu->items->count(),
-                'linked_tujuan_count' => $kartu->items->whereNotNull('tujuan_pembelajaran_id')->count(),
+                // Satu sumber angka dengan gerbang cakupan: TP efektif butir atau soal tautan.
+                'linked_tujuan_count' => $validasi['linked_tujuan_count'],
                 'tp_tercover' => $validasi['tp_tercover'],
                 'tp_total' => $validasi['tp_total'],
                 'pct_tp_cover' => $validasi['pct_tp_cover'],
@@ -1373,7 +1418,9 @@ class KartusoalController extends Controller
                 'warnings' => $validasi['warnings'],
                 'valid' => $validasi['valid'],
                 'can_submit' => in_array($kartu->status, ['draft', 'revision'], true) && $kartu->items->count() > 0,
-                'can_approve' => $kartu->status === 'submitted',
+                // Sama dengan gerbang approve(): hanya peninjau, bukan penyusun.
+                'can_approve' => $kartu->status === 'submitted'
+                    && (auth()->user()?->hasRole(['admin', 'panitia']) ?? false),
                 'can_revise' => $kartu->status === 'submitted',
                 'can_edit' => in_array($kartu->status, ['draft', 'revision'], true),
                 'submitted_at' => $kartu->submitted_at?->toIso8601String(),

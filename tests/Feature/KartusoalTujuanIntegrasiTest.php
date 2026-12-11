@@ -689,6 +689,74 @@ test('detail kartu memperingatkan kartu yang belum punya mapel', function () {
         ->assertSee('Kartu soal ini belum memiliki mapel');
 });
 
+test('guru tidak dapat menyetujui atau membatalkan persetujuan kartu soalnya sendiri', function () {
+    KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'pg',
+        'nomor' => 1,
+        'butir_soal' => 'Hitung 3 + 4.',
+        'tujuan_pembelajaran_id' => $this->tp->id,
+    ]);
+    $this->kartu->update(['status' => 'submitted', 'submitted_at' => now()]);
+
+    // Penyusun bukan peninjau: persetujuan sendiri ditolak.
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.kartu_soal.approve', ['id' => $this->kartu->id]))
+        ->assertStatus(403)
+        ->assertJsonPath('success', false);
+
+    expect($this->kartu->fresh()->status)->toBe('submitted');
+
+    // Admin menyetujui, lalu guru tetap tidak boleh membuka kuncinya.
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.kartu_soal.approve', ['id' => $this->kartu->id]))
+        ->assertOk();
+
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.kartu_soal.cancel_approval', ['id' => $this->kartu->id]))
+        ->assertStatus(403);
+
+    expect($this->kartu->fresh()->status)->toBe('approved');
+});
+
+test('mengosongkan tp butir ditolak bila soal bank yang ditaut masih ber-tp', function () {
+    $soal = integSoal($this->bank, 'pg', $this->tp->id);
+    $item = KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'bank_id' => $this->bank->id,
+        'soal_id' => $soal->id,
+        'question_type' => 'pg',
+        'nomor' => 1,
+        'tujuan_pembelajaran_id' => $this->tp->id,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->putJson(route('cbt.kartu_soal.items.update', ['id' => $this->kartu->id, 'itemId' => $item->id]), [
+            'tujuan_pembelajaran_id' => '',
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('success', false);
+
+    expect((int) $item->fresh()->tujuan_pembelajaran_id)->toBe((int) $this->tp->id);
+});
+
+test('kartu bermapel tanpa tp approved tidak dapat diajukan', function () {
+    $this->tp->update(['status' => 'draft']);
+    KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'pg',
+        'nomor' => 1,
+        'butir_soal' => 'Hitung 3 + 4.',
+    ]);
+
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.kartu_soal.submit', ['id' => $this->kartu->id]))
+        ->assertStatus(422)
+        ->assertJsonPath('success', false);
+
+    expect($this->kartu->fresh()->status)->toBe('draft');
+});
+
 test('master cp lama berstatus kosong tetap dapat diajukan dan disetujui', function () {
     // Data impor CI4 lama dapat membawa status kosong. bolehUntuk() membacanya
     // sebagai approved, jadi penyebut cakupan harus menerima nilai yang sama.

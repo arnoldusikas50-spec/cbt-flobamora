@@ -30,6 +30,7 @@ class KartusoalValidasiService
      *     tp_tercover: int,
      *     tp_total: int,
      *     pct_tp_cover: float,
+     *     linked_tujuan_count: int,
      *     warnings: array<int, array{level: string, pesan: string}>,
      *     valid: bool
      * }
@@ -40,14 +41,18 @@ class KartusoalValidasiService
         $items = KartusoalItem::with(['soal', 'tujuanPembelajaran'])->where('kartu_soal_id', $kartu->id)->get();
 
         $total = $items->count();
-        $tpTotal = self::tpAktif($kartu);
         // Butir bertaut boleh tidak menyimpan TP sendiri; yang dihitung tetap tujuan
         // efektifnya, sama seperti yang dipakai asQuestion() saat generate bank.
-        $tpTercover = $items
-            ->map(fn (KartusoalItem $item) => $item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id)
+        $tujuanEfektif = $items
+            ->map(fn (KartusoalItem $item) => (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id))
             ->filter()
-            ->unique()
-            ->count();
+            ->values();
+        $tpTercover = $tujuanEfektif->unique()->count();
+        $linkedTujuan = $tujuanEfektif->count();
+        // TP yang sudah tertaut ikut menjadi penyebut, sehingga cakupan tidak pernah
+        // melebihi 100% meski butir menunjuk TP di luar daftar dasar (mis. data lama
+        // atau admin memasang TP guru lain).
+        $tpTotal = self::tpAktif($kartu, $tujuanEfektif->unique()->all());
 
         $perMateri = $items
             ->filter(fn (KartusoalItem $item) => trim((string) $item->materi) !== '')
@@ -101,6 +106,7 @@ class KartusoalValidasiService
                 'tp_tercover' => 0,
                 'tp_total' => $tpTotal,
                 'pct_tp_cover' => 0.0,
+                'linked_tujuan_count' => 0,
                 'warnings' => [[
                     'level' => 'warning',
                     'pesan' => 'Belum ada item kisi-kisi untuk divalidasi.',
@@ -158,6 +164,7 @@ class KartusoalValidasiService
             'tp_tercover' => $tpTercover,
             'tp_total' => $tpTotal,
             'pct_tp_cover' => $pctTpCover,
+            'linked_tujuan_count' => $linkedTujuan,
             'hots_count' => $hotsCount,
             'hots_pct' => $hotsPct,
             'fase_mismatch' => $faseMismatch,
@@ -171,8 +178,12 @@ class KartusoalValidasiService
      * sebatas yang boleh dipakai guru pemilik kartu. CI4 hanya menyaring mapel +
      * is_active, sehingga TP guru lain, periode lain, atau kelas lain ikut
      * menghitung dan cakupan selalu terlihat jelek.
+     *
+     * @param  array<int, int|string>  $tujuanTerpasang  TP yang sudah tertaut ke butir;
+     *   selalu ikut dihitung walau di luar daftar dasar, agar pembilang tidak pernah
+     *   melebihi penyebut.
      */
-    public static function tpAktif(Kartusoal $kartu): int
+    public static function tpAktif(Kartusoal $kartu, array $tujuanTerpasang = []): int
     {
         if (! $kartu->subject_id) {
             return 0;
@@ -193,6 +204,9 @@ class KartusoalValidasiService
             });
         }
 
-        return $query->count();
+        $dasar = $query->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $semua = array_values(array_unique(array_merge($dasar, array_map('intval', $tujuanTerpasang))));
+
+        return count($semua);
     }
 }
