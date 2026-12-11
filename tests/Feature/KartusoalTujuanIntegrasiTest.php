@@ -211,9 +211,10 @@ test('guru menolak TP buatan guru lain tetapi menerima master cp sekolah', funct
             'tujuan_pembelajaran_id' => $tpGuruLain->id,
         ])
         ->assertStatus(422)
-        ->assertJsonPath('message', 'Tujuan Pembelajaran bukan buatan guru ini dan bukan master CP sekolah.');
+        ->assertJsonPath('message', 'Tujuan Pembelajaran bukan milik guru pemilik kartu, bukan master CP sekolah, atau tingkatnya tidak cocok dengan kartu.');
 
-    // Admin tidak terikat kepemilikan TP — hanya mapel, periode, dan status aktif.
+    // Admin juga terikat: TP ini tidak masuk penyebut cakupan kartu (milik guru lain),
+    // jadi menuliskannya ke butir akan membuat pembilang melebihi penyebut.
     $this->actingAs($this->admin)
         ->postJson(route('cbt.kartu_soal.items.store', ['id' => $this->kartu->id]), [
             'nomor' => 1,
@@ -221,7 +222,7 @@ test('guru menolak TP buatan guru lain tetapi menerima master cp sekolah', funct
             'butir_soal' => 'Hitung 3 + 4.',
             'tujuan_pembelajaran_id' => $tpGuruLain->id,
         ])
-        ->assertStatus(201);
+        ->assertStatus(422);
 
     $this->actingAs($this->guru)
         ->postJson(route('cbt.kartu_soal.items.store', ['id' => $this->kartu->id]), [
@@ -876,4 +877,29 @@ test('penyebut cakupan, daftar tp detail, dan generate ai memakai definisi tp ya
     expect($analisis['tp_total'])->toBe(2)
         ->and($analisis['tp_tercover'])->toBe(1)
         ->and($analisis['pct_tp_cover'])->toBe(50.0);
+});
+
+test('butir kartu menolak TP dengan tingkat berbeda walau pemanggilnya admin', function () {
+    $tpTingkatLain = CapaianPembelajaran::create([
+        'kode' => 'TP-TINGKAT-11',
+        'deskripsi' => 'Tujuan untuk kelas 11',
+        'mapel_id' => $this->mapel->id,
+        'academic_year_id' => $this->tahun->id,
+        'academic_semester_id' => $this->semester->id,
+        'tingkat' => '11',
+        'is_active' => true,
+    ]);
+
+    // Kartu berlevel 10, jadi TP kelas 11 tidak ikut penyebut cakupan dan harus ditolak.
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.kartu_soal.items.store', ['id' => $this->kartu->id]), [
+            'nomor' => 1,
+            'question_type' => 'pg',
+            'butir_soal' => 'Hitung 3 + 4.',
+            'tujuan_pembelajaran_id' => $tpTingkatLain->id,
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('success', false);
+
+    expect(KartusoalItem::where('kartu_soal_id', $this->kartu->id)->count())->toBe(0);
 });

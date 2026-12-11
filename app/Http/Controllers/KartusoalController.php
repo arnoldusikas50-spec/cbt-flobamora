@@ -525,8 +525,6 @@ class KartusoalController extends Controller
      */
     private function validasiTujuanButir(Kartusoal $kartu, ?int $dipilih, ?int $efektif, ?Question $soal): ?string
     {
-        $user = auth()->user();
-
         if ($dipilih !== null && $dipilih > 0) {
             $tujuan = CapaianPembelajaran::find($dipilih);
 
@@ -538,10 +536,12 @@ class KartusoalController extends Controller
                 return 'Tujuan Pembelajaran tidak valid untuk mapel dan periode kartu soal ini.';
             }
 
-            $bolehSemua = $user?->hasRole(['admin', 'panitia']) ?? false;
-
-            if (! $bolehSemua && ! CapaianPembelajaran::whereKey($dipilih)->dipakaiOleh($user?->teacher?->id)->exists()) {
-                return 'Tujuan Pembelajaran bukan buatan guru ini dan bukan master CP sekolah.';
+            // Himpunan TP yang sama dengan penyebut cakupan, daftar pilihan detail, dan
+            // generate item: milik guru pemilik kartu atau master, dengan tingkat cocok.
+            // Admin/panitia tidak dikecualikan, supaya TP yang tidak dihitung tidak bisa
+            // ditulis ke butir.
+            if (! KartusoalValidasiService::tujuanQuery($kartu)->whereKey($dipilih)->exists()) {
+                return 'Tujuan Pembelajaran bukan milik guru pemilik kartu, bukan master CP sekolah, atau tingkatnya tidak cocok dengan kartu.';
             }
         }
 

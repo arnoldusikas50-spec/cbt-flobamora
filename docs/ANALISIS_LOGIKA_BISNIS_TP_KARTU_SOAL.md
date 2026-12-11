@@ -138,7 +138,7 @@ Satu fungsi pusat: `KartusoalController::validasiTujuanButir()`. Dipakai `addIte
 |---|---|---|
 | 1 | TP harus ada di `v_cakupan_pembelajaran` | "Tujuan Pembelajaran tidak ditemukan." |
 | 2 | `bolehUntuk(mapel, tahun, semester kartu)` — aktif + `approved` + mapel sama + periode cocok (0/NULL = berlaku umum, semester efektif `COALESCE(atp_semester_id, academic_semester_id)`) | "...tidak valid untuk mapel dan periode kartu soal ini." |
-| 3 | Guru hanya boleh TP miliknya **atau** master CP; admin/panitia bebas | "...bukan buatan guru ini dan bukan master CP sekolah." |
+| 3 | TP harus termasuk himpunan `tujuanQuery($kartu)`: milik guru pemilik kartu **atau** master CP, dan tingkatnya cocok. Admin/panitia tidak dikecualikan | "...bukan milik guru pemilik kartu, bukan master CP sekolah, atau tingkatnya tidak cocok..." |
 | 4 | Bila item menaut soal bank ber-TP: TP efektif butir **harus sama** dengan TP soal | "Tujuan Pembelajaran butir berbeda dari tujuan pada soal bank yang ditaut." |
 
 Aturan turunan yang mengurangi friksi:
@@ -147,11 +147,12 @@ Aturan turunan yang mengurangi friksi:
   pengguna tidak mengirim TP (`$efektif = $dipilih ?: $soal->tujuan_pembelajaran_id`).
 - **Konsistensi satu FK**: karena `asQuestion()` memakai "TP butir menang", butir dan
   soal tautan tidak boleh berbeda — aturan 4 mencegahnya.
-- **Daftar pilihan di UI** memakai kueri yang sama dengan gerbang tulis
-  (`cocokUntuk` + `dipakaiOleh`), sehingga nilai yang ditawarkan tidak akan ditolak.
-- **Filter tingkat** ditambahkan pada jalur AI dan validator cakupan: TP dengan
-  `tingkat` sama dengan `level` kartu, atau TP tanpa tingkat. Ini konsisten dengan
-  `TujuanScopeService` untuk Sebaran/Modul Ajar.
+- **Daftar pilihan di UI**, gerbang tulis, penyebut cakupan, generate item AI, dan
+  `validateCoverage` memakai satu definisi: `KartusoalValidasiService::tujuanQuery()`
+  (`cocokUntuk` + `dipakaiOleh(teacher_id kartu)` + filter tingkat), sehingga nilai
+  yang ditawarkan tidak akan ditolak dan cakupan tidak bisa melebihi 100%.
+- **Filter tingkat**: TP dengan `tingkat` sama dengan `level` kartu, atau TP tanpa
+  tingkat. Ini konsisten dengan `TujuanScopeService` untuk Sebaran/Modul Ajar.
 
 ---
 
@@ -236,7 +237,7 @@ Status tindak lanjut (lihat §7.1–§7.6):
 | Temuan | Status | Perbaikan |
 |---|---|---|
 | 7.1 Persetujuan sendiri | Selesai | `approve`/`cancelApproval` kini hanya untuk `admin`/`panitia` |
-| 7.2 Penyebut cakupan tidak seragam | Selesai | TP yang sudah tertaut selalu masuk penyebut, sehingga cakupan ≤ 100% |
+| 7.2 Penyebut cakupan tidak seragam | Selesai | Satu `tujuanQuery()` untuk penyebut, daftar detail, gerbang tulis, generate AI, dan validateCoverage; TP tertaut tetap masuk penyebut |
 | 7.3 Invariant TP butir = TP soal bocor | Selesai | Pengosongan TP ditolak bila soal tautan ber-TP |
 | 7.4 Kartu tanpa TP lolos gerbang 70% | Selesai | Kartu bermapel dengan 0 TP approved ditolak saat submit/approve; TP master lama berstatus NULL/kosong tetap dihitung |
 | 7.5 Nama filter `tp_id` | Selesai | Alias `academic_year_id` ditambahkan |
