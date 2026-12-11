@@ -12,6 +12,9 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\KartusoalValidasiService;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -684,4 +687,64 @@ test('detail kartu memperingatkan kartu yang belum punya mapel', function () {
         ->get(route('cbt.kartu_soal.detail', ['id' => $kartuPolos->id, 'view' => 'html']))
         ->assertStatus(200)
         ->assertSee('Kartu soal ini belum memiliki mapel');
+});
+
+test('master cp lama berstatus kosong tetap dapat diajukan dan disetujui', function () {
+    // Data impor CI4 lama dapat membawa status kosong. bolehUntuk() membacanya
+    // sebagai approved, jadi penyebut cakupan harus menerima nilai yang sama.
+    $this->tp->update(['status' => '']);
+
+    $analisis = KartusoalValidasiService::analisis($this->kartu->fresh());
+
+    expect($analisis['tp_total'])->toBe(1)
+        ->and(CapaianPembelajaran::find($this->tp->id)->bolehUntuk($this->mapel->id, $this->tahun->id, $this->semester->id))->toBeTrue();
+
+    KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'pg',
+        'nomor' => 1,
+        'butir_soal' => 'Hitung 3 + 4.',
+        'tujuan_pembelajaran_id' => $this->tp->id,
+    ]);
+
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.kartu_soal.submit', ['id' => $this->kartu->id]))
+        ->assertOk();
+
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.kartu_soal.approve', ['id' => $this->kartu->id]))
+        ->assertOk();
+
+    expect($this->kartu->fresh()->status)->toBe('approved');
+});
+
+test('master cp lama berstatus null tetap dihitung dan tidak memblokir gerbang', function () {
+    // Skema uji menolak NULL, padahal data impor CI4 bisa membawanya. View union
+    // harus dilepas sementara: sqlite menolak rename tabel yang masih dirujuk view.
+    $sqlView = DB::table('sqlite_master')->where('name', 'v_cakupan_pembelajaran')->value('sql');
+    DB::statement('DROP VIEW IF EXISTS v_cakupan_pembelajaran');
+    Schema::table('capaian_pembelajaran', function (Blueprint $table) {
+        $table->string('status', 10)->nullable()->change();
+    });
+    DB::statement($sqlView);
+    $this->tp->update(['status' => null]);
+
+    $analisis = KartusoalValidasiService::analisis($this->kartu->fresh());
+
+    expect($analisis['tp_total'])->toBe(1)
+        ->and(CapaianPembelajaran::find($this->tp->id)->bolehUntuk($this->mapel->id, $this->tahun->id, $this->semester->id))->toBeTrue();
+
+    KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'pg',
+        'nomor' => 1,
+        'butir_soal' => 'Hitung 3 + 4.',
+        'tujuan_pembelajaran_id' => $this->tp->id,
+    ]);
+
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.kartu_soal.submit', ['id' => $this->kartu->id]))
+        ->assertOk();
+
+    expect($this->kartu->fresh()->status)->toBe('submitted');
 });

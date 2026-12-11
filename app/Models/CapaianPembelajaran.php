@@ -203,7 +203,12 @@ class CapaianPembelajaran extends Model
      */
     public function scopeCocokUntuk(Builder $query, ?int $mapelId, ?int $tahunId = null, ?int $semesterId = null): Builder
     {
-        $query->where('is_active', true)->where('status', 'approved');
+        // Status kosong/NULL berasal dari baris master CP lama (impor CI4) dan sudah
+        // dibaca sebagai approved oleh bolehUntuk(). Penyaring ini harus memakai
+        // aturan yang sama, kalau tidak kartu lama diblokir sebagai "tanpa TP".
+        $query->where('is_active', true)->where(function (Builder $q) {
+            $q->whereNull('status')->orWhereIn('status', ['', 'approved']);
+        });
 
         if ($mapelId === null || $mapelId <= 0) {
             // Mapel acuan belum diketahui: tidak ada yang bisa dinyatakan cocok.
@@ -288,11 +293,23 @@ class CapaianPembelajaran extends Model
     }
 
     /**
+     * Status yang dianggap sudah disetujui. Baris master CP lama tidak menyimpan
+     * status (NULL) atau menyimpannya kosong; keduanya harus dibaca approved agar
+     * scopeCocokUntuk() dan bolehUntuk() tidak berbeda pendapat.
+     */
+    public static function statusDisetujui(mixed $status): bool
+    {
+        $s = trim((string) $status);
+
+        return $s === '' || $s === 'approved';
+    }
+
+    /**
      * Versi satu baris dari scopeCocokUntuk() — untuk pemeriksaan nilai yang baru dikirim.
      */
     public function bolehUntuk(?int $mapelId, ?int $tahunId = null, ?int $semesterId = null): bool
     {
-        if (! $this->is_active || ($this->status ?? 'approved') !== 'approved') {
+        if (! $this->is_active || ! self::statusDisetujui($this->status)) {
             return false;
         }
 
