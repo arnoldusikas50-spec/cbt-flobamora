@@ -816,3 +816,64 @@ test('master cp lama berstatus null tetap dihitung dan tidak memblokir gerbang',
 
     expect($this->kartu->fresh()->status)->toBe('submitted');
 });
+
+test('penyebut cakupan, daftar tp detail, dan generate ai memakai definisi tp yang sama', function () {
+    $tpTingkatLain = CapaianPembelajaran::create([
+        'kode' => 'TP-TINGKAT-LAIN',
+        'deskripsi' => 'Tujuan untuk kelas 11',
+        'mapel_id' => $this->mapel->id,
+        'academic_year_id' => $this->tahun->id,
+        'academic_semester_id' => $this->semester->id,
+        'tingkat' => '11',
+        'is_active' => true,
+    ]);
+    $tpGuruLain = CapaianPembelajaran::create([
+        'kode' => 'TP-GURU-LAIN',
+        'deskripsi' => 'Tujuan buatan guru lain',
+        'mapel_id' => $this->mapel->id,
+        'academic_year_id' => $this->tahun->id,
+        'academic_semester_id' => $this->semester->id,
+        'teacher_id' => $this->teacherLain->id,
+        'is_active' => true,
+    ]);
+
+    // Satu definisi: hanya TP kartu ini (master + milik guru pemilik, tingkat cocok).
+    expect(KartusoalValidasiService::tujuanQuery($this->kartu)->pluck('id')->map(fn ($id) => (int) $id)->all())
+        ->toBe([(int) $this->tp->id]);
+
+    // Daftar pilihan di halaman detail memakai himpunan yang sama, termasuk untuk admin.
+    $this->actingAs($this->admin)
+        ->get(route('cbt.kartu_soal.detail', ['id' => $this->kartu->id, 'view' => 'html']))
+        ->assertStatus(200)
+        ->assertSee('TP-INTEG-1')
+        ->assertDontSee($tpTingkatLain->kode)
+        ->assertDontSee($tpGuruLain->kode);
+
+    // Generate item AI menolak TP di luar himpunan itu, walau pemanggilnya admin.
+    foreach ([$tpTingkatLain, $tpGuruLain] as $tpLuar) {
+        $this->actingAs($this->admin)
+            ->postJson(route('cbt.kartu_soal.generate_items_from_tp', ['id' => $this->kartu->id]), [
+                'tp_ids' => [$tpLuar->id],
+                'jumlah' => 1,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+    }
+
+    expect(KartusoalItem::where('kartu_soal_id', $this->kartu->id)->count())->toBe(0);
+
+    // Butir lama yang menunjuk TP di luar daftar tetap masuk penyebut, jadi cakupan <= 100%.
+    KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'pg',
+        'nomor' => 1,
+        'butir_soal' => 'Hitung 3 + 4.',
+        'tujuan_pembelajaran_id' => $tpGuruLain->id,
+    ]);
+
+    $analisis = KartusoalValidasiService::analisis($this->kartu->fresh());
+
+    expect($analisis['tp_total'])->toBe(2)
+        ->and($analisis['tp_tercover'])->toBe(1)
+        ->and($analisis['pct_tp_cover'])->toBe(50.0);
+});

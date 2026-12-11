@@ -287,13 +287,11 @@ class KartusoalController extends Controller
             $banks = QuestionBank::dapatDilihat($request->user())->orderBy('code')->get();
             $tahunAjaran = AcademicYear::orderByDesc('year')->get();
             $semester = AcademicSemester::with('academicYear')->orderBy('academic_year_id')->orderBy('semester')->get();
-            $user = $request->user();
 
-            // Hanya TP yang boleh dipasang pada kartu ini — daftar yang sama dengan
-            // gerbang tulis di addItem/updateItem, supaya UI tidak menawarkan nilai ditolak.
-            $daftarTujuan = CapaianPembelajaran::query()
-                ->cocokUntuk($kartu->subject_id ?: null, $kartu->academic_year_id ?: null, $kartu->academic_semester_id ?: null)
-                ->when(! $user?->hasRole(['admin', 'panitia']), fn ($q) => $q->dipakaiOleh($user?->teacher?->id))
+            // Hanya TP yang boleh dipasang pada kartu ini — memakai definisi yang sama
+            // dengan penyebut cakupan dan generate item AI, supaya UI tidak menawarkan
+            // TP di luar himpunan yang dihitung.
+            $daftarTujuan = KartusoalValidasiService::tujuanQuery($kartu)
                 ->orderBy('kode')
                 ->get(['id', 'kode', 'deskripsi']);
 
@@ -1761,29 +1759,12 @@ class KartusoalController extends Controller
 
         $jumlah = (int) ($validated['jumlah'] ?? 3);
 
-        // TP harus lolos gerbang yang sama dengan jalur tulis butir manual: aktif,
-        // cocok mapel/periode kartu, dan (untuk guru) boleh dipakai guru ini.
-        // Tingkat/fase juga disaring agar konsisten dengan Sebaran & Modul Ajar
-        // yang memakai TujuanScopeService — tanpa ini TP kelas lain bisa lolos.
+        // TP harus lolos gerbang yang sama dengan penyebut cakupan dan daftar pilihan
+        // di halaman detail (tujuanQuery), agar TP yang tidak dihitung tidak bisa dipilih.
         $user = $request->user();
-        $tpQuery = CapaianPembelajaran::query()
-            ->cocokUntuk($kartu->subject_id ?: null, $kartu->academic_year_id ?: null, $kartu->academic_semester_id ?: null)
-            ->whereIn('id', $validated['tp_ids']);
-
-        // Filter tingkat: TP dengan tingkat yang sama dengan kartu, atau TP
-        // tanpa tingkat (master CP kelolaan admin yang berlaku umum).
-        $levelKartu = trim((string) $kartu->level);
-        if ($levelKartu !== '') {
-            $tpQuery->where(function ($q) use ($levelKartu) {
-                $q->whereNull('tingkat')->orWhere('tingkat', '')->orWhere('tingkat', $levelKartu);
-            });
-        }
-
-        if (! $user?->hasRole(['admin', 'panitia'])) {
-            $tpQuery->dipakaiOleh($user?->teacher?->id);
-        }
-
-        $tps = $tpQuery->get();
+        $tps = KartusoalValidasiService::tujuanQuery($kartu)
+            ->whereIn('id', $validated['tp_ids'])
+            ->get();
 
         if ($tps->count() !== count(array_unique($validated['tp_ids']))) {
             return response()->json([
@@ -1908,25 +1889,9 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
         }
 
-        // Semua TP untuk mapel, periode, dan tingkat/fase kartu ini; guru
-        // memakai TP miliknya (master CP diizinkan). Filter tingkat konsisten
-        // dengan TujuanScopeService agar daftar TP tidak tercampur antar-kelas.
-        $user = $request->user();
-        $allTpQuery = \App\Models\CapaianPembelajaran::cocokUntuk(
-            $kartu->subject_id,
-            $kartu->academic_year_id,
-            $kartu->academic_semester_id
-        )
-            ->when(! $user?->hasRole(['admin', 'panitia']), fn ($q) => $q->dipakaiOleh($user?->teacher?->id));
-
-        $levelKartu = trim((string) $kartu->level);
-        if ($levelKartu !== '') {
-            $allTpQuery->where(function ($q) use ($levelKartu) {
-                $q->whereNull('tingkat')->orWhere('tingkat', '')->orWhere('tingkat', $levelKartu);
-            });
-        }
-
-        $allTp = $allTpQuery->get();
+        // Definisi TP yang sama dengan penyebut cakupan, daftar detail, dan generate
+        // item, supaya total di sini tidak bisa berbeda dari tp_total analisis().
+        $allTp = KartusoalValidasiService::tujuanQuery($kartu)->get();
 
         $coveredIds = $kartu->items->pluck('tujuan_pembelajaran_id')->filter()->unique()->values();
         $covered = $allTp->whereIn('id', $coveredIds);

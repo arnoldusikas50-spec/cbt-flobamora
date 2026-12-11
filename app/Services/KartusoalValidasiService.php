@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CapaianPembelajaran;
 use App\Models\Kartusoal;
 use App\Models\KartusoalItem;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -189,8 +190,24 @@ class KartusoalValidasiService
             return 0;
         }
 
+        $dasar = self::tujuanQuery($kartu)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $semua = array_values(array_unique(array_merge($dasar, array_map('intval', $tujuanTerpasang))));
+
+        return count($semua);
+    }
+
+    /**
+     * Satu definisi TP yang berlaku untuk sebuah kartu. Dipakai penyebut cakupan,
+     * daftar pilihan TP di halaman detail, generate item AI, dan validateCoverage,
+     * supaya himpunan yang ditawarkan sama dengan himpunan yang dihitung.
+     *
+     * Isinya: aktif + disetujui, mapel/periode kartu, milik guru pemilik kartu
+     * (master CP sekolah selalu ikut), dan tingkat kartu bila kartu punya tingkat.
+     */
+    public static function tujuanQuery(Kartusoal $kartu): Builder
+    {
         $query = CapaianPembelajaran::query()
-            ->cocokUntuk((int) $kartu->subject_id, $kartu->academic_year_id ?: null, $kartu->academic_semester_id ?: null)
+            ->cocokUntuk($kartu->subject_id ?: null, $kartu->academic_year_id ?: null, $kartu->academic_semester_id ?: null)
             ->dipakaiOleh($kartu->teacher_id ?: null);
 
         // Filter tingkat konsisten dengan TujuanScopeService: TP dengan
@@ -204,9 +221,6 @@ class KartusoalValidasiService
             });
         }
 
-        $dasar = $query->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $semua = array_values(array_unique(array_merge($dasar, array_map('intval', $tujuanTerpasang))));
-
-        return count($semua);
+        return $query;
     }
 }
