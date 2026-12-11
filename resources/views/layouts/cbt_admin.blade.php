@@ -221,14 +221,14 @@
     {{-- Mobile sidebar backdrop (Alpine) --}}
     <div x-show="mobileSidebarOpen" x-cloak x-transition.opacity
          @click="mobileSidebarOpen = false"
-         class="modal-backdrop lg:hidden"
+         class="modal-backdrop fixed inset-0 w-screen h-screen bg-black opacity-50 lg:hidden"
          style="z-index:1039;"></div>
 
     {{-- Modal backdrop (Alpine global store) --}}
     {{-- Harus di bawah z-index modal (z-50); di sinilah modal tetap di atas backdrop. --}}
     <div x-show="$store.modals.open !== null" x-cloak x-transition.opacity
          @click="$store.modals.hide()"
-         class="modal-backdrop" style="z-index: 40;"></div>
+         class="modal-backdrop fixed inset-0 w-screen h-screen bg-black opacity-50" style="z-index: 40;"></div>
 
     <div class="app-wrapper min-h-screen overflow-x-clip">
 
