@@ -69,7 +69,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
     {{-- Scrollbar natif tipis (::-webkit-scrollbar di admin.css). SimpleBar
          sengaja tidak dipakai di sini: inisialisasinya tidak selalu jalan dan
          meninggalkan dua scrollbar sekaligus. --}}
-    <div class="sidebar-scroll flex-1 overflow-x-hidden overflow-y-auto px-2.5 py-3 space-y-4">
+    <div class="sidebar-scroll flex-1 overflow-x-hidden overflow-y-auto pt-[0.35rem] px-[0.6rem] pb-[0.75rem] space-y-4">
         <nav aria-label="Menu utama">
 
             @foreach ($menus as $section)
