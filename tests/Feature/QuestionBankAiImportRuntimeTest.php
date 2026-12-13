@@ -195,6 +195,80 @@ test('simpan hasil AI menolak TP di luar lingkup bank', function () {
     expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(0);
 });
 
+test('generate AI membuang butir yang kuncinya menunjuk opsi kosong', function () {
+    config(['ai.gemini.api_key' => 'kunci-uji']);
+
+    Http::fake([
+        '*' => aiGeminiResponse([
+            'items' => [
+                [
+                    'soal' => 'Butir sah?',
+                    'opsi_a' => 'Ya',
+                    'opsi_b' => 'Tidak',
+                    'opsi_c' => 'Mungkin',
+                    'opsi_d' => 'Ragu',
+                    'opsi_e' => 'Lain',
+                    'jawaban' => 'B',
+                ],
+                [
+                    'soal' => 'Butir dengan kunci kosong?',
+                    'opsi_a' => 'Ya',
+                    'opsi_b' => '',
+                    'opsi_c' => '',
+                    'opsi_d' => '',
+                    'opsi_e' => '',
+                    'jawaban' => 'B',
+                ],
+            ],
+        ]),
+    ]);
+
+    $res = $this->postJson(route('cbt.question_banks.generate_ai'), [
+        'bank_id' => $this->bank->id,
+        'topic' => 'Simbiosis',
+        'tipe_soal' => 1,
+        'jumlah_soal' => 2,
+    ]);
+
+    $res->assertOk()->assertJsonPath('fallback', false);
+    expect($res->json('preview'))->toHaveCount(1)
+        ->and($res->json('preview.0.jawaban'))->toBe('b');
+});
+
+test('simpan hasil AI menolak kunci PG di luar opsi yang terisi', function () {
+    $res = $this->postJson(route('cbt.question_banks.save_ai_generated'), [
+        'bank_id' => $this->bank->id,
+        'tipe_soal' => 1,
+        'generated' => [[
+            'soal' => 'Kunci menunjuk opsi kosong?',
+            'opsi_a' => 'A1',
+            'opsi_b' => 'B1',
+            'opsi_c' => 'C1',
+            'opsi_d' => 'D1',
+            'opsi_e' => '',
+            'jawaban' => 'E',
+        ]],
+    ]);
+
+    $res->assertStatus(422)->assertJsonPath('success', false);
+    expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(0);
+});
+
+test('simpan hasil AI menolak PGK yang kuncinya kurang dari dua opsi terisi', function () {
+    $res = $this->postJson(route('cbt.question_banks.save_ai_generated'), [
+        'bank_id' => $this->bank->id,
+        'tipe_soal' => 2,
+        'generated' => [[
+            'soal' => 'Pilih dua jawaban benar?',
+            'opsi' => ['a' => 'A1', 'b' => '', 'c' => 'C1', 'd' => '', 'e' => ''],
+            'jawaban' => ['a', 'b'],
+        ]],
+    ]);
+
+    $res->assertStatus(422)->assertJsonPath('success', false);
+    expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(0);
+});
+
 test('validasi dan parafrase AI memakai respons Gemini', function () {
     $question = Question::create([
         'question_bank_id' => $this->bank->id,

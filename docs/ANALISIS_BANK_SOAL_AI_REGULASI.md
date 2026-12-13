@@ -147,8 +147,19 @@ Setiap pemanggilan AI di `QuestionBankAiController` kini dicatat ke `ai_generati
 lewat `catatAi()`: prompt, respons, model, `status` (`ok`, `fallback`, `gagal`), dan
 `item_count` (jumlah butir yang dihasilkan; 0 untuk validasi dan saran distraktor).
 
-Gap yang masih terbuka: belum ada validasi silang kunci jawaban terhadap opsi, dan
-kualitas butir belum diperiksa otomatis sebelum disimpan.
+Kunci jawaban hasil AI kini disilangkan dengan opsi yang dihasilkan:
+
+- `kunciPgSah()` hanya menerima huruf yang opsinya terisi. Bila AI menyebut huruf di
+  luar opsi terisi, butir dibuang dari pratinjau (`normalizeAiItems`) atau ditolak saat
+  simpan (`mapAiItemForStorage`).
+- `kunciPgkSah()` hanya meloloskan huruf beropsi terisi dan mewajibkan minimal dua
+  kunci; di bawah itu butir tidak disimpan.
+- Benar/Salah hanya memberi kunci pada pernyataan yang opsinya terisi, dan butir dengan
+  kurang dari dua pernyataan terisi ditolak.
+- Bila semua butir ditolak, `saveAiGenerated()` membalas 422; bila sebagian, respons
+  menyebut jumlah butir yang dilewati.
+
+Gap yang masih terbuka: kualitas butir belum diperiksa otomatis sebelum disimpan.
 
 ## 10. Catatan skema
 

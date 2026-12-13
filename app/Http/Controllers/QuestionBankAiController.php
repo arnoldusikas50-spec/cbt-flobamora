@@ -220,6 +220,7 @@ class QuestionBankAiController extends Controller
         try {
             $currentMaxNumber = Question::where('question_bank_id', $bankId)->max('number') ?? 0;
             $savedCount = 0;
+            $dilewati = 0;
             $firstSavedParentId = null;
 
             foreach ($generated as $idx => $item) {
@@ -263,7 +264,13 @@ class QuestionBankAiController extends Controller
 
                 // Struktur options & answer_key menyesuaikan tipe soal sehingga
                 // butir hasil AI dapat dibuka kembali dengan benar di editor.
-                [$options, $answerKey] = $this->mapAiItemForStorage($tipe, $item, $bentukPg2);
+                $peta = $this->mapAiItemForStorage($tipe, $item, $bentukPg2);
+                if ($peta === null) {
+                    // Kunci AI tidak menunjuk opsi yang terisi: butir tidak bisa dinilai.
+                    $dilewati++;
+                    continue;
+                }
+                [$options, $answerKey] = $peta;
                 $question->options = $options;
                 $question->answer_key = $answerKey;
 
@@ -288,6 +295,15 @@ class QuestionBankAiController extends Controller
                 $savedCount++;
             }
 
+            if ($savedCount === 0 && $dilewati > 0) {
+                DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => "Tidak ada butir yang bisa disimpan: kunci jawaban AI tidak cocok dengan opsi pada {$dilewati} butir.",
+                ], 422);
+            }
+
             DB::commit();
 
             // Sinkronkan penghitung & status bank soal seperti alur simpan manual.
@@ -300,7 +316,8 @@ class QuestionBankAiController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => "Berhasil menyimpan {$savedCount} butir soal ke dalam bank soal.",
+                'message' => "Berhasil menyimpan {$savedCount} butir soal ke dalam bank soal."
+                    .($dilewati > 0 ? " {$dilewati} butir dilewati karena kunci jawaban tidak cocok dengan opsi." : ''),
                 'total_created' => $totalCreated,
             ]);
         } catch (\Throwable $e) {
@@ -690,6 +707,10 @@ class QuestionBankAiController extends Controller
                 $tipe === 5 => ['soal' => $soal, 'jawaban' => (string) ($item['jawaban'] ?? '')],
                 default => $this->normalizeAiPgItem($item, $soal),
             };
+            // Butir yang kuncinya tidak cocok dengan opsi tidak dibawa ke pratinjau.
+            if ($entry === null) {
+                continue;
+            }
             $entry['stimulus'] = $stimulus;
 
             $effInteractionType = $interactionType !== ''
@@ -766,7 +787,56 @@ class QuestionBankAiController extends Controller
         ];
     }
 
-    private function normalizeAiPgItem(array $item, string $soal): array
+    /**
+     * Opsi huruf A–E yang benar-benar terisi (teksnya tidak kosong).
+     *
+     * @return array<string, string> huruf besar => teks
+     */
+    private function opsiTerisi(array $opsi): array
+    {
+        $terisi = [];
+        foreach (['A', 'B', 'C', 'D', 'E'] as $L) {
+            $teks = trim(strip_tags((string) ($opsi[$L] ?? $opsi[strtolower($L)] ?? '')));
+            if ($teks !== '') {
+                $terisi[$L] = $teks;
+            }
+        }
+
+        return $terisi;
+    }
+
+    /**
+     * Kunci PG tunggal wajib menunjuk opsi yang terisi. Huruf kosong atau di luar
+     * A–E menghasilkan null supaya butir tidak tersimpan dengan kunci tanpa opsi.
+     */
+    private function kunciPgSah(array $opsi, mixed $kunci): ?string
+    {
+        $huruf = strtoupper(substr((string) preg_replace('/[^a-eA-E]/', '', (string) $kunci), 0, 1));
+
+        return isset($this->opsiTerisi($opsi)[$huruf]) ? $huruf : null;
+    }
+
+    /**
+     * Kunci PGK: hanya huruf yang opsinya terisi, tanpa duplikat. Null bila
+     * tersisa kurang dari dua kunci sah, karena PGK butuh minimal dua jawaban.
+     */
+    private function kunciPgkSah(array $opsi, mixed $keys): ?array
+    {
+        $terisi = $this->opsiTerisi($opsi);
+        $diminta = is_string($keys) ? (preg_split('/[^a-eA-E]+/', $keys) ?: []) : (array) $keys;
+
+        $sah = [];
+        foreach ($diminta as $k) {
+            $huruf = strtoupper(trim((string) $k));
+            if (isset($terisi[$huruf]) && ! in_array($huruf, $sah, true)) {
+                $sah[] = $huruf;
+            }
+        }
+
+        return count($sah) >= 2 ? $sah : null;
+    }
+
+    private function normalizeAiPgItem(array $item, string $soal): ?array
     {
         $source = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
         $opsi = [];
@@ -774,17 +844,16 @@ class QuestionBankAiController extends Controller
             $opsi[$k] = (string) ($item['opsi_'.$k] ?? $source[$k] ?? $source[strtoupper($k)] ?? '');
         }
 
-        $kunci = strtolower(trim((string) ($item['jawaban'] ?? 'a')));
-        $kunci = preg_replace('/[^a-e]/', '', $kunci) ?? '';
+        $kunci = $this->kunciPgSah($opsi, $item['jawaban'] ?? '');
 
-        return [
+        return $kunci === null ? null : [
             'soal' => $soal,
             'opsi_a' => $opsi['a'],
             'opsi_b' => $opsi['b'],
             'opsi_c' => $opsi['c'],
             'opsi_d' => $opsi['d'],
             'opsi_e' => $opsi['e'],
-            'jawaban' => $kunci !== '' ? substr($kunci, 0, 1) : 'a',
+            'jawaban' => strtolower($kunci),
         ];
     }
 
@@ -814,7 +883,7 @@ class QuestionBankAiController extends Controller
         return ['soal' => $soal, 'opsi' => $opsi, 'jawaban' => $jawaban];
     }
 
-    private function normalizeAiPgkItem(array $item, string $soal): array
+    private function normalizeAiPgkItem(array $item, string $soal): ?array
     {
         $source = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
         $opsi = [];
@@ -822,24 +891,9 @@ class QuestionBankAiController extends Controller
             $opsi[$k] = (string) ($source[$k] ?? $source[strtoupper($k)] ?? '');
         }
 
-        $rawKeys = $item['jawaban'] ?? $item['kunci'] ?? [];
-        if (is_string($rawKeys)) {
-            $rawKeys = preg_split('/[^a-eA-E]+/', $rawKeys) ?: [];
-        }
+        $keys = $this->kunciPgkSah($opsi, $item['jawaban'] ?? $item['kunci'] ?? []);
 
-        $keys = [];
-        foreach ((array) $rawKeys as $k) {
-            $k = strtolower(trim((string) $k));
-            if (in_array($k, ['a', 'b', 'c', 'd', 'e'], true) && ! in_array($k, $keys, true)) {
-                $keys[] = $k;
-            }
-        }
-
-        if (count($keys) < 2) {
-            $keys = ['a', 'c'];
-        }
-
-        return ['soal' => $soal, 'opsi' => $opsi, 'jawaban' => array_values($keys)];
+        return $keys === null ? null : ['soal' => $soal, 'opsi' => $opsi, 'jawaban' => array_map('strtolower', $keys)];
     }
 
     private function normalizeAiMatchingItem(array $item, string $soal): array
@@ -969,10 +1023,12 @@ class QuestionBankAiController extends Controller
 
     /**
      * Petakan satu butir AI ke struktur options & answer_key yang disimpan model.
+     * Null berarti kunci jawaban AI tidak cocok dengan opsi yang ada, jadi butir
+     * tidak layak disimpan.
      *
-     * @return array{0: array, 1: array}
+     * @return array{0: array, 1: array}|null
      */
-    private function mapAiItemForStorage(int $tipe, array $item, string $subtipePg2 = 'pgk'): array
+    private function mapAiItemForStorage(int $tipe, array $item, string $subtipePg2 = 'pgk'): ?array
     {
         $letters = ['A', 'B', 'C', 'D', 'E'];
 
@@ -997,23 +1053,12 @@ class QuestionBankAiController extends Controller
                         $kunciBs[$L] = KunciBenarSalah::normalisasi($nilai) ?? 'B';
                     }
 
-                    return [$options, $kunciBs];
+                    return count($kunciBs) >= 2 ? [$options, $kunciBs] : null;
                 }
 
-                $rawKeys = $item['jawaban'] ?? [];
-                if (is_string($rawKeys)) {
-                    $rawKeys = preg_split('/[^a-eA-E]+/', $rawKeys) ?: [];
-                }
+                $keys = $this->kunciPgkSah($options, $item['jawaban'] ?? []);
 
-                $keys = [];
-                foreach ((array) $rawKeys as $k) {
-                    $k = strtoupper(trim((string) $k));
-                    if (in_array($k, $letters, true) && ! in_array($k, $keys, true)) {
-                        $keys[] = $k;
-                    }
-                }
-
-                return [$options, $keys];
+                return $keys === null ? null : [$options, $keys];
 
             case 3: // Menjodohkan
                 $left = [];
@@ -1045,9 +1090,9 @@ class QuestionBankAiController extends Controller
                     $options[$L] = (string) ($item['opsi_'.strtolower($L)] ?? '');
                 }
 
-                $key = strtoupper(substr(trim((string) ($item['jawaban'] ?? 'A')), 0, 1));
+                $key = $this->kunciPgSah($options, $item['jawaban'] ?? '');
 
-                return [$options, [$key !== '' ? $key : 'A']];
+                return $key === null ? null : [$options, [$key]];
         }
     }
 
