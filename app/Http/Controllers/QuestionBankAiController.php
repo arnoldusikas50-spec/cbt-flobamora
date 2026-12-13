@@ -192,10 +192,7 @@ class QuestionBankAiController extends Controller
             ], 422);
         }
 
-        $bloomDiminta = strtoupper(trim((string) ($request->input('bloom_level') ?? '')));
-        if (! in_array($bloomDiminta, ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'], true)) {
-            $bloomDiminta = '';
-        }
+        $bloomDiminta = CapaianPembelajaran::normalisasiLevelKognitif($request->input('bloom_level'));
 
         if ($tolak = $this->tolakLewatiDeadline()) {
             return $tolak;
@@ -249,7 +246,7 @@ class QuestionBankAiController extends Controller
                     $question->weight = 1.0;
                 }
                 $question->difficulty = max(1, min(3, (int) ($item['kesulitan'] ?? 2)));
-                if ($bloomDiminta !== '') {
+                if ($bloomDiminta !== null) {
                     $question->bloom_level = $bloomDiminta;
                 }
                 if ($tujuanId > 0 && empty($question->tujuan_pembelajaran_id)) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\QuestionType;
 use App\Http\Requests\QuestionBank\KartusoalActionRequest;
 use App\Http\Requests\QuestionBank\StoreKartusoalItemRequest;
 use App\Http\Requests\QuestionBank\StoreKartusoalRequest;
@@ -1869,11 +1870,8 @@ class KartusoalController extends Controller
         foreach ($tps as $tp) {
             $tpByKode[KartusoalValidasiService::kunciTp($tp)] = (int) $tp->id;
         }
-        $levelSah = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
-        $jenisSah = ['pg', 'pgk', 'jodohkan', 'isian', 'esai'];
 
         foreach ($preview as $idx => $item) {
-            if (! is_array($item)) continue;
             $nomor = (int) ($kartu->items()->max('nomor') ?? 0) + 1;
             $opsi = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
             $jawaban = $item['jawaban'] ?? 'A';
@@ -1881,25 +1879,15 @@ class KartusoalController extends Controller
 
             // Ikuti TP yang disebut AI. Bila kode tidak dikenal (atau tidak diisi),
             // pakai TP bergilir supaya satu butir tetap punya TP yang sah.
-            $kodeAi = strtoupper((string) preg_replace('/\s+/', '', trim((string) ($item['tp_kode'] ?? ''))));
-            $tpId = $kodeAi !== '' ? ($tpByKode['kode:'.$kodeAi] ?? null) : null;
-            $tpId ??= $tpIds[$idx % count($tpIds)] ?? null;
-            $tp = $tps->firstWhere('id', $tpId);
+            $kodeAi = strtoupper((string) preg_replace('/\s+/', '', (string) ($item['tp_kode'] ?? '')));
+            $tpId = $tpByKode['kode:'.$kodeAi] ?? $tpIds[$idx % count($tpIds)] ?? null;
 
             // Nilai di luar kaidah prompt tidak boleh masuk kolom terstruktur.
-            $level = strtoupper(trim((string) ($item['level_kognitif'] ?? '')));
-            if (! in_array($level, $levelSah, true)) {
-                $level = strtoupper((string) ($tp?->level_kognitif ?? ''));
-                $level = in_array($level, $levelSah, true) ? $level : null;
-            }
-            $jenis = strtolower(trim((string) ($item['question_type'] ?? '')));
-            if (! in_array($jenis, $jenisSah, true)) {
-                $jenis = 'pg';
-            }
-            $menit = (int) ($item['estimated_minutes'] ?? 10);
-            $menit = max(5, min(15, $menit > 0 ? $menit : 10));
-            $sulit = (int) ($item['tingkat_kesulitan'] ?? 2);
-            $sulit = max(1, min(3, $sulit > 0 ? $sulit : 2));
+            $level = CapaianPembelajaran::normalisasiLevelKognitif($item['level_kognitif'] ?? null)
+                ?? CapaianPembelajaran::normalisasiLevelKognitif($tps->firstWhere('id', $tpId)?->level_kognitif);
+            $jenis = QuestionType::fromLegacy($item['question_type'] ?? null)?->value ?? 'pg';
+            $menit = max(5, min(15, (int) ($item['estimated_minutes'] ?? 10)));
+            $sulit = max(1, min(3, (int) ($item['tingkat_kesulitan'] ?? 2)));
 
             KartusoalItem::create([
                 'kartu_soal_id' => $kartu->id,
