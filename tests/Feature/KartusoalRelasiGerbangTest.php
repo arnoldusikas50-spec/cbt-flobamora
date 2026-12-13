@@ -10,6 +10,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
@@ -285,6 +286,49 @@ test('generate dari item kartu milik sendiri menyalin isi dan TP', function () {
     $question = $bank->questions()->firstOrFail();
     expect($question->content)->toBe('Butir gerbang')
         ->and((int) $question->tujuan_pembelajaran_id)->toBe((int) $this->tp->id);
+});
+
+test('generate dari item kartu menolak kunci AI yang tidak cocok dengan opsi', function () {
+    config(['ai.gemini.api_key' => 'kunci-uji']);
+    Http::fake([
+        '*' => Http::response([
+            'candidates' => [[
+                'content' => ['parts' => [['text' => json_encode([
+                    'soal' => 'Berapa hasil 1/2 + 1/4?',
+                    'opsi_a' => '1/2',
+                    'opsi_b' => '2/4',
+                    'opsi_c' => '3/4',
+                    'opsi_d' => '1',
+                    'opsi_e' => '',
+                    'jawaban' => 'E',
+                ])]]],
+            ]],
+        ]),
+    ]);
+
+    $bank = QuestionBank::create([
+        'code' => 'GATE-BANK-AI',
+        'name' => 'Bank Generate AI',
+        'teacher_id' => $this->teacher->id,
+        'subject_id' => $this->mtk->id,
+        'is_active' => true,
+    ]);
+    $itemAi = KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'pg',
+        'nomor' => 5,
+        'materi' => 'Pecahan senilai',
+    ]);
+
+    $this->actingAs($this->guru)
+        ->postJson(route('cbt.question_banks.generate_from_kartu_item'), [
+            'bank_id' => $bank->id,
+            'item_id' => $itemAi->id,
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('success', false);
+
+    expect($bank->questions()->count())->toBe(0);
 });
 
 /* ------------------------------------------------------------------

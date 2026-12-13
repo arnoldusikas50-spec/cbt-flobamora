@@ -1204,14 +1204,23 @@ class QuestionBankAiController extends Controller
             }
         }
 
-        $this->catatAi($request, 'bank_soal_kartu_item', $prompt, $generated, $generated === null ? 'gagal' : 'ok', 1);
-
         $content = $generated['soal'] ?? ('<p>Butir soal dari kisi-kisi: ' . e($materi) . '</p>');
         $options = [];
         foreach (['A', 'B', 'C', 'D', 'E'] as $L) {
             $options[$L] = (string) ($generated['opsi_' . strtolower($L)] ?? '');
         }
-        $key = strtoupper(substr(trim((string) ($generated['jawaban'] ?? 'A')), 0, 1)) ?: 'A';
+
+        // Kunci AI dari kisi-kisi harus menunjuk opsi yang terisi, sama seperti jalur generate bank.
+        $key = $generated === null ? 'A' : $this->kunciPgSah($options, $generated['jawaban'] ?? '');
+
+        $this->catatAi($request, 'bank_soal_kartu_item', $prompt, $generated, $key === null ? 'gagal' : 'ok', 1);
+
+        if ($key === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kunci jawaban AI tidak cocok dengan opsi yang dihasilkan. Ulangi generate.',
+            ], 422);
+        }
 
         $number = (int) ($item->nomor ?: ($bank->questions()->max('number') ?? 0) + 1);
         $question = Question::create([

@@ -158,6 +158,10 @@ Kunci jawaban hasil AI kini disilangkan dengan opsi yang dihasilkan:
   kurang dari dua pernyataan terisi ditolak.
 - Bila semua butir ditolak, `saveAiGenerated()` membalas 422; bila sebagian, respons
   menyebut jumlah butir yang dilewati.
+- `generateFromKartuItem()` memakai cek yang sama lewat `kunciPgSah()`. Kunci AI yang
+  tidak menunjuk opsi terisi membalas 422 dan tidak menyimpan butir; log dicatat `gagal`.
+  Jalur non-AI (tanpa kunci API/hasil AI) tidak berubah: placeholder tetap disimpan
+  dengan kunci `A`.
 
 Gap yang masih terbuka: kualitas butir belum diperiksa otomatis sebelum disimpan.
 
