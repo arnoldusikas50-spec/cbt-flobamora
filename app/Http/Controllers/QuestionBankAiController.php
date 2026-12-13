@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\QuestionType;
 use App\Http\Controllers\Concerns\MenjagaBankSoal;
+use App\Models\CapaianPembelajaran;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Services\AiKeyResolver;
@@ -81,6 +82,9 @@ class QuestionBankAiController extends Controller
         $bank = $this->bankBerwenangJikaAda($bankId, ['subject']);
         $mapelNama = $bank?->subject?->name ?? 'Umum';
         $tingkatKelas = trim((string) ($bank?->level ?? ''));
+        // Fase diturunkan dari tingkat bank, bukan dikirim klien, supaya soal tidak
+        // diminta untuk fase yang tidak sesuai kelasnya.
+        $fase = CapaianPembelajaran::faseDariTingkat($tingkatKelas) ?? '';
 
         $prompt = $this->buildAiQuestionPrompt(
             $mapelNama,
@@ -98,6 +102,7 @@ class QuestionBankAiController extends Controller
                 'bloom_level' => $bloomLevel,
                 'mode_soal' => $modeSoal,
                 'tingkat' => $tingkatKelas,
+                'fase' => $fase,
                 'interaction_type' => $interactionType,
                 'hotspot_image_url' => $hotspotImageUrl,
             ]
@@ -177,6 +182,21 @@ class QuestionBankAiController extends Controller
             return response()->json(['success' => false, 'message' => 'Tidak ada butir soal yang dapat disimpan.'], 400);
         }
 
+        // TP yang ditempel ke butir harus sah untuk mapel/periode/pemilik bank.
+        // Tanpa cek ini, id TP guru lain bisa tersimpan lewat kiriman manual.
+        $tujuanId = (int) ($request->input('tujuan_pembelajaran_id') ?? 0);
+        if ($tujuanId > 0 && ! $this->tujuanValidForBank($bank, $tujuanId)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tujuan Pembelajaran tidak sesuai dengan mapel, periode, atau pemilik bank soal.',
+            ], 422);
+        }
+
+        $bloomDiminta = strtoupper(trim((string) ($request->input('bloom_level') ?? '')));
+        if (! in_array($bloomDiminta, ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'], true)) {
+            $bloomDiminta = '';
+        }
+
         if ($tolak = $this->tolakLewatiDeadline()) {
             return $tolak;
         }
@@ -228,12 +248,12 @@ class QuestionBankAiController extends Controller
                 if (! $question->exists) {
                     $question->weight = 1.0;
                 }
-                $question->difficulty = (int) ($item['kesulitan'] ?? 2);
-                if ($request->filled('bloom_level')) {
-                    $question->bloom_level = (string) $request->input('bloom_level');
+                $question->difficulty = max(1, min(3, (int) ($item['kesulitan'] ?? 2)));
+                if ($bloomDiminta !== '') {
+                    $question->bloom_level = $bloomDiminta;
                 }
-                if ($request->filled('tujuan_pembelajaran_id') && empty($question->tujuan_pembelajaran_id)) {
-                    $question->tujuan_pembelajaran_id = (int) $request->input('tujuan_pembelajaran_id');
+                if ($tujuanId > 0 && empty($question->tujuan_pembelajaran_id)) {
+                    $question->tujuan_pembelajaran_id = $tujuanId;
                 }
 
                 // Struktur options & answer_key menyesuaikan tipe soal sehingga
@@ -395,11 +415,21 @@ class QuestionBankAiController extends Controller
             ? 'Karena mata pelajaran adalah Bahasa Inggris, seluruh teks stimulus, pertanyaan, dan opsi jawaban WAJIB ditulis dalam Bahasa Inggris yang alami dan gramatikal (kecuali jika indikator secara eksplisit meminta terjemahan).'
             : 'Gunakan Bahasa Indonesia baku (EYD V), jelas, komunikatif, dan tidak ambigu.';
 
-        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan (Assessment Specialist) Kurikulum Merdeka & Asesmen Nasional (AKM).\n\n";
+        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan (Assessment Specialist) Kurikulum Merdeka & Asesmen Nasional (AKM), mengikuti Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025.\n\n";
         $prompt .= "TUGAS: Buat {$jumlah} butir soal berkualitas tinggi yang TEPAT MENGUKUR indikator berikut.\n";
         $prompt .= "- Mata Pelajaran: {$mapel}\n";
         if (! empty($opsi['tingkat'])) {
             $prompt .= "- Tingkat / Kelas: Kelas {$opsi['tingkat']}\n";
+        }
+        if (! empty($opsi['fase'])) {
+            $faseLabel = match (strtoupper($opsi['fase'])) {
+                'D' => 'Fase D (SMP/MTs)',
+                'E' => 'Fase E (SMA/MA/SMK Kelas X)',
+                'F' => 'Fase F (SMA/MA/SMK Kelas XI–XII)',
+                default => 'Fase '.$opsi['fase'],
+            };
+            $prompt .= "- Fase: {$faseLabel}\n";
+            $prompt .= "- Capaian Pembelajaran: acu CP {$faseLabel} untuk mata pelajaran ini; soal harus di dalam lingkup CP fase tersebut.\n";
         }
         $prompt .= "- Topik / Materi: {$materi}\n";
         if (! empty($opsi['indikator'])) {

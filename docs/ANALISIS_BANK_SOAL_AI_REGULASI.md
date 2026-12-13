@@ -129,3 +129,20 @@ integrasi AI.
 2. **Sedang**: Audit trail butir + status butir (aktif/retired/draft).
 3. **Sedang**: Validasi kesesuaian fase Kurikulum Merdeka.
 4. **Rendah**: Item exposure control + versioning + validasi output AI.
+
+## 9. Tindak lanjut prompt `generateAi()`
+
+Prompt generate soal kini diselaraskan dengan panduan kurikulum:
+
+- Menyebut rujukan **Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025**.
+- Fase diturunkan dari `level` bank (10 → Fase E, 11–12 → Fase F) dan dikirim ke
+  prompt, bukan dari kiriman klien. Prompt menyatakan soal harus di dalam lingkup CP
+  fase tersebut.
+- `bloom_level` hanya disimpan bila bernilai C1–C6; nilai lain diabaikan.
+- `difficulty` dibatasi 1–3.
+- `tujuan_pembelajaran_id` pada `saveAiGenerated()` diperiksa dengan
+  `tujuanValidForBank()`; TP dari mapel, periode, atau guru lain ditolak 422.
+
+Gap yang masih terbuka: hasil AI belum dicatat ke `ai_generation_logs`, belum ada
+validasi silang kunci jawaban terhadap opsi, dan kualitas butir belum diperiksa otomatis
+sebelum disimpan.

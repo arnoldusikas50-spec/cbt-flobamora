@@ -940,12 +940,19 @@ test('kode tp yang sama hanya dihitung dan ditawarkan sekali', function () {
         'is_active' => true,
     ]);
 
-    // Butir menaut baris master; penyebut memilih baris guru untuk kode yang sama.
+    // Butir 1 menaut baris master; penyebut memilih baris guru untuk kode yang sama.
     KartusoalItem::create([
         'kartu_soal_id' => $this->kartu->id,
         'question_type' => 'pg',
         'nomor' => 1,
     ])->forceFill(['tujuan_pembelajaran_id' => $this->tp->id])->save();
+
+    // Butir 2 menaut TP guru pada kode yang sama: dua butir, satu TP unik.
+    KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'pg',
+        'nomor' => 2,
+    ])->forceFill(['tujuan_pembelajaran_id' => $tpGuru->id])->save();
 
     $semua = KartusoalValidasiService::tujuanUntukKartu($this->kartu);
     expect($semua)->toHaveCount(1)
@@ -963,6 +970,14 @@ test('kode tp yang sama hanya dihitung dan ditawarkan sekali', function () {
         ->assertJsonPath('data.total_tp', 1)
         ->assertJsonPath('data.covered_count', 1)
         ->assertJsonPath('data.missing_count', 0);
+
+    // linked_item_count menghitung butir ber-TP, bukan TP unik (tp_tercover).
+    $this->actingAs($this->guru)
+        ->getJson(route('cbt.kartu_soal.workflow_check', ['id' => $this->kartu->id]))
+        ->assertStatus(200)
+        ->assertJsonPath('data.linked_item_count', 2)
+        ->assertJsonPath('data.tp_tercover', 1)
+        ->assertJsonPath('data.tp_total', 1);
 
     $this->actingAs($this->admin)
         ->get(route('cbt.kartu_soal.detail', ['id' => $this->kartu->id, 'view' => 'html']))

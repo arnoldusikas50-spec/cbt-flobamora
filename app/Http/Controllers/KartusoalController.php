@@ -1405,8 +1405,9 @@ class KartusoalController extends Controller
                 'judul' => $kartu->judul,
                 'status' => $kartu->status,
                 'item_count' => $kartu->items->count(),
-                // Satu sumber angka dengan gerbang cakupan: TP efektif butir atau soal tautan.
-                'linked_tujuan_count' => $validasi['linked_tujuan_count'],
+                // Jumlah butir yang punya TP efektif (butir atau soal tautan), bukan jumlah
+                // TP unik. Jumlah TP unik tertaut sama dengan tp_tercover.
+                'linked_item_count' => $validasi['linked_item_count'],
                 'tp_tercover' => $validasi['tp_tercover'],
                 'tp_total' => $validasi['tp_total'],
                 'pct_tp_cover' => $validasi['pct_tp_cover'],
@@ -1776,15 +1777,39 @@ class KartusoalController extends Controller
         }
 
         $mapelNama = $kartu->subject?->name ?? 'Umum';
+        $tingkat = $kartu->level !== null ? (string) $kartu->level : '';
+        $fase = CapaianPembelajaran::faseDariTingkat($tingkat) ?? '';
+        // CP hanya konteks: TP terpilih sudah diturunkan dari CP, jadi butir wajib
+        // tetap di dalam TP itu, bukan melebar ke seluruh CP.
+        $cpKonteks = $tps
+            ->map(fn ($tp) => trim(implode(' — ', array_filter([
+                trim((string) $tp->kode_cp),
+                trim((string) $tp->elemen_cp),
+            ]))))
+            ->filter()
+            ->unique()
+            ->implode('; ');
         $tpText = $tps->map(fn ($tp) => "- {$tp->kode}: {$tp->deskripsi} (Level: {$tp->level_kognitif}, Materi: {$tp->materi_pokok})")->implode("\n");
 
-        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan Kurikulum Merdeka.\n\n";
-        $prompt .= "TUGAS: Buat {$jumlah} item kisi-kisi (blueprint butir soal) untuk kartu soal.\n";
-        $prompt .= "- Mata Pelajaran: {$mapelNama}\n";
-        $prompt .= "- Tujuan Pembelajaran terpilih:\n{$tpText}\n\n";
-        $prompt .= "Setiap item kisi berisi: materi, indikator soal, level kognitif (C1-C6), tingkat kesulitan (1-3), estimated_minutes (5-15), jenis soal (pg/pgk/jodohkan/isian/esai), butir soal (HTML dengan stimulus), opsi (A-E), kunci jawaban.\n\n";
-        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON array valid berisi {$jumlah} objek dengan properti: materi, indikator_soal, level_kognitif, tingkat_kesulitan, estimated_minutes, question_type, butir_soal, opsi (objek huruf=>teks), jawaban (huruf atau array), pembahasan.\n";
-        $prompt .= "JANGAN sertakan teks pembuka atau markdown fence.";
+        $prompt = "PERAN: Anda penyusun asesmen Kurikulum Merdeka sesuai Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025.\n\n";
+        $prompt .= "KONTEKS:\n- Mata Pelajaran: {$mapelNama}\n";
+        $prompt .= '- Kelas: '.($tingkat !== '' ? "Kelas {$tingkat}" : 'Umum')."\n";
+        $prompt .= '- Fase: '.($fase !== '' ? "Fase {$fase}" : '-')."\n";
+        if ($cpKonteks !== '') {
+            $prompt .= "- Capaian Pembelajaran: {$cpKonteks}\n";
+        }
+        $prompt .= "\nTUGAS: Susun tepat {$jumlah} item kisi-kisi (blueprint butir soal) yang selaras dengan TP berikut:\n{$tpText}\n\n";
+        $prompt .= "KAIDAH:\n";
+        $prompt .= "1. Setiap item hanya menguji satu TP dan wajib mencantumkan tp_kode persis seperti daftar.\n";
+        $prompt .= "2. Indikator soal memakai format \"Disajikan [stimulus], murid dapat [kata kerja operasional terukur] [materi]\".\n";
+        $prompt .= "3. level_kognitif (C1-C6) harus sesuai kata kerja pada indikator dan tidak lebih rendah dari level TP.\n";
+        if ($jumlah >= 3) {
+            $prompt .= "4. Sekurang-kurangnya 30% item berada pada C4-C6 (HOTS).\n";
+        }
+        $prompt .= "5. question_type salah satu: pg (opsi A-E, satu kunci), pgk (dua kunci atau lebih), jodohkan, isian, esai.\n";
+        $prompt .= "6. tingkat_kesulitan 1-3, estimated_minutes 5-15, dan kunci jawaban harus ada di opsi untuk pg/pgk.\n";
+        $prompt .= "7. Sertakan stimulus kontekstual (bukan sekadar hafalan) dan pembahasan singkat.\n\n";
+        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON array valid berisi {$jumlah} objek dengan properti: tp_kode, materi, indikator_soal, level_kognitif, tingkat_kesulitan, estimated_minutes, question_type, butir_soal, opsi (objek huruf=>teks), jawaban (huruf atau array), pembahasan. JANGAN sertakan teks pembuka atau markdown fence.";
 
         $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
 
@@ -1809,7 +1834,9 @@ class KartusoalController extends Controller
                         }
                     }
                     if (is_array($decoded)) {
-                        $preview = array_values(array_filter($decoded, 'is_array'));
+                        // AI bisa mengembalikan lebih dari yang diminta; simpan tepat
+                        // sejumlah permintaan agar nomor dan kuota kartu tetap terkendali.
+                        $preview = array_slice(array_values(array_filter($decoded, 'is_array')), 0, $jumlah);
                     }
                 }
             } catch (\Throwable $e) {
@@ -1837,9 +1864,13 @@ class KartusoalController extends Controller
         }
 
         $created = 0;
-        // TP dipakai bergilir: seluruh TP terpilih sebelumnya hanya masuk prompt, sedangkan
-        // relasi data butir selalu jatuh ke TP pertama — sisanya jadi TP yang tidak tercakup.
         $tpIds = $tps->pluck('id')->values()->all();
+        $tpByKode = [];
+        foreach ($tps as $tp) {
+            $tpByKode[KartusoalValidasiService::kunciTp($tp)] = (int) $tp->id;
+        }
+        $levelSah = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
+        $jenisSah = ['pg', 'pgk', 'jodohkan', 'isian', 'esai'];
 
         foreach ($preview as $idx => $item) {
             if (! is_array($item)) continue;
@@ -1848,16 +1879,38 @@ class KartusoalController extends Controller
             $jawaban = $item['jawaban'] ?? 'A';
             $jawaban = is_array($jawaban) ? $jawaban : [$jawaban];
 
+            // Ikuti TP yang disebut AI. Bila kode tidak dikenal (atau tidak diisi),
+            // pakai TP bergilir supaya satu butir tetap punya TP yang sah.
+            $kodeAi = strtoupper((string) preg_replace('/\s+/', '', trim((string) ($item['tp_kode'] ?? ''))));
+            $tpId = $kodeAi !== '' ? ($tpByKode['kode:'.$kodeAi] ?? null) : null;
+            $tpId ??= $tpIds[$idx % count($tpIds)] ?? null;
+            $tp = $tps->firstWhere('id', $tpId);
+
+            // Nilai di luar kaidah prompt tidak boleh masuk kolom terstruktur.
+            $level = strtoupper(trim((string) ($item['level_kognitif'] ?? '')));
+            if (! in_array($level, $levelSah, true)) {
+                $level = strtoupper((string) ($tp?->level_kognitif ?? ''));
+                $level = in_array($level, $levelSah, true) ? $level : null;
+            }
+            $jenis = strtolower(trim((string) ($item['question_type'] ?? '')));
+            if (! in_array($jenis, $jenisSah, true)) {
+                $jenis = 'pg';
+            }
+            $menit = (int) ($item['estimated_minutes'] ?? 10);
+            $menit = max(5, min(15, $menit > 0 ? $menit : 10));
+            $sulit = (int) ($item['tingkat_kesulitan'] ?? 2);
+            $sulit = max(1, min(3, $sulit > 0 ? $sulit : 2));
+
             KartusoalItem::create([
                 'kartu_soal_id' => $kartu->id,
-                'question_type' => $item['question_type'] ?? 'pg',
-                'tujuan_pembelajaran_id' => $tpIds[$idx % count($tpIds)] ?? null,
+                'question_type' => $jenis,
+                'tujuan_pembelajaran_id' => $tpId,
                 'nomor' => $nomor,
                 'materi' => $item['materi'] ?? null,
                 'indikator_soal' => $item['indikator_soal'] ?? null,
-                'level_kognitif' => $item['level_kognitif'] ?? null,
-                'tingkat_kesulitan' => (int) ($item['tingkat_kesulitan'] ?? 2),
-                'estimated_minutes' => (int) ($item['estimated_minutes'] ?? 10),
+                'level_kognitif' => $level,
+                'tingkat_kesulitan' => $sulit,
+                'estimated_minutes' => $menit,
                 'butir_soal' => $item['butir_soal'] ?? null,
                 'opsi_json' => $opsi ?: null,
                 'jawaban_benar_json' => $jawaban,

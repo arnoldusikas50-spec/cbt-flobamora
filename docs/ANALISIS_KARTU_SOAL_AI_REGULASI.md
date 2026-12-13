@@ -123,3 +123,23 @@ khususnya terkait integrasi AI.
 3. **Sedang**: Audit trail perubahan item + validasi alokasi waktu.
 4. **Sedang**: Saran perbaikan kisi dari validasi.
 5. **Rendah**: Multi-reviewer + versioning + generate kisi dari analisis butir.
+
+## 9. Tindak lanjut `generateItemsFromTp()`
+
+Prompt generate kisi kini diselaraskan dengan panduan Kurikulum Merdeka:
+
+- Menyebut rujukan **Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025**.
+- Mengirim **kelas, fase** (dari `kartu.level`) dan **kode/elemen CP** milik TP terpilih,
+  sehingga butir tidak melebar keluar TP.
+- Meminta `tp_kode` per item, agar relasi butir mengikuti TP yang ditulis AI, bukan
+  hanya giliran urutan. Kode tak dikenal jatuh ke giliran seperti sebelumnya.
+- Menetapkan kaidah: indikator berformat "Disajikan [stimulus], murid dapat [KKO]
+  [materi]", level kognitif selaras KKO dan tidak di bawah level TP, sekurang-kurangnya
+  30% HOTS bila meminta 3 item atau lebih, jenis soal terbatas pada enum yang dipakai
+  aplikasi, serta `estimated_minutes` 5–15 dan kunci ada di opsi.
+- Hasil AI dipangkas tepat sejumlah `jumlah` dan nilai di luar kaidah dibersihkan
+  (level C1–C6, jenis soal, kesulitan 1–3, menit 5–15).
+
+Gap yang masih terbuka: hasil AI belum dicatat ke `ai_generation_logs`, belum ada
+validasi silang kunci jawaban terhadap opsi, dan kualitas butir belum diperiksa otomatis
+sebelum disimpan.

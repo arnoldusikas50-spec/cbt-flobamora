@@ -250,7 +250,7 @@ Status tindak lanjut (lihat §7.1–§7.6):
 | 7.3 Invariant TP butir = TP soal bocor | Selesai | Pengosongan TP ditolak bila soal tautan ber-TP |
 | 7.4 Kartu tanpa TP lolos gerbang 70% | Selesai | Kartu bermapel dengan 0 TP approved ditolak saat submit/approve; TP master lama berstatus NULL/kosong tetap dihitung |
 | 7.5 Nama filter `tp_id` | Selesai | Alias `academic_year_id` ditambahkan |
-| 7.6 Dua definisi cakupan | Selesai | `linked_tujuan_count` diambil dari hasil `analisis()` |
+| 7.6 Dua definisi cakupan | Selesai | `workflowCheck()` memakai `analisis()`; kunci `linked_tujuan_count` diganti `linked_item_count` |
 
 ### 7.1 Tinggi — Persetujuan sendiri dan pembukaan kunci sendiri
 
@@ -318,12 +318,18 @@ Saran: tambah alias `academic_year_id` dan pertahankan `tp_id` hanya untuk kompa
 soal), sedangkan `analisis()` memakai TP efektif (butir atau soal). Angka pada layar
 bisa berbeda dari angka gerbang.
 
-Saran: turunkan `linked_tujuan_count` dari hasil `analisis()`.
+Saran: turunkan angka `workflowCheck()` dari hasil `analisis()`.
 
-Tindak lanjut: `linked_tujuan_count` kini diambil dari `analisis()`. `validateCoverage()`
-juga memakai TP efektif (kolom butir, lalu fallback TP soal bank) dan menambahkan TP
+Tindak lanjut: `workflowCheck()` kini memakai `analisis()`, dan `validateCoverage()`
+memakai TP efektif (kolom butir, lalu fallback TP soal bank) serta menambahkan TP
 tersebut ke total, sehingga `covered_count`, `total_tp`, dan `coverage_pct` sama dengan
 `tp_tercover`, `tp_total`, dan `pct_tp_cover`.
+
+Kunci `linked_tujuan_count` juga diganti `linked_item_count`, karena isinya jumlah
+**butir** yang punya TP efektif, bukan jumlah TP. Lima butir pada satu TP menghasilkan
+`linked_item_count = 5`, sedangkan `tp_tercover = 1`. Jumlah TP unik tertaut tidak
+perlu kunci sendiri: setiap TP tertaut selalu masuk penyebut, jadi angkanya sama dengan
+`tp_tercover`.
 
 ---
 

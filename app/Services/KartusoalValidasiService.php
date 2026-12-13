@@ -31,7 +31,7 @@ class KartusoalValidasiService
      *     tp_tercover: int,
      *     tp_total: int,
      *     pct_tp_cover: float,
-     *     linked_tujuan_count: int,
+     *     linked_item_count: int,
      *     warnings: array<int, array{level: string, pesan: string}>,
      *     valid: bool
      * }
@@ -48,7 +48,9 @@ class KartusoalValidasiService
             ->map(fn (KartusoalItem $item) => (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id))
             ->filter()
             ->values();
-        $linkedTujuan = $tujuanEfektif->count();
+        // Jumlah butir yang punya TP efektif, bukan jumlah TP unik: lima butir pada satu
+        // TP menghasilkan 5 di sini dan 1 di `tp_tercover`.
+        $linkedItems = $tujuanEfektif->count();
 
         // Satu jalur hitung cakupan: satu kode TP = satu baris, pembilang dan penyebut
         // dari himpunan yang sama dengan validateCoverage().
@@ -108,7 +110,7 @@ class KartusoalValidasiService
                 'tp_tercover' => 0,
                 'tp_total' => $tpTotal,
                 'pct_tp_cover' => 0.0,
-                'linked_tujuan_count' => 0,
+                'linked_item_count' => 0,
                 'warnings' => [[
                     'level' => 'warning',
                     'pesan' => 'Belum ada item kisi-kisi untuk divalidasi.',
@@ -166,7 +168,7 @@ class KartusoalValidasiService
             'tp_tercover' => $tpTercover,
             'tp_total' => $tpTotal,
             'pct_tp_cover' => $pctTpCover,
-            'linked_tujuan_count' => $linkedTujuan,
+            'linked_item_count' => $linkedItems,
             'hots_count' => $hotsCount,
             'hots_pct' => $hotsPct,
             'fase_mismatch' => $faseMismatch,

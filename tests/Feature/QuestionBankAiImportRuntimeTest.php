@@ -152,6 +152,26 @@ test('simpan hasil AI menambah butir ke bank', function () {
     expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(1);
 });
 
+test('simpan hasil AI menolak TP di luar lingkup bank', function () {
+    $res = $this->postJson(route('cbt.question_banks.save_ai_generated'), [
+        'bank_id' => $this->bank->id,
+        'tipe_soal' => 1,
+        'tujuan_pembelajaran_id' => 999999,
+        'generated' => [[
+            'soal' => 'Hasil AI?',
+            'opsi_a' => 'A1',
+            'opsi_b' => 'B1',
+            'opsi_c' => 'C1',
+            'opsi_d' => 'D1',
+            'opsi_e' => 'E1',
+            'jawaban' => 'B',
+        ]],
+    ]);
+
+    $res->assertStatus(422)->assertJsonPath('success', false);
+    expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(0);
+});
+
 test('validasi dan parafrase AI memakai respons Gemini', function () {
     $question = Question::create([
         'question_bank_id' => $this->bank->id,
