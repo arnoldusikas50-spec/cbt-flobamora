@@ -927,3 +927,46 @@ test('validate coverage memakai tp efektif yang sama dengan analisis', function 
 
     expect((float) $res->json('data.coverage_pct'))->toBe((float) $analisis['pct_tp_cover']);
 });
+
+test('kode tp yang sama hanya dihitung dan ditawarkan sekali', function () {
+    // Master CP dan TP guru memakai kode yang sama dengan deskripsi berbeda.
+    $tpGuru = CapaianPembelajaran::create([
+        'kode' => 'TP-INTEG-1',
+        'deskripsi' => 'Versi guru untuk operasi bilangan bulat',
+        'mapel_id' => $this->mapel->id,
+        'academic_year_id' => $this->tahun->id,
+        'academic_semester_id' => $this->semester->id,
+        'teacher_id' => $this->teacher->id,
+        'is_active' => true,
+    ]);
+
+    // Butir menaut baris master; penyebut memilih baris guru untuk kode yang sama.
+    KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'pg',
+        'nomor' => 1,
+    ])->forceFill(['tujuan_pembelajaran_id' => $this->tp->id])->save();
+
+    $semua = KartusoalValidasiService::tujuanUntukKartu($this->kartu);
+    expect($semua)->toHaveCount(1)
+        ->and((int) $semua->first()->id)->toBe((int) $tpGuru->id);
+
+        $analisis = KartusoalValidasiService::analisis($this->kartu->fresh());
+
+    expect($analisis['tp_total'])->toBe(1)
+        ->and($analisis['tp_tercover'])->toBe(1)
+        ->and($analisis['pct_tp_cover'])->toBe(100.0);
+
+    $this->actingAs($this->guru)
+        ->getJson(route('cbt.kartu_soal.validate_coverage', ['id' => $this->kartu->id]))
+        ->assertStatus(200)
+        ->assertJsonPath('data.total_tp', 1)
+        ->assertJsonPath('data.covered_count', 1)
+        ->assertJsonPath('data.missing_count', 0);
+
+    $this->actingAs($this->admin)
+        ->get(route('cbt.kartu_soal.detail', ['id' => $this->kartu->id, 'view' => 'html']))
+        ->assertStatus(200)
+        ->assertViewHas('daftarTujuan', fn ($daftar) => $daftar->count() === 1
+            && (int) $daftar->first()->id === (int) $tpGuru->id);
+});

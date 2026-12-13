@@ -48,12 +48,13 @@ class KartusoalValidasiService
             ->map(fn (KartusoalItem $item) => (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id))
             ->filter()
             ->values();
-        $tpTercover = $tujuanEfektif->unique()->count();
         $linkedTujuan = $tujuanEfektif->count();
-        // TP yang sudah tertaut ikut menjadi penyebut, sehingga cakupan tidak pernah
-        // melebihi 100% meski butir menunjuk TP di luar daftar dasar (mis. data lama
-        // atau admin memasang TP guru lain).
-        $tpTotal = self::tpAktif($kartu, $tujuanEfektif->unique()->all());
+
+        // Satu jalur hitung cakupan: satu kode TP = satu baris, pembilang dan penyebut
+        // dari himpunan yang sama dengan validateCoverage().
+        $cakupan = self::cakupan($kartu, $tujuanEfektif->all());
+        $tpTercover = $cakupan['tercover'];
+        $tpTotal = $cakupan['total'];
 
         $perMateri = $items
             ->filter(fn (KartusoalItem $item) => trim((string) $item->materi) !== '')
@@ -77,7 +78,7 @@ class KartusoalValidasiService
             ->values()
             ->all();
 
-        $pctTpCover = $tpTotal > 0 ? round($tpTercover / $tpTotal * 100, 1) : 0.0;
+        $pctTpCover = $cakupan['pct'];
 
         // Distribusi kognitif: HOTS (C4-C6) sebaiknya >= 30% (standar asesmen).
         $hotsCount = $items->filter(function (KartusoalItem $item) {
@@ -175,25 +176,89 @@ class KartusoalValidasiService
     }
 
     /**
-     * Denominator cakupan: TP aktif pada mapel, periode, dan tingkat/fase kartu,
-     * sebatas yang boleh dipakai guru pemilik kartu. CI4 hanya menyaring mapel +
-     * is_active, sehingga TP guru lain, periode lain, atau kelas lain ikut
-     * menghitung dan cakupan selalu terlihat jelek.
+     * Himpunan TP kartu setelah deduplikasi per kode. Satu kode hanya dihitung dan
+     * ditawarkan sekali. Bila beberapa baris memakai kode yang sama (mis. master CP
+     * dan TP guru), yang dipilih: TP milik guru pemilik kartu, lalu id terkecil.
      *
-     * @param  array<int, int|string>  $tujuanTerpasang  TP yang sudah tertaut ke butir;
-     *   selalu ikut dihitung walau di luar daftar dasar, agar pembilang tidak pernah
-     *   melebihi penyebut.
+     * @param  array<int, int|string>  $tertaut  TP yang sudah tertaut ke butir
+     * @return Collection<int, CapaianPembelajaran>
      */
-    public static function tpAktif(Kartusoal $kartu, array $tujuanTerpasang = []): int
+    public static function tujuanUntukKartu(Kartusoal $kartu, array $tertaut = []): Collection
     {
+        $tertaut = array_map('intval', $tertaut);
+        $dasar = self::tujuanQuery($kartu)->get();
+
+        // TP tertaut di luar daftar dasar tetap ikut, agar pembilang tidak pernah
+        // melebihi penyebut.
+        $diLuarDasar = CapaianPembelajaran::query()
+            ->whereIn('id', array_values(array_diff($tertaut, $dasar->pluck('id')->map(fn ($id) => (int) $id)->all())))
+            ->get();
+
+        $guruId = (int) $kartu->teacher_id;
+
+        return $dasar->concat($diLuarDasar)
+            ->groupBy(fn (CapaianPembelajaran $tp) => self::kunciTp($tp))
+            ->map(fn (Collection $grup) => $grup->sortBy(fn (CapaianPembelajaran $tp) => [
+                // 0 = milik guru pemilik kartu, 1 = baris lain (master CP).
+                ($guruId > 0 && (int) $tp->teacher_id === $guruId) ? 0 : 1,
+                (int) $tp->id,
+            ])->first())
+            ->sortBy('kode')
+            ->values();
+    }
+
+    /**
+     * Cakupan TP kartu setelah deduplikasi kode. Dipakai `analisis()` dan
+     * `validateCoverage()` supaya angka di layar dan di endpoint tidak bisa berbeda.
+     * Satu kode TP dihitung sekali, dan TP tertaut di luar daftar dasar tetap ikut agar
+     * cakupan tidak melebihi 100%.
+     *
+     * @param  array<int, int|string>  $tertaut  TP efektif butir (kolom butir atau TP soal bank)
+     * @return array{total: int, tercover: int, pct: float, covered: Collection<int, CapaianPembelajaran>, missing: Collection<int, CapaianPembelajaran>}
+     */
+    public static function cakupan(Kartusoal $kartu, array $tertaut = []): array
+    {
+        // Tanpa mapel tidak ada yang bisa dinyatakan tercakup; kartu seperti ini memang
+        // tidak divalidasi cakupan TP.
         if (! $kartu->subject_id) {
-            return 0;
+            return ['total' => 0, 'tercover' => 0, 'pct' => 0.0, 'covered' => collect(), 'missing' => collect()];
         }
 
-        $dasar = self::tujuanQuery($kartu)->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $semua = array_values(array_unique(array_merge($dasar, array_map('intval', $tujuanTerpasang))));
+        $semua = self::tujuanUntukKartu($kartu, $tertaut);
+        $tertaut = array_map('intval', $tertaut);
 
-        return count($semua);
+        // Pembilang dihitung dari kode baris yang ditaut butir, bukan dari kode baris
+        // yang dipilih: butir bisa menaut baris master sedangkan penyebut memakai baris
+        // guru berkode sama, dan baris master itu tidak ikut terpilih.
+        $kodeTercover = $tertaut === []
+            ? collect()
+            : CapaianPembelajaran::query()->whereIn('id', $tertaut)->get(['id', 'kode'])
+                ->map(fn (CapaianPembelajaran $tp) => self::kunciTp($tp))
+                ->unique();
+
+        $tercakup = fn (CapaianPembelajaran $tp) => $kodeTercover->contains(self::kunciTp($tp));
+        $covered = $semua->filter($tercakup);
+        $total = $semua->count();
+
+        return [
+            'total' => $total,
+            'tercover' => $covered->count(),
+            'pct' => $total > 0 ? round($covered->count() / $total * 100, 1) : 0.0,
+            'covered' => $covered->values(),
+            'missing' => $semua->reject($tercakup)->values(),
+        ];
+    }
+
+    /** Kunci deduplikasi TP: kode ternormalisasi, atau id bila kode kosong. */
+    public static function kunciTp(?CapaianPembelajaran $tp): string
+    {
+        if (! $tp) {
+            return '';
+        }
+
+        $kode = strtoupper((string) preg_replace('/\s+/', '', trim((string) $tp->kode)));
+
+        return $kode !== '' ? 'kode:'.$kode : 'id:'.$tp->id;
     }
 
     /**

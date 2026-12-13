@@ -291,9 +291,8 @@ class KartusoalController extends Controller
             // Hanya TP yang boleh dipasang pada kartu ini — memakai definisi yang sama
             // dengan penyebut cakupan dan generate item AI, supaya UI tidak menawarkan
             // TP di luar himpunan yang dihitung.
-            $daftarTujuan = KartusoalValidasiService::tujuanQuery($kartu)
-                ->orderBy('kode')
-                ->get(['id', 'kode', 'deskripsi']);
+            // Satu kode TP hanya ditawarkan sekali, sama dengan penyebut cakupan.
+            $daftarTujuan = KartusoalValidasiService::tujuanUntukKartu($kartu);
 
             $validasi = KartusoalValidasiService::analisis($kartu);
             $paketBanks = $kartu->paketBanks();
@@ -540,7 +539,7 @@ class KartusoalController extends Controller
             // generate item: milik guru pemilik kartu atau master, dengan tingkat cocok.
             // Admin/panitia tidak dikecualikan, supaya TP yang tidak dihitung tidak bisa
             // ditulis ke butir.
-            if (! KartusoalValidasiService::tujuanQuery($kartu)->whereKey($dipilih)->exists()) {
+            if (! KartusoalValidasiService::tujuanUntukKartu($kartu)->contains(fn ($tp) => (int) $tp->id === (int) $dipilih)) {
                 return 'Tujuan Pembelajaran bukan milik guru pemilik kartu, bukan master CP sekolah, atau tingkatnya tidak cocok dengan kartu.';
             }
         }
@@ -1762,9 +1761,8 @@ class KartusoalController extends Controller
         // TP harus lolos gerbang yang sama dengan penyebut cakupan dan daftar pilihan
         // di halaman detail (tujuanQuery), agar TP yang tidak dihitung tidak bisa dipilih.
         $user = $request->user();
-        $tps = KartusoalValidasiService::tujuanQuery($kartu)
-            ->whereIn('id', $validated['tp_ids'])
-            ->get();
+        $tps = KartusoalValidasiService::tujuanUntukKartu($kartu)
+            ->whereIn('id', array_map('intval', $validated['tp_ids']));
 
         if ($tps->count() !== count(array_unique($validated['tp_ids']))) {
             return response()->json([
@@ -1889,28 +1887,18 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
         }
 
-        // Definisi TP yang sama dengan penyebut cakupan, daftar detail, dan generate
-        // item, supaya total di sini tidak bisa berbeda dari tp_total analisis().
-        $allTp = KartusoalValidasiService::tujuanQuery($kartu)->get();
-
-        // TP efektif sama dengan analisis(): kolom butir menang, lalu fallback TP soal
-        // bank yang ditaut. Tanpa fallback ini angka cakupan di sini lebih kecil dari
-        // tp_tercover walau butirnya sama.
-        $coveredIds = $kartu->items
+        // TP efektif butir = kolom butir, fallback TP soal bank yang ditaut. Satu jalur
+        // hitung dengan analisis(): satu kode TP dihitung sekali, jadi total dan cakupan
+        // di sini tidak bisa berbeda dari tp_total dan tp_tercover.
+        $tertaut = $kartu->items
             ->map(fn (KartusoalItem $item) => (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id))
             ->filter()
-            ->unique()
-            ->values();
+            ->values()
+            ->all();
 
-        // TP tertaut di luar daftar dasar tetap ikut, sama seperti tpAktif(), agar
-        // total di sini sama dengan tp_total dan cakupan tidak melebihi 100%.
-        $diLuarDasar = CapaianPembelajaran::query()
-            ->whereIn('id', $coveredIds->diff($allTp->pluck('id'))->all())
-            ->get();
-        $semuaTp = $allTp->concat($diLuarDasar);
-
-        $covered = $semuaTp->whereIn('id', $coveredIds);
-        $missing = $semuaTp->whereNotIn('id', $coveredIds);
+        $cakupan = KartusoalValidasiService::cakupan($kartu, $tertaut);
+        $covered = $cakupan['covered'];
+        $missing = $cakupan['missing'];
 
         // Saran AI untuk TP yang belum tercakup (opsional)
         $saran = null;
@@ -1940,8 +1928,8 @@ class KartusoalController extends Controller
             }
         }
 
-        $total = $semuaTp->count();
-        $pct = $total > 0 ? round($covered->count() / $total * 100, 1) : 0;
+        $total = $cakupan['total'];
+        $pct = $cakupan['pct'];
 
         return response()->json([
             'success' => true,

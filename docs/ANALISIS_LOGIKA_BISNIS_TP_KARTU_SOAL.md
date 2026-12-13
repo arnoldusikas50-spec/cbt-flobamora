@@ -138,7 +138,7 @@ Satu fungsi pusat: `KartusoalController::validasiTujuanButir()`. Dipakai `addIte
 |---|---|---|
 | 1 | TP harus ada di `v_cakupan_pembelajaran` | "Tujuan Pembelajaran tidak ditemukan." |
 | 2 | `bolehUntuk(mapel, tahun, semester kartu)` — aktif + `approved` + mapel sama + periode cocok (0/NULL = berlaku umum, semester efektif `COALESCE(atp_semester_id, academic_semester_id)`) | "...tidak valid untuk mapel dan periode kartu soal ini." |
-| 3 | TP harus termasuk himpunan `tujuanQuery($kartu)`: milik guru pemilik kartu **atau** master CP, dan tingkatnya cocok. Admin/panitia tidak dikecualikan | "...bukan milik guru pemilik kartu, bukan master CP sekolah, atau tingkatnya tidak cocok..." |
+| 3 | TP harus termasuk himpunan `tujuanUntukKartu($kartu)` (satu baris per kode): milik guru pemilik kartu **atau** master CP, dan tingkatnya cocok. Admin/panitia tidak dikecualikan | "...bukan milik guru pemilik kartu, bukan master CP sekolah, atau tingkatnya tidak cocok..." |
 | 4 | Bila item menaut soal bank ber-TP: TP efektif butir **harus sama** dengan TP soal | "Tujuan Pembelajaran butir berbeda dari tujuan pada soal bank yang ditaut." |
 
 Aturan turunan yang mengurangi friksi:
@@ -148,9 +148,9 @@ Aturan turunan yang mengurangi friksi:
 - **Konsistensi satu FK**: karena `asQuestion()` memakai "TP butir menang", butir dan
   soal tautan tidak boleh berbeda — aturan 4 mencegahnya.
 - **Daftar pilihan di UI**, gerbang tulis, penyebut cakupan, generate item AI, dan
-  `validateCoverage` memakai satu definisi: `KartusoalValidasiService::tujuanQuery()`
-  (`cocokUntuk` + `dipakaiOleh(teacher_id kartu)` + filter tingkat), sehingga nilai
-  yang ditawarkan tidak akan ditolak dan cakupan tidak bisa melebihi 100%.
+  `validateCoverage` memakai satu definisi: `KartusoalValidasiService::tujuanUntukKartu()`
+  (`cocokUntuk` + `dipakaiOleh(teacher_id kartu)` + filter tingkat + deduplikasi kode),
+  sehingga nilai yang ditawarkan tidak akan ditolak dan cakupan tidak bisa melebihi 100%.
 - **Filter tingkat**: TP dengan `tingkat` sama dengan `level` kartu, atau TP tanpa
   tingkat. Ini konsisten dengan `TujuanScopeService` untuk Sebaran/Modul Ajar.
 
@@ -163,13 +163,22 @@ Aturan turunan yang mengurangi friksi:
 `KartusoalValidasiService::analisis()`:
 
 ```
-tp_tercover = jumlah TP unik dari item (item.tujuan_pembelajaran_id
+tp_tercover = jumlah KODE unik TP efektif dari item (item.tujuan_pembelajaran_id
               atau, bila kosong, soal.tujuan_pembelajaran_id)
-tp_total    = jumlah TP aktif+disetujui yang cocok(mapel, tahun, semester)
+tp_total    = jumlah KODE unik TP aktif+disetujui yang cocok(mapel, tahun, semester)
               dan dipakaiOleh(kartu.teacher_id)  ← hanya TP kartu + master
               (status NULL/kosong = data master CP lama, tetap dihitung)
 pct         = tp_tercover / tp_total × 100
 ```
+
+**Deduplikasi per kode.** Master CP dan TP guru sering memakai kode yang sama
+(mis. 10.1). Unit hitung adalah kode, bukan baris: satu kode hanya masuk penyebut dan
+daftar pilihan sekali. `KartusoalValidasiService::tujuanUntukKartu()` memilih satu baris
+per kode dengan urutan: TP milik guru pemilik kartu → baris lain (master CP) → id
+terkecil. Kunci kode = kode tanpa spasi dan huruf besar; kode kosong memakai id.
+Pembilang dihitung dari kode baris yang ditaut butir, jadi butir yang menaut baris master
+tetap tertutup walau penyebut memakai baris guru. Satu fungsi `cakupan()` memberi
+`covered`, `missing`, jumlah, dan persen untuk `analisis()` dan `validateCoverage()`.
 
 Ambang: **70%** untuk `submit` dan `approve`; materi dominan **> 40%**; HOTS **< 30%**
 diberi peringatan; item **< 5** hanya info; ketidaksesuaian tingkat TP vs `level` kartu
@@ -259,8 +268,8 @@ Saran: batasi `approve`/`cancelApproval` ke `admin|panitia` (atau peninjau yang 
 
 ### 7.2 Tinggi — Penyebut cakupan TP tidak sama dengan daftar pilihan admin
 
-`tpAktif()` menghitung TP dengan `dipakaiOleh($kartu->teacher_id)`: hanya TP guru
-pemilik kartu + master. Namun daftar `daftarTujuan` di halaman detail untuk
+`tujuanUntukKartu()` menghitung TP dengan `dipakaiOleh($kartu->teacher_id)`: hanya TP
+guru pemilik kartu + master. Namun daftar `daftarTujuan` di halaman detail untuk
 admin/panitia **tidak** memakai `dipakaiOleh`, jadi semua TP mapel+periode ditawarkan.
 `generateItemsFromTp()` juga melewatkan filter kepemilikan untuk admin.
 
