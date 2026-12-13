@@ -156,14 +156,24 @@ Kunci jawaban hasil AI kini disilangkan dengan opsi yang dihasilkan:
   kunci; di bawah itu butir tidak disimpan.
 - Benar/Salah hanya memberi kunci pada pernyataan yang opsinya terisi, dan butir dengan
   kurang dari dua pernyataan terisi ditolak.
-- Bila semua butir ditolak, `saveAiGenerated()` membalas 422; bila sebagian, respons
-  menyebut jumlah butir yang dilewati.
+- Bila semua butir ditolak, respons simpan AI membalas 422; bila sebagian, respons
+  menyebut jumlah butir yang dilewati beserta ringkasan alasannya.
 - `generateFromKartuItem()` memakai cek yang sama lewat `kunciPgSah()`. Kunci AI yang
   tidak menunjuk opsi terisi membalas 422 dan tidak menyimpan butir; log dicatat `gagal`.
   Jalur non-AI (tanpa kunci API/hasil AI) tidak berubah: placeholder tetap disimpan
   dengan kunci `A`.
 
-Gap yang masih terbuka: kualitas butir belum diperiksa otomatis sebelum disimpan.
+Kualitas butir kini diperiksa otomatis lewat `cekKualitasButirAi()` sebelum disimpan.
+Ceknya deterministik dan tanpa panggilan AI baru: teks soal/stimulus tidak kosong,
+minimal 3 opsi terisi untuk PG/PGK dan 2 pernyataan untuk Benar/Salah, opsi tidak duplikat
+(mengabaikan kapital dan spasi berlebih), pasangan kiri menjodohkan tidak duplikat
+dan minimal 2 pasangan, jawaban isian/esai tidak kosong, serta fingerprint soal
+tidak sama dengan butir yang sudah ada di bank. Fingerprint memakai
+`DuplicateDetectorService::fingerprint()` yang sama dengan cek duplikat kualitas, dan
+sudah termasuk butir yang baru disimpan pada permintaan yang sama. Pada mode
+`replaceActive`, butir lama yang diganti tidak dihitung sebagai duplikat. Butir yang
+gagal cek dilewati; bila semua gagal, respons 422 dengan ringkasan alasan per jenis.
+`generateFromKartuItem()` memakai cek yang sama untuk hasil AI saja.
 
 ## 10. Catatan skema
 

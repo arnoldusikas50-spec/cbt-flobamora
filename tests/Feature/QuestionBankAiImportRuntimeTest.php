@@ -269,6 +269,78 @@ test('simpan hasil AI menolak PGK yang kuncinya kurang dari dua opsi terisi', fu
     expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(0);
 });
 
+test('simpan hasil AI hanya menyimpan butir yang lolos cek kualitas', function () {
+    $res = $this->postJson(route('cbt.question_banks.save_ai_generated'), [
+        'bank_id' => $this->bank->id,
+        'tipe_soal' => 1,
+        'generated' => [
+            [
+                'soal' => 'Hasil AI yang baik?',
+                'opsi_a' => 'Pilihan pertama',
+                'opsi_b' => 'Pilihan kedua',
+                'opsi_c' => 'Pilihan kedua',
+                'opsi_d' => 'Pilihan keempat',
+                'opsi_e' => 'Pilihan kelima',
+                'jawaban' => 'B',
+            ],
+            [
+                'soal' => 'Hasil AI yang baik?',
+                'opsi_a' => 'Jawaban satu',
+                'opsi_b' => 'Jawaban dua',
+                'opsi_c' => 'Jawaban tiga',
+                'opsi_d' => 'Jawaban empat',
+                'opsi_e' => 'Jawaban lima',
+                'jawaban' => 'A',
+            ],
+            [
+                'soal' => 'HASIL AI yang baik?',
+                'opsi_a' => 'Jawaban satu',
+                'opsi_b' => 'Jawaban dua',
+                'opsi_c' => 'Jawaban tiga',
+                'opsi_d' => 'Jawaban empat',
+                'opsi_e' => 'Jawaban lima',
+                'jawaban' => 'A',
+            ],
+        ],
+    ]);
+
+    $res->assertOk()->assertJsonPath('success', true);
+    expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(1)
+        ->and($res->json('message'))->toContain('2 butir dilewati')
+        ->and($res->json('message'))->toContain('opsi duplikat')
+        ->and($res->json('message'))->toContain('soal sama dengan butir yang sudah ada');
+});
+
+test('simpan hasil AI menolak bila semua butir duplikat dengan bank yang ada', function () {
+    Question::create([
+        'question_bank_id' => $this->bank->id,
+        'question_type' => \App\Enums\QuestionType::SINGLE_CHOICE,
+        'number' => 1,
+        'content' => '<p>Apa ibu kota negara Indonesia?</p>',
+        'options' => ['A' => 'Jakarta', 'B' => 'Bandung', 'C' => 'Surabaya', 'D' => 'Medan', 'E' => 'Bogor'],
+        'answer_key' => 'A',
+        'weight' => 1.0,
+    ]);
+
+    $res = $this->postJson(route('cbt.question_banks.save_ai_generated'), [
+        'bank_id' => $this->bank->id,
+        'tipe_soal' => 1,
+        'generated' => [[
+            'soal' => 'Apa ibu kota negara Indonesia?',
+            'opsi_a' => 'Jakarta',
+            'opsi_b' => 'Bandung',
+            'opsi_c' => 'Surabaya',
+            'opsi_d' => 'Medan',
+            'opsi_e' => 'Bogor',
+            'jawaban' => 'A',
+        ]],
+    ]);
+
+    $res->assertStatus(422)->assertJsonPath('success', false);
+    expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(1)
+        ->and($res->json('message'))->toContain('soal sama dengan butir yang sudah ada');
+});
+
 test('validasi dan parafrase AI memakai respons Gemini', function () {
     $question = Question::create([
         'question_bank_id' => $this->bank->id,

@@ -9,6 +9,7 @@ use App\Models\CapaianPembelajaran;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Services\AiKeyResolver;
+use App\Services\DuplicateDetectorService;
 use App\Services\KunciBenarSalah;
 use App\Services\KunciMenjodohkan;
 use App\Services\QuestionAssetService;
@@ -221,6 +222,12 @@ class QuestionBankAiController extends Controller
             $currentMaxNumber = Question::where('question_bank_id', $bankId)->max('number') ?? 0;
             $savedCount = 0;
             $dilewati = 0;
+            $alasanDilewati = [];
+            $detector = new DuplicateDetectorService;
+            $excludeId = ($replaceActive === 1 && $nomorSoalPost > 0)
+                ? Question::where('question_bank_id', $bankId)->where('number', $nomorSoalPost)->value('id')
+                : null;
+            $fingerprintAda = $this->fingerprintBank($bankId, $detector, $excludeId);
             $firstSavedParentId = null;
 
             foreach ($generated as $idx => $item) {
@@ -268,9 +275,17 @@ class QuestionBankAiController extends Controller
                 if ($peta === null) {
                     // Kunci AI tidak menunjuk opsi yang terisi: butir tidak bisa dinilai.
                     $dilewati++;
+                    $alasanDilewati[] = 'kunci jawaban tidak cocok dengan opsi';
                     continue;
                 }
                 [$options, $answerKey] = $peta;
+
+                $alasanKualitas = $this->cekKualitasButirAi($tipe, $bentukPg2, $item, $options, $answerKey, $detector, $fingerprintAda);
+                if ($alasanKualitas !== null) {
+                    $dilewati++;
+                    $alasanDilewati[] = $alasanKualitas;
+                    continue;
+                }
                 $question->options = $options;
                 $question->answer_key = $answerKey;
 
@@ -289,6 +304,7 @@ class QuestionBankAiController extends Controller
                 }
 
                 $question->save();
+                $fingerprintAda[$detector->fingerprint((string) $question->content)] = true;
                 if ($idx === 0 && $itemStimulus !== '' && $question->parent_id === null) {
                     $firstSavedParentId = $question->id;
                 }
@@ -300,7 +316,7 @@ class QuestionBankAiController extends Controller
 
                 return response()->json([
                     'success' => false,
-                    'message' => "Tidak ada butir yang bisa disimpan: kunci jawaban AI tidak cocok dengan opsi pada {$dilewati} butir.",
+                    'message' => "Tidak ada butir yang bisa disimpan: {$dilewati} butir dilewati (".$this->ringkasAlasan($alasanDilewati).').',
                 ], 422);
             }
 
@@ -317,7 +333,7 @@ class QuestionBankAiController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => "Berhasil menyimpan {$savedCount} butir soal ke dalam bank soal."
-                    .($dilewati > 0 ? " {$dilewati} butir dilewati karena kunci jawaban tidak cocok dengan opsi." : ''),
+                    .($dilewati > 0 ? " {$dilewati} butir dilewati (".$this->ringkasAlasan($alasanDilewati).').' : ''),
                 'total_created' => $totalCreated,
             ]);
         } catch (\Throwable $e) {
@@ -325,6 +341,134 @@ class QuestionBankAiController extends Controller
 
             return response()->json(['success' => false, 'message' => 'Gagal menyimpan soal AI: '.$e->getMessage()], 500);
         }
+    }
+
+    /**
+     * Cek kualitas otomatis satu butir hasil AI sebelum disimpan. Mengembalikan
+     * alasan butir dilewati, atau null bila butir boleh disimpan. Belum ada
+     * panggilan AI baru: cek ini hanya memakai bentuk butir dan fingerprint yang
+     * sama dengan DuplicateDetectorService, termasuk butir yang baru disimpan
+     * pada permintaan yang sama.
+     *
+     * @param  array<string, bool>  $fingerprintAda
+     */
+    private function cekKualitasButirAi(
+        int $tipe,
+        string $bentukPg2,
+        array $item,
+        array $options,
+        array $answerKey,
+        DuplicateDetectorService $detector,
+        array $fingerprintAda
+    ): ?string {
+        $teksSoal = trim(strip_tags((string) ($item['soal'] ?? $item['question'] ?? '<p>Butir soal AI</p>')));
+        $teksStimulus = trim(strip_tags((string) ($item['stimulus'] ?? '')));
+        if ($teksSoal === '' && $teksStimulus === '') {
+            return 'teks soal kosong';
+        }
+
+        $jawabanTeks = '';
+        if (in_array($tipe, [4, 5], true)) {
+            $jawabanTeks = trim(strip_tags((string) ($answerKey[0] ?? '')));
+            if ($jawabanTeks === '') {
+                return 'jawaban kosong';
+            }
+        }
+
+        if ($tipe === 1 || ($tipe === 2 && $bentukPg2 === 'pgkk')) {
+            $terisi = $this->opsiTerisi($options);
+            $minimum = $tipe === 1 ? 3 : 2;
+            if (count($terisi) < $minimum) {
+                return 'opsi terisi kurang dari '.$minimum;
+            }
+            $normalisasi = array_map(
+                fn (string $teks): string => mb_strtolower(preg_replace('/\s+/', ' ', trim($teks)) ?? $teks),
+                $terisi
+            );
+            if (count(array_unique($normalisasi)) < count($normalisasi)) {
+                return 'opsi duplikat';
+            }
+        } elseif ($tipe === 2) {
+            $terisi = $this->opsiTerisi($options);
+            if (count($terisi) < 3) {
+                return 'opsi terisi kurang dari 3';
+            }
+            $normalisasi = array_map(
+                fn (string $teks): string => mb_strtolower(preg_replace('/\s+/', ' ', trim($teks)) ?? $teks),
+                $terisi
+            );
+            if (count(array_unique($normalisasi)) < count($normalisasi)) {
+                return 'opsi duplikat';
+            }
+        } elseif ($tipe === 3) {
+            $left = array_values(array_filter(array_map(
+                static fn (mixed $teks): string => trim(strip_tags((string) $teks)),
+                (array) ($options['left'] ?? [])
+            ), static fn (string $teks): bool => $teks !== ''));
+            $right = array_values(array_filter(array_map(
+                static fn (mixed $teks): string => trim(strip_tags((string) $teks)),
+                (array) ($options['right'] ?? [])
+            ), static fn (string $teks): bool => $teks !== ''));
+            if (count($left) < 2 || count($right) < 2) {
+                return 'pasangan menjodohkan kurang dari 2';
+            }
+            $normalisasiKiri = array_map(static fn (string $teks): string => mb_strtolower($teks), $left);
+            if (count(array_unique($normalisasiKiri)) < count($normalisasiKiri)) {
+                return 'pasangan kiri duplikat';
+            }
+        }
+
+        // Dua butir dengan teks soal sama adalah duplikat, termasuk duplikat di
+        // dalam satu batch hasil generate. Stimulus pada soal kelompok memakai
+        // teks soal yang sama secara sah, jadi hanya teks soal yang dibandingkan.
+        if ($teksSoal !== '' && isset($fingerprintAda[$detector->fingerprint((string) ($item['soal'] ?? $item['question'] ?? ''))])) {
+            return 'soal sama dengan butir yang sudah ada';
+        }
+
+        return null;
+    }
+
+    /**
+     * Fingerprint teks soal yang sudah ada di bank, untuk cek duplikat jalur simpan AI.
+     *
+     * @return array<string, bool>
+     */
+    private function fingerprintBank(int $bankId, DuplicateDetectorService $detector, mixed $excludeId): array
+    {
+        $fingerprintAda = [];
+        $query = Question::where('question_bank_id', $bankId)->whereNotNull('content');
+        if ($excludeId !== null) {
+            $query->whereKeyNot($excludeId);
+        }
+        foreach ($query->pluck('content') as $konten) {
+            $teks = trim(strip_tags((string) $konten));
+            if ($teks !== '') {
+                $fingerprintAda[$detector->fingerprint((string) $konten)] = true;
+            }
+        }
+
+        return $fingerprintAda;
+    }
+
+    /**
+     * Ringkas alasan butir dilewati menjadi hitungan per alasan, supaya pesan
+     * simpan cukup pendek dibaca guru.
+     *
+     * @param  array<int, string>  $alasan
+     */
+    private function ringkasAlasan(array $alasan): string
+    {
+        if ($alasan === []) {
+            return 'tidak ada';
+        }
+
+        $hitungan = array_count_values($alasan);
+        $ringkasan = [];
+        foreach ($hitungan as $teks => $jumlah) {
+            $ringkasan[] = $jumlah.'× '.$teks;
+        }
+
+        return implode('; ', $ringkasan);
     }
 
     /**
@@ -1212,13 +1356,33 @@ class QuestionBankAiController extends Controller
 
         // Kunci AI dari kisi-kisi harus menunjuk opsi yang terisi, sama seperti jalur generate bank.
         $key = $generated === null ? 'A' : $this->kunciPgSah($options, $generated['jawaban'] ?? '');
+        $alasanKualitas = null;
+        if ($generated !== null && $key !== null) {
+            $detectorKartu = new DuplicateDetectorService;
+            $alasanKualitas = $this->cekKualitasButirAi(
+                1,
+                'pgk',
+                ['soal' => $content, 'stimulus' => ''],
+                $options,
+                [$key],
+                $detectorKartu,
+                $this->fingerprintBank($bank->id, $detectorKartu, null)
+            );
+        }
 
-        $this->catatAi($request, 'bank_soal_kartu_item', $prompt, $generated, $key === null ? 'gagal' : 'ok', 1);
+        $this->catatAi($request, 'bank_soal_kartu_item', $prompt, $generated, $key === null || $alasanKualitas !== null ? 'gagal' : 'ok', 1);
 
         if ($key === null) {
             return response()->json([
                 'success' => false,
                 'message' => 'Kunci jawaban AI tidak cocok dengan opsi yang dihasilkan. Ulangi generate.',
+            ], 422);
+        }
+
+        if ($alasanKualitas !== null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Butir AI dari kisi-kisi tidak lolos cek kualitas: '.$alasanKualitas.'. Ulangi generate.',
             ], 422);
         }
 
