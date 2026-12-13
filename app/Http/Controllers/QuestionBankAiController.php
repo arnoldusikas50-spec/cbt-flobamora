@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\QuestionType;
 use App\Http\Controllers\Concerns\MenjagaBankSoal;
+use App\Models\AiGenerationLog;
 use App\Models\CapaianPembelajaran;
 use App\Models\Question;
 use App\Models\QuestionBank;
@@ -27,6 +28,9 @@ use Illuminate\Support\Facades\Log;
 class QuestionBankAiController extends Controller
 {
     use MenjagaBankSoal;
+
+    /** Model Gemini yang dipakai panggilan terakhir; ikut dicatat di ai_generation_logs. */
+    private string $lastAiModel = '';
 
     protected AiKeyResolver $aiKeys;
 
@@ -141,6 +145,10 @@ class QuestionBankAiController extends Controller
             $usedFallback = true;
             $preview = $this->fallbackAiItems($mapelNama, $topik, $tipe, $jumlah, $kesulitan, $subtipePg2, $interactionType, $hotspotImageUrl);
         }
+
+        // Setiap hasil generate dicatat untuk audit, termasuk saat jatuh ke template.
+        $fitur = str_contains((string) $request->route()?->getName(), 'similar') ? 'bank_soal_similar' : 'bank_soal_generate';
+        $this->catatAi($request, $fitur, $prompt, $preview, $usedFallback ? 'fallback' : 'ok', count($preview));
 
         return response()->json([
             'success' => true,
@@ -507,17 +515,10 @@ class QuestionBankAiController extends Controller
      */
     private function callGeminiJson(string $apiKey, string $prompt, string $aiModelChoice = 'auto'): array
     {
-        $settingModel = '';
-        try {
-            $settingModel = trim((string) (\App\Models\AppSetting::instance()->gemini_model ?? ''));
-        } catch (\Throwable) {
-            $settingModel = '';
-        }
-        $defaultModel = $settingModel !== '' ? $settingModel : (string) config('ai.gemini.model', 'gemini-2.5-flash');
-        $model = match ($aiModelChoice) {
+        $model = $this->lastAiModel = match ($aiModelChoice) {
             'flash_lite' => 'gemini-2.5-flash-lite',
             'flash' => 'gemini-2.5-flash',
-            default => $defaultModel,
+            default => $this->modelAi(),
         };
         $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
@@ -575,6 +576,39 @@ class QuestionBankAiController extends Controller
         }
 
         throw new \RuntimeException('Gagal memanggil Gemini AI: '.($lastError ?? 'penyebab tidak diketahui'));
+    }
+
+    /** Model Gemini bawaan: pilihan di pengaturan aplikasi, lalu config. */
+    private function modelAi(): string
+    {
+        try {
+            $setting = trim((string) (\App\Models\AppSetting::instance()->gemini_model ?? ''));
+        } catch (\Throwable) {
+            $setting = '';
+        }
+
+        return $setting !== '' ? $setting : (string) config('ai.gemini.model', 'gemini-2.5-flash');
+    }
+
+    /**
+     * Catat satu hasil generate AI bank soal untuk audit. Kegagalan mencatat
+     * tidak boleh menggagalkan alur guru.
+     */
+    private function catatAi(Request $request, string $fitur, string $prompt, mixed $hasil, string $status, int $jumlahButir): void
+    {
+        try {
+            AiGenerationLog::create([
+                'user_id' => $request->user()?->id,
+                'fitur' => $fitur,
+                'prompt' => $prompt,
+                'response' => $hasil === null ? null : json_encode($hasil, JSON_UNESCAPED_UNICODE),
+                'model' => $this->lastAiModel !== '' ? $this->lastAiModel : $this->modelAi(),
+                'status' => $status,
+                'item_count' => $jumlahButir,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mencatat ai_generation_logs: '.$e->getMessage());
+        }
     }
 
     /**
@@ -1125,6 +1159,8 @@ class QuestionBankAiController extends Controller
             }
         }
 
+        $this->catatAi($request, 'bank_soal_kartu_item', $prompt, $generated, $generated === null ? 'gagal' : 'ok', 1);
+
         $content = $generated['soal'] ?? ('<p>Butir soal dari kisi-kisi: ' . e($materi) . '</p>');
         $options = [];
         foreach (['A', 'B', 'C', 'D', 'E'] as $L) {
@@ -1214,6 +1250,8 @@ class QuestionBankAiController extends Controller
             }
         }
 
+        $this->catatAi($request, 'bank_soal_distraktor', $prompt, $saran, $saran === null ? 'gagal' : 'ok', 0);
+
         if ($saran === null) {
             return response()->json([
                 'success' => false,
@@ -1283,6 +1321,8 @@ class QuestionBankAiController extends Controller
             }
         }
 
+        $this->catatAi($request, 'bank_soal_validasi', $prompt, $hasil, $hasil === null ? 'gagal' : 'ok', 0);
+
         if ($hasil === null) {
             return response()->json(['success' => false, 'message' => 'AI tidak tersedia atau gagal.'], 422);
         }
@@ -1340,6 +1380,8 @@ class QuestionBankAiController extends Controller
                 \Illuminate\Support\Facades\Log::warning('Gemini paraphraseQuestion failed: ' . $e->getMessage());
             }
         }
+
+        $this->catatAi($request, 'bank_soal_parafrase', $prompt, $generated, $generated === null ? 'gagal' : 'ok', 1);
 
         $content = $generated['soal'] ?? ('<p>Paraphrase: ' . e(mb_substr($source->content, 0, 200)) . '</p>');
         $options = [];

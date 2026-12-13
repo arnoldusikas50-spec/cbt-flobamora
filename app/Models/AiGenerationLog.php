@@ -24,6 +24,7 @@ class AiGenerationLog extends Model
         'output_tokens',
         'total_tokens',
         'status',
+        'item_count',
     ];
 
     protected $casts = [
@@ -31,6 +32,7 @@ class AiGenerationLog extends Model
         'prompt_tokens' => 'integer',
         'output_tokens' => 'integer',
         'total_tokens' => 'integer',
+        'item_count' => 'integer',
     ];
 
     public function user(): BelongsTo

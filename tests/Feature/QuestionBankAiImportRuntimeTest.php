@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AiGenerationLog;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\User;
@@ -131,6 +132,28 @@ test('generate AI memakai respons Gemini saat kunci tersedia', function () {
 
     $res->assertOk()->assertJson(['success' => true]);
     expect($res->json('preview'))->toBeArray()->not->toBeEmpty();
+
+    $log = AiGenerationLog::where('fitur', 'bank_soal_generate')->latest('id')->firstOrFail();
+    expect($log->status)->toBe('ok')
+        ->and($log->item_count)->toBe(1)
+        ->and($log->model)->not->toBeEmpty();
+});
+
+test('generate AI tanpa kunci tetap tercatat sebagai fallback beserta jumlah butir', function () {
+    config(['ai.gemini.api_key' => '']);
+
+    $this->postJson(route('cbt.question_banks.generate_ai'), [
+        'bank_id' => $this->bank->id,
+        'topic' => 'Ekosistem',
+        'tipe_soal' => 1,
+        'jumlah_soal' => 2,
+    ])->assertOk()->assertJsonPath('fallback', true);
+
+    $log = AiGenerationLog::where('fitur', 'bank_soal_generate')->latest('id')->firstOrFail();
+    expect($log->status)->toBe('fallback')
+        ->and($log->item_count)->toBe(2)
+        ->and($log->prompt)->toContain('Ekosistem')
+        ->and($log->response)->not->toBeNull();
 });
 
 test('simpan hasil AI menambah butir ke bank', function () {

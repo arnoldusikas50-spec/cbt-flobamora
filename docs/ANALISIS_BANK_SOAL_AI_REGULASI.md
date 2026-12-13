@@ -143,6 +143,14 @@ Prompt generate soal kini diselaraskan dengan panduan kurikulum:
 - `tujuan_pembelajaran_id` pada `saveAiGenerated()` diperiksa dengan
   `tujuanValidForBank()`; TP dari mapel, periode, atau guru lain ditolak 422.
 
-Gap yang masih terbuka: hasil AI belum dicatat ke `ai_generation_logs`, belum ada
-validasi silang kunci jawaban terhadap opsi, dan kualitas butir belum diperiksa otomatis
-sebelum disimpan.
+Setiap pemanggilan AI di `QuestionBankAiController` kini dicatat ke `ai_generation_logs`
+lewat `catatAi()`: prompt, respons, model, `status` (`ok`, `fallback`, `gagal`), dan
+`item_count` (jumlah butir yang dihasilkan; 0 untuk validasi dan saran distraktor).
+
+Gap yang masih terbuka: belum ada validasi silang kunci jawaban terhadap opsi, dan
+kualitas butir belum diperiksa otomatis sebelum disimpan.
+
+## 10. Catatan skema
+
+`ai_generation_logs.item_count` ditambahkan lewat migrasi
+`2026_12_14_000002_add_item_count_to_ai_generation_logs`.
