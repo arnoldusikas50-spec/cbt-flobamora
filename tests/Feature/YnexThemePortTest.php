@@ -248,38 +248,47 @@ test('tint dan bayangan state memakai hue TERUKUR, bukan hue Tailwind stok', fun
     expect($tersisa)->toBe([], 'masih ada hue state Tailwind stok di luar blok token: '.implode(', ', $tersisa));
 });
 
-test('kelas semantik Bootstrap dilayani palet Ynex, bukan biru stok', function () {
-    $overlay = ynex_tanpa_komentar(ynex_overlay());
+test('kelas semantik Bootstrap dilayani palet Ynex lewat alias @theme, bukan biru stok', function () {
+    $tanpaKomentar = ynex_tanpa_komentar(ynex_token());
+    $tema = ynex_blok($tanpaKomentar, '@theme');
     $root = ynex_blok(ynex_token(), ':root');
 
-    // bg-primary/text-primary TANPA jenjang jarang ditulis view, jadi yang
-    // melayani sisanya adalah overlay ini dengan token Ynex (bukan biru stok).
+    // bg-primary/text-primary/bg-warning/bg-info TANPA jenjang jarang ditulis view.
+    // Dulu dilayani override di ekor admin.css; sekarang Tailwind menghasilkan
+    // kelasnya dari alias @theme yang menunjuk token Ynex.
+    expect($tema)->not->toBeEmpty('Blok @theme tidak terbaca — penjaga ini jadi hijau kosong.');
+
     $peta = [
-        '.bg-primary' => 'var(--ynex-primary)',
-        '.text-primary' => 'var(--ynex-primary)',
-        // .bg-success sengaja tidak dipetakan: tidak ada view/JS yang memakai
-        // kelas bare-nya (hanya ramp bg-success-500/*), jadi aturannya yatim.
-        '.bg-warning' => 'var(--ynex-warning)',
-        '.bg-info' => 'var(--ynex-info)',
+        '--color-primary' => 'var(--ynex-primary',
+        '--color-warning' => 'var(--ynex-warning',
+        '--color-info'    => 'var(--ynex-info',
     ];
 
     $cacat = [];
-    foreach ($peta as $kelas => $token) {
-        if (! preg_match('/'.preg_quote($kelas, '/').'\s*\{[^}]*'.preg_quote($token, '/').'[^}]*\}/', $overlay)) {
-            $cacat[] = $kelas.' harus → '.$token;
+    foreach ($peta as $nama => $token) {
+        if (! str_contains((string) ynex_var($tema, $nama), $token)) {
+            $cacat[] = $nama.' harus → '.$token.'…)';
         }
     }
-    expect($cacat)->toBe([], 'override semantik hilang: '.implode('; ', $cacat));
+    expect($cacat)->toBe([], 'alias @theme hilang: '.implode('; ', $cacat));
 
-    // Enam warna Bootstrap stok tidak boleh muncul lagi di overlay.
-    foreach (['#0d6efd', '#198754', '#dc3545', '#ffc107', '#0dcaf0', '#cfe2ff'] as $hex) {
-        expect(preg_match('/'.preg_quote($hex, '/').'/i', $overlay))->toBe(0, "warna Bootstrap stok {$hex} kembali masuk");
+    // Alias itu harus benar-benar tercompiled jadi kelas bare yang dipakai view.
+    $bundel = ynex_bundel_css('resources/css/admin.css');
+    expect($bundel)->not->toBeNull('Bundel admin tidak ada di public/build — jalankan `npm run build`.');
+    foreach (['bg-primary', 'text-primary', 'bg-warning', 'bg-info'] as $kelas) {
+        expect($bundel)->toMatch('/\.'.preg_quote($kelas, '/').'\s*\{[^}]*var\(--color-/', $kelas.' tidak dihasilkan dari alias @theme');
     }
 
-    // secondary sengaja TIDAK di-tint: lihat komentar sekisi 24 di overlay.
+    // Enam warna Bootstrap stok tidak boleh muncul lagi.
+    foreach (['#0d6efd', '#198754', '#dc3545', '#ffc107', '#0dcaf0', '#cfe2ff'] as $hex) {
+        expect(preg_match('/'.preg_quote($hex, '/').'/i', $tanpaKomentar))->toBe(0, "warna Bootstrap stok {$hex} kembali masuk");
+    }
+
+    // secondary sengaja TIDAK di-tint: view memakai bg-secondary untuk chip NETRAL
+    // (text-bg-secondary = fallback status), bukan cyan sekunder Ynex.
     expect($root)->toContain('--ynex-secondary');
-    expect(preg_match('/\.bg-secondary\s*\{[^}]*var\(--ynex-secondary\)/', $overlay))
-        ->toBe(0, 'bg-secondary dipakai view untuk chip NETRAL (text-bg-secondary = fallback status), bukan untuk cyan sekunder Ynex');
+    expect(preg_match('/--color-secondary\s*:/', $tema))
+        ->toBe(0, 'bg-secondary dipakai view untuk chip NETRAL, bukan untuk cyan sekunder Ynex');
 });
 
 test('blok html.dark ada dan menukar token semantik dengan jangkar terukur', function () {

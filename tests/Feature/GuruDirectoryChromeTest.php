@@ -465,12 +465,12 @@ test('pager hasil Blade dan pager hasil AJAX memakai kosakata dan kontrak yang s
 
     // Layar tidak boleh menulis own pager: aturan jendela hidup satu kali di view bawaan
     // paginator. Yang dicek hanya bagian Blade-nya — bagian <script> memang menulis
-    // <ul class="cbt-pager"> sebagai paint AJAX.
+    // markup pager (data-halaman) sebagai paint AJAX.
     $hanyaBlade = explode("@push('scripts')", $this->guruIsi)[0];
 
     expect(str_contains($this->guruIsi, '{{ $teachers->links() }}'))->toBeTrue(
         'Pager guru tidak didelegasikan ke view bawaan paginator.')
-        ->and(str_contains($hanyaBlade, '<ul class="cbt-pager'))->toBeFalse(
+        ->and(str_contains($hanyaBlade, 'data-halaman="'))->toBeFalse(
             'Bagian Blade layar guru masih menulis pager sendiri di samping view bawaan: dua sumber aturan.')
         ->and(substr_count($blade, 'data-halaman'))->toBe(3)
         ->and(substr_count($ajax, 'data-halaman'))->toBe(1)

@@ -11,10 +11,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 | Putaran chrome sebelumnya memeriksa kelas terhadap GABUNGAN CSS kedua layout.
 | Itu tidak melihat cacat yang paling menyakitkan di pihak siswa: layout
 | cbt_student hanya memuat bundel Tailwind (resources/css/app.css), sementara
-| kosakata komponen (.btn, .form-control, .w-100, .empty-state, .text-muted,
-| .card, .table, .badge) hidup di public/assets/app/css/backend.css yang tidak
-| pernah dimuatnya. Halaman tetap 200 — hanya form-nya jadi input browser polos
-| dan tombolnya jadi tautan bergaris.
+| kosakata komponen (.app-sidebar, .rounded-card, .shadow-pop, token semantik
+| ink/surface) hidup di bundel admin yang tidak pernah dimuatnya. Halaman tetap
+| 200 — hanya panel dan kartunya kehilangan bentuknya.
 |
 | Jadi penjaga di sini memisahkan dulu: kelas mana yang KHUSUS layout admin,
 | lalu melarang kelas itu dipakai halaman siswa. Selain itu dua cacat senada:
@@ -51,11 +50,13 @@ test('kelas komponen yang hanya dimuat layout admin tidak dipakai halaman siswa'
     $khususAdmin = array_values(array_diff($kelasAdmin, $kelasSiswa));
 
     // Kontrol anti-vakum: kalau separuh kosakata ikut terhitung, berarti
-    // pembacaan CSS-nya yang salah, bukan halamannya yang bersih.
+    // pembacaan CSS-nya yang salah, bukan halamannya yang bersih. Token di bawah
+    // adalah kosakata tema yang hanya hidup di bundel admin; `.btn` dan
+    // `.empty-state` sudah pensiun (komponennya kini utilitas Tailwind).
     expect($khususAdmin)->not->toBeEmpty()
-        ->and($khususAdmin)->toContain('btn')
         ->and($khususAdmin)->toContain('app-sidebar')
-        ->and($khususAdmin)->toContain('empty-state');
+        ->and($khususAdmin)->toContain('rounded-card')
+        ->and($khususAdmin)->toContain('shadow-pop');
 
     $temuan = [];
     foreach ($this->viewsSiswa as $f) {

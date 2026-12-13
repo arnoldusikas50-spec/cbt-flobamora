@@ -69,7 +69,7 @@ test('halaman jadwal dapat diakses guru tetapi hanya baca', function () {
 });
 
 test('halaman jadwal menampilkan kendali kelola untuk admin dan panitia', function (string $role) {
-    ExamSchedule::create(jadwalPayload($this->bank));
+    $jadwal = ExamSchedule::create(jadwalPayload($this->bank));
 
     $user = $role === 'admin' ? $this->admin : $this->panitia;
 
@@ -77,7 +77,9 @@ test('halaman jadwal menampilkan kendali kelola untuk admin dan panitia', functi
         ->get(route('cbt.admin.jadwal'))
         ->assertOk()
         ->assertSee('btnBuatJadwal', false)
-        ->assertSee('btn-action-edit', false)
+        // Tautan Ubah dulu ditandai kelas btn-action-edit; penandanya kini href
+        // ke route edit, yang justru lebih langsung membuktikan kendalinya hidup.
+        ->assertSee('href="'.route('cbt.admin.jadwal.edit', ['id' => $jadwal->id]).'"', false)
         ->assertSee('title="Ubah jadwal"', false)
         ->assertSee('@click="hapusJadwal(', false);
 })->with(['admin', 'panitia']);
@@ -249,4 +251,27 @@ test('saklar pemantauan pelanggaran tersimpan dan kunci otomatis ikut mati', fun
         ->get(route('cbt.admin.jadwal.create'))
         ->assertOk()
         ->assertSee('Catat pelanggaran (tingkat ringan/sedang/berat)', false);
+});
+
+test('pemilih bank soal menandai bank yang sudah dijadwalkan', function () {
+    $terjadwal = ExamSchedule::create(jadwalPayload($this->bank));
+    $bebas = QuestionBank::create(['code' => 'JDW-BNK-02', 'name' => 'Bank Soal Bebas', 'is_active' => true]);
+
+    $this->actingAs($this->admin)
+        ->get(route('cbt.admin.jadwal.create'))
+        ->assertOk()
+        // Jumlah jadwal per bank ikut dikirim ke pemilih supaya badge bisa tampil.
+        ->assertSee('"scheduled_count":1', false)
+        ->assertSee('"scheduled_count":0', false)
+        ->assertSee('Sudah dijadwalkan', false)
+        // Label lama mengulang kode sebagai nama: `KODE — KODE (Mapel)`.
+        ->assertDontSee('${b.code} — ${b.name}', false);
+
+    // Saat mengubah jadwal, bank milik jadwal itu sendiri tidak dihitung.
+    $this->actingAs($this->admin)
+        ->get(route('cbt.admin.jadwal.edit', ['id' => $terjadwal->id]))
+        ->assertOk()
+        ->assertDontSee('"scheduled_count":1', false);
+
+    expect($bebas->examSchedules()->count())->toBe(0);
 });

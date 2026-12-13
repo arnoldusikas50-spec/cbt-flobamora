@@ -101,9 +101,17 @@ test('baris AJAX memakai kosakata kelas yang sama dengan baris Blade', function 
     $hilang = array_values(array_diff($server, $ajax));
     expect($hilang)->toBe([], 'renderTable() di JS kehilangan kelas yang dipakai baris Blade: '.implode(' | ', $hilang));
 
-    // Baris kosong juga dua salinan: @empty dan barisPesan() harus sama-sama komponen rumah.
-    expect($this->siswaIsi)->toContain('<div class="empty-state">')
-        ->and(substr_count($this->siswaIsi, 'empty-state'))->toBeGreaterThanOrEqual(2);
+    // Baris kosong juga dua salinan: @empty memakai komponen rumah
+    // <x-admin::empty-state>, dan barisPesan() di JS merakit utilitas yang sama.
+    $komponenKosong = (string) file_get_contents(
+        resource_path('views/components/admin/empty-state.blade.php')
+    );
+    $intiKosong = 'flex flex-col items-center justify-center';
+
+    expect($this->siswaIsi)->toContain('<x-admin::empty-state')
+        ->and($komponenKosong)->toContain($intiKosong)
+        ->and(siswa_blok_fungsi(siswa_skrip($this->siswaIsi), 'barisPesan(ikon', 'function '))
+        ->toContain($intiKosong);
 });
 
 test('setiap nilai data siswa masuk ke innerHTML sebagai teks yang di-escape', function () {

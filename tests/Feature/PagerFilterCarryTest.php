@@ -28,8 +28,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /**
- * Semua href di blok pager bawaan framework. Bloknya dikenali dari aria-label
- * pager, bukan dari <nav> pertama: layout admin juga punya <nav> sendiri.
+ * Semua href di blok pager rumah. Bloknya dikenali dari penanda `data-halaman`
+ * milik view paginator, bukan dari <nav> pertama: layout admin juga punya <nav>.
  *
  * @return array<int, string>
  */
@@ -37,14 +37,20 @@ function pager_href(string $html): array
 {
     $href = [];
 
-    // Sejak ronde 10 pager rumah tidak lagi dibungkus <nav role="navigation">:
-    // potongannya adalah <ul class="cbt-pager"> sampai </ul>.
-    foreach (explode('<ul class="cbt-pager', $html) as $nomor => $potong) {
-        if ($nomor === 0) {
+    // Sejak ronde 10 pager rumah tidak lagi dibungkus <nav role="navigation"> dan
+    // kini memakai utilitas Tailwind (tanpa kelas .cbt-pager); bloknya adalah <ul>
+    // yang memuat data-halaman sampai </ul>.
+    $pos = 0;
+    while (($awal = strpos($html, '<ul', $pos)) !== false) {
+        $akhir = strpos($html, '</ul>', $awal);
+        if ($akhir === false) {
+            break;
+        }
+        $blok = substr($html, $awal, $akhir - $awal);
+        $pos = $awal + 1;
+        if (! str_contains($blok, 'data-halaman=')) {
             continue;
         }
-        $akhir = strpos($potong, '</ul>');
-        $blok = $akhir === false ? substr($potong, 0, 6000) : substr($potong, 0, $akhir);
 
         preg_match_all('/href="([^"]*page=[^"]*)"/', $blok, $m);
         foreach ($m[1] as $h) {

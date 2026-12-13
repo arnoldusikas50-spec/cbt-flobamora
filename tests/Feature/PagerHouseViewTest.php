@@ -14,7 +14,7 @@ uses(RefreshDatabase::class);
  * `->links()` tanpa mendaftarkan view apa pun, sehingga yang keluar adalah view bawaan
  * framework: label "&laquo; Previous" / "Next »", "Showing 11 to 15 of 100 results",
  * dan palet gray/blue di halaman yang seluruh sisanya memakai kosakata rumah
- * (komponen Tailwind `cbt-pager`, "Halaman sebelumnya/berikutnya"). Kelas cacatnya
+ * (pager Tailwind "Halaman sebelumnya/berikutnya", penanda `data-halaman`). Kelas cacatnya
  * bukan satu layar, jadi perbaikannya juga bukan satu layar: satu view rumah
  * didaftarkan sebagai bawaan dan seluruh pemanggilan links() ikut berpindah.
  *
@@ -28,10 +28,10 @@ uses(RefreshDatabase::class);
 const PVIEW_RUMAH = 'resources/views/vendor/pagination/cbt.blade.php';
 const PVIEW_BAWAAN = 'vendor/laravel/framework/src/Illuminate/Pagination/resources/views/tailwind.blade.php';
 
-/** Kosakata pager rumah, terukur dari render pager guru sebelum ronde 10. */
+/** Kosakata pager rumah, terukur dari view paginator yang dimuat layout admin. */
 const PVIEW_RUMAH_TOKEN = [
-    '<ul class="cbt-pager">',
-    'cbt-pager-link',
+    'data-halaman=',
+    'is-active',
     'aria-label="Halaman sebelumnya',
     'aria-label="Halaman berikutnya',
     'ri ri-arrow-left-s-line',
@@ -67,16 +67,27 @@ function pview_kelas(int $jumlah, string $prefiks = 'X-RPL'): void
     }
 }
 
-/** Blok pager di hasil render: <ul class="cbt-pager"> sampai </ul> pertama. */
+/**
+ * Blok pager di hasil render. Pager rumah memakai utilitas Tailwind (tidak ada lagi
+ * kelas `.cbt-pager`), jadi bloknya dikenali dari `<ul>` yang memuat penanda
+ * `data-halaman` — satu-satunya view yang menulisnya adalah view paginator.
+ */
 function pview_pager(string $html): string
 {
-    $awal = strpos($html, '<ul class="cbt-pager');
-    if ($awal === false) {
-        return '';
+    $pos = 0;
+    while (($awal = strpos($html, '<ul', $pos)) !== false) {
+        $akhir = strpos($html, '</ul>', $awal);
+        if ($akhir === false) {
+            return '';
+        }
+        $blok = substr($html, $awal, $akhir - $awal + 5);
+        if (str_contains($blok, 'data-halaman=')) {
+            return $blok;
+        }
+        $pos = $awal + 1;
     }
-    $akhir = strpos($html, '</ul>', $awal);
 
-    return $akhir === false ? substr($html, $awal) : substr($html, $awal, $akhir - $awal + 5);
+    return '';
 }
 
 /** @return array<int, string> href yang benar-benar ada di dalam blok pager */
@@ -125,7 +136,7 @@ function pview_salinan_manual(): array
 /**
  * Kemunculan `->links()` yang menyimpang: diberi view eksplisit, atau disisipkan ke
  * dalam <ul> yang belum ditutup — bentuk yang membuat <nav> bawaan framework jadi
- * anak <ul class="cbt-pager"> dan tidak lagi diatur kelasnya.
+ * anak <ul> pager dan tidak lagi diatur kelasnya.
  *
  * @return array<int, string>
  */
@@ -169,7 +180,8 @@ test('view pager rumah adalah view bawaan paginator', function () {
     expect(Paginator::$defaultView)->toBe('pagination::cbt',
         'Pager masih memakai view bawaan framework: label dan paletnya ikut bawaan.')
         ->and(view()->exists('pagination::cbt'))->toBeTrue()
-        ->and($isi)->toContain('<ul class="cbt-pager">')
+        ->and($isi)->toContain('data-halaman=')
+        ->and($isi)->toContain('aria-label="Halaman sebelumnya')
         ->and($isi)->not->toBe('');
 
     // Berkas rujukan harus nyata-nyata ada; kalau tidak, penjaga ini hijau di atas
@@ -221,7 +233,7 @@ test('halaman aktif pager mengikuti halaman yang diminta', function () {
 
     expect(pview_halaman($isi))->toBe(['1', '1', '2', '2'],
         'Pager paint pertama menawarkan nomor halaman lain dari yang sedang tampil.')
-        ->and(preg_match('/class="cbt-pager-link is-active"[^>]*data-halaman="(\d+)"/', pview_pager($isi), $p) === 1
+        ->and(preg_match('/class="[^"]*\bis-active\b[^"]*"[^>]*data-halaman="(\d+)"/', pview_pager($isi), $p) === 1
             ? $p[1] : null)->toBe('2');
 });
 
@@ -248,7 +260,7 @@ test('halaman di luar rentang dipotong oleh view rumah, bukan oleh controller la
 
     expect(pview_halaman($isi))->toBe(['1', '1', '2', '2'],
         'Pager menawarkan halaman yang tidak ada karena halaman aktif tidak dipotong ke rentang yang terisi.')
-        ->and(preg_match('/class="cbt-pager-link is-active"[^>]*data-halaman="(\d+)"/', pview_pager($isi), $p) === 1
+        ->and(preg_match('/class="[^"]*\bis-active\b[^"]*"[^>]*data-halaman="(\d+)"/', pview_pager($isi), $p) === 1
             ? $p[1] : null)->toBe('2')
         ->and(array_values(array_filter(pview_href($isi), static function (string $h): bool {
             parse_str((string) parse_url($h, PHP_URL_QUERY), $q);

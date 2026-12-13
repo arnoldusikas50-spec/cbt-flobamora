@@ -726,10 +726,22 @@ class AdminCbtController extends Controller
         $tpActive = AcademicYear::where('is_active', true)->first();
         $smtActive = AcademicSemester::where('is_active', true)->first();
 
+        // Bank yang sudah punya jadwal ditandai di pemilih bank soal. Saat mengubah
+        // jadwal, jadwal yang sedang diedit tidak ikut dihitung supaya banknya sendiri
+        // tidak tampak "sudah dijadwalkan".
+        $banks = QuestionBank::dapatDilihat($request->user())
+            ->withCount(['examSchedules as scheduled_count' => function ($query) use ($schedule) {
+                if ($schedule) {
+                    $query->whereKeyNot($schedule->getKey());
+                }
+            }])
+            ->orderBy('code')
+            ->get();
+
         return view('cbt.admin.jadwal_form', [
             'schedule'          => $schedule,
             'subjects'          => Subject::orderBy('name')->get(),
-            'banks'             => QuestionBank::dapatDilihat($request->user())->with('subject')->orderBy('code')->get(),
+            'banks'             => $banks,
             'examTypes'         => ExamType::orderBy('name')->get(),
             'academicYears'     => AcademicYear::orderByDesc('year')->get(),
             'academicSemesters' => AcademicSemester::orderBy('semester')->get(),

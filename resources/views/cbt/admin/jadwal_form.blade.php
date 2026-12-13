@@ -14,11 +14,12 @@
     ])->values();
 
     $banksList = $banks->map(fn ($b) => [
-        'id'           => (string) $b->id,
-        'code'         => (string) $b->code,
-        'name'         => (string) $b->name,
-        'subject_id'   => $b->subject_id ? (string) $b->subject_id : '',
-        'subject_name' => (string) ($b->subject?->name ?? '-'),
+        'id'              => (string) $b->id,
+        'code'            => (string) $b->code,
+        'name'            => (string) $b->name,
+        'subject_id'      => $b->subject_id ? (string) $b->subject_id : '',
+        'level'           => (string) ($b->level ?? ''),
+        'scheduled_count' => (int) ($b->scheduled_count ?? 0),
     ])->values();
 
     $dataForm = [
@@ -92,16 +93,100 @@
                     <label for="jadwal_bank" class="mb-1 block text-xs font-bold text-ink-strong">
                         Pilih Bank Soal <span class="text-red-600">*</span>
                     </label>
-                    <select id="jadwal_bank" name="question_bank_id" x-model="form.question_bank_id" required
-                            :disabled="!selectedSubjectId || filteredBanks.length === 0"
-                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-75">
-                        <option value="" x-text="!selectedSubjectId ? '— Pilih Nama Mapel terlebih dahulu —' : (filteredBanks.length === 0 ? '— Belum ada bank soal untuk mapel ini —' : '— Pilih Paket Soal —')"></option>
-                        <template x-for="b in filteredBanks" :key="b.id">
-                            <option :value="b.id" :selected="String(form.question_bank_id) === String(b.id)" x-text="`${b.code} — ${b.name} (${b.subject_name})`"></option>
-                        </template>
-                    </select>
+
+                    {{-- Pemilih bank soal: bukan <select> native karena tiap bank perlu
+                         badge "Sudah dijadwalkan" dan nama yang sama dengan kode tidak
+                         diulang. Nilai tetap dikirim lewat input hidden. --}}
+                    <div class="relative" x-data="{
+                            bankOpen: false,
+                            bankAktif: 0,
+                            bankNavigasi: false,
+                            bukaBank() {
+                                if (!this.selectedSubjectId || this.filteredBanks.length === 0) return;
+                                this.bankOpen = true;
+                                this.bankNavigasi = false;
+                                const idx = this.filteredBanks.findIndex(b => String(b.id) === String(this.form.question_bank_id));
+                                this.bankAktif = idx >= 0 ? idx : 0;
+                            },
+                            geserBank(arah) {
+                                if (!this.bankOpen) { this.bukaBank(); return; }
+                                const total = this.filteredBanks.length;
+                                this.bankAktif = (this.bankAktif + arah + total) % total;
+                                this.bankNavigasi = true;
+                            },
+                            pilihBankAktif() {
+                                if (!this.bankOpen) { this.bukaBank(); return; }
+                                const b = this.filteredBanks[this.bankAktif];
+                                if (b) { this.form.question_bank_id = String(b.id); this.bankOpen = false; }
+                            }
+                        }">
+                        <input type="hidden" name="question_bank_id" :value="form.question_bank_id">
+
+                        <button type="button" id="jadwal_bank"
+                                class="flex w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-left text-xs text-ink-strong shadow-xs transition hover:border-line-strong focus:border-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-75"
+                                :disabled="!selectedSubjectId || filteredBanks.length === 0"
+                                :aria-expanded="bankOpen"
+                                aria-haspopup="listbox"
+                                @click="bankOpen ? bankOpen = false : bukaBank()"
+                                @click.outside="bankOpen = false"
+                                @keydown.escape="bankOpen = false"
+                                @keydown.arrow-down.prevent="geserBank(1)"
+                                @keydown.arrow-up.prevent="geserBank(-1)"
+                                @keydown.enter.prevent="pilihBankAktif()"
+                                @keydown.space.prevent="bukaBank()">
+                            <template x-if="!bankDipilih">
+                                <span class="min-w-0 flex-1 truncate text-ink-muted"
+                                      x-text="!selectedSubjectId ? '— Pilih Nama Mapel terlebih dahulu —' : (filteredBanks.length === 0 ? '— Belum ada bank soal untuk mapel ini —' : '— Pilih bank soal —')"></span>
+                            </template>
+                            <template x-if="bankDipilih">
+                                <span class="flex min-w-0 flex-1 items-center gap-2">
+                                    <span class="shrink-0 font-mono font-semibold" x-text="bankDipilih.code"></span>
+                                    <span class="min-w-0 truncate text-ink-muted" x-show="namaBankBerbeda(bankDipilih)" x-text="bankDipilih.name"></span>
+                                    <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                        <span class="text-[0.68rem] font-medium text-ink-muted" x-show="bankDipilih.level" x-text="'Kelas ' + bankDipilih.level"></span>
+                                        <x-admin::badge variant="warning" size="xs" x-show="bankDipilih.scheduled_count > 0">
+                                            <i class="ri ri-calendar-check-line" aria-hidden="true"></i>
+                                            <span x-text="bankDipilih.scheduled_count > 1 ? `Dijadwalkan ${bankDipilih.scheduled_count}×` : 'Sudah dijadwalkan'"></span>
+                                        </x-admin::badge>
+                                    </span>
+                                </span>
+                            </template>
+                            <i class="ri ri-arrow-down-s-line shrink-0 text-ink-muted transition" :class="bankOpen && 'rotate-180'" aria-hidden="true"></i>
+                        </button>
+
+                        <div class="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line-strong bg-surface p-1.5 shadow-pop"
+                             x-show="bankOpen" x-cloak x-transition.opacity role="listbox" aria-label="Pilih Bank Soal">
+                            <template x-for="(b, i) in filteredBanks" :key="b.id">
+                                <button type="button" role="option"
+                                        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
+                                        :class="String(form.question_bank_id) === String(b.id)
+                                            ? 'bg-primary-500/10 text-primary-700'
+                                            : (bankNavigasi && bankAktif === i ? 'bg-surface-muted text-ink-strong' : 'text-ink-strong hover:bg-surface-muted')"
+                                        :aria-selected="String(form.question_bank_id) === String(b.id)"
+                                        @mouseenter="bankAktif = i; bankNavigasi = false"
+                                        @click="form.question_bank_id = String(b.id); bankOpen = false">
+                                    <i class="ri ri-check-line w-3.5 shrink-0" aria-hidden="true"
+                                       x-show="String(form.question_bank_id) === String(b.id)"></i>
+                                    <span class="shrink-0 font-mono font-semibold" x-text="b.code"></span>
+                                    <span class="min-w-0 truncate text-ink-muted" x-show="namaBankBerbeda(b)" x-text="b.name"></span>
+                                    <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                        <span class="text-[0.68rem] font-medium text-ink-muted" x-show="b.level" x-text="'Kelas ' + b.level"></span>
+                                        <x-admin::badge variant="warning" size="xs" x-show="b.scheduled_count > 0">
+                                            <i class="ri ri-calendar-check-line" aria-hidden="true"></i>
+                                            <span x-text="b.scheduled_count > 1 ? `Dijadwalkan ${b.scheduled_count}×` : 'Sudah dijadwalkan'"></span>
+                                        </x-admin::badge>
+                                    </span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
                     <p class="mt-1 text-[0.7rem] text-amber-600" x-show="selectedSubjectId && filteredBanks.length === 0" x-cloak>
                         <i class="ri ri-information-line mr-0.5"></i> Belum ada bank soal untuk mata pelajaran terpilih.
+                    </p>
+                    <p class="mt-1 text-[0.7rem] text-amber-600" x-show="bankDipilih && bankDipilih.scheduled_count > 0" x-cloak>
+                        <i class="ri ri-calendar-check-line mr-0.5"></i> Bank soal ini sudah dipakai di
+                        <span class="font-semibold" x-text="bankDipilih?.scheduled_count"></span> jadwal lain.
                     </p>
                 </div>
 
@@ -262,6 +347,20 @@ function jadwalFormPage() {
             return allBanks.filter(b => String(b.subject_id) === String(this.selectedSubjectId));
         },
 
+        get bankDipilih() {
+            return this.filteredBanks.find(b => String(b.id) === String(this.form.question_bank_id)) || null;
+        },
+
+        /**
+         * Banyak bank menamai dirinya sama persis dengan kodenya, jadi nama hanya
+         * ditampilkan saat benar-benar berbeda agar label tidak dobel.
+         */
+        namaBankBerbeda(bank) {
+            const code = String(bank?.code ?? '').trim().toLowerCase();
+            const name = String(bank?.name ?? '').trim().toLowerCase();
+            return name !== '' && name !== code;
+        },
+
         onSubjectChange() {
             const sub = allSubjects.find(s => String(s.id) === String(this.selectedSubjectId));
             this.form.title = sub ? sub.name : '';
@@ -286,8 +385,16 @@ function jadwalFormPage() {
         },
 
         async simpan() {
-            this.loading = true;
             this.errorMsg = '';
+
+            // Pemilih bank soal memakai input hidden, jadi kewajiban isi diperiksa di sini.
+            if (!this.form.question_bank_id) {
+                this.errorMsg = 'Silakan pilih bank soal terlebih dahulu.';
+                cbtToast('error', this.errorMsg);
+                return;
+            }
+
+            this.loading = true;
             try {
                 const res = await fetch(submitUrl, {
                     method: isEdit ? 'PUT' : 'POST',
