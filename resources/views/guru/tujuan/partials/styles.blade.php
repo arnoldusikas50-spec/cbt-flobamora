@@ -399,4 +399,17 @@
 .tp-row:hover {
     background-color: #f8fafc !important;
 }
+
+/* Filter toolbar: kontrol boleh menyusut mengikuti lebar kartu, bukan meluber. */
+.tp-filter-form select,
+.tp-filter-form input {
+    min-width: 0;
+}
+
+/* Fokus keyboard pada chip filter cepat dan chip filter aktif. */
+.tp-chip:focus-visible,
+.tp-filter-chip:focus-visible {
+    outline: 2px solid #0b5fef;
+    outline-offset: 2px;
+}
 </style>

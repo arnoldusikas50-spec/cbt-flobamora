@@ -91,6 +91,38 @@ class QuestionBank extends Model
     }
 
     /**
+     * Nama bank benar-benar berbeda dari kodenya?
+     *
+     * Bank hasil impor Dapodik/Excel sering dinamai sama persis dengan kodenya
+     * (mis. `SAS-EKO-X-2026`), jadi menampilkan keduanya membuat label dobel di
+     * pemilih bank maupun judul halaman. Perbandingan mengabaikan spasi tepi dan
+     * besar-kecil huruf supaya `sas-eko-x-2026` dan `SAS-EKO-X-2026` tetap satu.
+     */
+    public function namaBedaDariKode(): bool
+    {
+        $kode = mb_strtolower(trim((string) $this->code));
+        $nama = mb_strtolower(trim((string) $this->name));
+
+        return $nama !== '' && $nama !== $kode;
+    }
+
+    /**
+     * Label satu baris bank soal: kode selalu tampil, nama menyusul hanya bila
+     * benar-benar berbeda dari kode.
+     */
+    public function labelTampil(string $pemisah = ' — '): string
+    {
+        $kode = trim((string) $this->code);
+        $nama = trim((string) $this->name);
+
+        if ($kode === '') {
+            return $nama;
+        }
+
+        return $this->namaBedaDariKode() ? $kode.$pemisah.$nama : $kode;
+    }
+
+    /**
      * Bank yang boleh dilihat dan disentuh seorang user.
      *
      * CI4 memaksa `id_guru` milik user yang login pada daftar bank (Cbtbanksoal::index),

@@ -2,78 +2,63 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Auth\VerifikasiLoginAction;
+use App\Enums\LoginAttemptStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Student;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
 class AuthApiController extends Controller
 {
     /**
      * REST API v1 Login (FR-API-01).
+     *
+     * Verifikasi kredensial, throttle, dan audit didelegasikan ke
+     * VerifikasiLoginAction (jalur yang sama dengan login web); di sini
+     * hanya pemetaan status dan penerbitan token. Throttle memakai
+     * prefix `api_login|` agar kuota kegagalannya terpisah dari web,
+     * dan token tidak dibatasi portal/peran.
      */
-    public function login(Request $request): JsonResponse
+    public function login(Request $request, VerifikasiLoginAction $verifier): JsonResponse
     {
         $request->validate([
             'identifier' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
-        $identifier = trim($request->input('identifier'));
-        $password = $request->input('password');
-        $throttleKey = 'api_login|'.Str::lower($identifier).'|'.$request->ip();
+        $result = $verifier->execute(
+            trim($request->input('identifier')),
+            $request->input('password'),
+            (string) $request->ip(),
+            'api_login',
+            null,
+            $request->userAgent(),
+        );
 
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-
+        if ($result->status === LoginAttemptStatus::Throttled) {
             return response()->json([
                 'success' => false,
-                'message' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
+                'message' => "Terlalu banyak percobaan login. Coba lagi dalam {$result->retryAfterSeconds} detik.",
             ], 429);
         }
 
-        $user = User::where('username', $identifier)
-            ->orWhere('email', $identifier)
-            ->first();
-
-        if (! $user) {
-            $student = Student::where('nis', $identifier)
-                ->orWhere('participant_number', $identifier)
-                ->first();
-
-            if ($student && $student->user_id) {
-                $user = User::find($student->user_id);
-            }
-        }
-
-        if (! $user || ! Hash::check($password, $user->password)) {
-            RateLimiter::hit($throttleKey, 60);
-
+        if ($result->status === LoginAttemptStatus::InvalidCredentials) {
             return response()->json([
                 'success' => false,
                 'message' => 'Kombinasi kredensial tidak valid.',
             ], 401);
         }
 
-        if (! $user->is_active) {
+        if ($result->status === LoginAttemptStatus::InactiveAccount) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun dinonaktifkan.',
             ], 403);
         }
 
-        RateLimiter::clear($throttleKey);
-
+        $user = $result->user;
         $plainToken = $user->generateApiToken();
-        $user->update([
-            'last_login_at' => Carbon::now(),
-            'last_login_ip' => $request->ip(),
-        ]);
 
         return response()->json([
             'success' => true,

@@ -18,14 +18,18 @@
     // Satu sumber untuk legenda dan titik status di tabel supaya warna tidak
     // bisa drif antar-tampilan.
     $nada = [
-        'slate'   => ['dot' => 'text-slate-400',   'nama' => 'Tidak aktif'],
-        'primary' => ['dot' => 'text-primary-600', 'nama' => 'Sedang dilaksanakan / Aktif'],
-        'sky'     => ['dot' => 'text-sky-500',     'nama' => 'Belum waktu jadwal'],
-        'amber'   => ['dot' => 'text-amber-500',   'nama' => 'Belum ada Siswa Login'],
-        'rose'    => ['dot' => 'text-rose-500',    'nama' => 'Selesai, belum rekap nilai'],
-        'emerald' => ['dot' => 'text-emerald-500', 'nama' => 'Selesai, sudah rekap nilai'],
+        'slate'   => ['kotak' => 'bg-slate-400',   'nama' => 'Tidak aktif'],
+        'primary' => ['kotak' => 'bg-primary-600', 'nama' => 'Sedang dilaksanakan / Aktif'],
+        'sky'     => ['kotak' => 'bg-sky-500',     'nama' => 'Belum waktu jadwal'],
+        'amber'   => ['kotak' => 'bg-amber-500',   'nama' => 'Belum ada Siswa Login'],
+        'rose'    => ['kotak' => 'bg-rose-500',    'nama' => 'Selesai, belum rekap nilai'],
+        'emerald' => ['kotak' => 'bg-emerald-500', 'nama' => 'Selesai, sudah rekap nilai'],
     ];
     $legenda = ['slate', 'primary', 'sky', 'amber', 'rose', 'emerald'];
+
+    // Basis tombol aksi tabel — satu baris agar kelima tombol konsisten;
+    // warna tint per aksi ditulis utuh pada tiap tombol di bawah.
+    $aksiBase = 'inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] transition duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 active:scale-95 disabled:pointer-events-none disabled:opacity-40';
 
     // Status dihitung dari kolom nyata (status, jendela waktu, jumlah attempt &
     // hasil) — bukan atribut runtime yang dipasang controller.
@@ -191,13 +195,13 @@
             @endif
         </x-slot:actions>
 
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-line bg-surface-muted/50 px-4 py-2.5 text-xs text-ink-muted">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-line bg-surface px-4 py-2.5 text-xs text-ink-muted">
             <span class="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide">
                 <i class="ri ri-palette-fill text-primary" aria-hidden="true"></i>Kode Warna Jadwal
             </span>
             @foreach ($legenda as $kunci)
                 <span class="inline-flex items-center gap-1.5">
-                    <i class="ri ri-checkbox-blank-fill {{ $nada[$kunci]['dot'] }}" aria-hidden="true"></i>{{ $nada[$kunci]['nama'] }}
+                    <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px] {{ $nada[$kunci]['kotak'] }}" aria-hidden="true"></span>{{ $nada[$kunci]['nama'] }}
                 </span>
             @endforeach
         </div>
@@ -231,14 +235,14 @@
                                 $alokasi = $s->proctorAllocations->count() > 0 || (int) $s->jam_ke > 0;
                             @endphp
                             <tr class="transition-colors hover:bg-surface-muted/60">
-                                <td class="px-3 py-3 text-center font-mono font-semibold text-slate-400">#{{ str_pad($no++, 2, '0', STR_PAD_LEFT) }}</td>
+                                <td class="px-3 py-3 text-center font-semibold text-ink-muted">#{{ str_pad($no++, 2, '0', STR_PAD_LEFT) }}</td>
                                 <td class="px-3 py-2.5">
-                                    <div class="mb-0.5 flex flex-wrap items-center gap-1.5">
-                                        <i class="ri ri-checkbox-blank-fill {{ $nada[$status['nada']]['dot'] }}" aria-hidden="true"
-                                           title="{{ $status['teks'] }}"></i>
-                                        <span class="font-mono font-bold text-ink-strong">{{ $bank?->code ?? 'PTS2026' }}</span>
+                                    <div class="mb-1 flex flex-wrap items-center gap-1.5">
+                                        <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px] {{ $nada[$status['nada']]['kotak'] }}" aria-hidden="true"
+                                           title="{{ $status['teks'] }}"></span>
+                                        <span class="font-bold text-ink-strong">{{ $bank?->code ?? 'PTS2026' }}</span>
                                         @if($s->examType?->name)
-                                            <span class="rounded bg-surface-muted px-1.5 py-0.5 text-[0.65rem] font-semibold text-ink-muted">{{ $s->examType->name }}</span>
+                                            <span class="rounded-md bg-surface-muted px-1.5 py-0.5 text-[0.65rem] font-semibold text-ink-muted ring-1 ring-line ring-inset">{{ $s->examType->name }}</span>
                                         @endif
                                     </div>
                                     @if($s->title && mb_strtolower(trim($s->title)) !== mb_strtolower(trim((string) ($bank?->subject?->name ?? ''))))
@@ -253,9 +257,9 @@
                                     </div>
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    <x-admin::badge variant="primary" class="whitespace-nowrap">
-                                        <i class="ri ri-book-line" aria-hidden="true"></i>{{ $bank?->subject?->name ?? $s->title ?? '—' }}
-                                    </x-admin::badge>
+                                    <span class="inline-flex items-start gap-1 rounded-full bg-primary-500/10 px-2.5 py-1 text-left text-[0.7rem] font-semibold leading-snug text-primary-700 ring-1 ring-inset ring-primary-500/25 dark:text-primary-400">
+                                        <i class="ri ri-book-line mt-px shrink-0" aria-hidden="true"></i><span>{{ $bank?->subject?->name ?? $s->title ?? '—' }}</span>
+                                    </span>
                                 </td>
                                 <td class="px-3 py-2.5 text-center">
                                     <x-admin::badge variant="warning" class="whitespace-nowrap">
@@ -269,7 +273,7 @@
                                     @if($s->token)
                                         <button type="button" @click="salinToken('{{ $s->token }}')"
                                                 title="Klik untuk menyalin token"
-                                                class="cursor-pointer rounded-md border border-line bg-surface-muted px-2 py-1 font-mono text-xs font-bold text-primary transition select-all hover:bg-primary-500/10">
+                                                class="cursor-pointer rounded-full border border-primary-500/25 bg-primary-500/10 px-2.5 py-1 font-mono text-xs font-bold tracking-wide text-primary-700 transition select-all hover:bg-primary-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-400">
                                             {{ $s->token }}
                                         </button>
                                     @else
@@ -286,32 +290,32 @@
                                         </x-admin::badge>
                                     </div>
                                 </td>
-                                <td class="whitespace-nowrap px-3 py-2.5">
-                                    <div class="inline-flex flex-wrap items-center gap-1.5 flex flex-nowrap items-center justify-center gap-1">
+                                <td class="px-3 py-2.5">
+                                    <div class="mx-auto grid w-[4.25rem] grid-cols-2 justify-items-center gap-1.5">
                                         @if($canManage)
-                                            <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]"
+                                            <button type="button" class="{{ $aksiBase }} cursor-pointer border-teal-600/25 bg-teal-500/10 text-teal-700 hover:border-teal-600 hover:bg-teal-600 hover:text-white dark:text-teal-400"
                                                     @click="gantiStatus({{ $s->id }}, '{{ $statusActive ? 'closed' : 'active' }}')"
                                                     title="{{ $statusActive ? 'Nonaktifkan jadwal' : 'Aktifkan jadwal' }}">
                                                 <i class="ri ri-shut-down-line" aria-hidden="true"></i>
                                                 <span class="sr-only">{{ $statusActive ? 'Nonaktifkan jadwal' : 'Aktifkan jadwal' }}</span>
                                             </button>
                                         @endif
-                                        <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0b5fef_24%,transparent)] bg-[color-mix(in_srgb,#0b5fef_14%,transparent)] text-[#0a53d3] hover:border-[#0a53d3] hover:bg-[#0a53d3]"
+                                        <button type="button" class="{{ $aksiBase }} cursor-pointer border-primary-500/25 bg-primary-500/10 text-primary-700 hover:border-primary-600 hover:bg-primary-600 hover:text-white dark:text-primary-400"
                                                 @click="bukaDetail({{ $s->id }})" title="Detail jadwal">
                                             <i class="ri ri-eye-fill" aria-hidden="true"></i>
                                             <span class="sr-only">Detail jadwal</span>
                                         </button>
                                         <a href="{{ route('cbt.admin.pengawas', ['schedule_id' => $s->id]) }}"
-                                           class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#2563eb_22%,transparent)] bg-[color-mix(in_srgb,#2563eb_12%,transparent)] text-[#2563eb] hover:border-[#2563eb] hover:bg-[#2563eb]" title="Monitor pengawas realtime">
+                                           class="{{ $aksiBase }} cursor-pointer no-underline border-sky-500/25 bg-sky-500/10 text-sky-700 hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:text-sky-400" title="Monitor pengawas realtime">
                                             <i class="ri ri-computer-line" aria-hidden="true"></i>
                                             <span class="sr-only">Monitor pengawas</span>
                                         </a>
                                         @if($canManage)
-                                            <a href="{{ route('cbt.admin.jadwal.edit', $s->id) }}" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" title="Ubah jadwal">
+                                            <a href="{{ route('cbt.admin.jadwal.edit', $s->id) }}" class="{{ $aksiBase }} cursor-pointer no-underline border-violet-500/25 bg-violet-500/10 text-violet-700 hover:border-violet-600 hover:bg-violet-600 hover:text-white dark:text-violet-400" title="Ubah jadwal">
                                                 <i class="ri ri-edit-fill" aria-hidden="true"></i>
                                                 <span class="sr-only">Ubah jadwal</span>
                                             </a>
-                                            <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
+                                            <button type="button" class="{{ $aksiBase }} col-span-2 cursor-pointer justify-self-center border-rose-500/25 bg-rose-500/10 text-rose-600 hover:border-rose-600 hover:bg-rose-600 hover:text-white dark:text-rose-400"
                                                     @click="hapusJadwal({{ $s->id }}, @js($s->title))" title="Hapus jadwal">
                                                 <i class="ri ri-delete-bin-fill" aria-hidden="true"></i>
                                                 <span class="sr-only">Hapus jadwal</span>

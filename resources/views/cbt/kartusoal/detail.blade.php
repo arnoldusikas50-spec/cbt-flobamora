@@ -559,7 +559,7 @@
                         <select name="bank_id" id="modal_bank_id" class="{{ $inpSm }}">
                             <option value="">-- Pilih Bank Soal --</option>
                             @foreach($banks ?? [] as $b)
-                                <option value="{{ $b->id }}">{{ $b->code }} - {{ $b->name }}</option>
+                                <option value="{{ $b->id }}">{{ $b->labelTampil(' - ') }}</option>
                             @endforeach
                         </select>
                     </div>

@@ -20,7 +20,7 @@ class CakupanCpService
      *     total: int,
      *     tercakup: int,
      *     persen: float,
-     *     baris: array<int, array{cp: CapaianPembelajaran, tercakup: bool, oleh: array<int, string>}>
+     *     baris: array<int, array{cp: CapaianPembelajaran, tercakup: bool, oleh: array<int, string>, elemen: string}>
      * }
      */
     public function untuk(Teacher $guru, int $mapelId, ?string $fase = null): array
@@ -81,7 +81,25 @@ class CakupanCpService
                 $tercakup++;
             }
 
-            $baris[] = ['cp' => $cp, 'tercakup' => $oleh !== [], 'oleh' => $oleh];
+            // Label elemen dirakit di sini, bukan di Blade: menaruh @php inline
+            // tepat sebelum {{ }} membuat placeholder Blade menempel pada kurung
+            // kurawal dan seluruh blok tampil mentah di halaman.
+            $elemen = $cp->elemen
+                ->pluck('nama')
+                ->map(fn ($nama) => trim((string) $nama))
+                ->filter()
+                ->implode(', ');
+
+            if ($elemen === '') {
+                $elemen = trim((string) ($cp->elemen_cp ?? ''));
+            }
+
+            $baris[] = [
+                'cp' => $cp,
+                'tercakup' => $oleh !== [],
+                'oleh' => $oleh,
+                'elemen' => $elemen,
+            ];
         }
 
         $total = count($baris);

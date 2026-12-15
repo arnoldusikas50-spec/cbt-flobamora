@@ -2,19 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Auth\VerifikasiLoginAction;
+use App\Enums\LoginAttemptStatus;
 use App\Models\ExamActivityLog;
-use App\Models\Student;
-use App\Models\User;
 use App\Support\AuthRedirect;
 use App\Support\StaffRole;
-use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -25,8 +21,7 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            $user = Auth::user();
-            if ($user->hasRole(['admin', 'guru', 'panitia', 'pengawas'])) {
+            if (StaffRole::isStaff(Auth::user())) {
                 return redirect()->route('cbt.admin.dashboard');
             }
 
@@ -51,8 +46,7 @@ class AuthController extends Controller
     public function showAdminLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            $user = Auth::user();
-            if ($user->hasRole(['admin', 'guru', 'panitia', 'pengawas'])) {
+            if (StaffRole::isStaff(Auth::user())) {
                 return redirect()->route('cbt.admin.dashboard');
             }
 
@@ -65,26 +59,29 @@ class AuthController extends Controller
     /**
      * Proses autentikasi login portal siswa (POST /login).
      */
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request, VerifikasiLoginAction $verifier): RedirectResponse
     {
-        return $this->attemptLogin($request, 'student');
+        return $this->attemptLogin($request, 'student', $verifier);
     }
 
     /**
      * Proses autentikasi login portal staf (POST /auth).
      */
-    public function loginStaff(Request $request): RedirectResponse
+    public function loginStaff(Request $request, VerifikasiLoginAction $verifier): RedirectResponse
     {
-        return $this->attemptLogin($request, 'staff');
+        return $this->attemptLogin($request, 'staff', $verifier);
     }
 
     /**
      * Proses autentikasi login (FR-ID-01, FR-ID-03, FR-ID-04).
      *
      * Portal ditentukan oleh URL tujuan: /login hanya menerima akun siswa,
-     * /auth hanya menerima admin/guru/panitia/pengawas.
+     * /auth hanya menerima admin/guru/panitia/pengawas. Verifikasi
+     * kredensial, throttle, dan audit didelegasikan ke
+     * VerifikasiLoginAction (dipakai juga jalur API); di sini hanya
+     * pemetaan status ke pesan validasi dan pengelolaan sesi web.
      */
-    private function attemptLogin(Request $request, string $portal): RedirectResponse
+    private function attemptLogin(Request $request, string $portal, VerifikasiLoginAction $verifier): RedirectResponse
     {
         $request->validate([
             'identifier' => ['required', 'string'],
@@ -94,117 +91,54 @@ class AuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        $identifier = trim($request->input('identifier'));
-        $password = $request->input('password');
-        $throttleKey = Str::lower($identifier).'|'.$request->ip();
+        $result = $verifier->execute(
+            trim($request->input('identifier')),
+            $request->input('password'),
+            (string) $request->ip(),
+            '',
+            $portal,
+            $request->userAgent(),
+        );
 
-        // 1. Rate Limiting (FR-ID-03: Maks 5 percobaan gagal per menit)
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-            throw ValidationException::withMessages([
-                'identifier' => "Terlalu banyak percobaan login gagal. Silakan coba lagi dalam {$seconds} detik.",
-            ]);
-        }
-
-        // 2. Pencarian Akun Pengguna
-        $user = null;
-
-        // Cari langsung via username atau email
-        $user = User::where('username', $identifier)
-            ->orWhere('email', $identifier)
-            ->first();
-
-        // Jika belum ditemukan, coba cari via data Siswa (NIS atau Nomor Peserta)
-        if (! $user) {
-            $student = Student::where('nis', $identifier)
-                ->orWhere('participant_number', $identifier)
-                ->first();
-
-            if ($student && $student->user_id) {
-                $user = User::find($student->user_id);
-            }
-        }
-
-        // 3. Verifikasi Keberadaan Akun dan Password
-        if (! $user || ! Hash::check($password, $user->password)) {
-            RateLimiter::hit($throttleKey, 60);
-
-            // Jejak audit login gagal
-            if ($user) {
-                ExamActivityLog::create([
-                    'exam_attempt_id' => null,
-                    'student_id' => $user->isStudent() ? $user->student?->id : null,
-                    'event_type' => 'LOGIN_FAILED',
-                    'ip_address' => $request->ip(),
-                    'payload' => [
-                        'user_agent' => $request->userAgent(),
-                        'identifier' => $identifier,
-                        'reason' => 'Invalid password',
-                    ],
-                ]);
-            }
-
-            throw ValidationException::withMessages([
+        match ($result->status) {
+            LoginAttemptStatus::Throttled => throw ValidationException::withMessages([
+                'identifier' => "Terlalu banyak percobaan login gagal. Silakan coba lagi dalam {$result->retryAfterSeconds} detik.",
+            ]),
+            LoginAttemptStatus::InvalidCredentials => throw ValidationException::withMessages([
                 'identifier' => 'Kombinasi identitas pengguna atau kata sandi tidak valid.',
-            ]);
-        }
-
-        // 4. Verifikasi Status Aktif Akun
-        if (! $user->is_active) {
-            throw ValidationException::withMessages([
+            ]),
+            LoginAttemptStatus::InactiveAccount => throw ValidationException::withMessages([
                 'identifier' => 'Akun Anda sedang dinonaktifkan oleh administrator.',
-            ]);
-        }
+            ]),
+            LoginAttemptStatus::WrongPortal => throw ValidationException::withMessages([
+                'identifier' => $portal === 'student'
+                    ? 'admin/guru/panitia/pengawas tidak di diizinkan login disini!.'
+                    : 'Siswa tidak di diizinkan login disini!.',
+            ]),
+            LoginAttemptStatus::Success => null,
+        };
 
-        // 5. Verifikasi portal login sesuai peran (portal ditentukan URL)
-        if ($portal === 'student' && ! $user->isStudent()) {
-            throw ValidationException::withMessages([
-                'identifier' => 'admin/guru/panitia/pengawas tidak di diizinkan login disini!.',
-            ]);
-        }
-
-        if ($portal === 'staff' && ! StaffRole::isStaff($user)) {
-            throw ValidationException::withMessages([
-                'identifier' => 'Siswa tidak di diizinkan login disini!.',
-            ]);
-        }
-
-        // 6. Sukses Login: Clear Throttle & Regenerate Session
-        RateLimiter::clear($throttleKey);
+        $user = $result->user;
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        // 7. Simpan sesi aktif saat ini untuk deteksi sesi tunggal (FR-ID-04)
+        // Simpan sesi aktif saat ini untuk deteksi sesi tunggal (FR-ID-04).
+        // last_login_at/ip sudah diperbarui VerifikasiLoginAction.
         $user->update([
             'current_session_id' => $request->session()->getId(),
-            'last_login_at' => Carbon::now(),
-            'last_login_ip' => $request->ip(),
         ]);
 
-        // Audit Log Login Sukses
-        ExamActivityLog::create([
-            'exam_attempt_id' => null,
-            'student_id' => $user->isStudent() ? $user->student?->id : null,
-            'event_type' => 'LOGIN_SUCCESS',
-            'ip_address' => $request->ip(),
-            'payload' => [
-                'user_id' => $user->id,
-                'role' => $user->role,
-                'user_agent' => $request->userAgent(),
-            ],
-        ]);
-
-        // 8. Redirect Sesuai Peran. Cookie portal diingat browser selama 1 tahun
-        // supaya tamu yang sesinya habis langsung diarahkan ke portal login yang
-        // sesuai (siswa vs staf), walaupun bagian yang dituju netral.
+        // Cookie portal diingat browser selama 1 tahun supaya tamu yang
+        // sesinya habis langsung diarahkan ke portal login yang sesuai
+        // (siswa vs staf), walaupun bagian yang dituju netral.
         $portalCookie = cookie(
             AuthRedirect::PORTAL_COOKIE,
             AuthRedirect::portalForRole((string) $user->role),
             60 * 24 * 365
         );
 
-        if ($user->hasRole(['admin', 'guru', 'panitia', 'pengawas'])) {
+        if (StaffRole::isStaff($user)) {
             return redirect()->intended(route('cbt.admin.dashboard'))->withCookie($portalCookie);
         }
 
@@ -239,7 +173,7 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         // Redirect sesuai peran terakhir (FR-ID-02)
-        if ($user && $user->hasRole(['admin', 'guru', 'panitia', 'pengawas'])) {
+        if ($user && StaffRole::isStaff($user)) {
             return redirect()->route('login.admin')->with('success', 'Anda telah berhasil keluar.');
         }
 

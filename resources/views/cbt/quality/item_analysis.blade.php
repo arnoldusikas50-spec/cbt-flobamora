@@ -30,7 +30,7 @@
     <div class="grid grid-cols-12 items-center gap-4 px-4 py-3">
         <div class="col-span-12 md:col-span-4">
             <h6 class="mb-1 text-sm font-bold text-slate-800" id="bank-nama-mapel">{{ $schedule->title ?? 'Jadwal Analisis' }}</h6>
-            <small class="text-slate-500" id="bank-kode">Bank: {{ $schedule->questionBank?->code ?? '-' }} - {{ $schedule->questionBank?->name ?? '-' }}</small>
+            <small class="text-slate-500" id="bank-kode">Bank: {{ $schedule->questionBank?->labelTampil(' - ') ?? '-' }}</small>
         </div>
         <div class="col-span-6 text-center md:col-span-2">
             <div class="text-xl font-bold text-primary-600">{{ count($result['items'] ?? []) }}</div>

@@ -256,6 +256,9 @@ test('saklar pemantauan pelanggaran tersimpan dan kunci otomatis ikut mati', fun
 test('pemilih bank soal menandai bank yang sudah dijadwalkan', function () {
     $terjadwal = ExamSchedule::create(jadwalPayload($this->bank));
     $bebas = QuestionBank::create(['code' => 'JDW-BNK-02', 'name' => 'Bank Soal Bebas', 'is_active' => true]);
+    // Bank yang namanya sama dengan kode harus dikirim dengan nama_beda:false
+    // supaya pemilih tidak mencetak nama itu dua kali.
+    $kembar = QuestionBank::create(['code' => 'JDW-BNK-03', 'name' => 'JDW-BNK-03', 'is_active' => true]);
 
     $this->actingAs($this->admin)
         ->get(route('cbt.admin.jadwal.create'))
@@ -263,6 +266,8 @@ test('pemilih bank soal menandai bank yang sudah dijadwalkan', function () {
         // Jumlah jadwal per bank ikut dikirim ke pemilih supaya badge bisa tampil.
         ->assertSee('"scheduled_count":1', false)
         ->assertSee('"scheduled_count":0', false)
+        ->assertSee('"nama_beda":false', false)
+        ->assertSee('"nama_beda":true', false)
         ->assertSee('Sudah dijadwalkan', false)
         // Label lama mengulang kode sebagai nama: `KODE — KODE (Mapel)`.
         ->assertDontSee('${b.code} — ${b.name}', false);
@@ -273,5 +278,6 @@ test('pemilih bank soal menandai bank yang sudah dijadwalkan', function () {
         ->assertOk()
         ->assertDontSee('"scheduled_count":1', false);
 
-    expect($bebas->examSchedules()->count())->toBe(0);
+    expect($bebas->examSchedules()->count())->toBe(0)
+        ->and($kembar->labelTampil())->toBe('JDW-BNK-03');
 });

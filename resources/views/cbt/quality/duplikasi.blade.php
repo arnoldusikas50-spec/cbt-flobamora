@@ -43,7 +43,7 @@
                     <option value="">— Pilih bank soal —</option>
                     @foreach($banks as $b)
                     <option value="{{ $b->id }}">
-                        [{{ $b->code }}] {{ $b->name }}
+                        {{ $b->labelTampil() }}
                     </option>
                     @endforeach
                 </select>

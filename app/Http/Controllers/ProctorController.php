@@ -491,7 +491,17 @@ class ProctorController extends Controller
             ProctorScope::resolve($request->user())
         );
 
-        $etag = '"'.md5(json_encode($payload)).'"';
+        // Field volatil per-detik (disusun_pada, sisa_waktu_terlama_detik)
+        // dikeluarkan dari hitungan: bila ikut, ETag berubah di setiap
+        // polling 10 detik dan 304 tidak pernah terjadi.
+        $etagPayload = $payload;
+        unset($etagPayload['disusun_pada']);
+        foreach ($etagPayload['jadwal'] as &$baris) {
+            unset($baris['sisa_waktu_terlama_detik']);
+        }
+        unset($baris);
+
+        $etag = '"'.md5(json_encode($etagPayload)).'"';
         $headers = ['ETag' => $etag, 'Cache-Control' => 'no-cache'];
 
         if ($request->header('If-None-Match') === $etag) {

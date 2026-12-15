@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\StaffRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -134,7 +135,7 @@ class User extends Authenticatable
      */
     public function isProctor(): bool
     {
-        return in_array($this->role, ['pengawas', 'panitia', 'admin'], true);
+        return in_array($this->role, StaffRole::PROCTOR_ROLES, true);
     }
 
     /**
@@ -209,5 +210,19 @@ class User extends Authenticatable
     public function sesiDicabut(): bool
     {
         return (string) $this->current_session_id === self::SESI_DICABUT;
+    }
+
+    /**
+     * Sesi browser ini sudah digantikan login siswa lain (perangkat/jendela
+     * lain) — penjaga satu-sesi (FR-ID-04). Penanda SESI_DICABUT sengaja
+     * dikecualikan: itu jalur pencabutan admin dengan kode/pesan berbeda,
+     * dan dicek lebih dulu oleh EnsureActiveAccount.
+     */
+    public function sesiTergantikan(string $sessionId): bool
+    {
+        return $this->isStudent()
+            && filled($this->current_session_id)
+            && ! $this->sesiDicabut()
+            && $this->current_session_id !== $sessionId;
     }
 }

@@ -1,48 +1,71 @@
     <div class="p-0">
         <div class="tp-table-wrap">
-        <table class="w-full text-sm" id="tpTable">
+        <table class="w-full min-w-[54rem] text-sm" id="tpTable">
             <thead>
                 <tr class="whitespace-nowrap">
-                    <th width="40" class="py-3 text-center">
-                        <input type="checkbox" id="check-all" title="Pilih semua di halaman ini"
+                    <th scope="col" width="40" class="py-3 text-center">
+                        <input type="checkbox" id="check-all" aria-label="Pilih semua TP di halaman ini" title="Pilih semua di halaman ini"
                                class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
                     </th>
-                    <th width="5%" class="text-center font-bold text-slate-600">No</th>
-                    <th width="14%" class="font-bold text-slate-600 th-sort" data-sort-key="nama" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('nama')" title="Klik untuk mengurutkan berdasar mapel">Mata Pelajaran<span class="sort-ind" id="sort-ind-nama" aria-hidden="true"></span></button></th>
-                    <th width="9%" class="font-bold text-slate-600">Kelas</th>
-                    <th width="9%" class="font-bold text-slate-600 th-sort" data-sort-key="kode" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('kode')" title="Klik untuk mengurutkan berdasar kode">Kode TP<span class="sort-ind" id="sort-ind-kode" aria-hidden="true"></span></button></th>
-                    <th class="font-bold text-slate-600">Rumusan Tujuan Pembelajaran</th>
-                    <th width="10%" class="text-center font-bold text-slate-600">Status</th>
-                    <th width="12%" class="text-center font-bold text-slate-600">Aksi</th>
+                    <th scope="col" width="5%" class="text-center font-bold text-slate-600">No</th>
+                    <th scope="col" width="14%" class="font-bold text-slate-600 th-sort" data-sort-key="nama" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('nama')" title="Klik untuk mengurutkan berdasar mapel">Mata Pelajaran<span class="sort-ind" id="sort-ind-nama" aria-hidden="true"></span></button></th>
+                    <th scope="col" width="9%" class="font-bold text-slate-600">Kelas</th>
+                    <th scope="col" width="9%" class="font-bold text-slate-600 th-sort" data-sort-key="kode" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('kode')" title="Klik untuk mengurutkan berdasar kode">Kode TP<span class="sort-ind" id="sort-ind-kode" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="font-bold text-slate-600">Rumusan Tujuan Pembelajaran</th>
+                    <th scope="col" width="10%" class="text-center font-bold text-slate-600">Status</th>
+                    <th scope="col" width="12%" class="text-center font-bold text-slate-600">Aksi</th>
                 </tr>
             </thead>
             <tbody id="tpTableBody">
                 @if ($tujuanList->isEmpty())
+                    @php
+                        $belumPilihGuru = $idGuruSelected === 0 && ($isAdmin || $isPanitia);
+                        $filterKontenAktif = !empty($mapelSelected)
+                            || !empty($tingkatSelected)
+                            || (($semesterSelected ?? '') !== '' && ($semesterSelected ?? null) !== null)
+                            || !empty($statusSelected);
+                    @endphp
                     <tr id="tp-empty-initial">
-                        <td colspan="8" class="py-5 text-center text-slate-500">
-                            <div class="flex flex-col items-center">
-                                <div class="mb-3 flex h-[72px] w-[72px] items-center justify-center rounded-full bg-primary-100">
-                                    <i class="ri ri-clipboard-line text-2xl text-primary-600"></i>
+                        <td colspan="8" class="px-4 py-10 text-center text-slate-500">
+                            <div class="mx-auto flex max-w-md flex-col items-center">
+                                <div class="flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-primary-600">
+                                    <i class="ri ri-focus-3-line text-2xl" aria-hidden="true"></i>
                                 </div>
-                                <h6 class="mb-1 font-bold text-slate-800">
-                                    @if($idGuruSelected === 0 && ($isAdmin || $isPanitia))
+                                <h6 class="mt-4 text-base font-bold text-slate-800">
+                                    @if ($belumPilihGuru)
                                         Belum ada guru yang dipilih
+                                    @elseif ($filterKontenAktif)
+                                        Tidak ada TP untuk filter ini
                                     @else
                                         Belum ada data Tujuan Pembelajaran
                                     @endif
                                 </h6>
-                                <p class="mx-auto mb-3 max-w-[380px] text-xs text-slate-500">
-                                    @if($idGuruSelected === 0 && ($isAdmin || $isPanitia))
+                                <p class="mt-1 text-sm leading-relaxed text-slate-500">
+                                    @if ($belumPilihGuru)
                                         Pilih salah satu guru pada bilah pemantauan guru di kanan atas untuk mengelola data Tujuan Pembelajarannya.
+                                    @elseif ($filterKontenAktif)
+                                        Belum ada TP yang cocok dengan mata pelajaran, kelas, semester, atau status yang dipilih. Ubah filternya, atau tambahkan TP baru.
                                     @else
                                         Rumuskan TP yang terukur: diawali kata kerja operasional + konten/materi yang jelas, sesuai pembelajaran mendalam (berkesadaran, bermakna, menggembirakan).
                                     @endif
                                 </p>
-                                @if(!($idGuruSelected === 0 && ($isAdmin || $isPanitia)))
-                                <div class="flex gap-2">
-                                    <button onclick="modalAdd()" class="{{ $btnGhost }}">
+                                @if (!$belumPilihGuru)
+                                <div class="mt-4 flex flex-wrap justify-center gap-2">
+                                    @if ($filterKontenAktif)
+                                    <a href="{{ route('cbt.guru.tujuan.index', ($isAdmin || $isPanitia) && $idGuruSelected > 0 ? ['id_guru' => $idGuruSelected] : []) }}"
+                                       class="{{ $btnBase }} border border-red-200 bg-white px-3 py-1.5 text-red-600 hover:border-red-300 hover:bg-red-50 focus-visible:ring-red-400"
+                                       title="Reset Semua Filter">
+                                        <i class="ri ri-arrow-go-back-line"></i>Reset Filter
+                                    </a>
+                                    @endif
+                                    <button type="button" onclick="modalAdd()" class="{{ $btnBase }} bg-primary-600 px-3.5 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500">
                                         <i class="ri ri-add-line"></i>Tambah Manual
                                     </button>
+                                    @if (!$filterKontenAktif)
+                                    <button type="button" onclick="openAiTpModal()" class="{{ $btnGhost }}">
+                                        <i class="ri ri-star-smile-line"></i>Generate AI
+                                    </button>
+                                    @endif
                                 </div>
                                 @endif
                             </div>
@@ -192,12 +215,14 @@
 
                 <!-- Empty state row untuk live search -->
                 <tr id="tp-empty-search" style="display: none;">
-                    <td colspan="8" class="py-5 text-center text-slate-500">
-                        <div class="flex flex-col items-center">
-                            <i class="ri ri-search-line mb-2 text-3xl text-slate-400"></i>
-                            <h6 class="mb-1 font-bold text-slate-800">Tidak ada Tujuan Pembelajaran yang cocok</h6>
-                            <p class="mb-2 text-xs text-slate-500">Coba kata kunci pencarian lain atau bersihkan pencarian.</p>
-                            <button type="button" class="{{ $btnGhost }}" onclick="clearLiveSearch()">
+                    <td colspan="8" class="px-4 py-10 text-center text-slate-500">
+                        <div class="mx-auto flex max-w-md flex-col items-center">
+                            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                                <i class="ri ri-search-line text-xl" aria-hidden="true"></i>
+                            </div>
+                            <h6 class="mt-3 font-bold text-slate-800">Tidak ada Tujuan Pembelajaran yang cocok</h6>
+                            <p class="mt-1 text-sm text-slate-500">Coba kata kunci pencarian lain atau bersihkan pencarian.</p>
+                            <button type="button" class="{{ $btnGhost }} mt-3" onclick="clearLiveSearch()">
                                 <i class="ri ri-close-circle-line"></i>Bersihkan pencarian
                             </button>
                         </div>

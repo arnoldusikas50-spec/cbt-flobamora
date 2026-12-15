@@ -412,7 +412,7 @@
                 class="rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 w-full">
             <option value="">— Pilih Paket yang Akan Disalin —</option>
             @foreach ($banks as $b)
-                <option value="{{ $b->id }}">{{ $b->code }} - {{ $b->name }} ({{ $b->questions_count }} Soal)</option>
+                <option value="{{ $b->id }}">{{ $b->labelTampil(' - ') }} ({{ $b->questions_count }} Soal)</option>
             @endforeach
         </select>
         <p class="mt-2.5 flex items-start gap-1.5 text-[0.72rem] leading-relaxed text-slate-500 dark:text-slate-400">

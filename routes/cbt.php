@@ -61,6 +61,7 @@ use App\Http\Controllers\User\UserAdminController;
 use App\Http\Controllers\User\UserGuruController;
 use App\Http\Controllers\User\UserPanitiaController;
 use App\Http\Controllers\User\UserSiswaController;
+use App\Support\StaffRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -75,7 +76,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     // 0. Admin & Teacher Management Web Views (Protected by Auth & RBAC)
     Route::prefix('admin')
         ->name('admin.')
-        ->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])
+        ->middleware(['auth', 'cbt.role:'.implode(',', StaffRole::STAFF_ROLES)])
         ->group(function () {
             // Beranda admin kanonik kini /dashboard (routes/web.php, nama route
             // `cbt.admin.dashboard`). URL lama ini hanya mengalihkan; cbt.role
@@ -323,7 +324,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     // staf, jadi berada di luar grup delivery yang khusus siswa.
     Route::prefix('status')
         ->name('status.')
-        ->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])
+        ->middleware(['auth', 'cbt.role:'.implode(',', StaffRole::STAFF_ROLES)])
         ->group(function () {
             Route::get('/', [CbtStatusController::class, 'index'])->name('index');
             Route::get('/data', [CbtStatusController::class, 'getStatusSiswa'])->name('data');
@@ -448,7 +449,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     | Kepemilikan hasil ditegakkan di controller, bukan lewat parameter yang dipercaya.
     */
     Route::prefix('praktik-siswa')->name('praktik_siswa.')
-        ->middleware(['auth', 'cbt.role:siswa'])
+        ->middleware(['auth', 'cbt.single_session', 'cbt.role:siswa'])
         ->group(function () {
             Route::get('/', [PraktikSiswaController::class, 'index'])->name('index');
             Route::get('/{praktikId}/konfirmasi', [PraktikSiswaController::class, 'konfirmasi'])->name('konfirmasi')->whereNumber('praktikId');
@@ -473,7 +474,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     | POST-nya tanpa batas percobaan sama sekali.
     */
     Route::prefix('profil')->name('profil.')
-        ->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])
+        ->middleware(['auth', 'cbt.role:'.implode(',', StaffRole::STAFF_ROLES)])
         ->group(function () {
             Route::get('/', [ProfilController::class, 'index'])->name('index');
             Route::post('/identitas', [ProfilController::class, 'identitas'])->name('identitas')->middleware('throttle:20,1');
@@ -490,7 +491,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::get('panduan/pengawas', [PanduanController::class, 'pengawas'])
-        ->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])
+        ->middleware(['auth', 'cbt.role:'.implode(',', StaffRole::STAFF_ROLES)])
         ->name('panduan.pengawas');
 
     /*
@@ -499,7 +500,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::prefix('siswa/akun')->name('akun_siswa.')
-        ->middleware(['auth', 'cbt.role:siswa'])
+        ->middleware(['auth', 'cbt.single_session', 'cbt.role:siswa'])
         ->group(function () {
             Route::get('/', [AkunSiswaController::class, 'index'])->name('index');
             Route::post('/', [AkunSiswaController::class, 'update'])->name('update')->middleware('throttle:5,1');
@@ -512,7 +513,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::prefix('proctor')->name('proctor.')
-        ->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])
+        ->middleware(['auth', 'cbt.role:'.implode(',', StaffRole::STAFF_ROLES)])
         ->group(function () {
             Route::get('/monitor/{scheduleId}', [ProctorController::class, 'getMonitorStatus'])->name('monitor');
             Route::get('/live-stats', [ProctorController::class, 'liveStats'])->name('live_stats');
@@ -531,7 +532,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     | Dokumen berisikan data pribadi peserta (nama, nomor, tanda tangan):
     | wajib sesi login & peran panitia/ujian.
     */
-    Route::prefix('documents')->name('documents.')->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])->group(function () {
+    Route::prefix('documents')->name('documents.')->middleware(['auth', 'cbt.role:'.implode(',', StaffRole::STAFF_ROLES)])->group(function () {
         Route::get('/kartu-peserta', [DocumentPrintController::class, 'printKartuPeserta'])->name('kartu_peserta');
         Route::get('/daftar-hadir/{scheduleId}', [DocumentPrintController::class, 'printDaftarHadir'])->name('daftar_hadir');
         Route::get('/berita-acara/{scheduleId}', [DocumentPrintController::class, 'printBeritaAcara'])->name('berita_acara');
@@ -559,7 +560,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     | admin/panitia. Hak verifikasi ditegakkan di controller, bukan di menu.
     */
     Route::prefix('laporan')->name('laporan.')
-        ->middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])
+        ->middleware(['auth', 'cbt.role:'.implode(',', StaffRole::STAFF_ROLES)])
         ->group(function () {
             Route::get('/', [ExamReportController::class, 'index'])->name('index');
             Route::get('/harian', [ExamReportController::class, 'harian'])->name('harian');

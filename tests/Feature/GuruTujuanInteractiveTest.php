@@ -87,12 +87,34 @@ test('halaman index menampilkan ringkasan stats strip per mapel dan elemen UI CI
         ->assertSee('Mengevaluasi gagasan dan pesan pada teks')
         ->assertSee('Matematika')
         ->assertSee('Bahasa Indonesia')
+        ->assertSee('Susun ATP')
+        ->assertSee('ATP/Sebaran Materi')
+        ->assertSee('ATP Manual')
+        ->assertSee('id="bulk-actions"', false)
         ->assertSee('tp-stats-strip')
         ->assertSee('live-search-tp')
         ->assertSee('modalTp')
         ->assertSee('modalImport')
         ->assertSee('modalCopy')
         ->assertDontSee('modalBatchTP');
+
+    // Chip filter aktif harus muncul sekali dan dekat toolbar, bukan di footer.
+    $html = $response->getContent();
+    expect(substr_count($html, 'id="tp-filter-chips"'))->toBe(1)
+        ->and(strpos($html, 'id="tp-filter-chips"'))
+        ->toBeLessThan(strpos($html, 'id="tpTable"'));
+});
+
+test('keadaan kosong membedakan hasil filter dari data yang belum ada', function () {
+    $this->actingAs($this->guruUser)
+        ->get(route('cbt.guru.tujuan.index', [
+            'mapel_id' => $this->mapelBindo->id,
+            'status' => 'rejected',
+        ]))
+        ->assertOk()
+        ->assertSee('Tidak ada TP untuk filter ini')
+        ->assertSee('Reset Filter')
+        ->assertDontSee('Belum ada data Tujuan Pembelajaran');
 });
 
 test('export pdf menampilkan dokumen cetak resmi tujuan pembelajaran', function () {

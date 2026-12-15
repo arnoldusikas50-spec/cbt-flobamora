@@ -55,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Setelah grup web lengkap (session sudah jalan, sebelum middleware rute):
         // akun nonaktif atau sesi yang dicabut tidak boleh lanjut walau cookie-nya masih ada.
+        // Pemeriksaan sesi tunggal siswa juga berjalan di sini agar berlaku di semua rute web.
         $middleware->web(append: [
             EnsureActiveAccount::class,
         ]);

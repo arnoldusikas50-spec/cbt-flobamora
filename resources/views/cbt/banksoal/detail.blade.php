@@ -64,7 +64,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-850">
         <h5 class="flex items-center text-sm font-bold text-primary-700 dark:text-primary-400">
             <i class="ri ri-information-line me-2 text-base"></i>
-            Informasi Paket: {{ $bank->code }} - {{ $bank->name }}
+            Informasi Paket: {{ $bank->labelTampil(' - ') }}
         </h5>
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" @click="window.location.reload()" class="{{ $btnNetral }}" title="Reload Halaman">

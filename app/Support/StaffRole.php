@@ -14,6 +14,21 @@ use App\Models\User;
  */
 final class StaffRole
 {
+    /**
+     * Peran yang memakai portal staf (/auth). Satu-satunya definisi daftar
+     * ini — AuthRedirect, rute, dan controller auth membaca dari sini.
+     *
+     * @var list<string>
+     */
+    public const STAFF_ROLES = ['admin', 'guru', 'panitia', 'pengawas'];
+
+    /**
+     * Peran yang berwenang sebagai pengawas ruang (User::isProctor).
+     *
+     * @var list<string>
+     */
+    public const PROCTOR_ROLES = ['pengawas', 'panitia', 'admin'];
+
     public static function of(?User $user): string
     {
         return strtolower(trim((string) ($user?->role ?? '')));
@@ -57,6 +72,11 @@ final class StaffRole
      */
     public static function isStaff(?User $user): bool
     {
-        return in_array(self::of($user), ['admin', 'guru', 'panitia', 'pengawas'], true);
+        return self::isStaffRole(self::of($user));
+    }
+
+    public static function isStaffRole(string $role): bool
+    {
+        return in_array(strtolower(trim($role)), self::STAFF_ROLES, true);
     }
 }

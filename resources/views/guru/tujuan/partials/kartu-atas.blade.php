@@ -10,25 +10,6 @@
                     <p class="text-xs text-slate-500">Rumuskan TP yang terukur sesuai pembelajaran mendalam</p>
                 </div>
             </div>
-
-            <!-- Bulk Actions Toolbar (Muncul saat ada checkbox terpilih) -->
-            <div id="bulk-actions" class="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1">
-                <span class="text-xs font-semibold text-slate-500">
-                    <span id="count-checked" class="font-bold text-primary-600">0</span> dipilih:
-                </span>
-                <button type="button" class="{{ $btnPill }} bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500 whitespace-nowrap" onclick="bulkToggleStatus('aktif')" title="Aktifkan TP Terpilih">
-                    <i class="ri ri-checkbox-circle-line"></i>Aktifkan
-                </button>
-                <button type="button" class="{{ $btnPill }} bg-slate-600 text-white hover:bg-slate-700 focus-visible:ring-slate-400 whitespace-nowrap" onclick="bulkToggleStatus('nonaktif')" title="Nonaktifkan TP Terpilih">
-                    <i class="ri ri-close-circle-line"></i>Nonaktifkan
-                </button>
-                <button id="btn-bulk-delete" type="button" class="{{ $btnPill }} bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-400 whitespace-nowrap" onclick="bulkDelete()" title="Hapus TP Terpilih">
-                    <i class="ri ri-delete-bin-line"></i>Hapus
-                </button>
-                <button type="button" class="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-slate-700" onclick="clearTpSelection()" title="Batalkan pilihan">
-                    <i class="ri ri-close-line"></i>
-                </button>
-            </div>
         </div>
 
         <!-- Action Buttons -->
@@ -63,7 +44,7 @@
             </div>
 
             <!-- Salin TP -->
-            <button type="button" class="{{ $btnBase }} border border-sky-300 bg-white px-3 py-1.5 text-sky-700 hover:bg-sky-50 focus-visible:ring-sky-400" onclick="openCopyModal()" title="Salin TP dari Semester Lain">
+            <button type="button" class="{{ $btnGhost }}" onclick="openCopyModal()" title="Salin TP dari Semester Lain">
                 <i class="ri ri-file-copy-line"></i>Salin TP
             </button>
 
@@ -72,13 +53,41 @@
                 <i class="ri ri-star-smile-line"></i>Generate AI
             </button>
 
-            <!-- Modal ATP/Sebaran Materi AI dari TP terpilih -->
-            <button type="button" class="{{ $btnBase }} border border-violet-300 bg-violet-50 px-3 py-1.5 text-violet-700 hover:bg-violet-100 focus-visible:ring-violet-400" onclick="openAlutModal()" title="Susun ATP/Sebaran Materi dari TP yang dicentang">
-                <i class="ri ri-route-line"></i>ATP/Sebaran Materi
-            </button>
-            <button type="button" class="{{ $btnBase }} border border-violet-300 bg-white px-3 py-1.5 text-violet-700 hover:bg-violet-50 focus-visible:ring-violet-400" onclick="openAtpManual()" title="Susun urutan, JP, dan semester ATP secara manual dari TP yang dicentang">
-                <i class="ri ri-table-line"></i>ATP Manual
-            </button>
+            <!-- Susun ATP/Sebaran Materi dari TP terpilih -->
+            <div class="relative" x-data="{ open: false }">
+                <button type="button"
+                        class="{{ $btnBase }} border border-violet-300 bg-white px-3 py-1.5 text-violet-700 hover:bg-violet-50 focus-visible:ring-violet-400"
+                        @click="open = !open" @click.outside="open = false"
+                        :aria-expanded="open.toString()" aria-haspopup="menu"
+                        title="Susun ATP/Sebaran Materi dari TP yang dicentang">
+                    <i class="ri ri-route-line"></i>Susun ATP
+                    <i class="ri ri-arrow-down-s-line text-[0.6rem] opacity-70"></i>
+                </button>
+                <div x-show="open" x-cloak @click.outside="open = false" role="menu"
+                     class="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-2 text-[0.85rem] shadow-xl">
+                    <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Dari TP yang dicentang</p>
+                    <button type="button" role="menuitem"
+                            class="flex w-full items-start gap-2.5 rounded-lg px-3 py-2 text-left text-slate-700 transition hover:bg-slate-50"
+                            onclick="openAlutModal()" @click="open = false"
+                            title="Susun ATP/Sebaran Materi dengan bantuan AI">
+                        <i class="ri ri-route-line mt-0.5 text-violet-600"></i>
+                        <span>
+                            <span class="block font-semibold">ATP/Sebaran Materi</span>
+                            <small class="block text-xs font-normal text-slate-500">Disusun dengan bantuan AI dari TP terpilih</small>
+                        </span>
+                    </button>
+                    <button type="button" role="menuitem"
+                            class="flex w-full items-start gap-2.5 rounded-lg px-3 py-2 text-left text-slate-700 transition hover:bg-slate-50"
+                            onclick="openAtpManual()" @click="open = false"
+                            title="Susun urutan, JP, dan semester ATP secara manual dari TP yang dicentang">
+                        <i class="ri ri-table-line mt-0.5 text-violet-600"></i>
+                        <span>
+                            <span class="block font-semibold">ATP Manual</span>
+                            <small class="block text-xs font-normal text-slate-500">Atur urutan, JP, dan semester sendiri</small>
+                        </span>
+                    </button>
+                </div>
+            </div>
 
             <!-- Tambah TP Utama -->
             <button type="button" class="{{ $btnBase }} bg-primary-600 px-3.5 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" onclick="modalAdd()" id="btn-tambah-tp">
@@ -87,16 +96,37 @@
         </div>
     </div>
 
+    <!-- Bulk Actions Toolbar (muncul saat ada checkbox terpilih) -->
+    <div id="bulk-actions" class="hidden flex-wrap items-center gap-2 border-b border-primary-100 bg-primary-50/70 px-4 py-2">
+        <span class="text-xs font-semibold text-slate-600">
+            <span id="count-checked" class="font-bold text-primary-700">0</span> TP dipilih
+        </span>
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+            <button type="button" class="{{ $btnPill }} bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500 whitespace-nowrap" onclick="bulkToggleStatus('aktif')" title="Aktifkan TP Terpilih">
+                <i class="ri ri-checkbox-circle-line"></i>Aktifkan
+            </button>
+            <button type="button" class="{{ $btnPill }} bg-slate-600 text-white hover:bg-slate-700 focus-visible:ring-slate-400 whitespace-nowrap" onclick="bulkToggleStatus('nonaktif')" title="Nonaktifkan TP Terpilih">
+                <i class="ri ri-close-circle-line"></i>Nonaktifkan
+            </button>
+            <button id="btn-bulk-delete" type="button" class="{{ $btnPill }} bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-400 whitespace-nowrap" onclick="bulkDelete()" title="Hapus TP Terpilih">
+                <i class="ri ri-delete-bin-line"></i>Hapus
+            </button>
+            <button type="button" aria-label="Batalkan pilihan" class="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-slate-700" onclick="clearTpSelection()" title="Batalkan pilihan">
+                <i class="ri ri-close-line"></i>
+            </button>
+        </div>
+    </div>
+
     <!-- Filter Toolbar & Live Search -->
     <div class="border-b border-slate-200 bg-slate-50/75 px-4 py-2.5">
-        <form action="{{ route('cbt.guru.tujuan.index') }}" method="get" id="filter-form" class="flex flex-wrap items-center gap-2">
+        <form action="{{ route('cbt.guru.tujuan.index') }}" method="get" id="filter-form" class="tp-filter-form flex flex-wrap items-center gap-2">
             @if ($isAdmin || $isPanitia)
             {{-- Pemilihan guru ditangani oleh selector di kanan atas (page-actions) --}}
             <input type="hidden" name="id_guru" value="{{ $idGuruSelected ?: '' }}">
             @endif
 
-            <div>
-                <select name="mapel_id" id="filter-mapel" aria-label="Filter mata pelajaran" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:160px;">
+            <div class="min-w-0 flex-1 basis-40">
+                <select name="mapel_id" id="filter-mapel" aria-label="Filter mata pelajaran" class="w-full {{ $inpSel }}" onchange="this.form.submit()">
                     <option value="">— Semua Mapel —</option>
                     @foreach ($subjects as $sub)
                         <option value="{{ $sub->id }}" {{ (string)$mapelSelected === (string)$sub->id ? 'selected' : '' }}>{{ $sub->name }}</option>
@@ -104,8 +134,8 @@
                 </select>
             </div>
 
-            <div>
-                <select name="tingkat" id="filter-tingkat" aria-label="Filter kelas" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:110px;">
+            <div class="min-w-0 flex-1 basis-28">
+                <select name="tingkat" id="filter-tingkat" aria-label="Filter kelas" class="w-full {{ $inpSel }}" onchange="this.form.submit()">
                     <option value="">— Semua Kelas —</option>
                     @foreach ($tingkatList as $t)
                         <option value="{{ $t }}" {{ (string)$tingkatSelected === (string)$t ? 'selected' : '' }}>Kls {{ $tingkatLabel($t) }}</option>
@@ -113,8 +143,8 @@
                 </select>
             </div>
 
-            <div>
-                <select name="semester" id="filter-semester" aria-label="Filter semester" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:125px;">
+            <div class="min-w-0 flex-1 basis-36">
+                <select name="semester" id="filter-semester" aria-label="Filter semester" class="w-full {{ $inpSel }}" onchange="this.form.submit()">
                     <option value="">— Semua Semester —</option>
                     @foreach ($semesters as $s)
                         <option value="{{ $s->id }}" {{ (string)$semesterSelected === (string)$s->id ? 'selected' : '' }}>
@@ -124,8 +154,8 @@
                 </select>
             </div>
 
-            <div>
-                <select name="status" id="filter-status" aria-label="Filter status" class="{{ $inpSel }}" onchange="this.form.submit()" style="min-width:110px;">
+            <div class="min-w-0 flex-1 basis-28">
+                <select name="status" id="filter-status" aria-label="Filter status" class="w-full {{ $inpSel }}" onchange="this.form.submit()">
                     <option value="">— Status —</option>
                     <option value="aktif" {{ $statusSelected === 'aktif' ? 'selected' : '' }}>Aktif</option>
                     <option value="nonaktif" {{ $statusSelected === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
@@ -136,12 +166,12 @@
             </div>
 
             <!-- Live Search Input -->
-            <div>
+            <div class="min-w-0 flex-[1.6] basis-52">
                 <div class="relative">
                     <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
                     <input type="text" id="live-search-tp" aria-label="Cari tujuan pembelajaran"
-                           class="{{ $inpSm }} pl-7 pr-8" placeholder="Cari TP, kode, mapel... ( / )" oninput="onLiveSearchInput()" style="min-width:200px;" autocomplete="off">
-                    <button type="button" id="btn-clear-search" onclick="clearLiveSearch()" title="Hapus pencarian (Esc)"
+                           class="w-full {{ $inpSm }} pl-7 pr-8" placeholder="Cari TP, kode, mapel... ( / )" oninput="onLiveSearchInput()" autocomplete="off">
+                    <button type="button" id="btn-clear-search" aria-label="Hapus pencarian" onclick="clearLiveSearch()" title="Hapus pencarian (Esc)"
                             class="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
                         <i class="ri ri-close-circle-fill"></i>
                     </button>
@@ -152,37 +182,73 @@
                 $hasActiveFilter = (!empty($mapelSelected) || !empty($tingkatSelected) || ($semesterSelected !== '' && $semesterSelected !== null) || !empty($statusSelected) || (!empty($idGuruSelected) && ($isAdmin || $isPanitia)));
             @endphp
             @if ($hasActiveFilter)
-            <div>
-                <a href="{{ route('cbt.guru.tujuan.index', ($isAdmin || $isPanitia) && $idGuruSelected > 0 ? ['id_guru' => $idGuruSelected] : []) }}" class="{{ $btnPill }} border border-red-300 bg-white text-red-600 hover:bg-red-50 focus-visible:ring-red-400" title="Reset Semua Filter">
-                    <i class="ri ri-arrow-go-back-line mr-1"></i>Reset Filter
+            <div class="shrink-0">
+                <a href="{{ route('cbt.guru.tujuan.index', ($isAdmin || $isPanitia) && $idGuruSelected > 0 ? ['id_guru' => $idGuruSelected] : []) }}"
+                   class="{{ $btnBase }} border border-red-200 bg-white px-3 py-1.5 text-red-600 hover:border-red-300 hover:bg-red-50 focus-visible:ring-red-400"
+                   title="Reset Semua Filter">
+                    <i class="ri ri-arrow-go-back-line"></i>Reset Filter
                 </a>
             </div>
             @endif
-            
-            <div class="ml-auto flex flex-wrap items-center gap-2">
+
+            <div class="ml-auto flex basis-full flex-wrap items-center justify-end gap-2 2xl:basis-auto">
                 @if(!empty($mapelSelected))
                     <a href="{{ route('cbt.guru.modul_ajar.analisis_cp.export_docx', array_filter(['subject_id' => $mapelSelected, 'teacher_id' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null])) }}"
-                       class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                       class="{{ $btnGhost }}"
                        title="Unduh DOCX Analisis CP, TP, dan ATP">
-                        <i class="ri-file-word-2-line text-blue-600"></i> DOCX CP-ATP
+                        <i class="ri-file-word-2-line text-blue-600"></i>DOCX CP-ATP
                     </a>
                 @endif
                 <a href="{{ route('cbt.guru.modul_ajar.index', !empty($mapelSelected) ? ['subject_id' => $mapelSelected] : []) }}"
-                   class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition"
+                   class="{{ $btnBase }} border border-emerald-500/30 bg-emerald-50 px-3 py-1.5 text-emerald-700 hover:bg-emerald-100 focus-visible:ring-emerald-400"
                    title="Susun Modul Ajar / RPM dari TP">
-                    <i class="ri-book-open-line"></i> Modul Ajar
+                    <i class="ri-book-open-line"></i>Modul Ajar
                 </a>
-                <span class="inline-flex items-center gap-1 rounded-full border border-primary-500/30 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700" id="filterActiveBadge">
-                    <i class="ri ri-filter-fill mr-1"></i><span id="tp-count-badge">{{ $tujuanList->count() }}</span> TP Ditemukan
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                      id="filterActiveBadge" title="Jumlah TP yang cocok dengan filter saat ini">
+                    <i class="ri ri-list-check-2" aria-hidden="true"></i><span id="tp-count-badge" class="font-bold text-slate-800">{{ $tujuanList->count() }}</span> TP ditemukan
                 </span>
             </div>
         </form>
     </div>
 
+    <!-- Filter Chips — filter aktif tampil dekat toolbar agar mudah dilepas satu per satu -->
+    <div class="flex items-center gap-2 overflow-auto border-b border-slate-200 bg-white px-4 py-2" id="tp-filter-chips" style="display:none;">
+        <small class="whitespace-nowrap font-semibold text-slate-500">Filter aktif:</small>
+        <button type="button" class="tp-filter-chip" onclick="removeTpFilter('all')" title="Hapus semua filter">
+            Semua <span class="tp-filter-chip-remove" aria-hidden="true">×</span>
+        </button>
+        @if (!empty($mapelSelected))
+        <button type="button" class="tp-filter-chip" onclick="removeTpFilter('mapel')" title="Hapus filter mata pelajaran">
+            Mapel: {{ $subjects->firstWhere('id', $mapelSelected)?->name ?? '—' }} <span class="tp-filter-chip-remove" aria-hidden="true">×</span>
+        </button>
+        @endif
+        @if (!empty($tingkatSelected))
+        <button type="button" class="tp-filter-chip" onclick="removeTpFilter('tingkat')" title="Hapus filter kelas">
+            Kelas {{ $tingkatLabel($tingkatSelected) }} <span class="tp-filter-chip-remove" aria-hidden="true">×</span>
+        </button>
+        @endif
+        @if (!empty($semesterSelected))
+        <button type="button" class="tp-filter-chip" onclick="removeTpFilter('semester')" title="Hapus filter semester">
+            {{ $semesters->firstWhere('id', $semesterSelected)?->semester ?? $semesterSelected }} ({{ $semesters->firstWhere('id', $semesterSelected)?->academicYear?->year ?? '' }}) <span class="tp-filter-chip-remove" aria-hidden="true">×</span>
+        </button>
+        @endif
+        @if (!empty($statusSelected))
+        <button type="button" class="tp-filter-chip" onclick="removeTpFilter('status')" title="Hapus filter status">
+            {{ ['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif', 'draft' => 'Draf', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$statusSelected] ?? $statusSelected }} <span class="tp-filter-chip-remove" aria-hidden="true">×</span>
+        </button>
+        @endif
+        @if ($idGuruSelected > 0 && ($isAdmin || $isPanitia))
+        <button type="button" class="tp-filter-chip" onclick="removeTpFilter('guru')" title="Hapus filter guru">
+            Guru: {{ App\Models\Teacher::find($idGuruSelected)?->name ?? '' }} <span class="tp-filter-chip-remove" aria-hidden="true">×</span>
+        </button>
+        @endif
+    </div>
+
     @if (!empty($stats))
     <!-- Strip ringkasan: sebaran TP per mapel + filter cepat -->
-    <div class="px-3 py-2 border-b bg-white flex items-center gap-2 overflow-auto" id="tp-stats-strip">
-        <small class="text-slate-500 font-semibold whitespace-nowrap"><i class="ri ri-pie-chart-line mr-1"></i>Ringkasan:</small>
+    <div class="flex items-center gap-2 overflow-auto border-b border-slate-200 bg-white px-4 py-2" id="tp-stats-strip" aria-label="Filter cepat mata pelajaran">
+        <small class="whitespace-nowrap font-semibold text-slate-500"><i class="ri ri-pie-chart-line mr-1"></i>Mapel:</small>
         <button type="button" class="tp-chip {{ empty($mapelSelected) ? 'active' : '' }}" onclick="filterByMapel('')" title="Tampilkan semua mapel">
             Semua <span class="tp-chip-n">{{ $tujuanList->count() }}</span>
         </button>

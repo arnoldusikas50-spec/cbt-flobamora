@@ -210,9 +210,14 @@ button,
     --color-danger:  var(--ynex-danger, #dc2626);
     --color-muted:   var(--ink-muted, #64748b);
 
-    /* Skala status selaras palet ATS Kemendikdasmen */
+    /* Skala status selaras palet ATS Kemendikdasmen.
+       Jenjang warning 400/600 dipakai badge status dapodik
+       (text-warning-600, dark:text-warning-400) — tanpa kunci ini
+       utilitasnya tidak pernah dihasilkan Tailwind. */
     --color-success-500:   #1baf7a;
+    --color-warning-400:   #fbbf24;
     --color-warning-500:   #f59e0b;
+    --color-warning-600:   #d97706;
     --color-danger-500:    #dc2626;
     --color-info-500:      #3b82f6;
     --color-info-600:      #2563eb;

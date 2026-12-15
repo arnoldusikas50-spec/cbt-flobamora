@@ -10,8 +10,10 @@ use App\Http\Controllers\KartusoalController;
 use App\Http\Controllers\Master\StudentController;
 use App\Http\Controllers\Master\TeacherController;
 use App\Http\Controllers\QualityDashboardController;
+use App\Http\Controllers\QuestionBankAiController;
 use App\Http\Controllers\QuestionBankController;
 use App\Http\Controllers\StudentExamController;
+use App\Support\StaffRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -26,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function (\Illuminate\Http\Request $request) {
     if (Auth::check()) {
         $user = Auth::user();
-        if ($user->hasRole(['admin', 'guru', 'panitia', 'pengawas'])) {
+        if (StaffRole::isStaff($user)) {
             return redirect()->route('cbt.admin.dashboard');
         }
 
@@ -73,7 +75,7 @@ Route::middleware('auth')->group(function () {
         if ($user?->hasRole('siswa')) {
             return redirect()->route('cbt.siswa.dashboard');
         }
-        abort_unless($user?->hasRole(['admin', 'guru', 'panitia', 'pengawas']), 403);
+        abort_unless(StaffRole::isStaff($user), 403);
 
         return $controller->dashboard(request());
     })->name('cbt.admin.dashboard');
@@ -128,7 +130,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/cbtnilai', fn () => redirect()->route('cbt.admin.nilai'));
     Route::get('/cbtcetak', fn () => redirect()->route('cbt.admin.cetak'));
     Route::get('/cbtstatus', fn () => redirect()->route('cbt.status.index'));
-    Route::middleware(['auth', 'cbt.role:admin,guru,panitia,pengawas'])->group(function () {
+    Route::middleware(['auth', 'cbt.role:'.implode(',', StaffRole::STAFF_ROLES)])->group(function () {
         Route::get('/cbtstatus/gettgljadwalujian', [CbtStatusController::class, 'getTglJadwalUjian']);
         Route::get('/cbtstatus/getstatussiswa', [CbtStatusController::class, 'getStatusSiswa']);
         Route::post('/cbtstatus/resettimer', [CbtStatusController::class, 'resetTimer']);

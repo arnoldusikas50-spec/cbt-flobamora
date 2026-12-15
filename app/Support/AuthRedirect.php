@@ -25,8 +25,13 @@ class AuthRedirect
      */
     public const PORTAL_COOKIE = 'cbt_login_portal';
 
-    /** Peran yang dilayani portal staf (admin/guru/panitia/pengawas). */
-    public const STAFF_ROLES = ['admin', 'guru', 'panitia', 'pengawas'];
+    /**
+     * Peran yang dilayani portal staf (admin/guru/panitia/pengawas).
+     * Didelegasikan ke StaffRole agar daftar ini tidak hidup dua kali.
+     *
+     * @var list<string>
+     */
+    public const STAFF_ROLES = StaffRole::STAFF_ROLES;
 
     /** URL login yang tepat untuk tamu pada request ini. */
     public static function guestUrl(Request $request): string
@@ -56,7 +61,7 @@ class AuthRedirect
     /** URL login untuk sebuah peran (string `role` dari tabel users). */
     public static function urlForRole(string $role): string
     {
-        return in_array($role, static::STAFF_ROLES, true)
+        return StaffRole::isStaffRole($role)
             ? route('login.admin')
             : route('login');
     }
@@ -64,7 +69,7 @@ class AuthRedirect
     /** Nilai portal ('staff'|'student') untuk disimpan ke cookie saat login. */
     public static function portalForRole(string $role): string
     {
-        return in_array($role, static::STAFF_ROLES, true) ? 'staff' : 'student';
+        return StaffRole::isStaffRole($role) ? 'staff' : 'student';
     }
 
     /** Prefix path yang secara eksklusif milik portal ujian siswa. */

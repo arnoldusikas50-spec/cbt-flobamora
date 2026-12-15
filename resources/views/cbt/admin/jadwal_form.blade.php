@@ -19,6 +19,9 @@
         'name'            => (string) $b->name,
         'subject_id'      => $b->subject_id ? (string) $b->subject_id : '',
         'level'           => (string) ($b->level ?? ''),
+        // Aturan "nama hanya bila beda dari kode" hidup di model; JS cukup membaca
+        // penandanya supaya tidak ada dua salinan aturan label.
+        'nama_beda'       => $b->namaBedaDariKode(),
         'scheduled_count' => (int) ($b->scheduled_count ?? 0),
     ])->values();
 
@@ -141,7 +144,7 @@
                             <template x-if="bankDipilih">
                                 <span class="flex min-w-0 flex-1 items-center gap-2">
                                     <span class="shrink-0 font-mono font-semibold" x-text="bankDipilih.code"></span>
-                                    <span class="min-w-0 truncate text-ink-muted" x-show="namaBankBerbeda(bankDipilih)" x-text="bankDipilih.name"></span>
+                                    <span class="min-w-0 truncate text-ink-muted" x-show="bankDipilih.nama_beda" x-text="bankDipilih.name"></span>
                                     <span class="ml-auto flex shrink-0 items-center gap-1.5">
                                         <span class="text-[0.68rem] font-medium text-ink-muted" x-show="bankDipilih.level" x-text="'Kelas ' + bankDipilih.level"></span>
                                         <x-admin::badge variant="warning" size="xs" x-show="bankDipilih.scheduled_count > 0">
@@ -168,7 +171,7 @@
                                     <i class="ri ri-check-line w-3.5 shrink-0" aria-hidden="true"
                                        x-show="String(form.question_bank_id) === String(b.id)"></i>
                                     <span class="shrink-0 font-mono font-semibold" x-text="b.code"></span>
-                                    <span class="min-w-0 truncate text-ink-muted" x-show="namaBankBerbeda(b)" x-text="b.name"></span>
+                                    <span class="min-w-0 truncate text-ink-muted" x-show="b.nama_beda" x-text="b.name"></span>
                                     <span class="ml-auto flex shrink-0 items-center gap-1.5">
                                         <span class="text-[0.68rem] font-medium text-ink-muted" x-show="b.level" x-text="'Kelas ' + b.level"></span>
                                         <x-admin::badge variant="warning" size="xs" x-show="b.scheduled_count > 0">
@@ -349,16 +352,6 @@ function jadwalFormPage() {
 
         get bankDipilih() {
             return this.filteredBanks.find(b => String(b.id) === String(this.form.question_bank_id)) || null;
-        },
-
-        /**
-         * Banyak bank menamai dirinya sama persis dengan kodenya, jadi nama hanya
-         * ditampilkan saat benar-benar berbeda agar label tidak dobel.
-         */
-        namaBankBerbeda(bank) {
-            const code = String(bank?.code ?? '').trim().toLowerCase();
-            const name = String(bank?.name ?? '').trim().toLowerCase();
-            return name !== '' && name !== code;
         },
 
         onSubjectChange() {

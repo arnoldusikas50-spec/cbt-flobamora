@@ -218,5 +218,6 @@ test('cakupan CP mengenali TP lewat elemen_id', function () {
     $hasil = app(CakupanCpService::class)->untuk($this->teacher, $this->mapel->id, 'E');
 
     expect($hasil['total'])->toBe(1)
-        ->and($hasil['tercakup'])->toBe(1);
+        ->and($hasil['tercakup'])->toBe(1)
+        ->and($hasil['baris'][0]['elemen'])->toBe('Bilangan');
 });
