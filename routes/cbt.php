@@ -676,6 +676,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/export-item-analysis/{scheduleId}', [QualityDashboardController::class, 'exportItemAnalysis'])->name('export_item_analysis');
             Route::get('/national-report', [QualityDashboardController::class, 'nationalReport'])->name('national_report');
             Route::post('/generate-report', [QualityDashboardController::class, 'generateReport'])->name('generate_report');
+            Route::post('/bank-report', [QualityDashboardController::class, 'generateBankReport'])->name('bank_report');
             Route::post('/suggest-revision', [QualityDashboardController::class, 'suggestRevision'])->name('suggest_revision');
             Route::post('/rehash-missing', [QualityDashboardController::class, 'rehashMissing'])->name('rehash_missing');
 

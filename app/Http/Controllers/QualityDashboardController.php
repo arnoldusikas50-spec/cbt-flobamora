@@ -492,24 +492,7 @@ class QualityDashboardController extends Controller
         $prompt .= "Butir:\n{$itemsText}\n\n";
         $prompt .= 'Sertakan: ringkasan kualitas, butir yang perlu direvisi, rekomendasi perbaikan, dan kesimpulan. Balas dalam bahasa Indonesia baku.';
 
-        $apiKey = app(AiKeyResolver::class)->forUser($request->user());
-        $report = null;
-        if ($apiKey !== '') {
-            try {
-                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
-                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
-                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
-                $response = Http::timeout(45)->post($url, [
-                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                    'generationConfig' => ['temperature' => 0.6],
-                ]);
-                if ($response->successful()) {
-                    $report = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
-                }
-            } catch (\Throwable $e) {
-                Log::warning('Gemini generateReport failed: '.$e->getMessage());
-            }
-        }
+        $report = $this->tanyaGemini($prompt, $request->user());
 
         if ($report === null || trim($report) === '') {
             return response()->json([
@@ -574,24 +557,7 @@ class QualityDashboardController extends Controller
         $prompt .= "Butir yang perlu direvisi:\n{$itemsText}\n\n";
         $prompt .= 'Saran: perbaikan konten, distraktor, atau tingkat kesulitan per butir. Balas dalam bahasa Indonesia baku, 3-5 poin.';
 
-        $apiKey = app(AiKeyResolver::class)->forUser($request->user());
-        $saran = null;
-        if ($apiKey !== '') {
-            try {
-                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
-                $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
-                $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
-                $response = Http::timeout(45)->post($url, [
-                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                    'generationConfig' => ['temperature' => 0.6],
-                ]);
-                if ($response->successful()) {
-                    $saran = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
-                }
-            } catch (\Throwable $e) {
-                Log::warning('Gemini suggestRevision failed: '.$e->getMessage());
-            }
-        }
+        $saran = $this->tanyaGemini($prompt, $request->user());
 
         if ($saran === null || trim($saran) === '') {
             return response()->json(['success' => false, 'message' => 'AI tidak tersedia atau gagal.'], 422);
@@ -603,6 +569,66 @@ class QualityDashboardController extends Controller
                 'schedule_id' => $scheduleId,
                 'revised_items' => $revisi->pluck('number')->values(),
                 'saran' => $saran,
+            ],
+        ]);
+    }
+
+    /* ------------------------------------------------------------------
+     | Laporan naratif kualitas bank soal (AI)
+     | ------------------------------------------------------------------ */
+
+    public function generateBankReport(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'bank_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
+        }
+
+        $bank = QuestionBank::dapatDilihat($request->user())
+            ->with(['subject', 'kartuSoal'])
+            ->findOrFail((int) $request->input('bank_id'));
+
+        $stats = $this->statistikBank($bank);
+
+        $perTipe = collect($stats['per_jenis'])->map(fn ($n, $t) => "{$t}: {$n}")->implode(', ');
+        $bloom = collect($stats['bloom'])->map(fn ($n, $l) => "{$l}: {$n}")->implode(', ');
+        $prompt = "PERAN: Anda adalah Ahli Psikometri & Asesmen Pendidikan.\n\n";
+        $prompt .= "TUGAS: Buat laporan naratif singkat (3-5 paragraf) tentang kualitas bank soal '{$bank->name}' (kode {$bank->code}).\n";
+        $prompt .= "Data bank:\n";
+        $prompt .= '- Mapel: '.($bank->subject?->name ?? '-')."\n";
+        $prompt .= '- Total butir: '.$stats['total']."\n";
+        $prompt .= '- Per jenis: '.($perTipe !== '' ? $perTipe : '-')."\n";
+        $prompt .= '- Distribusi Bloom: '.($bloom !== '' ? $bloom : '-')."\n";
+        $prompt .= '- Butir tampil di bank: '.$stats['tampil'].'/'.$stats['total']."\n";
+        $prompt .= '- Rencana kuota vs tersimpan: '.($stats['kelengkapan']['selesai'] ? 'selesai' : 'belum lengkap')."\n";
+        $prompt .= '- Kartu soal induk: '.($stats['kartu_status'] ?? 'tidak tertaut')."\n";
+        $prompt .= '- Butir terkalibrasi: '.$stats['terkalibrasi'].' (rata-rata P='.($stats['rata_p'] ?? '-').', D='.($stats['rata_d'] ?? '-').', r_pb='.($stats['rata_pbis'] ?? '-').")\n";
+        $prompt .= '- Butir lemah (D<0.20): '.$stats['butir_lemah']."\n";
+        $prompt .= '- Butir TK ekstrem (P<0.20 atau P>0.90): '.$stats['butir_p_ekstrem']."\n";
+        $prompt .= '- Duplikat internal: '.$stats['duplikat_internal']."\n";
+        $prompt .= '- Keterkaitan TP: '.$stats['ber_tp'].' butir ber-TP, '.$stats['ber_indikator'].' ber-indikator'."\n\n";
+        $prompt .= 'Sertakan: gambaran struktur bank, keragaman taksonomi & jenis soal, kelengkapan kuota, duplikasi, cakupan kalibrasi, dan rekomendasi perbaikan. Balas dalam bahasa Indonesia baku.';;
+
+        $report = $this->tanyaGemini($prompt, $request->user());
+
+        if ($report === null || trim($report) === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'AI tidak tersedia atau gagal. Periksa kunci Gemini.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'bank_id' => $bank->id,
+                'bank_code' => $bank->code,
+                'bank_name' => $bank->name,
+                'report' => $report,
+                'stats' => $stats,
             ],
         ]);
     }
@@ -949,5 +975,103 @@ class QualityDashboardController extends Controller
         }
 
         return $dist;
+    }
+
+    /**
+     * Satu panggilan Gemini untuk ketiga endpoint laporan AI (generate-report,
+     * suggest-revision, bank-report). Null bila kunci kosong, respons gagal,
+     * atau exception — pemanggil yang memutuskan pesan errornya.
+     */
+    private function tanyaGemini(string $prompt, ?User $user): ?string
+    {
+        $apiKey = app(AiKeyResolver::class)->forUser($user);
+        if ($apiKey === '') {
+            return null;
+        }
+
+        try {
+            $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+            $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+            $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+            $response = Http::timeout(45)->post($url, [
+                'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                'generationConfig' => ['temperature' => 0.6],
+            ]);
+
+            if ($response->successful()) {
+                return (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gemini quality report failed: '.$e->getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Statistik struktur bank untuk laporan naratif: komposisi jenis & taksonomi,
+     * kelengkapan kuota, cakupan TP, status kalibrasi empiris, dan duplikasi
+     * internal (fingerprint yang sama dihitung sekali per kemunculan ulang).
+     */
+    private function statistikBank(QuestionBank $bank): array
+    {
+        $base = Question::where('question_bank_id', $bank->id);
+        $total = (clone $base)->count();
+
+        $perJenis = (clone $base)
+            ->selectRaw('question_type, COUNT(*) as n')
+            ->groupBy('question_type')
+            ->pluck('n', 'question_type')
+            ->map(fn ($n) => (int) $n)
+            ->all();
+
+        $bloom = (clone $base)
+            ->whereNotNull('bloom_level')
+            ->selectRaw('UPPER(TRIM(bloom_level)) as lvl, COUNT(*) as n')
+            ->groupBy('lvl')
+            ->pluck('n', 'lvl')
+            ->map(fn ($n) => (int) $n)
+            ->all();
+
+        $terkalibrasi = (clone $base)->whereNotNull('facility_index')->count();
+        $lemah = (clone $base)->whereNotNull('discrimination_index')->where('discrimination_index', '<', 0.2)->count();
+        $pEkstrem = (clone $base)->whereNotNull('facility_index')
+            ->where(fn ($q) => $q->where('facility_index', '<', 0.2)->orWhere('facility_index', '>', 0.9))
+            ->count();
+
+        // Duplikat internal: fingerprint konten yang muncul lebih dari sekali.
+        $fingerprints = [];
+        $duplikat = 0;
+        foreach ((clone $base)->whereNotNull('content')->limit(1000)->pluck('content') as $konten) {
+            $fp = $this->duplicateDetector->fingerprint((string) $konten);
+            if ($fp === '') {
+                continue;
+            }
+            if (isset($fingerprints[$fp])) {
+                $duplikat++;
+            } else {
+                $fingerprints[$fp] = true;
+            }
+        }
+
+        $kelengkapan = $bank->periksaKelengkapanTampil();
+
+        return [
+            'total' => $total,
+            'per_jenis' => $perJenis,
+            'bloom' => $bloom,
+            'tampil' => (int) ($bank->total_displayed ?? 0),
+            'kelengkapan' => $kelengkapan,
+            'kartu_status' => $bank->kartuSoal?->status,
+            'terkalibrasi' => $terkalibrasi,
+            'rata_p' => ($r = (clone $base)->whereNotNull('facility_index')->avg('facility_index')) !== null ? round((float) $r, 3) : null,
+            'rata_d' => ($r = (clone $base)->whereNotNull('discrimination_index')->avg('discrimination_index')) !== null ? round((float) $r, 3) : null,
+            'rata_pbis' => ($r = (clone $base)->whereNotNull('point_biserial')->avg('point_biserial')) !== null ? round((float) $r, 3) : null,
+            'butir_lemah' => $lemah,
+            'butir_p_ekstrem' => $pEkstrem,
+            'duplikat_internal' => $duplikat,
+            'ber_tp' => (clone $base)->whereNotNull('tujuan_pembelajaran_id')->count(),
+            'ber_indikator' => (clone $base)->whereNotNull('competency_target')->where('competency_target', '!=', '')->count(),
+        ];
     }
 }

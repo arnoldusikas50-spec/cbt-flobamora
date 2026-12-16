@@ -79,8 +79,8 @@ QuestionBank (bank soal)
 |---|---|---|
 | TP | Generate KKTP (Gemini) | Generate TP dari CP/elemen; saran materi pokok |
 | Kartu Soal | Generate item dari TP, validasi ketercakupan TP, saran perbaikan (`generateItemsFromTp`, `validateCoverage`, `suggestImprovement`) | Generate butir_soal blueprint langsung dari TP (saat ini blueprint dihasilkan per item); saran alokasi jumlah butir per jenis |
-| Bank Soal | Generate butir (Gemini), generate dari item kartu (per item & massal), paraphrase, saran distraktor, validasi kualitas | Kalibrasi butir dari hasil analisis; validasi kualitas batch |
-| Ujian | Koreksi esai (opsional), saran revisi butir (`suggestRevision`) | Suggest remedial; laporan naratif kualitas |
+| Bank Soal | Generate butir (Gemini), generate dari item kartu (per item & massal), paraphrase, saran distraktor, validasi kualitas, laporan naratif bank (`bank-report`) | Validasi kualitas batch |
+| Ujian | Koreksi esai (opsional), saran revisi butir (`suggestRevision`), laporan naratif jadwal (`generate-report`), kalibrasi bank (`calibrate-bank`) | Suggest remedial |
 
 ## 4. Rencana Integrasi AI per Tahap
 
@@ -110,7 +110,7 @@ QuestionBank (bank soal)
 - ✅ Koreksi esai (opsional, persetujuan guru).
 - ➕ Suggest remedial: dari hasil ujian, AI sarankan butir remedial.
 - ➕ Analisis distraktor → saran revisi butir (butir dengan distraktor tidak berfungsi).
-- ➕ Generate laporan naratif: ringkasan kualitas butir & rekomendasi.
+- ✅ Generate laporan naratif: `generateReport` (per jadwal ujian) dan `generateBankReport` (per bank, tanpa perlu ujian) — keduanya lewat helper `tanyaGemini`.
 
 ## 5. Titik Integrasi AI yang Disarankan (konkret)
 
@@ -134,7 +134,8 @@ QuestionBank (bank soal)
 
 ### D. Analisis (QualityDashboardController)
 - ✅ `suggestRevision`: saran revisi butir dari analisis.
-- ➕ `generateReport`: laporan naratif kualitas butir & bank.
+- ✅ `generateReport`: laporan naratif kualitas butir per jadwal ujian.
+- ✅ `generateBankReport`: laporan naratif kualitas bank soal (struktur, taksonomi, kuota, duplikasi, kalibrasi, TP) — `POST cbt/quality/bank-report`.
 
 ## 6. Alur Terarah yang Diusulkan
 
@@ -181,10 +182,10 @@ QuestionBank (bank soal)
 3. ~~**Sedang**: Validasi ketercakupan TP (Tahap 2)~~ — ✅ terimplementasi (`validateCoverage`).
 4. ~~**Sedang**: Paraphrase/variant (anti-kebocoran)~~ — ✅ terimplementasi (`paraphraseQuestion`).
 5. ~~**Sedang**: Generate massal butir dari seluruh item kartu~~ — ✅ terimplementasi (`generateFromKartu`). Sisa: validasi kualitas batch.
-6. **Rendah**: Laporan naratif kualitas (Tahap 4), saran remedial.
+6. ~~**Rendah**: Laporan naratif kualitas (Tahap 4)~~ — ✅ terimplementasi (`generateReport` per jadwal, `generateBankReport` per bank). Sisa: saran remedial.
 
 ## 9. Status Saat Ini
 
-- AI sudah terintegrasi di: generate KKTP, generate TP dari CP (`generateTpFromCp`), generate item kisi dari TP, validasi ketercakupan TP, saran perbaikan kisi, generate butir soal (topik, dari item kartu, massal dari seluruh kartu), paraphrase, saran distraktor, validasi butir, koreksi esai (opsional), saran revisi butir.
-- Gap terbesar yang tersisa: **laporan naratif kualitas** bank/soal dan **saran remedial**; kalibrasi butir dari hasil analisis.
+- AI sudah terintegrasi di: generate KKTP, generate TP dari CP (`generateTpFromCp`), generate item kisi dari TP, validasi ketercakupan TP, saran perbaikan kisi, generate butir soal (topik, dari item kartu, massal dari seluruh kartu), paraphrase, saran distraktor, validasi butir, koreksi esai (opsional), saran revisi butir, laporan naratif kualitas (per jadwal `generateReport` & per bank `generateBankReport`), kalibrasi bank (`calibrateBank`).
+- Gap terbesar yang tersisa: **saran remedial** dari hasil ujian; validasi kualitas batch butir baru.
 - Integritas rantai TP → Kartu → Bank diperketat (lihat `ANALISIS_MENDALAM_TP_KARTU_SOAL_BANK_SOAL.md`): validasi TP seragam di semua jalur tulis, kuota & kunci jadwal ditegakkan, counter/status dihitung dari isi aktual.
