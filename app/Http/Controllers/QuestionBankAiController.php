@@ -6,6 +6,8 @@ use App\Enums\QuestionType;
 use App\Http\Controllers\Concerns\MenjagaBankSoal;
 use App\Models\AiGenerationLog;
 use App\Models\CapaianPembelajaran;
+use App\Models\Kartusoal;
+use App\Models\KartusoalItem;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Services\AiKeyResolver;
@@ -1325,7 +1327,266 @@ class QuestionBankAiController extends Controller
             ]);
         }
 
-        // Fallback: AI generate dari materi/indikator item.
+        // Fallback: AI generate dari materi/indikator item — logika yang sama
+        // dipakai generateFromKartu() untuk pengisian massal.
+        $hasil = $this->buatPgDariItemKartuAi($request, $bank, $item, $tujuanId ?: null);
+
+        if ($hasil['error'] !== null) {
+            return response()->json(['success' => false, 'message' => $hasil['error']], 422);
+        }
+
+        $question = $hasil['question'];
+        $bank->segarkanStatus();
+
+        if (! $item->soal_id) {
+            $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Butir soal dibuat dari kisi-kisi (AI).',
+            'question_id' => $question->id,
+            'ai_used' => $hasil['ai_used'],
+        ]);
+    }
+
+    /**
+     * Generate butir soal untuk SELURUH item kartu soal yang menaut bank ini
+     * dalam satu panggilan — pengganti memanggil generate-from-kartu-item
+     * berulang kali dari klien.
+     *
+     * Dua jalur per item, sama seperti generateFromKartuItem():
+     * - Item ber-blueprint (butir_soal/opsi/kunci terisi) disalin langsung;
+     *   slot (nomor, bucket jenis) yang sudah terisi tidak pernah ditimpa.
+     * - Item tanpa isi butir digenerate AI (PG) — dibatasi `batas_ai` per
+     *   panggilan supaya satu request tidak menjadi puluhan call Gemini.
+     *
+     * Item yang soalnya sudah ada di bank ini dilewati; sisa item AI di atas
+     * batas dilaporkan supaya klien bisa memanggil ulang.
+     */
+    public function generateFromKartu(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'bank_id' => ['required', 'integer', 'exists:question_banks,id'],
+            'batas_ai' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $bank = $this->bankBerwenang((int) $validated['bank_id']);
+        $kartu = $bank->kartuSoal;
+
+        if (! $kartu) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank soal ini belum dihubungkan dengan kartu soal.',
+            ], 422);
+        }
+
+        if ($this->isBankLockedBySchedule($bank)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank soal sedang aktif dipakai ujian.',
+            ], 422);
+        }
+
+        if ($tolak = $this->tolakLewatiDeadline()) {
+            return $tolak;
+        }
+
+        $batasAi = (int) ($validated['batas_ai'] ?? 10);
+        $items = $kartu->items()->with('soal')->get();
+
+        $dibuat = 0;
+        $dariBlueprint = 0;
+        $dariAi = 0;
+        $aiSebenarnya = 0;
+        $sudahAda = 0;
+        $tpDilepas = 0;
+        $sisaAi = 0;
+        $gagal = [];
+
+        foreach ($items as $item) {
+            // Butir yang sudah tertaut ke soal di bank INI tidak diproses ulang.
+            if ($item->soal_id && Question::whereKey($item->soal_id)
+                ->where('question_bank_id', $bank->id)->exists()) {
+                $sudahAda++;
+
+                continue;
+            }
+
+            // TP efektif yang sudah divalidasi terhadap bank — sama seperti
+            // jalur per item; yang tidak sah dilepas, bukan menggagalkan batch.
+            $tujuanId = (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id);
+            $tpSah = $tujuanId <= 0 || $this->tujuanValidForBank($bank, $tujuanId);
+
+            if ($tujuanId > 0 && ! $tpSah) {
+                $tpDilepas++;
+            }
+
+            $tujuanSimpan = $tpSah ? ($tujuanId ?: null) : null;
+            $sumber = $item->asQuestion();
+            $punyaIsi = $sumber !== null
+                && trim(strip_tags((string) $sumber->content)) !== '';
+
+            if ($punyaIsi) {
+                if ($violation = $this->quotaViolation($bank, $sumber->question_type)) {
+                    $gagal[] = "item #{$item->nomor}: {$violation}";
+
+                    continue;
+                }
+
+                $question = $this->buatBlueprintDariItemKartu($bank, $item, $sumber, $tujuanSimpan);
+
+                if ($question === null) {
+                    $sudahAda++;
+
+                    continue;
+                }
+
+                $dibuat++;
+                $dariBlueprint++;
+
+                continue;
+            }
+
+            // Item tanpa blueprint menunggu generate AI — dibatasi per panggilan.
+            if ($dariAi >= $batasAi) {
+                $sisaAi++;
+
+                continue;
+            }
+
+            $hasil = $this->buatPgDariItemKartuAi($request, $bank, $item, $tujuanSimpan);
+            $dariAi++;
+
+            if ($hasil['error'] !== null) {
+                $gagal[] = "item #{$item->nomor}: {$hasil['error']}";
+
+                continue;
+            }
+
+            $question = $hasil['question'];
+
+            if (! $item->soal_id) {
+                $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+            }
+
+            $dibuat++;
+
+            if ($hasil['ai_used']) {
+                $aiSebenarnya++;
+            }
+        }
+
+        if ($dibuat > 0) {
+            $bank->segarkanStatus();
+        }
+
+        $fallbackTemplate = $dariAi - $aiSebenarnya;
+        $pesan = "Generate massal selesai: {$dibuat} butir dibuat ({$dariBlueprint} dari blueprint, {$dariAi} via AI"
+            .($fallbackTemplate > 0 ? ", {$fallbackTemplate} fallback template" : '')
+            .').';
+
+        if ($sudahAda > 0) {
+            $pesan .= " {$sudahAda} item sudah punya butir di bank ini.";
+        }
+
+        if ($sisaAi > 0) {
+            $pesan .= " {$sisaAi} item tanpa blueprint menunggu giliran AI (batas {$batasAi}/panggilan) — panggil ulang untuk melanjutkan.";
+        }
+
+        if ($tpDilepas > 0) {
+            $pesan .= " {$tpDilepas} butir kehilangan Tujuan Pembelajaran karena tidak lagi sah untuk bank ini.";
+        }
+
+        if ($gagal !== []) {
+            $pesan .= ' Gagal: '.implode('; ', array_slice($gagal, 0, 5))
+                .(count($gagal) > 5 ? ' (dan '.(count($gagal) - 5).' lainnya)' : '');
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $pesan,
+            'data' => [
+                'dibuat' => $dibuat,
+                'dari_blueprint' => $dariBlueprint,
+                'dari_ai' => $dariAi,
+                'ai_sebenarnya' => $aiSebenarnya,
+                'sudah_ada' => $sudahAda,
+                'sisa_ai' => $sisaAi,
+                'tp_dilepas' => $tpDilepas,
+                'gagal' => count($gagal),
+            ],
+        ]);
+    }
+
+    /**
+     * Salin blueprint item kartu ke bank untuk generate massal. Slot
+     * (nomor, bucket jenis) yang sudah terisi — hidup maupun soft-deleted —
+     * tidak pernah ditimpa; null dikembalikan agar pemanggil menghitungnya
+     * sebagai sudah ada.
+     */
+    private function buatBlueprintDariItemKartu(
+        QuestionBank $bank,
+        KartusoalItem $item,
+        Question $source,
+        ?int $tujuanId
+    ): ?Question {
+        $bucket = Kartusoal::quotaKey($source->question_type?->value ?? 'pg');
+        $tipeBucket = $bucket === 'pgk' ? ['pgk', 'pgkk'] : [$source->question_type?->value ?? 'pg'];
+        $nomor = (int) ($item->nomor ?: (($bank->questions()->max('number') ?? 0) + 1));
+
+        $slotTerisi = Question::withTrashed()
+            ->where('question_bank_id', $bank->id)
+            ->where('number', $nomor)
+            ->whereIn('question_type', $tipeBucket)
+            ->exists();
+
+        if ($slotTerisi) {
+            return null;
+        }
+
+        $question = Question::create([
+            'question_bank_id' => $bank->id,
+            'number' => $nomor,
+            'question_type' => $source->question_type,
+            'content' => $source->content,
+            'options' => $source->options,
+            'answer_key' => $source->answer_key,
+            'weight' => $source->weight ?? 1.00,
+            'difficulty' => (int) ($source->difficulty ?? 2),
+            'bloom_level' => $source->bloom_level,
+            'competency_target' => $source->competency_target,
+            // TP efektif yang sudah divalidasi pemanggil — bukan kolom item mentah.
+            'tujuan_pembelajaran_id' => $tujuanId,
+            'stimulus' => $item->kartuSoal?->judul,
+        ]);
+
+        if (! $item->soal_id) {
+            $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+        }
+
+        return $question;
+    }
+
+    /**
+     * Fallback generate PG dari materi/indikator satu item kisi-kisi — logika
+     * yang dipakai generateFromKartuItem (per item) dan generateFromKartu
+     * (massal). Mengembalikan pertanyaan, atau pesan error siap-tampil.
+     *
+     * @return array{question: ?Question, error: ?string, ai_used: bool}
+     */
+    private function buatPgDariItemKartuAi(
+        Request $request,
+        QuestionBank $bank,
+        KartusoalItem $item,
+        ?int $tujuanId
+    ): array {
+        // Kuota kartu menahan penambahan PG — dicek sebelum memanggil AI supaya
+        // kuota penuh tidak membakar call Gemini yang pasti ditolak.
+        if ($violation = $this->quotaViolation($bank, QuestionType::SINGLE_CHOICE)) {
+            return ['question' => null, 'error' => $violation, 'ai_used' => false];
+        }
+
         $mapelNama = $bank->subject?->name ?? 'Umum';
         $materi = $item->materi ?: ($item->indikator_soal ?: 'materi umum');
         $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan Kurikulum Merdeka.\n\n";
@@ -1384,21 +1645,11 @@ class QuestionBankAiController extends Controller
         $this->catatAi($request, 'bank_soal_kartu_item', $prompt, $generated, $key === null || $alasanKualitas !== null ? 'gagal' : 'ok', 1);
 
         if ($key === null) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kunci jawaban AI tidak cocok dengan opsi yang dihasilkan. Ulangi generate.',
-            ], 422);
+            return ['question' => null, 'error' => 'Kunci jawaban AI tidak cocok dengan opsi yang dihasilkan. Ulangi generate.', 'ai_used' => $generated !== null];
         }
 
         if ($alasanKualitas !== null) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Butir AI dari kisi-kisi tidak lolos cek kualitas: '.$alasanKualitas.'. Ulangi generate.',
-            ], 422);
-        }
-
-        if ($violation = $this->quotaViolation($bank, QuestionType::SINGLE_CHOICE)) {
-            return response()->json(['success' => false, 'message' => $violation], 422);
+            return ['question' => null, 'error' => 'Butir AI dari kisi-kisi tidak lolos cek kualitas: '.$alasanKualitas.'. Ulangi generate.', 'ai_used' => true];
         }
 
         $number = (int) ($item->nomor ?: ($bank->questions()->max('number') ?? 0) + 1);
@@ -1413,23 +1664,13 @@ class QuestionBankAiController extends Controller
             'difficulty' => (int) ($item->tingkat_kesulitan ?? 2),
             'bloom_level' => $item->level_kognitif,
             'competency_target' => $item->indikator_soal,
-            // TP efektif yang sudah divalidasi di awal — bukan kolom item mentah,
+            // TP efektif yang sudah divalidasi pemanggil — bukan kolom item mentah,
             // supaya TP yang hanya ada di soal tautan tidak hilang.
-            'tujuan_pembelajaran_id' => $tujuanId ?: null,
+            'tujuan_pembelajaran_id' => $tujuanId,
             'stimulus' => $item->materi,
         ]);
-        $bank->segarkanStatus();
 
-        if (! $item->soal_id) {
-            $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Butir soal dibuat dari kisi-kisi (AI).',
-            'question_id' => $question->id,
-            'ai_used' => $generated !== null,
-        ]);
+        return ['question' => $question, 'error' => null, 'ai_used' => $generated !== null];
     }
 
     /**

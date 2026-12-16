@@ -639,6 +639,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 ->middleware(['auth', 'cbt.role:admin,guru,panitia'])
                 ->name('questions.import');
             Route::post('/generate-from-kartu-item', [QuestionBankAiController::class, 'generateFromKartuItem'])->name('generate_from_kartu_item');
+            Route::post('/generate-from-kartu', [QuestionBankAiController::class, 'generateFromKartu'])->name('generate_from_kartu');
             Route::post('/paraphrase-question', [QuestionBankAiController::class, 'paraphraseQuestion'])->name('paraphrase_question');
             Route::post('/improve-distractors', [QuestionBankAiController::class, 'improveDistractors'])->name('improve_distractors');
             Route::post('/validate-question', [QuestionBankAiController::class, 'validateQuestion'])->name('validate_question');

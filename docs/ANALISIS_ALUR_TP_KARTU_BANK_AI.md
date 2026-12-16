@@ -63,7 +63,7 @@ QuestionBank (bank soal)
 - Dibuat langsung (manual/import/AI) atau di-generate dari kartu soal approved.
 - Kuota per jenis (pg, pgk, jodohkan, isian, esai) diset; butir dipilih (tampilkan) sesuai kuota.
 - AI: `QuestionBankAiController::generateAi`/`saveAiGenerated` — generate butir soal dengan Gemini (5 tipe, stimulus tabel/grafik/narasi/fiksi/kasus), fallback template.
-- AI dari kisi-kisi: `generateFromKartuItem` — menyalin blueprint item kartu atau fallback generate AI dari materi/indikator item.
+- AI dari kisi-kisi: `generateFromKartuItem` — menyalin blueprint item kartu atau fallback generate AI dari materi/indikator item; `generateFromKartu` — pengisian massal seluruh item kartu (blueprint langsung, item kosong via AI dengan `batas_ai` per panggilan).
 - AI lainnya: `paraphraseQuestion` (variant anti-kebocoran), `improveDistractors` (saran perbaikan pengecoh), `validateQuestion` (cek kualitas butir).
 - Sinkronisasi bank ↔ kartu: `syncKartu` menyalin butir dari kisi-kisi ke bank (kunci slot = nomor + bucket jenis).
 
@@ -79,7 +79,7 @@ QuestionBank (bank soal)
 |---|---|---|
 | TP | Generate KKTP (Gemini) | Generate TP dari CP/elemen; saran materi pokok |
 | Kartu Soal | Generate item dari TP, validasi ketercakupan TP, saran perbaikan (`generateItemsFromTp`, `validateCoverage`, `suggestImprovement`) | Generate butir_soal blueprint langsung dari TP (saat ini blueprint dihasilkan per item); saran alokasi jumlah butir per jenis |
-| Bank Soal | Generate butir (Gemini), generate dari item kartu, paraphrase, saran distraktor, validasi kualitas | Generate massal per seluruh kartu sekaligus; kalibrasi butir dari hasil analisis |
+| Bank Soal | Generate butir (Gemini), generate dari item kartu (per item & massal), paraphrase, saran distraktor, validasi kualitas | Kalibrasi butir dari hasil analisis; validasi kualitas batch |
 | Ujian | Koreksi esai (opsional), saran revisi butir (`suggestRevision`) | Suggest remedial; laporan naratif kualitas |
 
 ## 4. Rencana Integrasi AI per Tahap
@@ -103,7 +103,7 @@ QuestionBank (bank soal)
 - ✅ Paraphrase/variant: `paraphraseQuestion` (anti-kebocoran).
 - ✅ Saran distraktor: `improveDistractors`.
 - ✅ Validasi kualitas: `validateQuestion`.
-- ➕ Generate massal seluruh item kartu sekaligus (saat ini per item).
+- ✅ Generate massal seluruh item kartu sekaligus: `generateFromKartu` — blueprint disalin langsung, item tanpa isi diisi AI per `batas_ai`, sisa dilaporkan untuk panggilan berikutnya.
 - ➕ Validasi kualitas butir baru secara batch.
 
 ### Tahap 4 — Ujian & Analisis (sebagian)
@@ -127,6 +127,7 @@ QuestionBank (bank soal)
 ### C. Bank Soal Controller (`QuestionBankAiController`)
 - ✅ `generateAi`, `generateSimilarAi`, `saveAiGenerated`.
 - ✅ `generateFromKartuItem`: butir dari kisi-kisi (blueprint atau fallback AI).
+- ✅ `generateFromKartu`: pengisian massal seluruh item kartu — `POST cbt/question-banks/generate-from-kartu` (bank_id, batas_ai opsional).
 - ✅ `improveDistractors`: saran perbaikan pengecoh.
 - ✅ `validateQuestion`: cek kualitas butir.
 - ✅ `paraphraseQuestion`: variant anti-kebocoran.
@@ -179,11 +180,11 @@ QuestionBank (bank soal)
 2. ~~**Tinggi**: Generate butir dari kisi-kisi item (Tahap 3)~~ — ✅ terimplementasi (`generateFromKartuItem`).
 3. ~~**Sedang**: Validasi ketercakupan TP (Tahap 2)~~ — ✅ terimplementasi (`validateCoverage`).
 4. ~~**Sedang**: Paraphrase/variant (anti-kebocoran)~~ — ✅ terimplementasi (`paraphraseQuestion`).
-5. **Sedang**: Generate massal butir dari seluruh item kartu; validasi kualitas batch.
+5. ~~**Sedang**: Generate massal butir dari seluruh item kartu~~ — ✅ terimplementasi (`generateFromKartu`). Sisa: validasi kualitas batch.
 6. **Rendah**: Laporan naratif kualitas (Tahap 4), saran remedial.
 
 ## 9. Status Saat Ini
 
-- AI sudah terintegrasi di: generate KKTP, generate item kisi dari TP, validasi ketercakupan TP, saran perbaikan kisi, generate butir soal (topik & dari item kartu), paraphrase, saran distraktor, validasi butir, koreksi esai (opsional), saran revisi butir.
-- Gap terbesar yang tersisa: **generate massal butir dari seluruh kartu** dan **laporan naratif kualitas**; TP→CP generation masih manual.
+- AI sudah terintegrasi di: generate KKTP, generate TP dari CP (`generateTpFromCp`), generate item kisi dari TP, validasi ketercakupan TP, saran perbaikan kisi, generate butir soal (topik, dari item kartu, massal dari seluruh kartu), paraphrase, saran distraktor, validasi butir, koreksi esai (opsional), saran revisi butir.
+- Gap terbesar yang tersisa: **laporan naratif kualitas** bank/soal dan **saran remedial**; kalibrasi butir dari hasil analisis.
 - Integritas rantai TP → Kartu → Bank diperketat (lihat `ANALISIS_MENDALAM_TP_KARTU_SOAL_BANK_SOAL.md`): validasi TP seragam di semua jalur tulis, kuota & kunci jadwal ditegakkan, counter/status dihitung dari isi aktual.
