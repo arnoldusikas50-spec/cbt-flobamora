@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\QuestionType;
+use App\Http\Controllers\Concerns\MenjagaBankSoal;
 use App\Http\Requests\QuestionBank\KartusoalActionRequest;
 use App\Http\Requests\QuestionBank\StoreKartusoalItemRequest;
 use App\Http\Requests\QuestionBank\StoreKartusoalRequest;
@@ -29,6 +30,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class KartusoalController extends Controller
 {
+    use MenjagaBankSoal;
+
     /* ------------------------------------------------------------------
      | Otorisasi owner
      ------------------------------------------------------------------ */
@@ -327,17 +330,33 @@ class KartusoalController extends Controller
             ], 422);
         }
 
-        // Mapel/periode adalah konteks TP butir. Mengubahnya tanpa merekonsiliasi
-        // butir akan meninggalkan TP yang tidak lagi cocok (dan ikut tersalin ke bank).
+        // Mapel/periode/guru pengampu adalah konteks TP butir. Mengubahnya tanpa
+        // merekonsiliasi butir akan meninggalkan TP yang tidak lagi cocok (dan ikut
+        // tersalin ke bank). Aturannya sama dengan gerbang tulis butir: TP harus
+        // cocok mapel/periode, dipakai guru pemilik kartu (atau master CP), dan
+        // setingkat kartu.
         $subjectBaru = $request->integer('subject_id') ?: $kartu->subject_id;
         $tahunBaru = $request->integer('academic_year_id') ?: $kartu->academic_year_id;
         $semesterBaru = $request->integer('academic_semester_id') ?: $kartu->academic_semester_id;
+        $levelBaru = $request->input('level', $kartu->level);
+        $user = $request->user();
 
-        $petaBerubah = (int) $subjectBaru !== (int) $kartu->subject_id
+        // Guru yang mengelola kartu selalu memakai teacher_id-nya sendiri (F10:
+        // created_by dan teacher_id tidak boleh menunjuk orang berbeda). Admin/
+        // panitia bebas memilih guru pengampu.
+        $teacherId = $user?->hasRole(['admin', 'panitia'])
+            ? ($request->integer('teacher_id') ?: ($kartu->teacher_id ?: $user->teacher?->id))
+            : ($user->teacher?->id ?? $kartu->teacher_id);
+
+        // Perubahan penanggung jawab (teacher_id) sengaja tidak memicu rekonsiliasi:
+        // admin memang boleh menugaskan kartu ke guru lain, dan TP butir divalidasi
+        // ulang terhadap pemilik BANK saat butir disalin — bukan terhadap kartu.
+        $konteksBerubah = (int) $subjectBaru !== (int) $kartu->subject_id
             || (int) $tahunBaru !== (int) $kartu->academic_year_id
-            || (int) $semesterBaru !== (int) $kartu->academic_semester_id;
+            || (int) $semesterBaru !== (int) $kartu->academic_semester_id
+            || (string) $levelBaru !== (string) $kartu->level;
 
-        if ($petaBerubah) {
+        if ($konteksBerubah) {
             $kartu->loadMissing('items.soal');
 
             $tujuanIds = $kartu->items
@@ -347,24 +366,28 @@ class KartusoalController extends Controller
                 ->values();
 
             if ($tujuanIds->isNotEmpty()) {
-                $sah = CapaianPembelajaran::query()
-                    ->cocokUntuk($subjectBaru ?: null, $tahunBaru ?: null, $semesterBaru ?: null)
+                // Probe kartu dengan konteks BARU: tujuanQuery() menerapkan
+                // aktif+approved, mapel/periode, kepemilikan guru, dan tingkat —
+                // aturan yang sama dengan tujuanUntukKartu() pada jalur tulis butir.
+                $probe = new Kartusoal;
+                $probe->subject_id = $subjectBaru ?: null;
+                $probe->academic_year_id = $tahunBaru ?: null;
+                $probe->academic_semester_id = $semesterBaru ?: null;
+                $probe->level = $levelBaru;
+                $probe->teacher_id = $teacherId ?: null;
+
+                $sah = KartusoalValidasiService::tujuanQuery($probe)
                     ->whereIn('id', $tujuanIds->all())
                     ->count();
 
                 if ($sah !== $tujuanIds->count()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Mapel/periode kartu tidak dapat diubah karena ada butir yang memakai Tujuan Pembelajaran di luar mapel/periode baru. Perbarui atau lepaskan TP butir tersebut terlebih dahulu.',
+                        'message' => 'Mapel/periode/guru/tingkat kartu tidak dapat diubah karena ada butir yang memakai Tujuan Pembelajaran di luar konteks baru (Tidak aktif, belum disetujui, bukan milik guru pengampu, atau tingkatnya tidak cocok). Perbarui atau lepaskan TP butir tersebut terlebih dahulu.',
                     ], 422);
                 }
             }
         }
-
-        $user = $request->user();
-        $teacherId = $user?->hasRole(['admin', 'panitia'])
-            ? ($request->integer('teacher_id') ?: ($kartu->teacher_id ?: $user->teacher?->id))
-            : ($kartu->teacher_id ?: $user?->teacher?->id);
 
         $kartu->update([
             'judul' => $request->input('judul', $kartu->judul),
@@ -945,7 +968,7 @@ class KartusoalController extends Controller
      */
     public function duplicate(Request $request, int $id): JsonResponse
     {
-        $kartu = Kartusoal::with('items')->findOrFail($id);
+        $kartu = Kartusoal::with('items.soal')->findOrFail($id);
 
         if (! $this->canManageKartu($kartu)) {
             return response()->json([
@@ -967,24 +990,7 @@ class KartusoalController extends Controller
             ], 422);
         }
 
-        // TP hanya sah bila terdaftar untuk mapel & periode tujuan; aturan yang sama
-        // dengan jalur tulis butir, ditambah kepemilikan guru untuk salinan milik guru.
-        $tujuanIds = $kartu->items->pluck('tujuan_pembelajaran_id')->filter()->unique()->values()->all();
-
-        $tujuanSah = [];
-        if ($tujuanIds !== []) {
-            $user = $request->user();
-
-            $tujuanSah = CapaianPembelajaran::query()
-                ->cocokUntuk($kartu->subject_id ?: null, (int) $validated['academic_year_id'], (int) $validated['academic_semester_id'])
-                ->when(! $user?->hasRole(['admin', 'panitia']), fn ($q) => $q->dipakaiOleh($user?->teacher?->id))
-                ->whereIn('id', $tujuanIds)
-                ->pluck('id')
-                ->map(fn ($v) => (int) $v)
-                ->all();
-        }
-
-        $salinan = DB::transaction(function () use ($kartu, $validated, $request, $tujuanSah) {
+        $salinan = DB::transaction(function () use ($kartu, $validated, $request) {
             $baru = Kartusoal::create([
                 'judul' => trim((string) ($validated['judul'] ?? '')) ?: $kartu->judul,
                 'deskripsi' => $kartu->deskripsi,
@@ -1000,8 +1006,19 @@ class KartusoalController extends Controller
                 'sync_uuid' => (string) Str::uuid(),
             ]);
 
+            // TP efektif tiap butir = kolom butir, fallback TP soal bank tautan —
+            // sama seperti asQuestion()/analisis(), jadi butir yang TP-nya hanya
+            // ada di soal tautan tidak kehilangan TP saat disalin sebagai blueprint.
+            // Himpunan yang sah dihitung terhadap kartu BARU (periode tujuan,
+            // guru pengampu, tingkat) lewat tujuanUntukKartu — satu definisi dengan
+            // gerbang tulis butir.
+            $tujuanSah = KartusoalValidasiService::tujuanUntukKartu($baru)
+                ->pluck('id')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+
             foreach ($kartu->items as $item) {
-                $tujuanId = $item->tujuan_pembelajaran_id;
+                $tujuanId = $item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id;
 
                 KartusoalItem::create([
                     'kartu_soal_id' => $baru->id,
@@ -1631,6 +1648,7 @@ class KartusoalController extends Controller
             $cloned = 0;
             $skipped = 0;
             $authored = 0;
+            $tpDilepas = 0;
 
             foreach ($kartu->items as $idx => $item) {
                 $source = $item->asQuestion();
@@ -1639,6 +1657,15 @@ class KartusoalController extends Controller
                     $skipped++;
 
                     continue;
+                }
+
+                // TP disalin hanya bila masih sah untuk bank baru (mapel/periode/
+                // pemilik bank). Kartu dan bank bisa saja menunjuk guru berbeda
+                // (created_by vs teacher_id), jadi TP tidak disalin mentah.
+                $tpId = $source->tujuan_pembelajaran_id;
+                if ($tpId && ! $this->tujuanValidForBank($bank, (int) $tpId)) {
+                    $tpId = null;
+                    $tpDilepas++;
                 }
 
                 $number = (int) ($item->nomor ?: $idx + 1);
@@ -1663,7 +1690,7 @@ class KartusoalController extends Controller
                     'competency_target' => $source->competency_target
                         ? mb_substr((string) $source->competency_target, 0, 255)
                         : null,
-                    'tujuan_pembelajaran_id' => $source->tujuan_pembelajaran_id,
+                    'tujuan_pembelajaran_id' => $tpId,
                 ]);
 
                 // Butir blueprint menjadi soal sungguhan di bank baru, jadi tautkan kembali ke item.
@@ -1685,11 +1712,15 @@ class KartusoalController extends Controller
                 ], 422);
             }
 
+            // Counter & status diturunkan dari isi aktual + rencana tampil kartu,
+            // bukan ditulis manual — satu definisi "selesai" dengan jalur lain.
+            // total_displayed tetap ditulis di sini karena itu nilai RENCANA
+            // (fallback kuota getPlannedQuotas), bukan counter aktual.
             $bank->update([
-                'total_questions' => $cloned,
                 'total_displayed' => $cloned,
                 'quota_config' => Kartusoal::quotaConfigFromCounts($counts),
             ]);
+            $bank->segarkanStatus();
 
             $detail = "Membuat Bank Soal {$bank->code} dengan {$cloned} butir soal.";
 
@@ -1697,7 +1728,15 @@ class KartusoalController extends Controller
                 $detail .= " ({$authored} butir ditulis dari kisi-kisi)";
             }
 
-            $this->catatAudit($kartu->id, 'GENERATE_BANK', $skipped > 0 ? "{$detail} ({$skipped} item dilewati)" : $detail);
+            if ($tpDilepas > 0) {
+                $detail .= " ({$tpDilepas} butir kehilangan Tujuan Pembelajaran karena tidak lagi sah untuk bank)";
+            }
+
+            if ($skipped > 0) {
+                $detail .= " ({$skipped} item dilewati)";
+            }
+
+            $this->catatAudit($kartu->id, 'GENERATE_BANK', $detail);
 
             DB::commit();
 

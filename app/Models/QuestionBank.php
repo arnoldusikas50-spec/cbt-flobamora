@@ -292,6 +292,27 @@ class QuestionBank extends Model
     }
 
     /**
+     * Hitung ulang penghitung butir dan status selesai dari isi aktual.
+     *
+     * Satu-satunya definisi "selesai" adalah periksaKelengkapanTampil(): bank
+     * dianggap selesai bila setiap kelompok yang punya target tampil_* sudah
+     * memenuhinya. Semua jalur mutasi butir harus memanggil ini, bukan menulis
+     * total_questions/status_soal sendiri, supaya counter tidak pernah menyimpang
+     * dari tabel questions.
+     */
+    public function segarkanStatus(): self
+    {
+        $this->total_questions = $this->questions()->count();
+        // total_displayed SENGAJA tidak disentuh: kolom ini dipakai getPlannedQuotas()
+        // sebagai fallback target tampil_pg, jadi menimpanya dari isi aktual akan
+        // mengubah rencana kuota bank yang belum punya quota_config.
+        $this->status_soal = $this->periksaKelengkapanTampil()['selesai'] ? 1 : 0;
+        $this->save();
+
+        return $this;
+    }
+
+    /**
      * Bank dianggap selesai bila setiap jenis yang punya target tampil sudah
      * memenuhi targetnya (port CI4 Cbtbanksoal::syncBankStatus). Jenis tanpa
      * target diabaikan; bank kosong tidak pernah dianggap selesai.

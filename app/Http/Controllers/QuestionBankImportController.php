@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\QuestionType;
 use App\Http\Controllers\Concerns\MenjagaBankSoal;
 use App\Http\Requests\QuestionBank\ImportQuestionsRequest;
+use App\Models\Kartusoal;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Services\QuestionAssetService;
@@ -72,17 +73,32 @@ class QuestionBankImportController extends Controller
             return $tolak;
         }
 
+        // Impor menulis banyak butir sekaligus — bank yang sedang dipakai jadwal
+        // ujian aktif terkunci seperti jalur tulis lainnya.
+        if ($this->isBankLockedBySchedule($bank)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank Soal sedang digunakan dalam jadwal ujian aktif dan tidak dapat diubah.',
+            ], 422);
+        }
+
         $replace = (bool) $request->boolean('replace', false);
         $rawSoal = $request->input('soal', []);
 
         $counts = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
         $inserted = 0;
 
-        DB::transaction(function () use ($bank, $replace, $rawSoal, &$counts, &$inserted) {
+        try {
+            DB::transaction(function () use ($bank, $replace, $rawSoal, &$counts, &$inserted) {
             if ($replace) {
                 $bank->questions()->delete();
                 $bank->update(['total_questions' => 0]);
             }
+
+            // Kuota kartu soal ditegakkan juga untuk impor: rencana dihitung sekali
+            // (setelah replace mengosongkan bank), lalu diisi bertahap per bucket.
+            $rencana = $this->rencanaKuotaBank($bank);
+            $isiPerBucket = $rencana === null ? [] : $this->isiKuotaPerBucket($bank);
 
             foreach ($rawSoal as $jenis => $nomors) {
                 $jenisInt = (int) $jenis;
@@ -182,13 +198,36 @@ class QuestionBankImportController extends Controller
                             break;
                     }
 
+                    if ($rencana !== null) {
+                        $bucket = Kartusoal::quotaKey($questionType->value);
+                        $planned = $rencana[$bucket] ?? 0;
+                        $isi = $isiPerBucket[$bucket] ?? 0;
+
+                        if ($planned <= 0) {
+                            throw new \DomainException('Jenis soal tidak memiliki item rencana pada Kartu Soal tertaut.');
+                        }
+
+                        if ($isi + 1 > $planned) {
+                            throw new \DomainException("Kuota soal jenis ini sudah penuh sesuai Kartu Soal (rencana: {$planned}, terisi: {$isi}).");
+                        }
+
+                        $isiPerBucket[$bucket] = $isi + 1;
+                    }
+
                     Question::create($data);
                     $inserted++;
                 }
             }
 
-            $bank->increment('total_questions', $inserted);
-        });
+            // Counter & status dihitung ulang dari isi aktual setelah impor.
+            $bank->segarkanStatus();
+            });
+        } catch (\DomainException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Impor dibatalkan: '.$e->getMessage(),
+            ], 422);
+        }
 
         return response()->json([
             'success' => true,

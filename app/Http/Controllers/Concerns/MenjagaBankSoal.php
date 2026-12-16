@@ -6,6 +6,7 @@ use App\Enums\QuestionType;
 use App\Models\AppSetting;
 use App\Models\CapaianPembelajaran;
 use App\Models\Kartusoal;
+use App\Models\Question;
 use App\Models\QuestionBank;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -116,25 +117,49 @@ trait MenjagaBankSoal
     }
 
     /**
+     * Rencana kuota per bucket jenis soal dari kartu soal yang menaut bank ini.
+     * Satu-satunya sumber kuota untuk bank tertaut kartu; null bila bank tidak
+     * tertaut kartu (bank mandiri tidak punya batas rencana).
+     *
+     * @return array<string, int>|null
+     */
+    protected function rencanaKuotaBank(QuestionBank $bank): ?array
+    {
+        $kartu = $bank->kartu_soal_id ? $bank->kartuSoal : null;
+
+        return $kartu ? $kartu->plannedCountsByType() : null;
+    }
+
+    /**
+     * Jumlah butir tersimpan per bucket kuota (pg/pgk/jodohkan/isian/esai).
+     *
+     * @return array<string, int>
+     */
+    protected function isiKuotaPerBucket(QuestionBank $bank): array
+    {
+        return Question::where('question_bank_id', $bank->id)
+            ->get(['question_type'])
+            ->countBy(fn ($q) => Kartusoal::quotaKey(QuestionBank::tipeNilai($q->question_type)))
+            ->all();
+    }
+
+    /**
      * Kuota butir per jenis soal dari kartu soal (port CI4 getPlannedQuotaByJenis +
-     * ensurePlannedQuotaAvailable). Ditegakkan untuk guru pada bank yang terikat kartu soal.
+     * ensurePlannedQuotaAvailable). Berlaku untuk SEMUA role pada bank yang terikat
+     * kartu soal — rencana kartu adalah batas jumlah butir bank, bukan sekadar
+     * panduan untuk guru.
      * Mengembalikan pesan penolakan, atau null bila penambahan diizinkan.
      */
     protected function quotaViolation(QuestionBank $bank, QuestionType $type, int $requested = 1, ?int $ignoreQuestionId = null): ?string
     {
-        if (! $bank->kartu_soal_id || ! auth()->user()?->hasRole('guru')) {
+        $rencana = $this->rencanaKuotaBank($bank);
+
+        if ($rencana === null) {
             return null;
         }
 
-        $kartu = $bank->kartuSoal;
-
-        if (! $kartu) {
-            return null;
-        }
-
-        // PG Kompleks dan subtipe Benar/Salah-nya berbagi satu kuota jenis 2.
         $bucket = Kartusoal::quotaKey($type->value);
-        $planned = $kartu->plannedCountsByType()[$bucket] ?? 0;
+        $planned = $rencana[$bucket] ?? 0;
 
         if ($planned <= 0) {
             return 'Jenis soal ini belum memiliki item rencana pada Kartu Soal.';

@@ -57,6 +57,82 @@ class StoreQuestionBankRequest extends FormRequest
         return $id ? QuestionBank::find($id) : null;
     }
 
+    /**
+     * Bank yang sudah tertaut kartu soal tetap tunduk pada peta kartu itu, bahkan
+     * ketika request tidak mengirim `kartu_soal_id`. Tanpa pemeriksaan ini, update
+     * parsial (mapel/jenis ujian/periode) dapat mengubah peta bank lepas dari kartu
+     * yang masih tertaut. Dilewati bila `kartu_soal_id` memang dikirim — termasuk
+     * null untuk melepas tautan — karena itu ditangani blok validasi tautan.
+     */
+    private function validasiPetaTerhadapKartuTersimpan(Validator $validator, bool $isStaff): void
+    {
+        if (array_key_exists('kartu_soal_id', $this->all())) {
+            return;
+        }
+
+        $bank = $this->bankTersimpan();
+        $kartu = $bank?->kartuSoal;
+
+        if (! $kartu) {
+            return;
+        }
+
+        $menyentuhPeta = collect(['subject_id', 'exam_type_id', 'academic_year_id', 'academic_semester_id'])
+            ->contains(fn (string $field) => $this->exists($field));
+
+        if (! $menyentuhPeta) {
+            return;
+        }
+
+        $pesan = [
+            'subject_id' => 'Mapel bank soal harus sama dengan mapel Kartu Soal yang tertaut.',
+            'exam_type_id' => 'Jenis ujian bank soal harus sama dengan jenis ujian Kartu Soal yang tertaut.',
+            'academic_year_id' => 'Tahun pelajaran bank soal harus sama dengan Kartu Soal yang tertaut.',
+            'academic_semester_id' => 'Semester bank soal harus sama dengan Kartu Soal yang tertaut.',
+        ];
+
+        foreach ($pesan as $field => $message) {
+            if (! $kartu->{$field}) {
+                continue;
+            }
+
+            // Nilai efektif = input bila dikirim, kalau tidak nilai bank tersimpan.
+            $efektif = $this->exists($field) ? (int) $this->input($field) : (int) $bank->{$field};
+
+            if ($efektif !== (int) $kartu->{$field}) {
+                $validator->errors()->add($field, $message);
+            }
+        }
+
+        // Guru tetap harus bisa memakai kartu yang tertaut: kartu harus miliknya dan
+        // mapelnya masih punya TP yang boleh dipakai dirinya.
+        if (! $isStaff && $this->user()?->hasRole('guru')) {
+            $user = $this->user();
+
+            if ((int) $kartu->created_by !== (int) $user?->id) {
+                $validator->errors()->add('kartu_soal_id', 'Kartu Soal tertaut bukan milik Anda. Lepaskan tautan atau hubungi pemilik kartu.');
+            }
+
+            if ($kartu->subject_id) {
+                $mapelBank = (int) ($this->exists('subject_id') ? $this->input('subject_id') : $bank->subject_id);
+                $tahunBank = (int) ($this->exists('academic_year_id') ? $this->input('academic_year_id') : $bank->academic_year_id);
+                $semesterBank = (int) ($this->exists('academic_semester_id') ? $this->input('academic_semester_id') : $bank->academic_semester_id);
+
+                $hasTujuan = CapaianPembelajaran::query()
+                    ->cocokUntuk($mapelBank ?: null, $tahunBank ?: null, $semesterBank ?: null)
+                    ->dipakaiOleh($user?->teacher?->id)
+                    ->exists();
+
+                if (! $hasTujuan) {
+                    $validator->errors()->add(
+                        'subject_id',
+                        'Mapel ini belum memiliki Tujuan Pembelajaran yang cocok untuk Anda. Lengkapi alur: Tujuan Pembelajaran → Kartu Soal → Bank Soal.'
+                    );
+                }
+            }
+        }
+    }
+
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
@@ -77,6 +153,8 @@ class StoreQuestionBankRequest extends FormRequest
             $kartu = $this->linkedKartu();
 
             if (! $kartu) {
+                $this->validasiPetaTerhadapKartuTersimpan($validator, $isStaff);
+
                 return;
             }
 

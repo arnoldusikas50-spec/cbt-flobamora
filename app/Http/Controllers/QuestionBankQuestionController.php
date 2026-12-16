@@ -413,7 +413,6 @@ class QuestionBankQuestionController extends Controller
                 ...$tujuanField,
             ];
             $question = Question::create($createData);
-            $bank->increment('total_questions');
         }
 
         // Audit trail perubahan butir soal.
@@ -430,12 +429,10 @@ class QuestionBankQuestionController extends Controller
             // Audit gagal tidak boleh menggagalkan simpan.
         }
 
-        // Sync bank status
-        $totalCreated = $bank->questions()->count();
-        $targetCount = $bank->getTotalTargetCount();
-        if ($totalCreated >= $targetCount && $targetCount > 0) {
-            $bank->update(['status_soal' => 1]);
-        }
+        // Sync bank status: counter & status selesai dihitung ulang dari isi
+        // aktual + rencana tampil, bukan dinaikkan manual.
+        $bank->segarkanStatus();
+        $totalCreated = $bank->total_questions;
 
         // Fetch numbers of completed and incomplete questions
         $allQuestions = $bank->questions()->get(['id', 'number', 'question_type', 'options', 'answer_key']);
@@ -549,7 +546,7 @@ class QuestionBankQuestionController extends Controller
         }
 
         $question = Question::create($validated);
-        $bank->increment('total_questions');
+        $bank->segarkanStatus();
 
         return response()->json([
             'success' => true,
@@ -587,9 +584,7 @@ class QuestionBankQuestionController extends Controller
         }
 
         $question->delete();
-        if ($bank->total_questions > 0) {
-            $bank->decrement('total_questions');
-        }
+        $bank->segarkanStatus();
 
         return response()->json([
             'success' => true,

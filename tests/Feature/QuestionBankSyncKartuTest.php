@@ -101,12 +101,14 @@ test('sinkron menulis nomor, tipe, konten, opsi, dan kunci dari item kisi-kisi',
 test('nomor yang sudah terisi tidak ditimpa dan dilaporkan apa adanya', function () {
     itemKartu($this->kartu, ['nomor' => 4, 'butir_soal' => '<p>Rencana kisi-kisi</p>']);
 
+    // Slot dihitung per (nomor, bucket jenis): PG #4 menempati slot PG #4,
+    // jadi butir kisi-kisi PG tidak boleh menimpanya.
     $punya = Question::create([
         'question_bank_id' => $this->bank->id,
-        'question_type' => 'esai',
+        'question_type' => 'pg',
         'number' => 4,
         'content' => '<p>Hasil sunting guru</p>',
-        'answer_key' => ['jawaban panjang'],
+        'answer_key' => ['A'],
     ]);
 
     $this->actingAs($this->admin)
@@ -118,7 +120,31 @@ test('nomor yang sudah terisi tidak ditimpa dan dilaporkan apa adanya', function
 
     expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(1)
         ->and($punya->fresh()->content)->toBe('<p>Hasil sunting guru</p>')
-        ->and($this->bank->fresh()->total_questions)->toBe(0);
+        // Counter bank ikut disegarkan dari isi aktual — bukan dibiarkan 0.
+        ->and($this->bank->fresh()->total_questions)->toBe(1);
+});
+
+test('nomor yang sama pada bucket jenis berbeda tidak saling menutupi', function () {
+    itemKartu($this->kartu, ['nomor' => 4, 'butir_soal' => '<p>Rencana kisi-kisi PG</p>']);
+
+    // Esai #4 dan PG #4 adalah dua slot berbeda (sama seperti editor butir),
+    // jadi sinkron tetap menulis PG #4 di samping Esai #4.
+    Question::create([
+        'question_bank_id' => $this->bank->id,
+        'question_type' => 'esai',
+        'number' => 4,
+        'content' => '<p>Esai guru</p>',
+        'answer_key' => ['jawaban panjang'],
+    ]);
+
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.sync_kartu'), ['bank_id' => $this->bank->id])
+        ->assertOk()
+        ->assertJsonPath('bertambah', 1)
+        ->assertJsonPath('sudah_ada', 0);
+
+    expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(2)
+        ->and($this->bank->fresh()->total_questions)->toBe(2);
 });
 
 test('item kisi-kisi tanpa isi butir tidak menulis baris dan dilaporkan terpisah', function () {

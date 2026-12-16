@@ -242,7 +242,22 @@ class QuestionBankController extends Controller
             $data['teacher_id'] = $teacherId;
         }
 
-        if ($request->has('quota_config')) {
+        // Field ringkasan adalah hasil hitung, bukan input: bank baru selalu kosong
+        // dan statusnya belum selesai. quota_config/total_displayed untuk bank
+        // tertaut kartu diturunkan server-side dari kartu — bukan dari klien.
+        unset($data['total_questions'], $data['status_soal']);
+
+        $kartu = ! empty($data['kartu_soal_id']) ? Kartusoal::find($data['kartu_soal_id']) : null;
+
+        if ($kartu) {
+            $data['quota_config'] = $kartu->quotaConfigFromItems();
+            $data['total_displayed'] = array_sum(array_map(
+                fn ($v) => (int) $v,
+                array_filter($data['quota_config'], fn ($k) => str_starts_with((string) $k, 'tampil_'), ARRAY_FILTER_USE_KEY)
+            ));
+        } elseif (! $request->user()->hasRole(['admin', 'panitia'])) {
+            unset($data['quota_config'], $data['total_displayed']);
+        } elseif ($request->has('quota_config')) {
             $data['quota_config'] = $request->input('quota_config');
         }
 
@@ -343,7 +358,24 @@ class QuestionBankController extends Controller
             unset($data['teacher_id']);
         }
 
-        if ($request->has('quota_config')) {
+        // Counter dan status selesai adalah hasil hitung dari isi butir, bukan input.
+        unset($data['total_questions'], $data['status_soal']);
+
+        // Bank tertaut kartu selalu memakai rencana kartu sebagai quota_config —
+        // termasuk saat kartu_soal_id tidak dikirim (tautan tersimpan tetap berlaku).
+        $kartuEfektif = array_key_exists('kartu_soal_id', $data)
+            ? (! empty($data['kartu_soal_id']) ? Kartusoal::find($data['kartu_soal_id']) : null)
+            : $bank->kartuSoal;
+
+        if ($kartuEfektif) {
+            $data['quota_config'] = $kartuEfektif->quotaConfigFromItems();
+            $data['total_displayed'] = array_sum(array_map(
+                fn ($v) => (int) $v,
+                array_filter($data['quota_config'], fn ($k) => str_starts_with((string) $k, 'tampil_'), ARRAY_FILTER_USE_KEY)
+            ));
+        } elseif (! $request->user()->hasRole(['admin', 'panitia'])) {
+            unset($data['quota_config'], $data['total_displayed']);
+        } elseif ($request->has('quota_config')) {
             $data['quota_config'] = $request->input('quota_config');
         }
 
@@ -384,22 +416,54 @@ class QuestionBankController extends Controller
 
     /**
      * Clone / Copy Question Bank with all questions.
+     *
+     * Salinan tetap tertaut ke kartu soal yang sama (dipakai layar paket A/B/C),
+     * jadi quota_config-nya diturunkan ulang dari kartu — bukan disalin mentah dari
+     * bank sumber yang bisa saja sudah menyimpang. parent_id dipetakan ulang ke
+     * butir salinan; kode dibuat dengan sufiks acak yang dijamin unik.
      */
     public function copyBank(int $id): JsonResponse
     {
-        $bank = $this->bankBerwenang($id, ['questions']);
+        $bank = $this->bankBerwenang($id, ['questions', 'kartuSoal']);
+
+        if ($this->isBankLockedBySchedule($bank)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank Soal sedang digunakan dalam jadwal ujian aktif dan tidak dapat disalin.',
+            ], 422);
+        }
 
         return DB::transaction(function () use ($bank) {
             $newBank = $bank->replicate();
-            $newBank->code = $bank->code.'-COPY-'.strtoupper(substr(uniqid(), -4));
+            $newBank->code = $this->kodeCopyUnik($bank->code);
             $newBank->name = $bank->name.' (Salinan)';
+
+            if ($bank->kartu_soal_id && $bank->kartuSoal) {
+                $newBank->quota_config = $bank->kartuSoal->quotaConfigFromItems();
+            }
+
             $newBank->save();
 
+            // Dua tahap: butir dibuat dulu tanpa parent_id, lalu parent dipetakan
+            // ke id salinan — parent_id warisan yang menunjuk bank asli tidak boleh
+            // ikut tersalin.
+            $petaId = [];
             foreach ($bank->questions as $q) {
                 $newQ = $q->replicate();
                 $newQ->question_bank_id = $newBank->id;
+                $newQ->parent_id = null;
                 $newQ->save();
+                $petaId[(int) $q->id] = (int) $newQ->id;
             }
+
+            foreach ($bank->questions as $q) {
+                if ($q->parent_id && isset($petaId[(int) $q->parent_id])) {
+                    Question::whereKey($petaId[(int) $q->id])
+                        ->update(['parent_id' => $petaId[(int) $q->parent_id]]);
+                }
+            }
+
+            $newBank->segarkanStatus();
 
             return response()->json([
                 'success' => true,
@@ -407,6 +471,23 @@ class QuestionBankController extends Controller
                 'data' => $newBank->load('questions'),
             ], 201);
         });
+    }
+
+    /**
+     * Kode salinan bank yang dijamin belum dipakai (termasuk yang sudah dihapus
+     * lunak), dengan retry pada tabrakan.
+     */
+    private function kodeCopyUnik(string $kodeDasar): string
+    {
+        for ($i = 0; $i < 20; $i++) {
+            $kandidat = $kodeDasar.'-COPY-'.strtoupper(\Illuminate\Support\Str::random(4));
+
+            if (! QuestionBank::withTrashed()->where('code', $kandidat)->exists()) {
+                return $kandidat;
+            }
+        }
+
+        return $kodeDasar.'-COPY-'.strtoupper(\Illuminate\Support\Str::random(8));
     }
 
     /**
@@ -488,6 +569,7 @@ class QuestionBankController extends Controller
             'bank.level' => ['nullable', 'string', 'max:20'],
             'bank.classrooms_scope' => ['nullable', 'array'],
             'bank.quota_config' => ['nullable', 'array'],
+            'bank.kartu_soal_id' => ['nullable', 'integer', 'exists:cbt_kartu_soal,id'],
             'bank.kkm' => ['nullable', 'integer', 'min:0', 'max:100'],
             'bank.options_count' => ['nullable', 'integer', 'min:3', 'max:5'],
             'bank.total_displayed' => ['nullable', 'integer', 'min:0'],
@@ -496,15 +578,23 @@ class QuestionBankController extends Controller
 
             'questions' => ['present', 'array'],
             'questions.*.content' => ['required', 'string'],
+            'questions.*.id' => ['nullable', 'integer', 'min:1'],
             'questions.*.question_type' => ['nullable', 'string', 'max:20'],
             'questions.*.number' => ['nullable', 'integer', 'min:1'],
+            'questions.*.parent_id' => ['nullable', 'integer', 'min:1'],
+            'questions.*.stimulus' => ['nullable', 'string'],
+            'questions.*.tampilkan' => ['nullable', 'boolean'],
+            'questions.*.display_order' => ['nullable', 'integer', 'min:0'],
+            'questions.*.interaction_type' => ['nullable', 'string', 'max:50'],
+            'questions.*.interaction_data' => ['nullable', 'array'],
+            'questions.*.competency_target' => ['nullable', 'string', 'max:255'],
             'questions.*.audio_file' => ['nullable', 'string', 'max:1024'],
             'questions.*.options' => ['nullable', 'array'],
             'questions.*.answer_key' => ['nullable'],
             'questions.*.weight' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
             'questions.*.difficulty' => ['nullable', 'integer', 'min:1', 'max:5'],
             'questions.*.bloom_level' => ['nullable', 'string', 'max:20'],
-            'questions.*.tujuan_pembelajaran_id' => ['nullable', 'integer', 'min:1'],
+            'questions.*.tujuan_pembelajaran_id' => ['nullable', 'integer', 'exists:v_cakupan_pembelajaran,id'],
         ], [
             'questions.*.content.required' => 'Ada butir tanpa teks soal; backup tidak dapat dipulihkan.',
             'questions.present' => 'Berkas backup tidak memuat bagian questions.',
@@ -518,9 +608,27 @@ class QuestionBankController extends Controller
         $header = $validated['bank'];
         $butir = array_values($validated['questions']);
 
-        // Pemilik bank hasil restore mengikuti aturan pembuatan bank biasa: guru tidak
-        // boleh menitipkan bank ke guru lain cukup dengan mengedit berkas JSON.
-        $teacherId = $header['teacher_id'] ?? null;
+        // Tautan kartu dari backup hanya dipertahankan bila sah untuk user ini:
+        // guru tidak boleh memulihkan bank yang menaut kartu milik guru lain.
+        $kartuId = isset($header['kartu_soal_id']) ? (int) $header['kartu_soal_id'] : null;
+        $kartu = $kartuId ? Kartusoal::find($kartuId) : null;
+
+        // Bank tertaut kartu mengikuti peta kartu, bukan field peta pada berkas
+        // backup — sama seperti store() yang mewarisi mapel/periode dari kartu.
+        // Kartu juga harus sudah disetujui, gerbang yang sama dengan store().
+        if ($kartu) {
+            abort_unless(
+                $kartu->status === 'approved',
+                422,
+                'Kartu Soal pada backup belum disetujui. Bank soal hanya dapat diikat ke Kartu Soal berstatus Approved.'
+            );
+
+            $header['subject_id'] = $kartu->subject_id;
+            $header['exam_type_id'] = $kartu->exam_type_id;
+            $header['academic_year_id'] = $kartu->academic_year_id;
+            $header['academic_semester_id'] = $kartu->academic_semester_id;
+        }
+
         if (! $request->user()->hasRole(['admin', 'panitia'])) {
             $teacherId = $request->user()->teacher?->id;
             abort_if(
@@ -528,6 +636,10 @@ class QuestionBankController extends Controller
                 422,
                 'Akun Anda belum terhubung ke data guru (master). Hubungi admin sebelum memulihkan bank soal.'
             );
+
+            if ($kartu && (int) $kartu->created_by !== (int) $request->user()->id) {
+                abort(422, 'Kartu Soal pada backup bukan milik Anda. Hapus tautan kartu atau minta pemilik kartu memulihkannya.');
+            }
 
             // Mapel pada berkas backup tetap tunduk pada penugasan guru.
             $subjectId = (int) ($header['subject_id'] ?? 0);
@@ -538,9 +650,13 @@ class QuestionBankController extends Controller
                     'Anda hanya dapat memulihkan bank soal untuk mata pelajaran yang diampukan.'
                 );
             }
+        } else {
+            // Staff bebas memilih guru pengampu dari berkas backup; guru tidak —
+            // bank hasil restore milik guru yang memulihkan.
+            $teacherId = isset($header['teacher_id']) ? (int) $header['teacher_id'] : null;
         }
 
-        $bank = DB::transaction(function () use ($header, $butir, $teacherId) {
+        $hasil = DB::transaction(function () use ($header, $butir, $teacherId, $kartu) {
             $bank = QuestionBank::create([
                 'code' => $header['code'],
                 'name' => $header['name'],
@@ -551,40 +667,87 @@ class QuestionBankController extends Controller
                 'exam_type_id' => $header['exam_type_id'] ?? null,
                 'level' => $header['level'] ?? null,
                 'classrooms_scope' => $header['classrooms_scope'] ?? null,
+                'kartu_soal_id' => $kartu?->id,
+                // Bank tertaut kartu memakai rencana kartu, bukan quota_config backup.
+                'quota_config' => $kartu ? $kartu->quotaConfigFromItems() : ($header['quota_config'] ?? null),
                 // total_displayed & weight_pg NOT NULL dengan default, jadi jangan pernah
                 // dikirim null: backup lama bisa saja tidak memuat kolomnya sama sekali.
                 'total_displayed' => (int) ($header['total_displayed'] ?? 0),
                 'weight_pg' => (int) ($header['weight_pg'] ?? 100),
                 'kkm' => $header['kkm'] ?? 75,
                 'options_count' => $header['options_count'] ?? 5,
-                'quota_config' => $header['quota_config'] ?? null,
                 'is_active' => $header['is_active'] ?? true,
                 'total_questions' => 0,
             ]);
 
+            $tpDilepas = 0;
+            $petaIdLamaBaru = [];
+            $parentPending = [];
+
             foreach ($butir as $i => $q) {
-                Question::create([
+                // TP dari backup harus tetap sah untuk mapel/periode/pemilik bank
+                // hasil restore; yang tidak lolos dilepas, bukan disimpan sebagai
+                // rujukan yang tidak berlaku.
+                $tujuanId = isset($q['tujuan_pembelajaran_id']) ? (int) $q['tujuan_pembelajaran_id'] : null;
+                if ($tujuanId && ! $this->tujuanValidForBank($bank, $tujuanId)) {
+                    $tujuanId = null;
+                    $tpDilepas++;
+                }
+
+                $question = Question::create([
                     'question_bank_id' => $bank->id,
                     'question_type' => QuestionType::fromLegacy($q['question_type'] ?? 'pg')
                         ?? QuestionType::SINGLE_CHOICE,
                     'number' => (int) ($q['number'] ?? ($i + 1)),
                     'content' => (string) $q['content'],
+                    'stimulus' => $q['stimulus'] ?? null,
+                    'tampilkan' => array_key_exists('tampilkan', $q) ? (bool) $q['tampilkan'] : true,
+                    'display_order' => (int) ($q['display_order'] ?? 0),
+                    'interaction_type' => $q['interaction_type'] ?? null,
+                    'interaction_data' => $q['interaction_data'] ?? null,
+                    'competency_target' => isset($q['competency_target']) ? mb_substr((string) $q['competency_target'], 0, 255) : null,
                     'audio_file' => $q['audio_file'] ?? null,
                     'options' => $q['options'] ?? null,
                     'answer_key' => $q['answer_key'] ?? null,
                     'weight' => $q['weight'] ?? 1.0,
                     'difficulty' => (int) ($q['difficulty'] ?? 2),
                     'bloom_level' => $q['bloom_level'] ?? null,
-                    'tujuan_pembelajaran_id' => $q['tujuan_pembelajaran_id'] ?? null,
+                    'tujuan_pembelajaran_id' => $tujuanId,
                 ]);
+
+                if (isset($q['id'])) {
+                    $petaIdLamaBaru[(int) $q['id']] = (int) $question->id;
+                }
+
+                $parentPending[] = [
+                    'id' => $question->id,
+                    'parent_id_lama' => isset($q['parent_id']) ? (int) $q['parent_id'] : null,
+                ];
             }
 
-            $bank->update(['total_questions' => count($butir)]);
+            // parent_id pada backup merujuk id soal bank LAMA — petakan ke id
+            // butir hasil restore supaya tidak menggantung atau menunjuk bank lain.
+            foreach ($parentPending as $info) {
+                $parentBaru = $info['parent_id_lama'] !== null
+                    ? ($petaIdLamaBaru[$info['parent_id_lama']] ?? null)
+                    : null;
 
-            return $bank;
+                if ($parentBaru !== null && $parentBaru !== $info['id']) {
+                    Question::whereKey($info['id'])->update(['parent_id' => $parentBaru]);
+                }
+            }
+
+            $bank->segarkanStatus();
+
+            return ['bank' => $bank, 'tp_dilepas' => $tpDilepas];
         });
 
+        $bank = $hasil['bank'];
         $pesan = "Bank {$bank->code} dipulihkan bersama ".count($butir).' butir soal.';
+
+        if ($hasil['tp_dilepas'] > 0) {
+            $pesan .= " {$hasil['tp_dilepas']} butir kehilangan Tujuan Pembelajaran karena tidak lagi sah untuk bank ini.";
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -826,7 +989,7 @@ class QuestionBankController extends Controller
      */
     public function checkSyncStatus(int $id): JsonResponse
     {
-        $bank = $this->bankBerwenang($id, ['kartuSoal.items', 'questions']);
+        $bank = $this->bankBerwenang($id, ['kartuSoal.items.soal', 'questions']);
         $hasKartu = (bool) $bank->kartu_soal_id && $bank->kartuSoal;
 
         if (! $hasKartu) {
@@ -844,7 +1007,46 @@ class QuestionBankController extends Controller
         $kartu = $bank->kartuSoal;
         $kartuItemsCount = $kartu->items ? $kartu->items->count() : 0;
         $actualQuestionsCount = $bank->questions->count();
-        $needsSync = ($kartuItemsCount !== $actualQuestionsCount);
+
+        // Sinkronisasi tidak lagi hanya menghitung jumlah: tiap item kartu dicek
+        // terhadap butir bank pada (nomor, bucket jenis) yang sama, dan isi yang
+        // berbeda ikut melaporkan konflik — bank dengan jumlah sama tetapi tipe/
+        // isi/TP salah tidak boleh lagi dilaporkan "synced".
+        $soalBank = $bank->questions->keyBy(
+            fn (Question $q) => $q->number.'|'.Kartusoal::quotaKey(QuestionBank::tipeNilai($q->question_type))
+        );
+
+        $nomorKosong = 0;
+        $isiBerbeda = 0;
+
+        foreach ($kartu->items as $idx => $item) {
+            $sumber = $item->asQuestion();
+
+            if (! $sumber || trim(strip_tags((string) $sumber->content)) === '') {
+                continue;
+            }
+
+            $nomor = (int) ($item->nomor ?: $idx + 1);
+            $bucket = Kartusoal::quotaKey($sumber->question_type?->value ?? 'pg');
+            $cocok = $soalBank->get($nomor.'|'.$bucket);
+
+            if (! $cocok) {
+                $nomorKosong++;
+
+                continue;
+            }
+
+            $isiBank = trim(strip_tags((string) $cocok->content));
+            $isiKartu = trim(strip_tags((string) $sumber->content));
+
+            if ($isiBank !== '' && $isiBank !== $isiKartu) {
+                $isiBerbeda++;
+            }
+        }
+
+        $needsSync = $kartuItemsCount !== $actualQuestionsCount
+            || $nomorKosong > 0
+            || $isiBerbeda > 0;
 
         return response()->json([
             'status' => true,
@@ -855,6 +1057,8 @@ class QuestionBankController extends Controller
                 'needs_sync' => $needsSync,
                 'kartu_items_count' => $kartuItemsCount,
                 'actual_questions_count' => $actualQuestionsCount,
+                'nomor_kosong' => $nomorKosong,
+                'isi_berbeda' => $isiBerbeda,
             ],
         ]);
     }
@@ -889,6 +1093,18 @@ class QuestionBankController extends Controller
         $bertambah = 0;
         $sudahAda = 0;
         $tanpaIsi = 0;
+        $tpDilepas = 0;
+
+        // Kunci sinkron = (nomor, bucket jenis), bukan nomor saja: PG #1 dan Esai #1
+        // boleh hidup berdampingan (sama seperti editor butir), dan PGK/PGKK berbagi
+        // satu bucket kuota.
+        $tipePerBucket = [
+            'pg' => ['pg'],
+            'pgk' => ['pgk', 'pgkk'],
+            'jodohkan' => ['jodohkan'],
+            'isian' => ['isian'],
+            'esai' => ['esai'],
+        ];
 
         DB::beginTransaction();
         try {
@@ -906,32 +1122,60 @@ class QuestionBankController extends Controller
                     continue;
                 }
 
-                $question = Question::firstOrNew([
-                    'question_bank_id' => $bank->id,
-                    'number' => $nomor,
-                ]);
+                $bucket = Kartusoal::quotaKey($sumber->question_type?->value ?? 'pg');
+                $tipeBucket = $tipePerBucket[$bucket] ?? ['pg'];
 
-                // Nomor yang sudah terisi tidak pernah ditimpa: guru bisa saja sudah menyunting
-                // butir itu, dan sinkronisasi bukan jalur koreksi.
-                if ($question->exists) {
+                // withTrashed ikut diperiksa: baris yang dihapus lunak pada slot yang
+                // sama dipulihkan dan diisi ulang, bukan diduplikasi nomornya.
+                $question = Question::withTrashed()
+                    ->where('question_bank_id', $bank->id)
+                    ->where('number', $nomor)
+                    ->whereIn('question_type', $tipeBucket)
+                    ->first();
+
+                // Slot yang masih hidup tidak pernah ditimpa: guru bisa saja sudah
+                // menyunting butir itu, dan sinkronisasi bukan jalur koreksi.
+                if ($question && ! $question->trashed()) {
                     $sudahAda++;
 
                     continue;
                 }
 
-                $question->question_type = $sumber->question_type;
-                $question->content = $sumber->content;
-                $question->audio_file = $sumber->audio_file;
-                $question->options = $sumber->options;
-                $question->answer_key = $sumber->answer_key;
-                $question->weight = $sumber->weight ?? 1.00;
-                $question->difficulty = (int) ($sumber->difficulty ?? 2);
-                $question->bloom_level = $sumber->bloom_level;
-                $question->competency_target = $sumber->competency_target
-                    ? mb_substr((string) $sumber->competency_target, 0, 255)
-                    : null;
-                $question->tujuan_pembelajaran_id = $sumber->tujuan_pembelajaran_id;
-                $question->save();
+                // TP disalin hanya bila masih sah untuk mapel/periode/pemilik bank;
+                // sisanya dilepas, bukan disimpan sebagai rujukan yang tidak berlaku.
+                $tujuanId = $sumber->tujuan_pembelajaran_id;
+                if ($tujuanId && ! $this->tujuanValidForBank($bank, (int) $tujuanId)) {
+                    $tujuanId = null;
+                    $tpDilepas++;
+                }
+
+                $isi = [
+                    'question_type' => $sumber->question_type,
+                    'content' => $sumber->content,
+                    'audio_file' => $sumber->audio_file,
+                    'options' => $sumber->options,
+                    'answer_key' => $sumber->answer_key,
+                    'weight' => $sumber->weight ?? 1.00,
+                    'difficulty' => (int) ($sumber->difficulty ?? 2),
+                    'bloom_level' => $sumber->bloom_level,
+                    'competency_target' => $sumber->competency_target
+                        ? mb_substr((string) $sumber->competency_target, 0, 255)
+                        : null,
+                    'tujuan_pembelajaran_id' => $tujuanId,
+                ];
+
+                if ($question) {
+                    // Pulihkan baris soft-deleted: deleted_at diisi langsung karena
+                    // bukan atribut fillable.
+                    $question->deleted_at = null;
+                    $question->fill($isi);
+                    $question->save();
+                } else {
+                    $question = Question::create($isi + [
+                        'question_bank_id' => $bank->id,
+                        'number' => $nomor,
+                    ]);
+                }
 
                 if (! $item->soal_id) {
                     $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
@@ -940,9 +1184,9 @@ class QuestionBankController extends Controller
                 $bertambah++;
             }
 
-            if ($bertambah > 0) {
-                $bank->increment('total_questions', $bertambah);
-            }
+            // Counter, kuota, dan status dihitung ulang dari isi aktual — sinkron
+            // tidak lagi menyentuh total_questions secara manual.
+            $bank->segarkanStatus();
 
             DB::commit();
 
@@ -954,6 +1198,10 @@ class QuestionBankController extends Controller
 
             if ($tanpaIsi > 0) {
                 $ringkasan .= " {$tanpaIsi} item kisi-kisi belum punya isi butir.";
+            }
+
+            if ($tpDilepas > 0) {
+                $ringkasan .= " {$tpDilepas} butir kehilangan Tujuan Pembelajaran karena tidak lagi sah untuk bank ini.";
             }
 
             return response()->json([
@@ -1166,7 +1414,8 @@ class QuestionBankController extends Controller
         });
 
         $cek = $bank->periksaKelengkapanTampil();
-        $bank->update(['status_soal' => $cek['selesai'] ? 1 : 0]);
+        $bank->segarkanStatus();
+        $statusBaru = (int) $bank->status_soal;
 
         return response()->json([
             'success' => true,
@@ -1175,7 +1424,7 @@ class QuestionBankController extends Controller
             'check' => $terpilih->count(),
             'target' => $target,
             'bank_selesai' => $cek['selesai'],
-            'status_soal' => $cek['selesai'] ? 1 : 0,
+            'status_soal' => $statusBaru,
             'rincian' => $cek['rincian'],
             'total_tampil' => $bank->totalTampil(),
         ]);

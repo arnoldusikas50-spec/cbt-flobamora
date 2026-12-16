@@ -169,6 +169,15 @@ class QuestionBankAiController extends Controller
         $bankId = (int) $request->input('bank_id');
         $bank = $this->bankBerwenang($bankId);
 
+        // Bank yang sedang dipakai jadwal ujian aktif terkunci untuk semua jalur
+        // tulis butir — simpan AI tidak terkecuali.
+        if ($this->isBankLockedBySchedule($bank)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank Soal sedang digunakan dalam jadwal ujian aktif dan tidak dapat diubah.',
+            ], 422);
+        }
+
         $tipeRaw = $request->input('tipe_soal', 1);
         $tipe = is_numeric($tipeRaw) ? (int) $tipeRaw : (QuestionType::fromLegacy($tipeRaw)?->toLegacyId() ?? 1);
 
@@ -322,13 +331,10 @@ class QuestionBankAiController extends Controller
 
             DB::commit();
 
-            // Sinkronkan penghitung & status bank soal seperti alur simpan manual.
-            $totalCreated = $bank->questions()->count();
-            $targetCount = $bank->getTotalTargetCount();
-            $bank->update([
-                'total_questions' => $totalCreated,
-                'status_soal' => ($targetCount > 0 && $totalCreated >= $targetCount) ? 1 : $bank->status_soal,
-            ]);
+            // Sinkronkan penghitung & status bank soal: dihitung ulang dari isi
+            // aktual + rencana tampil, sama seperti jalur simpan manual.
+            $bank->segarkanStatus();
+            $totalCreated = $bank->total_questions;
 
             return response()->json([
                 'success' => true,
@@ -1286,6 +1292,10 @@ class QuestionBankAiController extends Controller
         // Jika item sudah punya butir_soal, buat Question langsung dari blueprint.
         $source = $item->asQuestion();
         if ($source && trim(strip_tags((string) $source->content)) !== '') {
+            if ($violation = $this->quotaViolation($bank, $source->question_type)) {
+                return response()->json(['success' => false, 'message' => $violation], 422);
+            }
+
             $number = (int) ($item->nomor ?: ($bank->questions()->max('number') ?? 0) + 1);
             $question = Question::create([
                 'question_bank_id' => $bank->id,
@@ -1298,10 +1308,11 @@ class QuestionBankAiController extends Controller
                 'difficulty' => (int) ($source->difficulty ?? 2),
                 'bloom_level' => $source->bloom_level,
                 'competency_target' => $source->competency_target,
-                'tujuan_pembelajaran_id' => $source->tujuan_pembelajaran_id,
+                // TP efektif yang sudah divalidasi di awal — bukan kolom item mentah.
+                'tujuan_pembelajaran_id' => $tujuanId ?: null,
                 'stimulus' => $item->kartuSoal?->judul,
             ]);
-            $bank->increment('total_questions');
+            $bank->segarkanStatus();
 
             if (! $item->soal_id) {
                 $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
@@ -1386,6 +1397,10 @@ class QuestionBankAiController extends Controller
             ], 422);
         }
 
+        if ($violation = $this->quotaViolation($bank, QuestionType::SINGLE_CHOICE)) {
+            return response()->json(['success' => false, 'message' => $violation], 422);
+        }
+
         $number = (int) ($item->nomor ?: ($bank->questions()->max('number') ?? 0) + 1);
         $question = Question::create([
             'question_bank_id' => $bank->id,
@@ -1398,10 +1413,12 @@ class QuestionBankAiController extends Controller
             'difficulty' => (int) ($item->tingkat_kesulitan ?? 2),
             'bloom_level' => $item->level_kognitif,
             'competency_target' => $item->indikator_soal,
-            'tujuan_pembelajaran_id' => $item->tujuan_pembelajaran_id,
+            // TP efektif yang sudah divalidasi di awal — bukan kolom item mentah,
+            // supaya TP yang hanya ada di soal tautan tidak hilang.
+            'tujuan_pembelajaran_id' => $tujuanId ?: null,
             'stimulus' => $item->materi,
         ]);
-        $bank->increment('total_questions');
+        $bank->segarkanStatus();
 
         if (! $item->soal_id) {
             $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
@@ -1567,6 +1584,30 @@ class QuestionBankAiController extends Controller
         $bankId = (int) ($validated['bank_id'] ?? $source->question_bank_id);
         $bank = $this->bankBerwenang($bankId);
 
+        // Parafrase menulis butir baru ke bank tujuan — semua gerbang tulis bank
+        // berlaku: kunci jadwal aktif, deadline, kuota kartu, dan validasi TP.
+        if ($this->isBankLockedBySchedule($bank)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank Soal sedang digunakan dalam jadwal ujian aktif dan tidak dapat diubah.',
+            ], 422);
+        }
+
+        if ($tolak = $this->tolakLewatiDeadline()) {
+            return $tolak;
+        }
+
+        if ($violation = $this->quotaViolation($bank, $source->question_type)) {
+            return response()->json(['success' => false, 'message' => $violation], 422);
+        }
+
+        // TP soal sumber hanya boleh ikut bila masih sah untuk bank tujuan;
+        // memindahkan butir antar bank tidak boleh menyelundupkan TP yang tidak berlaku.
+        $tujuanId = $source->tujuan_pembelajaran_id;
+        if ($tujuanId && ! $this->tujuanValidForBank($bank, (int) $tujuanId)) {
+            $tujuanId = null;
+        }
+
         $content = strip_tags($source->content);
         $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan.\n\n";
         $prompt .= "TUGAS: Buat 1 butir soal PARAFRASE dari soal berikut, dengan stimulus/konteks BERBEDA tetapi mengukur kompetensi yang sama.\n";
@@ -1620,10 +1661,10 @@ class QuestionBankAiController extends Controller
             'difficulty' => $source->difficulty,
             'bloom_level' => $source->bloom_level,
             'competency_target' => $source->competency_target,
-            'tujuan_pembelajaran_id' => $source->tujuan_pembelajaran_id,
+            'tujuan_pembelajaran_id' => $tujuanId,
             'stimulus' => $source->stimulus,
         ]);
-        $bank->increment('total_questions');
+        $bank->segarkanStatus();
 
         return response()->json([
             'success' => true,
