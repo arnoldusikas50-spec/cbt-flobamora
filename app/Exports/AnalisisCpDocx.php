@@ -23,7 +23,7 @@ class AnalisisCpDocx
         $tpList = TujuanPembelajaran::query()
             ->tp()
             ->when($teacher !== null, fn ($q) => $q->milikGuru($teacher->id))
-            ->with(['elemen:id,nama,urutan', 'cp:id,kode_cp,sumber_regulasi'])
+            ->with('elemen:id,nama,urutan')
             ->where('mapel_id', $subject->id)
             ->when($academicSemesterId > 0, fn ($q) => $q->where('academic_semester_id', $academicSemesterId))
             ->where('arsip', false)

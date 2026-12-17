@@ -143,6 +143,7 @@
                             data-tingkat="{{ $cp->tingkat }}"
                             data-fase="{{ $cp->fase }}"
                             data-elemen="{{ $cp->elemen_cp }}"
+                            data-sumber="{{ $cp->sumber_regulasi }}"
                             data-deskripsi="{{ $cp->deskripsi }}"
                             title="Edit">
                             <i class="ri ri-edit-fill"></i>
@@ -225,6 +226,12 @@
                                placeholder="Contoh: Bilangan dan Operasi / Menyimak dan Berbicara" maxlength="100">
                     </div>
                     <div class="col-span-12">
+                        <label class="{{ $lbl }}" for="cp_sumber_regulasi">Sumber Regulasi</label>
+                        <input type="text" class="{{ $inp }} w-full" id="cp_sumber_regulasi" name="sumber_regulasi"
+                               placeholder="Contoh: Permendikbudristek No. 56 Tahun 2022 (Capaian Pembelajaran Fase F)" maxlength="500">
+                        <p class="mt-1 text-[0.7rem] text-slate-500">Ditampilkan sebagai “(Mengacu pada …)” di dokumen modul ajar.</p>
+                    </div>
+                    <div class="col-span-12">
                         <label class="{{ $lbl }}" for="cp_deskripsi">Deskripsi CP <span class="text-red-600">*</span></label>
                         <textarea class="{{ $inp }} w-full" id="cp_deskripsi" name="deskripsi" rows="4"
                                   placeholder="Deskripsi lengkap Capaian Pembelajaran sesuai kurikulum..." required></textarea>
@@ -295,6 +302,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const faseDariTingkat = { 'D': 'D', '7': 'D', '8': 'D', '9': 'D', '10': 'E', 'E': 'E', '11': 'F', '12': 'F', '13': 'F', 'F': 'F', 'A': 'A', 'B': 'B', 'C': 'C' };
         byId('cp_fase').value = b.fase || faseDariTingkat[b.tingkat] || '';
         byId('cp_elemen_cp').value = b.elemen || '';
+        byId('cp_sumber_regulasi').value = b.sumber || '';
         byId('cp_deskripsi').value = b.deskripsi;
         Alpine.store('modals').open = '#modalCp';
     });

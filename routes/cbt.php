@@ -23,6 +23,7 @@ use App\Http\Controllers\Exam\StudentAllocationController;
 use App\Http\Controllers\ExamGradeController;
 use App\Http\Controllers\ExamReportController;
 use App\Http\Controllers\ExamScheduleController;
+use App\Http\Controllers\Guru\KurikulumPipelineController;
 use App\Http\Controllers\Guru\NilaiController as GuruNilaiController;
 use App\Http\Controllers\Guru\ModulAjarController;
 use App\Http\Controllers\Guru\ModulMasterController;
@@ -986,6 +987,15 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::delete('/{sebaran}', [SebaranMateriController::class, 'destroy'])->name('destroy');
         Route::get('/{sebaran}/export/word', [SebaranMateriController::class, 'exportWord'])->name('export_word');
         Route::get('/{sebaran}/export/pdf', [SebaranMateriController::class, 'exportPdf'])->name('export_pdf');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Alur Kurikulum: CP → TP → ATP → Sebaran Materi per mapel/kelas/tahun/semester
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('kurikulum')->name('guru.kurikulum.')->middleware(['auth', 'cbt.role:admin,guru,panitia'])->group(function () {
+        Route::get('/', [KurikulumPipelineController::class, 'index'])->name('index');
     });
 
     /*

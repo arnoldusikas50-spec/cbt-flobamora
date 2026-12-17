@@ -7,6 +7,7 @@ use App\Models\AcademicYear;
 use App\Models\CapaianPembelajaran;
 use App\Models\Subject;
 use App\Models\Teacher;
+use App\Services\Kurikulum\AlurKurikulumService;
 use App\Services\PenugasanGuruService;
 use App\Services\TujuanGuruService;
 use Illuminate\Contracts\View\View;
@@ -36,12 +37,13 @@ class TujuanIndexController extends TujuanControllerBase
 
         $subjects = Subject::query()->orderBy('name')->get();
 
-        // Guru hanya memilih mapel yang diampukan (assignments.mapel_kelas via
-        // Teacher::mapelDiampuIds()); admin/panitia tetap melihat seluruh mapel.
+        // Dropdown mapel hanya memuat mapel yang diampukan guru terpilih —
+        // baik guru sendiri (non-bebas) maupun admin/panitia yang sudah
+        // memilih id_guru. Admin tanpa guru terpilih tetap melihat semua mapel.
         // Catatan: sumber penugasan modul TP adalah tabel `assignments`, bukan
         // question_banks/kartu_soal seperti PenugasanGuruService (yang dipakai
         // modul Nilai). TP adalah perencanaan mengajar, jai assignments lebih tepat.
-        if (! $bebas && $guru !== null) {
+        if ($guru !== null) {
             $subjects = $subjects->whereIn('id', $guru->mapelDiampuIds())->values();
         }
 
@@ -94,10 +96,23 @@ class TujuanIndexController extends TujuanControllerBase
             $cakupanCp = $this->cakupan->untuk($guru, (int) $filter['mapel'], $fase);
         }
 
+        // Indikator alur CP→TP→ATP→Sebaran hanya bermakna pada scope konkret:
+        // mapel + satu semester akademik. Filter "Semua Semester" tidak punya
+        // padanan di pipeline, jadi strip disembunyikan.
+        $alur = null;
+        $semesterIdFilter = (int) ($filter['semester'] ?? 0);
+        if ($guru !== null && (int) ($filter['mapel'] ?? 0) > 0 && $semesterIdFilter > 0) {
+            $alur = app(AlurKurikulumService::class)->untuk($guru, (int) $filter['mapel'], [
+                'tingkat' => (string) ($filter['tingkat'] ?? ''),
+                'semester_id' => $semesterIdFilter,
+            ]);
+        }
+
         return view('guru.tujuan.index', [
             'tujuanList' => $tujuanList,
             'stats' => $stats,
             'cakupanCp' => $cakupanCp,
+            'alur' => $alur,
             'subjects' => $subjects,
             'semesters' => AcademicSemester::query()->orderByDesc('id')->get(),
             'gurus' => $bebas ? Teacher::query()->orderBy('name')->get() : collect(),

@@ -42,6 +42,19 @@ class Teacher extends Model
         'is_active',
     ];
 
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * `gemini_api_key` wajib disembunyikan: atribut tersembunyi tidak ikut
+     * cast `encrypted`, jadi serialisasi model (mis. `@json($tp)` yang membawa
+     * relasi `teacher`) tidak memicu dekripsi — kunci lama yang tidak bisa
+     * didekripsi membuat halaman error "The MAC is invalid", dan kunci yang
+     * berhasil didekripsi tidak boleh bocor ke HTML/JS.
+     */
+    protected $hidden = [
+        'gemini_api_key',
+    ];
+
     protected $casts = [
         'birth_date' => 'date',
         'documents' => 'array',

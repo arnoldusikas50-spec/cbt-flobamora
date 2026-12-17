@@ -821,6 +821,7 @@ class QualityDashboardController extends Controller
             'tingkat' => ['sometimes', 'nullable', 'string', 'max:50'],
             'fase' => ['sometimes', 'nullable', 'string', 'max:5', Rule::in(['A', 'B', 'C', 'D', 'E', 'F'])],
             'elemen_cp' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'sumber_regulasi' => ['sometimes', 'nullable', 'string', 'max:500'],
             'mapel_id' => ['sometimes', 'nullable', 'integer', 'exists:subjects,id'],
         ])->validate();
 
@@ -836,6 +837,7 @@ class QualityDashboardController extends Controller
                 'tingkat' => $request->has('tingkat') ? ($validated['tingkat'] ?? null) : $cp->tingkat,
                 'fase' => $request->has('fase') ? ($validated['fase'] ?? null) : $cp->fase,
                 'elemen_cp' => $request->has('elemen_cp') ? ($validated['elemen_cp'] ?? null) : $cp->elemen_cp,
+                'sumber_regulasi' => $request->has('sumber_regulasi') ? ($validated['sumber_regulasi'] ?? null) : $cp->sumber_regulasi,
                 'mapel_id' => $request->has('mapel_id') ? ($validated['mapel_id'] ?? null) : $cp->mapel_id,
             ]);
 
@@ -854,6 +856,7 @@ class QualityDashboardController extends Controller
             'tingkat' => $validated['tingkat'] ?? null,
             'fase' => $validated['fase'] ?? null,
             'elemen_cp' => $validated['elemen_cp'] ?? null,
+            'sumber_regulasi' => $validated['sumber_regulasi'] ?? null,
             'mapel_id' => $validated['mapel_id'] ?? null,
         ]);
 

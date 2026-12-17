@@ -74,6 +74,7 @@ class CapaianPembelajaran extends Model
         'status',
         'disetujui_oleh',
         'disetujui_at',
+        'sumber_regulasi',
     ];
 
     /** Cast bersama; lihat KOLOM_TP. */

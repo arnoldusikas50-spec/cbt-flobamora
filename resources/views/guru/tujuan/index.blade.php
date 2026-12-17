@@ -74,6 +74,20 @@
     $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
 @endphp
 
+@if(!empty($alur))
+    @php
+        $alurParams = array_filter([
+            'id_guru' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null,
+            'mapel_id' => $mapelSelected ?: null,
+            'tingkat' => $tingkatSelected ?: null,
+            'semester_id' => $semesterSelected ?: null,
+        ]);
+    @endphp
+    <div class="mb-4">
+        @include('guru.kurikulum_pipeline.stepper', ['alurTahap' => $alur['tahap'], 'alurParams' => $alurParams])
+    </div>
+@endif
+
 <x-admin::card class="mb-4 overflow-visible" padding="p-0">
 @include('guru.tujuan.partials.kartu-atas')
 @include('guru.tujuan.partials.tabel-tp')

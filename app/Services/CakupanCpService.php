@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CapaianPembelajaran;
 use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\Teacher;
+use Illuminate\Support\Collection;
 
 /**
  * Ketercakupan TP terhadap Capaian Pembelajaran (CP 046).
@@ -16,6 +17,9 @@ use App\Models\Teacher;
 class CakupanCpService
 {
     /**
+     * @param  Collection<int, TujuanPembelajaran>|null  $tp  Himpunan TP siap pakai
+     *         (mis. hasil TujuanScopeService untuk satu periode). Null = TP approved
+     *         aktif guru pada mapel ini tanpa batas periode, perilaku lama.
      * @return array{
      *     total: int,
      *     tercakup: int,
@@ -23,7 +27,7 @@ class CakupanCpService
      *     baris: array<int, array{cp: CapaianPembelajaran, tercakup: bool, oleh: array<int, string>, elemen: string}>
      * }
      */
-    public function untuk(Teacher $guru, int $mapelId, ?string $fase = null): array
+    public function untuk(Teacher $guru, int $mapelId, ?string $fase = null, ?Collection $tp = null): array
     {
         $master = CapaianPembelajaran::query()
             ->master()
@@ -36,7 +40,7 @@ class CakupanCpService
 
         // Master dibaca lewat CapaianPembelajaran, TP lewat TujuanPembelajaran —
         // satu-satunya tempat dua model bertemu dalam satu perhitungan.
-        $tp = TujuanPembelajaran::query()
+        $tp ??= TujuanPembelajaran::query()
             ->milikGuru($guru->id)
             ->where('mapel_id', $mapelId)
             ->where('is_active', true)

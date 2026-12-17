@@ -15,6 +15,20 @@
         <i class="ri-arrow-left-line"></i> Daftar Sebaran Materi
     </a>
 
+    @if(!empty($alur))
+        @php
+            $alurParams = array_filter([
+                'id_guru' => $sebaran->teacher_id ?: null,
+                'mapel_id' => $sebaran->subject_id ?: null,
+                'tingkat' => $sebaran->tingkat ?: null,
+                'fase' => $sebaran->fase ?: null,
+                'tahun_id' => $sebaran->academic_year_id ?: null,
+                'semester_id' => $sebaran->academic_semester_id ?: null,
+            ]);
+        @endphp
+        @include('guru.kurikulum_pipeline.stepper', ['alurTahap' => $alur['tahap'], 'alurParams' => $alurParams])
+    @endif
+
     {{-- Top Action & Metadata Card --}}
     @php
         $status = (string) $sebaran->status;

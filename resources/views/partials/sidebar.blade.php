@@ -40,14 +40,14 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
        @keydown.tab="trapSidebarFocus($event)">
 
     {{-- ── Brand ─────────────────────────────────────────────────────────── --}}
-    <div class="sidebar-brand-wrap shrink-0 flex items-center justify-between min-h-[64px] h-[64px] px-4 border-b border-white/10 bg-sidebar lg:mini:justify-center lg:mini:px-0 lg:mini:group-hover/nav:justify-between lg:mini:group-hover/nav:px-4 lg:mini:group-focus-within/nav:justify-between lg:mini:group-focus-within/nav:px-4">
-        <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-x-3 lg:mini:justify-center lg:mini:gap-x-0 lg:mini:group-hover/nav:justify-start lg:mini:group-hover/nav:gap-x-3 lg:mini:group-focus-within/nav:justify-start lg:mini:group-focus-within/nav:gap-x-3" title="Ke beranda">
+    <div class="sidebar-brand-wrap relative shrink-0 flex items-center justify-center min-h-[64px] h-[64px] px-4 border-b border-white/10 bg-sidebar lg:mini:justify-center lg:mini:px-0 lg:mini:group-hover/nav:justify-center lg:mini:group-hover/nav:px-4 lg:mini:group-focus-within/nav:justify-center lg:mini:group-focus-within/nav:px-4">
+        <a href="{{ route('cbt.admin.dashboard') }}" class="flex min-w-0 flex-1 items-center justify-center gap-x-3 lg:mini:justify-center lg:mini:gap-x-0 lg:mini:group-hover/nav:justify-center lg:mini:group-hover/nav:gap-x-3 lg:mini:group-focus-within/nav:justify-center lg:mini:group-focus-within/nav:gap-x-3" title="Ke beranda">
             <img src="{{ $logo_app }}"
                  class="h-10 w-auto max-w-[160px] shrink-0 object-contain"
                  alt="Logo Aplikasi"
                  onerror="this.onerror=null;this.src='{{ asset('assets/img/logo.png') }}'">
         </a>
-        <button type="button" id="sidebar-close" class="lg:hidden flex items-center justify-center size-11 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition cursor-pointer" @click="mobileSidebarOpen = false" aria-label="Tutup menu samping">
+        <button type="button" id="sidebar-close" class="lg:hidden absolute right-3 top-1/2 -translate-y-1/2 flex items-center justify-center size-11 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition cursor-pointer" @click="mobileSidebarOpen = false" aria-label="Tutup menu samping">
             <i class="ri ri-close-line text-sm" aria-hidden="true"></i>
         </button>
     </div>
@@ -73,13 +73,19 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
         <nav aria-label="Menu utama">
 
             @foreach ($menus as $section)
+                <div class="space-y-1.5">
                 {{-- Header seksi diikat ke daftar lewat aria-labelledby. Tanpa itu, pembaca
                      layar hanya membacakan "daftar, 8 item" dan nama seksinya — yang secara
                      visual menjadi penanda kelompok — hilang sama sekali. --}}
-                @php $headerId = 'menu-seksi-' . md5((string) ($section['header'] ?? '')); @endphp
-                <p class="sidebar-section-header px-2 text-[10px] font-bold tracking-widest text-slate-400/75 uppercase mb-1.5 lg:mini:hidden lg:mini:group-hover/nav:block lg:mini:group-focus-within/nav:block" id="{{ $headerId }}">{{ $section['header'] }}</p>
+                @php
+                    $headerText = (string) ($section['header'] ?? '');
+                    $headerId   = 'menu-seksi-' . md5($headerText);
+                @endphp
+                @if ($headerText !== '')
+                    <p class="sidebar-section-header px-2 text-[10px] font-bold tracking-widest text-slate-400/75 uppercase lg:mini:hidden lg:mini:group-hover/nav:block lg:mini:group-focus-within/nav:block" id="{{ $headerId }}">{{ $headerText }}</p>
+                @endif
 
-                <ul class="list-none mb-0 space-y-1 p-0 m-0" role="list" aria-labelledby="{{ $headerId }}">
+                <ul class="list-none mb-0 space-y-1 p-0 m-0" role="list" @if ($headerText !== '') aria-labelledby="{{ $headerId }}" @endif>
                     @foreach ($section['items'] as $item)
                         @php
                             $children = $item['children'] ?? [];
@@ -99,7 +105,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
                             <li role="listitem" class="sidebar-group group/grp">
                                 <details @if ($grupAktif) open @endif class="group">
-                                    <summary class="sidebar-nav-link sidebar-top is-group {{ $grupAktif ? 'is-active bg-primary-600/35 text-white font-semibold border-primary-400/30' : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border-transparent' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer transition select-none list-none [&::-webkit-details-marker]:hidden max-lg:min-h-11 lg:mini:justify-center lg:mini:px-0 lg:mini:group-hover/nav:justify-start lg:mini:group-hover/nav:px-3 lg:mini:group-focus-within/nav:justify-start lg:mini:group-focus-within/nav:px-3"
+                                    <summary class="sidebar-nav-link sidebar-top is-group {{ $grupAktif ? 'is-active bg-primary-600/35 text-white font-semibold border-primary-400/30 shadow-xs' : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border-transparent' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer transition select-none list-none [&::-webkit-details-marker]:hidden max-lg:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/60 focus-visible:ring-inset lg:mini:justify-center lg:mini:px-0 lg:mini:group-hover/nav:justify-start lg:mini:group-hover/nav:px-3 lg:mini:group-focus-within/nav:justify-start lg:mini:group-focus-within/nav:px-3"
                                              title="{{ $label }}">
                                         <div class="flex items-center gap-2.5 min-w-0">
                                             <i class="nav-icon {{ $item['icon'] ?? '' }} text-base w-5 text-center shrink-0 {{ $grupAktif ? 'text-white' : 'text-slate-400' }}" aria-hidden="true"></i>
@@ -118,7 +124,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                                             @endphp
                                             <li role="listitem">
                                                 <a href="{{ $childLink !== '' ? $childLink : '#' }}"
-                                                   class="sidebar-nav-link {{ $childAktif ? 'is-active bg-primary-600/35 text-white font-semibold border-primary-400/30' : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border-transparent' }} flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md border transition no-underline max-lg:min-h-10 lg:mini:justify-center lg:mini:px-0 lg:mini:group-hover/nav:justify-start lg:mini:group-hover/nav:px-2.5 lg:mini:group-focus-within/nav:justify-start lg:mini:group-focus-within/nav:px-2.5"
+                                                   class="sidebar-nav-link {{ $childAktif ? 'is-active bg-primary-600/35 text-white font-semibold border-primary-400/30 shadow-xs' : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border-transparent' }} flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md border transition no-underline max-lg:min-h-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/60 focus-visible:ring-inset lg:mini:justify-center lg:mini:px-0 lg:mini:group-hover/nav:justify-start lg:mini:group-hover/nav:px-2.5 lg:mini:group-focus-within/nav:justify-start lg:mini:group-focus-within/nav:px-2.5"
                                                    title="{{ $child['label'] ?? '' }}"
                                                    @if ($childAktif) aria-current="page" @endif>
                                                     <div class="flex items-center gap-2 min-w-0">
@@ -145,7 +151,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
                             <li role="listitem">
                                 <a href="{{ $bisaAktif ? $link : '#' }}"
-                                   class="sidebar-nav-link sidebar-top {{ $itemAktif ? 'is-active bg-primary-600/35 text-white font-semibold border-primary-400/30 shadow-xs' : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border-transparent' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg border transition no-underline max-lg:min-h-11 lg:mini:justify-center lg:mini:px-0 lg:mini:group-hover/nav:justify-start lg:mini:group-hover/nav:px-3 lg:mini:group-focus-within/nav:justify-start lg:mini:group-focus-within/nav:px-3"
+                                   class="sidebar-nav-link sidebar-top {{ $itemAktif ? 'is-active bg-primary-600/35 text-white font-semibold border-primary-400/30 shadow-xs' : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border-transparent' }} flex items-center justify-between w-full px-3 py-2 text-xs font-medium rounded-lg border transition no-underline max-lg:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/60 focus-visible:ring-inset lg:mini:justify-center lg:mini:px-0 lg:mini:group-hover/nav:justify-start lg:mini:group-hover/nav:px-3 lg:mini:group-focus-within/nav:justify-start lg:mini:group-focus-within/nav:px-3"
                                    title="{{ $label }}"
                                    @if ($itemAktif) aria-current="page" @endif>
                                     <div class="flex items-center gap-2.5 min-w-0">
@@ -163,6 +169,7 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
                         @endif
                     @endforeach
                 </ul>
+                </div>
             @endforeach
 
         </nav>
@@ -175,12 +182,12 @@ $tautanAktif = StaffMenu::tautanAktif($menus, request()->path());
 
          Letaknya di luar .sidebar-scroll: sebagai baris terakhir menu yang menggulir,
          tombol keluar hilang ke bawah layar begitu daftar item panjang. --}}
-    <div class="sidebar-footer shrink-0 p-3 border-t border-white/10 bg-black/15">
+    <div class="sidebar-footer shrink-0 p-3 border-t border-white/10 bg-black/15 lg:mini:px-2 lg:mini:group-hover/nav:px-3 lg:mini:group-focus-within/nav:px-3">
         <form action="{{ route('logout') }}" method="POST" class="m-0 lg:mini:flex lg:mini:justify-center">
             @csrf
-            <button type="submit" class="flex items-center justify-center gap-2 w-full px-3 py-2 text-xs font-semibold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white border border-rose-500/25 transition cursor-pointer">
+            <button type="submit" class="flex items-center justify-center gap-2 w-full px-3 py-2 max-lg:min-h-11 lg:mini:size-11 lg:mini:gap-0 lg:mini:p-0 lg:mini:group-hover/nav:w-full lg:mini:group-hover/nav:h-auto lg:mini:group-hover/nav:gap-2 lg:mini:group-hover/nav:px-3 lg:mini:group-hover/nav:py-2 lg:mini:group-focus-within/nav:w-full lg:mini:group-focus-within/nav:h-auto lg:mini:group-focus-within/nav:gap-2 lg:mini:group-focus-within/nav:px-3 lg:mini:group-focus-within/nav:py-2 text-xs font-semibold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white border border-rose-500/25 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60 focus-visible:ring-inset" title="Keluar Sistem">
                 <i class="nav-icon ri-logout-box-r-line text-sm" aria-hidden="true"></i>
-                <span class="nav-label">Keluar Sistem</span>
+                <span class="nav-label lg:mini:hidden lg:mini:group-hover/nav:inline lg:mini:group-focus-within/nav:inline">Keluar Sistem</span>
             </button>
         </form>
     </div>

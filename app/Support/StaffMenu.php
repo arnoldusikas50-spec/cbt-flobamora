@@ -206,13 +206,13 @@ final class StaffMenu
     {
         return [
             [
-                'header' => 'RINGKASAN',
+                'header' => '',
                 'items' => [
                     ['label' => 'Dashboard', 'link' => self::url('cbt.admin.dashboard'), 'icon' => 'ri-home-heart-fill'],
                 ],
             ],
             [
-                'header' => 'DATA & UJIAN',
+                'header' => '',
                 'items' => [
                     [
                         'label' => 'Data Umum', 'icon' => 'ri-server-fill',
@@ -234,6 +234,7 @@ final class StaffMenu
                             ['label' => 'Nomor Peserta', 'link' => self::url('cbt.admin.exam.nomor_peserta.index'), 'icon' => 'ri-profile-fill'],
                             ['label' => 'Ruang/Sesi', 'link' => self::url('cbt.admin.exam.sesi_siswa.index'), 'icon' => 'ri-user-settings-fill'],
                             ['label' => 'Pengawas', 'link' => self::url('cbt.admin.exam.pengawas_ruang.index'), 'icon' => 'ri-id-card-fill'],
+                            ['label' => 'Alur Kurikulum', 'link' => self::url('cbt.guru.kurikulum.index'), 'icon' => 'ri-flow-chart'],
                             ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],
                             ['label' => 'Sebaran Materi (RPE)', 'link' => self::url('cbt.guru.sebaran.index'), 'icon' => 'ri-calendar-check-line'],
                             ['label' => 'Modul Ajar / RPM', 'link' => self::url('cbt.guru.modul_ajar.index'), 'icon' => 'ri-book-open-line'],
@@ -328,6 +329,7 @@ final class StaffMenu
                     ['label' => 'Bank Soal', 'link' => self::url('cbt.admin.bank_soal'), 'icon' => 'ri-folder-open-fill', 'badge' => $bankBadge],
                     ['label' => 'Ujian Praktik', 'link' => self::url('cbt.praktik.index'), 'icon' => 'ri-macbook-fill'],
                     ['label' => 'Template Rubrik', 'link' => self::url('cbt.praktik.templates.index'), 'icon' => 'ri-list-check-2'],
+                    ['label' => 'Alur Kurikulum', 'link' => self::url('cbt.guru.kurikulum.index'), 'icon' => 'ri-flow-chart'],
                     ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],
                     ['label' => 'Sebaran Materi (RPE)', 'link' => self::url('cbt.guru.sebaran.index'), 'icon' => 'ri-calendar-check-line'],
                     ['label' => 'Modul Ajar / RPM', 'link' => self::url('cbt.guru.modul_ajar.index'), 'icon' => 'ri-book-open-line'],

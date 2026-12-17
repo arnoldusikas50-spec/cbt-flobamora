@@ -14,6 +14,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\DocumentPdfService;
+use App\Services\Kurikulum\AlurKurikulumService;
 use App\Services\Kurikulum\SebaranGeneratorService;
 use App\Services\Kurikulum\TujuanScopeService;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +42,7 @@ class SebaranMateriController extends Controller
     public function __construct(
         private SebaranGeneratorService $generator,
         private TujuanScopeService $tpScope,
+        private AlurKurikulumService $alur,
     ) {}
 
     public function index(Request $request)
@@ -376,8 +378,20 @@ class SebaranMateriController extends Controller
             ])
             ->values();
 
+        // Indikator posisi dokumen dalam alur CP→TP→ATP→Sebaran pada scope-nya.
+        $alur = null;
+        if ($sebaran->teacher !== null && (int) $sebaran->subject_id > 0) {
+            $alur = $this->alur->untuk($sebaran->teacher, (int) $sebaran->subject_id, [
+                'tingkat' => (string) ($sebaran->tingkat ?? ''),
+                'fase' => (string) ($sebaran->fase ?? ''),
+                'tahun_id' => (int) $sebaran->academic_year_id,
+                'semester_id' => (int) $sebaran->academic_semester_id,
+            ]);
+        }
+
         return view('guru.sebaran.detail', [
             'sebaran' => $sebaran,
+            'alur' => $alur,
             'rpeData' => (array) ($sebaran->rpe_data ?? []),
             'materiUnits' => (array) ($sebaran->materi_units ?? []),
             'tpTotal' => $validIds->count(),
