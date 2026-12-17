@@ -204,6 +204,78 @@ class StoreQuestionBankRequest extends FormRequest
                 }
             }
         });
+
+        $validator->after(function (Validator $validator) {
+            $bank = $this->bankTersimpan();
+
+            if (! $bank) {
+                return;
+            }
+
+            $user = $this->user();
+            $isStaff = (bool) $user?->hasRole(['admin', 'panitia']);
+
+            // Konteks TP butir = mapel/periode/pemilik bank. Ini berlaku juga saat
+            // tautan kartu dilepas eksplisit (kartu_soal_id null) dan untuk bank
+            // mandiri: mengubah konteks tanpa merekonsiliasi butir yang sudah ada
+            // meninggalkan TP yang tidak lagi sah pada bank.
+            $efektif = [
+                'subject_id' => $this->exists('subject_id') ? (int) $this->input('subject_id') : (int) $bank->subject_id,
+                'academic_year_id' => $this->exists('academic_year_id') ? (int) $this->input('academic_year_id') : (int) $bank->academic_year_id,
+                'academic_semester_id' => $this->exists('academic_semester_id') ? (int) $this->input('academic_semester_id') : (int) $bank->academic_semester_id,
+                // Guru tidak pernah bisa memindahkan banknya (controller membuang
+                // teacher_id untuk non-staff), jadi guru selalu memakai pemilik tersimpan.
+                'teacher_id' => $isStaff && $this->exists('teacher_id')
+                    ? (int) $this->input('teacher_id')
+                    : (int) $bank->teacher_id,
+                'level' => $this->exists('level') ? trim((string) $this->input('level')) : trim((string) $bank->level),
+            ];
+
+            $petaBerubah = (int) $efektif['subject_id'] !== (int) $bank->subject_id
+                || (int) $efektif['academic_year_id'] !== (int) $bank->academic_year_id
+                || (int) $efektif['academic_semester_id'] !== (int) $bank->academic_semester_id;
+            $pemilikBerubah = (int) $efektif['teacher_id'] !== (int) $bank->teacher_id;
+            $levelBerubah = $efektif['level'] !== trim((string) $bank->level);
+
+            if (! $petaBerubah && ! $pemilikBerubah && ! $levelBerubah) {
+                return;
+            }
+
+            $tujuanIds = $bank->questions()
+                ->whereNotNull('tujuan_pembelajaran_id')
+                ->pluck('tujuan_pembelajaran_id')
+                ->map(fn ($v) => (int) $v)
+                ->unique()
+                ->values();
+
+            if ($tujuanIds->isEmpty()) {
+                return;
+            }
+
+            $tujuanSah = CapaianPembelajaran::query()
+                ->cocokUntuk(
+                    $efektif['subject_id'] ?: null,
+                    $efektif['academic_year_id'] ?: null,
+                    $efektif['academic_semester_id'] ?: null
+                )
+                ->dipakaiOleh($efektif['teacher_id'] ?: null)
+                ->whereIn('id', $tujuanIds->all())
+                ->get(['id', 'tingkat', 'fase']);
+
+            // Tingkat kelas adalah bagian konteks yang sama (tujuanValidForBank):
+            // TP yang cocok mapel/periode tetapi bertingkat lain tetap tidak sah.
+            $sah = $tujuanSah
+                ->filter(fn (CapaianPembelajaran $tp) => $efektif['level'] === ''
+                    || CapaianPembelajaran::cocokUntukKelas($tp->tingkat, $tp->fase, $efektif['level']))
+                ->count();
+
+            if ($sah !== $tujuanIds->count()) {
+                $validator->errors()->add(
+                    $petaBerubah ? 'subject_id' : ($pemilikBerubah ? 'teacher_id' : 'level'),
+                    'Mapel/periode/pemilik/level bank tidak dapat diubah karena ada butir yang memakai Tujuan Pembelajaran di luar konteks baru. Perbarui atau lepaskan TP butir tersebut terlebih dahulu.'
+                );
+            }
+        });
     }
 
     private function linkedKartu(): ?Kartusoal

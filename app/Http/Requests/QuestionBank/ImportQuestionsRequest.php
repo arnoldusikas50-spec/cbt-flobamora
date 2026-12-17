@@ -44,6 +44,11 @@ class ImportQuestionsRequest extends FormRequest
             // Jenis 1-2 mengirim daftar huruf, jenis 3 mengirim peta kode baris =>
             // daftar kode kolom, jenis 4-5 mengirim satu teks kunci.
             'soal.*.*.kunci' => ['sometimes'],
+            // TP per butir bersifat opsional; bila dikirim harus ada di himpunan
+            // cakupan, dan kesesuaiannya dengan mapel/periode/pemilik bank
+            // diperiksa controller memakai tujuanValidForBank().
+            'soal.*.*.tujuan_pembelajaran_id' => ['sometimes', 'nullable', 'integer', 'exists:v_cakupan_pembelajaran,id'],
+            'soal.*.*.tujuan_id' => ['sometimes', 'nullable', 'integer', 'exists:v_cakupan_pembelajaran,id'],
         ];
     }
 

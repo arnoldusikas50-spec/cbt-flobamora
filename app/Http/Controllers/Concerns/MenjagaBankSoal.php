@@ -182,6 +182,11 @@ trait MenjagaBankSoal
     /**
      * Tujuan Pembelajaran hanya boleh dipakai pada bank soal dengan mapel dan periode
      * yang sama serta masih aktif (CI4 mengikat TP ke id_mapel + semester aktif).
+     *
+     * Tingkat kelas ikut diperiksa seperti pada jalur kartu soal
+     * (KartusoalValidasiService::tujuanQuery): TP bertingkat hanya sah untuk bank
+     * dengan level yang sama; bank tertaut kartu memakai level kartu bila level
+     * bank sendiri kosong.
      */
     protected function tujuanValidForBank(QuestionBank $bank, int $tujuanId): bool
     {
@@ -195,9 +200,23 @@ trait MenjagaBankSoal
             return false;
         }
 
-        return CapaianPembelajaran::whereKey($tujuanId)
+        if (! CapaianPembelajaran::whereKey($tujuanId)
             ->dipakaiOleh($bank->teacher_id ? (int) $bank->teacher_id : null)
-            ->exists();
+            ->exists()) {
+            return false;
+        }
+
+        $level = trim((string) ($bank->level ?? ''));
+
+        if ($level === '' && $bank->kartu_soal_id) {
+            $level = trim((string) ($bank->kartuSoal?->level ?? ''));
+        }
+
+        if ($level === '') {
+            return true;
+        }
+
+        return CapaianPembelajaran::cocokUntukKelas($tujuan->tingkat, $tujuan->fase, $level);
     }
 
     /* ------------------------------------------------------------------

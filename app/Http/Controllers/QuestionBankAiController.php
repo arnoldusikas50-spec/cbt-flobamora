@@ -280,6 +280,23 @@ class QuestionBankAiController extends Controller
                     $question->tujuan_pembelajaran_id = $tujuanId;
                 }
 
+                // TP per butir pada payload AI diperlakukan sama seperti TP
+                // tingkat request: yang tidak sah untuk bank membuat butir itu
+                // dilewati, bukan disimpan dengan rujukan yang tidak berlaku.
+                $itemTujuanRaw = $item['tujuan_pembelajaran_id'] ?? $item['tujuan_id'] ?? null;
+
+                if ($itemTujuanRaw !== null && $itemTujuanRaw !== '') {
+                    $itemTujuanId = (int) $itemTujuanRaw;
+
+                    if (! $this->tujuanValidForBank($bank, $itemTujuanId)) {
+                        $dilewati++;
+                        $alasanDilewati[] = 'Tujuan Pembelajaran butir tidak sesuai dengan bank soal';
+                        continue;
+                    }
+
+                    $question->tujuan_pembelajaran_id = $itemTujuanId;
+                }
+
                 // Struktur options & answer_key menyesuaikan tipe soal sehingga
                 // butir hasil AI dapat dibuka kembali dengan benar di editor.
                 $peta = $this->mapAiItemForStorage($tipe, $item, $bentukPg2);
@@ -1266,12 +1283,27 @@ class QuestionBankAiController extends Controller
         abort_if($kartu === null, 404, 'Butir tidak lagi terhubung ke kartu soal.');
 
         // Butir kisi-kisi milik guru lain tidak boleh dibaca/disalin lewat id yang ditebak.
-        if (! $user?->hasRole(['admin', 'panitia'])
-            && (! $user?->hasRole('guru') || (int) $kartu->created_by !== (int) $user->id)) {
+        // Guru pengampu kartu (teacher_id) setara pemiliknya — sama seperti
+        // KartusoalController::canManageKartu().
+        $pemilikKartu = $user?->hasRole('guru')
+            && ((int) $kartu->created_by === (int) $user->id
+                || ($user->teacher?->id !== null && (int) $kartu->teacher_id === (int) $user->teacher->id));
+
+        if (! $user?->hasRole(['admin', 'panitia']) && ! $pemilikKartu) {
             return response()->json([
                 'success' => false,
                 'message' => 'Anda tidak diizinkan memakai butir kartu soal ini.',
             ], 403);
+        }
+
+        // Bank yang sudah tertaut kartu hanya boleh diisi dari kartu itu sendiri:
+        // kuota penegakan dihitung dari rencana kartu tertaut, jadi butir dari
+        // kartu lain akan lolos dari rencana tersebut.
+        if ($bank->kartu_soal_id && (int) $bank->kartu_soal_id !== (int) $kartu->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Butir berasal dari Kartu Soal lain yang tidak tertaut ke bank soal ini.',
+            ], 422);
         }
 
         // TP butir ikut disalin ke bank, jadi harus sah untuk mapel/periode/pemilik bank.

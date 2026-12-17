@@ -100,6 +100,14 @@ class QuestionBankImportController extends Controller
             $rencana = $this->rencanaKuotaBank($bank);
             $isiPerBucket = $rencana === null ? [] : $this->isiKuotaPerBucket($bank);
 
+            // Slot (nomor, bucket jenis) yang sudah terisi tidak dibuat ulang:
+            // tanpa replace, nomor kiriman klien dapat menabrak butir lama dan
+            // editor yang mengunci berdasarkan (nomor, jenis) akan ambigu.
+            $slotTerisi = $bank->questions()->get(['number', 'question_type'])
+                ->map(fn ($q) => (int) $q->number.'|'.Kartusoal::quotaKey(QuestionBank::tipeNilai($q->question_type)))
+                ->flip()
+                ->all();
+
             foreach ($rawSoal as $jenis => $nomors) {
                 $jenisInt = (int) $jenis;
 
@@ -140,6 +148,12 @@ class QuestionBankImportController extends Controller
                         default => null,
                     };
 
+                    $slot = (int) $nomor.'|'.Kartusoal::quotaKey($questionType->value);
+
+                    if (isset($slotTerisi[$slot])) {
+                        continue;
+                    }
+
                     $data = [
                         'question_bank_id' => $bank->id,
                         'question_type' => $questionType,
@@ -149,6 +163,20 @@ class QuestionBankImportController extends Controller
                         'answer_key' => null,
                         'weight' => 1.0,
                     ];
+
+                    // TP per butir hanya boleh ikut bila masih sah untuk mapel/
+                    // periode/pemilik bank tujuan — sama seperti jalur simpan butir.
+                    $tujuanRaw = $v['tujuan_pembelajaran_id'] ?? $v['tujuan_id'] ?? null;
+
+                    if ($tujuanRaw !== null && $tujuanRaw !== '') {
+                        $tujuanId = (int) $tujuanRaw;
+
+                        if (! $this->tujuanValidForBank($bank, $tujuanId)) {
+                            throw new \DomainException("Tujuan Pembelajaran pada butir nomor {$nomor} tidak sesuai dengan mapel, periode, atau pemilik bank soal.");
+                        }
+
+                        $data['tujuan_pembelajaran_id'] = $tujuanId;
+                    }
 
                     switch ($jenisInt) {
                         case 1: // pilihan ganda — kunci disimpan STRING agar skor PG akurat
@@ -215,6 +243,7 @@ class QuestionBankImportController extends Controller
                     }
 
                     Question::create($data);
+                    $slotTerisi[$slot] = true;
                     $inserted++;
                 }
             }

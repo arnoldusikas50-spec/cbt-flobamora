@@ -38,7 +38,11 @@ class KartusoalController extends Controller
 
     /**
      * Cek apakah user dapat mengelola kartu soal ini.
-     * Admin & panitia boleh semua; guru hanya kartu miliknya sendiri (created_by).
+     * Admin & panitia boleh semua; guru hanya kartu miliknya sendiri (created_by)
+     * atau kartu yang ia ampu sebagai guru pengampu (teacher_id). Tanpa jalur
+     * kedua ini, kartu buatan admin/panitia untuk seorang guru pengampu tidak
+     * pernah bisa dikelola guru tersebut padahal TP butir dihitung terhadap
+     * teacher_id kartu — dua identitas kepemilikan yang berbeda (F10).
      */
     protected function canManageKartu(Kartusoal $kartu): bool
     {
@@ -53,7 +57,14 @@ class KartusoalController extends Controller
         }
 
         if ($user->hasRole('guru')) {
-            return (int) $kartu->created_by === (int) $user->id;
+            if ((int) $kartu->created_by === (int) $user->id) {
+                return true;
+            }
+
+            $teacherIdUser = $user->teacher?->id;
+
+            return $teacherIdUser !== null
+                && (int) $kartu->teacher_id === (int) $teacherIdUser;
         }
 
         return false;

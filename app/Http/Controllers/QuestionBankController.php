@@ -381,6 +381,10 @@ class QuestionBankController extends Controller
 
         $bank->update($data);
 
+        // Perubahan quota_config/peta dapat mengubah definisi "selesai": counter dan
+        // status dihitung ulang dari isi aktual, bukan dibiarkan basi dari sebelumnya.
+        $bank->segarkanStatus();
+
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
@@ -431,6 +435,12 @@ class QuestionBankController extends Controller
                 'success' => false,
                 'message' => 'Bank Soal sedang digunakan dalam jadwal ujian aktif dan tidak dapat disalin.',
             ], 422);
+        }
+
+        // Menyalin bank adalah pengisian butir sekali jalan — deadline yang sama
+        // dengan jalur simpan butir berlaku, bukan jalan pintas melewatinya.
+        if ($tolak = $this->tolakLewatiDeadline()) {
+            return $tolak;
         }
 
         return DB::transaction(function () use ($bank) {
@@ -554,6 +564,13 @@ class QuestionBankController extends Controller
      */
     public function restoreBackup(Request $request): JsonResponse|RedirectResponse
     {
+        // Restore mengisi bank baru sekaligus — tunduk pada deadline pengisian
+        // yang sama dengan jalur tulis butir lainnya (admin/panitia dikecualikan
+        // oleh tolakLewatiDeadline() seperti CI4).
+        if ($tolak = $this->tolakLewatiDeadline()) {
+            return $tolak;
+        }
+
         // Setiap kolom yang dibaca di bawah harus ikut diberi aturan: validated() membuang
         // kunci array yang tidak memiliki aturan, jadi tanpa daftar ini bank hasil restore
         // hanya akan berisi code + name dan seluruh butirnya kehilangan opsi/kunci.
@@ -654,6 +671,27 @@ class QuestionBankController extends Controller
             // Staff bebas memilih guru pengampu dari berkas backup; guru tidak —
             // bank hasil restore milik guru yang memulihkan.
             $teacherId = isset($header['teacher_id']) ? (int) $header['teacher_id'] : null;
+        }
+
+        // Restore menulis butir sebanyak isi berkas — bank tertaut kartu tetap
+        // tunduk pada rencana kartu, sama seperti jalur tambah butir lainnya.
+        if ($kartu) {
+            $rencana = $kartu->plannedCountsByType();
+            $isiBackup = [];
+
+            foreach ($butir as $q) {
+                $tipe = QuestionType::fromLegacy($q['question_type'] ?? 'pg') ?? QuestionType::SINGLE_CHOICE;
+                $bucket = Kartusoal::quotaKey($tipe->value);
+                $isiBackup[$bucket] = ($isiBackup[$bucket] ?? 0) + 1;
+            }
+
+            foreach ($isiBackup as $bucket => $jumlah) {
+                $planned = $rencana[$bucket] ?? 0;
+
+                if ($jumlah > $planned) {
+                    abort(422, "Jumlah butir pada backup melebihi rencana Kartu Soal untuk jenis soal ini (rencana: {$planned}, pada backup: {$jumlah}).");
+                }
+            }
         }
 
         $hasil = DB::transaction(function () use ($header, $butir, $teacherId, $kartu) {
@@ -816,7 +854,18 @@ class QuestionBankController extends Controller
             ->cocokUntuk($bank->subject_id ?: null, $bank->academic_year_id ?: null, $bank->academic_semester_id ?: null)
             ->dipakaiOleh($bank->teacher_id ? (int) $bank->teacher_id : null)
             ->orderBy('kode')
-            ->get(['id', 'kode', 'deskripsi']);
+            ->get(['id', 'kode', 'deskripsi', 'tingkat', 'fase']);
+
+        // Daftar pilihan memakai definisi yang sama dengan gerbang simpan
+        // (tujuanValidForBank): TP bertingkat hanya ditawarkan bila cocok
+        // dengan level bank — atau level kartu tertaut bila bank tanpa level.
+        $levelBank = trim((string) ($bank->level ?: $bank->kartuSoal?->level ?? ''));
+
+        if ($levelBank !== '') {
+            $tujuanList = $tujuanList
+                ->filter(fn (CapaianPembelajaran $tp) => CapaianPembelajaran::cocokUntukKelas($tp->tingkat, $tp->fase, $levelBank))
+                ->values();
+        }
 
         return view('cbt.banksoal.soal', compact(
             'bank',
@@ -1018,6 +1067,7 @@ class QuestionBankController extends Controller
 
         $nomorKosong = 0;
         $isiBerbeda = 0;
+        $tpBerbeda = 0;
 
         foreach ($kartu->items as $idx => $item) {
             $sumber = $item->asQuestion();
@@ -1042,11 +1092,21 @@ class QuestionBankController extends Controller
             if ($isiBank !== '' && $isiBank !== $isiKartu) {
                 $isiBerbeda++;
             }
+
+            // Konflik TP ikut dilaporkan: isi yang sama dengan TP berbeda tetap
+            // belum tersinkron, karena TP butir bank tidak pernah diperbaiki
+            // sinkronisasi (slot terisi dilewati) — pemakai harus tahu.
+            $tpKartu = (int) ($sumber->tujuan_pembelajaran_id ?? 0);
+
+            if ($tpKartu > 0 && (int) ($cocok->tujuan_pembelajaran_id ?? 0) !== $tpKartu) {
+                $tpBerbeda++;
+            }
         }
 
         $needsSync = $kartuItemsCount !== $actualQuestionsCount
             || $nomorKosong > 0
-            || $isiBerbeda > 0;
+            || $isiBerbeda > 0
+            || $tpBerbeda > 0;
 
         return response()->json([
             'status' => true,
@@ -1059,6 +1119,7 @@ class QuestionBankController extends Controller
                 'actual_questions_count' => $actualQuestionsCount,
                 'nomor_kosong' => $nomorKosong,
                 'isi_berbeda' => $isiBerbeda,
+                'tp_berbeda' => $tpBerbeda,
             ],
         ]);
     }
