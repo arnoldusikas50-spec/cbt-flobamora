@@ -549,11 +549,7 @@ let aiTpMasterList = [];
 let aiTpMeta = { cakupan_cp: '', catatan: '', cp_ref: '', terpotong: false, pecah_elemen: 0 };
 
 function faseDariTingkatJs(t) {
-    const n = parseInt(t, 10);
-    if (n >= 7 && n <= 9) return 'D';
-    if (n === 10) return 'E';
-    if (n >= 11 && n <= 13) return 'F';
-    return '';
+    return FASE_KELAS_MAP[String(parseInt(t, 10))] || '';
 }
 
 function syncFaseDariTingkat() {
@@ -561,6 +557,24 @@ function syncFaseDariTingkat() {
     if (fase) {
         const faseEl = tpEl('aiTpFase');
         if (faseEl) faseEl.value = fase;
+    }
+    syncTingkatDariFase();
+}
+
+// Sembunyikan kelas yang tidak sesuai fase terpilih; kosongkan kelas lama
+// bila fasenya sudah berubah.
+function syncTingkatDariFase() {
+    const fase = tpVal('aiTpFase');
+    const tingkatEl = tpEl('aiTpTingkat');
+    if (!tingkatEl) return;
+    Array.from(tingkatEl.options).forEach(function(opt) {
+        if (!opt.value) return;
+        const cocok = !fase || faseDariTingkatJs(opt.value) === fase;
+        opt.hidden = !cocok;
+        opt.disabled = !cocok;
+    });
+    if (tingkatEl.value && fase && faseDariTingkatJs(tingkatEl.value) !== fase) {
+        tingkatEl.value = '';
     }
 }
 </script>

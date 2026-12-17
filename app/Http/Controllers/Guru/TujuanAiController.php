@@ -117,8 +117,9 @@ class TujuanAiController extends TujuanControllerBase
         $mapelNama = $mapel?->name ?? 'Umum';
         $prefixKode = $tingkat !== '' ? $tingkat : ($fase !== '' ? 'F'.$fase : 'TP');
 
-        // Jika teks CP belum diisi manual, ambil referensi Master CP aktif dari database (bila tersedia)
-        $masterCpKonteks = $cpText === '' ? $this->konteksCpMaster($mapel, $fase) : '';
+        // Jika teks CP belum diisi manual, ambil referensi Master CP aktif dari database
+        // sesuai mapel, fase, dan kelas yang dipilih (bila tersedia).
+        $masterCpKonteks = $cpText === '' ? $this->konteksCpMaster($mapel, $fase, $tingkat) : '';
 
         $faseDeskripsi = match ($fase) {
             'D' => 'Fase D (SMP/MTs Kelas VII–IX)',
@@ -203,6 +204,21 @@ class TujuanAiController extends TujuanControllerBase
         $fase = strtoupper(trim((string) ($input['fase'] ?? '')))
             ?: (CapaianPembelajaran::faseDariTingkat($tingkat) ?? '');
 
+        if ($fase === '' && $tingkat === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pilih Fase atau Tingkat Kelas terlebih dahulu.',
+            ], 422);
+        }
+
+        $faseKelas = $tingkat !== '' ? CapaianPembelajaran::faseDariTingkat($tingkat) : null;
+        if ($fase !== '' && $faseKelas !== null && $fase !== $faseKelas) {
+            return response()->json([
+                'success' => false,
+                'message' => "Fase {$fase} tidak sesuai dengan kelas {$tingkat} (Fase {$faseKelas}).",
+            ], 422);
+        }
+
         $user = $request->user();
         if ($user !== null && ! $this->penugasan->bebas($user)) {
             $guru = Teacher::query()->where('user_id', $user->id)->first();
@@ -219,14 +235,33 @@ class TujuanAiController extends TujuanControllerBase
         $prefixKode = $tingkat !== '' ? $tingkat : ($fase !== '' ? 'F'.$fase : 'TP');
         $cpText = trim((string) ($input['cp'] ?? ''));
 
+        $faseDeskripsi = match ($fase) {
+            'D' => 'Fase D (SMP/MTs Kelas VII–IX)',
+            'E' => 'Fase E (SMA/MA/SMK Kelas X)',
+            'F' => 'Fase F (SMA/MA/SMK Kelas XI–XII)',
+            default => $fase !== '' ? "Fase {$fase}" : '-',
+        };
+
+        $masterCpKonteks = $cpText === '' ? $this->konteksCpMaster($mapel, $fase, $tingkat) : '';
+
+        // Sama seperti generate: TP harus bersumber dari CP resmi (teks CP atau
+        // Master CP sekolah). Tanpa sumber, AI hanya menebak dari ingatan model.
+        if ($cpText === '' && $masterCpKonteks === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada sumber CP untuk mapel '.$mapelNama.' pada '.$faseDeskripsi.'. Isi teks CP manual atau daftarkan Master CP untuk mapel/fase ini terlebih dahulu.',
+            ], 422);
+        }
+
         $sumberCp = $cpText !== ''
             ? $cpText
-            : ($this->konteksCpMaster($mapel, $fase) ?: 'Gunakan pengetahuan resmi CP 046 untuk '.$mapelNama);
+            : "Referensi Master CP Sekolah:\n{$masterCpKonteks}";
 
         try {
             $item = $this->generateTp->regenerate($user, [
                 'mapel' => $mapelNama,
-                'fase' => $fase !== '' ? 'Fase '.$fase : '-',
+                'fase' => $faseDeskripsi,
+                'tingkat' => $tingkat !== '' ? 'Kelas '.$tingkat : 'Umum',
                 'elemen_cp' => trim((string) ($input['elemen_cp'] ?? '')),
                 'kode_cp' => trim((string) ($input['kode_cp'] ?? '')),
                 'prefix_kode' => $prefixKode,

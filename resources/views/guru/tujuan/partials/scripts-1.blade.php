@@ -32,6 +32,8 @@ const ROUTES = {
     nextKode: '{{ route('cbt.guru.tujuan.next_kode') }}',
 };
 const CSRF_TOKEN = '{{ csrf_token() }}';
+// Satu sumber peta kelas => fase dari CapaianPembelajaran::petaFaseKelas().
+const FASE_KELAS_MAP = @json($faseKelasMap ?? []);
 const ID_GURU_SELECTED = '{{ $idGuruSelected ?: '' }}';
 
 /* ---------- Vanilla JS helpers (pengganti jQuery) ---------- */
@@ -123,19 +125,6 @@ function updateSortIndicators() {
                 : 'none');
         }
     });
-}
-
-function filterByMapel(mid) {
-    const sel = document.getElementById('filter-mapel');
-    if (sel) {
-        sel.value = mid;
-        sel.form.submit();
-    } else {
-        const url = new URL(window.location.href);
-        if (mid) url.searchParams.set('mapel_id', mid);
-        else url.searchParams.delete('mapel_id');
-        window.location.href = url.toString();
-    }
 }
 
 function showModalById(id) {

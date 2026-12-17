@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\EncryptedNullable;
 use App\Support\StaffRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -94,7 +95,7 @@ class User extends Authenticatable
             'documents' => 'array',
             'is_active' => 'boolean',
             'password' => 'hashed',
-            'gemini_api_key' => 'encrypted',
+            'gemini_api_key' => EncryptedNullable::class,
         ];
     }
 

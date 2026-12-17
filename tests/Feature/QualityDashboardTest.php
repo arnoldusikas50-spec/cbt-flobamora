@@ -7,7 +7,9 @@ use App\Models\ExamSchedule;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\Student;
+use App\Models\Subject;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -277,17 +279,77 @@ test('capaian pembelajaran CRUD', function () {
     expect(CapaianPembelajaran::count())->toBe(0);
 });
 
-test('capaian pembelajaran seed', function () {
+test('capaian pembelajaran export dan import excel', function () {
+    $mapel = Subject::create(['code' => 'EKO', 'name' => 'Ekonomi', 'short_name' => 'EKO']);
+
+    CapaianPembelajaran::create([
+        'kode' => 'CP-EKO-E-001',
+        'mapel_id' => $mapel->id,
+        'fase' => 'E',
+        'tingkat' => '10',
+        'deskripsi' => 'CP lama',
+    ]);
+
+    $export = $this->actingAs($this->admin)->get(route('cbt.quality.capaian.export'));
+    $export->assertOk();
+    expect($export->headers->get('content-disposition'))->toContain('capaian-pembelajaran.xlsx');
+
+    $this->actingAs($this->admin)->get(route('cbt.quality.capaian.template'))->assertOk();
+
+    $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+    $sheet = $spreadsheet->getActiveSheet();
+    $sheet->fromArray([
+        ['Kode CP', 'Mata Pelajaran', 'Fase', 'Kelas', 'Elemen CP', 'Deskripsi', 'Sumber Regulasi'],
+        ['CP-EKO-E-001', 'Ekonomi', 'E', '10', 'Pasar', 'CP diperbarui dari Excel', 'Permendikbudristek 56/2022'],
+        ['', 'EKO', 'E', '10', 'Bilangan', 'CP baru dari Excel', ''],
+        ['CP-X-F-009', 'Mapel Tidak Ada', 'F', '11', '', 'Harus dilewati', ''],
+    ], null, 'A1');
+    $path = tempnam(sys_get_temp_dir(), 'cp').'.xlsx';
+    (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($path);
+    $upload = new UploadedFile($path, 'cp.xlsx', null, null, true);
+
+    $import = $this->actingAs($this->admin)
+        ->post(route('cbt.quality.capaian.import'), ['file_cp' => $upload], ['Accept' => 'application/json']);
+    $import->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('total', 2)
+        ->assertJsonPath('baru', 1)
+        ->assertJsonPath('diperbarui', 1)
+        ->assertJsonPath('dilewati', 1);
+
+    expect(CapaianPembelajaran::query()->master()->count())->toBe(2);
+    $lama = CapaianPembelajaran::query()->master()->where('kode', 'CP-EKO-E-001')->first();
+    expect($lama->deskripsi)->toBe('CP diperbarui dari Excel');
+    expect(CapaianPembelajaran::query()->master()->where('kode', '!=', 'CP-EKO-E-001')->value('kode'))
+        ->toStartWith('CP-EKO-E-');
+
+    @unlink($path);
+});
+
+test('capaian pembelajaran bulk delete melewati CP yang dipakai', function () {
+    $cp1 = CapaianPembelajaran::create(['kode' => 'CP-BULK-001', 'deskripsi' => 'CP satu']);
+    $cp2 = CapaianPembelajaran::create(['kode' => 'CP-BULK-002', 'deskripsi' => 'CP dua']);
+    $cp3 = CapaianPembelajaran::create(['kode' => 'CP-BULK-003', 'deskripsi' => 'CP tiga']);
+
+    // cp3 dipakai soal -> harus dilewati
+    Question::create([
+        'question_bank_id' => $this->bank->id,
+        'question_type' => 'pg',
+        'number' => 40,
+        'content' => 'Soal terkait CP',
+        'answer_key' => 'A',
+        'tujuan_pembelajaran_id' => $cp3->id,
+    ]);
+
     $response = $this->actingAs($this->admin)
-        ->post(route('cbt.quality.capaian.seed'), [
-            'jumlah' => 5,
-        ]);
+        ->post(route('cbt.quality.capaian.bulk_delete'), ['ids' => [$cp1->id, $cp2->id, $cp3->id]]);
 
     $response->assertStatus(200)
         ->assertJsonPath('success', true)
-        ->assertJsonPath('data.created', 5);
+        ->assertJsonPath('dihapus', 2)
+        ->assertJsonPath('dilewati', 1);
 
-    expect(CapaianPembelajaran::count())->toBe(5);
+    expect(CapaianPembelajaran::query()->master()->pluck('id')->all())->toBe([$cp3->id]);
 });
 
 test('quality routes require authentication', function () {

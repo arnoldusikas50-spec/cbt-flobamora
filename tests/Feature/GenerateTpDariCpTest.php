@@ -2,6 +2,7 @@
 
 use App\Exceptions\GeminiMaxTokensException;
 use App\Models\AiGenerationLog;
+use App\Models\CapaianPembelajaran;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\GeminiClient;
@@ -405,4 +406,40 @@ test('MAX_TOKENS memecah CP maksimal 5 elemen per klik', function () {
 
     // Satu panggilan terpotong + lima panggilan per elemen; sisa elemen tidak diminta.
     Http::assertSentCount(6);
+});
+
+test('generate TP memakai Master CP sesuai kelas yang dipilih', function () {
+    palsukanGemini([
+        'items' => [['tujuan' => 'Menganalisis struktur sel.', 'level_kognitif' => 'C4']],
+    ]);
+
+    CapaianPembelajaran::create(['kode' => 'CP-10', 'deskripsi' => 'CP KHUSUS KELAS SEPULUH', 'mapel_id' => $this->mapel->id, 'fase' => 'E', 'tingkat' => '10', 'is_active' => true]);
+    CapaianPembelajaran::create(['kode' => 'CP-11', 'deskripsi' => 'CP KHUSUS KELAS SEBELAS', 'mapel_id' => $this->mapel->id, 'fase' => 'F', 'tingkat' => '11', 'is_active' => true]);
+    CapaianPembelajaran::create(['kode' => 'CP-FE', 'deskripsi' => 'CP UMUM FASE E', 'mapel_id' => $this->mapel->id, 'fase' => 'E', 'is_active' => true]);
+    CapaianPembelajaran::create(['kode' => 'CP-LAMA', 'deskripsi' => 'CP LAMA FASE E', 'mapel_id' => $this->mapel->id, 'tingkat' => 'E', 'is_active' => true]);
+
+    $this->actingAs($this->admin)->postJson(route('cbt.guru.tujuan.generate_tp'), [
+        'mapel_id' => $this->mapel->id,
+        'tingkat' => '10',
+        'fase' => 'E',
+    ])->assertOk();
+
+    $prompt = AiGenerationLog::latest('id')->first()->prompt;
+    expect($prompt)->toContain('CP KHUSUS KELAS SEPULUH')
+        ->toContain('CP UMUM FASE E')
+        ->toContain('CP LAMA FASE E')
+        ->not->toContain('CP KHUSUS KELAS SEBELAS');
+});
+
+test('regenerate TP menolak bila tidak ada sumber CP', function () {
+    $res = $this->actingAs($this->admin)->postJson(route('cbt.guru.tujuan.regenerate_tp'), [
+        'tujuan' => 'Memahami organel sel.',
+        'instruksi' => 'naikkan ke C3',
+        'mapel_id' => $this->mapel->id,
+        'tingkat' => '10',
+        'fase' => 'E',
+    ]);
+
+    $res->assertStatus(422)->assertJsonPath('success', false);
+    expect($res->json('message'))->toContain('Tidak ada sumber CP');
 });

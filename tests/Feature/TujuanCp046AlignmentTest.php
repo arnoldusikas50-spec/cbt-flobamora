@@ -257,7 +257,7 @@ test('cakupan CP menghitung TP approved dan mengabaikan draft', function () {
         ->and($hasil['baris'][1]['tercakup'])->toBeFalse();
 });
 
-test('halaman TP menampilkan cakupan CP saat mapel difilter', function () {
+test('halaman TP tidak menampilkan strip cakupan CP saat mapel difilter', function () {
     $master = CapaianPembelajaran::create(['kode' => 'MAT.CP.1', 'deskripsi' => 'CP A', 'elemen_cp' => 'Bilangan', 'fase' => 'E', 'mapel_id' => $this->mapel->id]);
     CapaianPembelajaran::create([
         'teacher_id' => $this->teacher->id,
@@ -273,11 +273,8 @@ test('halaman TP menampilkan cakupan CP saat mapel difilter', function () {
     $this->actingAs($this->guru)
         ->get(route('cbt.guru.tujuan.index', ['mapel_id' => $this->mapel->id]))
         ->assertOk()
-        ->assertSee('Cakupan CP 046')
-        ->assertSee('1/1 CP (100%)')
-        // Label elemen dirakit server; dulu @endphp yang menempel pada {{ }}
-        // membuat placeholder Blade tampil mentah di chip.
-        ->assertSee('Bilangan')
+        ->assertDontSee('Cakupan CP 046')
+        ->assertDontSee('1/1 CP (100%)')
         ->assertDontSee('@__raw_block', false)
         ->assertDontSee('$elemenTampil', false);
 });

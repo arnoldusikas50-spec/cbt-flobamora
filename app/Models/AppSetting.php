@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\EncryptedNullable;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -58,7 +59,9 @@ class AppSetting extends Model
     ];
 
     protected $casts = [
-        'gemini_api_key' => 'encrypted',
+        // Bukan `encrypted`: kunci lama yang tidak bisa didekripsi APP_KEY
+        // lingkungan ini harus terbaca null, bukan meledakkan halaman setting.
+        'gemini_api_key' => EncryptedNullable::class,
         'maintenance_aktif' => 'boolean',
         'maintenance_sampai' => 'datetime',
         'ba_aktif' => 'integer',

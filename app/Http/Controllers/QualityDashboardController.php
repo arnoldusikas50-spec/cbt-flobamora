@@ -16,6 +16,8 @@ use App\Models\Teacher;
 use App\Models\User;
 use App\Services\AiKeyResolver;
 use App\Services\CpElemenSync;
+use App\Services\Document\OfficeExportService;
+use App\Services\TabularFileParser;
 use App\Services\DuplicateDetectorService;
 use App\Services\ItemAnalysisService;
 use App\Support\StaffRole;
@@ -26,6 +28,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 
 class QualityDashboardController extends Controller
@@ -765,11 +768,13 @@ class QualityDashboardController extends Controller
     {
         $search = $request->input('search', $request->input('q'));
         $tingkat = $request->input('tingkat', $request->input('fase'));
+        $mapelId = $request->filled('mapel_id') ? (int) $request->input('mapel_id') : null;
 
         // Hanya master CP. Tujuan Pembelajaran milik guru punya halaman sendiri
         // (Guru\TujuanController) dan tidak boleh campur di daftar induk ini.
         $query = CapaianPembelajaran::query()
             ->master()
+            ->when($mapelId, fn ($q) => $q->where('mapel_id', $mapelId))
             ->when(! empty($search), function ($q) use ($search) {
                 // Digabung dalam satu kurung: tanpa ini `OR deskripsi` juga melepas
                 // penyaringan baris lain di luar halaman ini.
@@ -784,14 +789,38 @@ class QualityDashboardController extends Controller
         if (! $request->wantsJson() || $request->input('view') === 'html' || $request->header('X-Requested-View') === 'html') {
             $capaians = $query->paginate(15)->withQueryString();
             $subjects = Subject::orderBy('name')->get();
+            $mapelAktif = $mapelId ? $subjects->firstWhere('id', $mapelId) : null;
+
+            // Angka kartu mengikuti filter mapel yang aktif agar konsisten dengan daftar.
+            $scope = fn () => CapaianPembelajaran::query()
+                ->master()
+                ->when($mapelId, fn ($q) => $q->where('mapel_id', $mapelId));
             $stats = [
-                'fase_d' => CapaianPembelajaran::master()->untukFase('D')->count(),
-                'fase_e' => CapaianPembelajaran::master()->untukFase('E')->count(),
-                'fase_f' => CapaianPembelajaran::master()->untukFase('F')->count(),
-                'total' => CapaianPembelajaran::master()->count(),
+                'fase_d' => $scope()->untukFase('D')->count(),
+                'fase_e' => $scope()->untukFase('E')->count(),
+                'fase_f' => $scope()->untukFase('F')->count(),
+                'total' => $scope()->count(),
             ];
 
-            return view('cbt.quality.capaian_pembelajaran', compact('capaians', 'subjects', 'stats', 'search', 'tingkat'));
+            $tingkatList = \App\Support\TingkatKelas::daftar();
+
+            $faseKelasMap = \App\Models\CapaianPembelajaran::petaFaseKelas();
+
+            // Fase yang sah untuk jenjang sekolah saat ini, diturunkan dari daftar kelas.
+            $jenjang = strtoupper(trim((string) \App\Models\AppSetting::instance()->jenjang));
+            $faseJenjang = array_values(array_unique(array_filter(array_map(
+                fn ($t) => \App\Models\CapaianPembelajaran::faseDariTingkat($t),
+                $tingkatList
+            ))));
+            // Jumlah Master CP yang fasenya tidak sesuai jenjang sekolah saat ini.
+            $cpTidakSesuai = $scope()->get(['fase', 'tingkat'])
+                ->filter(function ($cp) use ($faseJenjang) {
+                    $fase = \App\Models\CapaianPembelajaran::faseEfektif($cp->fase, $cp->tingkat);
+
+                    return $fase !== null && ! in_array($fase, $faseJenjang, true);
+                })->count();
+
+            return view('cbt.quality.capaian_pembelajaran', compact('capaians', 'subjects', 'stats', 'search', 'tingkat', 'mapelId', 'mapelAktif', 'tingkatList', 'faseKelasMap', 'jenjang', 'faseJenjang', 'cpTidakSesuai'));
         }
 
         $cp = $query->paginate($request->input('per_page', 15))->withQueryString();
@@ -802,14 +831,49 @@ class QualityDashboardController extends Controller
         ]);
     }
 
+    /** Kode CP berikutnya per mapel (dan fase), untuk tombol Generate di form. */
+    public function kodeCapaianBerikutnya(Request $request): JsonResponse
+    {
+        $mapelId = $request->filled('mapel_id') ? (int) $request->input('mapel_id') : null;
+        if ($mapelId === null || ! Subject::query()->whereKey($mapelId)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pilih mata pelajaran terlebih dahulu agar kode CP dapat dibuat.',
+            ], 422);
+        }
+
+        $fase = strtoupper(trim((string) $request->input('fase', '')));
+        if (! in_array($fase, ['A', 'B', 'C', 'D', 'E', 'F'], true)) {
+            $fase = null;
+        }
+
+        return response()->json([
+            'success' => true,
+            'kode' => CapaianPembelajaran::kodeCpBerikutnya($mapelId, $fase),
+        ]);
+    }
+
     public function simpanCapaian(Request $request): JsonResponse
     {
         $id = $request->input('id');
+        $mapelId = $request->filled('mapel_id') ? (int) $request->input('mapel_id') : null;
+        $faseInput = $request->filled('fase') ? strtoupper((string) $request->input('fase')) : null;
 
-        // Uniknya hanya dihitung di antara baris master: TP milik guru memakai kode pendek
-        // seperti "10.1" dan tidak boleh memblokir master CP dengan kode yang sama.
+        // Kode kosong diisi otomatis per mapel & fase.
+        if (empty($id) && trim((string) $request->input('kode', '')) === '') {
+            $request->merge(['kode' => CapaianPembelajaran::kodeCpBerikutnya($mapelId, $faseInput)]);
+        }
+        $kelasInput = trim((string) $request->input('tingkat', ''));
+        $kelas = ctype_digit($kelasInput) ? (int) $kelasInput : null;
+
+        // Unik per mata pelajaran & fase di antara baris master, sesuai petunjuk form.
+        // TP milik guru memakai kode pendek seperti "10.1" dan tidak ikut dihitung.
         $unik = Rule::unique('capaian_pembelajaran', 'kode')
-            ->where(fn ($q) => $q->whereNull('teacher_id'))
+            ->where(function ($q) use ($mapelId, $faseInput) {
+                $q->whereNull('teacher_id');
+                $mapelId === null ? $q->whereNull('mapel_id') : $q->where('mapel_id', $mapelId);
+                $faseInput === null ? $q->whereNull('fase') : $q->where('fase', $faseInput);
+            })
             ->ignore($id);
 
         $ruleKode = ['required', 'string', 'max:20', $unik];
@@ -825,17 +889,52 @@ class QualityDashboardController extends Controller
             'mapel_id' => ['sometimes', 'nullable', 'integer', 'exists:subjects,id'],
         ])->validate();
 
-        if (! empty($validated['id'])) {
-            // Hanya master CP milik sekolah yang boleh disunting dari halaman ini;
-            // TP punyanya guru punya halamannya sendiri.
-            $cp = CapaianPembelajaran::query()->master()->findOrFail($validated['id']);
+        // Kelas yang dikirim harus cocok dengan fasenya; fase diturunkan dari kelas bila kosong.
+        $faseValid = $validated['fase'] ?? null;
+        if ($kelas !== null) {
+            if ($kelas < 1 || $kelas > 13) {
+                throw ValidationException::withMessages(['tingkat' => 'Kelas harus antara 1 dan 13.']);
+            }
+            $faseKelas = CapaianPembelajaran::faseDariTingkat($kelas);
+            if ($faseKelas === null) {
+                throw ValidationException::withMessages(['tingkat' => 'Kelas tidak dikenali.']);
+            }
+            if ($faseValid !== null && $faseValid !== $faseKelas) {
+                throw ValidationException::withMessages(['tingkat' => "Kelas {$kelas} masuk Fase {$faseKelas}, bukan Fase {$faseValid}."]);
+            }
+            $faseValid = $faseValid ?? $faseKelas;
+        }
+        $kelasValid = $kelas !== null ? (string) $kelas : null;
+
+        // Hanya master CP milik sekolah yang boleh disunting dari halaman ini;
+        // TP punyanya guru punya halamannya sendiri.
+        $cpLama = ! empty($validated['id'])
+            ? CapaianPembelajaran::query()->master()->findOrFail($validated['id'])
+            : null;
+
+        // Tolak Master CP ganda: mapel, fase, kelas, dan isi CP sama.
+        $duplikat = CapaianPembelajaran::duplikatMaster([
+            'mapel_id' => ($cpLama === null || $request->has('mapel_id')) ? ($validated['mapel_id'] ?? null) : $cpLama->mapel_id,
+            'fase' => ($cpLama === null || $request->has('fase') || $request->has('tingkat')) ? $faseValid : $cpLama->fase,
+            'tingkat' => ($cpLama === null || $request->has('fase') || $request->has('tingkat')) ? $kelasValid : $cpLama->tingkat,
+            'deskripsi' => $validated['deskripsi'],
+        ], $cpLama?->id);
+
+        if ($duplikat !== null) {
+            throw ValidationException::withMessages([
+                'deskripsi' => "Master CP yang sama sudah ada (kode {$duplikat->kode}). Periksa mapel, fase, kelas, dan deskripsi.",
+            ]);
+        }
+
+        if ($cpLama !== null) {
+            $cp = $cpLama;
             $cp->update([
                 'kode' => $validated['kode'],
                 'deskripsi' => $validated['deskripsi'],
-                // Kolom yang tidak dikirim tidak dikosongkan: form baru hanya mengirim fase,
-                // sedangkan baris lama masih menyimpan fase di `tingkat`.
-                'tingkat' => $request->has('tingkat') ? ($validated['tingkat'] ?? null) : $cp->tingkat,
-                'fase' => $request->has('fase') ? ($validated['fase'] ?? null) : $cp->fase,
+                // Kolom yang tidak dikirim tidak dikosongkan. Saat fase/kelas dikirim,
+                // keduanya disimpan sinkron agar kelas tampil sesuai fasenya.
+                'tingkat' => $request->has('fase') || $request->has('tingkat') ? $kelasValid : $cp->tingkat,
+                'fase' => $request->has('fase') || $request->has('tingkat') ? $faseValid : $cp->fase,
                 'elemen_cp' => $request->has('elemen_cp') ? ($validated['elemen_cp'] ?? null) : $cp->elemen_cp,
                 'sumber_regulasi' => $request->has('sumber_regulasi') ? ($validated['sumber_regulasi'] ?? null) : $cp->sumber_regulasi,
                 'mapel_id' => $request->has('mapel_id') ? ($validated['mapel_id'] ?? null) : $cp->mapel_id,
@@ -853,8 +952,8 @@ class QualityDashboardController extends Controller
         $cp = CapaianPembelajaran::create([
             'kode' => $validated['kode'],
             'deskripsi' => $validated['deskripsi'],
-            'tingkat' => $validated['tingkat'] ?? null,
-            'fase' => $validated['fase'] ?? null,
+            'tingkat' => $kelasValid,
+            'fase' => $faseValid,
             'elemen_cp' => $validated['elemen_cp'] ?? null,
             'sumber_regulasi' => $validated['sumber_regulasi'] ?? null,
             'mapel_id' => $validated['mapel_id'] ?? null,
@@ -889,39 +988,334 @@ class QualityDashboardController extends Controller
         ]);
     }
 
-    public function seedCapaian(Request $request): JsonResponse
+    /** Hapus beberapa master CP sekaligus; CP yang masih dipakai dilewati. */
+    public function hapusCapaianMassal(Request $request): JsonResponse
     {
-        $validated = Validator::make($request->all(), [
-            'mapel_id' => ['sometimes', 'integer', 'exists:subjects,id'],
-            'jumlah' => ['sometimes', 'integer', 'min:1', 'max:50'],
-        ])->validate();
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
 
-        $mapelId = $validated['mapel_id'] ?? null;
-        $jumlah = (int) ($request->input('jumlah') ?? 10);
+        $list = CapaianPembelajaran::query()->master()->whereIn('id', $validated['ids'])->get();
+        if ($list->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data CP yang dipilih tidak ditemukan.',
+            ], 422);
+        }
 
-        $created = 0;
-        for ($i = 1; $i <= $jumlah; $i++) {
-            $kode = 'CP'.str_pad($i, 3, '0', STR_PAD_LEFT);
-            if (CapaianPembelajaran::query()->master()->where('kode', $kode)->exists()) {
+        $dihapus = 0;
+        $dilewati = 0;
+        foreach ($list as $cp) {
+            if ($cp->isUsed()) {
+                $dilewati++;
                 continue;
             }
+            $cp->delete();
+            $dihapus++;
+        }
 
-            CapaianPembelajaran::create([
-                'kode' => $kode,
-                'deskripsi' => "Capaian pembelajaran {$kode}",
-                'tingkat' => null,
-                'mapel_id' => $mapelId,
-            ]);
-            $created++;
+        if ($dihapus === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Semua CP terpilih masih dipakai kartu soal, bank soal, atau buku nilai guru.',
+                'dilewati' => $dilewati,
+            ], 422);
         }
 
         return response()->json([
             'success' => true,
-            'message' => "Seeded {$created} capaian pembelajaran.",
-            'data' => [
-                'created' => $created,
-                'mapel_id' => $mapelId,
+            'message' => $dihapus.' CP berhasil dihapus.'.
+                ($dilewati > 0 ? ' '.$dilewati.' CP dilewati karena masih dipakai.' : ''),
+            'dihapus' => $dihapus,
+            'dilewati' => $dilewati,
+        ]);
+    }
+
+    /** Ekspor master CP sesuai filter aktif halaman (mapel, fase, kata kunci). */
+    public function eksporCapaian(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $search = $request->input('search', $request->input('q'));
+        $tingkat = $request->input('tingkat', $request->input('fase'));
+        $mapelId = $request->filled('mapel_id') ? (int) $request->input('mapel_id') : null;
+
+        $list = CapaianPembelajaran::query()
+            ->master()
+            ->with('subject')
+            ->when($mapelId, fn ($q) => $q->where('mapel_id', $mapelId))
+            ->when(! empty($search), function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('kode', 'like', "%{$search}%")
+                        ->orWhere('deskripsi', 'like', "%{$search}%");
+                });
+            })
+            ->when(! empty($tingkat), fn ($q) => $q->untukFase($tingkat))
+            ->orderBy('kode')
+            ->get();
+
+        $rows = [];
+        foreach ($list as $cp) {
+            $kelas = trim((string) $cp->tingkat);
+            $rows[] = [
+                $cp->kode,
+                $cp->subject->name ?? '',
+                CapaianPembelajaran::faseEfektif($cp->fase, $cp->tingkat) ?? '',
+                ctype_digit($kelas) ? $kelas : '',
+                $cp->elemen_cp ?? '',
+                $cp->deskripsi ?? '',
+                $cp->sumber_regulasi ?? '',
+            ];
+        }
+
+        return app(OfficeExportService::class)->xlsx(
+            self::KOLOM_EXCEL_CP,
+            $rows,
+            'capaian-pembelajaran.xlsx',
+            'Capaian Pembelajaran'
+        );
+    }
+
+    /** Header kolom berkas Excel CP (dipakai ekspor, template, dan impor). */
+    private const KOLOM_EXCEL_CP = [
+        'Kode CP', 'Mata Pelajaran', 'Fase', 'Kelas', 'Elemen CP', 'Deskripsi', 'Sumber Regulasi',
+    ];
+
+    /** Unduh template impor CP berisi contoh baris. */
+    public function templateCapaian(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return app(OfficeExportService::class)->xlsx(
+            self::KOLOM_EXCEL_CP,
+            [
+                ['CP-EKO-E-001', 'Ekonomi', 'E', '10', 'Bilangan dan Operasi', 'Peserta didik mampu menjelaskan konsep dasar ekonomi dan penerapannya dalam kehidupan sehari-hari.', 'Permendikbudristek No. 56 Tahun 2022'],
             ],
+            'template_import_capaian_pembelajaran.xlsx',
+            'Template Import CP'
+        );
+    }
+
+    /**
+     * Impor CP dari .xlsx/.xls/.csv.
+     * Baris dengan kode + mapel + fase yang sama diperbarui; kode kosong dibuat otomatis.
+     */
+    public function imporCapaian(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file_cp' => ['required', 'file', 'max:10240', 'mimes:csv,txt,xlsx,xls'],
+        ]);
+
+        try {
+            $rows = app(TabularFileParser::class)->rows($request->file('file_cp'));
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Berkas tidak dapat dibaca: '.$e->getMessage(),
+            ], 422);
+        }
+
+        if (count($rows) < 2) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Berkas kosong atau hanya berisi baris header.',
+            ], 422);
+        }
+
+        $header = array_map(fn ($v) => mb_strtolower(trim((string) $v)), array_values(array_shift($rows)));
+        $cariKolom = function (array $alias) use ($header): ?int {
+            foreach ($alias as $a) {
+                foreach ($header as $i => $nama) {
+                    if ($nama === $a || str_contains($nama, $a)) {
+                        return $i;
+                    }
+                }
+            }
+
+            return null;
+        };
+        $kolom = [
+            'kode' => $cariKolom(['kode cp', 'kode']) ?? 0,
+            'mapel' => $cariKolom(['mata pelajaran', 'mapel']) ?? 1,
+            'fase' => $cariKolom(['fase']) ?? 2,
+            'kelas' => $cariKolom(['kelas', 'tingkat']) ?? 3,
+            'elemen' => $cariKolom(['elemen cp', 'elemen']) ?? 4,
+            'deskripsi' => $cariKolom(['deskripsi cp', 'deskripsi']) ?? 5,
+            'sumber' => $cariKolom(['sumber regulasi', 'sumber']) ?? 6,
+        ];
+
+        // Peta mapel: cocokkan berdasarkan nama, kode, atau singkatan.
+        $mapelPeta = [];
+        foreach (Subject::query()->get(['id', 'name', 'code', 'short_name']) as $s) {
+            if (filled($s->name)) {
+                $mapelPeta[mb_strtolower(trim((string) $s->name))] = $s->id;
+            }
+            if (filled($s->code)) {
+                $mapelPeta[mb_strtoupper(trim((string) $s->code))] = $s->id;
+            }
+            if (filled($s->short_name)) {
+                $mapelPeta[mb_strtoupper(trim((string) $s->short_name))] = $s->id;
+            }
+        }
+
+        $baru = 0;
+        $diperbarui = 0;
+        $dilewati = 0;
+        $galat = [];
+        $sync = new CpElemenSync;
+
+        foreach ($rows as $idx => $cols) {
+            $cols = array_values($cols);
+            $nomor = $idx + 2;
+            $ambil = fn (string $key): string => trim((string) ($cols[$kolom[$key]] ?? ''));
+
+            if (implode('', array_map(fn ($v) => trim((string) $v), $cols)) === '') {
+                $dilewati++;
+                continue;
+            }
+
+            $deskripsi = $ambil('deskripsi');
+            if ($deskripsi === '') {
+                $galat[] = "Baris {$nomor}: deskripsi CP kosong.";
+                $dilewati++;
+                continue;
+            }
+
+            $namaMapel = $ambil('mapel');
+            $mapelId = null;
+            if ($namaMapel !== '') {
+                $mapelId = $mapelPeta[mb_strtolower($namaMapel)] ?? $mapelPeta[mb_strtoupper($namaMapel)] ?? null;
+                if ($mapelId === null) {
+                    $galat[] = "Baris {$nomor}: mata pelajaran \"{$namaMapel}\" tidak ditemukan.";
+                    $dilewati++;
+                    continue;
+                }
+            }
+
+            $fase = mb_strtoupper($ambil('fase'));
+            $kelasStr = $ambil('kelas');
+            // Sel angka Excel kadang terbaca '10.0'.
+            if (preg_match('/^(\d+)\.0+$/', $kelasStr, $m) === 1) {
+                $kelasStr = $m[1];
+            }
+            $kelas = ctype_digit($kelasStr) ? (int) $kelasStr : null;
+            if ($kelasStr !== '' && $kelas === null) {
+                $galat[] = "Baris {$nomor}: kelas \"{$kelasStr}\" harus berupa angka.";
+                $dilewati++;
+                continue;
+            }
+            if ($kelas !== null) {
+                if ($kelas < 1 || $kelas > 13) {
+                    $galat[] = "Baris {$nomor}: kelas harus antara 1 dan 13.";
+                    $dilewati++;
+                    continue;
+                }
+                $faseKelas = CapaianPembelajaran::faseDariTingkat($kelas);
+                if ($fase === '') {
+                    $fase = (string) $faseKelas;
+                } elseif ($faseKelas !== $fase) {
+                    $galat[] = "Baris {$nomor}: kelas {$kelas} masuk Fase {$faseKelas}, bukan Fase {$fase}.";
+                    $dilewati++;
+                    continue;
+                }
+            }
+            if (! in_array($fase, ['A', 'B', 'C', 'D', 'E', 'F'], true)) {
+                $galat[] = "Baris {$nomor}: fase harus A-F.";
+                $dilewati++;
+                continue;
+            }
+
+            $kode = $ambil('kode');
+            if ($kode === '') {
+                $kode = CapaianPembelajaran::kodeCpBerikutnya($mapelId, $fase);
+            }
+            if (CapaianPembelajaran::sanitasiKodeCp($kode) === null) {
+                $galat[] = "Baris {$nomor}: kode \"{$kode}\" hanya boleh huruf, angka, dash, titik, atau garis bawah.";
+                $dilewati++;
+                continue;
+            }
+            if (mb_strlen($kode) > 20) {
+                $galat[] = "Baris {$nomor}: kode \"{$kode}\" maksimal 20 karakter.";
+                $dilewati++;
+                continue;
+            }
+
+            $elemen = mb_substr($ambil('elemen'), 0, 100) ?: null;
+            $sumber = mb_substr($ambil('sumber'), 0, 500) ?: null;
+            $kelasValid = $kelas !== null ? (string) $kelas : null;
+
+            try {
+                $cp = CapaianPembelajaran::query()
+                    ->master()
+                    ->where('kode', $kode)
+                    ->where('fase', $fase)
+                    ->where(function ($q) use ($mapelId) {
+                        $mapelId === null ? $q->whereNull('mapel_id') : $q->where('mapel_id', $mapelId);
+                    })
+                    ->first();
+
+                // Tolak baris yang isinya sama dengan Master CP lain, baik dari
+                // berkas yang sama maupun data yang sudah ada.
+                $duplikat = CapaianPembelajaran::duplikatMaster([
+                    'mapel_id' => $mapelId,
+                    'fase' => $fase,
+                    'tingkat' => $kelasValid,
+                    'deskripsi' => $deskripsi,
+                ], $cp?->id);
+
+                if ($duplikat !== null) {
+                    $galat[] = "Baris {$nomor}: Master CP ganda dengan kode {$duplikat->kode} (mapel, fase, kelas, dan deskripsi sama).";
+                    $dilewati++;
+                    continue;
+                }
+
+                if ($cp !== null) {
+                    $cp->update([
+                        'deskripsi' => $deskripsi,
+                        'tingkat' => $kelasValid,
+                        'elemen_cp' => $elemen,
+                        'sumber_regulasi' => $sumber,
+                    ]);
+                    $diperbarui++;
+                } else {
+                    $cp = CapaianPembelajaran::create([
+                        'kode' => $kode,
+                        'deskripsi' => $deskripsi,
+                        'tingkat' => $kelasValid,
+                        'fase' => $fase,
+                        'elemen_cp' => $elemen,
+                        'sumber_regulasi' => $sumber,
+                        'mapel_id' => $mapelId,
+                    ]);
+                    $baru++;
+                }
+
+                $sync->sinkronkanMaster($cp->fresh());
+            } catch (\Throwable $e) {
+                $galat[] = "Baris {$nomor}: gagal disimpan ({$e->getMessage()}).";
+                $dilewati++;
+            }
+        }
+
+        $jumlah = $baru + $diperbarui;
+        if ($jumlah === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => $galat !== [] ? 'Tidak ada CP yang diimpor.' : 'Tidak ada data CP yang bisa diimpor.',
+                'errors' => $galat,
+                'total' => 0,
+                'dilewati' => $dilewati,
+            ], 422);
+        }
+
+        $pesan = "Berhasil mengimpor {$jumlah} CP ({$baru} baru, {$diperbarui} diperbarui)"
+            .($dilewati > 0 ? ", {$dilewati} baris dilewati" : '').'.';
+
+        return response()->json([
+            'success' => true,
+            'message' => $pesan,
+            'total' => $jumlah,
+            'baru' => $baru,
+            'diperbarui' => $diperbarui,
+            'dilewati' => $dilewati,
+            'errors' => $galat,
         ]);
     }
 

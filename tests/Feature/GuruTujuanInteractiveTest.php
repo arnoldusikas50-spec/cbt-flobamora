@@ -78,7 +78,7 @@ beforeEach(function () {
     ]);
 });
 
-test('halaman index menampilkan ringkasan stats strip per mapel dan elemen UI CI4', function () {
+test('halaman index menampilkan elemen UI CI4 tanpa stats strip per mapel dan cakupan CP', function () {
     $response = $this->actingAs($this->guruUser)->get(route('cbt.guru.tujuan.index'));
 
     $response->assertOk()
@@ -91,7 +91,8 @@ test('halaman index menampilkan ringkasan stats strip per mapel dan elemen UI CI
         ->assertSee('ATP/Sebaran Materi')
         ->assertSee('ATP Manual')
         ->assertSee('id="bulk-actions"', false)
-        ->assertSee('tp-stats-strip')
+        ->assertDontSee('tp-stats-strip')
+        ->assertDontSee('tp-cakupan-cp')
         ->assertSee('live-search-tp')
         ->assertSee('modalTp')
         ->assertSee('modalImport')

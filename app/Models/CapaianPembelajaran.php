@@ -182,6 +182,32 @@ class CapaianPembelajaran extends Model
     }
 
     /**
+     * Saring CP master berdasarkan kelas (tingkat). Baris tanpa kelas dan baris
+     * lama yang menyimpan huruf fase di `tingkat` tetap ikut; baris kelas lain
+     * tidak ikut agar TP yang dihasilkan sesuai kelas yang dipilih.
+     */
+    public function scopeUntukKelas(Builder $query, mixed $tingkat): Builder
+    {
+        $t = trim((string) $tingkat);
+
+        if ($t === '' || ! ctype_digit($t)) {
+            return $query;
+        }
+
+        $fase = self::faseDariTingkat($t);
+
+        return $query->where(function (Builder $q) use ($t, $fase) {
+            $q->whereNull('tingkat')
+                ->orWhere('tingkat', '')
+                ->orWhere('tingkat', $t);
+
+            if ($fase !== null) {
+                $q->orWhere('tingkat', $fase);
+            }
+        });
+    }
+
+    /**
      * Yang boleh dipakai guru ini: TP buatannya sendiri ditambah master sekolah.
      * Tanpa batasan ini, satu guru melihat (dan bisa menilai) TP guru lain.
      */
@@ -447,6 +473,117 @@ class CapaianPembelajaran extends Model
         };
     }
 
+    /**
+     * Peta tingkat kelas => fase untuk view/JS. Diturunkan dari faseDariTingkat()
+     * agar PHP dan JS selalu memakai aturan yang sama.
+     *
+     * @return array<string, string>
+     */
+    public static function petaFaseKelas(): array
+    {
+        $peta = [];
+        for ($t = 1; $t <= 13; $t++) {
+            $fase = self::faseDariTingkat($t);
+            if ($fase !== null) {
+                $peta[(string) $t] = $fase;
+            }
+        }
+
+        return $peta;
+    }
+
+    /**
+     * Kode CP berikutnya untuk satu mapel (dan fase bila ada), mis. MAT-E-001.
+     * Prefix memakai kode mapel agar kode tidak bentrok antar mapel.
+     */
+    public static function kodeCpBerikutnya(?int $mapelId = null, ?string $fase = null): string
+    {
+        $prefix = 'CP';
+        if ($mapelId !== null && $mapelId > 0) {
+            $subject = Subject::query()->find($mapelId);
+            // Pakai singkatan dulu, lalu kode mapel; potong agar kode tetap pendek.
+            $sumber = trim((string) ($subject?->short_name ?? '')) !== ''
+                ? (string) $subject->short_name
+                : (string) ($subject?->code ?? '');
+            $kodeMapel = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $sumber));
+            if ($kodeMapel === '') {
+                $kodeMapel = 'M'.$mapelId;
+            }
+            $prefix .= '-'.substr($kodeMapel, 0, 6);
+        }
+
+        $f = strtoupper(trim((string) ($fase ?? '')));
+        if (in_array($f, ['A', 'B', 'C', 'D', 'E', 'F'], true)) {
+            $prefix .= '-'.$f;
+        }
+
+        // Sisakan ruang untuk "-001" dalam batas kolom kode (20 karakter).
+        $prefix = substr($prefix, 0, 15);
+
+        $nomor = 0;
+        $kodeAda = static::query()->master()
+            ->where('kode', 'like', $prefix.'-%')
+            ->pluck('kode');
+
+        foreach ($kodeAda as $kode) {
+            if (preg_match('/^'.preg_quote($prefix, '/').'-(\d+)$/', (string) $kode, $m) === 1) {
+                $nomor = max($nomor, (int) $m[1]);
+            }
+        }
+
+        do {
+            $nomor++;
+            $kode = $prefix.'-'.str_pad((string) $nomor, 3, '0', STR_PAD_LEFT);
+        } while (static::query()->master()->where('kode', $kode)->exists());
+
+        return $kode;
+    }
+
+    /** Rentang kelas tiap fase (label ringkas). */
+    public const KELAS_FASE = [
+        'A' => '1-2', 'B' => '3-4', 'C' => '5-6', 'D' => '7-9', 'E' => '10', 'F' => '11-12',
+    ];
+
+    /**
+     * Fase huruf yang berlaku untuk satu baris. Kolom `fase` adalah sumber utama;
+     * baris lama yang menyimpan fase/angka kelas di `tingkat` tetap dikenali.
+     */
+    public static function faseEfektif(mixed $fase, mixed $tingkat = null): ?string
+    {
+        $f = strtoupper(trim((string) ($fase ?? '')));
+        if (in_array($f, ['A', 'B', 'C', 'D', 'E', 'F'], true)) {
+            return $f;
+        }
+
+        foreach (self::aliasFase($tingkat) as $alias) {
+            if (strlen($alias) === 1 && in_array($alias, ['A', 'B', 'C', 'D', 'E', 'F'], true)) {
+                return $alias;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Label kelas untuk kolom Fase. Kelas dari `tingkat` hanya dipakai bila cocok
+     * dengan fasenya; bila tidak cocok atau kosong, pakai rentang kelas fase itu.
+     */
+    public static function labelKelas(mixed $fase, mixed $tingkat = null): string
+    {
+        $f = self::faseEfektif($fase, $tingkat);
+        $t = trim((string) ($tingkat ?? ''));
+
+        if ($f === null) {
+            return ctype_digit($t) ? 'Kelas '.$t : '';
+        }
+
+        if (ctype_digit($t) && self::faseDariTingkat((int) $t) === $f) {
+            return 'Kelas '.$t;
+        }
+
+        return 'Kelas '.self::KELAS_FASE[$f];
+    }
+
     public static function labelFase(?string $fase): string
     {
         $labels = [
@@ -539,6 +676,51 @@ class CapaianPembelajaran extends Model
         $val = trim((string) ($raw ?? ''));
 
         return $val === '' ? null : $val;
+    }
+
+    /**
+     * Bentuk pembanding isi CP: huruf kecil dan spasi dirapatkan, agar
+     * "Siswa mampu ..." dan "siswa mampu  ..." dianggap sama.
+     */
+    public static function normalisasiIsiCp(mixed $teks): string
+    {
+        $rapat = preg_replace('/\s+/u', ' ', trim((string) ($teks ?? '')));
+
+        return mb_strtolower($rapat ?? '');
+    }
+
+    /**
+     * Cari Master CP lain yang isinya sama: mapel, fase efektif, kelas, dan
+     * deskripsi sama. Dipakai untuk menolak CP ganda saat simpan dan impor.
+     */
+    public static function duplikatMaster(array $data, ?int $kecualiId = null): ?self
+    {
+        $mapelId = isset($data['mapel_id']) && $data['mapel_id'] !== null ? (int) $data['mapel_id'] : null;
+        $fase = self::faseEfektif($data['fase'] ?? null, $data['tingkat'] ?? null);
+        $kelas = self::normalisasiKelas($data['tingkat'] ?? null);
+        $isi = self::normalisasiIsiCp($data['deskripsi'] ?? null);
+
+        if ($isi === '') {
+            return null;
+        }
+
+        return static::query()->master()
+            ->when($kecualiId !== null, fn ($q) => $q->whereKeyNot($kecualiId))
+            ->when($mapelId === null, fn ($q) => $q->whereNull('mapel_id'), fn ($q) => $q->where('mapel_id', $mapelId))
+            ->get(['id', 'kode', 'mapel_id', 'fase', 'tingkat', 'deskripsi'])
+            ->first(function ($cp) use ($fase, $kelas, $isi) {
+                return self::faseEfektif($cp->fase, $cp->tingkat) === $fase
+                    && self::normalisasiKelas($cp->tingkat) === $kelas
+                    && self::normalisasiIsiCp($cp->deskripsi) === $isi;
+            });
+    }
+
+    /** Kelas angka saja yang dihitung; huruf fase lama di `tingkat` diabaikan. */
+    private static function normalisasiKelas(mixed $tingkat): string
+    {
+        $t = trim((string) ($tingkat ?? ''));
+
+        return ctype_digit($t) ? (string) (int) $t : '';
     }
 
     /*

@@ -126,6 +126,7 @@ class TujuanIndexController extends TujuanControllerBase
             'activeYear' => $activeYear,
             'activeSemester' => $activeSemester,
             'tingkatList' => $this->tingkatList(),
+            'faseKelasMap' => CapaianPembelajaran::petaFaseKelas(),
             'levels' => CapaianPembelajaran::LEVEL_KOGNITIF,
             'judul' => 'Tujuan Pembelajaran',
         ]);
@@ -164,13 +165,15 @@ class TujuanIndexController extends TujuanControllerBase
         $input = $request->validate([
             'mapel_id' => ['nullable', 'integer'],
             'fase' => ['nullable', 'string', 'max:5'],
+            'tingkat' => ['nullable', 'string', 'max:5'],
         ]);
 
         return response()->json([
             'success' => true,
             'data' => $this->tujuan->opsiCp(
                 isset($input['mapel_id']) ? (int) $input['mapel_id'] : null,
-                $input['fase'] ?? null
+                $input['fase'] ?? null,
+                $input['tingkat'] ?? null
             )->get(['id', 'kode', 'deskripsi', 'tingkat', 'fase', 'elemen_cp']),
         ]);
     }

@@ -300,7 +300,7 @@ trait AtpAlurHelpers
         }
     }
 
-    protected function konteksCpMaster(?Subject $mapel, string $fase): string
+    protected function konteksCpMaster(?Subject $mapel, string $fase, string $tingkat = ''): string
     {
         if (! $mapel) {
             return '';
@@ -310,6 +310,10 @@ trait AtpAlurHelpers
             ->where('mapel_id', $mapel->id)
             ->where('is_active', true)
             ->when($fase !== '', fn ($q) => $q->untukFase($fase))
+            ->when($tingkat !== '', fn ($q) => $q->untukKelas($tingkat))
+            // Urutan deterministik agar limit tidak membuang CP secara acak.
+            ->orderBy('kode')
+            ->orderBy('id')
             // Batas longgar: elemen CP resmi bisa lebih dari segelintir — prompt
             // yang terpotong diam-diam membuat AI kehilangan rujukan CP.
             ->limit(40)

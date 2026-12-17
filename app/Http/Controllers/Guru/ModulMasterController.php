@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers\Guru;
 
-use App\Exports\AnalisisCpDocx;
 use App\Http\Controllers\Controller;
 use App\Models\Kurikulum\ModulAjar;
 use App\Models\Kurikulum\Referensi;
 use App\Models\School;
 use App\Models\Subject;
-use App\Models\Teacher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -102,28 +100,5 @@ class ModulMasterController extends Controller
             'ringkasan' => $ringkasan,
             'daftar' => $rows,
         ]);
-    }
-
-    public function exportAnalisisCpDocx(Request $request, AnalisisCpDocx $exporter)
-    {
-        $data = $request->validate([
-            'subject_id' => 'required|exists:subjects,id',
-            'teacher_id' => 'nullable|exists:teachers,id',
-            'academic_semester_id' => 'nullable|integer',
-        ]);
-
-        $user = $request->user();
-        if ($user->hasRole(['admin', 'panitia'])) {
-            $teacher = ! empty($data['teacher_id'])
-                ? Teacher::findOrFail((int) $data['teacher_id'])
-                : Teacher::where('user_id', $user->id)->first();
-        } else {
-            $teacher = Teacher::where('user_id', $user->id)->firstOrFail();
-        }
-
-        $subject = Subject::findOrFail((int) $data['subject_id']);
-        $path = $exporter->build($teacher, $subject, (int) ($data['academic_semester_id'] ?? 0));
-
-        return response()->download($path, basename($path))->deleteFileAfterSend(true);
     }
 }

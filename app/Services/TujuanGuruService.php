@@ -153,13 +153,14 @@ class TujuanGuruService
      *
      * @return Builder<CapaianPembelajaran>
      */
-    public function opsiCp(?int $subjectId, ?string $fase): Builder
+    public function opsiCp(?int $subjectId, ?string $fase, ?string $tingkat = null): Builder
     {
         return CapaianPembelajaran::query()
             ->master()
             ->where('is_active', true)
             ->when($subjectId, fn (Builder $q) => $q->where('mapel_id', $subjectId))
             ->when($fase, fn (Builder $q) => $q->untukFase($fase))
+            ->when($tingkat, fn (Builder $q) => $q->untukKelas($tingkat))
             ->orderBy('kode');
     }
 }

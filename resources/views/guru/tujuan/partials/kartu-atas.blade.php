@@ -192,13 +192,6 @@
             @endif
 
             <div class="ml-auto flex basis-full flex-wrap items-center justify-end gap-2 2xl:basis-auto">
-                @if(!empty($mapelSelected))
-                    <a href="{{ route('cbt.guru.modul_ajar.analisis_cp.export_docx', array_filter(['subject_id' => $mapelSelected, 'teacher_id' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null])) }}"
-                       class="{{ $btnGhost }}"
-                       title="Unduh DOCX Analisis CP, TP, dan ATP">
-                        <i class="ri-file-word-2-line text-blue-600"></i>DOCX CP-ATP
-                    </a>
-                @endif
                 <a href="{{ route('cbt.guru.modul_ajar.index', !empty($mapelSelected) ? ['subject_id' => $mapelSelected] : []) }}"
                    class="{{ $btnBase }} border border-emerald-500/30 bg-emerald-50 px-3 py-1.5 text-emerald-700 hover:bg-emerald-100 focus-visible:ring-emerald-400"
                    title="Susun Modul Ajar / RPM dari TP">
@@ -245,20 +238,5 @@
         @endif
     </div>
 
-    @if (!empty($stats))
-    <!-- Strip ringkasan: sebaran TP per mapel + filter cepat -->
-    <div class="flex items-center gap-2 overflow-auto border-b border-slate-200 bg-white px-4 py-2" id="tp-stats-strip" aria-label="Filter cepat mata pelajaran">
-        <small class="whitespace-nowrap font-semibold text-slate-500"><i class="ri ri-pie-chart-line mr-1"></i>Mapel:</small>
-        <button type="button" class="tp-chip {{ empty($mapelSelected) ? 'active' : '' }}" onclick="filterByMapel('')" title="Tampilkan semua mapel">
-            Semua <span class="tp-chip-n">{{ $tujuanList->count() }}</span>
-        </button>
-        @foreach ($stats as $mid => $s)
-            <button type="button" class="tp-chip {{ ((string)$mapelSelected === (string)$mid) ? 'active' : '' }}" onclick="filterByMapel('{{ $mid }}')" title="Tampilkan TP {{ $s['nama'] }}">
-                {{ $s['nama'] }} <span class="tp-chip-n">{{ $s['count'] }}</span>
-            </button>
-        @endforeach
-    </div>
-    @endif
 
-    @include("guru.tujuan.partials.cakupan-cp")
 

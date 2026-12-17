@@ -13,17 +13,6 @@
             <p class="text-xs text-slate-500">Terhubung langsung ke Tujuan Pembelajaran (ATP), Bank Soal, dan CBT.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <form action="{{ route('cbt.guru.modul_ajar.analisis_cp.export_docx') }}" method="GET" class="inline-flex items-center gap-1.5">
-                <select name="subject_id" required class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700">
-                    <option value="">-- Mapel Ekspor CP-ATP --</option>
-                    @foreach($subjects as $s)
-                        <option value="{{ $s->id }}">{{ $s->name }}</option>
-                    @endforeach
-                </select>
-                <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
-                    <i class="ri-file-word-2-line text-blue-600"></i> DOCX CP-ATP
-                </button>
-            </form>
             <a href="{{ route('cbt.guru.modul_ajar.master.index') }}"
                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
                 <i class="ri-settings-4-line"></i> Master &amp; Referensi

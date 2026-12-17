@@ -90,6 +90,7 @@ class GenerasiTpDariCpAction
             <konteks>
             Mata Pelajaran: {$konteks['mapel']}
             Fase: {$konteks['fase']}
+            Tingkat Kelas: {$konteks['tingkat']}
             Elemen CP: {$konteks['elemen_cp']}
             Kode CP: {$konteks['kode_cp']}
             </konteks>

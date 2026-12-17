@@ -685,7 +685,11 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/capaian-pembelajaran', [QualityDashboardController::class, 'capaianPembelajaran'])->name('capaian.index');
             Route::post('/capaian-pembelajaran', [QualityDashboardController::class, 'simpanCapaian'])->name('capaian.store');
             Route::delete('/capaian-pembelajaran/{id}', [QualityDashboardController::class, 'hapusCapaian'])->name('capaian.destroy');
-            Route::post('/capaian-pembelajaran/seed', [QualityDashboardController::class, 'seedCapaian'])->name('capaian.seed');
+            Route::get('/capaian-pembelajaran/generate-kode', [QualityDashboardController::class, 'kodeCapaianBerikutnya'])->name('capaian.kode');
+            Route::get('/capaian-pembelajaran/export', [QualityDashboardController::class, 'eksporCapaian'])->name('capaian.export');
+            Route::get('/capaian-pembelajaran/template', [QualityDashboardController::class, 'templateCapaian'])->name('capaian.template');
+            Route::post('/capaian-pembelajaran/import', [QualityDashboardController::class, 'imporCapaian'])->name('capaian.import');
+            Route::post('/capaian-pembelajaran/bulk-delete', [QualityDashboardController::class, 'hapusCapaianMassal'])->name('capaian.bulk_delete');
         });
     });
 
@@ -942,7 +946,6 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::post('/master/referensi', [ModulMasterController::class, 'storeReferensi'])->name('master.referensi.store');
         Route::post('/master/referensi/{referensi}/verify', [ModulMasterController::class, 'verifyReferensi'])->name('master.referensi.verify');
         Route::get('/rekap-pengesahan', [ModulMasterController::class, 'rekapPengesahan'])->name('rekap_pengesahan');
-        Route::get('/analisis-cp/export-docx', [ModulMasterController::class, 'exportAnalisisCpDocx'])->name('analisis_cp.export_docx');
         Route::get('/{modul}', [ModulAjarController::class, 'show'])->name('show');
         Route::delete('/{modul}', [ModulAjarController::class, 'destroy'])->name('destroy');
         Route::post('/{modul}/rencana-alokasi', [ModulAjarController::class, 'rencanaAlokasi'])->name('rencana_alokasi');

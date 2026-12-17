@@ -24,12 +24,6 @@ function aiHideFlex(id) {
     el.classList.add('hidden');
 }
 
-// â”€â”€ Pill helper: set class secara eksplisit, tidak lewat regex â”€â”€
-function setPillClasses(el, stateClasses) {
-    const base = 'inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[0.65rem] font-bold ring-1 ring-inset transition-all duration-200';
-    el.className = base + ' ' + stateClasses;
-}
-
 function setAiTpStep(step) {
     const isStep2 = step === 2;
 
@@ -47,18 +41,6 @@ function setAiTpStep(step) {
         panel.classList.toggle('max-w-xl',  !isStep2);
         panel.classList.toggle('max-w-4xl',  isStep2);
     }
-
-    // Pills: 1 = done/aktif-selesai saat step2, aktif saat step1
-    const pill1 = tpEl('aiTpPill1');
-    const pill2 = tpEl('aiTpPill2');
-    if (pill1) setPillClasses(pill1, isStep2 ? 'bg-emerald-100 text-emerald-700 ring-emerald-300'     : 'bg-primary-600 text-white ring-primary-600');
-    if (pill2) setPillClasses(pill2, isStep2 ? 'bg-primary-600 text-white ring-primary-600'   : 'bg-white text-slate-400 ring-slate-300');
-
-    // Subtitle
-    const subtitle = tpEl('aiTpSubtitle');
-    if (subtitle) subtitle.textContent = isStep2
-        ? 'Pratinjau — tinjau, sunting & pilih TP sebelum disimpan'
-        : 'Konfigurasi — pilih mapel & fase';
 }
 
 function openAiTpModal() {
@@ -85,10 +67,8 @@ function openAiTpModal() {
     const mapelEl   = tpEl('aiTpMapel');
     const tingkatEl = tpEl('aiTpTingkat');
     if (mapelEl   && filterMapel)   mapelEl.value   = filterMapel;
-    if (tingkatEl && filterTingkat) {
-        tingkatEl.value = filterTingkat;
-        syncFaseDariTingkat();
-    }
+    if (tingkatEl && filterTingkat) tingkatEl.value = filterTingkat;
+    syncFaseDariTingkat();
 
     // Reset state
     const saveBtn = tpEl('btnAiTpSave');
@@ -101,15 +81,31 @@ function openAiTpModal() {
 
 // Thin wrappers untuk onchange HTML — bisa diperluas tanpa menyentuh HTML
 function onAiTpMapelChange() { loadMasterCpOpsi(); }
-function onAiTpFaseChange()  { loadMasterCpOpsi(); }
+function onAiTpFaseChange()  { syncTingkatDariFase(); loadMasterCpOpsi(); }
+
+let aiTpMasterSeq = 0;
+
+// Kosongkan pilihan CP lama agar teks CP mapel/fase/kelas sebelumnya tidak
+// terbawa ke generate berikutnya.
+function resetAiTpCpSelection() {
+    const setVal = function(id, v) { const el = tpEl(id); if (el) el.value = v; };
+    setVal('aiTpCp', '');
+    setVal('aiTpMasterSelect', '');
+    aiTpMasterList = [];
+    renderAiTpCpPanel();
+}
 
 // Muat daftar master CP (dari DB) lalu render panel read-only acuan AI.
-// Dipanggil setiap kali mapel atau fase berubah.
+// Dipanggil setiap kali mapel, fase, atau kelas berubah.
 async function loadMasterCpOpsi() {
     const mapelId = tpVal('aiTpMapel');
-    const fase    = tpVal('aiTpFase') || faseDariTingkatJs(tpVal('aiTpTingkat'));
+    const tingkat = tpVal('aiTpTingkat');
+    const fase    = tpVal('aiTpFase') || faseDariTingkatJs(tingkat);
     const wrap    = tpEl('aiTpMasterWrap');
     const sel     = tpEl('aiTpMasterSelect');
+    const nomor   = ++aiTpMasterSeq;
+
+    resetAiTpCpSelection();
 
     // Tanpa mapel: sembunyikan semua dan bersihkan list
     if (!mapelId) {
@@ -119,12 +115,14 @@ async function loadMasterCpOpsi() {
         return;
     }
 
-    const res = await tpGet(ROUTES.cpOpsi, { mapel_id: mapelId, fase: fase });
+    const res = await tpGet(ROUTES.cpOpsi, { mapel_id: mapelId, fase: fase, tingkat: tingkat });
+    // Abaikan respons lama bila mapel/fase/kelas sudah berubah lagi.
+    if (nomor !== aiTpMasterSeq) return;
     aiTpMasterList = (res && res.success && Array.isArray(res.data)) ? res.data : [];
 
     // Isi dropdown master CP (di dalam <details> opsi lanjutan)
     if (sel) {
-        sel.innerHTML = '<option value="">\u2014 Generate otomatis atau pilih master CP \u2014</option>';
+        sel.innerHTML = '<option value="">\u2014 Pilih master CP \u2014</option>';
         aiTpMasterList.forEach(function(cp, idx) {
             const label = (cp.kode ? cp.kode + ' \u2014 ' : '')
                 + (cp.elemen_cp ? '[' + cp.elemen_cp + '] ' : '')
@@ -187,8 +185,6 @@ function applyMasterCpOpsi() {
     if (idx === '' || !aiTpMasterList[idx]) return;
     const cp = aiTpMasterList[idx];
     const setIfVal = function(id, v) { const el = tpEl(id); if (el && v) el.value = v; };
-    setIfVal('aiTpKodeCp', cp.kode);
-    setIfVal('aiTpElemen', cp.elemen_cp);
     setIfVal('aiTpCp',     cp.deskripsi);
     // Buka panel opsi lanjutan agar guru melihat nilai yang terisi
     const details = tpEl('aiTpAdvanced');
@@ -199,7 +195,6 @@ function runGenerateTpAi() {
     const tingkat = tpVal('aiTpTingkat');
     const fase    = tpVal('aiTpFase') || faseDariTingkatJs(tingkat);
     const cpText  = (tpVal('aiTpCp') || '').trim();
-    const elemen  = (tpVal('aiTpElemen') || '').trim();
 
     // Validasi dengan visual feedback pada field wajib
     const markError = function(id, hasError) {
@@ -234,8 +229,6 @@ function runGenerateTpAi() {
             mapel_id:      mapelId,
             tingkat:       tingkat,
             fase:          fase,
-            kode_cp:       (tpVal('aiTpKodeCp') || '').trim(),
-            elemen_cp:     elemen,
             cp:            cpText,
             jumlah:        tpVal('aiTpJumlah'),
             semester_id:   tpVal('aiTpSemester'),
@@ -255,7 +248,7 @@ function runGenerateTpAi() {
             return {
                 selected: true,
                 kode:                item.kode || '',
-                elemen_cp:           item.elemen_cp || elemen,
+                elemen_cp:           item.elemen_cp || '',
                 tujuan:              item.tujuan || '',
                 tp_sikap:            item.tp_sikap || '',
                 tp_keterampilan:     item.tp_keterampilan || '',
@@ -532,7 +525,7 @@ function regenerateAiTp(idx) {
         const origBtn  = regenBtn ? regenBtn.innerHTML : '';
         if (regenBtn) { regenBtn.disabled = true; regenBtn.innerHTML = '<span class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>'; }
         tpApi(ROUTES.regenerateTp, {
-            data: { tujuan: item.tujuan, instruksi: instruksi, mapel_id: tpVal('aiTpMapel'), tingkat: tpVal('aiTpTingkat'), fase: tpVal('aiTpFase') || faseDariTingkatJs(tpVal('aiTpTingkat')), cp: (tpVal('aiTpCp') || '').trim(), elemen_cp: (item.elemen_cp || '').trim(), kode_cp: (tpVal('aiTpKodeCp') || '').trim(), _token: CSRF_TOKEN }
+            data: { tujuan: item.tujuan, instruksi: instruksi, mapel_id: tpVal('aiTpMapel'), tingkat: tpVal('aiTpTingkat'), fase: tpVal('aiTpFase') || faseDariTingkatJs(tpVal('aiTpTingkat')), cp: (tpVal('aiTpCp') || '').trim(), elemen_cp: (item.elemen_cp || '').trim(), _token: CSRF_TOKEN }
         }).then(function(r) {
             const json = r.json || {};
             if (regenBtn) { regenBtn.disabled = false; regenBtn.innerHTML = origBtn; }

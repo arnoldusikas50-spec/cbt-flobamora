@@ -288,35 +288,6 @@
 .tp-row.row-selected { background-color: #eef2ff !important; }
 .tp-row.row-selected:hover { background-color: #e0e7ff !important; }
 
-/* Strip ringkasan per mapel */
-#tp-stats-strip { scrollbar-width: thin; }
-.tp-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    white-space: nowrap;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #475569;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    border-radius: 999px;
-    padding: 0.25rem 0.7rem;
-    transition: all 0.15s ease;
-    cursor: pointer;
-}
-.tp-chip:hover { background: #e0e7ff; border-color: #c7d2fe; color: #3730a3; }
-.tp-chip.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
-.tp-chip-n {
-    font-size: 0.7rem;
-    font-weight: 700;
-    background: rgba(0,0,0,0.08);
-    border-radius: 999px;
-    padding: 0 0.45rem;
-    line-height: 1.5;
-}
-.tp-chip.active .tp-chip-n { background: rgba(255,255,255,0.25); }
-
 /* Header sortir */
 .th-sort { user-select: none; }
 .th-sort:hover { color: #4f46e5 !important; }
@@ -406,8 +377,7 @@
     min-width: 0;
 }
 
-/* Fokus keyboard pada chip filter cepat dan chip filter aktif. */
-.tp-chip:focus-visible,
+/* Fokus keyboard pada chip filter aktif. */
 .tp-filter-chip:focus-visible {
     outline: 2px solid #0b5fef;
     outline-offset: 2px;

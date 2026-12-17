@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\EncryptedNullable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,7 +64,7 @@ class Teacher extends Model
 
         // CI4 menyimpan kunci Gemini apa adanya di kolom TEXT; di sini dienkripsi
         // sehingga salinan basis data tidak membocorkan kredisi eksternal.
-        'gemini_api_key' => 'encrypted',
+        'gemini_api_key' => EncryptedNullable::class,
     ];
 
     /**

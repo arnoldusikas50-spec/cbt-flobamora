@@ -14,16 +14,6 @@
                 </div>
                 <div>
                     <h5 class="{{ $modalTitle }}" id="modalAiTpTitle">Generator Tujuan Pembelajaran</h5>
-                    <div class="mt-0.5 flex items-center gap-2">
-                        <div class="flex items-center gap-1" aria-label="Langkah" role="list">
-                            <span id="aiTpPill1" role="listitem"
-                                  class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[0.65rem] font-bold ring-1 ring-inset transition-all duration-200 bg-primary-600 text-white ring-primary-600">1</span>
-                            <span class="text-[0.6rem] text-slate-300" aria-hidden="true">&ndash;&ndash;</span>
-                            <span id="aiTpPill2" role="listitem"
-                                  class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[0.65rem] font-bold ring-1 ring-inset transition-all duration-200 bg-white text-slate-400 ring-slate-300">2</span>
-                        </div>
-                        <p id="aiTpSubtitle" class="text-[0.7rem] text-slate-500">Konfigurasi &mdash; pilih mapel &amp; fase</p>
-                    </div>
                 </div>
             </div>
             <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup">
@@ -56,9 +46,16 @@
                         </label>
                         <select id="aiTpFase" class="{{ $inp }}" onchange="onAiTpFaseChange()" aria-required="true">
                             <option value="">&mdash; Pilih Fase &mdash;</option>
-                            <option value="D">Fase D &mdash; Kls 7&ndash;9 (SMP/MTs)</option>
-                            <option value="E">Fase E &mdash; Kls 10 (SMA/MA/SMK)</option>
-                            <option value="F">Fase F &mdash; Kls 11&ndash;12 (SMA/MA/SMK)</option>
+                            {{-- Fase hanya tampil bila ada kelasnya di jenjang sekolah. --}}
+                            @if (in_array('7', $tingkatList, true))
+                                <option value="D">Fase D &mdash; Kls 7&ndash;9 (SMP/MTs)</option>
+                            @endif
+                            @if (in_array('10', $tingkatList, true))
+                                <option value="E">Fase E &mdash; Kls 10 (SMA/MA/SMK)</option>
+                            @endif
+                            @if (in_array('11', $tingkatList, true))
+                                <option value="F">Fase F &mdash; Kls 11&ndash;12 (SMA/MA/SMK)</option>
+                            @endif
                         </select>
                     </div>
                     <div>
@@ -74,9 +71,9 @@
                         </select>
                     </div>
                     <div>
-                        <label class="{{ $lbl }}" for="aiTpJumlah">Jumlah TP <span class="font-normal text-slate-400">(otomatis = AI bebas menentukan)</span></label>
+                        <label class="{{ $lbl }}" for="aiTpJumlah">Jumlah TP</label>
                         <select id="aiTpJumlah" class="{{ $inp }}">
-                            <option value="" selected>Otomatis &mdash; AI menyusun sebanyak yang dibutuhkan</option>
+                            <option value="" selected>Otomatis (AI menentukan)</option>
                             @foreach ([3, 4, 5, 6, 8, 10, 12, 15, 20] as $jml)
                                 <option value="{{ $jml }}">{{ $jml }} TP</option>
                             @endforeach
@@ -86,11 +83,10 @@
 
                 {{-- Panel CP master (muncul setelah mapel + fase dipilih) --}}
                 <div id="aiTpCpPanel" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/50">
-                    <div class="flex items-center justify-between gap-2 border-b border-emerald-100 px-3.5 py-2">
+                    <div class="border-b border-emerald-100 px-3.5 py-2">
                         <span class="text-[0.7rem] font-bold text-emerald-800">
                             <i class="ri ri-file-list-3-line mr-1"></i>Teks CP Resmi &mdash; acuan AI
                         </span>
-                        <span class="text-[0.65rem] italic text-emerald-600">read-only</span>
                     </div>
                     <div id="aiTpCpPanelBody" class="max-h-44 overflow-y-auto px-3.5 py-2.5 text-[0.72rem] leading-relaxed text-slate-700"></div>
                 </div>
@@ -98,40 +94,30 @@
                 {{-- Opsi lanjutan --}}
                 <details id="aiTpAdvanced" class="rounded-xl border border-slate-200 bg-slate-50/60">
                     <summary class="flex cursor-pointer select-none list-none items-center justify-between gap-2 px-3.5 py-2.5 font-semibold text-slate-600">
-                        <span><i class="ri ri-settings-3-line mr-1.5 text-slate-400"></i>Opsi lanjutan &amp; teks CP khusus</span>
+                        <span><i class="ri ri-settings-3-line mr-1.5 text-slate-400"></i>Opsi lanjutan</span>
                         <i class="ri ri-arrow-down-s-line text-slate-400 transition-transform"></i>
                     </summary>
                     <div class="space-y-3 border-t border-slate-200 px-3.5 pb-3.5 pt-3">
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div>
-                                <label class="{{ $lbl }}" for="aiTpSemester">Semester Tujuan</label>
-                                <select id="aiTpSemester" class="{{ $inpSm }}">
-                                    @foreach ($semesters as $s)
-                                        <option value="{{ $s->id }}" {{ $s->is_active ? 'selected' : '' }}>
-                                            {{ $s->semester }} ({{ $s->academicYear?->year ?? '' }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="{{ $lbl }}" for="aiTpKodeCp">Kode CP</label>
-                                <input type="text" id="aiTpKodeCp" class="{{ $inpSm }}" placeholder="mis. CP-046-E1">
-                            </div>
+                        <div>
+                            <label class="{{ $lbl }}" for="aiTpSemester">Semester Tujuan</label>
+                            <select id="aiTpSemester" class="{{ $inpSm }}">
+                                @foreach ($semesters as $s)
+                                    <option value="{{ $s->id }}" {{ $s->is_active ? 'selected' : '' }}>
+                                        {{ $s->semester }} ({{ $s->academicYear?->year ?? '' }})
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
                         <div id="aiTpMasterWrap" class="hidden">
                             <label class="{{ $lbl }}" for="aiTpMasterSelect">Pilih dari Master CP Sekolah</label>
                             <select id="aiTpMasterSelect" class="{{ $inpSm }}" onchange="applyMasterCpOpsi()">
-                                <option value="">&mdash; Generate otomatis atau pilih master CP &mdash;</option>
+                                <option value="">&mdash; Pilih master CP &mdash;</option>
                             </select>
                         </div>
                         <div>
-                            <label class="{{ $lbl }}" for="aiTpElemen">Elemen CP</label>
-                            <input type="text" id="aiTpElemen" class="{{ $inpSm }}" placeholder="Kosongkan &rarr; AI menentukan elemen dari CP 046">
-                        </div>
-                        <div>
-                            <label class="{{ $lbl }}" for="aiTpCp">Teks CP / Topik Khusus</label>
+                            <label class="{{ $lbl }}" for="aiTpCp">Teks CP / Topik Khusus (opsional)</label>
                             <textarea id="aiTpCp" class="{{ $inpSm }}" rows="2"
-                                      placeholder="Tempel bunyi CP tertentu atau topik khusus (opsional)&hellip;"></textarea>
+                                      placeholder="Tempel bunyi CP tertentu atau topik khusus&hellip;"></textarea>
                         </div>
                         <div>
                             <label class="{{ $lbl }}" for="aiTpCatatan">Catatan untuk AI</label>
@@ -145,18 +131,6 @@
                         </label>
                     </div>
                 </details>
-
-                {{-- Hint --}}
-                <div class="flex items-start gap-2 rounded-xl border border-primary-100 bg-primary-50/60 px-3.5 py-2.5 text-[0.72rem] text-slate-600">
-                    <i class="ri ri-information-line mt-px shrink-0 text-primary-500"></i>
-                    <span>Pilih <strong>Mapel</strong> dan <strong>Fase</strong> &mdash; AI menyusun TP terukur (KKO C1&ndash;C6) sesuai <strong>CP 046</strong> sebanyak yang dibutuhkan. Tinjau, sunting, lalu <strong>pilih TP yang ingin disimpan</strong>.</span>
-                </div>
-
-                {{-- Badge dasar hukum CP 046 --}}
-                <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2 text-[0.7rem] text-emerald-800">
-                    <i class="ri ri-shield-check-line shrink-0 text-emerald-600"></i>
-                    <span><strong>Dasar Hukum:</strong> Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025 &mdash; setiap TP ditelusuri ke elemen CP resmi.</span>
-                </div>
             </div>
 
             <div id="aiTpStep2" class="{{ $modalBody }} hidden space-y-3 text-xs">

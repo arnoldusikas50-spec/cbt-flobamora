@@ -254,18 +254,21 @@ function rejectTp(id) {
     });
 }
 
-function cpIdUntukItem(item) {
+// Cari baris master CP (data halaman /cbt/quality/capaian-pembelajaran) yang
+// cocok dengan elemen TP. Bila elemen ganda, pilih hanya jika master CP yang
+// dipilih eksplisit menunjuk elemen itu; selain itu jangan tautkan asal.
+function masterCpUntukItem(item) {
     const daftar = aiTpMasterList || [];
     if (!daftar.length) return null;
     const elemen = (item.elemen_cp || '').trim().toLowerCase();
     if (elemen) {
-        const cocok = daftar.find(cp => (cp.elemen_cp || '').trim().toLowerCase() === elemen);
-        if (cocok) return cocok.id;
+        const cocok = daftar.filter(cp => (cp.elemen_cp || '').trim().toLowerCase() === elemen);
+        if (cocok.length === 1) return cocok[0];
     }
     const sel = tpEl('aiTpMasterSelect');
     if (sel && sel.value !== '') {
-        const cp = daftar[sel.value];
-        if (cp && (!elemen || (cp.elemen_cp || '').trim().toLowerCase() === elemen)) return cp.id;
+        const cp = daftar[Number(sel.value)];
+        if (cp && (!elemen || (cp.elemen_cp || '').trim().toLowerCase() === elemen)) return cp;
     }
     return null;
 }
@@ -286,17 +289,17 @@ function saveAiTpSelected() {
     const tingkat    = tpVal('aiTpTingkat') || null;
     const fase       = tpVal('aiTpFase') || faseDariTingkatJs(tingkat) || null;
     const semesterId = tpVal('aiTpSemester') || null;
-    const kodeCp     = (tpVal('aiTpKodeCp') || '').trim() || null;
 
     const dataArray = chosen.map(function(item) {
+        const master = masterCpUntukItem(item);
         return {
             mapel_id:             mapelId,
-            cp_id:                cpIdUntukItem(item),
+            cp_id:                master ? master.id : null,
             tingkat:              tingkat,
             fase:                 fase,
             academic_semester_id: semesterId,
             kode:                 (item.kode || '').trim(),
-            kode_cp:              kodeCp,
+            kode_cp:              (master && master.kode) ? master.kode : null,
             elemen_cp:            (item.elemen_cp || '').trim() || null,
             deskripsi:            (item.tujuan || '').trim(),
             tp_sikap:             (item.tp_sikap || '').trim() || null,
