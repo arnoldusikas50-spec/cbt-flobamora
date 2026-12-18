@@ -365,6 +365,44 @@ test('capaian pembelajaran export dan import excel', function () {
     @unlink($path);
 });
 
+test('impor excel melewati master CP ganda', function () {
+    $mapel = Subject::create(['code' => 'EKO', 'name' => 'Ekonomi', 'short_name' => 'EKO']);
+
+    CapaianPembelajaran::create([
+        'kode' => 'CP-EKO-E-001',
+        'mapel_id' => $mapel->id,
+        'fase' => 'E',
+        'tingkat' => '10',
+        'deskripsi' => 'Mampu menjelaskan konsep dasar',
+    ]);
+
+    $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+    $sheet = $spreadsheet->getActiveSheet();
+    $sheet->fromArray([
+        ['Kode CP', 'Mata Pelajaran', 'Fase', 'Kelas', 'Elemen CP', 'Deskripsi', 'Sumber Regulasi'],
+        ['CP-EKO-E-002', 'Ekonomi', 'E', '10', 'Konsep', '  mampu MENJELASKAN   konsep dasar ', ''],
+        ['CP-EKO-E-003', 'Ekonomi', 'E', '10', 'Konsep', 'CP unik dari Excel', ''],
+    ], null, 'A1');
+    $path = tempnam(sys_get_temp_dir(), 'cp').'.xlsx';
+    (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($path);
+    $upload = new UploadedFile($path, 'cp-ganda.xlsx', null, null, true);
+
+    $import = $this->actingAs($this->admin)
+        ->post(route('cbt.quality.capaian.import'), ['file_cp' => $upload], ['Accept' => 'application/json']);
+
+    $import->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('baru', 1)
+        ->assertJsonPath('dilewati', 1);
+
+    expect($import->json('errors.0'))->toContain('Master CP ganda');
+    expect(CapaianPembelajaran::query()->master()->count())->toBe(2);
+    expect(CapaianPembelajaran::query()->master()->where('deskripsi', 'CP unik dari Excel')->exists())->toBeTrue();
+
+    @unlink($path);
+});
+
 test('capaian pembelajaran bulk delete melewati CP yang dipakai', function () {
     $cp1 = CapaianPembelajaran::create(['kode' => 'CP-BULK-001', 'deskripsi' => 'CP satu']);
     $cp2 = CapaianPembelajaran::create(['kode' => 'CP-BULK-002', 'deskripsi' => 'CP dua']);
