@@ -279,6 +279,45 @@ test('capaian pembelajaran CRUD', function () {
     expect(CapaianPembelajaran::count())->toBe(0);
 });
 
+test('capaian pembelajaran baru dengan id=0 dari form tetap tersimpan', function () {
+    $this->actingAs($this->admin)
+        ->post(route('cbt.quality.capaian.store'), [
+            'id' => '0',
+            'kode' => 'CP-BARU-01',
+            'deskripsi' => 'CP baru dari form tambah',
+            'fase' => 'E',
+            'tingkat' => '10',
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('success', true);
+});
+
+test('master CP ganda ditolak saat disimpan', function () {
+    $data = [
+        'kode' => 'CP-GANDA-01',
+        'deskripsi' => 'Mampu menjelaskan konsep dasar',
+        'fase' => 'E',
+        'tingkat' => '10',
+    ];
+
+    $this->actingAs($this->admin)
+        ->post(route('cbt.quality.capaian.store'), $data)
+        ->assertStatus(201);
+
+    $res = $this->actingAs($this->admin)
+        ->postJson(route('cbt.quality.capaian.store'), [
+            'kode' => 'CP-GANDA-02',
+            'deskripsi' => "  MAMPU menjelaskan   konsep dasar ",
+            'fase' => 'E',
+            'tingkat' => '10',
+        ])
+        ->assertStatus(422);
+
+    expect($res->json('errors.deskripsi.0'))->toContain('CP-GANDA-01');
+
+    expect(CapaianPembelajaran::master()->count())->toBe(1);
+});
+
 test('capaian pembelajaran export dan import excel', function () {
     $mapel = Subject::create(['code' => 'EKO', 'name' => 'Ekonomi', 'short_name' => 'EKO']);
 

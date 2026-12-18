@@ -112,6 +112,7 @@ async function loadMasterCpOpsi() {
         if (wrap) wrap.classList.add('hidden');
         aiTpMasterList = [];
         renderAiTpCpPanel();
+        renderAiTpCpWarning('', '');
         return;
     }
 
@@ -136,6 +137,29 @@ async function loadMasterCpOpsi() {
     if (wrap) wrap.classList.toggle('hidden', aiTpMasterList.length === 0);
 
     renderAiTpCpPanel();
+    renderAiTpCpWarning(mapelId, fase);
+}
+
+// Peringatan dini sebelum AI dipanggil: bila mapel + fase sudah dipilih tetapi
+// Master CP kosong dan teks CP manual kosong, AI tidak punya sumber CP resmi.
+function renderAiTpCpWarning(mapelId, fase) {
+    const el = tpEl('aiTpCpWarning');
+    if (!el) return;
+    const cpManual = (tpVal('aiTpCp') || '').trim();
+    if (!mapelId || !fase || cpManual !== '' || aiTpMasterList.length > 0) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+    }
+    const mapelEl = tpEl('aiTpMapel');
+    const mapelNama = mapelEl && mapelEl.selectedOptions[0]
+        ? mapelEl.selectedOptions[0].textContent.trim()
+        : 'ini';
+    el.innerHTML = '<i class="ri ri-error-warning-line mr-1"></i>'
+        + 'Belum ada Master CP untuk <span class="font-semibold">' + escapeAiHtml(mapelNama) + '</span> pada Fase ' + escapeAiHtml(fase) + '. '
+        + 'AI tidak bisa dipanggil tanpa sumber CP. Isi <span class="font-semibold">Teks CP / Topik Khusus</span> di Opsi lanjutan, '
+        + 'atau daftarkan Master CP terlebih dahulu.';
+    el.classList.remove('hidden');
 }
 
 // Panel read-only teks CP resmi per elemen — guru melihat persis bahan AI.
@@ -215,6 +239,28 @@ function runGenerateTpAi() {
             ? 'Pilih Mata Pelajaran dan Fase CP 046 terlebih dahulu.'
             : (mapelErr ? 'Pilih Mata Pelajaran terlebih dahulu.' : 'Pilih Fase CP 046 (atau Tingkat Kelas) terlebih dahulu.');
         Swal.fire({ icon: 'warning', title: 'Kolom wajib belum diisi', text: msg, timer: 3000, showConfirmButton: false });
+        return;
+    }
+
+    // Peringatan dini: cegah AI dipanggil bila fase tidak cocok dengan kelas
+    // atau tidak ada sumber CP (Master CP maupun teks CP manual).
+    const faseKelas = tingkat ? faseDariTingkatJs(tingkat) : '';
+    if (fase && tingkat && faseKelas && fase !== faseKelas) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Fase tidak sesuai kelas',
+            text: 'Fase ' + fase + ' tidak sesuai dengan Kelas ' + tingkat + ' (Fase ' + faseKelas + '). Perbaiki pilihan sebelum memanggil AI.',
+            confirmButtonText: 'Baik'
+        });
+        return;
+    }
+    if (cpText === '' && aiTpMasterList.length === 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Sumber CP belum ada',
+            text: 'Belum ada Master CP untuk mapel dan fase ini. Isi Teks CP / Topik Khusus di Opsi lanjutan, atau daftarkan Master CP terlebih dahulu. AI tidak dipanggil.',
+            confirmButtonText: 'Baik'
+        });
         return;
     }
 
@@ -505,6 +551,15 @@ function pindahAiTp(idx, arah) {
 function regenerateAiTp(idx) {
     const item = aiTpItems[idx];
     if (!item || !(item.tujuan || '').trim()) return;
+    if ((tpVal('aiTpCp') || '').trim() === '' && aiTpMasterList.length === 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Sumber CP belum ada',
+            text: 'Belum ada Master CP atau teks CP untuk mapel dan fase ini. AI tidak dipanggil.',
+            confirmButtonText: 'Baik'
+        });
+        return;
+    }
     Swal.fire({
         title: 'Susun Ulang TP #' + (idx + 1),
         html: '<p class="text-sm text-slate-600 mb-3">Ketik instruksi singkat — AI akan menyusun ulang rumusan ini.</p><input id="swalRegen" class="swal2-input" placeholder="mis. lebih sederhana, naikkan ke C5, tambah konteks lokal">',

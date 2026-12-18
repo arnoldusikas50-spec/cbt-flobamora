@@ -855,7 +855,12 @@ class QualityDashboardController extends Controller
 
     public function simpanCapaian(Request $request): JsonResponse
     {
-        $id = $request->input('id');
+        // Form mengirim id=0 untuk CP baru; samakan dengan "tidak ada id".
+        $id = (int) $request->input('id');
+        if ($id <= 0) {
+            $id = null;
+            $request->merge(['id' => null]);
+        }
         $mapelId = $request->filled('mapel_id') ? (int) $request->input('mapel_id') : null;
         $faseInput = $request->filled('fase') ? strtoupper((string) $request->input('fase')) : null;
 

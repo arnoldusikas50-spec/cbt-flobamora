@@ -91,6 +91,9 @@
                     <div id="aiTpCpPanelBody" class="max-h-44 overflow-y-auto px-3.5 py-2.5 text-[0.72rem] leading-relaxed text-slate-700"></div>
                 </div>
 
+                {{-- Peringatan dini: belum ada sumber CP, AI tidak bisa dipanggil --}}
+                <div id="aiTpCpWarning" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[0.72rem] leading-relaxed text-amber-900"></div>
+
                 {{-- Opsi lanjutan --}}
                 <details id="aiTpAdvanced" class="rounded-xl border border-slate-200 bg-slate-50/60">
                     <summary class="flex cursor-pointer select-none list-none items-center justify-between gap-2 px-3.5 py-2.5 font-semibold text-slate-600">
@@ -117,6 +120,7 @@
                         <div>
                             <label class="{{ $lbl }}" for="aiTpCp">Teks CP / Topik Khusus (opsional)</label>
                             <textarea id="aiTpCp" class="{{ $inpSm }}" rows="2"
+                                      oninput="renderAiTpCpWarning(tpVal('aiTpMapel'), tpVal('aiTpFase') || faseDariTingkatJs(tpVal('aiTpTingkat')))"
                                       placeholder="Tempel bunyi CP tertentu atau topik khusus&hellip;"></textarea>
                         </div>
                         <div>
