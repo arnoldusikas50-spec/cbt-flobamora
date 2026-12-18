@@ -389,11 +389,49 @@ class SebaranMateriController extends Controller
             ]);
         }
 
+        $semuaUnitTpIds = $snapshotIds->merge($coveredIds)->filter()->unique()->values();
+        $tpMapPerUnit = $semuaUnitTpIds->isNotEmpty()
+            ? TujuanPembelajaran::query()
+                ->whereIn('id', $semuaUnitTpIds->all())
+                ->get(['id', 'kode', 'dimensi_profil', 'pengalaman_belajar', 'materi_pokok', 'materi_esensial'])
+                ->keyBy('id')
+            : collect();
+        $tpByKodePerUnit = $tpMapPerUnit->filter(fn (TujuanPembelajaran $t) => trim((string) $t->kode) !== '')
+            ->keyBy(fn (TujuanPembelajaran $t) => trim((string) $t->kode));
+
+        $materiUnits = collect((array) ($sebaran->materi_units ?? []))
+            ->map(function ($unit) use ($tpMapPerUnit, $tpByKodePerUnit) {
+                $unit = is_array($unit) ? $unit : [];
+                $unitTpIds = array_map('intval', (array) ($unit['tp_ids'] ?? []));
+                $tps = collect($unitTpIds)->map(fn (int $id) => $tpMapPerUnit->get($id))->filter();
+
+                if ($tps->isEmpty() && ! empty($unit['daftar_tp'])) {
+                    $tps = collect((array) $unit['daftar_tp'])
+                        ->map(fn ($b) => $tpByKodePerUnit->get(trim((string) ($b['kode'] ?? ''))))
+                        ->filter();
+                }
+
+                if (empty($unit['dimensi_profil']) && $tps->isNotEmpty()) {
+                    $unit['dimensi_profil'] = $tps->flatMap(fn (TujuanPembelajaran $t) => $t->dimensiProfilList())->unique()->values()->all();
+                }
+
+                $pm = is_array($unit['pengalaman_belajar'] ?? null) ? $unit['pengalaman_belajar'] : [];
+                $hasPm = ! empty($pm['memahami']) || ! empty($pm['mengaplikasikan']) || ! empty($pm['merefleksikan']);
+                if (! $hasPm && $tps->isNotEmpty()) {
+                    $unit['pengalaman_belajar'] = $tps->map(fn (TujuanPembelajaran $t) => $t->pengalamanBelajarTerstruktur())
+                        ->first(fn (array $p) => $p['memahami'] !== '' || $p['mengaplikasikan'] !== '' || $p['merefleksikan'] !== '')
+                        ?? [];
+                }
+
+                return $unit;
+            })
+            ->all();
+
         return view('guru.sebaran.detail', [
             'sebaran' => $sebaran,
             'alur' => $alur,
             'rpeData' => (array) ($sebaran->rpe_data ?? []),
-            'materiUnits' => (array) ($sebaran->materi_units ?? []),
+            'materiUnits' => $materiUnits,
             'tpTotal' => $validIds->count(),
             'tpCovered' => $tpCovered,
             'tpBelumTercakup' => $tpBelumTercakup,

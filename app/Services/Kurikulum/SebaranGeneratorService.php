@@ -219,6 +219,7 @@ PROMPT;
                 $diff = 'sedang';
             }
             [$tpIds, $daftarTp] = $this->resolusiTpUnit($u, $indeksTp);
+            $metaTp = $this->ekstrakMetaPerangkatUnit($tpIds, $indeksTp);
 
             $hasil[] = [
                 'urutan' => $idx + 1,
@@ -229,6 +230,8 @@ PROMPT;
                 'jumlah_pertemuan' => $this->pertemuanDariJp($jp, $jpMinggu),
                 'tp_ids' => $tpIds,
                 'daftar_tp' => $daftarTp,
+                'dimensi_profil' => $metaTp['dimensi_profil'],
+                'pengalaman_belajar' => $metaTp['pengalaman_belajar'],
             ];
         }
 
@@ -396,9 +399,41 @@ PROMPT;
                 'jumlah_pertemuan' => $this->pertemuanDariJp($jp, $jpMinggu),
                 'tp_ids' => [$tp->id],
                 'daftar_tp' => [['kode' => $tp->kode, 'deskripsi' => $tp->deskripsi]],
+                'dimensi_profil' => $tp->dimensiProfilList(),
+                'pengalaman_belajar' => $tp->pengalamanBelajarTerstruktur(),
             ];
         }
 
         return $units;
+    }
+
+    /**
+     * @param  list<int>  $tpIds
+     * @param  array{id: Collection<int, TujuanPembelajaran>, kode: Collection<string, TujuanPembelajaran>}|null  $indeksTp
+     * @return array{dimensi_profil: array<int, string>, pengalaman_belajar: array<string, string>}
+     */
+    private function ekstrakMetaPerangkatUnit(array $tpIds, ?array $indeksTp): array
+    {
+        if ($indeksTp === null || $tpIds === []) {
+            return ['dimensi_profil' => [], 'pengalaman_belajar' => []];
+        }
+
+        $tps = collect($tpIds)
+            ->map(fn (int $id) => $indeksTp['id']->get($id))
+            ->filter();
+
+        $dimensi = $tps->flatMap(fn (TujuanPembelajaran $tp) => $tp->dimensiProfilList())
+            ->unique()
+            ->values()
+            ->all();
+
+        $pbPertama = $tps->map(fn (TujuanPembelajaran $tp) => $tp->pengalamanBelajarTerstruktur())
+            ->first(fn (array $p) => $p['memahami'] !== '' || $p['mengaplikasikan'] !== '' || $p['merefleksikan'] !== '')
+            ?? [];
+
+        return [
+            'dimensi_profil' => $dimensi,
+            'pengalaman_belajar' => $pbPertama,
+        ];
     }
 }

@@ -145,6 +145,18 @@
                            class="flex items-center gap-2 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50">
                             <i class="ri-printer-line text-slate-600"></i> PDF
                         </a>
+                        <a href="{{ route('cbt.guru.kurikulum.studio.export_excel', array_filter([
+                            'mapel_id' => $sebaran->subject_id,
+                            'teacher_id' => $sebaran->teacher_id,
+                            'tingkat' => $sebaran->tingkat,
+                            'fase' => $sebaran->fase,
+                            'semester_id' => $sebaran->academic_semester_id,
+                            'jp_per_minggu' => $sebaran->jp_per_minggu,
+                            'minggu_efektif' => $sebaran->minggu_efektif,
+                        ])) }}"
+                           class="flex items-center gap-2 px-3 py-2 font-semibold text-emerald-700 hover:bg-emerald-50 border-t border-slate-100">
+                            <i class="ri-file-excel-2-line text-emerald-600"></i> Paket 8-Sheet (.xlsx)
+                        </a>
                     </div>
                 </details>
                 <button type="button" @click="duplikat()" :disabled="duplicating"
@@ -318,6 +330,40 @@
                             @if(!empty($unit['lingkup_materi']))
                                 <div class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">{{ $unit['lingkup_materi'] }}</div>
                             @endif
+                            @if(!empty($unit['dimensi_profil']) && is_array($unit['dimensi_profil']))
+                                <div class="mt-1.5 flex flex-wrap gap-1">
+                                    @foreach($unit['dimensi_profil'] as $dim)
+                                        <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">{{ $dim }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
+                            @php
+                                $pmUnit = is_array($unit['pengalaman_belajar'] ?? null) ? $unit['pengalaman_belajar'] : [];
+                                $hasPmUnit = !empty($pmUnit['memahami']) || !empty($pmUnit['mengaplikasikan']) || !empty($pmUnit['merefleksikan']);
+                            @endphp
+                            @if($hasPmUnit)
+                                <details class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/50 px-2.5 py-1.5 text-[10px] text-slate-700">
+                                    <summary class="cursor-pointer font-semibold text-emerald-800">
+                                        <i class="ri-sparkling-2-line mr-0.5"></i>Pengalaman Belajar PM
+                                    </summary>
+                                    <div class="mt-1.5 space-y-1 leading-relaxed">
+                                        @if(!empty($pmUnit['memahami']))<div><strong class="text-emerald-900">Memahami:</strong> {{ $pmUnit['memahami'] }}</div>@endif
+                                        @if(!empty($pmUnit['mengaplikasikan']))<div><strong class="text-emerald-900">Mengaplikasikan:</strong> {{ $pmUnit['mengaplikasikan'] }}</div>@endif
+                                        @if(!empty($pmUnit['merefleksikan']))<div><strong class="text-emerald-900">Merefleksikan:</strong> {{ $pmUnit['merefleksikan'] }}</div>@endif
+                                        @if(!empty($pmUnit['kemitraan']))<div><strong class="text-emerald-900">Kemitraan:</strong> {{ $pmUnit['kemitraan'] }}</div>@endif
+                                    </div>
+                                </details>
+                            @elseif(!empty($unit['tp_ids']))
+                                <div class="mt-2">
+                                    <button type="button"
+                                            @click="generatePmUnit({{ $idx }}, @js(array_values(array_map('intval', (array) ($unit['tp_ids'] ?? [])))))"
+                                            :disabled="generatingPmUnit === {{ $idx }}"
+                                            class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60 cursor-pointer">
+                                        <i :class="generatingPmUnit === {{ $idx }} ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-2-line'"></i>
+                                        <span x-text="generatingPmUnit === {{ $idx }} ? 'Menyusun PM AI...' : 'Susun Pengalaman PM (AI)'"></span>
+                                    </button>
+                                </div>
+                            @endif
                         </td>
                         <td class="px-3 py-3.5 text-center">
                             <span class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold {{ $diffClass }}">{{ ucfirst($diff) }}</span>
@@ -341,10 +387,22 @@
                         <td class="px-3 py-3.5 text-center font-bold text-slate-800 whitespace-nowrap">{{ $unit['alokasi_jp'] ?? 0 }} JP</td>
                         <td class="px-3 py-3.5 text-center font-semibold text-indigo-700 whitespace-nowrap">{{ $unit['jumlah_pertemuan'] ?? 1 }} Pertemuan</td>
                         <td class="px-4 py-3.5 text-center whitespace-nowrap">
-                            <a href="{{ route('cbt.guru.modul_ajar.generator', ['sebaran_id' => $sebaran->id, 'unit' => $idx]) }}"
-                               class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700 transition">
-                                <i class="ri-sparkling-line"></i> Buat Modul Ajar
-                            </a>
+                            <div class="flex flex-col items-center gap-1.5">
+                                <a href="{{ route('cbt.guru.modul_ajar.generator', ['sebaran_id' => $sebaran->id, 'unit' => $idx]) }}"
+                                   class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700 transition">
+                                    <i class="ri-sparkling-line"></i> Buat Modul Ajar
+                                </a>
+                                @if(!empty($unit['tp_ids']))
+                                <button type="button"
+                                        @click="buatModulLangsung({{ $idx }}, @js($unit['nama_unit'] ?? ('Unit ' . ($idx + 1))), @js(array_values(array_map('intval', (array) ($unit['tp_ids'] ?? [])))), {{ max(1, (int) ($unit['jumlah_pertemuan'] ?? 1)) }})"
+                                        :disabled="generatingUnit === {{ $idx }}"
+                                        class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60 cursor-pointer"
+                                        title="Susun &amp; simpan Modul Ajar AI langsung dari unit ini">
+                                    <i :class="generatingUnit === {{ $idx }} ? 'ri-loader-4-line animate-spin' : 'ri-robot-2-line'"></i>
+                                    <span x-text="generatingUnit === {{ $idx }} ? 'Menyusun AI...' : 'Generate AI Langsung'"></span>
+                                </button>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                     @empty
@@ -426,12 +484,87 @@ function sebaranDetail() {
         duplicating: false,
         regenerating: false,
         busyStatus: false,
+        generatingUnit: null,
+        generatingPmUnit: null,
         riwayatTerbuka: false,
         memuatRiwayat: false,
         memulihkan: null,
         riwayat: [],
         notify(type, title, message) {
             window.dispatchEvent(new CustomEvent('toast', { detail: { type, title, message } }));
+        },
+        async generatePmUnit(idx, tpIds) {
+            if (this.generatingPmUnit !== null) return;
+            if (!Array.isArray(tpIds) || tpIds.length === 0) {
+                this.notify('warning', 'TP belum tertaut', 'Unit ini belum memiliki TP resmi.');
+                return;
+            }
+            this.generatingPmUnit = idx;
+            try {
+                const res = await fetch('{{ route("cbt.guru.kurikulum.studio.generate_pengalaman") }}', {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify({
+                        mapel_id: {{ (int) $sebaran->subject_id }},
+                        teacher_id: {{ (int) $sebaran->teacher_id }},
+                        tingkat: '{{ $sebaran->tingkat }}',
+                        fase: '{{ $sebaran->fase }}',
+                        tahun_id: {{ (int) $sebaran->academic_year_id }},
+                        semester_id: {{ (int) $sebaran->academic_semester_id }},
+                        tp_ids: tpIds,
+                    })
+                });
+                const d = await res.json().catch(() => ({}));
+                if (!res.ok || !d.success) {
+                    this.notify('error', 'Gagal', d.message || 'Gagal menyusun Pengalaman Belajar PM.');
+                    return;
+                }
+                this.notify('success', 'PM Tersimpan', d.message || 'Pengalaman Belajar PM berhasil disusun AI.');
+                setTimeout(() => window.location.reload(), 650);
+            } catch (e) {
+                this.notify('error', 'Kesalahan', 'Gagal menghubungi server.');
+            } finally {
+                this.generatingPmUnit = null;
+            }
+        },
+        async buatModulLangsung(idx, judulUnit, tpIds, pertemuan) {
+            if (this.generatingUnit !== null) return;
+            if (!Array.isArray(tpIds) || tpIds.length === 0) {
+                this.notify('warning', 'TP belum tertaut', 'Unit ini belum memiliki TP resmi.');
+                return;
+            }
+            this.generatingUnit = idx;
+            try {
+                const res = await fetch('{{ route("cbt.guru.kurikulum.studio.generate_modul") }}', {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify({
+                        mapel_id: {{ (int) $sebaran->subject_id }},
+                        teacher_id: {{ (int) $sebaran->teacher_id }},
+                        sebaran_id: {{ (int) $sebaran->id }},
+                        judul: 'Modul Ajar ' + String(judulUnit || ''),
+                        tingkat: '{{ $sebaran->tingkat }}',
+                        fase: '{{ $sebaran->fase }}',
+                        academic_year_id: {{ (int) $sebaran->academic_year_id }},
+                        academic_semester_id: {{ (int) $sebaran->academic_semester_id }},
+                        jumlah_pertemuan: pertemuan || 1,
+                        tp_ids: tpIds,
+                    })
+                });
+                const d = await res.json().catch(() => ({}));
+                if (!res.ok || !d.success) {
+                    this.notify('error', 'Gagal', d.message || 'Gagal menyusun Modul Ajar AI.');
+                    return;
+                }
+                this.notify('success', 'Modul Ajar Selesai', d.message || 'Modul Ajar berhasil disusun AI.');
+                if (d.data && d.data.show_url) {
+                    setTimeout(() => window.location.href = d.data.show_url, 700);
+                }
+            } catch (e) {
+                this.notify('error', 'Kesalahan', 'Gagal menghubungi server.');
+            } finally {
+                this.generatingUnit = null;
+            }
         },
         async duplikat() {
             if (this.duplicating) return;

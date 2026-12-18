@@ -17,6 +17,8 @@ class TingkatKelas
 
     public const TINGKAT_SMP = ['7', '8', '9'];
 
+    public const TINGKAT_SD = ['1', '2', '3', '4', '5', '6'];
+
     /**
      * @return array<int, string>
      */
@@ -28,8 +30,12 @@ class TingkatKelas
             return self::TINGKAT_SMA;
         }
 
-        if ($jenjang === 'SMP') {
+        if (in_array($jenjang, ['SMP', 'MTS', 'SMP / MTS'], true)) {
             return self::TINGKAT_SMP;
+        }
+
+        if (in_array($jenjang, ['SD', 'MI'], true)) {
+            return self::TINGKAT_SD;
         }
 
         return self::TINGKAT;

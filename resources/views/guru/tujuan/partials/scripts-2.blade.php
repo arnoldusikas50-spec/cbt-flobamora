@@ -188,6 +188,7 @@ function duplicateTp(id) {
 function modalAdd() {
     const form = tpEl('formTp');
     if (form) form.reset();
+    document.querySelectorAll('#formTp .tp-dimensi-checkbox').forEach(function(cb) { cb.checked = false; });
     const idTujuanEl = tpEl('id_tujuan');
     if (idTujuanEl) idTujuanEl.value = '';
     const tingkatEl = tpEl('tingkat');
@@ -227,6 +228,26 @@ function editTp(data) {
     setVal('tp_sikap', data.tp_sikap || '');
     setVal('tp_keterampilan', data.tp_keterampilan || '');
     setVal('kriteria_ketercapaian', data.kriteria_ketercapaian || '');
+
+    const dimList = Array.isArray(data.dimensi_profil) ? data.dimensi_profil : [];
+    document.querySelectorAll('#formTp .tp-dimensi-checkbox').forEach(function(cb) {
+        cb.checked = dimList.indexOf(cb.value) !== -1;
+    });
+
+    const rubrik = (data.kktp_rubrik && typeof data.kktp_rubrik === 'object') ? data.kktp_rubrik : {};
+    setVal('kktp_belum_layak', rubrik.belum_layak || rubrik.belum || '');
+    setVal('kktp_layak', rubrik.layak || '');
+    setVal('kktp_cakap', rubrik.cakap || '');
+    setVal('kktp_mahir', rubrik.mahir || '');
+    setVal('kktp_teknik_asesmen', rubrik.teknik_asesmen || rubrik.teknik || '');
+
+    const pm = (data.pengalaman_belajar && typeof data.pengalaman_belajar === 'object') ? data.pengalaman_belajar : {};
+    setVal('pm_topik', pm.topik || '');
+    setVal('pm_memahami', pm.memahami || '');
+    setVal('pm_mengaplikasikan', pm.mengaplikasikan || '');
+    setVal('pm_merefleksikan', pm.merefleksikan || '');
+    setVal('pm_kemitraan', pm.kemitraan || '');
+
     const titleEl = tpEl('modalTitle');
     if (titleEl) titleEl.textContent = 'Edit Tujuan Pembelajaran';
     hintKkoTp();

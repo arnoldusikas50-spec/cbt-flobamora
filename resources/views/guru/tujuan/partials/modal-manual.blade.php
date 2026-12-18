@@ -80,9 +80,10 @@
 
                 <!-- Opsi lanjutan -->
                 <details class="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2">
-                    <summary class="cursor-pointer text-xs font-semibold text-slate-500">Opsi lanjutan (Fase, CP, materi, KKTP &mdash; opsional)</summary>
+                    <summary class="cursor-pointer text-xs font-semibold text-slate-500">Opsi lanjutan (Fase, CP, Dimensi Profil, KKTP Rubrik &amp; Pengalaman Belajar PM)</summary>
                     <div class="grid grid-cols-1 gap-3 py-3 sm:grid-cols-2">
                         <input type="hidden" name="fase" id="fase" value="E">
+                        <input type="hidden" name="dimensi_profil_submitted" value="1">
                         <div>
                             <label class="{{ $lbl }}">Kode CP Acuan</label>
                             <input type="text" name="kode_cp" id="kode_cp" class="{{ $inp }}" placeholder="Opsional">
@@ -105,6 +106,17 @@
                             <input type="text" name="materi_pokok" id="materi_pokok" class="{{ $inp }}" placeholder="Opsional: topik/materi yang diajarkan">
                         </div>
                         <div class="sm:col-span-2">
+                            <label class="{{ $lbl }}">8 Dimensi Profil Lulusan (Pembelajaran Mendalam)</label>
+                            <div class="grid grid-cols-1 gap-1.5 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-2">
+                                @foreach (\App\Models\Kurikulum\TujuanPembelajaran::DIMENSI_PROFIL_LULUSAN as $dimensi)
+                                    <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-700 hover:text-primary-700">
+                                        <input type="checkbox" name="dimensi_profil[]" value="{{ $dimensi }}" class="tp-dimensi-checkbox h-3.5 w-3.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                        <span>{{ $dimensi }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div class="sm:col-span-2">
                             <label class="{{ $lbl }}">TP Sikap (opsional)</label>
                             <textarea name="tp_sikap" id="tp_sikap" class="{{ $inp }}" rows="1" placeholder="Opsional"></textarea>
                         </div>
@@ -114,12 +126,62 @@
                         </div>
                         <div class="sm:col-span-2">
                             <div class="mb-1 flex items-center justify-between">
-                                <label class="{{ $lbl }} mb-0">KKTP (opsional)</label>
+                                <label class="{{ $lbl }} mb-0">KKTP Ringkas (opsional)</label>
                                 <button type="button" class="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-white px-2.5 py-0.5 text-[0.72rem] font-semibold text-sky-700 transition hover:bg-sky-50" onclick="generateKktpAi(this)">
                                     <i class="ri ri-star-smile-line"></i>Susun dengan AI
                                 </button>
                             </div>
                             <textarea name="kriteria_ketercapaian" id="kriteria_ketercapaian" class="{{ $inp }}" rows="2" placeholder="Opsional"></textarea>
+                        </div>
+                        <div class="sm:col-span-2 rounded-xl border border-indigo-200/80 bg-white p-3">
+                            <div class="mb-2 text-xs font-bold text-indigo-800"><i class="ri ri-award-line mr-1"></i>Rubrik KKTP 4 Level (Opsional)</div>
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <div>
+                                    <label class="{{ $lbl }}">Belum Layak</label>
+                                    <textarea name="kktp_rubrik[belum_layak]" id="kktp_belum_layak" class="{{ $inpSm }}" rows="2" placeholder="Belum menguasai dasar..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">Layak</label>
+                                    <textarea name="kktp_rubrik[layak]" id="kktp_layak" class="{{ $inpSm }}" rows="2" placeholder="Mampu menjelaskan secara umum..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">Cakap (Tuntas Minimal)</label>
+                                    <textarea name="kktp_rubrik[cakap]" id="kktp_cakap" class="{{ $inpSm }}" rows="2" placeholder="Mampu menerapkan dengan tepat..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">Mahir</label>
+                                    <textarea name="kktp_rubrik[mahir]" id="kktp_mahir" class="{{ $inpSm }}" rows="2" placeholder="Mampu mengevaluasi & berkreasi..."></textarea>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="{{ $lbl }}">Teknik &amp; Instrumen Asesmen</label>
+                                    <input type="text" name="kktp_rubrik[teknik_asesmen]" id="kktp_teknik_asesmen" class="{{ $inpSm }}" placeholder="Contoh: Tes uraian, rubrik proyek, observasi">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="sm:col-span-2 rounded-xl border border-emerald-200/80 bg-white p-3">
+                            <div class="mb-2 text-xs font-bold text-emerald-800"><i class="ri ri-sparkling-2-line mr-1"></i>Pengalaman Belajar — Pembelajaran Mendalam (Opsional)</div>
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <div class="sm:col-span-2">
+                                    <label class="{{ $lbl }}">Topik / Materi Esensial</label>
+                                    <input type="text" name="pengalaman_belajar[topik]" id="pm_topik" class="{{ $inpSm }}" placeholder="Opsional: fokus topik pembelajaran mendalam">
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">1. Memahami</label>
+                                    <textarea name="pengalaman_belajar[memahami]" id="pm_memahami" class="{{ $inpSm }}" rows="2" placeholder="Aktivasi pengetahuan awal & konstruksi konsep..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">2. Mengaplikasikan</label>
+                                    <textarea name="pengalaman_belajar[mengaplikasikan]" id="pm_mengaplikasikan" class="{{ $inpSm }}" rows="2" placeholder="Pemecahan masalah kontekstual & kolaboratif..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">3. Merefleksikan</label>
+                                    <textarea name="pengalaman_belajar[merefleksikan]" id="pm_merefleksikan" class="{{ $inpSm }}" rows="2" placeholder="Metakognisi & evaluasi diri siswa..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">Kemitraan Pembelajaran</label>
+                                    <textarea name="pengalaman_belajar[kemitraan]" id="pm_kemitraan" class="{{ $inpSm }}" rows="2" placeholder="Peran teman sebaya, orang tua, atau mitra luar"></textarea>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </details>

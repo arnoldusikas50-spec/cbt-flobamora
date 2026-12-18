@@ -25,12 +25,28 @@
                         <select id="alutMapel" class="{{ $inpSm }}"></select>
                     </div>
                     <div>
-                        <label class="{{ $lbl }}" for="alutJp">Total JP setahun</label>
-                        <input type="number" id="alutJp" class="{{ $inpSm }}" min="2" max="60" value="36">
+                        <label class="{{ $lbl }}" for="alutJp">Kuota JP Alokasi TP (80%)</label>
+                        <input type="number" id="alutJp" class="{{ $inpSm }}" min="2" max="300" value="36">
                     </div>
                     <div>
                         <label class="{{ $lbl }}" for="alutCatatan">Catatan (opsional)</label>
                         <input type="text" id="alutCatatan" class="{{ $inpSm }}" placeholder="mis. semester ganjil lebih padat">
+                    </div>
+                </div>
+                <div class="mt-2.5 rounded-xl border border-violet-200 bg-violet-50/70 p-2.5 text-[0.72rem] text-violet-900">
+                    <div class="flex flex-wrap items-end gap-2">
+                        <div>
+                            <label class="mb-0.5 block text-[0.65rem] font-semibold text-violet-700" for="alutJpMinggu">JP / Minggu</label>
+                            <input type="number" id="alutJpMinggu" min="1" max="16" value="3" oninput="hitungKuotaAtp80()" class="w-20 rounded-lg border border-violet-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700">
+                        </div>
+                        <div>
+                            <label class="mb-0.5 block text-[0.65rem] font-semibold text-violet-700" for="alutMingguEfektif">Minggu Efektif</label>
+                            <input type="number" id="alutMingguEfektif" min="1" max="42" value="18" oninput="hitungKuotaAtp80()" class="w-24 rounded-lg border border-violet-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700">
+                        </div>
+                        <button type="button" onclick="hitungKuotaAtp80(true)" class="rounded-lg border border-violet-300 bg-white px-2.5 py-1 text-[0.7rem] font-semibold text-violet-700 transition hover:bg-violet-100">
+                            <i class="ri ri-calculator-line mr-1"></i>Pakai 80% JP
+                        </button>
+                        <span id="alutKuotaInfo" class="ml-auto text-[0.7rem] font-medium text-violet-800"></span>
                     </div>
                 </div>
                 <p id="alutCount" class="mt-2 text-[0.72rem] text-slate-500"></p>

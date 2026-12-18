@@ -3,7 +3,14 @@
 @section('title', 'Capaian Pembelajaran (Master CP)')
 @section('page-title', 'Capaian Pembelajaran')
 @section('page-icon', 'ri-book-open-line')
-@section('page-subtitle', 'Master CP Kurikulum Merdeka & Standar Capaian' . (! empty($mapelAktif) ? ' — ' . $mapelAktif->name : ''))
+@section('page-subtitle')
+    Master CP Kurikulum Merdeka &amp; Standar Capaian{{ ! empty($mapelAktif) ? ' — '.$mapelAktif->name : '' }}
+    @if(! empty($faseJenjang))
+        <span class="ml-1 inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-0.5 text-[0.7rem] font-semibold text-ink">
+            {{ $jenjang ?: 'Semua Jenjang' }} · {{ implode(', ', array_map(fn ($f) => 'Fase ' . $f, $faseJenjang)) }}
+        </span>
+    @endif
+@endsection
 
 @section('page-actions')
     <div class="flex flex-wrap items-center gap-2">
@@ -13,6 +20,9 @@
         </x-admin::button>
         <x-admin::button variant="secondary" size="sm" icon="ri ri-upload-2-line" id="btn-import-cp">
             Import Excel
+        </x-admin::button>
+        <x-admin::button variant="info" size="sm" icon="ri ri-sparkling-line" id="btn-generate-ai-cp">
+            Generate AI
         </x-admin::button>
         <x-admin::button variant="primary" size="sm" icon="ri ri-add-line" id="btn-tambah-cp">
             Tambah CP
@@ -32,17 +42,54 @@
     $faseFilterAktif = \App\Models\CapaianPembelajaran::faseEfektif($faseTerpilih) ?? '';
     $mapelTerpilih = (string) request('mapel_id', '');
     $adaFilter = filled(request('q')) || filled(request('search')) || $faseTerpilih !== '' || $mapelTerpilih !== '';
-    $opsiFase = [
-        'A' => 'Fase A (Kelas 1-2 SD)',
-        'B' => 'Fase B (Kelas 3-4 SD)',
-        'C' => 'Fase C (Kelas 5-6 SD)',
-        'D' => 'Fase D (Kelas 7-9 SMP)',
-        'E' => 'Fase E (Kelas 10 SMA/SMK)',
-        'F' => 'Fase F (Kelas 11-12 SMA/SMK)',
-    ];
+    $opsiFaseSemua = \App\Models\CapaianPembelajaran::opsiFaseSemua();
+    $opsiFase = $opsiFaseAktif ?? \App\Models\CapaianPembelajaran::opsiFaseAktif();
 @endphp
 
 <div class="fade-in-up">
+
+    @php
+        $alurCpQuery = array_filter([
+            'mapel_id' => $mapelTerpilih !== '' ? $mapelTerpilih : null,
+            'fase' => $faseFilterAktif !== '' ? $faseFilterAktif : null,
+        ]);
+    @endphp
+    <div class="mb-4 rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs">
+            <span class="font-bold uppercase tracking-wider text-ink-muted"><i class="ri ri-flow-chart mr-1" aria-hidden="true"></i>Alur Perangkat Ajar</span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-primary-300 bg-primary-50 px-2.5 py-1 font-bold text-primary-700">
+                <span class="h-2 w-2 rounded-full bg-primary-600"></span>1. Master CP (046/2025 &amp; 020/2026)
+            </span>
+            <i class="ri ri-arrow-right-s-line text-ink-muted" aria-hidden="true"></i>
+            <a href="{{ route('cbt.guru.tujuan.index', array_filter(['mapel_id' => $mapelTerpilih !== '' ? $mapelTerpilih : null])) }}"
+               class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">
+                <span>2. TP &amp; Dimensi</span>
+            </a>
+            <i class="ri ri-arrow-right-s-line text-ink-muted" aria-hidden="true"></i>
+            <a href="{{ route('cbt.guru.atp.index', $alurCpQuery) }}"
+               class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">
+                <span>3. ATP (80% JP)</span>
+            </a>
+            <i class="ri ri-arrow-right-s-line text-ink-muted" aria-hidden="true"></i>
+            <a href="{{ route('cbt.guru.kurikulum.index', $alurCpQuery) }}"
+               class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">
+                <span>4. KKTP &amp; Pengalaman PM</span>
+            </a>
+            <i class="ri ri-arrow-right-s-line text-ink-muted" aria-hidden="true"></i>
+            <a href="{{ route('cbt.guru.sebaran.index', $alurCpQuery) }}"
+               class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">
+                <span>5. Sebaran Materi</span>
+            </a>
+            <i class="ri ri-arrow-right-s-line text-ink-muted" aria-hidden="true"></i>
+            <a href="{{ route('cbt.guru.modul_ajar.index', array_filter(['mapel_id' => $mapelTerpilih !== '' ? $mapelTerpilih : null])) }}"
+               class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">
+                <span>6. Modul Ajar</span>
+            </a>
+            <a href="{{ route('cbt.guru.kurikulum.index', $alurCpQuery) }}" class="ml-auto font-semibold text-primary hover:underline">
+                Buka Studio 6-Tab &rarr;
+            </a>
+        </div>
+    </div>
 
     @if (($cpTidakSesuai ?? 0) > 0)
         <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900" role="alert">
@@ -81,6 +128,9 @@
                     @foreach($opsiFase as $kodeFase => $labelFase)
                         <option value="{{ $kodeFase }}" {{ $faseFilterAktif === $kodeFase ? 'selected' : '' }}>{{ $labelFase }}</option>
                     @endforeach
+                    @if($faseFilterAktif !== '' && ! isset($opsiFase[$faseFilterAktif]) && isset($opsiFaseSemua[$faseFilterAktif]))
+                        <option value="{{ $faseFilterAktif }}" selected>{{ $opsiFaseSemua[$faseFilterAktif] }} (Di luar jenjang)</option>
+                    @endif
                 </select>
 
                 <x-admin::button type="submit" variant="secondary" size="sm" icon="ri ri-filter-3-line">Filter</x-admin::button>
@@ -93,6 +143,29 @@
                 @endif
             </form>
         </x-slot:actions>
+
+        @if(! empty($statsPerFase))
+            <div class="flex flex-wrap items-center gap-2 border-b border-line bg-surface-muted/60 px-4 py-2 text-xs">
+                <span class="font-semibold text-ink-muted">{{ ! empty($mapelAktif) ? $mapelAktif->name : 'Semua Mapel' }}:</span>
+                @php
+                    $baseQuery = array_filter([
+                        'view' => 'html',
+                        'mapel_id' => $mapelTerpilih !== '' ? $mapelTerpilih : null,
+                        'q' => request('q', request('search')),
+                    ], fn ($v) => $v !== null && $v !== '');
+                @endphp
+                <a href="{{ route('cbt.quality.capaian.index', $baseQuery) }}"
+                   class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.72rem] font-semibold no-underline transition {{ $faseFilterAktif === '' ? 'border-primary-600 bg-primary-600 text-white' : 'border-line-strong bg-surface text-ink hover:bg-surface-muted' }}">
+                    Semua Fase <span class="opacity-80">({{ $stats['total'] ?? 0 }})</span>
+                </a>
+                @foreach($statsPerFase as $kodeF => $jumlahF)
+                    <a href="{{ route('cbt.quality.capaian.index', array_merge($baseQuery, ['fase' => $kodeF])) }}"
+                       class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.72rem] font-semibold no-underline transition {{ $faseFilterAktif === $kodeF ? 'border-primary-600 bg-primary-600 text-white' : 'border-line-strong bg-surface text-ink hover:bg-surface-muted' }}">
+                        Fase {{ $kodeF }} <span class="opacity-80">({{ $jumlahF }})</span>
+                    </a>
+                @endforeach
+            </div>
+        @endif
 
         <div id="bulkBarCp" class="hidden flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted px-4 py-2">
             <div class="text-xs font-bold text-ink-strong">
@@ -155,9 +228,14 @@
                         </td>
                         <td class="max-w-[360px] whitespace-normal px-4 py-3">
                             <div class="text-[0.875em] text-ink line-clamp-2" title="{{ $cp->deskripsi }}">{{ $cp->deskripsi }}</div>
-                            @if(! empty($cp->elemen_cp))
-                                <div class="mt-1">
-                                    <x-admin::badge variant="secondary" size="xs" icon="ri-list-check-2">{{ $cp->elemen_cp }}</x-admin::badge>
+                            @if(! empty($cp->elemen_cp) || ! empty($cp->sumber_regulasi))
+                                <div class="mt-1 flex flex-wrap items-center gap-1">
+                                    @if(! empty($cp->elemen_cp))
+                                        <x-admin::badge variant="secondary" size="xs" icon="ri-list-check-2">{{ $cp->elemen_cp }}</x-admin::badge>
+                                    @endif
+                                    @if(! empty($cp->sumber_regulasi))
+                                        <x-admin::badge variant="info" size="xs" icon="ri-scales-3-line">{{ $cp->sumber_regulasi }}</x-admin::badge>
+                                    @endif
                                 </div>
                             @endif
                         </td>
@@ -222,7 +300,7 @@
             <h4 class="mb-3 flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-wider text-ink-muted">
                 <i class="ri ri-profile-line text-primary" aria-hidden="true"></i> Identitas CP
             </h4>
-            <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 md:grid-cols-12">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-12">
                 <div class="md:col-span-6">
                     <label class="{{ $lbl }}" for="cp_mapel_id">Mata Pelajaran</label>
                     <select class="{{ $inp }} cursor-pointer" id="cp_mapel_id" name="mapel_id">
@@ -237,12 +315,9 @@
                     <label class="{{ $lbl }}" for="cp_fase">Fase CP <span class="text-rose-600">*</span></label>
                     <select class="{{ $inp }} cursor-pointer" id="cp_fase" name="fase" required>
                         <option value="">-- Pilih Fase --</option>
-                        <option value="A">A (Kelas 1-2 SD)</option>
-                        <option value="B">B (Kelas 3-4 SD)</option>
-                        <option value="C">C (Kelas 5-6 SD)</option>
-                        <option value="D">D (Kelas 7-9 SMP)</option>
-                        <option value="E">E (Kelas 10 SMA/SMK)</option>
-                        <option value="F">F (Kelas 11-12 SMA/SMK)</option>
+                        @foreach($opsiFase as $kodeFase => $labelFase)
+                            <option value="{{ $kodeFase }}">{{ $labelFase }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="md:col-span-3">
@@ -263,7 +338,7 @@
             <h4 class="mb-3 flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-wider text-ink-muted">
                 <i class="ri ri-file-text-line text-primary" aria-hidden="true"></i> Isi CP
             </h4>
-            <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 md:grid-cols-12">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-12">
                 <div class="md:col-span-6">
                     <label class="{{ $lbl }}" for="cp_kode">Kode CP <span class="text-rose-600">*</span></label>
                     <div class="flex items-center gap-1.5">
@@ -343,6 +418,140 @@
         </x-admin::button>
     </x-slot:footer>
 </x-admin::modal>
+
+{{-- ── Modal Generate AI CP ─────────────────────────────────────────────── --}}
+<x-admin::modal id="modalAiCp" title="Generate CP Mata Pelajaran dengan AI" header-icon="ri ri-sparkling-line" size="modal-lg">
+    {{-- Loader saat AI menghasilkan preview atau saat menyimpan --}}
+    <div id="aiCpLoader" class="hidden py-10 text-center">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-600">
+            <i class="ri ri-loader-4-line animate-spin text-2xl" aria-hidden="true"></i>
+        </div>
+        <h6 class="text-sm font-bold text-ink-strong" id="aiCpLoaderTitle">Sedang Menghasilkan Pratinjau CP...</h6>
+        <p class="mx-auto mt-1 max-w-md text-xs text-ink-muted" id="aiCpLoaderSub">
+            Menghubungi Gemini AI dan menyusun elemen Capaian Pembelajaran sesuai regulasi berlaku. Mohon tunggu sebentar.
+        </p>
+        <div class="mx-auto mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-surface-muted">
+            <div class="h-full w-2/3 animate-pulse rounded-full bg-sky-500"></div>
+        </div>
+    </div>
+
+    {{-- Langkah 1: Konfigurasi Generate --}}
+    <form id="form-ai-cp">
+        @csrf
+        <div class="space-y-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-12">
+                <div class="md:col-span-6">
+                    <label class="{{ $lbl }}" for="ai_cp_mapel_id">Mata Pelajaran <span class="text-rose-600">*</span></label>
+                    <select class="{{ $inp }} cursor-pointer" id="ai_cp_mapel_id" name="mapel_id" required>
+                        <option value="">-- Pilih Mata Pelajaran --</option>
+                        @foreach($subjects as $sub)
+                            <option value="{{ $sub->id }}" data-agama="{{ \App\Actions\Quality\GenerasiCpAiAction::isMapelAgama($sub) ? '1' : '0' }}">{{ $sub->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="{{ $lbl }}" for="ai_cp_fase">Fase CP <span class="text-rose-600">*</span></label>
+                    <select class="{{ $inp }} cursor-pointer" id="ai_cp_fase" name="fase" required>
+                        <option value="">-- Pilih Fase --</option>
+                        @foreach($opsiFase as $kodeFase => $labelFase)
+                            <option value="{{ $kodeFase }}">{{ $labelFase }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="{{ $lbl }}" for="ai_cp_tingkat">Kelas <span class="font-normal text-ink-muted">(opsional)</span></label>
+                    <select class="{{ $inp }} cursor-pointer" id="ai_cp_tingkat" name="tingkat">
+                        <option value="">-- Per Fase (Semua Kelas) --</option>
+                        @foreach(($tingkatList ?? []) as $tk)
+                            <option value="{{ $tk }}">Kelas {{ $tk }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-[0.7rem] leading-snug text-ink-muted">Pilih kelas spesifik atau kosongkan untuk per fase.</p>
+                </div>
+            </div>
+
+            <div class="rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-950" id="ai-cp-regulasi-box">
+                <div class="flex items-start gap-2">
+                    <i class="ri ri-scales-3-line mt-0.5 shrink-0 text-sky-600" aria-hidden="true"></i>
+                    <div class="flex-1">
+                        <div class="font-bold" id="ai-cp-regulasi-judul">{{ \App\Actions\Quality\GenerasiCpAiAction::REGULASI_BSKAP_046 }}</div>
+                        <div class="mt-0.5 text-[0.72rem] text-sky-800" id="ai-cp-regulasi-ket">
+                            Berlaku untuk seluruh mata pelajaran umum/kejuruan/pilihan selain Pendidikan Agama.
+                        </div>
+                        <label class="mt-2 inline-flex cursor-pointer items-center gap-2 text-[0.72rem] font-semibold text-sky-900">
+                            <input type="checkbox" id="ai_cp_is_agama" name="is_agama" value="1"
+                                   class="h-3.5 w-3.5 rounded border-sky-400 text-primary-600 focus:ring-primary-500">
+                            <span>Mata pelajaran rumpun Agama (gunakan Kepka BKPDM Nomor 020 Tahun 2026)</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                <div class="flex items-start gap-2">
+                    <i class="ri ri-alert-line mt-0.5 shrink-0 text-amber-600" aria-hidden="true"></i>
+                    <div>
+                        <strong>Pratinjau &amp; Mode Timpa:</strong> Hasil generate akan ditampilkan terlebih dahulu untuk ditinjau/disunting. Saat disimpan, sistem akan <strong>menimpa data Master CP lama</strong> pada mata pelajaran dan kelas/fase yang dipilih (CP yang masih dipakai TP/soal/nilai diperbarui isinya).
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label class="{{ $lbl }}" for="ai_cp_catatan">Catatan / Konteks Tambahan <span class="font-normal text-ink-muted">(opsional)</span></label>
+                <textarea class="{{ $inp }} resize-y px-3 py-2 text-[0.8125rem]" id="ai_cp_catatan" name="catatan" rows="2" maxlength="1000"
+                          placeholder="Misal: Konsentrasi keahlian TKJ, atau penekanan cakupan materi tertentu..."></textarea>
+            </div>
+        </div>
+    </form>
+
+    {{-- Langkah 2: Preview & Edit Hasil Generate Sebelum Disimpan --}}
+    <div id="aiCpStep2" class="hidden space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface-muted px-3.5 py-2.5 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-ai-cp-toggle-all"
+                        class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[0.72rem] font-semibold text-ink-strong transition hover:bg-surface-muted">
+                    <i class="ri ri-checkbox-line" aria-hidden="true"></i>
+                    <span id="aiCpToggleAllText">Batal Pilih Semua</span>
+                </button>
+                <span id="aiCpSelectedBadge" class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[0.7rem] font-bold text-primary">
+                    0 / 0 CP dipilih
+                </span>
+            </div>
+            <div class="text-[0.72rem] font-semibold text-ink-muted" id="aiCpPreviewMeta"></div>
+        </div>
+
+        <div id="aiCpPreviewRegulasi" class="rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2 text-[0.72rem] text-sky-900"></div>
+        <div id="aiCpPreviewTimpaWarn" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-[0.72rem] text-amber-900"></div>
+
+        <div id="aiCpPreviewList" class="max-h-[46vh] space-y-3 overflow-y-auto pr-1"></div>
+    </div>
+
+    <x-slot:footer>
+        <div id="aiCpFootStep1" class="flex w-full flex-wrap items-center justify-between gap-2">
+            <x-admin::button type="button" variant="secondary" size="sm" @click="$store.modals.hide()">Batal</x-admin::button>
+            <x-admin::button type="submit" form="form-ai-cp" id="btn-run-ai-cp" variant="info" size="sm">
+                <i id="ikon-ai-cp" class="ri ri-sparkling-line" aria-hidden="true"></i>
+                <i id="spinner-ai-cp" class="ri ri-loader-4-line hidden animate-spin" aria-hidden="true"></i>
+                Generate Pratinjau AI
+            </x-admin::button>
+        </div>
+        <div id="aiCpFootStep2" class="hidden w-full flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <x-admin::button type="button" variant="secondary" size="sm" id="btn-ai-cp-back" icon="ri ri-arrow-left-line">
+                    Kembali
+                </x-admin::button>
+                <x-admin::button type="button" variant="outline" size="sm" id="btn-ai-cp-regen" icon="ri ri-refresh-line">
+                    Generate Ulang
+                </x-admin::button>
+            </div>
+            <x-admin::button type="button" variant="success" size="sm" id="btn-save-ai-cp">
+                <i id="ikon-save-ai-cp" class="ri ri-save-3-line" aria-hidden="true"></i>
+                <i id="spinner-save-ai-cp" class="ri ri-loader-4-line hidden animate-spin" aria-hidden="true"></i>
+                Simpan &amp; Timpa CP
+            </x-admin::button>
+        </div>
+    </x-slot:footer>
+</x-admin::modal>
 @endsection
 
 @push('scripts')
@@ -403,12 +612,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // --- Buka modal tambah ---
+    const FASE_AKTIF = @json($faseJenjang ?? []);
     byId('btn-tambah-cp').addEventListener('click', function () {
         setModalTitle('Tambah Capaian Pembelajaran');
         byId('form-cp').reset();
         byId('cp_id').value = 0;
         kodeOtomatis = true;
         if (mapelFilter) byId('cp_mapel_id').value = mapelFilter;
+        if (FASE_AKTIF.length === 1) byId('cp_fase').value = FASE_AKTIF[0];
         generateKodeOtomatis();
         Alpine.store('modals').show('#modalCp');
     });
@@ -441,9 +652,9 @@ document.addEventListener('DOMContentLoaded', function () {
         byId('cp_kode').value = b.kode;
         byId('cp_mapel_id').value = b.mapel || '';
         const faseTerisi = (b.fase || FASE_KELAS_MAP[b.tingkat] || '').toUpperCase();
-        byId('cp_fase').value = faseTerisi;
+        byId('cp_fase').value = FASE_AKTIF.includes(faseTerisi) ? faseTerisi : '';
         // Kelas hanya diisi bila tingkat berupa angka kelas yang cocok dengan fasenya.
-        byId('cp_tingkat').value = (FASE_KELAS_MAP[b.tingkat] === faseTerisi) ? b.tingkat : '';
+        byId('cp_tingkat').value = (FASE_AKTIF.includes(faseTerisi) && FASE_KELAS_MAP[b.tingkat] === faseTerisi) ? b.tingkat : '';
         byId('cp_elemen_cp').value = b.elemen || '';
         byId('cp_sumber_regulasi').value = b.sumber || '';
         byId('cp_deskripsi').value = b.deskripsi;
@@ -638,6 +849,342 @@ document.addEventListener('DOMContentLoaded', function () {
             }).catch(function () {
                 Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan jaringan.' });
             });
+        });
+    });
+
+    // --- Generate AI CP (dengan Loader & Preview sebelum Simpan) ---
+    const REGULASI_BSKAP = @json(\App\Actions\Quality\GenerasiCpAiAction::REGULASI_BSKAP_046);
+    const REGULASI_BKPDM = @json(\App\Actions\Quality\GenerasiCpAiAction::REGULASI_BKPDM_020);
+    const faseFilterAwal = @json($faseFilterAktif ?? '');
+    const faseJenjangDefault = @json(($faseJenjang[0] ?? ''));
+    let aiCpPreviewState = null;
+
+    function escHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function setAiCpMode(mode, loaderTitle, loaderSub) {
+        const formEl = byId('form-ai-cp');
+        const step2El = byId('aiCpStep2');
+        const loaderEl = byId('aiCpLoader');
+        const foot1El = byId('aiCpFootStep1');
+        const foot2El = byId('aiCpFootStep2');
+
+        formEl.classList.toggle('hidden', mode !== 'step1');
+        step2El.classList.toggle('hidden', mode !== 'step2');
+        loaderEl.classList.toggle('hidden', mode !== 'loading');
+
+        if (mode === 'step2') {
+            foot1El.classList.add('hidden');
+            foot2El.classList.remove('hidden');
+        } else {
+            foot1El.classList.remove('hidden');
+            foot2El.classList.add('hidden');
+        }
+
+        const sibuk = mode === 'loading';
+        byId('btn-run-ai-cp').disabled = sibuk;
+        byId('btn-save-ai-cp').disabled = sibuk;
+        byId('btn-ai-cp-back').disabled = sibuk;
+        byId('btn-ai-cp-regen').disabled = sibuk;
+        byId('spinner-ai-cp').classList.toggle('hidden', !sibuk);
+        byId('ikon-ai-cp').classList.toggle('hidden', sibuk);
+
+        if (sibuk) {
+            if (loaderTitle) byId('aiCpLoaderTitle').textContent = loaderTitle;
+            if (loaderSub) byId('aiCpLoaderSub').textContent = loaderSub;
+        }
+    }
+
+    function perbaruiRingkasanTerpilihAi() {
+        const checks = Array.from(document.querySelectorAll('.ai-cp-preview-check'));
+        const terpilih = checks.filter(function (c) { return c.checked; }).length;
+        const total = checks.length;
+        const badge = byId('aiCpSelectedBadge');
+        if (badge) badge.textContent = terpilih + ' / ' + total + ' CP dipilih';
+        const toggleText = byId('aiCpToggleAllText');
+        if (toggleText) toggleText.textContent = (terpilih === total && total > 0) ? 'Batal Pilih Semua' : 'Pilih Semua';
+        byId('btn-save-ai-cp').disabled = terpilih === 0;
+    }
+
+    function renderPreviewAiCp(body) {
+        const items = Array.isArray(body.data) ? body.data : [];
+        const mapelOpt = byId('ai_cp_mapel_id').selectedOptions[0];
+        const mapelNama = mapelOpt ? mapelOpt.textContent.trim() : '-';
+        const cakupanLabel = body.tingkat ? ('Kelas ' + body.tingkat + ' · Fase ' + body.fase) : ('Fase ' + body.fase);
+
+        aiCpPreviewState = {
+            mapel_id: byId('ai_cp_mapel_id').value,
+            fase: body.fase,
+            tingkat: body.tingkat || '',
+            is_agama: body.is_agama ? '1' : '0',
+            regulasi: body.regulasi || REGULASI_BSKAP,
+            items: items,
+        };
+
+        byId('aiCpPreviewMeta').textContent = mapelNama + ' · ' + cakupanLabel;
+
+        let regHtml = '<strong>Regulasi:</strong> ' + escHtml(aiCpPreviewState.regulasi);
+        if (body.catatan) {
+            regHtml += '<div class="mt-1 text-sky-800">' + escHtml(body.catatan) + '</div>';
+        }
+        byId('aiCpPreviewRegulasi').innerHTML = regHtml;
+
+        const lamaTotal = Number(body.lama_total || 0);
+        const lamaDipakai = Number(body.lama_dipakai || 0);
+        const warnEl = byId('aiCpPreviewTimpaWarn');
+        if (lamaTotal > 0) {
+            let warnText = 'Ditemukan <strong>' + lamaTotal + ' Master CP lama</strong> pada cakupan ini yang akan ditimpa saat disimpan.';
+            if (lamaDipakai > 0) {
+                warnText += ' Sebanyak <strong>' + lamaDipakai + ' CP masih terpakai</strong> di TP/soal/nilai dan akan diperbarui isinya tanpa memutus referensi.';
+            }
+            warnEl.innerHTML = '<i class="ri ri-alert-line mr-1" aria-hidden="true"></i>' + warnText;
+            warnEl.classList.remove('hidden');
+        } else {
+            warnEl.classList.add('hidden');
+        }
+
+        const listEl = byId('aiCpPreviewList');
+        listEl.innerHTML = items.map(function (it, idx) {
+            return '<div class="rounded-xl border border-line bg-surface p-3 shadow-xs" data-preview-idx="' + idx + '">'
+                + '<div class="mb-2 flex flex-wrap items-center justify-between gap-2">'
+                + '  <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-ink-strong">'
+                + '    <input type="checkbox" class="ai-cp-preview-check h-4 w-4 cursor-pointer rounded border-line-strong text-primary-600 focus:ring-primary-500" data-idx="' + idx + '" checked>'
+                + '    <span>Butir CP #' + (idx + 1) + '</span>'
+                + '  </label>'
+                + '  <span class="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 text-[0.68rem] font-semibold text-sky-800 border border-sky-200">'
+                + '    <i class="ri ri-scales-3-line" aria-hidden="true"></i>' + escHtml(it.sumber_regulasi || aiCpPreviewState.regulasi)
+                + '  </span>'
+                + '</div>'
+                + '<div class="space-y-2">'
+                + '  <div>'
+                + '    <label class="mb-1 block text-[0.68rem] font-semibold text-ink-muted">Elemen CP</label>'
+                + '    <input type="text" maxlength="100" class="{{ $inp }} ai-cp-preview-elemen" data-idx="' + idx + '" value="' + escHtml(it.elemen_cp || '') + '" placeholder="Nama elemen CP">'
+                + '  </div>'
+                + '  <div>'
+                + '    <label class="mb-1 block text-[0.68rem] font-semibold text-ink-muted">Deskripsi CP <span class="text-rose-600">*</span></label>'
+                + '    <textarea rows="3" class="{{ $inp }} resize-y px-3 py-2 text-[0.8rem] leading-relaxed ai-cp-preview-deskripsi" data-idx="' + idx + '">' + escHtml(it.deskripsi || '') + '</textarea>'
+                + '  </div>'
+                + '</div>'
+                + '</div>';
+        }).join('');
+
+        perbaruiRingkasanTerpilihAi();
+        setAiCpMode('step2');
+    }
+
+    function jalankanGeneratePreviewAi() {
+        const form = byId('form-ai-cp');
+        if (!form.reportValidity()) return;
+
+        const mapelOpt = byId('ai_cp_mapel_id').selectedOptions[0];
+        const mapelNama = mapelOpt ? mapelOpt.textContent.trim() : 'Mata Pelajaran';
+        const faseVal = byId('ai_cp_fase').value;
+        const tingkatVal = byId('ai_cp_tingkat').value;
+        const isAgama = byId('ai_cp_is_agama').checked;
+        const regLabel = isAgama ? REGULASI_BKPDM : REGULASI_BSKAP;
+        const cakupan = tingkatVal ? ('Kelas ' + tingkatVal + ' (Fase ' + faseVal + ')') : ('Fase ' + faseVal);
+
+        setAiCpMode(
+            'loading',
+            'Sedang Menghasilkan Pratinjau CP...',
+            'Menyusun Capaian Pembelajaran ' + mapelNama + ' · ' + cakupan + ' sesuai ' + regLabel + '.'
+        );
+
+        const fd = new FormData(form);
+        fd.set('is_agama', isAgama ? '1' : '0');
+        fd.set('preview', '1');
+
+        apiSend('{{ route('cbt.quality.capaian.generate_ai') }}', 'POST', fd).then(function (res) {
+            const body = res.json || {};
+            if (res.ok && body.success) {
+                renderPreviewAiCp(body);
+            } else {
+                setAiCpMode('step1');
+                let errHtml = '';
+                if (body.errors && typeof body.errors === 'object') {
+                    Object.values(body.errors).forEach(function (v) {
+                        (Array.isArray(v) ? v : [v]).forEach(function (m) { errHtml += '<li>' + escHtml(m) + '</li>'; });
+                    });
+                } else {
+                    errHtml = '<li>' + escHtml(body.message || 'Gagal menghasilkan CP dengan AI.') + '</li>';
+                }
+                Swal.fire({ icon: 'error', title: 'Generate AI Gagal', html: '<ul style="text-align:left">' + errHtml + '</ul>' });
+            }
+        }).catch(function () {
+            setAiCpMode('step1');
+            Swal.fire({ icon: 'error', title: 'Generate AI Gagal', html: '<ul style="text-align:left"><li>Terjadi kesalahan jaringan.</li></ul>' });
+        });
+    }
+
+    function segarkanInfoRegulasiAi() {
+        const isAgama = byId('ai_cp_is_agama').checked;
+        const judulEl = byId('ai-cp-regulasi-judul');
+        const ketEl = byId('ai-cp-regulasi-ket');
+        if (judulEl) {
+            judulEl.textContent = isAgama ? REGULASI_BKPDM : REGULASI_BSKAP;
+        }
+        if (ketEl) {
+            ketEl.textContent = isAgama
+                ? 'Perubahan atas Kepka BSKAP Nomor 046/H/KR/2025 khusus untuk mata pelajaran Pendidikan Agama dan Budi Pekerti.'
+                : 'Berlaku untuk seluruh mata pelajaran umum/kejuruan/pilihan selain Pendidikan Agama.';
+        }
+    }
+
+    byId('btn-generate-ai-cp').addEventListener('click', function () {
+        aiCpPreviewState = null;
+        byId('form-ai-cp').reset();
+        if (mapelFilter) {
+            byId('ai_cp_mapel_id').value = mapelFilter;
+        }
+        const faseAwal = FASE_AKTIF.includes(faseFilterAwal) ? faseFilterAwal : faseJenjangDefault;
+        if (faseAwal) {
+            byId('ai_cp_fase').value = faseAwal;
+        }
+        const optTerpilih = byId('ai_cp_mapel_id').selectedOptions[0];
+        byId('ai_cp_is_agama').checked = Boolean(optTerpilih && optTerpilih.dataset.agama === '1');
+        segarkanInfoRegulasiAi();
+        setAiCpMode('step1');
+        Alpine.store('modals').show('#modalAiCp');
+    });
+
+    byId('ai_cp_mapel_id').addEventListener('change', function () {
+        const opt = this.selectedOptions[0];
+        byId('ai_cp_is_agama').checked = Boolean(opt && opt.dataset.agama === '1');
+        segarkanInfoRegulasiAi();
+    });
+
+    byId('ai_cp_is_agama').addEventListener('change', segarkanInfoRegulasiAi);
+
+    byId('ai_cp_tingkat').addEventListener('change', function () {
+        if (this.value && FASE_KELAS_MAP[this.value]) {
+            byId('ai_cp_fase').value = FASE_KELAS_MAP[this.value];
+        }
+    });
+
+    byId('ai_cp_fase').addEventListener('change', function () {
+        const kel = byId('ai_cp_tingkat');
+        if (kel.value && FASE_KELAS_MAP[kel.value] !== this.value) {
+            kel.value = '';
+        }
+    });
+
+    byId('form-ai-cp').addEventListener('submit', function (e) {
+        e.preventDefault();
+        jalankanGeneratePreviewAi();
+    });
+
+    byId('btn-ai-cp-back').addEventListener('click', function () {
+        setAiCpMode('step1');
+    });
+
+    byId('btn-ai-cp-regen').addEventListener('click', function () {
+        jalankanGeneratePreviewAi();
+    });
+
+    byId('btn-ai-cp-toggle-all').addEventListener('click', function () {
+        const checks = Array.from(document.querySelectorAll('.ai-cp-preview-check'));
+        const semuaTerpilih = checks.length > 0 && checks.every(function (c) { return c.checked; });
+        checks.forEach(function (c) { c.checked = !semuaTerpilih; });
+        perbaruiRingkasanTerpilihAi();
+    });
+
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains('ai-cp-preview-check')) {
+            perbaruiRingkasanTerpilihAi();
+        }
+    });
+
+    byId('btn-save-ai-cp').addEventListener('click', function () {
+        if (!aiCpPreviewState) return;
+
+        const itemsDipilih = [];
+        document.querySelectorAll('.ai-cp-preview-check').forEach(function (chk) {
+            if (!chk.checked) return;
+            const idx = chk.dataset.idx;
+            const elemenEl = document.querySelector('.ai-cp-preview-elemen[data-idx="' + idx + '"]');
+            const deskEl = document.querySelector('.ai-cp-preview-deskripsi[data-idx="' + idx + '"]');
+            const desk = deskEl ? deskEl.value.trim() : '';
+            if (!desk) return;
+            const sumber = (aiCpPreviewState.items[idx] && aiCpPreviewState.items[idx].sumber_regulasi) || aiCpPreviewState.regulasi;
+            itemsDipilih.push({
+                elemen_cp: elemenEl ? elemenEl.value.trim() : '',
+                deskripsi: desk,
+                sumber_regulasi: sumber,
+            });
+        });
+
+        if (itemsDipilih.length === 0) {
+            Swal.fire({ icon: 'warning', title: 'Belum Ada CP Terpilih', text: 'Pilih minimal satu butir CP dengan deskripsi yang terisi.' });
+            return;
+        }
+
+        const fd = new FormData();
+        fd.append('mapel_id', aiCpPreviewState.mapel_id);
+        fd.append('fase', aiCpPreviewState.fase);
+        if (aiCpPreviewState.tingkat) fd.append('tingkat', aiCpPreviewState.tingkat);
+        fd.append('is_agama', aiCpPreviewState.is_agama);
+        itemsDipilih.forEach(function (it, i) {
+            fd.append('items[' + i + '][elemen_cp]', it.elemen_cp);
+            fd.append('items[' + i + '][deskripsi]', it.deskripsi);
+            fd.append('items[' + i + '][sumber_regulasi]', it.sumber_regulasi);
+        });
+
+        setAiCpMode(
+            'loading',
+            'Sedang Menyimpan Capaian Pembelajaran...',
+            'Menyimpan ' + itemsDipilih.length + ' butir CP terpilih dan memperbarui data cakupan terkait.'
+        );
+        byId('spinner-save-ai-cp').classList.remove('hidden');
+        byId('ikon-save-ai-cp').classList.add('hidden');
+
+        apiSend('{{ route('cbt.quality.capaian.store_ai') }}', 'POST', fd).then(function (res) {
+            const body = res.json || {};
+            if (res.ok && body.success) {
+                Alpine.store('modals').hide();
+                const items = Array.isArray(body.data) ? body.data : [];
+                const previewList = items.slice(0, 6).map(function (it) {
+                    return '<li><strong>' + escHtml(it.kode) + '</strong>'
+                        + (it.elemen_cp ? ' — ' + escHtml(it.elemen_cp) : '')
+                        + '</li>';
+                }).join('');
+                const sisa = items.length > 6 ? '<li>… dan ' + (items.length - 6) + ' CP lainnya.</li>' : '';
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'CP Berhasil Disimpan',
+                    html: '<p style="text-align:left;margin-bottom:8px;">' + escHtml(body.message) + '</p>'
+                        + (previewList ? '<ul style="text-align:left;font-size:12px;padding-left:18px;">' + previewList + sisa + '</ul>' : ''),
+                    confirmButtonText: 'Lihat Hasil'
+                }).then(function () {
+                    const url = new URL('{{ route('cbt.quality.capaian.index') }}', window.location.origin);
+                    url.searchParams.set('view', 'html');
+                    if (aiCpPreviewState && aiCpPreviewState.mapel_id) url.searchParams.set('mapel_id', aiCpPreviewState.mapel_id);
+                    window.location.href = url.toString();
+                });
+            } else {
+                setAiCpMode('step2');
+                let errHtml = '';
+                if (body.errors && typeof body.errors === 'object') {
+                    Object.values(body.errors).forEach(function (v) {
+                        (Array.isArray(v) ? v : [v]).forEach(function (m) { errHtml += '<li>' + escHtml(m) + '</li>'; });
+                    });
+                } else {
+                    errHtml = '<li>' + escHtml(body.message || 'Gagal menyimpan CP hasil generate.') + '</li>';
+                }
+                Swal.fire({ icon: 'error', title: 'Simpan Gagal', html: '<ul style="text-align:left">' + errHtml + '</ul>' });
+            }
+        }).catch(function () {
+            setAiCpMode('step2');
+            Swal.fire({ icon: 'error', title: 'Simpan Gagal', html: '<ul style="text-align:left"><li>Terjadi kesalahan jaringan.</li></ul>' });
+        }).finally(function () {
+            byId('spinner-save-ai-cp').classList.add('hidden');
+            byId('ikon-save-ai-cp').classList.remove('hidden');
         });
     });
 

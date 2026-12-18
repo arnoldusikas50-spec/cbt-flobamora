@@ -6,6 +6,27 @@
 
 @section('content')
 <div class="space-y-5" x-data="modulAjarIndex()">
+    {{-- Alur Kurikulum --}}
+    <div class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs">
+            <span class="font-bold uppercase tracking-wider text-slate-400"><i class="ri-flow-chart mr-1"></i>Alur Kurikulum</span>
+            @if(auth()->user()?->hasRole(['admin', 'panitia']))
+                <a href="{{ route('cbt.quality.capaian.index') }}" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50">1. Master CP</a>
+                <i class="ri-arrow-right-s-line text-slate-400"></i>
+            @endif
+            <a href="{{ route('cbt.guru.tujuan.index') }}" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50">2. TP &amp; Dimensi</a>
+            <i class="ri-arrow-right-s-line text-slate-400"></i>
+            <a href="{{ route('cbt.guru.atp.index') }}" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50">3. ATP (80% JP)</a>
+            <i class="ri-arrow-right-s-line text-slate-400"></i>
+            <a href="{{ route('cbt.guru.sebaran.index') }}" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50">4. Sebaran Materi</a>
+            <i class="ri-arrow-right-s-line text-slate-400"></i>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-primary-300 bg-primary-50 px-2.5 py-1 font-bold text-primary-700">
+                <span class="h-2 w-2 rounded-full bg-primary-600"></span>5. Modul Ajar
+            </span>
+            <a href="{{ route('cbt.guru.kurikulum.index') }}" class="ml-auto font-semibold text-primary-600 hover:underline">Studio 6-Tab &rarr;</a>
+        </div>
+    </div>
+
     {{-- Header & Tombol Aksi --}}
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div>

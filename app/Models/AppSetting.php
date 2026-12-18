@@ -87,6 +87,7 @@ class AppSetting extends Model
             'school_name' => 'SMA NEGERI 2 AMFOANG TIMUR',
             'npsn' => '69772544',
             'school_code' => '69772544',
+            'jenjang' => 'SMA',
             'headmaster_name' => 'Eni Adriana Nepa Rassi, S.Pd',
             'headmaster_nip' => '197904082008012028',
             'proctor_name' => 'Randy Ikas, S.Pd.,Gr',

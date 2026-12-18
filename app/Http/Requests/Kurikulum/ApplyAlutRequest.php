@@ -29,7 +29,7 @@ class ApplyAlutRequest extends FormRequest
             'alur.*.items.*.jp' => ['required', 'integer', 'min:1', 'max:60'],
             'alur.*.items.*.urutan' => ['nullable', 'integer', 'min:1'],
             'alur.*.items.*.alasan' => ['nullable', 'string', 'max:300'],
-            'jp_total' => ['required', 'integer', 'min:2', 'max:60'],
+            'jp_total' => ['required', 'integer', 'min:2', 'max:300'],
             'allow_partial' => ['nullable', 'boolean'],
             'mode' => ['nullable', Rule::in(['apply', 'draft'])],
             'nama' => ['nullable', 'string', 'max:200'],

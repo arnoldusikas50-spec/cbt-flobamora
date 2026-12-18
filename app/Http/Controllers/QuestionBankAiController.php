@@ -702,8 +702,8 @@ class QuestionBankAiController extends Controller
     private function callGeminiJson(string $apiKey, string $prompt, string $aiModelChoice = 'auto'): array
     {
         $model = $this->lastAiModel = match ($aiModelChoice) {
-            'flash_lite' => 'gemini-2.5-flash-lite',
-            'flash' => 'gemini-2.5-flash',
+            'flash_lite' => 'gemini-3.5-flash-lite',
+            'flash' => 'gemini-3.5-flash',
             default => $this->modelAi(),
         };
         $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
@@ -767,13 +767,7 @@ class QuestionBankAiController extends Controller
     /** Model Gemini bawaan: pilihan di pengaturan aplikasi, lalu config. */
     private function modelAi(): string
     {
-        try {
-            $setting = trim((string) (\App\Models\AppSetting::instance()->gemini_model ?? ''));
-        } catch (\Throwable) {
-            $setting = '';
-        }
-
-        return $setting !== '' ? $setting : (string) config('ai.gemini.model', 'gemini-2.5-flash');
+        return \App\Services\GeminiClient::resolveModel();
     }
 
     /**
@@ -1632,7 +1626,7 @@ class QuestionBankAiController extends Controller
         $generated = null;
         if ($apiKey !== '') {
             try {
-                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+                $model = \App\Services\GeminiClient::resolveModel();
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
                 $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
@@ -1738,7 +1732,7 @@ class QuestionBankAiController extends Controller
         $saran = null;
         if ($apiKey !== '') {
             try {
-                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+                $model = \App\Services\GeminiClient::resolveModel();
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
                 $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
@@ -1809,7 +1803,7 @@ class QuestionBankAiController extends Controller
         $hasil = null;
         if ($apiKey !== '') {
             try {
-                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+                $model = \App\Services\GeminiClient::resolveModel();
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
                 $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
@@ -1893,7 +1887,7 @@ class QuestionBankAiController extends Controller
         $generated = null;
         if ($apiKey !== '') {
             try {
-                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+                $model = \App\Services\GeminiClient::resolveModel();
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
                 $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [

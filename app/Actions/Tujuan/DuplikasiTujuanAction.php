@@ -36,7 +36,10 @@ class DuplikasiTujuanAction extends AksiTujuan
             'tp_keterampilan' => $asal->tp_keterampilan,
             'level_kognitif' => $asal->level_kognitif,
             'materi_pokok' => $asal->materi_pokok,
+            'dimensi_profil' => $asal->dimensi_profil,
             'kriteria_ketercapaian' => $asal->kriteria_ketercapaian,
+            'kktp_rubrik' => $asal->kktp_rubrik,
+            'pengalaman_belajar' => $asal->pengalaman_belajar,
             'is_active' => true,
             // Salinan bukan TP baru yang siap dipakai: kembalikan ke draft dan
             // lepaskan alokasi ATP agar tidak menggelembungkan cakupan/ATP.

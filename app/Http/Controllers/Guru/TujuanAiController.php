@@ -425,6 +425,7 @@ class TujuanAiController extends TujuanControllerBase
                 'mapel' => $mapel?->name ?? 'Umum',
                 'fase' => $fase !== '' ? 'Fase '.$fase : '-',
                 'jp_total' => (int) $input['jp_total'],
+                'jp_tersedia' => isset($input['jp_tersedia']) ? (int) $input['jp_tersedia'] : null,
                 'tp' => $tpList,
                 'catatan' => trim((string) ($input['catatan'] ?? '')),
             ]);

@@ -32,6 +32,20 @@
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.alut_export') }}" target="_blank" title="Dokumen ATP/Sebaran Materi dari TP yang sudah dialokasikan JP">
                         <i class="ri ri-route-line text-violet-600"></i>Ekspor ATP/Sebaran Materi (ATP)
                     </a>
+                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-slate-700 transition hover:bg-slate-50" onclick="exportPaketPerangkat8Sheet()" title="Ekspor CP, TP, ATP 80%, KKTP 4-Level, Pengalaman PM &amp; Rekap Nilai (8-Sheet Excel)">
+                        <i class="ri ri-file-excel-2-fill text-emerald-700"></i>Paket Perangkat 8-Sheet (.xlsx)
+                    </button>
+                    <hr class="my-1 border-slate-200">
+                    <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Langkah Lanjutan</p>
+                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-slate-700 transition hover:bg-slate-50" onclick="openSebaranPrefilled()">
+                        <i class="ri ri-calendar-check-line text-sky-600"></i>Susun Sebaran Materi (RPE)
+                    </button>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.atp.index', array_filter(['id_guru' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null, 'mapel_id' => $mapelSelected ?: null, 'tingkat' => $tingkatSelected ?: null])) }}">
+                        <i class="ri ri-route-line text-violet-600"></i>Buka Halaman ATP
+                    </a>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.kurikulum.index', array_filter(['id_guru' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null, 'mapel_id' => $mapelSelected ?: null, 'tingkat' => $tingkatSelected ?: null, 'semester_id' => $semesterSelected ?: null])) }}">
+                        <i class="ri ri-flow-chart text-indigo-600"></i>Buka Studio 6-Tab
+                    </a>
                     <hr class="my-1 border-slate-200">
                     <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Impor &amp; Template</p>
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="javascript:void(0)" onclick="openImportModal()">
@@ -86,6 +100,16 @@
                             <small class="block text-xs font-normal text-slate-500">Atur urutan, JP, dan semester sendiri</small>
                         </span>
                     </button>
+                    <hr class="my-1 border-slate-200">
+                    <a role="menuitem"
+                       class="flex w-full items-start gap-2.5 rounded-lg px-3 py-2 text-left text-slate-700 transition hover:bg-slate-50"
+                       href="{{ route('cbt.guru.atp.index', array_filter(['id_guru' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null, 'mapel_id' => $mapelSelected ?: null, 'tingkat' => $tingkatSelected ?: null])) }}">
+                        <i class="ri ri-external-link-line mt-0.5 text-primary-600"></i>
+                        <span>
+                            <span class="block font-semibold">Buka Halaman ATP</span>
+                            <small class="block text-xs font-normal text-slate-500">Matriks Ganjil/Genap, 80% JP &amp; riwayat versi</small>
+                        </span>
+                    </a>
                 </div>
             </div>
 
@@ -102,6 +126,12 @@
             <span id="count-checked" class="font-bold text-primary-700">0</span> TP dipilih
         </span>
         <div class="ml-auto flex flex-wrap items-center gap-2">
+            <button type="button" class="{{ $btnPill }} bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500 whitespace-nowrap" onclick="bulkGenerateKktpRubrik()" title="Susun KKTP Rubrik 4 Level (Belum Layak - Mahir) dengan AI untuk TP terpilih">
+                <i class="ri ri-award-line"></i>KKTP 4-Level (AI)
+            </button>
+            <button type="button" class="{{ $btnPill }} bg-teal-600 text-white hover:bg-teal-700 focus-visible:ring-teal-500 whitespace-nowrap" onclick="bulkGeneratePengalamanPm()" title="Susun Pengalaman Belajar PM (Memahami, Mengaplikasikan, Merefleksikan) dengan AI untuk TP terpilih">
+                <i class="ri ri-sparkling-2-line"></i>Pengalaman PM (AI)
+            </button>
             <button type="button" class="{{ $btnPill }} bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500 whitespace-nowrap" onclick="bulkToggleStatus('aktif')" title="Aktifkan TP Terpilih">
                 <i class="ri ri-checkbox-circle-line"></i>Aktifkan
             </button>

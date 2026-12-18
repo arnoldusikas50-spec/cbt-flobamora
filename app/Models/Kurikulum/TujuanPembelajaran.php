@@ -42,10 +42,151 @@ class TujuanPembelajaran extends Model
 
     protected $table = 'tujuan_pembelajaran';
 
-    /** Kolom TP dipakai bersama CapaianPembelajaran supaya dua model tidak menyimpang. */
-    protected $fillable = CapaianPembelajaran::KOLOM_TP;
+    /**
+     * 8 Dimensi Profil Lulusan (Pembelajaran Mendalam) — selaras dengan DimensiProfilSeeder.
+     */
+    public const DIMENSI_PROFIL_LULUSAN = [
+        'Keimanan dan Ketakwaan kepada Tuhan YME',
+        'Kewargaan',
+        'Penalaran Kritis',
+        'Kreativitas',
+        'Kolaborasi',
+        'Kemandirian',
+        'Kesehatan',
+        'Komunikasi',
+    ];
 
-    protected $casts = CapaianPembelajaran::CASTS;
+    /** Kolom TP dipakai bersama CapaianPembelajaran ditambah kolom khusus perangkat ajar. */
+    protected $fillable = [
+        ...CapaianPembelajaran::KOLOM_TP,
+        'materi_esensial',
+        'dimensi_profil',
+        'kktp_rubrik',
+        'pengalaman_belajar',
+    ];
+
+    protected $casts = [
+        ...CapaianPembelajaran::CASTS,
+        'dimensi_profil' => 'array',
+        'kktp_rubrik' => 'array',
+        'pengalaman_belajar' => 'array',
+    ];
+
+    /**
+     * Daftar nama Dimensi Profil Lulusan yang tertaut pada TP ini.
+     *
+     * @return array<int, string>
+     */
+    public function dimensiProfilList(): array
+    {
+        return self::normalisasiDimensiList($this->dimensi_profil);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function normalisasiDimensiList(mixed $raw): array
+    {
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : preg_split('/\s*[;|,]\s*/u', $raw, -1, PREG_SPLIT_NO_EMPTY);
+        }
+
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $resmi = self::DIMENSI_PROFIL_LULUSAN;
+        $hasil = [];
+
+        foreach ($raw as $item) {
+            $teks = trim((string) (is_array($item) ? ($item['dimensi'] ?? $item['nama'] ?? '') : $item));
+            if ($teks === '') {
+                continue;
+            }
+            $cocok = null;
+            $teksLower = mb_strtolower($teks);
+            foreach ($resmi as $namaResmi) {
+                $resmiLower = mb_strtolower($namaResmi);
+                if ($resmiLower === $teksLower || str_contains($resmiLower, $teksLower) || str_contains($teksLower, $resmiLower)) {
+                    $cocok = $namaResmi;
+                    break;
+                }
+            }
+            if ($cocok === null && str_contains($teksLower, 'iman')) {
+                $cocok = 'Keimanan dan Ketakwaan kepada Tuhan YME';
+            }
+            $nilai = $cocok ?? $teks;
+            if (! in_array($nilai, $hasil, true)) {
+                $hasil[] = $nilai;
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Rubrik KKTP 4 level terstruktur dengan nilai aman untuk tampilan/ekspor.
+     *
+     * @return array{belum_layak: string, layak: string, cakap: string, mahir: string, teknik_asesmen: string}
+     */
+    public function kktpRubrikTerstruktur(): array
+    {
+        $r = is_array($this->kktp_rubrik) ? $this->kktp_rubrik : [];
+
+        return [
+            'belum_layak' => trim((string) ($r['belum_layak'] ?? $r['belum'] ?? '')),
+            'layak' => trim((string) ($r['layak'] ?? '')),
+            'cakap' => trim((string) ($r['cakap'] ?? '')),
+            'mahir' => trim((string) ($r['mahir'] ?? '')),
+            'teknik_asesmen' => trim((string) ($r['teknik_asesmen'] ?? $r['teknik'] ?? '')),
+        ];
+    }
+
+    /**
+     * Format teks ringkas KKTP 4 level untuk mengisi `kriteria_ketercapaian`.
+     *
+     * @param  array<string, mixed>  $rubrik
+     */
+    public static function formatKktpRubrikTeks(array $rubrik): string
+    {
+        $bagian = [];
+        $peta = [
+            'Belum Layak' => trim((string) ($rubrik['belum_layak'] ?? $rubrik['belum'] ?? '')),
+            'Layak' => trim((string) ($rubrik['layak'] ?? '')),
+            'Cakap' => trim((string) ($rubrik['cakap'] ?? '')),
+            'Mahir' => trim((string) ($rubrik['mahir'] ?? '')),
+        ];
+        foreach ($peta as $label => $isi) {
+            if ($isi !== '') {
+                $bagian[] = "{$label}: {$isi}";
+            }
+        }
+        $teknik = trim((string) ($rubrik['teknik_asesmen'] ?? $rubrik['teknik'] ?? ''));
+        if ($teknik !== '') {
+            $bagian[] = "Teknik Asesmen: {$teknik}";
+        }
+
+        return implode("\n", $bagian);
+    }
+
+    /**
+     * Pengalaman belajar Pembelajaran Mendalam terstruktur pada TP ini.
+     *
+     * @return array{topik: string, memahami: string, mengaplikasikan: string, merefleksikan: string, kemitraan: string}
+     */
+    public function pengalamanBelajarTerstruktur(): array
+    {
+        $p = is_array($this->pengalaman_belajar) ? $this->pengalaman_belajar : [];
+
+        return [
+            'topik' => trim((string) ($p['topik'] ?? $this->materi_pokok ?? $this->materi_esensial ?? '')),
+            'memahami' => trim((string) ($p['memahami'] ?? '')),
+            'mengaplikasikan' => trim((string) ($p['mengaplikasikan'] ?? '')),
+            'merefleksikan' => trim((string) ($p['merefleksikan'] ?? '')),
+            'kemitraan' => trim((string) ($p['kemitraan'] ?? '')),
+        ];
+    }
 
     /*
      * Scope peran di bawah ini pengganti global scope (§3.5 rencana fase 1): setiap

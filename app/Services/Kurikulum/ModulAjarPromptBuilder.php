@@ -102,6 +102,7 @@ PROMPT;
         $dimensi = DimensiProfil::where('kerangka', $kerangka)->pluck('nama')->implode(', ');
         $standar = $this->standar($modul);
         $konteks = $this->konteksTeks($modul);
+        $perangkatTp = $this->konteksPerangkatTp($modul);
 
         $user = <<<PROMPT
 Susun identifikasi untuk modul ajar.
@@ -110,13 +111,14 @@ TP yang dicakup: {$daftarTp}
 Capaian Pembelajaran (CP) acuan: {$cpText}
 KKTP: {$modul->kktp}%
 TP prasyarat dari ATP (sudah dipelajari): {$tpSebelumnya}
+Dimensi Profil pilihan guru pada TP: {$perangkatTp['dimensi']}
 {$standar}
 Konteks dari guru: {$konteks}
 Potensi lokal sekolah: {$sekolah?->potensi_lokal}
 Dimensi tersedia: {$dimensi}
 Keluaran JSON:
 {"karakteristik":{"pengetahuan_awal":"","karakteristik_murid":"","tingkat_kesulitan":"","struktur_materi":""},"dimensi":[{"dimensi":"","indikator_pemilihan":"","alasan":""}]}
-Aturan: pengetahuan awal harus merujuk TP prasyarat nyata di atas; pilih 3-5 dimensi HANYA dari daftar dimensi tersedia dan tulis namanya persis; dimensi di luar daftar ditolak sistem; jangan mengarang data statistik murid.
+Aturan: pengetahuan awal harus merujuk TP prasyarat nyata di atas; prioritaskan dimensi yang sudah dipilih guru pada TP (jika ada) lalu lengkapi hingga 3-5 dimensi HANYA dari daftar dimensi tersedia dan tulis namanya persis; dimensi di luar daftar ditolak sistem; jangan mengarang data statistik murid.
 PROMPT;
 
         return [self::SYSTEM_KURIKULUM, $user];
@@ -143,6 +145,7 @@ PROMPT;
         $tpText = $modul->modulTp->map(fn ($m) => $m->tujuanPembelajaran?->deskripsi)->filter()->implode(' | ');
         $standar = $this->standar($modul);
         $konteks = $this->konteksTeks($modul);
+        $perangkatTp = $this->konteksPerangkatTp($modul);
 
         $user = <<<PROMPT
 Susun bagian desain pembelajaran.
@@ -150,6 +153,7 @@ CP acuan: {$cpText}
 TP yang dicakup: {$tpText}
 Model: {$modul->modelPembelajaran?->nama} dengan sintaks {$sintaks}.
 Rencana pertemuan dari sistem: {$rencanaPertemuan} (JP tiap pertemuan sudah dikunci; jangan mengubahnya).
+Rancangan Kemitraan & Pengalaman Belajar PM dari TP: {$perangkatTp['pengalaman']}
 {$standar}
 Konteks dari guru: {$konteks}
 Potensi lokal sekolah: {$sekolah?->potensi_lokal}
@@ -178,6 +182,7 @@ PROMPT;
         $rencanaSlot = json_encode($slot, JSON_UNESCAPED_UNICODE);
         $standar = $this->standar($modul);
         $konteks = $this->konteksTeks($modul);
+        $perangkatTp = $this->konteksPerangkatTp($modul);
 
         $user = <<<PROMPT
 Tulis kegiatan pembelajaran Pertemuan {$pertemuan->nomor}: {$pertemuan->judul} ({$pertemuan->jp} JP = {$totalMenit} menit).
@@ -186,6 +191,7 @@ Model: {$modul->modelPembelajaran?->nama}.
 Slot kegiatan dan alokasi menit yang WAJIB dipakai persis sesuai urutan: {$rencanaSlot}
 TP: {$tpText}
 Materi esensial: {$materiText}
+Rancangan Pengalaman Belajar PM (Memahami/Mengaplikasikan/Merefleksikan) dari TP: {$perangkatTp['pengalaman']}
 {$standar}
 Konteks dari guru: {$konteks}
 Potensi lokal: {$sekolah?->potensi_lokal}
@@ -215,10 +221,12 @@ PROMPT;
             ->implode('; ');
         $standar = $this->standar($modul);
         $konteks = $this->konteksTeks($modul);
+        $perangkatTp = $this->konteksPerangkatTp($modul);
 
         $user = <<<PROMPT
 Dari TP dan produk kegiatan berikut, susun: (a) 3-5 pertanyaan diagnostik lisan beserta kunci/arah jawaban; (b) rubrik skala 1-4 untuk sikap, pengetahuan, dan keterampilan/produk dengan deskriptor teramati yang berbeda jelas tiap level.
 TP: {$tpText}
+KKTP Rubrik 4 Level acuan TP (Belum Layak/Layak/Cakap/Mahir): {$perangkatTp['kktp']}
 Produk kegiatan: {$produkText}
 {$standar}
 Konteks dari guru: {$konteks}
@@ -472,5 +480,49 @@ PROMPT;
     private function encodeJson(mixed $val): string
     {
         return $val ? json_encode($val, JSON_UNESCAPED_UNICODE) : '[]';
+    }
+
+    /**
+     * Ringkas dimensi profil, rubrik KKTP 4 level, dan pengalaman belajar PM
+     * yang sudah disusun pada TP terkait agar Modul Ajar AI konsisten hulu-hilir.
+     *
+     * @return array{dimensi: string, kktp: string, pengalaman: string}
+     */
+    private function konteksPerangkatTp(ModulAjar $modul): array
+    {
+        $tps = $modul->modulTp->map(fn ($m) => $m->tujuanPembelajaran)->filter();
+
+        $dimensi = $tps->flatMap(fn (TujuanPembelajaran $tp) => $tp->dimensiProfilList())
+            ->unique()
+            ->values()
+            ->implode(', ');
+
+        $kktp = $tps->map(function (TujuanPembelajaran $tp): string {
+            $r = $tp->kktpRubrikTerstruktur();
+            $isi = TujuanPembelajaran::formatKktpRubrikTeks($r);
+            if ($isi === '') {
+                $isi = trim((string) ($tp->kriteria_ketercapaian ?? ''));
+            }
+
+            return $isi !== '' ? "[{$tp->kode}] {$isi}" : '';
+        })->filter()->implode(' | ');
+
+        $pengalaman = $tps->map(function (TujuanPembelajaran $tp): string {
+            $p = $tp->pengalamanBelajarTerstruktur();
+            $bagian = array_filter([
+                $p['memahami'] !== '' ? 'Memahami: '.$p['memahami'] : null,
+                $p['mengaplikasikan'] !== '' ? 'Mengaplikasikan: '.$p['mengaplikasikan'] : null,
+                $p['merefleksikan'] !== '' ? 'Merefleksikan: '.$p['merefleksikan'] : null,
+                $p['kemitraan'] !== '' ? 'Kemitraan: '.$p['kemitraan'] : null,
+            ]);
+
+            return $bagian !== [] ? "[{$tp->kode} - {$p['topik']}] ".implode('; ', $bagian) : '';
+        })->filter()->unique()->implode(' | ');
+
+        return [
+            'dimensi' => $dimensi !== '' ? $dimensi : '-',
+            'kktp' => $kktp !== '' ? $kktp : '-',
+            'pengalaman' => $pengalaman !== '' ? $pengalaman : '-',
+        ];
     }
 }

@@ -23,6 +23,8 @@ class GeminiClient
      */
     public array $lastUsage = [];
 
+    public const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
     /** Model yang dipakai pada panggilan terakhir — untuk generation log. */
     public string $lastModel = '';
 
@@ -30,9 +32,9 @@ class GeminiClient
     public string $lastFinishReason = '';
 
     /**
-     * @return array<string, mixed>|array<int, mixed>
+     * Tentukan model Gemini aktif dari pengaturan aplikasi atau config.
      */
-    public function kirimJson(string $apiKey, string $prompt, int $maxOutputTokens = 1024, ?string $systemInstruction = null): array
+    public static function resolveModel(): string
     {
         $model = '';
         try {
@@ -40,9 +42,20 @@ class GeminiClient
         } catch (\Throwable) {
             $model = '';
         }
+
         if ($model === '') {
-            $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+            $model = trim((string) config('ai.gemini.model', self::DEFAULT_MODEL));
         }
+
+        return $model !== '' ? $model : self::DEFAULT_MODEL;
+    }
+
+    /**
+     * @return array<string, mixed>|array<int, mixed>
+     */
+    public function kirimJson(string $apiKey, string $prompt, int $maxOutputTokens = 1024, ?string $systemInstruction = null): array
+    {
+        $model = self::resolveModel();
         $this->lastModel = $model;
         $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $url = "{$baseUri}/models/{$model}:generateContent";
@@ -73,6 +86,7 @@ class GeminiClient
 
         $gagal = null;
         $terpotong = false;
+        $sudahFallback404 = false;
 
         for ($percobaan = 1; $percobaan <= $maxRetries; $percobaan++) {
             try {
@@ -112,6 +126,18 @@ class GeminiClient
                     $gagal = 'Respons AI tidak dapat dibaca sebagai JSON.'
                         .($finishReason !== '' ? " (finishReason: {$finishReason})" : '');
                 } else {
+                    if ($response->status() === 404 && ! $sudahFallback404 && $model !== self::DEFAULT_MODEL) {
+                        // Model lama (mis. gemini-2.5-flash) bisa ditolak 404 oleh API untuk kunci baru;
+                        // alihkan sekali ke model default terbaru agar fitur AI tetap berjalan.
+                        $sudahFallback404 = true;
+                        $model = self::DEFAULT_MODEL;
+                        $this->lastModel = $model;
+                        $url = "{$baseUri}/models/{$model}:generateContent";
+                        unset($payload['generationConfig']['thinkingConfig']);
+                        $percobaan--;
+                        continue;
+                    }
+
                     $gagal = 'HTTP '.$response->status().' — '.mb_substr((string) $response->body(), 0, 200);
                 }
             } catch (\Throwable $e) {

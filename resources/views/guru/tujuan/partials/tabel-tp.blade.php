@@ -166,6 +166,27 @@
                                     <button type="button" class="tp-more hidden" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this.closest('tr').querySelector('.tp-text'))">Selengkapnya</button>
                                     <button type="button" class="tp-copy" onclick="copyTpText(this)" title="Salin rumusan TP" aria-label="Salin rumusan TP"><i class="ri ri-clipboard-line"></i></button>
                                 </div>
+                                @php
+                                    $dimensiList = method_exists($tp, 'dimensiProfilList') ? $tp->dimensiProfilList() : [];
+                                    $hasRubrik4 = is_array($tp->kktp_rubrik ?? null) && count(array_filter($tp->kktp_rubrik)) > 0;
+                                    $hasPm = is_array($tp->pengalaman_belajar ?? null) && count(array_filter($tp->pengalaman_belajar)) > 0;
+                                @endphp
+                                @if($dimensiList !== [] || $hasRubrik4 || $hasPm)
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                                        @foreach(array_slice($dimensiList, 0, 2) as $dim)
+                                            <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-indigo-700">{{ $dim }}</span>
+                                        @endforeach
+                                        @if(count($dimensiList) > 2)
+                                            <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-indigo-700" title="{{ implode(', ', $dimensiList) }}">+{{ count($dimensiList) - 2 }} dimensi</span>
+                                        @endif
+                                        @if($hasRubrik4)
+                                            <span class="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-emerald-700" title="Rubrik KKTP 4 Level tersedia"><i class="ri ri-award-line"></i>Rubrik 4-Level</span>
+                                        @endif
+                                        @if($hasPm)
+                                            <span class="inline-flex items-center gap-0.5 rounded-full border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-teal-700" title="Pengalaman Belajar Pembelajaran Mendalam tersedia"><i class="ri ri-sparkling-2-line"></i>Pengalaman PM</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                             <td class="text-center">
                                 @if ($isUsed && $isActive)

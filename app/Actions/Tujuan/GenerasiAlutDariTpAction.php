@@ -80,6 +80,10 @@ class GenerasiAlutDariTpAction
         }
 
         $jpTotal = (int) ($k['jp_total'] ?? 0);
+        $jpTersedia = (int) ($k['jp_tersedia'] ?? 0);
+        $infoKuota = $jpTersedia > 0
+            ? "Total JP tersedia: {$jpTersedia} JP; maksimal alokasi TP (80%, sisa 20% cadangan asesmen): {$jpTotal} JP"
+            : "Total JP setahun: {$jpTotal}";
         $catatan = trim((string) ($k['catatan'] ?? ''));
         $mapel = trim((string) ($k['mapel'] ?? ''));
         $fase = trim((string) ($k['fase'] ?? ''));
@@ -88,7 +92,7 @@ class GenerasiAlutDariTpAction
             <konteks>
             Mata Pelajaran: {$mapel}
             Fase: {$fase}
-            Total JP setahun: {$jpTotal}
+            {$infoKuota}
             Catatan guru: {$catatan}
             </konteks>
 

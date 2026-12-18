@@ -300,6 +300,7 @@ function runGenerateTpAi() {
                 tp_keterampilan:     item.tp_keterampilan || '',
                 level_kognitif:      item.level_kognitif || '',
                 materi_pokok:        item.materi_pokok || '',
+                dimensi_profil:      Array.isArray(item.dimensi_profil) ? item.dimensi_profil : [],
                 kriteria_ketercapaian: item.kriteria_ketercapaian || '',
                 bagian_cp_terkait:   item.bagian_cp_terkait || '',
                 peringatan:          Array.isArray(item.peringatan) ? item.peringatan : []
@@ -404,6 +405,11 @@ function renderAiTpPreview() {
         const elemenBadge = item.elemen_cp
             ? '<span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[0.62rem] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">' + escapeAiHtml(item.elemen_cp) + '</span>'
             : '<span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[0.62rem] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">tanpa elemen</span>';
+        const dimensiBlock = (Array.isArray(item.dimensi_profil) && item.dimensi_profil.length)
+            ? '<div class="flex flex-wrap gap-1 pt-1">' + item.dimensi_profil.map(function(d) {
+                return '<span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[0.62rem] font-semibold text-indigo-700">' + escapeAiHtml(d) + '</span>';
+            }).join('') + '</div>'
+            : '';
         return ''
             + '<div class="rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300">'
             + '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5">'
@@ -433,6 +439,7 @@ function renderAiTpPreview() {
             + '<div><label class="mb-0.5 block text-[0.68rem] font-semibold text-slate-500">Elemen CP</label><input type="text" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 transition focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400/40" value="' + escapeAiHtml(item.elemen_cp) + '" oninput="aiTpItems[' + idx + '].elemen_cp = this.value"></div>'
             + '<div><label class="mb-0.5 block text-[0.68rem] font-semibold text-slate-500">Materi Pokok</label><input type="text" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 transition focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400/40" value="' + escapeAiHtml(item.materi_pokok) + '" oninput="aiTpItems[' + idx + '].materi_pokok = this.value"></div>'
             + '</div>'
+            + dimensiBlock
             + kktpBlock
             + '</div></div>';
     }).join('');
@@ -605,6 +612,27 @@ function regenerateAiTp(idx) {
     });
 }
 // ── Susun ATP/Sebaran Materi dari TP terpilih ──────────────────────────────────────────────
+function hitungKuotaAtp80(terapkanKeInput) {
+    const jpMinggu = parseInt(tpVal('alutJpMinggu') || '0', 10);
+    const mingguEf = parseInt(tpVal('alutMingguEfektif') || '0', 10);
+    const infoEl = tpEl('alutKuotaInfo');
+    if (!(jpMinggu > 0 && mingguEf > 0)) {
+        if (infoEl) infoEl.textContent = '';
+        return 0;
+    }
+    const jpTersedia = jpMinggu * mingguEf;
+    const jp80 = Math.max(2, Math.round(jpTersedia * 0.8));
+    const jpAsesmen = Math.max(0, jpTersedia - jp80);
+    if (infoEl) {
+        infoEl.textContent = 'Total: ' + jpTersedia + ' JP · Maks TP (80%): ' + jp80 + ' JP · Cadangan Asesmen (20%): ' + jpAsesmen + ' JP';
+    }
+    if (terapkanKeInput) {
+        const jpEl = tpEl('alutJp');
+        if (jpEl) jpEl.value = String(jp80);
+    }
+    return jpTersedia;
+}
+
 function openAlutModal() {
     const checked = Array.from(document.querySelectorAll('.check-item:checked')).map(cb => parseInt(cb.value, 10));
     const countEl = tpEl('alutCount');
@@ -627,6 +655,8 @@ function openAlutModal() {
         dst.value = (src && src.value) ? src.value : (dst.options[1] ? dst.options[1].value : '');
     }
 
+    hitungKuotaAtp80(false);
+
     tpEl('alutResult')?.classList.add('hidden');
     tpEl('alutSetup')?.classList.remove('hidden');
     const btn = tpEl('btnAlutGenerate');
@@ -643,12 +673,13 @@ function runGenerateAlut() {
     }
     const mapelId = tpVal('alutMapel');
     const jp = parseInt(tpVal('alutJp') || '0', 10);
+    const jpTersedia = hitungKuotaAtp80(false);
     if (!mapelId) {
         Swal.fire('Peringatan', 'Pilih mata pelajaran terlebih dahulu.', 'warning');
         return;
     }
-    if (!(jp >= 2 && jp <= 60)) {
-        Swal.fire('Peringatan', 'Total JP harus antara 2 dan 60.', 'warning');
+    if (!(jp >= 2 && jp <= 300)) {
+        Swal.fire('Peringatan', 'Total JP harus antara 2 dan 300.', 'warning');
         return;
     }
 
@@ -659,15 +690,20 @@ function runGenerateAlut() {
     tpEl('alutLoading')?.classList.remove('hidden');
     tpEl('alutLoading')?.classList.add('flex');
 
+    const payload = {
+        tp_ids: checked,
+        mapel_id: mapelId,
+        jp_total: jp,
+        catatan: (tpVal('alutCatatan') || '').trim(),
+        id_guru: ID_GURU_SELECTED
+    };
+    if (jpTersedia > 0) {
+        payload.jp_tersedia = jpTersedia;
+    }
+
     tpApi(ROUTES.alut, {
         json: true,
-        data: {
-            tp_ids: checked,
-            mapel_id: mapelId,
-            jp_total: jp,
-            catatan: (tpVal('alutCatatan') || '').trim(),
-            id_guru: ID_GURU_SELECTED
-        }
+        data: payload
     }).then(function(r) {
         const res = r.json || {};
         btn.disabled = false;
@@ -686,6 +722,123 @@ function runGenerateAlut() {
         tpEl('alutLoading')?.classList.remove('flex');
         Swal.fire('Error', 'Terjadi kesalahan saat menyusun ATP/Sebaran Materi.', 'error');
     });
+}
+
+function resolveBatchStudioScope() {
+    const rows = Array.from(document.querySelectorAll('.check-item:checked')).map(cb => cb.closest('tr')).filter(Boolean);
+    if (!rows.length) {
+        Swal.fire('Peringatan', 'Centang minimal 1 TP pada tabel terlebih dahulu.', 'warning');
+        return null;
+    }
+    const mapelIds = Array.from(new Set(rows.map(tr => tr.dataset.mapel || '').filter(Boolean)));
+    if (mapelIds.length !== 1) {
+        Swal.fire('Peringatan', 'Pilih TP dari satu mata pelajaran yang sama.', 'warning');
+        return null;
+    }
+    const tingkatIds = Array.from(new Set(rows.map(tr => (tr.dataset.tingkat || '').trim()).filter(Boolean)));
+    const tingkat = tingkatIds.length === 1 ? tingkatIds[0] : (tpVal('filter-tingkat') || '');
+    const fase = tingkat ? getFaseFromTingkat(tingkat) : '';
+    const tpIds = rows.map(tr => parseInt(tr.dataset.id || '0', 10)).filter(n => n > 0);
+    return {
+        mapel_id: parseInt(mapelIds[0], 10),
+        teacher_id: ID_GURU_SELECTED ? parseInt(ID_GURU_SELECTED, 10) : null,
+        tingkat: tingkat,
+        fase: fase,
+        semester_id: tpVal('filter-semester') && tpVal('filter-semester') !== 'all' ? parseInt(tpVal('filter-semester'), 10) : null,
+        tp_ids: tpIds,
+    };
+}
+
+function bulkGenerateKktpRubrik() {
+    const scope = resolveBatchStudioScope();
+    if (!scope) return;
+    Swal.fire({
+        title: 'Susun KKTP Rubrik 4 Level (AI)?',
+        text: scope.tp_ids.length + ' TP terpilih akan dibuatkan rubrik 4 level (Belum Layak, Layak, Cakap, Mahir) dan disimpan.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Generate AI',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#4f46e5',
+    }).then(async function(res) {
+        if (!res.isConfirmed) return;
+        Swal.fire({ title: 'Menyusun KKTP Rubrik 4-Level...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+            const r = await tpApi(ROUTES.studioKktp, { json: true, data: scope });
+            const d = r.json || {};
+            if (r.ok && d.success) {
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: d.message || 'KKTP Rubrik 4 Level tersimpan.', timer: 1600, showConfirmButton: false })
+                    .then(() => location.reload());
+            } else {
+                Swal.fire('Gagal', d.message || 'Gagal menyusun KKTP Rubrik 4 Level.', 'error');
+            }
+        } catch (e) {
+            Swal.fire('Error', 'Gagal menghubungi layanan AI.', 'error');
+        }
+    });
+}
+
+function bulkGeneratePengalamanPm() {
+    const scope = resolveBatchStudioScope();
+    if (!scope) return;
+    Swal.fire({
+        title: 'Susun Pengalaman Belajar PM (AI)?',
+        text: scope.tp_ids.length + ' TP terpilih akan disusun pengalaman belajar (Memahami, Mengaplikasikan, Merefleksikan, Kemitraan) dan disimpan.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Generate AI',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#0d9488',
+    }).then(async function(res) {
+        if (!res.isConfirmed) return;
+        Swal.fire({ title: 'Menyusun Pengalaman Belajar PM...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+            const r = await tpApi(ROUTES.studioPengalaman, { json: true, data: scope });
+            const d = r.json || {};
+            if (r.ok && d.success) {
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: d.message || 'Pengalaman Belajar PM tersimpan.', timer: 1600, showConfirmButton: false })
+                    .then(() => location.reload());
+            } else {
+                Swal.fire('Gagal', d.message || 'Gagal menyusun Pengalaman Belajar PM.', 'error');
+            }
+        } catch (e) {
+            Swal.fire('Error', 'Gagal menghubungi layanan AI.', 'error');
+        }
+    });
+}
+
+function exportPaketPerangkat8Sheet() {
+    const mapelId = tpVal('filter-mapel') || tpVal('alutMapel') || '';
+    if (!mapelId) {
+        Swal.fire('Pilih Mapel', 'Pilih filter Mata Pelajaran pada toolbar terlebih dahulu sebelum mengunduh Paket Perangkat 8-Sheet.', 'info');
+        return;
+    }
+    const qs = new URLSearchParams();
+    qs.set('mapel_id', mapelId);
+    if (ID_GURU_SELECTED) qs.set('teacher_id', ID_GURU_SELECTED);
+    const tingkat = tpVal('filter-tingkat') || '';
+    if (tingkat) {
+        qs.set('tingkat', tingkat);
+        const fase = getFaseFromTingkat(tingkat);
+        if (fase) qs.set('fase', fase);
+    }
+    const smt = tpVal('filter-semester') || '';
+    if (smt && smt !== 'all') qs.set('semester_id', smt);
+    window.open(ROUTES.studioExportExcel + '?' + qs.toString(), '_blank');
+}
+
+function openSebaranPrefilled() {
+    const qs = new URLSearchParams();
+    const mapelId = tpVal('filter-mapel') || '';
+    const tingkat = tpVal('filter-tingkat') || '';
+    if (mapelId) qs.set('mapel_id', mapelId);
+    if (tingkat) {
+        qs.set('tingkat', tingkat);
+        const fase = getFaseFromTingkat(tingkat);
+        if (fase) qs.set('fase', fase);
+    }
+    qs.set('open', '1');
+    window.location.href = ROUTES.sebaranIndex + '?' + qs.toString();
 }
 
 let alutHasil = null;

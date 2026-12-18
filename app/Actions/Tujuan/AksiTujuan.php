@@ -110,10 +110,14 @@ abstract class AksiTujuan
         $kodeCp = CapaianPembelajaran::sanitasiKodeCp($input['kode_cp'] ?? '');
         $elemenCp = CapaianPembelajaran::sanitasiTeks($input['elemen_cp'] ?? '');
 
+        $cpIdResolved = $this->resolusiCpId($subjectId, $input, $kodeCp, $elemenCp, $fase);
+        $elemenIdResolved = (new \App\Services\CpElemenSync())->resolusiElemenId($cpIdResolved, $elemenCp);
+
         $kolom = [
             'teacher_id' => $guru->id,
             'mapel_id' => $subjectId,
-            'cp_id' => $this->resolusiCpId($subjectId, $input, $kodeCp, $elemenCp),
+            'cp_id' => $cpIdResolved,
+            'elemen_id' => $elemenIdResolved,
             'academic_year_id' => $tahunId,
             'academic_semester_id' => $semesterId,
             'tingkat' => $tingkat > 0 ? (string) $tingkat : null,
@@ -129,6 +133,39 @@ abstract class AksiTujuan
             'kriteria_ketercapaian' => CapaianPembelajaran::sanitasiTeks($input['kriteria_ketercapaian'] ?? ''),
         ];
 
+        if (array_key_exists('dimensi_profil', $input)) {
+            $dimensi = \App\Models\Kurikulum\TujuanPembelajaran::normalisasiDimensiList($input['dimensi_profil']);
+            $kolom['dimensi_profil'] = $dimensi !== [] ? $dimensi : null;
+        }
+
+        if (array_key_exists('kktp_rubrik', $input)) {
+            if (is_array($input['kktp_rubrik'])) {
+                $cleaned = array_filter(
+                    array_map(fn ($v) => trim((string) $v), $input['kktp_rubrik']),
+                    fn ($v) => $v !== ''
+                );
+                $kolom['kktp_rubrik'] = $cleaned !== [] ? $cleaned : null;
+                if ($cleaned !== [] && empty($kolom['kriteria_ketercapaian'])) {
+                    $ringkas = \App\Models\Kurikulum\TujuanPembelajaran::formatKktpRubrikTeks($cleaned);
+                    $kolom['kriteria_ketercapaian'] = $ringkas !== '' ? $ringkas : null;
+                }
+            } elseif ($input['kktp_rubrik'] === null) {
+                $kolom['kktp_rubrik'] = null;
+            }
+        }
+
+        if (array_key_exists('pengalaman_belajar', $input)) {
+            if (is_array($input['pengalaman_belajar'])) {
+                $cleaned = array_filter(
+                    array_map(fn ($v) => trim((string) $v), $input['pengalaman_belajar']),
+                    fn ($v) => $v !== ''
+                );
+                $kolom['pengalaman_belajar'] = $cleaned !== [] ? $cleaned : null;
+            } elseif ($input['pengalaman_belajar'] === null) {
+                $kolom['pengalaman_belajar'] = null;
+            }
+        }
+
         // Status hanya ditulis bila eksplisit dikirim — baris baru jatuh ke
         // default 'approved', sedangkan update tidak boleh me-reset status
         // draft yang sudah ada hanya karena field tidak ikut terkirim.
@@ -143,10 +180,11 @@ abstract class AksiTujuan
     }
 
     /**
-     * CP induk untuk sebuah TP: `cp_id` eksplisit (harus master pada mapel yang sama)
-     * atau dicari dari `kode_cp`. Kode/element yang kosong diisi dari master.
+     * CP induk untuk sebuah TP: `cp_id` eksplisit (harus master pada mapel yang sama),
+     * dicari dari `kode_cp`, atau dicocokkan dari `elemen_cp` (+ fase bila ada) jika tunggal.
+     * Kode/elemen yang kosong diisi dari master.
      */
-    private function resolusiCpId(int $subjectId, array $input, ?string &$kodeCp, ?string &$elemenCp): ?int
+    private function resolusiCpId(int $subjectId, array $input, ?string &$kodeCp, ?string &$elemenCp, ?string $fase = null): ?int
     {
         $cpId = (int) ($input['cp_id'] ?? 0);
         $cp = null;
@@ -167,6 +205,18 @@ abstract class AksiTujuan
                 ->where('mapel_id', $subjectId)
                 ->where('kode', $kodeCp)
                 ->first();
+        } elseif ($elemenCp !== null && $elemenCp !== '') {
+            $normTarget = \App\Services\CpElemenSync::normalisasi($elemenCp);
+            $kandidat = CapaianPembelajaran::query()
+                ->master()
+                ->where('mapel_id', $subjectId)
+                ->when($fase !== null && $fase !== '', fn ($q) => $q->untukFase($fase))
+                ->get()
+                ->filter(fn (CapaianPembelajaran $c) => \App\Services\CpElemenSync::normalisasi($c->elemen_cp) === $normTarget);
+
+            if ($kandidat->count() === 1) {
+                $cp = $kandidat->first();
+            }
         }
 
         if ($cp === null) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Quality\GenerasiCpAiAction;
 use App\Exports\ItemAnalysisExport;
 use App\Exports\NationalReportExport;
 use App\Models\AcademicSemester;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Maatwebsite\Excel\Facades\Excel;
 
 class QualityDashboardController extends Controller
@@ -806,12 +808,14 @@ class QualityDashboardController extends Controller
 
             $faseKelasMap = \App\Models\CapaianPembelajaran::petaFaseKelas();
 
-            // Fase yang sah untuk jenjang sekolah saat ini, diturunkan dari daftar kelas.
+            // Fase yang aktif untuk jenjang sekolah di `/cbt/admin/setting`.
             $jenjang = strtoupper(trim((string) \App\Models\AppSetting::instance()->jenjang));
-            $faseJenjang = array_values(array_unique(array_filter(array_map(
-                fn ($t) => \App\Models\CapaianPembelajaran::faseDariTingkat($t),
-                $tingkatList
-            ))));
+            $faseJenjang = \App\Models\CapaianPembelajaran::faseAktif();
+            $opsiFaseAktif = \App\Models\CapaianPembelajaran::opsiFaseAktif();
+            $statsPerFase = [];
+            foreach ($faseJenjang as $fAktif) {
+                $statsPerFase[$fAktif] = $scope()->untukFase($fAktif)->count();
+            }
             // Jumlah Master CP yang fasenya tidak sesuai jenjang sekolah saat ini.
             $cpTidakSesuai = $scope()->get(['fase', 'tingkat'])
                 ->filter(function ($cp) use ($faseJenjang) {
@@ -820,7 +824,7 @@ class QualityDashboardController extends Controller
                     return $fase !== null && ! in_array($fase, $faseJenjang, true);
                 })->count();
 
-            return view('cbt.quality.capaian_pembelajaran', compact('capaians', 'subjects', 'stats', 'search', 'tingkat', 'mapelId', 'mapelAktif', 'tingkatList', 'faseKelasMap', 'jenjang', 'faseJenjang', 'cpTidakSesuai'));
+            return view('cbt.quality.capaian_pembelajaran', compact('capaians', 'subjects', 'stats', 'statsPerFase', 'search', 'tingkat', 'mapelId', 'mapelAktif', 'tingkatList', 'faseKelasMap', 'jenjang', 'faseJenjang', 'opsiFaseAktif', 'cpTidakSesuai'));
         }
 
         $cp = $query->paginate($request->input('per_page', 15))->withQueryString();
@@ -863,13 +867,17 @@ class QualityDashboardController extends Controller
         }
         $mapelId = $request->filled('mapel_id') ? (int) $request->input('mapel_id') : null;
         $faseInput = $request->filled('fase') ? strtoupper((string) $request->input('fase')) : null;
+        $kelasInput = trim((string) $request->input('tingkat', ''));
+        $kelas = ctype_digit($kelasInput) ? (int) $kelasInput : null;
+
+        if ($faseInput === null && $kelas !== null) {
+            $faseInput = CapaianPembelajaran::faseDariTingkat($kelas);
+        }
 
         // Kode kosong diisi otomatis per mapel & fase.
         if (empty($id) && trim((string) $request->input('kode', '')) === '') {
             $request->merge(['kode' => CapaianPembelajaran::kodeCpBerikutnya($mapelId, $faseInput)]);
         }
-        $kelasInput = trim((string) $request->input('tingkat', ''));
-        $kelas = ctype_digit($kelasInput) ? (int) $kelasInput : null;
 
         // Unik per mata pelajaran & fase di antara baris master, sesuai petunjuk form.
         // TP milik guru memakai kode pendek seperti "10.1" dan tidak ikut dihitung.
@@ -910,6 +918,16 @@ class QualityDashboardController extends Controller
             $faseValid = $faseValid ?? $faseKelas;
         }
         $kelasValid = $kelas !== null ? (string) $kelas : null;
+
+        if ($faseValid !== null) {
+            $faseAktif = CapaianPembelajaran::faseAktif();
+            if (! in_array($faseValid, $faseAktif, true)) {
+                $jenjangAktif = strtoupper(trim((string) \App\Models\AppSetting::instance()->jenjang)) ?: 'saat ini';
+                throw ValidationException::withMessages([
+                    'fase' => "Fase {$faseValid} tidak aktif untuk jenjang {$jenjangAktif} (fase aktif: ".implode(', ', $faseAktif).').',
+                ]);
+            }
+        }
 
         // Hanya master CP milik sekolah yang boleh disunting dari halaman ini;
         // TP punyanya guru punya halamannya sendiri.
@@ -1325,6 +1343,220 @@ class QualityDashboardController extends Controller
     }
 
     /**
+     * Validasi parameter cakupan CP AI (mapel, fase aktif sesuai jenjang, dan kelas).
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{subject: Subject, fase: string, kelasValid: ?string, overrideAgama: ?bool}
+     */
+    private function validasiCakupanAi(array $validated): array
+    {
+        $fase = isset($validated['fase']) && trim((string) $validated['fase']) !== ''
+            ? strtoupper(trim((string) $validated['fase']))
+            : null;
+
+        $kelasInput = trim((string) ($validated['tingkat'] ?? ''));
+        if ($kelasInput !== '' && ! ctype_digit($kelasInput)) {
+            throw ValidationException::withMessages(['tingkat' => 'Kelas harus berupa angka 1–13.']);
+        }
+        $kelas = $kelasInput !== '' ? (int) $kelasInput : null;
+
+        if ($kelas !== null) {
+            if ($kelas < 1 || $kelas > 13) {
+                throw ValidationException::withMessages(['tingkat' => 'Kelas harus antara 1 dan 13.']);
+            }
+            $faseKelas = CapaianPembelajaran::faseDariTingkat($kelas);
+            if ($faseKelas === null) {
+                throw ValidationException::withMessages(['tingkat' => 'Kelas tidak dikenali.']);
+            }
+            if ($fase !== null && $fase !== $faseKelas) {
+                throw ValidationException::withMessages(['tingkat' => "Kelas {$kelas} masuk Fase {$faseKelas}, bukan Fase {$fase}."]);
+            }
+            $fase ??= $faseKelas;
+        }
+
+        if ($fase === null) {
+            throw ValidationException::withMessages(['fase' => 'Pilih Fase atau Kelas terlebih dahulu.']);
+        }
+
+        $faseAktif = CapaianPembelajaran::faseAktif();
+        if (! in_array($fase, $faseAktif, true)) {
+            $jenjangAktif = strtoupper(trim((string) \App\Models\AppSetting::instance()->jenjang)) ?: 'saat ini';
+            throw ValidationException::withMessages([
+                'fase' => "Fase {$fase} tidak aktif untuk jenjang {$jenjangAktif} (fase aktif: ".implode(', ', $faseAktif).').',
+            ]);
+        }
+
+        $subject = Subject::query()->findOrFail((int) $validated['mapel_id']);
+        $kelasValid = $kelas !== null ? (string) $kelas : null;
+        $overrideAgama = array_key_exists('is_agama', $validated) && $validated['is_agama'] !== null
+            ? (bool) $validated['is_agama']
+            : null;
+
+        return compact('subject', 'fase', 'kelasValid', 'overrideAgama');
+    }
+
+    /**
+     * Format respons JSON setelah hasil CP AI disimpan/ditimpa ke database.
+     *
+     * @param  array<string, mixed>  $hasil
+     */
+    private function responSimpanCpAi(Subject $subject, string $fase, ?string $kelasValid, array $hasil, string $catatan = ''): JsonResponse
+    {
+        $cakupanLabel = $kelasValid !== null
+            ? "Kelas {$kelasValid} (Fase {$fase})"
+            : "Fase {$fase}";
+
+        $ringkasanTimpa = [];
+        if ($hasil['dihapus'] > 0) {
+            $ringkasanTimpa[] = "{$hasil['dihapus']} CP lama dihapus";
+        }
+        if ($hasil['ditimpa_in_place'] > 0) {
+            $ringkasanTimpa[] = "{$hasil['ditimpa_in_place']} CP terpakai diperbarui";
+        }
+        if ($hasil['dipertahankan'] > 0) {
+            $ringkasanTimpa[] = "{$hasil['dipertahankan']} CP lama dipertahankan karena masih dipakai";
+        }
+
+        $pesan = "Berhasil menyimpan {$hasil['total']} CP {$subject->name} ({$cakupanLabel}) mengacu pada {$hasil['regulasi']}."
+            .($ringkasanTimpa !== [] ? ' ('.implode(', ', $ringkasanTimpa).').' : '');
+
+        return response()->json([
+            'success' => true,
+            'message' => $pesan,
+            'data' => $hasil['items'],
+            'regulasi' => $hasil['regulasi'],
+            'is_agama' => $hasil['is_agama'],
+            'fase' => $hasil['fase'],
+            'tingkat' => $hasil['tingkat'],
+            'baru' => $hasil['baru'],
+            'ditimpa_in_place' => $hasil['ditimpa_in_place'],
+            'dihapus' => $hasil['dihapus'],
+            'dipertahankan' => $hasil['dipertahankan'],
+            'total' => $hasil['total'],
+            'catatan' => $catatan,
+        ]);
+    }
+
+    /**
+     * Generate Master CP mata pelajaran per kelas/fase menggunakan Gemini AI
+     * sesuai Kepka BSKAP 046/H/KR/2025 atau Kepka BKPDM 020/2026 (mapel agama).
+     * Jika `preview=1`, mengembalikan draf tanpa menyentuh database; selainnya
+     * langsung menimpa data CP lama untuk mapel & kelas/fase terpilih.
+     */
+    public function generateCapaianAi(Request $request, GenerasiCpAiAction $generasiCp): JsonResponse
+    {
+        $validated = Validator::make($request->all(), [
+            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
+            'fase' => ['nullable', 'string', 'max:5', Rule::in(['A', 'B', 'C', 'D', 'E', 'F'])],
+            'tingkat' => ['nullable', 'string', 'max:10'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
+            'is_agama' => ['nullable', 'boolean'],
+            'preview' => ['nullable', 'boolean'],
+        ])->validate();
+
+        ['subject' => $subject, 'fase' => $fase, 'kelasValid' => $kelasValid, 'overrideAgama' => $overrideAgama] = $this->validasiCakupanAi($validated);
+
+        $user = $request->user();
+        if ($user === null) {
+            return response()->json(['success' => false, 'message' => 'Harus login.'], 403);
+        }
+
+        $isPreview = (bool) ($validated['preview'] ?? false);
+
+        try {
+            if ($isPreview) {
+                $hasil = $generasiCp->preview(
+                    $user,
+                    $subject,
+                    $fase,
+                    $kelasValid,
+                    (string) ($validated['catatan'] ?? ''),
+                    $overrideAgama
+                );
+            } else {
+                $hasil = $generasiCp->execute(
+                    $user,
+                    $subject,
+                    $fase,
+                    $kelasValid,
+                    (string) ($validated['catatan'] ?? ''),
+                    $overrideAgama
+                );
+            }
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        } catch (\Throwable $e) {
+            Log::warning('Gemini generateCapaianAi failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghubungi layanan Gemini AI. Silakan coba lagi.',
+            ], 422);
+        }
+
+        if ($isPreview) {
+            $cakupanLabel = $kelasValid !== null
+                ? "Kelas {$kelasValid} (Fase {$fase})"
+                : "Fase {$fase}";
+
+            return response()->json([
+                'success' => true,
+                'preview' => true,
+                'message' => 'Berhasil membuat '.count($hasil['items'])." pratinjau CP {$subject->name} ({$cakupanLabel}).",
+                'data' => $hasil['items'],
+                'regulasi' => $hasil['regulasi'],
+                'is_agama' => $hasil['is_agama'],
+                'fase' => $hasil['fase'],
+                'tingkat' => $hasil['tingkat'],
+                'catatan' => $hasil['catatan'],
+                'lama_total' => $hasil['lama_total'],
+                'lama_dipakai' => $hasil['lama_dipakai'],
+            ]);
+        }
+
+        return $this->responSimpanCpAi($subject, $fase, $kelasValid, $hasil, (string) ($hasil['catatan'] ?? ''));
+    }
+
+    /**
+     * Simpan hasil pratinjau CP AI (yang sudah ditinjau/diedit admin) dan timpa data lama.
+     */
+    public function simpanCapaianAi(Request $request, GenerasiCpAiAction $generasiCp): JsonResponse
+    {
+        $validated = Validator::make($request->all(), [
+            'mapel_id' => ['required', 'integer', 'exists:subjects,id'],
+            'fase' => ['nullable', 'string', 'max:5', Rule::in(['A', 'B', 'C', 'D', 'E', 'F'])],
+            'tingkat' => ['nullable', 'string', 'max:10'],
+            'is_agama' => ['nullable', 'boolean'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.elemen_cp' => ['nullable', 'string', 'max:100'],
+            'items.*.deskripsi' => ['required', 'string'],
+            'items.*.sumber_regulasi' => ['nullable', 'string', 'max:500'],
+        ])->validate();
+
+        ['subject' => $subject, 'fase' => $fase, 'kelasValid' => $kelasValid, 'overrideAgama' => $overrideAgama] = $this->validasiCakupanAi($validated);
+
+        try {
+            $hasil = $generasiCp->simpanDariPreview(
+                $subject,
+                $fase,
+                $kelasValid,
+                $validated['items'],
+                $overrideAgama
+            );
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return $this->responSimpanCpAi($subject, $fase, $kelasValid, $hasil);
+    }
+
+    /**
      * Guru aktif yang belum punya Tujuan Pembelajaran (TP) pada semester aktif.
      * Guru biasa hanya melihat dirinya sendiri; admin/panitia melihat seluruh daftar.
      *
@@ -1392,7 +1624,7 @@ class QualityDashboardController extends Controller
         }
 
         try {
-            $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+            $model = \App\Services\GeminiClient::resolveModel();
             $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
             $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
             $response = Http::timeout(45)->post($url, [

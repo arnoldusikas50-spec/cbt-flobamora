@@ -384,7 +384,7 @@
                     @php
                         $punyaKunciDb = ! empty($setting->gemini_api_key);
                         $punyaKunciEnv = trim((string) config('ai.gemini.api_key', '')) !== '';
-                        $modelTerpilih = old('gemini_model', $setting->gemini_model ?: config('ai.gemini.model', 'gemini-2.5-flash'));
+                        $modelTerpilih = old('gemini_model', $setting->gemini_model ?: config('ai.gemini.model', 'gemini-3.5-flash-lite'));
                     @endphp
                     <div class="space-y-5">
                         {{-- Gemini AI API --}}
@@ -428,9 +428,11 @@
                                     <div class="relative">
                                         <i class="ri ri-cpu-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
                                         <select id="gemini_model" name="gemini_model" class="{{ $kelasSelect }}">
-                                            <option value="gemini-2.5-flash" @selected($modelTerpilih === 'gemini-2.5-flash')>gemini-2.5-flash (Seimbang &amp; Cepat)</option>
-                                            <option value="gemini-2.5-flash-lite" @selected($modelTerpilih === 'gemini-2.5-flash-lite')>gemini-2.5-flash-lite (Hemat &amp; Ringan)</option>
-                                            <option value="gemini-2.0-flash" @selected($modelTerpilih === 'gemini-2.0-flash')>gemini-2.0-flash (Alternatif)</option>
+                                            <option value="gemini-3.5-flash-lite" @selected($modelTerpilih === 'gemini-3.5-flash-lite')>gemini-3.5-flash-lite (Disarankan · Cepat &amp; Hemat)</option>
+                                            <option value="gemini-3.5-flash" @selected($modelTerpilih === 'gemini-3.5-flash')>gemini-3.5-flash (Seimbang &amp; Cerdas)</option>
+                                            <option value="gemini-2.5-flash" @selected($modelTerpilih === 'gemini-2.5-flash')>gemini-2.5-flash (Legacy)</option>
+                                            <option value="gemini-2.5-flash-lite" @selected($modelTerpilih === 'gemini-2.5-flash-lite')>gemini-2.5-flash-lite (Legacy)</option>
+                                            <option value="gemini-2.0-flash" @selected($modelTerpilih === 'gemini-2.0-flash')>gemini-2.0-flash (Legacy)</option>
                                         </select>
                                     </div>
                                     @if ($bolehSimpan)

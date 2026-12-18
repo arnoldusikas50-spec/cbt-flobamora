@@ -30,6 +30,10 @@ const ROUTES = {
     versiPulihkan: '{{ url('cbt/learning-objectives') }}/__ID__/versi/__V__/pulihkan',
     cpOpsi: '{{ route('cbt.guru.tujuan.cp_opsi') }}',
     nextKode: '{{ route('cbt.guru.tujuan.next_kode') }}',
+    studioKktp: '{{ route('cbt.guru.kurikulum.studio.generate_kktp') }}',
+    studioPengalaman: '{{ route('cbt.guru.kurikulum.studio.generate_pengalaman') }}',
+    studioExportExcel: '{{ route('cbt.guru.kurikulum.studio.export_excel') }}',
+    sebaranIndex: '{{ route('cbt.guru.sebaran.index') }}',
 };
 const CSRF_TOKEN = '{{ csrf_token() }}';
 // Satu sumber peta kelas => fase dari CapaianPembelajaran::petaFaseKelas().

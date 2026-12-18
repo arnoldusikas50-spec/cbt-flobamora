@@ -1867,7 +1867,7 @@ class KartusoalController extends Controller
         $preview = [];
         if ($apiKey !== '') {
             try {
-                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+                $model = \App\Services\GeminiClient::resolveModel();
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
                 $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
@@ -1999,7 +1999,7 @@ class KartusoalController extends Controller
                 $missingText = $missing->map(fn ($tp) => "- {$tp->kode}: {$tp->deskripsi}")->implode("\n");
                 $prompt = "PERAN: Anda adalah Ahli Asesmen. Kartu soal '{$kartu->judul}' belum mencakup TP berikut:\n{$missingText}\n\n";
                 $prompt .= "Saran: butir soal (1-2) untuk setiap TP yang belum tercakup, dalam bentuk indikator soal singkat. Balas HANYA JSON array: [{\"tp_kode\":\"...\",\"saran_indikator\":\"...\"}].";
-                $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+                $model = \App\Services\GeminiClient::resolveModel();
                 $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
                 $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
                 $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
@@ -2066,7 +2066,7 @@ class KartusoalController extends Controller
         $prompt .= "Berikan saran konkret (3-5 poin) untuk memperbaiki kisi-kisi. Balas dalam bahasa Indonesia baku.";
 
         try {
-            $model = (string) config('ai.gemini.model', 'gemini-2.5-flash');
+            $model = \App\Services\GeminiClient::resolveModel();
             $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
             $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
             $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [

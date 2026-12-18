@@ -23,6 +23,7 @@ use App\Http\Controllers\Exam\StudentAllocationController;
 use App\Http\Controllers\ExamGradeController;
 use App\Http\Controllers\ExamReportController;
 use App\Http\Controllers\ExamScheduleController;
+use App\Http\Controllers\Guru\AtpPageController;
 use App\Http\Controllers\Guru\KurikulumPipelineController;
 use App\Http\Controllers\Guru\NilaiController as GuruNilaiController;
 use App\Http\Controllers\Guru\ModulAjarController;
@@ -689,6 +690,8 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/capaian-pembelajaran/export', [QualityDashboardController::class, 'eksporCapaian'])->name('capaian.export');
             Route::get('/capaian-pembelajaran/template', [QualityDashboardController::class, 'templateCapaian'])->name('capaian.template');
             Route::post('/capaian-pembelajaran/import', [QualityDashboardController::class, 'imporCapaian'])->name('capaian.import');
+            Route::post('/capaian-pembelajaran/generate-ai', [QualityDashboardController::class, 'generateCapaianAi'])->name('capaian.generate_ai')->middleware('throttle:10,1');
+            Route::post('/capaian-pembelajaran/simpan-ai', [QualityDashboardController::class, 'simpanCapaianAi'])->name('capaian.store_ai');
             Route::post('/capaian-pembelajaran/bulk-delete', [QualityDashboardController::class, 'hapusCapaianMassal'])->name('capaian.bulk_delete');
         });
     });
@@ -994,11 +997,30 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
+    | Alur Tujuan Pembelajaran (ATP) Terdedikasi
+    |--------------------------------------------------------------------------
+    */
+    Route::get('atp', [AtpPageController::class, 'index'])
+        ->name('guru.atp.index')
+        ->middleware(['auth', 'cbt.role:admin,guru,panitia']);
+
+    /*
+    |--------------------------------------------------------------------------
     | Alur Kurikulum: CP → TP → ATP → Sebaran Materi per mapel/kelas/tahun/semester
     |--------------------------------------------------------------------------
     */
     Route::prefix('kurikulum')->name('guru.kurikulum.')->middleware(['auth', 'cbt.role:admin,guru,panitia'])->group(function () {
         Route::get('/', [KurikulumPipelineController::class, 'index'])->name('index');
+        Route::post('/studio/generate-tp', [KurikulumPipelineController::class, 'studioGenerateTp'])->name('studio.generate_tp')->middleware('throttle:10,1');
+        Route::post('/studio/simpan-tp', [KurikulumPipelineController::class, 'studioSimpanTp'])->name('studio.simpan_tp')->middleware('throttle:20,1');
+        Route::post('/studio/susun-atp', [KurikulumPipelineController::class, 'studioSusunAtp'])->name('studio.susun_atp')->middleware('throttle:10,1');
+        Route::post('/studio/generate-kktp', [KurikulumPipelineController::class, 'studioGenerateKktp'])->name('studio.generate_kktp')->middleware('throttle:10,1');
+        Route::post('/studio/simpan-kktp', [KurikulumPipelineController::class, 'studioSimpanKktp'])->name('studio.simpan_kktp')->middleware('throttle:20,1');
+        Route::post('/studio/generate-pengalaman', [KurikulumPipelineController::class, 'studioGeneratePengalaman'])->name('studio.generate_pengalaman')->middleware('throttle:10,1');
+        Route::post('/studio/simpan-pengalaman', [KurikulumPipelineController::class, 'studioSimpanPengalaman'])->name('studio.simpan_pengalaman')->middleware('throttle:20,1');
+        Route::post('/studio/generate-sebaran', [KurikulumPipelineController::class, 'studioGenerateSebaran'])->name('studio.generate_sebaran')->middleware('throttle:10,1');
+        Route::post('/studio/generate-modul', [KurikulumPipelineController::class, 'studioGenerateModul'])->name('studio.generate_modul')->middleware('throttle:6,1');
+        Route::match(['get', 'post'], '/studio/export-excel', [KurikulumPipelineController::class, 'studioExportExcel'])->name('studio.export_excel');
     });
 
     /*

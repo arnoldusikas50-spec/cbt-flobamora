@@ -75,6 +75,36 @@ class CpElemenSync
     }
 
     /**
+     * Cari atau sinkronkan elemen_id pada tabel `cp_elemen` untuk pasangan master CP + nama elemen.
+     */
+    public function resolusiElemenId(?int $cpId, ?string $namaElemen): ?int
+    {
+        $nama = trim((string) ($namaElemen ?? ''));
+        if ($cpId === null || $cpId <= 0 || $nama === '') {
+            return null;
+        }
+
+        $norm = self::normalisasi($nama);
+        $elemen = DB::table('cp_elemen')
+            ->where('capaian_pembelajaran_id', $cpId)
+            ->get(['id', 'nama']);
+
+        foreach ($elemen as $row) {
+            if (self::normalisasi($row->nama) === $norm) {
+                return (int) $row->id;
+            }
+        }
+
+        return (int) DB::table('cp_elemen')->insertGetId([
+            'capaian_pembelajaran_id' => $cpId,
+            'nama' => mb_substr($nama, 0, 100),
+            'urutan' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /**
      * Backfill idempoten untuk seluruh database.
      */
     public function backfillSemua(): void

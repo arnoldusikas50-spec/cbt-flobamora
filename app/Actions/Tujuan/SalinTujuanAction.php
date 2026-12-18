@@ -84,7 +84,10 @@ class SalinTujuanAction extends AksiTujuan
                     'tp_keterampilan' => $sumber->tp_keterampilan,
                     'level_kognitif' => $sumber->level_kognitif,
                     'materi_pokok' => $sumber->materi_pokok,
+                    'dimensi_profil' => $sumber->dimensi_profil,
                     'kriteria_ketercapaian' => $sumber->kriteria_ketercapaian,
+                    'kktp_rubrik' => $sumber->kktp_rubrik,
+                    'pengalaman_belajar' => $sumber->pengalaman_belajar,
                     'is_active' => true,
                     // Salinan ke semester lain diperlakukan sebagai TP baru:
                     // kembali ke draft agar tidak membawa status approved

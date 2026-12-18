@@ -440,7 +440,7 @@ class CapaianPembelajaran extends Model
 
     /**
      * Apakah tingkat kelas ini sesuai jenjang sekolah (pengaturan `/cbt/admin/setting`).
-     * SMA/SMK/MA -> 10-12, SMP -> 7-9, lainnya -> 1-13.
+     * SMA/SMK/MA -> 10-12, SMP/MTs -> 7-9, SD/MI -> 1-6, lainnya -> 1-13.
      */
     public static function tingkatDiizinkan(int $tingkat): bool
     {
@@ -448,11 +448,56 @@ class CapaianPembelajaran extends Model
 
         $diizinkan = match (true) {
             in_array($jenjang, ['SMA', 'SMK', 'MA'], true) => [10, 11, 12],
-            $jenjang === 'SMP' => [7, 8, 9],
+            in_array($jenjang, ['SMP', 'MTS', 'SMP / MTS'], true) => [7, 8, 9],
+            in_array($jenjang, ['SD', 'MI'], true) => range(1, 6),
             default => range(1, 13),
         };
 
         return in_array($tingkat, $diizinkan, true);
+    }
+
+    /**
+     * Daftar fase aktif sesuai pengaturan jenjang di `/cbt/admin/setting`.
+     *
+     * @return array<int, string>
+     */
+    public static function faseAktif(): array
+    {
+        $fases = array_values(array_unique(array_filter(array_map(
+            fn ($t) => self::faseDariTingkat($t),
+            \App\Support\TingkatKelas::daftar()
+        ))));
+
+        return $fases !== [] ? $fases : ['D', 'E', 'F'];
+    }
+
+    /**
+     * Peta seluruh fase => label ringkas untuk pilihan UI.
+     *
+     * @return array<string, string>
+     */
+    public static function opsiFaseSemua(): array
+    {
+        return [
+            'A' => 'Fase A (Kelas 1-2 SD)',
+            'B' => 'Fase B (Kelas 3-4 SD)',
+            'C' => 'Fase C (Kelas 5-6 SD)',
+            'D' => 'Fase D (Kelas 7-9 SMP/MTs)',
+            'E' => 'Fase E (Kelas 10 SMA/SMK/MA)',
+            'F' => 'Fase F (Kelas 11-12 SMA/SMK/MA)',
+        ];
+    }
+
+    /**
+     * Peta fase => label khusus untuk fase yang aktif sesuai jenjang sekolah.
+     *
+     * @return array<string, string>
+     */
+    public static function opsiFaseAktif(): array
+    {
+        $aktif = self::faseAktif();
+
+        return array_intersect_key(self::opsiFaseSemua(), array_flip($aktif));
     }
 
     /**

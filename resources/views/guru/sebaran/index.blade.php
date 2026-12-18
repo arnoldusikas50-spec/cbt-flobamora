@@ -6,6 +6,37 @@
 
 @section('content')
 <div class="space-y-5" x-data="sebaranIndex()">
+    @php
+        $sebaranAlurQuery = array_filter([
+            'mapel_id' => request('mapel_id') ?: null,
+            'tingkat' => request('tingkat') ?: null,
+            'fase' => request('fase') ?: null,
+        ]);
+    @endphp
+    <div class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs">
+            <span class="font-bold uppercase tracking-wider text-slate-400"><i class="ri-flow-chart mr-1"></i>Alur Kurikulum</span>
+            @if(auth()->user()?->hasRole(['admin', 'panitia']))
+                <a href="{{ route('cbt.quality.capaian.index', array_filter(['mapel_id' => request('mapel_id'), 'fase' => request('fase')])) }}"
+                   class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">1. Master CP</a>
+                <i class="ri-arrow-right-s-line text-slate-400"></i>
+            @endif
+            <a href="{{ route('cbt.guru.tujuan.index', array_filter(['mapel_id' => request('mapel_id'), 'tingkat' => request('tingkat')])) }}"
+               class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">2. TP &amp; Dimensi</a>
+            <i class="ri-arrow-right-s-line text-slate-400"></i>
+            <a href="{{ route('cbt.guru.atp.index', array_filter(['mapel_id' => request('mapel_id'), 'tingkat' => request('tingkat')])) }}"
+               class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">3. ATP (80% JP)</a>
+            <i class="ri-arrow-right-s-line text-slate-400"></i>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-primary-300 bg-primary-50 px-2.5 py-1 font-bold text-primary-700">
+                <span class="h-2 w-2 rounded-full bg-primary-600"></span>4. Sebaran Materi (RPE)
+            </span>
+            <i class="ri-arrow-right-s-line text-slate-400"></i>
+            <a href="{{ route('cbt.guru.modul_ajar.index', array_filter(['mapel_id' => request('mapel_id'), 'tingkat' => request('tingkat')])) }}"
+               class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">5. Modul Ajar</a>
+            <a href="{{ route('cbt.guru.kurikulum.index', $sebaranAlurQuery) }}" class="ml-auto font-semibold text-primary-600 hover:underline">Studio 6-Tab &rarr;</a>
+        </div>
+    </div>
+
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div>
             <h2 class="text-base font-bold text-slate-800">Daftar Dokumen Sebaran Materi (RPE &amp; Promes)</h2>
@@ -239,6 +270,15 @@
                     </div>
                 </div>
 
+                {{-- Advisory Kuota 80% JP Alokasi vs 20% Cadangan Asesmen --}}
+                <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 px-3 py-2 text-[11px] text-indigo-900">
+                    <span class="font-semibold"><i class="ri-scales-3-line mr-1"></i>Estimasi Beban Efektif:</span>
+                    <strong x-text="jpEfektifEstimasi() + ' JP Efektif'"></strong>
+                    (<span x-text="mingguEfektifEstimasi()"></span> pekan) &mdash;
+                    Rekomendasi materi (80%): <strong class="text-indigo-700" x-text="Math.round(jpEfektifEstimasi() * 0.8) + ' JP'"></strong>,
+                    cadangan asesmen/remedial (20%): <strong x-text="(jpEfektifEstimasi() - Math.round(jpEfektifEstimasi() * 0.8)) + ' JP'"></strong>.
+                </div>
+
                 {{-- Preflight: tampilkan jumlah TP resmi sebelum generate --}}
                 <div class="rounded-xl border px-3 py-2.5 text-[11px]"
                      :class="preflight.siap === false ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-600'">
@@ -293,11 +333,36 @@ function sebaranIndex() {
             fokus_materi: '', use_ai: true
         },
         init() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const mapelParam = urlParams.get('mapel_id');
+            const tingkatParam = urlParams.get('tingkat');
+            const faseParam = urlParams.get('fase');
+            const smtParam = urlParams.get('semester');
+            if (mapelParam) this.form.subject_id = mapelParam;
+            if (tingkatParam) this.form.tingkat = tingkatParam;
+            if (faseParam) this.form.fase = faseParam.toUpperCase();
+            if (smtParam && ['ganjil', 'genap'].includes(smtParam.toLowerCase())) {
+                this.form.semester = smtParam.toLowerCase();
+            }
+
             // Periksa TP setiap parameter yang menentukan scope berubah, supaya
             // pengguna melihat peringatan sebelum menekan "Simpan & Generate".
             ['subject_id', 'teacher_id', 'fase', 'tingkat', 'semester'].forEach((field) => {
                 this.$watch('form.' + field, () => this.cekPreflight());
             });
+
+            if (urlParams.get('open') === '1') {
+                this.openModal = true;
+                this.cekPreflight();
+            } else if (this.form.subject_id) {
+                this.cekPreflight();
+            }
+        },
+        mingguEfektifEstimasi() {
+            return Math.max(1, (Number(this.form.total_minggu_semester) || 0) - (Number(this.form.minggu_tidak_efektif) || 0));
+        },
+        jpEfektifEstimasi() {
+            return this.mingguEfektifEstimasi() * Math.max(1, Number(this.form.jp_per_minggu) || 0);
         },
         notify(type, title, message) {
             window.dispatchEvent(new CustomEvent('toast', { detail: { type, title, message } }));

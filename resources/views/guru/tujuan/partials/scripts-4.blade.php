@@ -306,6 +306,7 @@ function saveAiTpSelected() {
             tp_keterampilan:      (item.tp_keterampilan || '').trim() || null,
             level_kognitif:       item.level_kognitif || null,
             materi_pokok:         (item.materi_pokok || '').trim() || null,
+            dimensi_profil:       Array.isArray(item.dimensi_profil) ? item.dimensi_profil : [],
             kriteria_ketercapaian: (item.kriteria_ketercapaian || '').trim() || null,
             status:               'draft'
         };

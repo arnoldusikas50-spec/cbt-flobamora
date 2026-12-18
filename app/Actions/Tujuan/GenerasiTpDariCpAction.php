@@ -5,6 +5,7 @@ namespace App\Actions\Tujuan;
 use App\Exceptions\GeminiMaxTokensException;
 use App\Models\AiGenerationLog;
 use App\Models\CapaianPembelajaran;
+use App\Models\Kurikulum\TujuanPembelajaran;
 use App\Models\User;
 use App\Services\AiKeyResolver;
 use App\Services\GeminiClient;
@@ -190,6 +191,8 @@ class GenerasiTpDariCpAction
             ? "Susun {$jumlah} TP sekarang."
             : 'Susun TP sekarang sebanyak yang dibutuhkan untuk mencakup seluruh CP — jangan membatasi jumlahnya.';
 
+        $dimensiDaftar = implode('; ', TujuanPembelajaran::DIMENSI_PROFIL_LULUSAN);
+
         $userPrompt = <<<USER
             <konteks>
             Mata Pelajaran: {$k['mapel']}
@@ -201,6 +204,7 @@ class GenerasiTpDariCpAction
             {$barisJumlah}
             Semester: {$semester}
             Catatan guru: {$catatan}
+            Dimensi Profil Lulusan (pilih 1-2 per TP dari daftar ini saja): {$dimensiDaftar}
             </konteks>
 
             <capaian_pembelajaran>
@@ -217,7 +221,8 @@ class GenerasiTpDariCpAction
                   "tp_sikap": "ranah sikap dari CP atau string kosong",
                   "tp_keterampilan": "ranah keterampilan dari CP atau string kosong",
                   "level_kognitif": "C1|C2|C3|C4|C5|C6",
-                  "materi_pokok": "topik esensial singkat",
+                  "materi_pokok": "topik/lingkup materi esensial singkat",
+                  "dimensi_profil": ["1-2 dimensi dari daftar Dimensi Profil Lulusan"],
                   "kriteria_ketercapaian": "KKTP singkat atau string kosong",
                   "bagian_cp_terkait": "kutipan singkat bagian CP yang dituju TP ini"
                 }
@@ -281,6 +286,7 @@ class GenerasiTpDariCpAction
                 'tp_keterampilan' => trim((string) ($item['tp_keterampilan'] ?? '')),
                 'level_kognitif' => $level,
                 'materi_pokok' => trim((string) ($item['materi_pokok'] ?? '')),
+                'dimensi_profil' => TujuanPembelajaran::normalisasiDimensiList($item['dimensi_profil'] ?? ($item['dimensi'] ?? [])),
                 'kriteria_ketercapaian' => $sertakanKktp ? trim((string) ($item['kriteria_ketercapaian'] ?? '')) : '',
                 'bagian_cp_terkait' => $bagianCp,
                 'peringatan' => array_values(array_unique($peringatan)),
