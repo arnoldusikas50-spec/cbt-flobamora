@@ -13,7 +13,7 @@
         @if($guru && $mapelSelected > 0)
             <a href="{{ route('cbt.guru.tujuan.alut_export', array_filter(['id_guru' => $idGuruSelected ?: null, 'mapel_id' => $mapelSelected])) }}"
                target="_blank"
-               class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50">
+               class="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface-muted">
                 <i class="ri ri-file-pdf-2-line text-rose-600"></i> Unduh PDF ATP
             </a>
             <a href="{{ route('cbt.guru.kurikulum.studio.export_excel', array_filter([
@@ -46,7 +46,7 @@
         '10' => 'X', '11' => 'XI', '12' => 'XII', '13' => 'XIII',
     ];
     $tingkatLabel = static fn ($t): string => $romawiTingkat[(string) $t] ?? (string) $t;
-    $inpSm = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $inpSm = 'w-full rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
     $alurParams = array_filter([
         'id_guru' => $idGuruSelected ?: null,
         'mapel_id' => $mapelSelected ?: null,
@@ -56,7 +56,6 @@
         'semester_id' => $activeSemester?->id ?? ($periode['semester'] ?? null),
     ]);
     $totalJpAtp = $jpGanjil + $jpGenap;
-    $persenTeralokasi = $totalApproved > 0 ? (int) round(($totalTeralokasi / $totalApproved) * 100) : 0;
 @endphp
 
 <div class="space-y-4">
@@ -86,17 +85,17 @@
                 <a href="{{ route('cbt.guru.sebaran.index') }}" class="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink hover:border-primary-300 hover:bg-primary-50">4. Sebaran Materi</a>
                 <i class="ri ri-arrow-right-s-line text-ink-muted"></i>
                 <a href="{{ route('cbt.guru.modul_ajar.index') }}" class="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink hover:border-primary-300 hover:bg-primary-50">5. Modul Ajar</a>
-                <a href="{{ route('cbt.guru.kurikulum.index', $alurParams) }}" class="ml-auto font-semibold text-primary hover:underline">Studio 6-Tab &rarr;</a>
+                <a href="{{ route('cbt.guru.kurikulum.index', $alurParams) }}" class="ml-auto font-semibold text-primary hover:underline">Studio Kurikulum &rarr;</a>
             </div>
         </div>
     @endif
 
     {{-- Filter Scope ATP --}}
-    <x-admin::card title="Ruang Lingkup ATP (Per Mapel &amp; Kelas / Tahun Ajaran)" icon="ri ri-filter-3-line" padding="p-4">
+    <x-admin::card title="Ruang Lingkup ATP (Per Mapel & Kelas / Tahun Ajaran)" icon="ri ri-filter-3-line" padding="p-4">
         <form method="GET" action="{{ route('cbt.guru.atp.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
             @if($bebas)
                 <div>
-                    <label class="mb-1 block text-xs font-semibold text-slate-600" for="atp-guru">Guru Pengampu</label>
+                    <label class="mb-1 block text-xs font-semibold text-ink-muted" for="atp-guru">Guru Pengampu</label>
                     <select name="id_guru" id="atp-guru" class="{{ $inpSm }}" onchange="this.form.submit()">
                         <option value="">-- Pilih Guru --</option>
                         @foreach($gurus as $g)
@@ -106,7 +105,7 @@
                 </div>
             @endif
             <div>
-                <label class="mb-1 block text-xs font-semibold text-slate-600" for="atp-mapel">Mata Pelajaran</label>
+                <label class="mb-1 block text-xs font-semibold text-ink-muted" for="atp-mapel">Mata Pelajaran</label>
                 <select name="mapel_id" id="atp-mapel" class="{{ $inpSm }}" onchange="this.form.submit()">
                     <option value="">-- Pilih Mapel --</option>
                     @foreach($subjects as $sub)
@@ -115,7 +114,7 @@
                 </select>
             </div>
             <div>
-                <label class="mb-1 block text-xs font-semibold text-slate-600" for="atp-tingkat">Kelas / Tingkat</label>
+                <label class="mb-1 block text-xs font-semibold text-ink-muted" for="atp-tingkat">Kelas / Tingkat</label>
                 <select name="tingkat" id="atp-tingkat" class="{{ $inpSm }}" onchange="this.form.submit()">
                     <option value="">Semua Tingkat</option>
                     @foreach($tingkatList as $t)
@@ -126,7 +125,7 @@
                 </select>
             </div>
             <div>
-                <label class="mb-1 block text-xs font-semibold text-slate-600" for="atp-tahun">Tahun Ajaran</label>
+                <label class="mb-1 block text-xs font-semibold text-ink-muted" for="atp-tahun">Tahun Ajaran</label>
                 <select name="tahun_id" id="atp-tahun" class="{{ $inpSm }}" onchange="this.form.submit()">
                     @foreach($tahunList as $y)
                         <option value="{{ $y->id }}" {{ $tahunSelected === (int) $y->id ? 'selected' : '' }}>{{ $y->year ?? $y->name }}</option>
@@ -134,7 +133,7 @@
                 </select>
             </div>
             <div class="flex gap-2">
-                <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-900">
+                <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-700">
                     <i class="ri ri-search-line"></i> Muat Data
                 </button>
             </div>
@@ -148,60 +147,12 @@
             <p class="mt-0.5 text-sky-700">Gunakan pemilih Guru di atas untuk meninjau atau menyusun ATP guru yang bersangkutan.</p>
         </div>
     @elseif($mapelSelected <= 0)
-        <div class="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-center text-xs text-slate-600 shadow-xs">
-            <i class="ri ri-route-line mb-2 text-3xl text-violet-500"></i>
-            <p class="text-sm font-bold text-slate-800">Pilih Mata Pelajaran untuk Menyusun ATP</p>
-            <p class="mt-1 text-slate-500">ATP memetakan urutan TP yang sudah disetujui ke Semester Ganjil &amp; Genap beserta alokasi JP (aturan 80% materi / 20% asesmen).</p>
+        <div class="rounded-2xl border border-line bg-surface px-5 py-8 text-center text-xs text-ink-muted shadow-xs">
+            <i class="ri ri-route-line mb-2 text-3xl text-primary-500"></i>
+            <p class="text-sm font-bold text-ink-strong">Pilih Mata Pelajaran untuk Menyusun ATP</p>
+            <p class="mt-1 text-ink-muted">ATP memetakan urutan TP yang sudah disetujui ke Semester Ganjil &amp; Genap beserta alokasi JP (aturan 80% materi / 20% asesmen).</p>
         </div>
     @else
-        {{-- KPI Ringkasan ATP & Peringatan Draft --}}
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ketuntasan TP Masuk ATP</div>
-                <div class="mt-1 flex items-baseline justify-between">
-                    <span class="text-xl font-extrabold text-slate-800">{{ $totalTeralokasi }} / {{ $totalApproved }}</span>
-                    <span class="rounded-full px-2 py-0.5 text-[11px] font-bold {{ $persenTeralokasi >= 100 && $totalApproved > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">{{ $persenTeralokasi }}%</span>
-                </div>
-                <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div class="h-full rounded-full {{ $persenTeralokasi >= 100 ? 'bg-emerald-500' : 'bg-violet-500' }}" style="width: {{ min(100, $persenTeralokasi) }}%"></div>
-                </div>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Alokasi JP Setahun</div>
-                <div class="mt-1 flex items-baseline gap-2">
-                    <span class="text-xl font-extrabold text-violet-700" id="kpiTotalJpAtp">{{ $totalJpAtp }} JP</span>
-                    <span class="text-[11px] text-slate-500">Ganjil {{ $jpGanjil }} · Genap {{ $jpGenap }}</span>
-                </div>
-                <div class="mt-1.5 text-[11px] text-slate-500">Maksimal disarankan 80% dari total JP efektif tahunan.</div>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">TP Belum Teralokasi</div>
-                <div class="mt-1 flex items-baseline gap-2">
-                    <span class="text-xl font-extrabold {{ $tpBelum->count() > 0 ? 'text-amber-600' : 'text-emerald-600' }}">{{ $tpBelum->count() }} TP</span>
-                    @if($draftCount > 0)
-                        <a href="{{ route('cbt.guru.tujuan.index', array_filter(['id_guru' => $idGuruSelected ?: null, 'mapel_id' => $mapelSelected, 'tingkat' => $tingkatSelected ?: null, 'status' => 'draft'])) }}"
-                           class="rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700 hover:bg-orange-100">
-                            + {{ $draftCount }} masih Draf
-                        </a>
-                    @endif
-                </div>
-                <div class="mt-1.5 text-[11px] text-slate-500">Hanya TP berstatus Disetujui &amp; Aktif yang masuk ATP.</div>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Versi ATP Tercatat</div>
-                @php $lastVer = $riwayatAtp->first(); @endphp
-                <div class="mt-1 flex items-baseline gap-2">
-                    <span class="text-xl font-extrabold text-slate-800">{{ $riwayatAtp->count() }}</span>
-                    @if($lastVer)
-                        <span class="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                            Terbaru: {{ strtoupper($lastVer->status) }} ({{ $lastVer->total_jp }} JP)
-                        </span>
-                    @endif
-                </div>
-                <div class="mt-1.5 text-[11px] text-slate-500">Setiap penerapan otomatis mengarsipkan versi sebelumnya.</div>
-            </div>
-        </div>
-
         @if($tingkatSelected === '' && $approvedTps->pluck('tingkat')->filter()->unique()->count() > 1)
             <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
                 <i class="ri ri-information-line mr-1"></i>
@@ -213,45 +164,45 @@
         <x-admin::card title="Penyusun ATP Otomatis AI (Aturan Kuota 80% JP TP · 20% Cadangan Asesmen)" icon="ri ri-sparkling-2-line" padding="p-4">
             <div class="grid grid-cols-1 gap-3 md:grid-cols-5 items-end">
                 <div>
-                    <label class="mb-1 block text-xs font-semibold text-slate-600" for="atpJpMinggu">JP / Minggu</label>
+                    <label class="mb-1 block text-xs font-semibold text-ink-muted" for="atpJpMinggu">JP / Minggu</label>
                     <input type="number" id="atpJpMinggu" min="1" max="16" value="3" oninput="hitungKuotaAtpHalaman(true)" class="{{ $inpSm }}">
                 </div>
                 <div>
-                    <label class="mb-1 block text-xs font-semibold text-slate-600" for="atpMingguEfektif">Minggu Efektif / Tahun</label>
+                    <label class="mb-1 block text-xs font-semibold text-ink-muted" for="atpMingguEfektif">Minggu Efektif / Tahun</label>
                     <input type="number" id="atpMingguEfektif" min="1" max="52" value="36" oninput="hitungKuotaAtpHalaman(true)" class="{{ $inpSm }}">
                 </div>
                 <div>
-                    <label class="mb-1 block text-xs font-semibold text-slate-600" for="atpJpTarget">Kuota JP Alokasi TP (80%)</label>
-                    <input type="number" id="atpJpTarget" min="2" max="300" value="86" class="{{ $inpSm }} font-bold text-violet-700">
+                    <label class="mb-1 block text-xs font-semibold text-ink-muted" for="atpJpTarget">Kuota JP Alokasi TP (80%)</label>
+                    <input type="number" id="atpJpTarget" min="2" max="300" value="86" class="{{ $inpSm }} font-bold text-primary-700">
                 </div>
                 <div>
-                    <label class="mb-1 block text-xs font-semibold text-slate-600" for="atpCatatan">Catatan Penyusunan AI</label>
+                    <label class="mb-1 block text-xs font-semibold text-ink-muted" for="atpCatatan">Catatan Penyusunan AI</label>
                     <input type="text" id="atpCatatan" placeholder="mis. Ganjil fokus konsep dasar..." class="{{ $inpSm }}">
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" id="btnAtpAiGenerate" onclick="generateAtpAiHalaman()"
-                            class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-violet-700 disabled:opacity-60 cursor-pointer">
+                            class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-primary-700 disabled:opacity-60 cursor-pointer">
                         <i class="ri ri-sparkling-line"></i> Susun ATP dengan AI
                     </button>
                 </div>
             </div>
-            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-200 bg-violet-50/70 px-3 py-2 text-xs text-violet-900">
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-200 bg-primary-50/70 px-3 py-2 text-xs text-primary-900">
                 <span id="atpKuotaInfoText">Total JP Efektif: 108 JP · Kuota Maks TP (80%): 86 JP · Cadangan Asesmen &amp; Proyek (20%): 22 JP</span>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="pilihSemuaTpAtp(true)" class="rounded border border-violet-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-violet-700 hover:bg-violet-100">Centang Semua</button>
-                    <button type="button" onclick="pilihSemuaTpAtp(false)" class="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">Kosongkan</button>
+                    <button type="button" onclick="pilihSemuaTpAtp(true)" class="rounded border border-primary-300 bg-surface px-2 py-0.5 text-[11px] font-semibold text-primary-700 hover:bg-primary-100">Centang Semua</button>
+                    <button type="button" onclick="pilihSemuaTpAtp(false)" class="rounded border border-line-strong bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink-muted hover:bg-surface-muted">Kosongkan</button>
                 </div>
             </div>
 
             {{-- Preview Hasil AI --}}
-            <div id="atpAiPreviewBox" class="mt-3 hidden space-y-3 rounded-xl border border-violet-200 bg-white p-4"></div>
+            <div id="atpAiPreviewBox" class="mt-3 hidden space-y-3 rounded-xl border border-primary-200 bg-surface p-4"></div>
         </x-admin::card>
 
         {{-- Matriks & Editor ATP Interaktif (Ganjil / Genap / Belum Teralokasi) --}}
-        <x-admin::card title="Matriks &amp; Editor Urutan ATP per Semester" icon="ri ri-table-line" padding="p-0">
+        <x-admin::card title="Matriks & Editor Urutan ATP per Semester" icon="ri ri-table-line" padding="p-0">
             <x-slot:actions>
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                    <span class="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-ink-muted">
                         Terpilih: <strong id="atpSelectedCount">{{ $approvedTps->count() }}</strong> TP · <strong id="atpDraftTotalJp">{{ $totalJpAtp }}</strong> JP
                     </span>
                     <button type="button" onclick="applyAtpTabelManual(true)"
@@ -266,9 +217,9 @@
             </x-slot:actions>
 
             @if($approvedTps->isEmpty())
-                <div class="px-5 py-10 text-center text-xs text-slate-500">
-                    <i class="ri ri-focus-3-line mb-2 text-3xl text-slate-300"></i>
-                    <p class="font-bold text-slate-700">Belum ada Tujuan Pembelajaran berstatus Disetujui pada scope ini.</p>
+                <div class="px-5 py-10 text-center text-xs text-ink-muted">
+                    <i class="ri ri-focus-3-line mb-2 text-3xl text-ink-muted"></i>
+                    <p class="font-bold text-ink">Belum ada Tujuan Pembelajaran berstatus Disetujui pada scope ini.</p>
                     <p class="mt-1">Buat atau setujui TP di halaman Tujuan Pembelajaran terlebih dahulu.</p>
                     <a href="{{ route('cbt.guru.tujuan.index', array_filter(['id_guru' => $idGuruSelected ?: null, 'mapel_id' => $mapelSelected, 'tingkat' => $tingkatSelected ?: null])) }}"
                        class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3.5 py-1.5 font-semibold text-white hover:bg-primary-700">
@@ -277,11 +228,11 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[820px] divide-y divide-slate-200 text-xs">
-                        <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <table class="w-full min-w-[820px] divide-y divide-line text-xs">
+                        <thead class="bg-surface-muted text-left text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                             <tr>
                                 <th class="w-10 px-3 py-3 text-center">
-                                    <input type="checkbox" id="atpCheckAll" checked onchange="pilihSemuaTpAtp(this.checked)" class="h-4 w-4 rounded border-slate-300 text-primary-600">
+                                    <input type="checkbox" id="atpCheckAll" checked onchange="pilihSemuaTpAtp(this.checked)" class="h-4 w-4 rounded border-line-strong text-primary-600">
                                 </th>
                                 <th class="w-24 px-3 py-3">Kode</th>
                                 <th class="w-20 px-2 py-3 text-center">Kelas</th>
@@ -291,12 +242,12 @@
                                 <th class="w-24 px-3 py-3 text-center">Alokasi JP</th>
                             </tr>
                         </thead>
-                        <tbody id="atpEditorBody" class="divide-y divide-slate-100">
+                        <tbody id="atpEditorBody" class="divide-y divide-line">
                             @foreach(['ganjil' => ['Semester Ganjil', $tpGanjil], 'genap' => ['Semester Genap', $tpGenap], 'belum' => ['Belum Teralokasi ke ATP', $tpBelum]] as $semKey => [$semJudul, $semRows])
                                 @if($semRows->isNotEmpty())
-                                    <tr class="bg-slate-100/80">
-                                        <td colspan="7" class="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                                            <i class="ri {{ $semKey === 'belum' ? 'ri-time-line text-amber-600' : 'ri-bookmark-3-line text-violet-600' }} mr-1"></i>
+                                    <tr class="bg-surface-muted/80">
+                                        <td colspan="7" class="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-ink">
+                                            <i class="ri {{ $semKey === 'belum' ? 'ri-time-line text-amber-600' : 'ri-bookmark-3-line text-primary-600' }} mr-1"></i>
                                             {{ $semJudul }} ({{ $semRows->count() }} TP &middot; {{ $semRows->sum(fn ($t) => (int) ($t->jp ?? 0)) }} JP)
                                         </td>
                                     </tr>
@@ -307,26 +258,26 @@
                                             $jpVal = ((int) ($tp->jp ?? 0) > 0) ? (int) $tp->jp : 4;
                                             $dimList = $tp->dimensiProfilList();
                                         @endphp
-                                        <tr class="atp-tp-row hover:bg-slate-50/70 align-top"
+                                        <tr class="atp-tp-row hover:bg-surface-muted/70 align-top"
                                             data-tp-id="{{ $tp->id }}"
                                             data-tp-kode="{{ $tp->kode ?: ('TP-'.$tp->id) }}"
                                             data-tp-tingkat="{{ $tp->tingkat ?? '' }}">
                                             <td class="px-3 py-3 text-center">
-                                                <input type="checkbox" class="atp-row-check h-4 w-4 rounded border-slate-300 text-primary-600" checked onchange="recalcAtpManualTotals()">
+                                                <input type="checkbox" class="atp-row-check h-4 w-4 rounded border-line-strong text-primary-600" checked onchange="recalcAtpManualTotals()">
                                             </td>
                                             <td class="px-3 py-3">
-                                                <span class="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono font-bold text-slate-700">{{ $tp->kode ?: '-' }}</span>
+                                                <span class="inline-flex rounded-full border border-line bg-surface-muted px-2 py-0.5 font-mono font-bold text-ink">{{ $tp->kode ?: '-' }}</span>
                                                 @if($tp->level_kognitif)
                                                     <span class="mt-1 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">{{ $tp->level_kognitif }}</span>
                                                 @endif
                                             </td>
-                                            <td class="px-2 py-3 text-center text-slate-600">
+                                            <td class="px-2 py-3 text-center text-ink-muted">
                                                 {{ $tp->tingkat ? 'Kls ' . $tp->tingkat : ($tp->fase ? 'Fase ' . $tp->fase : '-') }}
                                             </td>
                                             <td class="px-3 py-3">
-                                                <div class="font-medium leading-relaxed text-slate-800">{{ $tp->deskripsi }}</div>
+                                                <div class="font-medium leading-relaxed text-ink-strong">{{ $tp->deskripsi }}</div>
                                                 @if($tp->elemen_cp || $tp->materi_pokok)
-                                                    <div class="mt-1 text-[11px] text-slate-500">
+                                                    <div class="mt-1 text-[11px] text-ink-muted">
                                                         @if($tp->elemen_cp)<span><strong>Elemen:</strong> {{ $tp->elemen_cp }}</span>@endif
                                                         @if($tp->elemen_cp && $tp->materi_pokok) &middot; @endif
                                                         @if($tp->materi_pokok)<span><strong>Materi:</strong> {{ $tp->materi_pokok }}</span>@endif
@@ -335,7 +286,7 @@
                                                 @if($dimList !== [])
                                                     <div class="mt-1.5 flex flex-wrap gap-1">
                                                         @foreach($dimList as $dim)
-                                                            <span class="inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">{{ $dim }}</span>
+                                                            <span class="inline-flex rounded-full border border-primary-200 bg-primary-50 px-1.5 py-0.5 text-[10px] font-semibold text-primary-700">{{ $dim }}</span>
                                                         @endforeach
                                                     </div>
                                                 @endif
@@ -348,15 +299,15 @@
                                             </td>
                                             <td class="px-2 py-3 text-center">
                                                 <div class="inline-flex items-center gap-1">
-                                                    <input type="number" min="1" max="200" value="{{ $urutanVal }}" class="atp-row-urutan w-14 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-xs font-semibold text-slate-700">
+                                                    <input type="number" min="1" max="200" value="{{ $urutanVal }}" class="atp-row-urutan w-14 rounded-lg border border-line-strong bg-surface px-2 py-1 text-center text-xs font-semibold text-ink">
                                                     <div class="flex flex-col gap-0.5">
-                                                        <button type="button" onclick="geserRowAtp(this, -1)" class="rounded border border-slate-200 px-1 text-[10px] text-slate-500 hover:bg-slate-100" title="Naikkan"><i class="ri ri-arrow-up-s-line"></i></button>
-                                                        <button type="button" onclick="geserRowAtp(this, 1)" class="rounded border border-slate-200 px-1 text-[10px] text-slate-500 hover:bg-slate-100" title="Turunkan"><i class="ri ri-arrow-down-s-line"></i></button>
+                                                        <button type="button" onclick="geserRowAtp(this, -1)" class="rounded border border-line px-1 text-[10px] text-ink-muted hover:bg-surface-muted" title="Naikkan"><i class="ri ri-arrow-up-s-line"></i></button>
+                                                        <button type="button" onclick="geserRowAtp(this, 1)" class="rounded border border-line px-1 text-[10px] text-ink-muted hover:bg-surface-muted" title="Turunkan"><i class="ri ri-arrow-down-s-line"></i></button>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td class="px-3 py-3 text-center">
-                                                <input type="number" min="1" max="60" value="{{ $jpVal }}" oninput="recalcAtpManualTotals()" class="atp-row-jp w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-xs font-bold text-violet-700">
+                                                <input type="number" min="1" max="60" value="{{ $jpVal }}" oninput="recalcAtpManualTotals()" class="atp-row-jp w-16 rounded-lg border border-line-strong bg-surface px-2 py-1 text-center text-xs font-bold text-primary-700">
                                             </td>
                                         </tr>
                                     @endforeach
@@ -369,13 +320,13 @@
         </x-admin::card>
 
         {{-- Riwayat Versi ATP --}}
-        <x-admin::card title="Riwayat Versi &amp; Draf ATP" icon="ri ri-history-line" padding="p-4">
+        <x-admin::card title="Riwayat Versi & Draf ATP" icon="ri ri-history-line" padding="p-4">
             @if($riwayatAtp->isEmpty())
-                <p class="text-xs text-slate-500">Belum ada versi ATP tersimpan untuk ruang lingkup ini. Simpan Draft atau Terapkan ATP untuk mencatat versi.</p>
+                <p class="text-xs text-ink-muted">Belum ada versi ATP tersimpan untuk ruang lingkup ini. Simpan Draft atau Terapkan ATP untuk mencatat versi.</p>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full divide-y divide-slate-200 text-xs">
-                        <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <table class="w-full divide-y divide-line text-xs">
+                        <thead class="bg-surface-muted text-left text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                             <tr>
                                 <th class="px-3 py-2">Versi / Nama</th>
                                 <th class="px-3 py-2">Status</th>
@@ -385,31 +336,31 @@
                                 <th class="px-3 py-2 text-right">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody class="divide-y divide-line">
                             @foreach($riwayatAtp as $v)
                                 @php
                                     $vTone = match($v->status) {
                                         'applied' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
                                         'draft' => 'border-amber-200 bg-amber-50 text-amber-800',
-                                        default => 'border-slate-200 bg-slate-100 text-slate-600',
+                                        default => 'border-line bg-surface-muted text-ink-muted',
                                     };
                                 @endphp
-                                <tr class="hover:bg-slate-50/70">
+                                <tr class="hover:bg-surface-muted/70">
                                     <td class="px-3 py-2.5">
-                                        <div class="font-semibold text-slate-800">{{ $v->nama ?: ('Versi ATP #' . $v->id) }}</div>
-                                        <div class="text-[11px] text-slate-400">{{ $v->created_at?->format('d M Y H:i') }}</div>
+                                        <div class="font-semibold text-ink-strong">{{ $v->nama ?: ('Versi ATP #' . $v->id) }}</div>
+                                        <div class="text-[11px] text-ink-muted">{{ $v->created_at?->format('d M Y H:i') }}</div>
                                     </td>
                                     <td class="px-3 py-2.5">
                                         <span class="inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase {{ $vTone }}">{{ $v->status }}</span>
                                     </td>
-                                    <td class="px-3 py-2.5 text-slate-600">
+                                    <td class="px-3 py-2.5 text-ink-muted">
                                         {{ $v->tingkat ? 'Kelas ' . $v->tingkat : '-' }} {{ $v->fase ? '· Fase ' . $v->fase : '' }}
                                     </td>
-                                    <td class="px-3 py-2.5 font-bold text-violet-700">{{ $v->total_jp }} JP</td>
-                                    <td class="px-3 py-2.5 text-slate-600">{{ $v->user?->name ?? '-' }}</td>
+                                    <td class="px-3 py-2.5 font-bold text-primary-700">{{ $v->total_jp }} JP</td>
+                                    <td class="px-3 py-2.5 text-ink-muted">{{ $v->user?->name ?? '-' }}</td>
                                     <td class="px-3 py-2.5 text-right">
                                         <button type="button" onclick="pulihkanVersiAtpHalaman({{ $v->id }})"
-                                                class="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-100 cursor-pointer">
+                                                class="inline-flex items-center gap-1 rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1 text-[11px] font-semibold text-primary-700 hover:bg-primary-100 cursor-pointer">
                                             <i class="ri ri-history-line"></i> Terapkan Versi
                                         </button>
                                     </td>
@@ -550,9 +501,9 @@ function renderAtpAiPreviewHalaman(data) {
     if (!box) return;
     box.classList.remove('hidden');
 
-    let html = '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 text-xs">'
-        + '<div><span class="font-bold text-violet-800">Preview Hasil AI (' + escAtp(data.total_jp || 0) + ' JP)</span>'
-        + (data.catatan ? '<p class="mt-0.5 text-[11px] text-slate-600">' + escAtp(data.catatan) + '</p>' : '')
+    let html = '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5 text-xs">'
+        + '<div><span class="font-bold text-primary-800">Preview Hasil AI (' + escAtp(data.total_jp || 0) + ' JP)</span>'
+        + (data.catatan ? '<p class="mt-0.5 text-[11px] text-ink-muted">' + escAtp(data.catatan) + '</p>' : '')
         + '</div>'
         + '<div class="flex gap-2">'
         + '<button type="button" onclick="terapkanAtpAiHalaman(true)" class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"><i class="ri ri-draft-line mr-1"></i>Simpan Draft</button>'
@@ -560,19 +511,19 @@ function renderAtpAiPreviewHalaman(data) {
         + '</div></div>';
 
     (data.alur || []).forEach(function(sem) {
-        html += '<div class="rounded-xl border border-slate-200 overflow-hidden">'
-            + '<div class="flex items-center justify-between bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800">'
+        html += '<div class="rounded-xl border border-line overflow-hidden">'
+            + '<div class="flex items-center justify-between bg-surface-muted px-3.5 py-2 text-xs font-bold text-ink-strong">'
             + '<span>Semester ' + escAtp(sem.semester || '-') + '</span>'
-            + '<span class="text-violet-700">' + escAtp(sem.total_jp || 0) + ' JP</span></div>'
-            + '<table class="w-full text-left text-xs"><thead><tr class="border-b border-slate-100 text-[10px] uppercase text-slate-400">'
+            + '<span class="text-primary-700">' + escAtp(sem.total_jp || 0) + ' JP</span></div>'
+            + '<table class="w-full text-left text-xs"><thead><tr class="border-b border-line text-[10px] uppercase text-ink-muted">'
             + '<th class="px-3 py-1.5">#</th><th class="px-2 py-1.5">Kode</th><th class="px-2 py-1.5">TP</th><th class="px-2 py-1.5 text-center">JP</th><th class="px-3 py-1.5">Alasan Urutan</th></tr></thead><tbody>';
         (sem.items || []).forEach(function(it) {
-            html += '<tr class="border-b border-slate-50 align-top">'
-                + '<td class="px-3 py-1.5 text-slate-400">' + escAtp(it.urutan) + '</td>'
-                + '<td class="px-2 py-1.5 font-mono font-semibold text-slate-700">' + escAtp(it.kode) + '</td>'
-                + '<td class="px-2 py-1.5 text-slate-700">' + escAtp(it.tujuan) + '</td>'
-                + '<td class="px-2 py-1.5 text-center font-bold text-violet-700">' + escAtp(it.jp) + '</td>'
-                + '<td class="px-3 py-1.5 text-slate-500">' + escAtp(it.alasan) + '</td></tr>';
+            html += '<tr class="border-b border-line align-top">'
+                + '<td class="px-3 py-1.5 text-ink-muted">' + escAtp(it.urutan) + '</td>'
+                + '<td class="px-2 py-1.5 font-mono font-semibold text-ink">' + escAtp(it.kode) + '</td>'
+                + '<td class="px-2 py-1.5 text-ink">' + escAtp(it.tujuan) + '</td>'
+                + '<td class="px-2 py-1.5 text-center font-bold text-primary-700">' + escAtp(it.jp) + '</td>'
+                + '<td class="px-3 py-1.5 text-ink-muted">' + escAtp(it.alasan) + '</td></tr>';
         });
         html += '</tbody></table></div>';
     });

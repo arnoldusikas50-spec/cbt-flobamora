@@ -44,7 +44,7 @@
                         <i class="ri ri-route-line text-violet-600"></i>Buka Halaman ATP
                     </a>
                     <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.kurikulum.index', array_filter(['id_guru' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null, 'mapel_id' => $mapelSelected ?: null, 'tingkat' => $tingkatSelected ?: null, 'semester_id' => $semesterSelected ?: null])) }}">
-                        <i class="ri ri-flow-chart text-indigo-600"></i>Buka Studio 6-Tab
+                        <i class="ri ri-flow-chart text-indigo-600"></i>Buka Studio Kurikulum
                     </a>
                     <hr class="my-1 border-slate-200">
                     <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Impor &amp; Template</p>

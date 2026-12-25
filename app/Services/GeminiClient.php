@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\GeminiMaxTokensException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
@@ -86,9 +87,12 @@ class GeminiClient
 
         $gagal = null;
         $terpotong = false;
-        $sudahFallback404 = false;
+        $statusTerakhir = null;
+        $modelDicoba = [$model];
 
         for ($percobaan = 1; $percobaan <= $maxRetries; $percobaan++) {
+            $statusTerakhir = null;
+
             try {
                 // Kunci dikirim lewat header, bukan query string, supaya tidak tercatat di log proksi.
                 $response = Http::timeout($timeout)
@@ -126,26 +130,47 @@ class GeminiClient
                     $gagal = 'Respons AI tidak dapat dibaca sebagai JSON.'
                         .($finishReason !== '' ? " (finishReason: {$finishReason})" : '');
                 } else {
-                    if ($response->status() === 404 && ! $sudahFallback404 && $model !== self::DEFAULT_MODEL) {
-                        // Model lama (mis. gemini-2.5-flash) bisa ditolak 404 oleh API untuk kunci baru;
-                        // alihkan sekali ke model default terbaru agar fitur AI tetap berjalan.
-                        $sudahFallback404 = true;
-                        $model = self::DEFAULT_MODEL;
-                        $this->lastModel = $model;
-                        $url = "{$baseUri}/models/{$model}:generateContent";
-                        unset($payload['generationConfig']['thinkingConfig']);
-                        $percobaan--;
-                        continue;
-                    }
+                    $statusTerakhir = $response->status();
+                    $gagal = 'HTTP '.$statusTerakhir.' — '.mb_substr((string) $response->body(), 0, 200);
 
-                    $gagal = 'HTTP '.$response->status().' — '.mb_substr((string) $response->body(), 0, 200);
+                    if (in_array($statusTerakhir, [404, 429, 503], true)) {
+                        // 404 = model tidak tersedia untuk kunci ini (model legacy yang dipensiunkan),
+                        // 503 = model kelebihan beban di sisi Google, 429 = batas laju per model.
+                        // Ketiganya melekat pada model, jadi pindah ke model cadangan yang belum
+                        // dicoba sebelum mengulang model yang sama.
+                        $cadangan = self::modelCadangan($model, $modelDicoba);
+
+                        if ($cadangan !== null) {
+                            $modelDicoba[] = $model;
+                            $model = $cadangan;
+                            $this->lastModel = $model;
+                            $url = "{$baseUri}/models/{$model}:generateContent";
+                            if (str_starts_with($model, 'gemini-2.5')) {
+                                $payload['generationConfig']['thinkingConfig'] = ['thinkingBudget' => 0];
+                            } else {
+                                unset($payload['generationConfig']['thinkingConfig']);
+                            }
+                            $percobaan--;
+                            continue;
+                        }
+
+                        if ($statusTerakhir === 404) {
+                            // Model yang tidak tersedia tidak akan pulih dengan retry model yang sama.
+                            break;
+                        }
+                    }
                 }
             } catch (\Throwable $e) {
                 $gagal = $e->getMessage();
             }
 
             if ($percobaan < $maxRetries) {
-                sleep($retryDelay * $percobaan);
+                // 429/503: jeda eksponensial lebih panjang — lonjakan beban Google biasanya
+                // mereda dalam belasan detik, bukan 2-4 detik seperti jeda biasa.
+                $jeda = in_array($statusTerakhir, [429, 503], true)
+                    ? $retryDelay * (2 ** $percobaan)
+                    : $retryDelay * $percobaan;
+                sleep(min($jeda, 30));
             }
         }
 
@@ -153,7 +178,38 @@ class GeminiClient
             throw new GeminiMaxTokensException($maxOutputTokens);
         }
 
-        throw new InvalidArgumentException('Gagal memanggil Gemini AI: '.($gagal ?? 'penyebab tidak diketahui'));
+        Log::warning('GeminiClient gagal memanggil Gemini AI (model '.$this->lastModel.').', [
+            'status' => $statusTerakhir,
+            'error' => $gagal,
+        ]);
+
+        $pesan = match ($statusTerakhir) {
+            503 => 'layanan Gemini sedang mengalami beban tinggi (HTTP 503). Silakan coba lagi beberapa menit lagi.',
+            429 => 'batas permintaan Gemini tercapai (HTTP 429). Silakan tunggu sebentar lalu coba lagi.',
+            404 => 'model Gemini yang dipilih tidak tersedia untuk kunci API ini (HTTP 404). Pilih gemini-3.5-flash-lite di Pengaturan AI, lalu coba lagi.',
+            default => $gagal ?? 'penyebab tidak diketahui',
+        };
+
+        throw new InvalidArgumentException('Gagal memanggil Gemini AI: '.$pesan);
+    }
+
+    /**
+     * Model cadangan generasi saat ini untuk fallback 404/429/503, dari yang paling hemat.
+     * Model legacy 2.x sengaja tidak termasuk: untuk kunci API baru Google menolaknya
+     * dengan 404 "no longer available to new users", jadi model itu hanya akan menjadi
+     * model terakhir yang gagal.
+     *
+     * @param  array<int, string>  $modelDicoba
+     */
+    private static function modelCadangan(string $modelAktif, array $modelDicoba): ?string
+    {
+        foreach ([self::DEFAULT_MODEL, 'gemini-3.5-flash'] as $kandidat) {
+            if ($kandidat !== $modelAktif && ! in_array($kandidat, $modelDicoba, true)) {
+                return $kandidat;
+            }
+        }
+
+        return null;
     }
 
     /**

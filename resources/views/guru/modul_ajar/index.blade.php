@@ -23,7 +23,7 @@
             <span class="inline-flex items-center gap-1.5 rounded-full border border-primary-300 bg-primary-50 px-2.5 py-1 font-bold text-primary-700">
                 <span class="h-2 w-2 rounded-full bg-primary-600"></span>5. Modul Ajar
             </span>
-            <a href="{{ route('cbt.guru.kurikulum.index') }}" class="ml-auto font-semibold text-primary-600 hover:underline">Studio 6-Tab &rarr;</a>
+            <a href="{{ route('cbt.guru.kurikulum.index') }}" class="ml-auto font-semibold text-primary-600 hover:underline">Studio Kurikulum &rarr;</a>
         </div>
     </div>
 

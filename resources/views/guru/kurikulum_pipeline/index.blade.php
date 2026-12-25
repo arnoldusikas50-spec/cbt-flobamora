@@ -12,6 +12,8 @@
 @php
     $inpSel = 'w-full cursor-pointer rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
     $inp = 'w-full rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    // Input angka kompak: spin button bawaan input number menutupi angka di kolom sempit (#/JP), jadi disembunyikan.
+    $inpNum = 'w-full rounded-lg border border-line-strong bg-surface px-1.5 py-1.5 text-center text-xs font-medium text-ink-strong shadow-xs transition [appearance:textfield] focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
     $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
     $btnPrimary = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50';
     $btnSuccess = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50';
@@ -309,22 +311,21 @@
                 </div>
 
                 {{-- 6 Tab Navigasi: geser horizontal di layar kecil, nomor langkah + tanda selesai --}}
-                <div class="mt-2.5 flex gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible" role="tablist" aria-label="Tahap Studio Perangkat Ajar">
+                <div class="mt-2.5 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap lg:overflow-visible" role="tablist" aria-label="Tahap Studio Perangkat Ajar">
                     @php
                         $tabsStudio = [
                             ['id' => 0, 'label' => 'Input & CP', 'title' => 'Input parameter dan pilih CP acuan', 'icon' => 'ri-book-open-line', 'badge' => 'cpRows.length', 'done' => 'cpRows.length > 0'],
                             ['id' => 1, 'label' => 'TP & ATP', 'title' => 'TP & ATP (kuota 80% JP)', 'icon' => 'ri-route-line', 'badge' => 'tpRows.length', 'done' => 'hasSavedTp()'],
                             ['id' => 2, 'label' => 'KKTP 4 Level', 'title' => 'KKTP rubrik 4 level', 'icon' => 'ri-scales-3-line', 'badge' => null, 'done' => "savedTpRows().some(t => t.kktp_rubrik && t.kktp_rubrik.mahir)"],
                             ['id' => 3, 'label' => 'Pengalaman PM', 'title' => 'Pengalaman Belajar Pembelajaran Mendalam', 'icon' => 'ri-mental-health-line', 'badge' => 'pbRows.length', 'done' => 'pbRows.length > 0'],
-                            ['id' => 4, 'label' => 'Sebaran & Modul', 'title' => 'Sebaran Materi & Modul Ajar AI', 'icon' => 'ri-file-list-3-line', 'badge' => 'modulRows.length', 'done' => 'modulRows.length > 0'],
-                            ['id' => 5, 'label' => 'Dimensi & Ekspor', 'title' => 'Dimensi Profil & Ekspor Excel 8-Sheet', 'icon' => 'ri-file-excel-2-line', 'badge' => null, 'done' => null],
+                            ['id' => 4, 'label' => 'Modul Ajar', 'title' => 'Modul Ajar AI', 'icon' => 'ri-file-list-3-line', 'badge' => 'modulRows.length', 'done' => 'modulRows.length > 0'],
                         ];
                     @endphp
                     @foreach($tabsStudio as $tb)
                         <button type="button" role="tab" id="studio-tab-{{ $tb['id'] }}" aria-controls="studio-panel-{{ $tb['id'] }}"
                                 :aria-selected="tab === {{ $tb['id'] }}"
                                 @click="goToTab({{ $tb['id'] }})"
-                                @keydown.arrow-right.prevent="goToTab(Math.min(5, tab + 1), true)"
+                                @keydown.arrow-right.prevent="goToTab(Math.min(4, tab + 1), true)"
                                 @keydown.arrow-left.prevent="goToTab(Math.max(0, tab - 1), true)"
                                 :class="tab === {{ $tb['id'] }} ? 'bg-primary-600 text-white border-primary-600 shadow-xs' : 'bg-surface text-ink border-line hover:bg-surface-muted'"
                                 class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition"
@@ -500,13 +501,13 @@
                         <table class="w-full border-collapse text-xs">
                             <thead class="sticky top-0 z-10 border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted shadow-xs">
                                 <tr>
-                                    <th class="w-12 px-2 py-2 text-center">#</th>
+                                    <th class="w-20 px-2 py-2 text-center">#</th>
                                     <th class="w-24 px-2 py-2 text-left">Kode</th>
-                                    <th class="w-40 px-2 py-2 text-left">Elemen &amp; Materi</th>
-                                    <th class="min-w-[240px] px-2 py-2 text-left">Tujuan Pembelajaran</th>
+                                    <th class="w-60 px-2 py-2 text-left">Elemen &amp; Materi</th>
+                                    <th class="min-w-[220px] px-2 py-2 text-left">Tujuan Pembelajaran</th>
                                     <th class="w-48 px-2 py-2 text-left">Dimensi Profil</th>
                                     <th class="w-28 px-2 py-2 text-left">Semester</th>
-                                    <th class="w-16 px-2 py-2 text-center">JP</th>
+                                    <th class="w-20 px-2 py-2 text-center">JP</th>
                                     <th class="w-10 px-2 py-2 text-center"></th>
                                 </tr>
                             </thead>
@@ -520,11 +521,11 @@
                                 </template>
                                 <template x-for="(tp, idx) in tpRows" :key="idx">
                                     <tr class="align-top hover:bg-surface-muted/40">
-                                        <td class="px-1.5 py-1.5"><input type="number" min="1" x-model.number="tp.urutan" :aria-label="'Urutan TP ke-' + (idx + 1)" class="{{ $inp }} text-center"></td>
+                                        <td class="px-1.5 py-1.5"><input type="number" min="1" x-model.number="tp.urutan" :aria-label="'Urutan TP ke-' + (idx + 1)" class="{{ $inpNum }}"></td>
                                         <td class="px-1.5 py-1.5"><input type="text" maxlength="20" x-model="tp.kode" :aria-label="'Kode TP ' + (tp.kode || (idx + 1))" class="{{ $inp }} font-mono uppercase"></td>
                                         <td class="space-y-1 px-1.5 py-1.5">
-                                            <input type="text" maxlength="100" x-model="tp.elemen_cp" placeholder="Elemen CP" :aria-label="'Elemen CP TP ' + (tp.kode || (idx + 1))" class="{{ $inp }}">
-                                            <input type="text" maxlength="255" x-model="tp.materi_pokok" placeholder="Topik / Materi" :aria-label="'Topik materi TP ' + (tp.kode || (idx + 1))" class="{{ $inp }}">
+                                            <input type="text" maxlength="100" x-model="tp.elemen_cp" placeholder="Elemen CP" :title="tp.elemen_cp" :aria-label="'Elemen CP TP ' + (tp.kode || (idx + 1))" class="{{ $inp }}">
+                                            <input type="text" maxlength="255" x-model="tp.materi_pokok" placeholder="Topik / Materi" :title="tp.materi_pokok" :aria-label="'Topik materi TP ' + (tp.kode || (idx + 1))" class="{{ $inp }}">
                                         </td>
                                         <td class="px-1.5 py-1.5"><textarea rows="2" x-model="tp.deskripsi" :aria-label="'Tujuan Pembelajaran ' + (tp.kode || (idx + 1))" class="{{ $inp }} resize-y"></textarea></td>
                                         <td class="px-1.5 py-1.5">
@@ -548,7 +549,7 @@
                                    :class="tpRows.slice(0, idx + 1).reduce((acc, r) => acc + Math.max(0, Number(r.jp || 0)), 0) > jpMaksTp() ? 'ring-2 ring-rose-400' : ''"
                                    :aria-invalid="tpRows.slice(0, idx + 1).reduce((acc, r) => acc + Math.max(0, Number(r.jp || 0)), 0) > jpMaksTp()"
                                    :title="tpRows.slice(0, idx + 1).reduce((acc, r) => acc + Math.max(0, Number(r.jp || 0)), 0) > jpMaksTp() ? 'Kumulatif JP sampai baris ini melewati kuota 80%' : null"
-                                   class="{{ $inp }} text-center"></td>
+                                   class="{{ $inpNum }}"></td>
                                         <td class="px-1.5 py-1.5 text-center">
                                             <button type="button" @click="hapusBarisTp(idx)" class="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-600 hover:text-white" title="Hapus baris TP" aria-label="Hapus baris TP">
                                                 <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
@@ -684,238 +685,69 @@
 
                     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
                         <button type="button" @click="goToTab(2)" class="{{ $btnOutline }}"><i class="ri ri-arrow-left-line" aria-hidden="true"></i> KKTP 4 Level</button>
-                        <button type="button" @click="goToTab(4)" class="{{ $btnNext }}">Lanjut: Sebaran &amp; Modul<i class="ri ri-arrow-right-line" aria-hidden="true"></i></button>
+                        <button type="button" @click="goToTab(4)" class="{{ $btnNext }}">Lanjut: Modul Ajar<i class="ri ri-arrow-right-line" aria-hidden="true"></i></button>
                     </div>
                 </section>
 
-                {{-- ── TAB 5: SEBARAN MATERI & MODUL AJAR AI ─────────────────── --}}
+                {{-- ── TAB 5: MODUL AJAR (dibuat di halaman Modul Ajar) ── --}}
                 <section x-show="tab === 4" x-cloak id="studio-panel-4" role="tabpanel" aria-labelledby="studio-tab-4" class="space-y-4">
                     <div>
-                        <h4 class="text-sm font-bold text-ink-strong">5. Sebaran &amp; Modul Ajar AI</h4>
-                        <p class="mt-0.5 text-xs text-ink-muted">Susun Sebaran Materi (RPE) terlebih dahulu, lalu tautkan sebarannya saat menyusun Modul Ajar dari TP terpilih. Keduanya berjalan berdampingan.</p>
+                        <h4 class="text-sm font-bold text-ink-strong">5. Modul Ajar AI</h4>
+                        <p class="mt-0.5 text-xs text-ink-muted">Modul Ajar dan Sebaran Materi dibuat di halaman masing-masing; di sini cukup membuka atau mengunduh dokumen yang sudah tersusun.</p>
                     </div>
-                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <div class="rounded-xl border border-line bg-surface-muted/30 p-3.5 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-ink-strong">
-                                    <i class="ri ri-calendar-check-line mr-1 text-primary-600"></i>1. Sebaran Materi (RPE)
-                                </h4>
-                                <a href="{{ route('cbt.guru.sebaran.index') }}" class="text-[0.72rem] font-semibold text-primary hover:underline">Semua Sebaran</a>
-                            </div>
-                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                <div class="sm:col-span-2">
-                                    <label class="{{ $lbl }}" for="st_seb_nama">Nama Dokumen (opsional)</label>
-                                    <input type="text" id="st_seb_nama" x-model="sebaranForm.nama_dokumen" placeholder="Otomatis dari mapel &amp; semester" class="{{ $inp }}">
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}" for="st_seb_tot_m">Total Minggu</label>
-                                    <input type="number" min="10" max="26" id="st_seb_tot_m" x-model.number="sebaranForm.total_minggu_semester" class="{{ $inp }}">
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}" for="st_seb_non_m">Non-Efektif</label>
-                                    <input type="number" min="0" max="10" id="st_seb_non_m" x-model.number="sebaranForm.minggu_tidak_efektif" class="{{ $inp }}">
-                                </div>
-                                <div class="sm:col-span-2">
-                                    <label class="{{ $lbl }}" for="st_seb_fokus">Fokus Materi (opsional)</label>
-                                    <input type="text" id="st_seb_fokus" x-model="sebaranForm.fokus_materi" placeholder="Penekanan topik/proyek..." class="{{ $inp }}">
-                                </div>
-                                <p class="text-[0.7rem] text-ink-muted sm:col-span-2">
-                                    <i class="ri ri-calculator-line mr-1" aria-hidden="true"></i>Minggu efektif: <strong class="text-ink-strong" x-text="Math.max(0, (Number(sebaranForm.total_minggu_semester) || 0) - (Number(sebaranForm.minggu_tidak_efektif) || 0))">16</strong>
-                                    (= total minggu dikurangi minggu non-efektif)
-                                </p>
-                            </div>
-                            <button type="button" @click="generateSebaranAi()" :disabled="busy || !hasSavedTp()" class="{{ $btnPrimary }}">
-                                <i class="ri" :class="busy ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'" aria-hidden="true"></i>
-                                <span>Susun Sebaran Materi (AI)</span>
-                            </button>
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted/30 px-3.5 py-2.5 text-xs">
+                        <span class="inline-flex items-center gap-1.5 text-ink-muted">
+                            <i class="ri ri-calendar-check-line text-primary-600" aria-hidden="true"></i>
+                            Sebaran Materi (RPE) dibuat dan dikelola di halaman Sebaran.
+                        </span>
+                        <a href="{{ route('cbt.guru.sebaran.index') }}" class="{{ $btnOutline }}">
+                            Buka Sebaran Materi<i class="ri ri-arrow-right-line" aria-hidden="true"></i>
+                        </a>
+                    </div>
 
-                            <template x-if="sebaranRows.length > 0">
-                                <div class="space-y-1 border-t border-line pt-2 text-xs">
-                                    <template x-for="sb in sebaranRows" :key="sb.id">
-                                        <div class="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5">
-                                            <span class="truncate font-semibold text-ink-strong" x-text="sb.kode_sebaran + ' · ' + sb.nama_dokumen"></span>
-                                            <a :href="'{{ url('cbt/sebaran') }}/' + sb.id" class="shrink-0 font-semibold text-primary hover:underline">Detail</a>
-                                        </div>
-                                    </template>
-                                </div>
-                            </template>
+                    <div class="rounded-xl border border-line bg-surface-muted/30 p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-ink-strong">
+                                <i class="ri ri-book-open-line mr-1 text-emerald-600"></i>Modul Ajar Tersusun (<span x-text="modulRows.length"></span>)
+                            </h4>
+                            <span class="flex flex-wrap items-center gap-2">
+                                <a href="{{ route('cbt.guru.modul_ajar.generator') }}" class="{{ $btnPrimary }}">
+                                    Buka Generator Modul Ajar<i class="ri ri-arrow-right-line" aria-hidden="true"></i>
+                                </a>
+                                <a href="{{ route('cbt.guru.modul_ajar.index', ['subject_id' => $data['subject_id']]) }}" class="{{ $btnOutline }}">Daftar Modul</a>
+                            </span>
                         </div>
 
-                        <div class="rounded-xl border border-line bg-surface-muted/30 p-3.5 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-ink-strong">
-                                    <i class="ri ri-book-open-line mr-1 text-emerald-600"></i>2. Generate Modul Ajar AI
-                                </h4>
-                                <a href="{{ route('cbt.guru.modul_ajar.index', ['subject_id' => $data['subject_id']]) }}" class="text-[0.72rem] font-semibold text-primary hover:underline">Daftar Modul</a>
-                            </div>
-
-                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                <div class="sm:col-span-2">
-                                    <label class="{{ $lbl }}" for="st_mod_judul">Judul / Topik (opsional)</label>
-                                    <input type="text" id="st_mod_judul" x-model="modulForm.judul" placeholder="Otomatis dari materi pokok TP" class="{{ $inp }}">
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}" for="st_mod_model">Model Pembelajaran</label>
-                                    <select id="st_mod_model" x-model.number="modulForm.model_pembelajaran_id" class="{{ $inpSel }}">
-                                        <template x-for="m in modelsMaster" :key="m.id"><option :value="m.id" x-text="m.nama"></option></template>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}" for="st_mod_tpl">Template Standar</label>
-                                    <select id="st_mod_tpl" x-model.number="modulForm.modul_template_id" class="{{ $inpSel }}">
-                                        <template x-for="tpl in templatesMaster" :key="tpl.id"><option :value="tpl.id" x-text="tpl.nama"></option></template>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}" for="st_mod_seb">Tautan Sebaran (opsional)</label>
-                                    <select id="st_mod_seb" x-model="modulForm.sebaran_id" class="{{ $inpSel }}">
-                                        <option value="">-- Tanpa Sebaran --</option>
-                                        <template x-for="sb in sebaranRows" :key="sb.id"><option :value="sb.id" x-text="sb.kode_sebaran + ' - ' + sb.nama_dokumen"></option></template>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}" for="st_mod_pert">Pertemuan (1–6)</label>
-                                    <input type="number" min="1" max="6" id="st_mod_pert" x-model.number="modulForm.jumlah_pertemuan" class="{{ $inp }}">
-                                </div>
-                            </div>
-
-                            <div>
-                                <div class="mb-1 flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-ink-muted">Pilih TP (<span x-text="modulForm.tp_ids.length"></span>):</span>
-                                    <button type="button" @click="toggleSemuaTpModul()" class="cursor-pointer font-semibold text-primary hover:underline">
-                                        <span x-text="(savedTpRows().length > 0 && modulForm.tp_ids.length === savedTpRows().length) ? 'Batal Semua' : 'Pilih Semua'">Pilih Semua</span>
-                                    </button>
-                                </div>
-                                <div class="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-line bg-surface p-2 text-xs">
-                                    <template x-if="!hasSavedTp()"><div class="px-1 py-2 text-center text-ink-muted">Belum ada TP tersimpan — simpan TP pada langkah 2 terlebih dahulu.</div></template>
-                                    <template x-for="tp in savedTpRows()" :key="tp.id">
-                                        <label class="flex cursor-pointer items-start gap-2 rounded p-1.5 transition hover:bg-surface-muted"
-                                               :class="modulForm.tp_ids.includes(tp.id) ? 'bg-primary-50/70 ring-1 ring-primary-200' : ''"
-                                               :title="tp.deskripsi">
-                                            <input type="checkbox" :value="tp.id" x-model="modulForm.tp_ids" class="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-line-strong text-primary-600">
-                                            <span class="min-w-0 flex-1 line-clamp-2 leading-snug"><strong class="font-mono text-primary" x-text="tp.kode"></strong> — <span x-text="tp.materi_pokok || tp.deskripsi"></span></span>
-                                        </label>
-                                    </template>
-                                </div>
-                            </div>
-
-                            <button type="button" @click="generateModulAi()" :disabled="busy || modulForm.tp_ids.length === 0" class="{{ $btnSuccess }}">
-                                <i class="ri" :class="busy ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-2-line'" aria-hidden="true"></i>
-                                <span>Susun Modul Ajar Lengkap (AI)</span>
-                            </button>
-
-                            <template x-if="modulRows.length > 0">
-                                <div class="space-y-1 border-t border-line pt-2 text-xs">
-                                    <template x-for="md in modulRows" :key="md.id">
-                                        <div class="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5">
-                                            <span class="truncate font-semibold text-ink-strong" x-text="md.judul"></span>
-                                            <div class="flex items-center gap-2 shrink-0">
-                                                <a :href="'{{ url('cbt/modul-ajar') }}/' + md.id" class="font-semibold text-primary hover:underline">Buka</a>
-                                                <a :href="'{{ url('cbt/modul-ajar') }}/' + md.id + '/export/docx'" class="font-semibold text-sky-700 hover:underline">.docx</a>
-                                                <a :href="'{{ url('cbt/modul-ajar') }}/' + md.id + '/export/pdf'" class="font-semibold text-rose-700 hover:underline">.pdf</a>
-                                            </div>
+                        <template x-if="modulRows.length > 0">
+                            <div class="space-y-1 text-xs">
+                                <template x-for="md in modulRows" :key="md.id">
+                                    <div class="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 transition hover:border-line-strong">
+                                        <span class="min-w-0 flex-1 truncate font-semibold text-ink-strong" x-text="md.judul" :title="md.judul"></span>
+                                        <div class="flex shrink-0 items-center gap-1.5">
+                                            <a :href="'{{ url('cbt/modul-ajar') }}/' + md.id" title="Buka Modul" :aria-label="'Buka modul: ' + md.judul"
+                                               class="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100">
+                                                <i class="ri ri-eye-line" aria-hidden="true"></i>
+                                            </a>
+                                            <a :href="'{{ url('cbt/modul-ajar') }}/' + md.id + '/export/docx'" title="Unduh Word (.docx)" :aria-label="'Unduh Word: ' + md.judul"
+                                               class="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition hover:bg-blue-100">
+                                                <i class="ri ri-file-word-2-line" aria-hidden="true"></i>
+                                            </a>
+                                            <a :href="'{{ url('cbt/modul-ajar') }}/' + md.id + '/export/pdf'" title="Unduh PDF" :aria-label="'Unduh PDF: ' + md.judul"
+                                               class="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100">
+                                                <i class="ri ri-file-pdf-2-line" aria-hidden="true"></i>
+                                            </a>
                                         </div>
-                                    </template>
-                                </div>
-                            </template>
-                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        <template x-if="modulRows.length === 0">
+                            <p class="text-xs text-ink-muted">Belum ada Modul Ajar tersusun untuk scope ini. <a href="{{ route('cbt.guru.modul_ajar.generator') }}" class="font-semibold text-primary hover:underline">Susun lewat Generator Modul Ajar</a>.</p>
+                        </template>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
                         <button type="button" @click="goToTab(3)" class="{{ $btnOutline }}"><i class="ri ri-arrow-left-line" aria-hidden="true"></i> Pengalaman PM</button>
-                        <button type="button" @click="goToTab(5)" class="{{ $btnNext }}">Lanjut: Dimensi &amp; Ekspor<i class="ri ri-arrow-right-line" aria-hidden="true"></i></button>
-                    </div>
-                </section>
-
-                {{-- ── TAB 6: DIMENSI & EKSPOR EXCEL 8-SHEET ────────────────── --}}
-                <section x-show="tab === 5" x-cloak id="studio-panel-5" role="tabpanel" aria-labelledby="studio-tab-5" class="space-y-3.5">
-                    <div>
-                        <h4 class="text-sm font-bold text-ink-strong">6. Dimensi &amp; Ekspor Excel</h4>
-                        <p class="mt-0.5 text-xs text-ink-muted">Periksa sebaran Dimensi Profil Lulusan pada TP, lalu unduh Paket Perangkat Ajar lengkap (8 sheet) untuk keperluan administrasi.</p>
-                    </div>
-                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <div class="overflow-x-auto rounded-lg border border-line">
-                            <table class="w-full border-collapse text-xs">
-                                <thead class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
-                                    <tr>
-                                        <th class="px-3 py-2 text-left">Dimensi Profil Lulusan</th>
-                                        <th class="w-40 px-3 py-2 text-left">Sebaran</th>
-                                        <th class="w-16 px-3 py-2 text-center">TP</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-line">
-                                    <template x-if="dimensiMaster.length === 0">
-                                        <tr><td colspan="3" class="px-3 py-6 text-center text-ink-muted">Belum ada master dimensi profil.</td></tr>
-                                    </template>
-                                    <template x-for="d in dimensiSummary()" :key="d.nama">
-                                        <tr>
-                                            <td class="px-3 py-1.5 font-medium text-ink-strong" x-text="d.nama"></td>
-                                            <td class="px-3 py-1.5">
-                                                <span class="block h-2 overflow-hidden rounded-full bg-surface-muted" role="img" :aria-label="d.nama + ': ' + d.count + ' TP'">
-                                                    <span class="block h-full rounded-full transition-all" :class="d.count > 0 ? 'bg-primary-500' : 'bg-transparent'" :style="'width:' + (dimensiSummaryMax() > 0 ? Math.round(d.count / dimensiSummaryMax() * 100) : 0) + '%'"></span>
-                                                </span>
-                                            </td>
-                                            <td class="px-3 py-1.5 text-center font-bold" :class="d.count > 0 ? 'text-primary-600' : 'text-ink-muted'" x-text="d.count"></td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <form method="POST" action="{{ route('cbt.guru.kurikulum.studio.export_excel') }}" class="space-y-3 rounded-xl border border-line bg-surface-muted/30 p-3.5">
-                            @csrf
-                            <input type="hidden" name="mapel_id" value="{{ $data['subject_id'] }}">
-                            <input type="hidden" name="teacher_id" value="{{ $idGuruSelected }}">
-                            <input type="hidden" name="tingkat" value="{{ $data['tingkat'] }}">
-                            <input type="hidden" name="fase" value="{{ $data['fase'] }}">
-                            <input type="hidden" name="tahun_id" value="{{ $data['tahun_id'] }}">
-                            <input type="hidden" name="semester_id" value="{{ $data['semester_id'] }}">
-                            <input type="hidden" name="jp_per_minggu" :value="jpPerMinggu">
-                            <input type="hidden" name="minggu_efektif" :value="mingguEfektif">
-
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-ink-strong">
-                                <i class="ri ri-file-excel-2-line mr-1 text-emerald-600"></i>Paket Perangkat Ajar (.xlsx — 8 Sheet)
-                            </h4>
-                            <p class="text-[0.72rem] text-ink-muted">
-                                Berisi: <code>CP</code>, <code>TP</code>, <code>ATP</code> (<code>SUMIFS</code>), <code>KKTP</code>, <code>Pengalaman Belajar PM</code>, <code>Sebaran Dimensi</code> (<code>COUNTIF</code>), <code>Rekap KKTP</code>, dan <code>Catatan</code>.
-                            </p>
-
-                            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                <div>
-                                    <label class="{{ $lbl }}" for="st_xl_kelas">Daftar Siswa Kelas (opsional)</label>
-                                    <select id="st_xl_kelas" name="classroom_id" class="{{ $inpSel }}">
-                                        <option value="">-- Daftar manual --</option>
-                                        @foreach(($studio['classrooms'] ?? []) as $cls)
-                                            <option value="{{ $cls->id }}">{{ $cls->name }} (Kls {{ $cls->level }})</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}" for="st_xl_thr">Level Minimal Tercapai</label>
-                                    <select id="st_xl_thr" name="level_minimal" class="{{ $inpSel }}">
-                                        <option value="1">1 = Belum Layak</option>
-                                        <option value="2" selected>2 = Layak</option>
-                                        <option value="3">3 = Cakap</option>
-                                        <option value="4">4 = Mahir</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="{{ $lbl }}" for="st_xl_nama">Nama Siswa Manual (1 baris per nama)</label>
-                                <textarea id="st_xl_nama" name="student_names" rows="3" class="{{ $inp }}" placeholder="Andi Pratama&#10;Budi Santoso"></textarea>
-                                <p class="mt-1 text-[0.7rem] text-ink-muted">Daftar dari kelas terpilih dipakai bila berisi siswa; daftar manual hanya dipakai bila kelas tidak dipilih/kosong.</p>
-                            </div>
-
-                            <button type="submit" class="{{ $btnSuccess }}">
-                                <i class="ri ri-download-2-line" aria-hidden="true"></i> Unduh Excel (.xlsx)
-                            </button>
-                        </form>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-                        <button type="button" @click="goToTab(4)" class="{{ $btnOutline }}"><i class="ri ri-arrow-left-line" aria-hidden="true"></i> Sebaran &amp; Modul</button>
-                        <span class="text-xs text-ink-muted">Selesai — paket dapat diunduh dari kartu ringkasan di atas atau bilah Alur Kurikulum pada halaman TP/ATP/Sebaran.</span>
                     </div>
                 </section>
 
@@ -971,8 +803,6 @@ function kurikulumStudio() {
 
     const initialCpRows = @json($studio['cp_rows']);
     const initialTpRows = @json($studio['tp_rows']).map(normalizeTp);
-    const initialModels = @json($studio['models']);
-    const initialTemplates = @json($studio['templates']);
 
     return {
         tab: 0,
@@ -988,26 +818,9 @@ function kurikulumStudio() {
         jumlahTpRequest: 0,
         tpRows: initialTpRows,
         pbRows: @json($studio['pb_rows']),
-        sebaranRows: @json($studio['sebaran_rows']),
         modulRows: @json($studio['modul_rows']),
-        modelsMaster: initialModels,
-        templatesMaster: initialTemplates,
         semestersTahun: @json($studio['semesters_tahun']),
         dimensiMaster: @json($studio['dimensi_master']),
-        sebaranForm: {
-            nama_dokumen: '',
-            total_minggu_semester: 18,
-            minggu_tidak_efektif: 2,
-            fokus_materi: '',
-        },
-        modulForm: {
-            judul: '',
-            sebaran_id: '',
-            model_pembelajaran_id: initialModels[0]?.id || '',
-            modul_template_id: initialTemplates[0]?.id || '',
-            jumlah_pertemuan: 2,
-            tp_ids: initialTpRows.filter(t => t.id).slice(0, 2).map(t => t.id),
-        },
 
         jpTersedia() {
             return Math.max(1, Number(this.jpPerMinggu || 1)) * Math.max(1, Number(this.mingguEfektif || 1));
@@ -1033,15 +846,6 @@ function kurikulumStudio() {
             if (idx >= 0) tp.dimensi_profil.splice(idx, 1);
             else tp.dimensi_profil.push(dim);
         },
-        dimensiSummary() {
-            return this.dimensiMaster.map(nama => ({
-                nama,
-                count: this.tpRows.filter(tp => this.hasDimensi(tp, nama)).length,
-            }));
-        },
-        dimensiSummaryMax() {
-            return Math.max(0, ...this.dimensiSummary().map(d => d.count));
-        },
         tambahBarisTp() {
             const next = this.tpRows.length + 1;
             const prefix = scopeCtx.fase || scopeCtx.tingkat || 'TP';
@@ -1054,10 +858,6 @@ function kurikulumStudio() {
         },
         hapusBarisTp(idx) {
             this.tpRows.splice(idx, 1);
-        },
-        toggleSemuaTpModul() {
-            const allIds = this.savedTpRows().map(t => t.id);
-            this.modulForm.tp_ids = this.modulForm.tp_ids.length === allIds.length ? [] : allIds;
         },
         setNotice(type, text) {
             this.notice = { type, text };
@@ -1126,9 +926,6 @@ function kurikulumStudio() {
             }, 'Menyimpan TP & alokasi ATP...');
             if (!res) return;
             this.tpRows = (res.data.rows || []).map(normalizeTp);
-            if (this.modulForm.tp_ids.length === 0) {
-                this.modulForm.tp_ids = this.savedTpRows().slice(0, 2).map(t => t.id);
-            }
             this.setNotice('success', res.message);
         },
         async susunAtpAi() {
@@ -1176,35 +973,6 @@ function kurikulumStudio() {
                 items: this.pbRows,
             }, 'Menyimpan pengalaman belajar PM & menyinkronkan ke Sebaran...');
             if (res) this.setNotice('success', res.message);
-        },
-        async generateSebaranAi() {
-            const res = await this.postJson('{{ route("cbt.guru.kurikulum.studio.generate_sebaran") }}', {
-                nama_dokumen: this.sebaranForm.nama_dokumen,
-                jp_per_minggu: this.jpPerMinggu,
-                total_minggu_semester: this.sebaranForm.total_minggu_semester,
-                minggu_tidak_efektif: this.sebaranForm.minggu_tidak_efektif,
-                fokus_materi: this.sebaranForm.fokus_materi,
-                use_ai: true,
-            }, 'Menyusun Sebaran Materi RPE dengan AI...');
-            if (!res) return;
-            this.sebaranRows.unshift(res.data.sebaran);
-            this.modulForm.sebaran_id = res.data.sebaran.id;
-            this.setNotice('success', res.message);
-        },
-        async generateModulAi() {
-            const res = await this.postJson('{{ route("cbt.guru.kurikulum.studio.generate_modul") }}', {
-                sebaran_id: this.modulForm.sebaran_id || null,
-                model_pembelajaran_id: this.modulForm.model_pembelajaran_id,
-                modul_template_id: this.modulForm.modul_template_id,
-                judul: this.modulForm.judul,
-                jumlah_pertemuan: this.modulForm.jumlah_pertemuan,
-                tp_ids: this.modulForm.tp_ids,
-                academic_year_id: scopeCtx.tahun_id,
-                academic_semester_id: scopeCtx.semester_id,
-            }, 'Menyusun Modul Ajar lengkap (Unit, Identifikasi, Desain, Kegiatan, Asesmen, Lampiran) dengan AI...');
-            if (!res) return;
-            this.modulRows.unshift(res.data.modul);
-            this.setNotice('success', res.message);
         },
     };
 }

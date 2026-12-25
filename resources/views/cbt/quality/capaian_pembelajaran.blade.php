@@ -86,7 +86,7 @@
                 <span>6. Modul Ajar</span>
             </a>
             <a href="{{ route('cbt.guru.kurikulum.index', $alurCpQuery) }}" class="ml-auto font-semibold text-primary hover:underline">
-                Buka Studio 6-Tab &rarr;
+                Buka Studio Kurikulum &rarr;
             </a>
         </div>
     </div>

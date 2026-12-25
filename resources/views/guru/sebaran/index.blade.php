@@ -13,34 +13,34 @@
             'fase' => request('fase') ?: null,
         ]);
     @endphp
-    <div class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+    <div class="rounded-xl border border-line bg-surface px-4 py-2.5 shadow-sm">
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs">
-            <span class="font-bold uppercase tracking-wider text-slate-400"><i class="ri-flow-chart mr-1"></i>Alur Kurikulum</span>
+            <span class="font-bold uppercase tracking-wider text-ink-muted"><i class="ri-flow-chart mr-1"></i>Alur Kurikulum</span>
             @if(auth()->user()?->hasRole(['admin', 'panitia']))
                 <a href="{{ route('cbt.quality.capaian.index', array_filter(['mapel_id' => request('mapel_id'), 'fase' => request('fase')])) }}"
-                   class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">1. Master CP</a>
-                <i class="ri-arrow-right-s-line text-slate-400"></i>
+                   class="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">1. Master CP</a>
+                <i class="ri-arrow-right-s-line text-ink-muted"></i>
             @endif
             <a href="{{ route('cbt.guru.tujuan.index', array_filter(['mapel_id' => request('mapel_id'), 'tingkat' => request('tingkat')])) }}"
-               class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">2. TP &amp; Dimensi</a>
-            <i class="ri-arrow-right-s-line text-slate-400"></i>
+               class="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">2. TP &amp; Dimensi</a>
+            <i class="ri-arrow-right-s-line text-ink-muted"></i>
             <a href="{{ route('cbt.guru.atp.index', array_filter(['mapel_id' => request('mapel_id'), 'tingkat' => request('tingkat')])) }}"
-               class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">3. ATP (80% JP)</a>
-            <i class="ri-arrow-right-s-line text-slate-400"></i>
+               class="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">3. ATP (80% JP)</a>
+            <i class="ri-arrow-right-s-line text-ink-muted"></i>
             <span class="inline-flex items-center gap-1.5 rounded-full border border-primary-300 bg-primary-50 px-2.5 py-1 font-bold text-primary-700">
                 <span class="h-2 w-2 rounded-full bg-primary-600"></span>4. Sebaran Materi (RPE)
             </span>
-            <i class="ri-arrow-right-s-line text-slate-400"></i>
+            <i class="ri-arrow-right-s-line text-ink-muted"></i>
             <a href="{{ route('cbt.guru.modul_ajar.index', array_filter(['mapel_id' => request('mapel_id'), 'tingkat' => request('tingkat')])) }}"
-               class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">5. Modul Ajar</a>
-            <a href="{{ route('cbt.guru.kurikulum.index', $sebaranAlurQuery) }}" class="ml-auto font-semibold text-primary-600 hover:underline">Studio 6-Tab &rarr;</a>
+               class="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700">5. Modul Ajar</a>
+            <a href="{{ route('cbt.guru.kurikulum.index', $sebaranAlurQuery) }}" class="ml-auto font-semibold text-primary-600 hover:underline">Studio Kurikulum &rarr;</a>
         </div>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
         <div>
-            <h2 class="text-base font-bold text-slate-800">Daftar Dokumen Sebaran Materi (RPE &amp; Promes)</h2>
-            <p class="text-xs text-slate-500">Pemetaan pekan efektif semester dan alokasi JP proporsional per unit materi. TP diambil dari dokumen ATP/ALUT (Tujuan Pembelajaran) yang sudah disetujui.</p>
+            <h2 class="text-base font-bold text-ink-strong">Daftar Dokumen Sebaran Materi (RPE &amp; Promes)</h2>
+            <p class="text-xs text-ink-muted">Pemetaan pekan efektif semester dan alokasi JP proporsional per unit materi. TP diambil dari dokumen ATP/ALUT (Tujuan Pembelajaran) yang sudah disetujui.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <form method="GET" action="{{ route('cbt.guru.sebaran.index') }}" class="flex items-center gap-1.5">
@@ -48,8 +48,8 @@
                     <input type="hidden" name="status" value="{{ $statusFilter }}">
                 @endif
                 <input type="text" name="q" value="{{ $search ?? '' }}" placeholder="Cari dokumen / kode..."
-                       class="w-44 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-primary-500 focus:outline-none">
-                <button type="submit" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                       class="w-44 rounded-lg border border-line-strong px-3 py-2 text-xs focus:border-primary-500 focus:outline-none">
+                <button type="submit" class="rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-surface-muted">
                     <i class="ri-search-line"></i>
                 </button>
             </form>
@@ -75,9 +75,9 @@
             @php $aktif = ($statusFilter ?? '') === $key; @endphp
             <a href="{{ route('cbt.guru.sebaran.index', array_filter(['q' => ($search ?? '') ?: null, 'status' => $key ?: null])) }}"
                class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition
-                      {{ $aktif ? 'border-primary-600 bg-primary-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' }}">
+                      {{ $aktif ? 'border-primary-600 bg-primary-600 text-white shadow-sm' : 'border-line bg-surface text-ink-muted hover:bg-surface-muted' }}">
                 <i class="{{ $tab['icon'] }}"></i> {{ $tab['label'] }}
-                <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $aktif ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $tab['total'] }}</span>
+                <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $aktif ? 'bg-white/20 text-white' : 'bg-surface-muted text-ink-muted' }}">{{ $tab['total'] }}</span>
             </a>
         @endforeach
     </div>
@@ -89,10 +89,10 @@
         </div>
     @endif
 
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-[860px] w-full divide-y divide-slate-200 text-xs">
-                <thead class="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <table class="min-w-[860px] w-full divide-y divide-line text-xs">
+                <thead class="bg-surface-muted text-left text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                     <tr>
                         <th class="px-4 py-3.5 w-12 text-center">NO</th>
                         <th class="px-4 py-3.5">DOKUMEN SEBARAN</th>
@@ -102,23 +102,23 @@
                         <th class="px-4 py-3.5 text-center">AKSI</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-line">
                     @forelse($list as $idx => $item)
-                    <tr class="hover:bg-slate-50/70">
-                        <td class="px-4 py-3.5 text-center font-semibold text-slate-400">{{ ($list->firstItem() ?? 1) + $idx }}</td>
+                    <tr class="hover:bg-surface-muted/70">
+                        <td class="px-4 py-3.5 text-center font-semibold text-ink-muted">{{ ($list->firstItem() ?? 1) + $idx }}</td>
                         <td class="px-4 py-3.5">
-                            <a href="{{ route('cbt.guru.sebaran.show', $item) }}" class="text-sm font-bold text-slate-800 hover:text-primary-600 hover:underline">
+                            <a href="{{ route('cbt.guru.sebaran.show', $item) }}" class="text-sm font-bold text-ink-strong hover:text-primary-600 hover:underline">
                                 {{ $item->nama_dokumen }}
                             </a>
                             <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-                                <span class="rounded bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700 border border-indigo-200">{{ $item->kode_sebaran }}</span>
+                                <span class="rounded bg-primary-50 px-2 py-0.5 font-semibold text-primary-700 border border-primary-200">{{ $item->kode_sebaran }}</span>
                                 @php
                                     $nadaStatus = $item->toneStatus();
                                 @endphp
                                 <span class="rounded border px-2 py-0.5 font-semibold {{ $nadaStatus }}">
                                     <i class="{{ $item->iconStatus() }} mr-0.5"></i>{{ $item->labelStatus() }}
                                 </span>
-                                <span class="rounded bg-slate-100 px-2 py-0.5 text-slate-600">Semester {{ $item->labelSemester() }}</span>
+                                <span class="rounded bg-surface-muted px-2 py-0.5 text-ink-muted">Semester {{ $item->labelSemester() }}</span>
                                 @if($item->ai_generated)
                                     <span class="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 border border-emerald-200"><i class="ri-sparkling-line"></i> AI</span>
                                 @endif
@@ -142,13 +142,13 @@
                         </td>
                         <td class="px-4 py-3.5">
                             <div class="font-semibold text-blue-700">{{ $item->subject?->name ?? '-' }}</div>
-                            <div class="text-[11px] text-slate-500">Kelas {{ $item->tingkat }} &bull; Fase {{ $item->fase }}</div>
+                            <div class="text-[11px] text-ink-muted">Kelas {{ $item->tingkat }} &bull; Fase {{ $item->fase }}</div>
                         </td>
                         <td class="px-4 py-3.5">
                             <div class="font-bold text-emerald-700">{{ $item->jp_efektif }} JP Efektif</div>
-                            <div class="text-[11px] text-slate-400">{{ $item->minggu_efektif }} pekan &times; {{ $item->jp_per_minggu }} JP</div>
+                            <div class="text-[11px] text-ink-muted">{{ $item->minggu_efektif }} pekan &times; {{ $item->jp_per_minggu }} JP</div>
                         </td>
-                        <td class="px-4 py-3.5 font-medium text-slate-700">{{ $item->teacher?->name ?? '-' }}</td>
+                        <td class="px-4 py-3.5 font-medium text-ink">{{ $item->teacher?->name ?? '-' }}</td>
                         <td class="px-4 py-3.5">
                             <div class="flex items-center justify-center gap-1.5">
                                 <a href="{{ route('cbt.guru.sebaran.show', $item) }}" title="Detail Sebaran" aria-label="Lihat detail {{ $item->nama_dokumen }}"
@@ -160,7 +160,7 @@
                                     <i class="ri-file-word-2-line"></i>
                                 </a>
                                 <a href="{{ route('cbt.guru.sebaran.export_pdf', $item) }}" title="Unduh PDF" aria-label="Unduh PDF {{ $item->nama_dokumen }}"
-                                   class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100">
+                                   class="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-muted text-ink hover:bg-surface-muted">
                                     <i class="ri-printer-line"></i>
                                 </a>
                                 @php
@@ -175,7 +175,7 @@
                                 </button>
                                 @elseif($jumlahModul > 0)
                                 <span title="Tidak bisa dihapus: masih menjadi sumber {{ $jumlahModul }} Modul Ajar"
-                                      class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                                      class="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-muted text-ink-muted">
                                     <i class="ri-lock-2-line"></i>
                                 </span>
                                 @endif
@@ -183,7 +183,7 @@
                         </td>
                     </tr>
                     @empty
-                    <tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">
+                    <tr><td colspan="6" class="px-4 py-10 text-center text-ink-muted">
                         @if($statusFilter ?? false)
                             Tidak ada dokumen berstatus <strong>{{ $tabStatus[$statusFilter]['label'] ?? $statusFilter }}</strong>@if($search ?? false) untuk pencarian “{{ $search }}”@endif.
                             <a href="{{ route('cbt.guru.sebaran.index') }}" class="font-semibold text-primary-600 hover:underline">Tampilkan semua</a>
@@ -196,24 +196,24 @@
             </table>
         </div>
         @if($list->hasPages())
-            <div class="border-t border-slate-100 px-4 py-3">{{ $list->links() }}</div>
+            <div class="border-t border-line px-4 py-3">{{ $list->links() }}</div>
         @endif
     </div>
 
     {{-- Modal Buat Sebaran --}}
     <div x-show="openModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="modal-sebaran-title"
          @keydown.escape.window="openModal = false" x-focus-trap
-         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-        <div class="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl space-y-4 text-xs" @click.away="openModal = false">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 id="modal-sebaran-title" class="text-sm font-bold text-slate-800">Buat &amp; Generate Sebaran Materi (RPE)</h3>
-                <button type="button" @click="openModal = false" aria-label="Tutup dialog" class="text-slate-400 hover:text-slate-600"><i class="ri-close-line text-lg"></i></button>
+         class="fixed inset-0 z-50 flex items-center justify-center bg-ink-strong/50 p-4">
+        <div class="w-full max-w-xl rounded-2xl bg-surface p-6 shadow-xl space-y-4 text-xs" @click.away="openModal = false">
+            <div class="flex items-center justify-between border-b border-line pb-3">
+                <h3 id="modal-sebaran-title" class="text-sm font-bold text-ink-strong">Buat &amp; Generate Sebaran Materi (RPE)</h3>
+                <button type="button" @click="openModal = false" aria-label="Tutup dialog" class="text-ink-muted hover:text-ink-muted"><i class="ri-close-line text-lg"></i></button>
             </div>
             <form @submit.prevent="simpan" class="space-y-3">
                 @if($bebas)
                 <div>
-                    <label class="mb-1 block font-semibold text-slate-700">Guru Pengampu</label>
-                    <select x-model="form.teacher_id" class="w-full rounded-lg border border-slate-300 px-3 py-2" :class="errors.teacher_id ? 'border-rose-400 ring-1 ring-rose-200' : ''">
+                    <label class="mb-1 block font-semibold text-ink">Guru Pengampu</label>
+                    <select x-model="form.teacher_id" class="w-full rounded-lg border border-line-strong px-3 py-2" :class="errors.teacher_id ? 'border-rose-400 ring-1 ring-rose-200' : ''">
                         <option value="">-- Pilih guru pengampu --</option>
                         @foreach($teachers as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
                     </select>
@@ -222,66 +222,66 @@
                 @endif
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label class="mb-1 block font-semibold text-slate-700">Mata Pelajaran *</label>
-                        <select x-model="form.subject_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2" :class="errors.subject_id ? 'border-rose-400 ring-1 ring-rose-200' : ''">
+                        <label class="mb-1 block font-semibold text-ink">Mata Pelajaran *</label>
+                        <select x-model="form.subject_id" required class="w-full rounded-lg border border-line-strong px-3 py-2" :class="errors.subject_id ? 'border-rose-400 ring-1 ring-rose-200' : ''">
                             <option value="">-- Pilih Mapel --</option>
                             @foreach($subjects as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
                         </select>
                         <p class="mt-1 text-[11px] font-medium text-rose-600" x-show="errors.subject_id" x-text="errors.subject_id"></p>
                     </div>
                     <div>
-                        <label class="mb-1 block font-semibold text-slate-700">Nama Dokumen *</label>
-                        <input type="text" x-model="form.nama_dokumen" required placeholder="Sebaran Materi Ekonomi Kelas X" class="w-full rounded-lg border border-slate-300 px-3 py-2" :class="errors.nama_dokumen ? 'border-rose-400 ring-1 ring-rose-200' : ''">
+                        <label class="mb-1 block font-semibold text-ink">Nama Dokumen *</label>
+                        <input type="text" x-model="form.nama_dokumen" required placeholder="Sebaran Materi Ekonomi Kelas X" class="w-full rounded-lg border border-line-strong px-3 py-2" :class="errors.nama_dokumen ? 'border-rose-400 ring-1 ring-rose-200' : ''">
                         <p class="mt-1 text-[11px] font-medium text-rose-600" x-show="errors.nama_dokumen" x-text="errors.nama_dokumen"></p>
                     </div>
                     <div>
-                        <label class="mb-1 block font-semibold text-slate-700">Fase &amp; Kelas</label>
+                        <label class="mb-1 block font-semibold text-ink">Fase &amp; Kelas</label>
                         <div class="grid grid-cols-2 gap-2">
-                            <select x-model="form.fase" class="rounded-lg border border-slate-300 px-2 py-2">
+                            <select x-model="form.fase" class="rounded-lg border border-line-strong px-2 py-2">
                                 @foreach(['A','B','C','D','E','F'] as $f)<option value="{{ $f }}">Fase {{ $f }}</option>@endforeach
                             </select>
-                            <input type="text" x-model="form.tingkat" placeholder="10" class="rounded-lg border border-slate-300 px-2 py-2" :class="errors.tingkat ? 'border-rose-400 ring-1 ring-rose-200' : ''">
+                            <input type="text" x-model="form.tingkat" placeholder="10" class="rounded-lg border border-line-strong px-2 py-2" :class="errors.tingkat ? 'border-rose-400 ring-1 ring-rose-200' : ''">
                         </div>
                         <p class="mt-1 text-[11px] font-medium text-rose-600" x-show="errors.tingkat" x-text="errors.tingkat"></p>
                     </div>
                     <div>
-                        <label class="mb-1 block font-semibold text-slate-700">Semester</label>
-                        <select x-model="form.semester" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                        <label class="mb-1 block font-semibold text-ink">Semester</label>
+                        <select x-model="form.semester" class="w-full rounded-lg border border-line-strong px-3 py-2">
                             <option value="ganjil">Ganjil (I)</option>
                             <option value="genap">Genap (II)</option>
                         </select>
                     </div>
                     <div>
-                        <label class="mb-1 block font-semibold text-slate-700">JP / Minggu</label>
-                        <input type="number" x-model.number="form.jp_per_minggu" min="1" max="12" class="w-full rounded-lg border border-slate-300 px-3 py-2" :class="errors.jp_per_minggu ? 'border-rose-400 ring-1 ring-rose-200' : ''">
+                        <label class="mb-1 block font-semibold text-ink">JP / Minggu</label>
+                        <input type="number" x-model.number="form.jp_per_minggu" min="1" max="12" class="w-full rounded-lg border border-line-strong px-3 py-2" :class="errors.jp_per_minggu ? 'border-rose-400 ring-1 ring-rose-200' : ''">
                         <p class="mt-1 text-[11px] font-medium text-rose-600" x-show="errors.jp_per_minggu" x-text="errors.jp_per_minggu"></p>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="mb-1 block font-semibold text-slate-700">Total Pekan</label>
-                            <input type="number" x-model.number="form.total_minggu_semester" min="10" max="26" class="w-full rounded-lg border border-slate-300 px-2 py-2" :class="errors.total_minggu_semester ? 'border-rose-400 ring-1 ring-rose-200' : ''">
+                            <label class="mb-1 block font-semibold text-ink">Total Pekan</label>
+                            <input type="number" x-model.number="form.total_minggu_semester" min="10" max="26" class="w-full rounded-lg border border-line-strong px-2 py-2" :class="errors.total_minggu_semester ? 'border-rose-400 ring-1 ring-rose-200' : ''">
                             <p class="mt-1 text-[11px] font-medium text-rose-600" x-show="errors.total_minggu_semester" x-text="errors.total_minggu_semester"></p>
                         </div>
                         <div>
-                            <label class="mb-1 block font-semibold text-slate-700">Non-Efektif</label>
-                            <input type="number" x-model.number="form.minggu_tidak_efektif" min="0" max="10" class="w-full rounded-lg border border-slate-300 px-2 py-2" :class="errors.minggu_tidak_efektif ? 'border-rose-400 ring-1 ring-rose-200' : ''">
+                            <label class="mb-1 block font-semibold text-ink">Non-Efektif</label>
+                            <input type="number" x-model.number="form.minggu_tidak_efektif" min="0" max="10" class="w-full rounded-lg border border-line-strong px-2 py-2" :class="errors.minggu_tidak_efektif ? 'border-rose-400 ring-1 ring-rose-200' : ''">
                             <p class="mt-1 text-[11px] font-medium text-rose-600" x-show="errors.minggu_tidak_efektif" x-text="errors.minggu_tidak_efektif"></p>
                         </div>
                     </div>
                 </div>
 
                 {{-- Advisory Kuota 80% JP Alokasi vs 20% Cadangan Asesmen --}}
-                <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 px-3 py-2 text-[11px] text-indigo-900">
+                <div class="rounded-xl border border-primary-200 bg-primary-50/60 px-3 py-2 text-[11px] text-primary-900">
                     <span class="font-semibold"><i class="ri-scales-3-line mr-1"></i>Estimasi Beban Efektif:</span>
                     <strong x-text="jpEfektifEstimasi() + ' JP Efektif'"></strong>
                     (<span x-text="mingguEfektifEstimasi()"></span> pekan) &mdash;
-                    Rekomendasi materi (80%): <strong class="text-indigo-700" x-text="Math.round(jpEfektifEstimasi() * 0.8) + ' JP'"></strong>,
+                    Rekomendasi materi (80%): <strong class="text-primary-700" x-text="Math.round(jpEfektifEstimasi() * 0.8) + ' JP'"></strong>,
                     cadangan asesmen/remedial (20%): <strong x-text="(jpEfektifEstimasi() - Math.round(jpEfektifEstimasi() * 0.8)) + ' JP'"></strong>.
                 </div>
 
                 {{-- Preflight: tampilkan jumlah TP resmi sebelum generate --}}
                 <div class="rounded-xl border px-3 py-2.5 text-[11px]"
-                     :class="preflight.siap === false ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-600'">
+                     :class="preflight.siap === false ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-line bg-surface-muted text-ink-muted'">
                     <template x-if="preflight.loading">
                         <span><i class="ri-loader-4-line animate-spin"></i> Memeriksa TP resmi untuk mapel, kelas, dan semester ini...</span>
                     </template>
@@ -301,15 +301,15 @@
                 </div>
 
                 <div>
-                    <label class="mb-1 block font-semibold text-slate-700">Fokus Materi (opsional)</label>
-                    <input type="text" x-model="form.fokus_materi" placeholder="Catatan fokus materi semester ini..." class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                    <label class="mb-1 block font-semibold text-ink">Fokus Materi (opsional)</label>
+                    <input type="text" x-model="form.fokus_materi" placeholder="Catatan fokus materi semester ini..." class="w-full rounded-lg border border-line-strong px-3 py-2">
                 </div>
-                <label class="flex items-center gap-2 text-slate-700">
-                    <input type="checkbox" x-model="form.use_ai" class="rounded border-slate-300">
+                <label class="flex items-center gap-2 text-ink">
+                    <input type="checkbox" x-model="form.use_ai" class="rounded border-line-strong">
                     Gunakan AI Gemini untuk memetakan unit materi (otomatis fallback jika offline)
                 </label>
-                <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
-                    <button type="button" @click="openModal = false" class="rounded-lg border border-slate-300 px-4 py-2">Batal</button>
+                <div class="flex justify-end gap-2 border-t border-line pt-3">
+                    <button type="button" @click="openModal = false" class="rounded-lg border border-line-strong px-4 py-2">Batal</button>
                     <button type="submit" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-2 font-semibold text-white hover:bg-primary-700 disabled:opacity-50 cursor-pointer">
                         <i :class="busy ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
                         <span x-text="busy ? 'Menyusun Sebaran...' : 'Simpan & Generate'"></span>

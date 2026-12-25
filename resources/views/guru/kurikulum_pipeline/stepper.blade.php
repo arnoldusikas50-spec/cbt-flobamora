@@ -4,6 +4,7 @@
       $alurTahap  : array tahap dari AlurKurikulumService::untuk()['tahap']
       $alurParams : parameter query scope (mapel_id, tingkat, semester, tahun_id, fase, id_guru)
     Kosongkan $alurTahap untuk menyembunyikan strip ini.
+    Tombol ekspor 8-Sheet sengaja tidak ditaruh di sini: tiap halaman punya tombol utamanya sendiri.
 --}}
 @if(!empty($alurTahap))
 @php
@@ -73,19 +74,12 @@
             @endunless
         @endforeach
         <div class="ml-auto flex shrink-0 flex-wrap items-center gap-2 whitespace-nowrap">
-            @if(!empty($tpRouteParams['mapel_id']))
-                <a href="{{ route('cbt.guru.kurikulum.studio.export_excel', $alurParams ?? []) }}"
-                   class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                   title="Unduh Paket Perangkat Ajar Lengkap (.xlsx 8-Sheet)">
-                    <i class="ri ri-file-excel-2-line"></i>Paket Excel (8-Sheet)
-                </a>
-            @endif
             <a href="{{ route('cbt.guru.modul_ajar.index', array_filter(['mapel_id' => $alurParams['mapel_id'] ?? null, 'tingkat' => $alurParams['tingkat'] ?? null])) }}"
                class="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline">
                 <i class="ri ri-book-2-line"></i>Modul Ajar
             </a>
             <a href="{{ route('cbt.guru.kurikulum.index', $alurParams ?? []) }}" class="font-semibold text-primary hover:underline">
-                Studio 6-Tab &rarr;
+                Studio Kurikulum &rarr;
             </a>
         </div>
     </div>

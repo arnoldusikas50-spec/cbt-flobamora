@@ -103,7 +103,7 @@ function mockStudioGemini(callable $handler): object
     return $mock;
 }
 
-test('halaman alur kurikulum memuat studio perangkat ajar 6 tab', function () {
+test('halaman alur kurikulum memuat studio perangkat ajar 5 tab', function () {
     $res = $this->actingAs($this->guruUser)->get(route('cbt.guru.kurikulum.index', [
         'mapel_id' => $this->mapel->id,
         'tingkat' => '10',
@@ -116,8 +116,13 @@ test('halaman alur kurikulum memuat studio perangkat ajar 6 tab', function () {
         ->assertSee('2. TP &amp; ATP (80% JP)', false)
         ->assertSee('3. KKTP Rubrik 4 Level')
         ->assertSee('4. Pengalaman Belajar PM')
-        ->assertSee('5. Sebaran &amp; Modul Ajar AI', false)
-        ->assertSee('6. Dimensi &amp; Ekspor Excel', false);
+        ->assertSee('5. Modul Ajar AI')
+        ->assertSee('Buka Sebaran Materi')
+        ->assertDontSee('Susun Sebaran Materi (AI)')
+        ->assertSee('Buka Generator Modul Ajar')
+        ->assertDontSee('Susun Modul Ajar Lengkap (AI)')
+        ->assertDontSee('6. Dimensi &amp; Ekspor Excel', false)
+        ->assertDontSee('Unduh Excel (.xlsx)');
 });
 
 test('alur lengkap studio: CP -> TP+ATP(80%) -> KKTP Rubrik -> Pengalaman PM -> Sebaran -> Modul Ajar -> Excel 8 sheet', function () {
@@ -430,7 +435,7 @@ test('halaman CP, Learning Objectives, ATP, dan Sebaran terintegrasi penuh denga
         ->assertSee('Alur Perangkat Ajar')
         ->assertSee('2. TP &amp; Dimensi', false)
         ->assertSee('3. ATP (80% JP)')
-        ->assertSee('Buka Studio 6-Tab');
+        ->assertSee('Buka Studio Kurikulum');
 
     // 2. Simpan & perbarui TP melalui CRUD learning-objectives membawa dimensi_profil, kktp_rubrik, pengalaman_belajar
     $store = $this->actingAs($this->guruUser)->postJson(route('cbt.guru.tujuan.store'), [
@@ -546,7 +551,7 @@ test('halaman CP, Learning Objectives, ATP, dan Sebaran terintegrasi penuh denga
         ->assertOk()
         ->assertSee('Alur Kurikulum')
         ->assertSee('Rekomendasi materi (80%):')
-        ->assertSee('Studio 6-Tab');
+        ->assertSee('Studio Kurikulum');
 
     $sebaran = SebaranMateri::create([
         'kode_sebaran' => 'SBR-EKO-X-01',
@@ -694,7 +699,7 @@ test('halaman khusus ATP menampilkan pemetaan Ganjil/Genap, kuota 80% JP, editor
         ->assertSee('E.1.2')
         ->assertSee('E.1.3')
         ->assertSee('28 JP')
-        ->assertSee('+ 1 masih Draf')
+        ->assertDontSee('Ketuntasan TP Masuk ATP')
         ->assertSee('ATP Ekonomi Awal')
         ->assertSee('Kuota JP Alokasi TP (80%)')
         ->assertSee('Susun ATP dengan AI')
