@@ -398,6 +398,25 @@
                                                 Download Word (.docx)
                                             </button>
                                             <div class="my-1 border-t border-line"></div>
+                                            <a href="{{ route('cbt.question_banks.cetak_naskah', $bank->id) }}"
+                                               @click="menuOpen = false"
+                                               class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink-strong no-underline transition hover:bg-surface-muted">
+                                                <i class="ri ri-file-text-line text-indigo-600" aria-hidden="true"></i>
+                                                Pratinjau Naskah Soal
+                                            </a>
+                                            <a href="{{ route('cbt.question_banks.cetak_kisi_kisi', $bank->id) }}"
+                                               @click="menuOpen = false"
+                                               class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink-strong no-underline transition hover:bg-surface-muted">
+                                                <i class="ri ri-table-line text-violet-600" aria-hidden="true"></i>
+                                                Pratinjau Kisi-Kisi
+                                            </a>
+                                            <a href="{{ route('cbt.question_banks.cetak_kartu_soal', $bank->id) }}"
+                                               @click="menuOpen = false"
+                                               class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink-strong no-underline transition hover:bg-surface-muted">
+                                                <i class="ri ri-bank-card-line text-rose-600" aria-hidden="true"></i>
+                                                Pratinjau Kartu Soal
+                                            </a>
+                                            <div class="my-1 border-t border-line"></div>
                                             <button type="button"
                                                     @click="menuOpen = false; quickCopy({{ $bank->id }})"
                                                     class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink-strong transition hover:bg-surface-muted">

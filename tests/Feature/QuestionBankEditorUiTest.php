@@ -334,4 +334,17 @@ test('pg kompleks dapat menghapus atau menambah opsi dengan batas minimal 3 opsi
             'jawaban_benar_pg2' => ['A', 'C'],
         ])
         ->assertOk();
+
+    // Opsi kosong (D, E) tidak ikut disimpan dan tidak tampil di halaman detail bank.
+    $soal = Question::where('question_bank_id', $bank->id)->where('number', 1)->firstOrFail();
+    expect(array_keys($soal->options))->toBe(['A', 'B', 'C']);
+
+    $detailHtml = $this->actingAs($this->admin)
+        ->get(route('cbt.question_banks.detail', $bank->id))
+        ->assertOk()
+        ->getContent();
+    expect($detailHtml)->toContain('P-1')
+        ->and($detailHtml)->toContain('P-3')
+        ->and($detailHtml)->not->toContain('>D</span>')
+        ->and($detailHtml)->not->toContain('>E</span>');
 });

@@ -1587,4 +1587,246 @@ class QuestionBankController extends Controller
             'total_tampil' => $bank->totalTampil(),
         ]);
     }
+
+    /**
+     * Pratinjau cetak Naskah Soal (Portrait A4).
+     */
+    public function cetakNaskah(int $id, Request $request): View
+    {
+        $data = $this->siapkanDataCetakBank($id);
+        $embed = $request->boolean('embed');
+        $standalone = $request->boolean('standalone');
+
+        if ($embed || $standalone) {
+            $data['embed'] = $embed;
+
+            return view('cbt.banksoal.cetak.naskah', $data);
+        }
+
+        $data['aktifDoc'] = 'naskah';
+        $data['docUrl'] = route('cbt.question_banks.cetak_naskah', $id);
+
+        return view('cbt.banksoal.cetak.preview', $data);
+    }
+
+    /**
+     * Pratinjau cetak Kisi-Kisi Penulisan Soal (Landscape A4).
+     */
+    public function cetakKisiKisi(int $id, Request $request): View
+    {
+        $data = $this->siapkanDataCetakBank($id);
+        $embed = $request->boolean('embed');
+        $standalone = $request->boolean('standalone');
+
+        if ($embed || $standalone) {
+            $data['embed'] = $embed;
+
+            return view('cbt.banksoal.cetak.kisi_kisi', $data);
+        }
+
+        $data['aktifDoc'] = 'kisi_kisi';
+        $data['docUrl'] = route('cbt.question_banks.cetak_kisi_kisi', $id);
+
+        return view('cbt.banksoal.cetak.preview', $data);
+    }
+
+    /**
+     * Pratinjau cetak Kartu Telaah Soal Asesmen / Kartu Soal (Portrait A4).
+     */
+    public function cetakKartuSoal(int $id, Request $request): View
+    {
+        $data = $this->siapkanDataCetakBank($id);
+        $embed = $request->boolean('embed');
+        $standalone = $request->boolean('standalone');
+
+        if ($embed || $standalone) {
+            $data['embed'] = $embed;
+
+            return view('cbt.banksoal.cetak.kartu_soal', $data);
+        }
+
+        $data['aktifDoc'] = 'kartu_soal';
+        $data['docUrl'] = route('cbt.question_banks.cetak_kartu_soal', $id);
+
+        return view('cbt.banksoal.cetak.preview', $data);
+    }
+
+    /**
+     * Muat bank soal beserta relasi untuk seluruh dokumen cetak (Naskah, Kisi-kisi, Kartu Soal).
+     *
+     * @return array<string, mixed>
+     */
+    private function siapkanDataCetakBank(int $id): array
+    {
+        $bank = $this->bankBerwenang($id, [
+            'subject',
+            'teacher',
+            'examType',
+            'academicYear',
+            'academicSemester',
+            'examSchedules',
+            'questions' => fn ($q) => $q->orderBy('number'),
+            'questions.tujuanPembelajaran',
+            'kartuSoal.items' => fn ($q) => $q->orderBy('nomor'),
+            'kartuSoal.items.tujuanPembelajaran',
+            'kartuSoal.items.soal',
+        ]);
+
+        $setting = AppSetting::instance();
+        $questions = $bank->questions->values();
+        $kartuItems = $bank->kartuSoal?->items ?? collect();
+
+        $kartuBySoalId = [];
+        $kartuByNomorTipe = [];
+        $ordinalByTipe = [];
+
+        foreach ($kartuItems as $item) {
+            $tipe = strtolower(trim((string) $item->resolved_question_type));
+            if ($item->soal_id) {
+                $kartuBySoalId[(int) $item->soal_id] = $item;
+            }
+            if ($item->nomor) {
+                $kartuByNomorTipe["{$tipe}_{$item->nomor}"] = $item;
+            }
+            $ordinalByTipe[$tipe] = ($ordinalByTipe[$tipe] ?? 0) + 1;
+            $kartuByNomorTipe["{$tipe}_ord_{$ordinalByTipe[$tipe]}"] = $item;
+        }
+
+        $labelBentuk = [
+            'pg' => 'Pilihan Ganda',
+            'pgk' => 'PG Kompleks',
+            'pgkk' => 'PG Kompleks (Benar/Salah)',
+            'jodohkan' => 'Menjodohkan',
+            'isian' => 'Isian Singkat',
+            'esai' => 'Uraian',
+        ];
+        $kodeBentuk = [
+            'pg' => 'PG',
+            'pgk' => 'PGK',
+            'pgkk' => 'PGK-BS',
+            'jodohkan' => 'JODOH',
+            'isian' => 'ISIAN',
+            'esai' => 'URAIAN',
+        ];
+        $labelBloom = [
+            'C1' => 'L1 (C1 - Mengingat)',
+            'C2' => 'L1 (C2 - Memahami)',
+            'C3' => 'L2 (C3 - Menerapkan)',
+            'C4' => 'L3 (C4 - Menganalisis)',
+            'C5' => 'L3 (C5 - Mengevaluasi)',
+            'C6' => 'L3 (C6 - Mencipta)',
+        ];
+
+        $ordinalQ = [];
+        $rows = [];
+        foreach ($questions as $idx => $q) {
+            $tipe = strtolower(trim((string) ($q->question_type?->value ?? $q->question_type ?? 'pg')));
+            $ordinalQ[$tipe] = ($ordinalQ[$tipe] ?? 0) + 1;
+
+            $kItem = $kartuBySoalId[(int) $q->id]
+                ?? $kartuByNomorTipe["{$tipe}_{$q->number}"]
+                ?? $kartuByNomorTipe["{$tipe}_ord_{$ordinalQ[$tipe]}"]
+                ?? null;
+
+            $tp = $q->tujuanPembelajaran ?: $kItem?->tujuanPembelajaran;
+            $cpTeks = '';
+            $tpTeks = '';
+            if ($tp) {
+                $tpTeks = trim((string) ($tp->deskripsi ?? ''));
+                $elemen = trim((string) ($tp->elemen ?? ''), "[] \t\n\r\0\x0B");
+                $cpDesc = trim((string) ($tp->capaian_pembelajaran ?? ''));
+                if ($cpDesc !== '') {
+                    $cpTeks = ($elemen !== '' ? "[{$elemen}] " : '').$cpDesc;
+                } elseif ($tp->kode) {
+                    $cpTeks = trim(($elemen !== '' ? "[{$elemen}] " : '').$tp->kode.' — '.$tpTeks);
+                }
+            }
+
+            $bloom = strtoupper(trim((string) ($q->bloom_level ?: $kItem?->level_kognitif ?: '')));
+            $levelLabel = $labelBloom[$bloom] ?? ($bloom !== '' ? $bloom : '—');
+            $lingkup = trim((string) ($kItem?->materi ?? ($tp?->kode ?? '')));
+            $indikator = trim((string) ($q->competency_target ?: $kItem?->indikator_soal ?: '—'));
+            $pembahasan = trim((string) ($kItem?->pembahasan ?? ''));
+
+            $rows[] = [
+                'no' => $idx + 1,
+                'nomor_soal' => (int) ($q->number ?: ($idx + 1)),
+                'question' => $q,
+                'kartu_item' => $kItem,
+                'tipe' => $tipe,
+                'bentuk_label' => $labelBentuk[$tipe] ?? strtoupper($tipe),
+                'bentuk_kode' => $kodeBentuk[$tipe] ?? strtoupper($tipe),
+                'cp' => $cpTeks !== '' ? $cpTeks : '—',
+                'tp' => $tpTeks !== '' ? $tpTeks : '—',
+                'lingkup_materi' => $lingkup !== '' ? $lingkup : '—',
+                'indikator' => $indikator,
+                'level' => $levelLabel,
+                'bobot' => $q->weight ?? 1,
+                'pembahasan' => $pembahasan,
+            ];
+        }
+
+        // Jika bank belum punya butir soal tapi kartu soal tertaut punya item rencana,
+        // tetap tampilkan kisi-kisi & kartu soal dari item rencana kartu.
+        if ($rows === [] && $kartuItems->isNotEmpty()) {
+            foreach ($kartuItems->values() as $idx => $kItem) {
+                $tipe = strtolower(trim((string) $kItem->resolved_question_type));
+                $tp = $kItem->tujuanPembelajaran;
+                $elemenFallback = trim((string) ($tp?->elemen ?? ''), "[] \t\n\r\0\x0B");
+                $bloom = strtoupper(trim((string) ($kItem->level_kognitif ?? '')));
+                $rows[] = [
+                    'no' => $idx + 1,
+                    'nomor_soal' => (int) ($kItem->nomor ?: ($idx + 1)),
+                    'question' => $kItem->asQuestion(),
+                    'kartu_item' => $kItem,
+                    'tipe' => $tipe,
+                    'bentuk_label' => $labelBentuk[$tipe] ?? strtoupper($tipe),
+                    'bentuk_kode' => $kodeBentuk[$tipe] ?? strtoupper($tipe),
+                    'cp' => $tp?->deskripsi ? (($elemenFallback !== '' ? "[{$elemenFallback}] " : '').$tp->deskripsi) : '—',
+                    'tp' => $tp?->deskripsi ?? '—',
+                    'lingkup_materi' => trim((string) ($kItem->materi ?? ($tp?->kode ?? '—'))) ?: '—',
+                    'indikator' => trim((string) ($kItem->indikator_soal ?? '—')) ?: '—',
+                    'level' => $labelBloom[$bloom] ?? ($bloom !== '' ? $bloom : '—'),
+                    'bobot' => 1,
+                    'pembahasan' => trim((string) ($kItem->pembahasan ?? '')),
+                ];
+            }
+        }
+
+        $jadwal = $bank->examSchedules->sortBy('start_time')->first();
+        $durasiMenit = (int) ($jadwal?->duration ?? 90);
+        if ($durasiMenit <= 0) {
+            $durasiMenit = 90;
+        }
+        $tanggalUjian = $jadwal?->start_time
+            ? \Carbon\Carbon::parse($jadwal->start_time)->locale('id')->translatedFormat('l, d F Y')
+            : now()->locale('id')->translatedFormat('l, d F Y');
+
+        $tahunAjaran = trim((string) ($bank->academicYear?->name ?: ($bank->academicYear?->year ?? '')));
+        $tahunAjaran = trim((string) preg_replace('/^(tahun\s+pelajaran|tahun\s+ajaran)\s+/i', '', $tahunAjaran));
+        $semester = ucfirst(strtolower(trim((string) ($bank->academicSemester?->semester ?? ''))));
+        $periode = trim($tahunAjaran.($semester !== '' ? ' '.$semester : ''));
+
+        $grouped = [
+            'pg' => $questions->filter(fn ($q) => strtolower($q->question_type?->value ?? (string) $q->question_type) === 'pg')->values(),
+            'pgk' => $questions->filter(fn ($q) => in_array(strtolower($q->question_type?->value ?? (string) $q->question_type), ['pgk', 'pgkk'], true))->values(),
+            'jodohkan' => $questions->filter(fn ($q) => strtolower($q->question_type?->value ?? (string) $q->question_type) === 'jodohkan')->values(),
+            'isian' => $questions->filter(fn ($q) => strtolower($q->question_type?->value ?? (string) $q->question_type) === 'isian')->values(),
+            'esai' => $questions->filter(fn ($q) => strtolower($q->question_type?->value ?? (string) $q->question_type) === 'esai')->values(),
+        ];
+
+        $fase = CapaianPembelajaran::faseDariTingkat((string) ($bank->level ?? '')) ?? '';
+
+        return [
+            'bank' => $bank,
+            'setting' => $setting,
+            'questions' => $questions,
+            'grouped' => $grouped,
+            'rows' => $rows,
+            'durasiMenit' => $durasiMenit,
+            'tanggalUjian' => $tanggalUjian,
+            'periode' => $periode !== '' ? $periode : '—',
+            'fase' => $fase,
+        ];
+    }
 }

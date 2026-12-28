@@ -371,6 +371,11 @@
                                         ->values()
                                         ->all())
                                     : (is_scalar($val) ? (string) $val : '');
+                                // Jangan tampilkan opsi kosong (mis. opsi E yang sudah dihapus di editor).
+                                $punyaMediaOpsi = ! $isNesting && preg_match('/<(img|svg|audio|video)\b/i', $teksOpsi) === 1;
+                                if (trim(strip_tags($teksOpsi)) === '' && ! $punyaMediaOpsi) {
+                                    continue;
+                                }
                             @endphp
                             <li class="flex items-start gap-1.5 text-[0.85rem]">
                                 <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[0.72rem] font-bold border-slate-300 bg-slate-50 text-slate-500">{{ $key }}</span>

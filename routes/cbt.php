@@ -628,6 +628,9 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/{id}/buatsoal', [QuestionBankController::class, 'editorView'])->name('buatsoal');
             Route::get('/{id}/soal-by-number', [QuestionBankController::class, 'getSoalByNumber'])->name('soal_by_number');
             Route::get('/{id}/export-backup', [QuestionBankController::class, 'exportBackup'])->name('export_backup');
+            Route::get('/{id}/cetak-naskah', [QuestionBankController::class, 'cetakNaskah'])->name('cetak_naskah');
+            Route::get('/{id}/cetak-kisi-kisi', [QuestionBankController::class, 'cetakKisiKisi'])->name('cetak_kisi_kisi');
+            Route::get('/{id}/cetak-kartu-soal', [QuestionBankController::class, 'cetakKartuSoal'])->name('cetak_kartu_soal');
             Route::put('/{id}', [QuestionBankController::class, 'update'])->name('update');
             Route::delete('/{id}', [QuestionBankController::class, 'destroy'])->name('destroy');
             Route::post('/{id}/copy', [QuestionBankController::class, 'copyBank'])->name('copy');

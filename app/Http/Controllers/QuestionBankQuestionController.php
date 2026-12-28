@@ -128,7 +128,11 @@ class QuestionBankQuestionController extends Controller
         } elseif ($jenis === 2) { // PG Kompleks
             $pilihan = $request->input('options', []);
             foreach ($hurufTersedia as $k) {
-                $options[$k] = is_array($pilihan) ? (string) ($pilihan[$k] ?? '') : '';
+                $nilaiOpsi = is_array($pilihan) ? (string) ($pilihan[$k] ?? '') : '';
+                $punyaMedia = preg_match('/<(img|svg|audio|video)\b/i', $nilaiOpsi) === 1;
+                if (trim(strip_tags($nilaiOpsi)) !== '' || $punyaMedia) {
+                    $options[$k] = $nilaiOpsi;
+                }
             }
 
             if ($bentukPg2 === 'pgkk') {
