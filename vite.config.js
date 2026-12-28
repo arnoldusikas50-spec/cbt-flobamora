@@ -5,7 +5,12 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/admin.css', 'resources/css/app.css', 'resources/js/app.js'],
+            input: [
+                'resources/css/admin.css',
+                'resources/css/app.css',
+                'resources/js/app.js',
+                'resources/js/cbt/banksoal/editor.js',
+            ],
             refresh: true,
         }),
         tailwindcss(),
