@@ -151,11 +151,7 @@ export function generateAiQuestion() {
             data.aiSelected = res.preview.map((_, i) => i);
             data.aiFallbackWarning = res.fallback ? (res.fallback_reason || 'Menggunakan generator template.') : '';
             data.aiStep = 2;
-            window.setTimeout(() => {
-                if (typeof window.initAiPreviewEditors === 'function') {
-                    window.initAiPreviewEditors();
-                }
-            }, 60);
+            window.setTimeout(initAiPreviewEditors, 60);
             if (res.fallback) {
                 cbtToast('warning', res.fallback_reason || 'AI tidak aktif; menggunakan template soal.');
             } else {

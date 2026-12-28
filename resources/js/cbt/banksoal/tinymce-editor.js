@@ -26,7 +26,7 @@ export function uploadEditorImage(blobInfo) {
 
 // Gambar http(s) eksternal hasil copy-paste: unduh lewat server lalu ganti
 // src dengan URL lokal (otomatis tervalidasi & terkompresi).
-export function watchExternalImages(ed) {
+function watchExternalImages(ed) {
     const appOrigin = cfg.appOrigin || '';
     ed.on('paste', function() {
         window.setTimeout(function() {
@@ -63,7 +63,7 @@ export function watchExternalImages(ed) {
     });
 }
 
-export function escapeHtmlMath(s) {
+function escapeHtmlMath(s) {
     return String(s ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -72,7 +72,7 @@ export function escapeHtmlMath(s) {
 
 // Tombol Math kustom: dialog LaTeX + preview KaTeX, hasilnya disisipkan
 // sebagai markup .note-math yang sama dengan plugin summernote-math lama.
-export function registerTpMathButton(ed) {
+function registerTpMathButton(ed) {
     ed.ui.registry.addButton('tpMath', {
         icon: 'math-equation',
         tooltip: 'Insert Math',
@@ -131,6 +131,24 @@ export function registerTpMathButton(ed) {
     });
 }
 
+// Setup bersama semua editor: tombol Math, gambar eksternal, dan sinkronisasi
+// konten ke textarea asal agar x-model Alpine dan FormData ikut ter-update.
+function setupEditor(ed) {
+    registerTpMathButton(ed);
+    watchExternalImages(ed);
+    ed.on('change input undo redo', function() {
+        const ta = ed.getElement();
+        if (ta && ta.value !== undefined) {
+            const html = ed.getContent({ format: 'html' });
+            if (ta.value !== html) {
+                ta.value = html;
+                ta.dispatchEvent(new Event('input'));
+            }
+        }
+        markDirty();
+    });
+}
+
 // ── Inisialisasi TinyMCE (pengganti Summernote, tanpa jQuery) ───────────────
 export function initTinyEditors() {
     if (!window.tinymce) return;
@@ -149,79 +167,62 @@ export function initTinyEditors() {
         content_css: ['default', cfg.katexCssUrl || ''],
         content_style: 'body{font-family:Manrope,Inter,system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.65;color:#1e293b;margin:0;padding:10px 12px} p{margin:.35em 0} img{max-width:100%;height:auto;border-radius:4px} table{border-collapse:collapse;margin:6px 0} td,th{border:1px solid #cbd5e1;padding:5px 9px} .note-math{white-space:nowrap} .note-latex{display:none}',
         images_upload_handler: uploadEditorImage,
-        setup: function(ed) {
-            registerTpMathButton(ed);
-            watchExternalImages(ed);
-            ed.on('change input undo redo', function() {
-                // Sinkronkan konten editor kembali ke textarea asal supaya
-                // x-model Alpine dan FormData ikut ter-update. Event 'input'
-                // tidak di-bubble agar tidak memicu @input form (isDirty).
-                const ta = ed.getElement();
-                if (ta && ta.value !== undefined) {
-                    const html = ed.getContent({ format: 'html' });
-                    if (ta.value !== html) {
-                        ta.value = html;
-                        ta.dispatchEvent(new Event('input'));
-                    }
-                }
-                markDirty();
-            });
-        }
+        setup: setupEditor
     };
+    const fullToolbar = 'undo redo | bold italic underline strikethrough removeformat | fontsizeselect forecolor backcolor | bullist numlist | alignleft aligncenter alignright | blockquote | link image tpMath | table | code';
+    const optionToolbar = 'bold italic underline strikethrough removeformat | image tpMath';
 
     // Editor Soal Utama (420px untuk 2 kolom, 170px lebih ringkas khusus Menjodohkan)
     const initialSoalHeight = Number(getEditorData()?.activeType) === 3 ? 170 : 420;
-    tinymce.init(Object.assign({}, shared, {
+    tinymce.init({
+        ...shared,
         selector: '#editor_soal',
         height: initialSoalHeight,
         placeholder: 'Tulis stimulus atau teks pertanyaan di sini...',
-        toolbar: 'undo redo | bold italic underline strikethrough removeformat | fontsizeselect forecolor backcolor | bullist numlist | alignleft aligncenter alignright | blockquote | link image tpMath | table | code'
-    }));
+        toolbar: fullToolbar
+    });
 
     // Editor Stimulus Bersama (Item Set / AKM)
     const stimulusEl = document.getElementById('editor_stimulus');
     if (stimulusEl) {
-        tinymce.init(Object.assign({}, shared, {
+        tinymce.init({
+            ...shared,
             target: stimulusEl,
             height: 220,
             placeholder: 'Tulis teks/tabel/grafik stimulus yang dibagikan ke beberapa butir...',
-            toolbar: 'undo redo | bold italic underline strikethrough removeformat | fontsizeselect forecolor backcolor | bullist numlist | alignleft aligncenter alignright | blockquote | link image tpMath | table | code'
-        }));
+            toolbar: fullToolbar
+        });
     }
 
-    // Editor Opsi Jawaban PG A s/d E
-    ['a','b','c','d','e'].forEach(k => {
-        const el = document.getElementById('opsi_' + k);
-        if (!el) return;
-        tinymce.init(Object.assign({}, shared, {
-            target: el,
-            height: 70,
-            placeholder: 'Tulis teks opsi ' + k.toUpperCase() + ' di sini...',
-            toolbar: 'bold italic underline strikethrough removeformat | image tpMath'
-        }));
-    });
+    const initOptions = function(prefix, height, placeholder) {
+        ['a','b','c','d','e'].forEach(k => {
+            const el = document.getElementById(prefix + k);
+            if (!el) return;
+            tinymce.init({
+                ...shared,
+                target: el,
+                height: height,
+                placeholder: placeholder(k),
+                toolbar: optionToolbar
+            });
+        });
+    };
 
-    // Editor Opsi PG Kompleks (multikunci / benar-salah) — id opsi2_*
-    ['a','b','c','d','e'].forEach(k => {
-        const el = document.getElementById('opsi2_' + k);
-        if (!el) return;
-        tinymce.init(Object.assign({}, shared, {
-            target: el,
-            height: 64,
-            placeholder: 'Tulis teks opsi / pernyataan ' + k.toUpperCase() + '...',
-            toolbar: 'bold italic underline strikethrough removeformat | image tpMath'
-        }));
-    });
+    // Editor Opsi Jawaban PG A s/d E dan opsi PG Kompleks (opsi2_*)
+    initOptions('opsi_', 70, k => 'Tulis teks opsi ' + k.toUpperCase() + ' di sini...');
+    initOptions('opsi2_', 64, k => 'Tulis teks opsi / pernyataan ' + k.toUpperCase() + '...');
 
     // Editor Rubrik / Pedoman Esai
+
     const rubrikEl = document.getElementById('rubrik');
     if (rubrikEl) {
-        tinymce.init(Object.assign({}, shared, {
+        tinymce.init({
+            ...shared,
             target: rubrikEl,
             height: 180,
             placeholder: 'Ketik pedoman penilaian / poin-poin jawaban yang diharapkan di sini...',
             toolbar: 'undo redo | bold italic underline strikethrough removeformat | fontsizeselect forecolor | bullist numlist | link image tpMath'
-        }));
+        });
     }
 
     // Editor pasangan Menjodohkan — baris dibuat dinamis oleh Alpine x-for,
@@ -229,62 +230,44 @@ export function initTinyEditors() {
     initPairFieldEditors();
 }
 
-export function initPairFieldEditors() {
+function initPairFieldEditors() {
     const container = document.getElementById('matching-pairs-container');
     if (!container || !window.tinymce) return;
 
-    const pairConfig = function(el) {
-        return Object.assign({}, {
-            license_key: 'gpl',
-            promotion: false,
-            menubar: false,
-            branding: false,
-            statusbar: false,
-            resize: false,
-            plugins: 'image',
-            verify_html: false,
-            content_css: ['default', cfg.katexCssUrl || ''],
-            content_style: 'body{font-family:Manrope,Inter,system-ui,sans-serif;font-size:13px;line-height:1.6;color:#1e293b;margin:0;padding:6px 8px} img{max-width:100%;height:auto}',
-            images_upload_handler: uploadEditorImage,
-            setup: function(ed) {
-                registerTpMathButton(ed);
-                watchExternalImages(ed);
-                ed.on('change input undo redo', function() {
-                    const ta = ed.getElement();
-                    if (ta && ta.value !== undefined) {
-                        const html = ed.getContent({ format: 'html' });
-                        if (ta.value !== html) {
-                            ta.value = html;
-                            ta.dispatchEvent(new Event('input'));
-                        }
-                    }
-                    markDirty();
-                });
-            }
-        });
+    const pairShared = {
+        license_key: 'gpl',
+        promotion: false,
+        menubar: false,
+        branding: false,
+        statusbar: false,
+        resize: false,
+        plugins: 'image',
+        verify_html: false,
+        content_css: ['default', cfg.katexCssUrl || ''],
+        content_style: 'body{font-family:Manrope,Inter,system-ui,sans-serif;font-size:13px;line-height:1.6;color:#1e293b;margin:0;padding:6px 8px} img{max-width:100%;height:auto}',
+        images_upload_handler: uploadEditorImage,
+        setup: setupEditor,
+        height: 56,
+        toolbar: 'bold italic underline removeformat | image tpMath'
     };
 
     const initOne = function(el) {
-        if (!el || el._tpEditorInit || !window.tinymce) return;
+        if (!el || el._tpEditorInit) return;
         el._tpEditorInit = true;
         if (!el.id) el.id = 'tppair_' + (++window._tpPairSeq || (window._tpPairSeq = 1));
         // Tunggu satu tick agar x-model Alpine sempat mengisi nilai awal.
         window.setTimeout(function() {
             if (!el.isConnected) return;
-            tinymce.init(Object.assign(pairConfig(el), {
-                target: el,
-                height: 56,
-                toolbar: 'bold italic underline removeformat | image tpMath'
-            }));
+            tinymce.init({ ...pairShared, target: el });
         }, 0);
     };
 
     const destroyIn = function(root) {
-        const tas = (root.matches && root.matches('textarea.tp-pair-field'))
+        const tas = root.matches?.('textarea.tp-pair-field')
             ? [root]
-            : (root.querySelectorAll ? Array.from(root.querySelectorAll('textarea.tp-pair-field')) : []);
+            : Array.from(root.querySelectorAll?.('textarea.tp-pair-field') || []);
         tas.forEach(function(t) {
-            try { if (window.tinymce && t.id) tinymce.remove(t.id); } catch (e) {}
+            if (t.id) tinymce.remove(t.id);
         });
     };
 
@@ -295,8 +278,8 @@ export function initPairFieldEditors() {
         mutations.forEach(function(m) {
             m.addedNodes.forEach(function(n) {
                 if (n.nodeType !== 1) return;
-                if (n.matches && n.matches('textarea.tp-pair-field')) initOne(n);
-                if (n.querySelectorAll) n.querySelectorAll('textarea.tp-pair-field').forEach(initOne);
+                if (n.matches?.('textarea.tp-pair-field')) initOne(n);
+                n.querySelectorAll?.('textarea.tp-pair-field').forEach(initOne);
             });
             m.removedNodes.forEach(function(n) {
                 if (n.nodeType === 1) destroyIn(n);
@@ -307,21 +290,15 @@ export function initPairFieldEditors() {
 }
 
 // ── Helper baca/tulis nilai editor (TinyMCE atau textarea biasa) ────────────
-export function tpEditorInstance(el) {
+function tpEditorInstance(el) {
     if (!window.tinymce || !el || !el.id) return null;
     const ed = tinymce.get(el.id);
     return (ed && ed.initialized) ? ed : null;
 }
 
-export function richEditorAktif(el) {
-    return !!tpEditorInstance(el);
-}
-
 export function syncMainEditorHeight(type) {
     const el = document.getElementById('editor_soal');
-    const ed = el ? tpEditorInstance(el) : null;
-    if (!ed || !ed.getContainer) return;
-    const container = ed.getContainer();
+    const container = tpEditorInstance(el)?.getContainer();
     if (container) {
         container.style.height = (Number(type) === 3 ? 170 : 420) + 'px';
     }

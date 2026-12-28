@@ -12,21 +12,19 @@ import {
 } from './state';
 import {
     setEditorValue,
-    getEditorValue,
     syncMainEditorHeight,
     initTinyEditors,
 } from './tinymce-editor';
 import {
     cbtAiInitDefaults,
-    destroyAiPreviewEditors,
-    initAiPreviewEditors,
     generateAiQuestion,
     aiSaveSelected,
 } from './ai';
 
 // Handler di markup Blade & x-data memanggil fungsi ini lewat nama global.
 // Modul ES tidak membuat global dengan sendirinya, jadi daftarkan eksplisit.
-Object.assign(window, {
+// Jembatan inline di Blade memakai window.CbtEditor.
+const api = {
     getEditorData,
     markDirty,
     tanpaLacak,
@@ -37,41 +35,15 @@ Object.assign(window, {
     kosongkanForm,
     drawMatchingLines,
     setEditorValue,
-    getEditorValue,
     syncMainEditorHeight,
     initTinyEditors,
     cbtAiInitDefaults,
-    destroyAiPreviewEditors,
-    initAiPreviewEditors,
     generateAiQuestion,
     aiSaveSelected,
-});
+};
 
-window.cbtAiInitDefaults = cbtAiInitDefaults;
-window.destroyAiPreviewEditors = destroyAiPreviewEditors;
-window.initAiPreviewEditors = initAiPreviewEditors;
-
-// Wadah publik modul agar jembatan inline di Blade bisa memanggil fungsi ini.
-window.CbtEditor = Object.assign({}, window.CbtEditor || {}, {
-    getEditorData,
-    markDirty,
-    tanpaLacak,
-    questionCacheKey,
-    loadQuestionData,
-    validasiSebelumSimpan,
-    saveCurrentSoal,
-    kosongkanForm,
-    drawMatchingLines,
-    setEditorValue,
-    getEditorValue,
-    syncMainEditorHeight,
-    initTinyEditors,
-    cbtAiInitDefaults,
-    destroyAiPreviewEditors,
-    initAiPreviewEditors,
-    generateAiQuestion,
-    aiSaveSelected,
-});
+Object.assign(window, api);
+window.CbtEditor = api;
 
 function initSoalEditor() {
     initTinyEditors();

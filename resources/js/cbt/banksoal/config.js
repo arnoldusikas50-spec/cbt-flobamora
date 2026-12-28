@@ -7,12 +7,7 @@
  */
 function bacaConfig() {
     const el = document.getElementById('cbt-editor-config');
-    if (!el) return {};
-    try {
-        return JSON.parse(el.textContent || '{}');
-    } catch (e) {
-        return {};
-    }
+    return el ? JSON.parse(el.textContent || '{}') : {};
 }
 
 export const editorConfig = bacaConfig();

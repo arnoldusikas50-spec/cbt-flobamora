@@ -4,8 +4,7 @@ import { setEditorValue, getEditorValue, syncMainEditorHeight } from './tinymce-
 // ── Akses state Alpine pada root editor (bukan <body>) ──────────────────────
 export function getEditorData() {
     const el = document.getElementById('soalEditorRoot');
-    if (!el || !window.Alpine || typeof Alpine.$data !== 'function') return null;
-    try { return Alpine.$data(el); } catch (e) { return null; }
+    return (el && window.Alpine) ? Alpine.$data(el) : null;
 }
 
 // Pencatatan perubahan hanya aktif setelah editor selesai diinisialisasi.
@@ -173,8 +172,6 @@ export function clearEditorState() {
         const kartuMetaEmpty = (data.kartuItemsBySlot && data.kartuItemsBySlot[questionCacheKey(data.activeType, data.activeNo)]) || null;
         data.currentAudioUrl = null;
         data.audioDihapus    = false;
-        data.currentBloom    = (kartuMetaEmpty && kartuMetaEmpty.level_kognitif) ? kartuMetaEmpty.level_kognitif : 'C2';
-        data.currentDifficulty = (kartuMetaEmpty && kartuMetaEmpty.tingkat_kesulitan) ? Number(kartuMetaEmpty.tingkat_kesulitan) : 2;
         data.currentTujuan   = (kartuMetaEmpty && kartuMetaEmpty.tujuan_id) ? Number(kartuMetaEmpty.tujuan_id) : 0;
         data.currentQuestionId = 0;
         data.currentParentId   = 0;
@@ -421,6 +418,11 @@ export function saveCurrentSoal(advanceToNext = false) {
         cbtToast('error', pesan || 'Periksa kembali kelengkapan soal.');
     };
 
+    const gagalJaringan = () => {
+        if (data) data.isSaving = false;
+        cbtToast('error', 'Gagal berkomunikasi dengan server.');
+    };
+
     kirimSimpan(formData)
     .then(({ ok, res }) => {
         if (data) data.isSaving = false;
@@ -449,10 +451,7 @@ export function saveCurrentSoal(advanceToNext = false) {
 
                         pakaiHasilSimpan(resUlang);
                     })
-                    .catch(() => {
-                        if (data) data.isSaving = false;
-                        cbtToast('error', 'Gagal berkomunikasi dengan server.');
-                    });
+                    .catch(gagalJaringan);
             });
             return;
         }
@@ -464,10 +463,7 @@ export function saveCurrentSoal(advanceToNext = false) {
 
         pakaiHasilSimpan(res);
     })
-    .catch(() => {
-        if (data) data.isSaving = false;
-        cbtToast('error', 'Gagal berkomunikasi dengan server.');
-    });
+    .catch(gagalJaringan);
 }
 
 // ── Kosongkan Isian Editor (bukan menghapus butir dari bank soal) ───────────
