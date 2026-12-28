@@ -403,6 +403,18 @@ php artisan migrate:rollback
 php artisan migrate:fresh --seed
 ```
 
+### Windows (PHP lokal)
+
+- Aktifkan ekstensi `pdo_mysql`, `pdo_sqlite`, dan `sqlite3` di `php.ini` (hapus tanda `;` di depan baris `extension=...`). Untuk MariaDB/MySQL, `pdo_mysql` wajib aktif.
+- Ekstensi `pcntl` dan `posix` tidak tersedia di PHP untuk Windows. Karena itu `composer.json` memakai `config.platform` (`php` 8.4.99, `ext-pcntl`, `ext-posix`) agar `composer install` tetap jalan tanpa flag tambahan.
+- Horizon membutuhkan `pcntl`, jadi tidak bisa dijalankan di Windows. Jalankan worker biasa di Windows:
+
+```bash
+php artisan queue:work --queue=scoring,documents,default --tries=3
+```
+
+Jalankan Horizon hanya di server Linux/WSL/produksi. Di Windows, `config.platform.php` juga dipatok ke 8.4.x karena `phpoffice/phpspreadsheet` belum mendukung PHP 8.5.
+
 ## 🤝 Kontribusi
 
 Kami menyambut kontribusi! Silakan ikuti langkah-langkah berikut:
