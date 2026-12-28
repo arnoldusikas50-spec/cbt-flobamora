@@ -23,13 +23,13 @@
     ];
 
     // ── Kosakata Tailwind: kendali, label, dan pesan galat ───────────────────
-    $kendali   = 'w-full rounded-lg border border-line-strong bg-surface py-1.5 pl-3 pr-7 text-sm text-ink-strong shadow-xs transition cursor-pointer focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
-    $masukan   = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
-    $kotak     = 'mx-auto w-24 sm:w-28 rounded-lg border border-line-strong bg-surface px-2 py-1 text-center text-xs font-bold font-mono tabular-nums text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $kendali   = 'h-9 w-full rounded-lg border border-line-strong bg-surface py-1.5 pl-3 pr-7 text-xs font-medium text-ink-strong shadow-xs transition cursor-pointer focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $masukan   = 'h-9 w-full rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $kotak     = 'mx-auto h-9 w-24 sm:w-28 rounded-lg border border-line-strong bg-surface px-2 py-1 text-center text-xs font-bold font-mono tabular-nums text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
 
-    $labelForm = 'mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-muted';
+    $labelForm = 'mb-1.5 block text-xs font-semibold text-ink-strong';
     $wajib     = 'font-bold text-rose-600 dark:text-rose-400';
-    $bantu     = 'mt-1.5 block text-[0.7rem] leading-snug text-ink-muted';
+    $bantu     = 'mt-1 block text-[0.68rem] leading-snug text-ink-muted';
     // Kelas "text-danger-500 font-semibold mt-0.5" dipertahankan: kontrak QuestionBankUiUxTest.
     $galat     = 'text-danger-500 font-semibold mt-0.5 text-[0.7rem]';
 @endphp
@@ -38,12 +38,6 @@
 @section('page-title'){{ $pageTitle }}@endsection
 @section('page-icon', 'ri-edit-box-line')
 @section('page-subtitle'){{ $isEdit ? 'Ubah pengaturan paket bank soal dan komposisi bobot' : 'Buat paket bank soal baru dengan komposisi kuota butir soal' }}@endsection
-
-@section('page-actions')
-    <x-admin::button variant="secondary" size="sm" icon="ri ri-arrow-left-line" href="{{ route('cbt.admin.bank_soal') }}">
-        Kembali
-    </x-admin::button>
-@endsection
 
 @section('content')
 <div class="fade-in-up" x-data="{
@@ -110,219 +104,212 @@
         @method('PUT')
     @endif
 
-    {{-- ── 1. Informasi Dasar ─────────────────────────────────────────────── --}}
-    <x-admin::card title="Informasi Dasar Paket Soal" icon="ri ri-article-line" class="mb-5 overflow-hidden" padding="p-0">
+    {{-- ── Kartu 1: Informasi Dasar, Cakupan Kelas & Kisi-kisi ────────────── --}}
+    <x-admin::card title="Pengaturan Paket Bank Soal" icon="ri ri-article-line" class="mb-5 overflow-hidden" padding="p-0">
         @if($isEdit && $bank->code)
             <x-slot:actions>
                 <x-admin::badge variant="primary" class="font-mono">{{ $bank->code }}</x-admin::badge>
             </x-slot:actions>
         @endif
-        <div class="p-4 sm:p-5">
-            <div class="grid grid-cols-12 gap-4">
 
-                {{-- Kode Bank Soal --}}
-                <div class="col-span-12 md:col-span-6 lg:col-span-4">
-                    <label class="{{ $labelForm }}" for="field-code">
-                        <i class="ri ri-barcode-line text-primary-500"></i> Kode Bank Soal <span class="{{ $wajib }}" aria-hidden="true">*</span>
-                    </label>
-                    <input type="text" id="field-code" name="code"
-                           class="{{ $masukan }} font-mono font-bold uppercase"
-                           placeholder="Cth: PAS-BIO-2026"
-                           value="{{ old('code', $bank->code) }}" required maxlength="40"
-                           @error('code') aria-invalid="true" aria-describedby="err-code" @enderror>
-                    @error('code')
-                        <div class="{{ $galat }}" id="err-code" role="alert">{{ $message }}</div>
-                    @enderror
+        <div class="divide-y divide-line">
+            {{-- Seksi 1: Informasi Dasar --}}
+            <section class="p-4 sm:p-5">
+                <div class="mb-4 flex items-center gap-2">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary-500/10 text-xs font-bold text-primary-600 dark:text-primary-400">1</span>
+                    <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Informasi Dasar</h3>
                 </div>
 
-                {{-- Nama Paket Soal --}}
-                <div class="col-span-12 md:col-span-6 lg:col-span-4">
-                    <label class="{{ $labelForm }}" for="field-name">
-                        <i class="ri ri-price-tag-3-line text-primary-500"></i> Nama Paket Soal <span class="{{ $wajib }}" aria-hidden="true">*</span>
-                    </label>
-                    <input type="text" id="field-name" name="name" class="{{ $masukan }} font-semibold"
-                           placeholder="Cth: Biologi Kelas X Asesmen"
-                           value="{{ old('name', $bank->name) }}" required
-                           @error('name') aria-invalid="true" aria-describedby="err-name" @enderror>
-                    @error('name')
-                        <div class="{{ $galat }}" id="err-name" role="alert">{{ $message }}</div>
-                    @enderror
+                <div class="grid grid-cols-12 gap-4">
+                    {{-- Kode Bank Soal (name otomatis disamakan dengan kode di server bila kosong) --}}
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                        <label class="{{ $labelForm }}" for="field-code">
+                            Kode Bank Soal <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        </label>
+                        <input type="text" id="field-code" name="code"
+                               class="{{ $masukan }} font-mono font-bold uppercase"
+                               placeholder="Cth: SAS-BIO-2026"
+                               value="{{ old('code', $bank->code) }}" required maxlength="40"
+                               @error('code') aria-invalid="true" aria-describedby="err-code" @enderror>
+                        @error('code')
+                            <div class="{{ $galat }}" id="err-code" role="alert">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    {{-- Mata Pelajaran --}}
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                        <label class="{{ $labelForm }}" for="field-subject">
+                            Mata Pelajaran <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        </label>
+                        <select id="field-subject" name="subject_id" class="{{ $kendali }}" required
+                                @error('subject_id') aria-invalid="true" aria-describedby="err-subject" @enderror>
+                            <option value="">— Pilih Mata Pelajaran —</option>
+                            @foreach ($subjects ?? [] as $s)
+                                <option value="{{ $s->id }}" {{ old('subject_id', $bank->subject_id) == $s->id ? 'selected' : '' }}>
+                                    {{ $s->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('subject_id')
+                            <div class="{{ $galat }}" id="err-subject" role="alert">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    {{-- Guru Pengampu --}}
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                        <label class="{{ $labelForm }}" for="field-teacher">
+                            Guru Pengampu <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        </label>
+                        <select id="field-teacher" name="teacher_id" class="{{ $kendali }}" required
+                                @error('teacher_id') aria-invalid="true" aria-describedby="err-teacher" @enderror>
+                            <option value="">— Pilih Guru Pengampu —</option>
+                            @foreach ($teachers ?? [] as $t)
+                                <option value="{{ $t->id }}" {{ old('teacher_id', $bank->teacher_id) == $t->id ? 'selected' : '' }}>
+                                    {{ $t->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('teacher_id')
+                            <div class="{{ $galat }}" id="err-teacher" role="alert">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    {{-- Tingkat Kelas --}}
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                        <label class="{{ $labelForm }}" for="select-level">
+                            Tingkat Kelas <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        </label>
+                        <select id="select-level" name="level" class="{{ $kendali }}" required
+                                x-model="currentLevel" @change="onLevelChange()">
+                            @foreach ($levels ?? ['10','11','12'] as $l)
+                                <option value="{{ $l }}" {{ (string) $currentLevel === (string) $l ? 'selected' : '' }}>
+                                    Tingkat / Kelas {{ $l }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    {{-- Jenis Ujian --}}
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                        <label class="{{ $labelForm }}" for="field-examtype">Jenis Ujian</label>
+                        <select id="field-examtype" name="exam_type_id" class="{{ $kendali }}">
+                            <option value="">— Pilih Jenis Ujian —</option>
+                            @foreach ($examTypes ?? [] as $et)
+                                <option value="{{ $et->id }}" {{ old('exam_type_id', $bank->exam_type_id) == $et->id ? 'selected' : '' }}>
+                                    {{ $et->optionLabel() }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    {{-- Sub-tes / Kategori --}}
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                        <label class="{{ $labelForm }}" for="field-subtes">Sub-tes / Kategori</label>
+                        <select id="field-subtes" name="subtes_code" class="{{ $kendali }}">
+                            @php $subtesTerpilih = old('subtes_code', $bank->subtes_code ?? 'GENERAL'); @endphp
+                            @foreach (\App\Models\QuestionBank::subtesOptionGroups() as $groupLabel => $groupItems)
+                                <optgroup label="{{ $groupLabel }}">
+                                    @foreach ($groupItems as $code => $label)
+                                        <option value="{{ $code }}" {{ $subtesTerpilih === $code ? 'selected' : '' }}>
+                                            {{ $label }}
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    {{-- KKM --}}
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                        <label class="{{ $labelForm }}" for="field-kkm">
+                            KKM <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        </label>
+                        <input type="number" id="field-kkm" name="kkm" class="{{ $masukan }} font-bold font-mono"
+                               value="{{ old('kkm', $bank->kkm ?? 75) }}" min="0" max="100" required
+                               @error('kkm') aria-invalid="true" aria-describedby="err-kkm" @enderror>
+                        @error('kkm')
+                            <div class="{{ $galat }}" id="err-kkm" role="alert">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    {{-- Agama --}}
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                        <label class="{{ $labelForm }}" for="field-agama">Agama</label>
+                        <select id="field-agama" name="soal_agama" class="{{ $kendali }}">
+                            @php $agamaTerpilih = old('soal_agama', $bank->soal_agama); @endphp
+                            <option value="" {{ $agamaTerpilih ? '' : 'selected' }}>Umum (Semua Agama)</option>
+                            @foreach (['ISLAM' => 'Islam', 'KRISTEN' => 'Kristen', 'KATOLIK' => 'Katolik', 'HINDU' => 'Hindu', 'BUDDHA' => 'Buddha', 'KONGHUCU' => 'Konghucu'] as $kode => $nama)
+                                <option value="{{ $kode }}" {{ $agamaTerpilih === $kode ? 'selected' : '' }}>{{ $nama }}</option>
+                            @endforeach
+                        </select>
+                        <span class="{{ $bantu }}">Kosongkan bila berlaku untuk semua agama.</span>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Seksi 2: Cakupan Kelas Peserta --}}
+            <section class="p-4 sm:p-5">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary-500/10 text-xs font-bold text-primary-600 dark:text-primary-400">2</span>
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Cakupan Kelas Peserta Ujian</h3>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <x-admin::badge variant="info" aria-live="polite">
+                            <i class="ri ri-checkbox-line"></i><span id="classroom-selected-count">0</span> kelas dipilih
+                        </x-admin::badge>
+                        <x-admin::button variant="outline" size="xs" @click="setAllClassrooms(true)">
+                            Pilih Semua
+                        </x-admin::button>
+                        <x-admin::button variant="secondary" size="xs" @click="setAllClassrooms(false)">
+                            Kosongkan
+                        </x-admin::button>
+                    </div>
                 </div>
 
-                {{-- Mata Pelajaran --}}
-                <div class="col-span-12 md:col-span-6 lg:col-span-4">
-                    <label class="{{ $labelForm }}" for="field-subject">
-                        <i class="ri ri-book-line text-primary-500"></i> Mata Pelajaran <span class="{{ $wajib }}" aria-hidden="true">*</span>
-                    </label>
-                    <select id="field-subject" name="subject_id" class="{{ $kendali }}" required
-                            @error('subject_id') aria-invalid="true" aria-describedby="err-subject" @enderror>
-                        <option value="">— Pilih Mata Pelajaran —</option>
-                        @foreach ($subjects ?? [] as $s)
-                            <option value="{{ $s->id }}" {{ old('subject_id', $bank->subject_id) == $s->id ? 'selected' : '' }}>
-                                {{ $s->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('subject_id')
-                        <div class="{{ $galat }}" id="err-subject" role="alert">{{ $message }}</div>
-                    @enderror
+                <div class="grid grid-cols-12 gap-2" id="classroom-checkbox-list">
+                    @foreach ($classrooms ?? [] as $cls)
+                        <label class="classroom-item col-span-6 flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-primary-500/40 hover:bg-surface-muted has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10 has-[:checked]:text-primary-700 dark:has-[:checked]:text-primary-400 sm:col-span-4 md:col-span-3 lg:col-span-2" data-level="{{ $cls->level }}">
+                            <input type="checkbox" name="classrooms_scope[]" value="{{ $cls->id }}"
+                                   class="h-4 w-4 shrink-0 rounded border-line-strong accent-primary-600" {{ in_array((int) $cls->id, $selectedClassrooms, true) ? 'checked' : '' }}>
+                            <span class="truncate">{{ $cls->name }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                <p class="{{ $bantu }} mt-2">Daftar otomatis mengikuti Tingkat Kelas yang dipilih di atas.</p>
+            </section>
+
+            {{-- Seksi 3: Kisi-kisi (Kartu Soal) --}}
+            <section class="p-4 sm:p-5">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary-500/10 text-xs font-bold text-primary-600 dark:text-primary-400">3</span>
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Kisi-kisi Rencana (Kartu Soal)</h3>
+                    </div>
+                    <x-admin::button variant="outline" size="xs" icon="ri ri-download-line" @click="ambilDariKartu()">
+                        Ambil Kuota dari Kartu Soal
+                    </x-admin::button>
                 </div>
 
-                {{-- Guru Pengampu --}}
-                <div class="col-span-12 md:col-span-6 lg:col-span-4">
-                    <label class="{{ $labelForm }}" for="field-teacher">
-                        <i class="ri ri-id-card-line text-primary-500"></i> Guru Pengampu <span class="{{ $wajib }}" aria-hidden="true">*</span>
-                    </label>
-                    <select id="field-teacher" name="teacher_id" class="{{ $kendali }}" required
-                            @error('teacher_id') aria-invalid="true" aria-describedby="err-teacher" @enderror>
-                        <option value="">— Pilih Guru Pengampu —</option>
-                        @foreach ($teachers ?? [] as $t)
-                            <option value="{{ $t->id }}" {{ old('teacher_id', $bank->teacher_id) == $t->id ? 'selected' : '' }}>
-                                {{ $t->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('teacher_id')
-                        <div class="{{ $galat }}" id="err-teacher" role="alert">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                {{-- Tingkat Kelas --}}
-                <div class="col-span-12 md:col-span-6 lg:col-span-4">
-                    <label class="{{ $labelForm }}" for="select-level">
-                        <i class="ri ri-stack-line text-primary-500"></i> Tingkat Kelas <span class="{{ $wajib }}" aria-hidden="true">*</span>
-                    </label>
-                    <select id="select-level" name="level" class="{{ $kendali }}" required
-                            x-model="currentLevel" @change="onLevelChange()">
-                        @foreach ($levels ?? ['10','11','12'] as $l)
-                            <option value="{{ $l }}" {{ (string) $currentLevel === (string) $l ? 'selected' : '' }}>
-                                Tingkat / Kelas {{ $l }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Jenis Ujian --}}
-                <div class="col-span-12 md:col-span-6 lg:col-span-4">
-                    <label class="{{ $labelForm }}" for="field-examtype">
-                        <i class="ri ri-clipboard-line text-primary-500"></i> Jenis Ujian
-                    </label>
-                    <select id="field-examtype" name="exam_type_id" class="{{ $kendali }}">
-                        <option value="">— Pilih Jenis Ujian —</option>
-                        @foreach ($examTypes ?? [] as $et)
-                            <option value="{{ $et->id }}" {{ old('exam_type_id', $bank->exam_type_id) == $et->id ? 'selected' : '' }}>
-                                {{ $et->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Sub-tes / Kategori --}}
-                <div class="col-span-12 md:col-span-6 lg:col-span-4">
-                    <label class="{{ $labelForm }}" for="field-subtes">
-                        <i class="ri ri-flow-chart text-primary-500"></i> Sub-tes / Kategori
-                    </label>
-                    <select id="field-subtes" name="subtes_code" class="{{ $kendali }}">
-                        @foreach ($subtesOptions ?? [] as $code => $label)
-                            <option value="{{ $code }}" {{ old('subtes_code', $bank->subtes_code ?? 'GENERAL') == $code ? 'selected' : '' }}>
-                                {{ $label }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- KKM --}}
-                <div class="col-span-12 md:col-span-6 lg:col-span-4">
-                    <label class="{{ $labelForm }}" for="field-kkm">
-                        <i class="ri ri-award-line text-primary-500"></i> KKM <span class="{{ $wajib }}" aria-hidden="true">*</span>
-                    </label>
-                    <input type="number" id="field-kkm" name="kkm" class="{{ $masukan }} font-bold"
-                           value="{{ old('kkm', $bank->kkm ?? 75) }}" min="0" max="100" required
-                           @error('kkm') aria-invalid="true" aria-describedby="err-kkm" @enderror>
-                    @error('kkm')
-                        <div class="{{ $galat }}" id="err-kkm" role="alert">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                {{-- Agama --}}
-                <div class="col-span-12 md:col-span-6 lg:col-span-4">
-                    <label class="{{ $labelForm }}" for="field-agama">
-                        <i class="ri ri-shield-check-line text-primary-500"></i> Agama
-                    </label>
-                    <select id="field-agama" name="soal_agama" class="{{ $kendali }}">
-                        @php $agamaTerpilih = old('soal_agama', $bank->soal_agama); @endphp
-                        <option value="" {{ $agamaTerpilih ? '' : 'selected' }}>Umum (Semua Agama)</option>
-                        @foreach (['ISLAM' => 'Islam', 'KRISTEN' => 'Kristen', 'KATOLIK' => 'Katolik', 'HINDU' => 'Hindu', 'BUDDHA' => 'Buddha', 'KONGHUCU' => 'Konghucu'] as $kode => $nama)
-                            <option value="{{ $kode }}" {{ $agamaTerpilih === $kode ? 'selected' : '' }}>{{ $nama }}</option>
-                        @endforeach
-                    </select>
-                    <span class="{{ $bantu }}">Kosongkan bila soal berlaku untuk seluruh agama.</span>
-                </div>
-
-            </div>
-        </div>
-    </x-admin::card>
-
-    {{-- ── 2. Cakupan Kelas Peserta ───────────────────────────────────────── --}}
-    <x-admin::card title="Cakupan Kelas Peserta Ujian" icon="ri ri-group-fill" class="mb-5 overflow-hidden" padding="p-0">
-        <x-slot:actions>
-            <div class="flex flex-wrap items-center gap-2">
-                <x-admin::badge variant="info" aria-live="polite">
-                    <i class="ri ri-checkbox-line"></i><span id="classroom-selected-count">0</span> kelas dipilih
-                </x-admin::badge>
-                <x-admin::button variant="outline" size="xs" @click="setAllClassrooms(true)">
-                    Pilih Semua
-                </x-admin::button>
-                <x-admin::button variant="secondary" size="xs" @click="setAllClassrooms(false)">
-                    Kosongkan
-                </x-admin::button>
-            </div>
-        </x-slot:actions>
-        <div class="p-4 sm:p-5">
-            <p class="mb-3 mt-0 text-xs leading-snug text-ink-muted">
-                <i class="ri ri-information-line me-1"></i>
-                Daftar otomatis terfilter mengikuti <strong class="text-ink-strong">Tingkat Kelas</strong> yang Anda pilih di atas.
-                Tombol <strong class="text-ink-strong">Pilih Semua</strong> hanya menandai kelas yang tampil pada tingkat tersebut.
-            </p>
-            <div class="grid grid-cols-12 gap-2" id="classroom-checkbox-list">
-                @foreach ($classrooms ?? [] as $cls)
-                    <label class="classroom-item col-span-6 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-semibold text-ink transition hover:border-primary-500/40 hover:bg-surface-muted has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10 has-[:checked]:text-primary-700 dark:has-[:checked]:text-primary-400 sm:col-span-4 md:col-span-3 lg:col-span-2" data-level="{{ $cls->level }}">
-                        <input type="checkbox" name="classrooms_scope[]" value="{{ $cls->id }}"
-                               class="h-4 w-4 shrink-0 rounded border-line-strong accent-primary-600" {{ in_array((int) $cls->id, $selectedClassrooms, true) ? 'checked' : '' }}>
-                        <span class="truncate">{{ $cls->name }}</span>
-                    </label>
-                @endforeach
-            </div>
-        </div>
-    </x-admin::card>
-
-    {{-- ── 3. Kisi-kisi (Kartu Soal) ──────────────────────────────────────── --}}
-    <x-admin::card title="Kisi-kisi Rencana (Kartu Soal)" icon="ri ri-stack-line" class="mb-5 overflow-hidden" padding="p-0">
-        <x-slot:actions>
-            <x-admin::button variant="outline" size="xs" icon="ri ri-download-line" @click="ambilDariKartu()">
-                Ambil Kuota dari Kartu Soal
-            </x-admin::button>
-        </x-slot:actions>
-        <div class="p-4 sm:p-5">
-            <label class="{{ $labelForm }}" for="select-kartu-soal">
-                <i class="ri ri-link text-primary-500"></i> Hubungkan dengan Kartu Soal
-            </label>
-            <select name="kartu_soal_id" id="select-kartu-soal" class="{{ $kendali }}"
-                    @error('kartu_soal_id') aria-invalid="true" aria-describedby="err-kartu" @enderror>
-                <option value="">— Tidak dihubungkan (Opsional) —</option>
-                @foreach ($kartuSoals ?? [] as $ks)
-                    <option value="{{ $ks->id }}" {{ old('kartu_soal_id', $bank->kartu_soal_id) == $ks->id ? 'selected' : '' }}>
-                        {{ $ks->judul }} ({{ $ks->status }})
-                    </option>
-                @endforeach
-            </select>
-            @error('kartu_soal_id')
-                <div class="{{ $galat }}" id="err-kartu" role="alert">{{ $message }}</div>
-            @enderror
-            <span class="{{ $bantu }}">
-                <i class="ri ri-information-line me-1"></i>
-                Tombol <strong class="text-ink-strong">Ambil Kuota</strong> menyalin jumlah butir rencana kartu soal ke tabel komposisi di bawah.
-            </span>
+                <label class="sr-only" for="select-kartu-soal">Hubungkan dengan Kartu Soal</label>
+                <select name="kartu_soal_id" id="select-kartu-soal" class="{{ $kendali }}"
+                        data-selected="{{ old('kartu_soal_id', $bank->kartu_soal_id) }}"
+                        @error('kartu_soal_id') aria-invalid="true" aria-describedby="err-kartu" @enderror>
+                    <option value="">— Tidak dihubungkan (Opsional) —</option>
+                    @foreach ($kartuSoals ?? [] as $ks)
+                        <option value="{{ $ks->id }}" {{ old('kartu_soal_id', $bank->kartu_soal_id) == $ks->id ? 'selected' : '' }}>
+                            {{ $ks->judul }} ({{ $ks->status }})
+                        </option>
+                    @endforeach
+                </select>
+                @error('kartu_soal_id')
+                    <div class="{{ $galat }}" id="err-kartu" role="alert">{{ $message }}</div>
+                @enderror
+                <span class="{{ $bantu }}" id="kartu-filter-hint">
+                    Daftar kartu soal otomatis mengikuti <strong>Mata Pelajaran</strong> dan <strong>Guru Pengampu</strong> yang dipilih.
+                </span>
+                <span class="{{ $bantu }}">Tombol <strong>Ambil Kuota</strong> menyalin jumlah butir rencana kartu soal ke tabel komposisi di bawah.</span>
+            </section>
         </div>
     </x-admin::card>
 
@@ -481,7 +468,88 @@
         document.querySelectorAll('input[name="classrooms_scope[]"]').forEach(input => {
             input.addEventListener('change', updateClassroomCount);
         });
+
+        const subjectEl = document.getElementById('field-subject');
+        const teacherEl = document.getElementById('field-teacher');
+        if (subjectEl) subjectEl.addEventListener('change', () => filterKartuSoal(false));
+        if (teacherEl) teacherEl.addEventListener('change', () => filterKartuSoal(false));
+        filterKartuSoal(true);
     });
+
+    // ── Filter Kartu Soal Berdasarkan Mapel & Guru Pengampu ──────────────────
+    const KARTU_LIST = @json($kartuMeta ?? []);
+
+    function filterKartuSoal(isInitial = false) {
+        const select = document.getElementById('select-kartu-soal');
+        const subjectEl = document.getElementById('field-subject');
+        const teacherEl = document.getElementById('field-teacher');
+        const hintEl = document.getElementById('kartu-filter-hint');
+        if (!select) return;
+
+        const subjectId = subjectEl && subjectEl.value ? Number(subjectEl.value) : null;
+        const teacherId = teacherEl && teacherEl.value ? Number(teacherEl.value) : null;
+        const prevValue = isInitial ? (select.dataset.selected || select.value) : select.value;
+
+        let filtered = [];
+        if (subjectId && teacherId) {
+            filtered = KARTU_LIST.filter(k =>
+                Number(k.subject_id) === subjectId && Number(k.teacher_id) === teacherId
+            );
+        }
+
+        // Bersihkan dan bangun ulang opsi agar konsisten di semua browser (termasuk Safari).
+        select.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        if (!subjectId || !teacherId) {
+            placeholder.textContent = '— Pilih Mata Pelajaran & Guru Pengampu terlebih dahulu —';
+        } else if (filtered.length === 0) {
+            placeholder.textContent = '— Belum ada kartu soal untuk mapel & guru ini —';
+        } else {
+            placeholder.textContent = '— Tidak dihubungkan (Opsional) —';
+        }
+        select.appendChild(placeholder);
+
+        let foundPrev = false;
+        filtered.forEach(k => {
+            const opt = document.createElement('option');
+            opt.value = String(k.id);
+            opt.textContent = `${k.judul} (${k.status})`;
+            if (prevValue && String(k.id) === String(prevValue)) {
+                opt.selected = true;
+                foundPrev = true;
+            }
+            select.appendChild(opt);
+        });
+
+        // Saat load awal mode edit, bila kartu lama masih tertaut tapi tidak cocok filter,
+        // tetap tampilkan agar pengguna melihat tautan yang sedang aktif.
+        if (isInitial && prevValue && !foundPrev) {
+            const existing = KARTU_LIST.find(k => String(k.id) === String(prevValue));
+            if (existing) {
+                const opt = document.createElement('option');
+                opt.value = String(existing.id);
+                opt.textContent = `${existing.judul} (${existing.status} — terhubung)`;
+                opt.selected = true;
+                select.appendChild(opt);
+            }
+        }
+
+        select.disabled = (!subjectId || !teacherId) && !(isInitial && prevValue);
+
+        if (hintEl) {
+            if (!subjectId || !teacherId) {
+                hintEl.className = 'mt-1 block text-[0.68rem] leading-snug text-ink-muted';
+                hintEl.innerHTML = 'Pilih <strong>Mata Pelajaran</strong> dan <strong>Guru Pengampu</strong> terlebih dahulu untuk menampilkan kartu soal terkait.';
+            } else if (filtered.length === 0) {
+                hintEl.className = 'mt-1 block text-[0.68rem] leading-snug text-amber-600 dark:text-amber-400';
+                hintEl.textContent = 'Belum ada kartu soal milik guru pengampu pada mata pelajaran ini.';
+            } else {
+                hintEl.className = 'mt-1 block text-[0.68rem] leading-snug text-emerald-700 dark:text-emerald-400';
+                hintEl.textContent = `Ditemukan ${filtered.length} kartu soal yang sesuai dengan mapel & guru terpilih.`;
+            }
+        }
+    }
 
     // ── Ambil Kuota dari Kartu Soal ──────────────────────────────────────────
     // Komposisi tiap kartu sudah dihitung server lewat Kartusoal::quotaConfigFromItems().

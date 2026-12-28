@@ -93,27 +93,7 @@ class QuestionBankController extends Controller
 
     public function getSubtesOptions(): array
     {
-        return [
-            'GENERAL' => 'General / Mata Pelajaran Reguler',
-            'BIN' => 'Bahasa Indonesia',
-            'MTK' => 'Matematika',
-            'BING' => 'Bahasa Inggris',
-            'FIS' => 'Fisika',
-            'KIM' => 'Kimia',
-            'BIO' => 'Biologi',
-            'GEO' => 'Geografi',
-            'EKO' => 'Ekonomi',
-            'SEJ' => 'Sejarah',
-            'SOS' => 'Sosiologi',
-            'PPN' => 'Pendidikan Pancasila',
-            'INF' => 'Informatika',
-            'KEAHLIAN' => 'Mapel Keahlian SMK',
-            'VERBAL' => 'Penalaran Verbal (Analogi, Analitis, Sinonim)',
-            'KUANTITATIF' => 'Penalaran Kuantitatif (Deret & Aljabar)',
-            'LOGIS' => 'Penalaran Logis & Spasial (Silogisme, Pola)',
-            'LITERASI' => 'Literasi Membaca (Bahasa Indonesia / Inggris)',
-            'NUMERASI' => 'Literasi Numerasi & Data',
-        ];
+        return QuestionBank::subtesOptions();
     }
 
     /**
@@ -128,8 +108,8 @@ class QuestionBankController extends Controller
         if (empty($levels)) {
             $levels = ['10', '11', '12'];
         }
-        $examTypes = ExamType::where('is_active', true)->get();
-        [$kartuSoals, $kartuKuota] = $this->kartuOpsi();
+        $examTypes = ExamType::ordered(true);
+        [$kartuSoals, $kartuKuota, $kartuMeta] = $this->kartuOpsi();
         $bank = new QuestionBank;
         $subtesOptions = $this->getSubtesOptions();
 
@@ -142,6 +122,7 @@ class QuestionBankController extends Controller
             'examTypes',
             'kartuSoals',
             'kartuKuota',
+            'kartuMeta',
             'subtesOptions'
         ));
     }
@@ -165,8 +146,8 @@ class QuestionBankController extends Controller
         if (empty($levels)) {
             $levels = ['10', '11', '12'];
         }
-        $examTypes = ExamType::where('is_active', true)->get();
-        [$kartuSoals, $kartuKuota] = $this->kartuOpsi();
+        $examTypes = ExamType::ordered(true);
+        [$kartuSoals, $kartuKuota, $kartuMeta] = $this->kartuOpsi($bank);
         $subtesOptions = $this->getSubtesOptions();
         $isLocked = $this->isBankLockedBySchedule($bank);
 
@@ -179,6 +160,7 @@ class QuestionBankController extends Controller
             'examTypes',
             'kartuSoals',
             'kartuKuota',
+            'kartuMeta',
             'subtesOptions',
             'isLocked'
         ));
@@ -203,23 +185,59 @@ class QuestionBankController extends Controller
     }
 
     /**
-     * Daftar kartu soal untuk dropdown bank + kuota rencana per kartu.
+     * Daftar kartu soal untuk dropdown bank + kuota rencana & metadata filter per kartu.
      *
-     * Kuota dihitung di server (bukan diketik ulang di browser) supaya tombol
-     * "Ambil Kuota dari Kartu Soal" mengisi angka yang sama dengan yang dipakai
-     * generator bank. Item di-eager load karena kuota dibaca dari jumlah item.
+     * Guru (bukan admin/panitia) hanya melihat kartu soal miliknya sendiri.
+     * Di sisi form, dropdown difilter ulang agar hanya menampilkan kartu soal
+     * sesuai mata pelajaran dan guru pengampu yang sedang dipilih.
      *
-     * @return array{0: Collection<int, Kartusoal>, 1: array<int, array<string, int>>}
+     * @return array{0: Collection<int, Kartusoal>, 1: array<int, array<string, int>>, 2: array<int, array<string, mixed>>}
      */
-    protected function kartuOpsi(): array
+    protected function kartuOpsi(?QuestionBank $bank = null): array
     {
-        $kartuSoals = Kartusoal::with('items')->orderBy('judul')->get();
+        $user = auth()->user();
+        $isStaff = (bool) $user?->hasRole(['admin', 'panitia']);
+
+        $query = Kartusoal::with(['items', 'creator.teacher'])->orderBy('judul');
+
+        if ($user?->hasRole('guru') && ! $isStaff) {
+            $teacherId = $user->teacher?->id;
+            $currentKartuId = $bank?->kartu_soal_id;
+
+            $query->where(function ($q) use ($user, $teacherId, $currentKartuId) {
+                $q->where('created_by', $user->id);
+                if ($teacherId) {
+                    $q->orWhere('teacher_id', $teacherId);
+                }
+                if ($currentKartuId) {
+                    $q->orWhere('id', $currentKartuId);
+                }
+            });
+        }
+
+        $kartuSoals = $query->get();
 
         $kartuKuota = $kartuSoals
             ->mapWithKeys(fn (Kartusoal $k) => [(int) $k->id => $k->quotaConfigFromItems()])
             ->all();
 
-        return [$kartuSoals, $kartuKuota];
+        $kartuMeta = $kartuSoals
+            ->map(function (Kartusoal $k) {
+                $ownerTeacherId = $k->teacher_id ?: $k->creator?->teacher?->id;
+
+                return [
+                    'id' => (int) $k->id,
+                    'judul' => (string) $k->judul,
+                    'status' => (string) $k->status,
+                    'subject_id' => $k->subject_id ? (int) $k->subject_id : null,
+                    'teacher_id' => $ownerTeacherId ? (int) $ownerTeacherId : null,
+                    'exam_type_id' => $k->exam_type_id ? (int) $k->exam_type_id : null,
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [$kartuSoals, $kartuKuota, $kartuMeta];
     }
 
     /**
@@ -1167,13 +1185,13 @@ class QuestionBankController extends Controller
             'esai' => ['esai'],
         ];
 
+        $numbering = app(\App\Services\QuestionNumberingService::class);
+
         DB::beginTransaction();
         try {
             foreach ($kartu->items as $idx => $item) {
                 // Nomor dan seluruh isi butir diambil dari item kisi-kisi lewat asQuestion(),
-                // jalur yang sama dengan generator bank. Nomor dan bentuk soal yang dibaca versi
-                // lama (nomor_soal/bentuk_soal) bukan kolom yang ada, jadi setiap butir hasil
-                // sinkron lahir sebagai PG bernomor 1..N dengan konten "Soal belum diisi".
+                // jalur yang sama dengan generator bank.
                 $sumber = $item->asQuestion();
                 $nomor = (int) ($item->nomor ?: $idx + 1);
 
@@ -1183,27 +1201,52 @@ class QuestionBankController extends Controller
                     continue;
                 }
 
-                $bucket = Kartusoal::quotaKey($sumber->question_type?->value ?? 'pg');
-                $tipeBucket = $tipePerBucket[$bucket] ?? ['pg'];
+                $tipeBucket = $numbering->bucketTypes($sumber->question_type ?? 'pg');
 
-                // withTrashed ikut diperiksa: baris yang dihapus lunak pada slot yang
-                // sama dipulihkan dan diisi ulang, bukan diduplikasi nomornya.
+                // 1) Idempoten lewat tautan item kisi-kisi (soal_id) bila masih hidup di bank ini.
+                if ($item->soal_id) {
+                    $linkedLive = Question::where('question_bank_id', $bank->id)
+                        ->where('id', $item->soal_id)
+                        ->exists();
+                    if ($linkedLive) {
+                        $sudahAda++;
+
+                        continue;
+                    }
+                }
+
+                // 2) Cegah duplikasi konten ternormalisasi pada bucket jenis yang sama
+                //    meskipun nomor berbeda (kasus 1..5 vs 31..50).
+                $dupKonten = $numbering->findDuplicateByContent(
+                    $bank->id,
+                    (string) $sumber->content,
+                    $sumber->question_type
+                );
+                if ($dupKonten) {
+                    if (! $item->soal_id) {
+                        $item->update(['bank_id' => $bank->id, 'soal_id' => $dupKonten->id]);
+                    }
+                    $sudahAda++;
+
+                    continue;
+                }
+
+                // 3) withTrashed ikut diperiksa pada slot (nomor, bucket jenis):
+                //    baris yang dihapus lunak dipulihkan alih-alih diduplikasi.
                 $question = Question::withTrashed()
                     ->where('question_bank_id', $bank->id)
                     ->where('number', $nomor)
                     ->whereIn('question_type', $tipeBucket)
                     ->first();
 
-                // Slot yang masih hidup tidak pernah ditimpa: guru bisa saja sudah
-                // menyunting butir itu, dan sinkronisasi bukan jalur koreksi.
+                // Slot yang masih hidup tidak pernah ditimpa.
                 if ($question && ! $question->trashed()) {
                     $sudahAda++;
 
                     continue;
                 }
 
-                // TP disalin hanya bila masih sah untuk mapel/periode/pemilik bank;
-                // sisanya dilepas, bukan disimpan sebagai rujukan yang tidak berlaku.
+                // TP disalin hanya bila masih sah untuk mapel/periode/pemilik bank.
                 $tujuanId = $sumber->tujuan_pembelajaran_id;
                 if ($tujuanId && ! $this->tujuanValidForBank($bank, (int) $tujuanId)) {
                     $tujuanId = null;
@@ -1232,9 +1275,11 @@ class QuestionBankController extends Controller
                     $question->fill($isi);
                     $question->save();
                 } else {
+                    // Pastikan nomor baru tidak menabrak nomor global butir tipe lain.
+                    $nomorBaru = $numbering->allocateAvailableNumber($bank->id, $nomor);
                     $question = Question::create($isi + [
                         'question_bank_id' => $bank->id,
-                        'number' => $nomor,
+                        'number' => $nomorBaru,
                     ]);
                 }
 

@@ -1,8 +1,8 @@
 @extends('layouts.cbt_admin')
 @section('title', 'Alokasi Ruang & Sesi Siswa')
 @section('page-title', 'Pembagian Ruang & Sesi Siswa')
-@section('page-icon', 'ri-user-line')
-@section('page-subtitle', 'Atur ruang ujian, sesi, dan nomor meja peserta langsung per siswa atau secara massal')
+@section('page-icon', 'ri-user-settings-line')
+@section('page-subtitle', 'Atur ruang ujian, sesi, dan nomor meja peserta per siswa atau secara massal')
 
 @section('content')
 @php
@@ -28,191 +28,259 @@
         'code'     => $r->code,
         'capacity' => (int) $r->capacity,
     ])->values();
+
+    $fieldCls = 'h-[34px] rounded-lg border border-line-strong bg-surface px-2.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
+    $labelCls = 'mb-1 block text-[11px] font-semibold text-ink-muted';
+    $totalSiswaKelas = $students->count();
 @endphp
 
-<div class="fade-in-up" x-data="sesiSiswaPage()">
+<div class="space-y-4" x-data="sesiSiswaPage()">
 
-    {{-- ── Bilah kontrol kelas, filter, & aksi massal ──────────────────────── --}}
-    <x-admin::card class="mb-4" padding="p-4">
-        <div class="flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
-            <div class="flex flex-wrap items-center gap-2.5">
+    {{-- ── Bilah Kontrol, Filter & Distribusi Ruang ────────────────────────── --}}
+    <x-admin::card padding="p-0" class="overflow-hidden">
+        <div class="flex flex-col gap-3 p-4 xl:flex-row xl:items-center xl:justify-between">
+            <div class="flex flex-wrap items-center gap-2">
                 <form method="GET" action="{{ route('cbt.admin.exam.sesi_siswa.index') }}" class="flex items-center gap-2">
-                    <label for="classroom_id" class="whitespace-nowrap text-xs font-semibold text-ink-muted">Kelas:</label>
+                    <label for="classroom_id" class="whitespace-nowrap text-xs font-semibold text-ink-muted">Kelas</label>
                     <select id="classroom_id" name="classroom_id" @change="$el.form.submit()"
-                            class="w-44 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                            class="{{ $fieldCls }} w-40 font-semibold">
                         @forelse ($classrooms as $c)
                             <option value="{{ $c->id }}" {{ $selectedClassId == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
                         @empty
-                            <option value="" disabled selected>-- Belum ada kelas --</option>
+                            <option value="" disabled selected>— Belum ada kelas —</option>
                         @endforelse
                     </select>
                 </form>
 
-                <div class="relative w-full sm:w-52">
+                <div class="relative w-full sm:w-56">
                     <label for="cari_siswa_sesi" class="sr-only">Cari siswa</label>
                     <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-ink-muted" aria-hidden="true"></i>
-                    <input type="text" id="cari_siswa_sesi" x-model="search"
+                    <input type="search" id="cari_siswa_sesi" x-model="search"
                            placeholder="Cari nama / NIS / no. peserta…"
-                           class="w-full rounded-lg border border-line bg-surface py-1.5 pl-8 pr-2.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                           class="{{ $fieldCls }} w-full pl-8">
                 </div>
 
-                <div>
-                    <label for="filter_ruang_sesi" class="sr-only">Filter ruang</label>
-                    <select id="filter_ruang_sesi" x-model="filterRoom"
-                            class="w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:w-auto">
-                        <option value="">Semua Ruang</option>
-                        <option value="unassigned">Belum Diatur</option>
-                        @foreach ($rooms as $r)
-                            <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }})</option>
-                        @endforeach
-                    </select>
-                </div>
+                <select id="filter_ruang_sesi" x-model="filterRoom" aria-label="Filter ruang ujian"
+                        class="{{ $fieldCls }} w-full sm:w-auto">
+                    <option value="">Semua Ruang</option>
+                    <option value="unassigned">Belum Diatur</option>
+                    @foreach ($rooms as $r)
+                        <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }})</option>
+                    @endforeach
+                </select>
+
+                <select id="filter_sesi_siswa" x-model="filterSession" aria-label="Filter sesi ujian"
+                        class="{{ $fieldCls }} w-full sm:w-auto">
+                    <option value="">Semua Sesi</option>
+                    @foreach ($sessions as $s)
+                        <option value="{{ $s->id }}">{{ $s->name }}</option>
+                    @endforeach
+                </select>
+
+                <button type="button"
+                        x-show="search || filterRoom || filterSession" x-cloak
+                        @click="resetFilters()"
+                        class="inline-flex h-[34px] items-center gap-1 rounded-lg border border-line bg-surface-muted px-2.5 text-xs font-semibold text-ink-muted transition hover:text-ink-strong"
+                        title="Reset semua filter">
+                    <i class="ri ri-close-line"></i> Reset
+                </button>
             </div>
 
             <div class="flex shrink-0 flex-wrap items-center gap-2">
-                <x-admin::button type="button" variant="success" size="sm" icon="ri ri-magic-line" @click="autoModalOpen = true">
+                <x-admin::button type="button" variant="success" size="sm" icon="ri ri-magic-line"
+                                 @click="autoModalOpen = true"
+                                 :disabled="$students->isEmpty() || $rooms->isEmpty() || $sessions->isEmpty()">
                     Otomatisasi 1 Kelas
                 </x-admin::button>
                 <x-admin::button type="button" variant="primary" size="sm" icon="ri ri-login-box-line"
-                    @click="manualModalOpen = true" x-bind:disabled="selectedStudents.length === 0">
+                                 @click="manualModalOpen = true"
+                                 x-bind:disabled="selectedStudents.length === 0">
                     Tetapkan Terpilih (<span x-text="selectedStudents.length"></span>)
                 </x-admin::button>
             </div>
         </div>
 
-        {{-- Ringkasan distribusi ruang secara real-time --}}
-        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs">
-            <span class="font-semibold text-ink-muted">Distribusi di kelas ini:</span>
-            <template x-for="item in distribusiRuang" :key="item.key">
-                <button type="button"
-                        @click="filterRoom = (filterRoom === item.key ? '' : item.key)"
-                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[0.72rem] font-semibold transition"
-                        :class="filterRoom === item.key ? 'border-primary bg-primary text-white' : (item.key === 'unassigned' ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-line bg-surface-muted text-ink hover:border-primary/40')">
-                    <span x-text="item.label"></span>
-                    <span class="rounded-full px-1.5 py-0.2 font-mono text-[0.68rem]"
-                          :class="filterRoom === item.key ? 'bg-white/20 text-white' : 'bg-surface text-ink-strong'"
-                          x-text="item.count"></span>
-                </button>
-            </template>
+        {{-- Progres & Distribusi Ruang --}}
+        <div class="flex flex-col gap-2.5 border-t border-line bg-surface-muted/50 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="mr-0.5 text-[11px] font-semibold text-ink-muted">Distribusi:</span>
+                <template x-for="item in distribusiRuang" :key="item.key">
+                    <button type="button"
+                            @click="filterRoom = (filterRoom === item.key ? '' : item.key)"
+                            class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition"
+                            :class="filterRoom === item.key
+                                ? 'border-primary bg-primary text-white shadow-xs'
+                                : (item.key === 'unassigned'
+                                    ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                                    : 'border-line bg-surface text-ink-strong hover:border-primary/40')">
+                        <span x-text="item.label"></span>
+                        <span class="rounded-full px-1.5 py-0.2 font-mono text-[10px]"
+                              :class="filterRoom === item.key ? 'bg-white/20 text-white' : 'bg-surface-muted text-ink-strong'"
+                              x-text="item.count"></span>
+                    </button>
+                </template>
+                <span x-show="rows.length === 0" class="text-[11px] italic text-ink-muted">Belum ada siswa di kelas ini.</span>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2.5 text-[11px]" x-show="rows.length > 0">
+                <div class="h-1.5 w-24 overflow-hidden rounded-full bg-surface-muted ring-1 ring-inset ring-line">
+                    <div class="h-full rounded-full transition-all duration-300"
+                         :class="assignedPercent >= 100 ? 'bg-emerald-500' : (assignedPercent > 0 ? 'bg-amber-500' : 'bg-slate-300')"
+                         :style="'width: ' + assignedPercent + '%'"></div>
+                </div>
+                <span class="whitespace-nowrap font-mono font-bold text-ink-strong">
+                    <span x-text="assignedCount"></span>/<span x-text="rows.length"></span> diatur (<span x-text="assignedPercent"></span>%)
+                </span>
+            </div>
         </div>
     </x-admin::card>
 
-    {{-- ── Tabel Alokasi Inline ─────────────────────────────────────────────── --}}
-    <x-admin::card title="Alokasi Ruang & Sesi" icon="ri ri-user-line" padding="p-0" class="mb-5">
-        <x-slot:actions>
-            <span class="hidden text-[0.72rem] text-ink-muted sm:inline">
-                <i class="ri ri-flashlight-fill text-amber-500" aria-hidden="true"></i> Perubahan per baris tersimpan otomatis saat ruang &amp; sesi dipilih
-            </span>
-            <x-admin::badge variant="secondary">
-                <span x-text="filteredRows.length"></span> / {{ $students->count() }} siswa
-            </x-admin::badge>
-        </x-slot:actions>
+    {{-- ── Bilah Aksi Seleksi Aktif ────────────────────────────────────────── --}}
+    <div x-show="selectedStudents.length > 0" x-cloak x-transition
+         class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2.5 text-xs">
+        <div class="flex items-center gap-2 font-semibold text-ink-strong">
+            <i class="ri ri-checkbox-multiple-line text-base text-primary"></i>
+            <span><span class="font-mono font-bold text-primary" x-text="selectedStudents.length"></span> siswa dipilih</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button" @click="selectedStudents = []"
+                    class="rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-muted transition hover:text-ink-strong">
+                Batalkan Pilihan
+            </button>
+            <button type="button" @click="manualModalOpen = true"
+                    class="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1 text-[11px] font-bold text-white shadow-xs transition hover:bg-primary-dark">
+                <i class="ri ri-login-box-line"></i> Tetapkan Ruang &amp; Sesi
+            </button>
+        </div>
+    </div>
 
-        <div class="overflow-x-auto">
+    {{-- ── Tabel Alokasi Inline ─────────────────────────────────────────────── --}}
+    <x-admin::card padding="p-0" class="overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted px-4 py-3">
+            <div class="flex items-center gap-2">
+                <i class="ri ri-group-line text-primary"></i>
+                <h6 class="m-0 text-sm font-bold text-ink-strong">Daftar Alokasi Ruang &amp; Sesi</h6>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-ink-muted">
+                <span class="hidden items-center gap-1 sm:inline-flex">
+                    <i class="ri ri-flashlight-fill text-amber-500"></i> Tersimpan otomatis saat ruang &amp; sesi dipilih
+                </span>
+                <span class="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono font-semibold text-ink-strong">
+                    <span x-text="filteredRows.length"></span> / {{ $totalSiswaKelas }} siswa
+                </span>
+            </div>
+        </div>
+
+        <div class="max-h-[68vh] overflow-auto">
             <table class="w-full border-collapse align-middle text-xs">
-                <thead class="border-b border-line bg-surface-muted text-[0.68rem] font-semibold uppercase tracking-wider text-ink-muted">
+                <thead class="sticky top-0 z-10 border-b border-line bg-surface-muted text-[0.68rem] font-semibold uppercase tracking-wider text-ink-muted shadow-xs">
                     <tr>
-                        <th scope="col" class="w-11 px-3 py-3 text-center">
+                        <th scope="col" class="w-11 px-3 py-2.5 text-center">
                             <input type="checkbox"
                                    class="h-4 w-4 cursor-pointer rounded border-line accent-primary"
                                    :checked="allFilteredSelected"
                                    @change="toggleSelectAll($event.target.checked)"
                                    aria-label="Pilih semua siswa tampil">
                         </th>
-                        <th scope="col" class="w-10 px-2 py-3 text-center">#</th>
-                        <th scope="col" class="px-3 py-3 text-left">Siswa</th>
-                        <th scope="col" class="min-w-[180px] px-3 py-3 text-left">Ruang Ujian</th>
-                        <th scope="col" class="min-w-[180px] px-3 py-3 text-left">Sesi Ujian</th>
-                        <th scope="col" class="w-24 px-3 py-3 text-center">No. Meja</th>
-                        <th scope="col" class="w-32 px-3 py-3 text-center">Status / Aksi</th>
+                        <th scope="col" class="w-10 px-2 py-2.5 text-center">No</th>
+                        <th scope="col" class="min-w-[200px] px-3 py-2.5 text-left">Siswa</th>
+                        <th scope="col" class="min-w-[190px] px-3 py-2.5 text-left">Ruang Ujian</th>
+                        <th scope="col" class="min-w-[195px] px-3 py-2.5 text-left">Sesi Ujian</th>
+                        <th scope="col" class="w-24 px-3 py-2.5 text-center">No. Meja</th>
+                        <th scope="col" class="w-36 px-3 py-2.5 text-center">Status / Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                     <template x-for="(row, idx) in filteredRows" :key="row.id">
                         <tr class="transition hover:bg-surface-muted/60"
                             :class="selectedStudents.includes(String(row.id)) ? 'bg-primary/5' : ''">
-                            <td class="px-3 py-2.5 text-center">
+                            <td class="border-l-2 px-3 py-2 text-center"
+                                :class="row.exam_room_id && row.exam_session_id
+                                    ? 'border-l-emerald-500'
+                                    : (row.exam_room_id || row.exam_session_id ? 'border-l-amber-400' : 'border-l-transparent')">
                                 <input type="checkbox" :value="String(row.id)" x-model="selectedStudents"
                                        class="h-4 w-4 cursor-pointer rounded border-line accent-primary"
                                        :aria-label="'Pilih ' + row.name">
                             </td>
-                            <td class="px-2 py-2.5 text-center font-mono text-ink-muted" x-text="idx + 1"></td>
-                            <td class="px-3 py-2.5">
+                            <td class="px-2 py-2 text-center font-mono text-ink-muted" x-text="idx + 1"></td>
+                            <td class="px-3 py-2">
                                 <div class="font-bold text-ink-strong" x-text="row.name"></div>
-                                <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.7rem] text-ink-muted">
+                                <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10.5px] text-ink-muted">
                                     <span class="font-mono font-semibold text-primary" x-text="row.participant_number || '—'"></span>
                                     <span>&bull;</span>
                                     <span class="font-mono">NIS: <span x-text="row.nis || '—'"></span></span>
                                 </div>
                             </td>
-                            <td class="px-3 py-2.5">
+                            <td class="px-3 py-2">
                                 <select x-model="row.exam_room_id"
                                         @change="onRowChange(row)"
                                         :disabled="row.saving"
                                         :aria-label="'Ruang ujian untuk ' + row.name"
-                                        class="w-full rounded-lg border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                                        :class="row.exam_room_id ? 'border-line' : 'border-amber-300'">
+                                        class="h-[34px] w-full rounded-lg border bg-surface px-2.5 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                        :class="row.exam_room_id ? 'border-line-strong' : 'border-amber-300 dark:border-amber-700'">
                                     <option value="">— Pilih Ruang —</option>
                                     @foreach ($rooms as $r)
                                         <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }})</option>
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="px-3 py-2.5">
+                            <td class="px-3 py-2">
                                 <select x-model="row.exam_session_id"
                                         @change="onRowChange(row)"
                                         :disabled="row.saving"
                                         :aria-label="'Sesi ujian untuk ' + row.name"
-                                        class="w-full rounded-lg border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                                        :class="row.exam_session_id ? 'border-line' : 'border-amber-300'">
+                                        class="h-[34px] w-full rounded-lg border bg-surface px-2.5 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                        :class="row.exam_session_id ? 'border-line-strong' : 'border-amber-300 dark:border-amber-700'">
                                     <option value="">— Pilih Sesi —</option>
                                     @foreach ($sessions as $s)
                                         <option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time, 0, 5) }}–{{ substr($s->end_time, 0, 5) }})</option>
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="px-3 py-2.5 text-center">
+                            <td class="px-3 py-2 text-center">
                                 <input type="text"
                                        x-model="row.seat_number"
+                                       :data-seat-idx="idx"
                                        @change="onSeatChange(row)"
+                                       @keydown="onSeatKeydown($event, idx)"
                                        maxlength="20"
                                        placeholder="01"
                                        :disabled="row.saving"
                                        :aria-label="'Nomor meja untuk ' + row.name"
-                                       class="w-20 rounded-lg border border-line bg-surface px-2 py-1.5 text-center font-mono text-xs font-bold text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                                       class="h-[34px] w-20 rounded-lg border border-line-strong bg-surface px-2 text-center font-mono text-xs font-bold text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                             </td>
-                            <td class="whitespace-nowrap px-3 py-2.5 text-center">
+                            <td class="whitespace-nowrap px-3 py-2 text-center">
                                 <div class="flex items-center justify-center gap-1.5">
                                     <template x-if="row.saving">
-                                        <span class="inline-flex items-center gap-1 text-[0.7rem] font-semibold text-primary">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                                             <i class="ri ri-refresh-line animate-spin" aria-hidden="true"></i> Simpan…
                                         </span>
                                     </template>
                                     <template x-if="!row.saving && row.statusType === 'saved'">
-                                        <span class="inline-flex items-center gap-1 text-[0.7rem] font-semibold text-emerald-600">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                                             <i class="ri ri-checkbox-circle-fill" aria-hidden="true"></i> Tersimpan
                                         </span>
                                     </template>
                                     <template x-if="!row.saving && row.statusType === 'pending'">
-                                        <span class="inline-flex items-center gap-1 text-[0.7rem] font-semibold text-amber-600" x-text="row.statusMsg"></span>
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" x-text="row.statusMsg"></span>
                                     </template>
                                     <template x-if="!row.saving && row.statusType === 'error'">
-                                        <span class="inline-flex items-center gap-1 text-[0.7rem] font-semibold text-red-600" x-text="row.statusMsg"></span>
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" x-text="row.statusMsg"></span>
                                     </template>
                                     <template x-if="!row.saving && !row.statusType && row.exam_room_id && row.exam_session_id">
-                                        <span class="inline-flex items-center gap-1 text-[0.7rem] font-medium text-ink-muted">
-                                            <i class="ri ri-check-line text-emerald-600" aria-hidden="true"></i> Teratur
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50/70 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
+                                            <i class="ri ri-check-line" aria-hidden="true"></i> Teratur
                                         </span>
                                     </template>
                                     <template x-if="!row.saving && !row.statusType && !row.exam_room_id && !row.exam_session_id">
-                                        <span class="text-[0.7rem] italic text-ink-muted opacity-70">Belum</span>
+                                        <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-muted">Belum</span>
                                     </template>
 
                                     <button type="button"
                                             x-show="row.exam_room_id || row.exam_session_id || row.seat_number"
                                             @click="clearRow(row)"
                                             :disabled="row.saving"
-                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
+                                            class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-600 transition hover:border-rose-600 hover:bg-rose-600 hover:text-white disabled:pointer-events-none disabled:opacity-40 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-400 dark:hover:bg-rose-600 dark:hover:text-white"
                                             title="Kosongkan alokasi siswa ini">
                                         <i class="ri ri-close-line" aria-hidden="true"></i>
                                         <span class="sr-only">Kosongkan alokasi</span>
@@ -223,7 +291,7 @@
                     </template>
 
                     <tr x-show="filteredRows.length === 0" x-cloak>
-                        <td colspan="7" class="px-4 py-10 text-center">
+                        <td colspan="7" class="px-4 py-12 text-center">
                             <x-admin::empty-state icon="ri-group-line" message="Tidak ada siswa yang sesuai filter." />
                         </td>
                     </tr>
@@ -244,12 +312,12 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 scale-100 translate-y-0"
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
-            <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
-                <h3 class="flex items-center gap-2 text-sm font-bold text-ink-strong" id="judulAutoAlokasi">
-                    <i class="ri ri-magic-line text-primary" aria-hidden="true"></i> Otomatisasi Alokasi 1 Rombel
+            <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3.5">
+                <h3 class="m-0 flex items-center gap-2 text-sm font-bold text-ink-strong" id="judulAutoAlokasi">
+                    <i class="ri ri-magic-line text-emerald-600" aria-hidden="true"></i> Otomatisasi Alokasi 1 Rombel
                 </h3>
                 <button type="button" @click="autoModalOpen = false"
-                        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong focus:outline-none"
+                        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong"
                         aria-label="Tutup">
                     <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
@@ -257,32 +325,37 @@
             <form action="{{ route('cbt.admin.exam.sesi_siswa.auto') }}" method="POST">
                 @csrf
                 <input type="hidden" name="classroom_id" value="{{ $selectedClassId }}">
-                <div class="grid grid-cols-12 gap-4 p-5">
-                    <div class="col-span-12">
-                        <label for="exam_room_id" class="mb-1 block text-xs font-semibold text-ink-muted">Ruang Ujian Target <span class="text-red-500">*</span></label>
-                        <select id="exam_room_id" name="exam_room_id" required
-                                class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                <div class="space-y-4 p-5">
+                    <div>
+                        <label for="exam_room_id" class="{{ $labelCls }}">Ruang Ujian Target <span class="text-rose-500">*</span></label>
+                        <select id="exam_room_id" name="exam_room_id" x-model="autoRoomId" required
+                                class="{{ $fieldCls }} w-full">
                             <option value="" disabled selected>— Pilih Ruang —</option>
                             @foreach ($rooms as $r)
                                 <option value="{{ $r->id }}">{{ $r->name }} (Kapasitas: {{ $r->capacity }})</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-span-12">
-                        <label for="exam_session_id" class="mb-1 block text-xs font-semibold text-ink-muted">Sesi Ujian Target <span class="text-red-500">*</span></label>
+                    <div>
+                        <label for="exam_session_id" class="{{ $labelCls }}">Sesi Ujian Target <span class="text-rose-500">*</span></label>
                         <select id="exam_session_id" name="exam_session_id" required
-                                class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                                class="{{ $fieldCls }} w-full">
                             <option value="" disabled selected>— Pilih Sesi —</option>
                             @foreach ($sessions as $s)
                                 <option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time, 0, 5) }} – {{ substr($s->end_time, 0, 5) }})</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-span-12">
-                        <div class="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
-                            <i class="ri ri-information-fill mt-0.5 shrink-0" aria-hidden="true"></i>
-                            <span>Seluruh siswa di rombel ini akan dialokasikan dengan nomor meja urut otomatis.</span>
-                        </div>
+
+                    <div x-show="autoRoomOverCapacity" x-cloak
+                         class="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                        <i class="ri ri-error-warning-fill mt-0.5 shrink-0"></i>
+                        <span>Jumlah siswa di kelas ini (<strong x-text="rows.length"></strong>) melebihi kapasitas ruang terpilih (<strong x-text="autoRoomCapacity"></strong>). Pertimbangkan membagi menjadi 2 sesi atau gunakan seleksi sebagian.</span>
+                    </div>
+
+                    <div class="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
+                        <i class="ri ri-information-fill mt-0.5 shrink-0" aria-hidden="true"></i>
+                        <span>Seluruh <strong>{{ $totalSiswaKelas }}</strong> siswa di rombel ini akan dialokasikan dengan nomor meja urut otomatis mulai 01.</span>
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
@@ -305,13 +378,13 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 scale-100 translate-y-0"
              x-transition:leave-end="opacity-0 scale-95 translate-y-2">
-            <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3">
-                <h3 class="flex items-center gap-2 text-sm font-bold text-ink-strong" id="judulTetapkanSiswa">
+            <div class="flex items-center justify-between border-b border-line bg-surface-muted px-5 py-3.5">
+                <h3 class="m-0 flex items-center gap-2 text-sm font-bold text-ink-strong" id="judulTetapkanSiswa">
                     <i class="ri ri-login-box-line text-primary" aria-hidden="true"></i>
                     Tetapkan <span x-text="selectedStudents.length"></span> Siswa Terpilih
                 </h3>
                 <button type="button" @click="manualModalOpen = false"
-                        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong focus:outline-none"
+                        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong"
                         aria-label="Tutup">
                     <i class="ri ri-close-line" aria-hidden="true"></i>
                 </button>
@@ -321,32 +394,32 @@
                 <template x-for="id in selectedStudents" :key="id">
                     <input type="hidden" name="student_ids[]" :value="id">
                 </template>
-                <div class="grid grid-cols-12 gap-4 p-5">
-                    <div class="col-span-12">
-                        <label for="exam_room_id-2" class="mb-1 block text-xs font-semibold text-ink-muted">Ruang Ujian <span class="text-red-500">*</span></label>
+                <div class="space-y-4 p-5">
+                    <div>
+                        <label for="exam_room_id-2" class="{{ $labelCls }}">Ruang Ujian <span class="text-rose-500">*</span></label>
                         <select id="exam_room_id-2" name="exam_room_id" required
-                                class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                                class="{{ $fieldCls }} w-full">
                             <option value="" disabled selected>— Pilih Ruang —</option>
                             @foreach ($rooms as $r)
-                                <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }})</option>
+                                <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->code }} · Kap. {{ $r->capacity }})</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-span-12">
-                        <label for="exam_session_id-2" class="mb-1 block text-xs font-semibold text-ink-muted">Sesi Ujian <span class="text-red-500">*</span></label>
+                    <div>
+                        <label for="exam_session_id-2" class="{{ $labelCls }}">Sesi Ujian <span class="text-rose-500">*</span></label>
                         <select id="exam_session_id-2" name="exam_session_id" required
-                                class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                                class="{{ $fieldCls }} w-full">
                             <option value="" disabled selected>— Pilih Sesi —</option>
                             @foreach ($sessions as $s)
                                 <option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time, 0, 5) }}–{{ substr($s->end_time, 0, 5) }})</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-span-12">
-                        <label for="seat_start" class="mb-1 block text-xs font-semibold text-ink-muted">Mulai Nomor Meja</label>
+                    <div>
+                        <label for="seat_start" class="{{ $labelCls }}">Mulai Nomor Meja</label>
                         <input type="number" id="seat_start" name="seat_start" value="1" min="1" max="999"
-                               class="w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                        <p class="mt-1 text-[0.7rem] text-ink-muted">Nomor meja akan diisi berurutan mulai dari angka ini.</p>
+                               class="{{ $fieldCls }} w-full font-mono font-bold">
+                        <p class="mt-1 text-[11px] text-ink-muted">Nomor meja akan diisi berurutan mulai dari angka ini.</p>
                     </div>
                 </div>
                 <div class="flex items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
@@ -371,9 +444,11 @@ function sesiSiswaPage() {
         rows: @json($siswaAwal),
         search: '',
         filterRoom: '',
+        filterSession: '',
         selectedStudents: [],
         autoModalOpen: false,
         manualModalOpen: false,
+        autoRoomId: '',
 
         get filteredRows() {
             const q = this.search.trim().toLowerCase();
@@ -384,8 +459,26 @@ function sesiSiswaPage() {
                     || (r.participant_number && r.participant_number.toLowerCase().includes(q));
                 const matchRoom = !this.filterRoom
                     || (this.filterRoom === 'unassigned' ? (!r.exam_room_id || !r.exam_session_id) : r.exam_room_id === this.filterRoom);
-                return matchSearch && matchRoom;
+                const matchSession = !this.filterSession || r.exam_session_id === this.filterSession;
+                return matchSearch && matchRoom && matchSession;
             });
+        },
+
+        get assignedCount() {
+            return this.rows.filter(r => r.exam_room_id && r.exam_session_id).length;
+        },
+
+        get assignedPercent() {
+            return this.rows.length > 0 ? Math.round((this.assignedCount / this.rows.length) * 100) : 0;
+        },
+
+        get autoRoomCapacity() {
+            const rm = rooms.find(x => x.id === this.autoRoomId);
+            return rm ? rm.capacity : 0;
+        },
+
+        get autoRoomOverCapacity() {
+            return this.autoRoomCapacity > 0 && this.rows.length > this.autoRoomCapacity;
         },
 
         get allFilteredSelected() {
@@ -412,6 +505,12 @@ function sesiSiswaPage() {
                 list.push({ key: 'unassigned', label: 'Belum diatur', count: unassigned });
             }
             return list;
+        },
+
+        resetFilters() {
+            this.search = '';
+            this.filterRoom = '';
+            this.filterSession = '';
         },
 
         toggleSelectAll(checked) {
@@ -456,6 +555,18 @@ function sesiSiswaPage() {
         onSeatChange(row) {
             if (row.exam_room_id && row.exam_session_id) {
                 this.saveRow(row);
+            }
+        },
+
+        onSeatKeydown(e, idx) {
+            if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const target = idx + (e.key === 'ArrowUp' ? -1 : 1);
+                const el = document.querySelector('input[data-seat-idx="' + target + '"]');
+                if (el) {
+                    el.focus();
+                    el.select();
+                }
             }
         },
 

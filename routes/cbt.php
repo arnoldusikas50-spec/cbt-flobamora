@@ -749,6 +749,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('/{id}/download-word', [KartusoalController::class, 'downloadWord'])->name('download_word');
         Route::post('/{id}/generate-bank', [KartusoalController::class, 'generateBank'])->name('generate_bank');
         Route::post('/{id}/generate-items-from-tp', [KartusoalController::class, 'generateItemsFromTp'])->name('generate_items_from_tp');
+        Route::post('/{id}/generate-indikator-from-tp', [KartusoalController::class, 'generateIndikatorFromTp'])->name('generate_indikator_from_tp');
         Route::get('/{id}/validate-coverage', [KartusoalController::class, 'validateCoverage'])->name('validate_coverage');
         Route::post('/{id}/suggest-improvement', [KartusoalController::class, 'suggestImprovement'])->name('suggest_improvement');
         Route::post('/bulk-delete', [KartusoalController::class, 'bulkDestroy'])->name('bulk_delete');
@@ -896,10 +897,17 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
     Route::prefix('guru/nilai')->name('guru.nilai.')->middleware(['auth', 'cbt.role:admin,guru,panitia'])->group(function () {
         Route::get('/', [GuruNilaiController::class, 'index'])->name('index');
         Route::get('/proses', [GuruNilaiController::class, 'inputProses'])->name('proses');
+        Route::get('/proses/excel', [GuruNilaiController::class, 'prosesExcel'])->name('proses_excel');
+        Route::post('/proses/import', [GuruNilaiController::class, 'importProsesExcel'])->name('proses_import')->middleware('throttle:15,1');
         Route::post('/saveProses', [GuruNilaiController::class, 'saveProses'])->name('save_proses')->middleware('throttle:30,1');
         Route::get('/sts', [GuruNilaiController::class, 'inputSts'])->name('sts');
+        Route::get('/sts/excel', [GuruNilaiController::class, 'stsExcel'])->name('sts_excel');
+        Route::post('/sts/import', [GuruNilaiController::class, 'importStsExcel'])->name('sts_import')->middleware('throttle:15,1');
         Route::post('/saveSts', [GuruNilaiController::class, 'saveSts'])->name('save_sts')->middleware('throttle:30,1');
         Route::get('/akhir', [GuruNilaiController::class, 'inputAkhir'])->name('akhir');
+        Route::get('/akhir/erapor', [GuruNilaiController::class, 'akhirEraporExcel'])->name('akhir_erapor');
+        Route::post('/akhir/import', [GuruNilaiController::class, 'importAkhirExcel'])->name('akhir_import')->middleware('throttle:15,1');
+        Route::post('/saveBobot', [GuruNilaiController::class, 'saveBobot'])->name('save_bobot')->middleware('throttle:30,1');
         Route::post('/saveAkhir', [GuruNilaiController::class, 'saveAkhir'])->name('save_akhir')->middleware('throttle:30,1');
         Route::get('/jadwal-cbt', [GuruNilaiController::class, 'jadwalCbt'])->name('jadwal_cbt');
         Route::post('/impor-cbt', [GuruNilaiController::class, 'imporCbt'])->name('impor_cbt')->middleware('throttle:10,1');

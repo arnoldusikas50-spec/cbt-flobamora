@@ -536,6 +536,9 @@ class AdminCbtController extends Controller
         if ($request->filled('subtes')) {
             $query->where('subtes_code', $request->input('subtes'));
         }
+        if ($request->filled('jenis')) {
+            $query->where('exam_type_id', $request->integer('jenis'));
+        }
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
@@ -559,31 +562,11 @@ class AdminCbtController extends Controller
             $levels = ['10', '11', '12'];
         }
 
-        $examTypes = ExamType::where('is_active', true)->get();
+        $examTypes = ExamType::ordered(true);
         $kartuSoals = Kartusoal::orderBy('judul')->get();
         $setting = AppSetting::instance();
 
-        $subtesOptions = [
-            'GENERAL' => 'General / Mata Pelajaran Reguler',
-            'BIN' => 'Bahasa Indonesia',
-            'MTK' => 'Matematika',
-            'BING' => 'Bahasa Inggris',
-            'FIS' => 'Fisika',
-            'KIM' => 'Kimia',
-            'BIO' => 'Biologi',
-            'GEO' => 'Geografi',
-            'EKO' => 'Ekonomi',
-            'SEJ' => 'Sejarah',
-            'SOS' => 'Sosiologi',
-            'PPN' => 'Pendidikan Pancasila',
-            'INF' => 'Informatika',
-            'KEAHLIAN' => 'Mapel Keahlian SMK',
-            'VERBAL' => 'Penalaran Verbal (Analogi, Analitis, Sinonim)',
-            'KUANTITATIF' => 'Penalaran Kuantitatif (Deret & Aljabar)',
-            'LOGIS' => 'Penalaran Logis & Spasial (Silogisme, Pola)',
-            'LITERASI' => 'Literasi Membaca (Bahasa Indonesia / Inggris)',
-            'NUMERASI' => 'Literasi Numerasi & Data',
-        ];
+        $subtesOptions = QuestionBank::subtesOptions();
 
         // URL aksi untuk JS: selalu dari route(), tidak dirakit dengan string di view.
         $endpoints = [
@@ -676,7 +659,7 @@ class AdminCbtController extends Controller
         $levels = ['10', '11', '12'];
         $mapels = Subject::orderBy('name')->get();
         $gurus = Teacher::orderBy('name')->get();
-        $examTypes = ExamType::orderBy('name')->get();
+        $examTypes = ExamType::ordered(false);
         $academicYears = AcademicYear::orderByDesc('year')->get();
         $academicSemesters = AcademicSemester::orderBy('semester')->get();
         $banks = QuestionBank::dapatDilihat($user)->orderBy('code')->get();
@@ -742,7 +725,7 @@ class AdminCbtController extends Controller
             'schedule'          => $schedule,
             'subjects'          => Subject::orderBy('name')->get(),
             'banks'             => $banks,
-            'examTypes'         => ExamType::orderBy('name')->get(),
+            'examTypes'         => ExamType::ordered(false),
             'academicYears'     => AcademicYear::orderByDesc('year')->get(),
             'academicSemesters' => AcademicSemester::orderBy('semester')->get(),
             'tp_active'         => $tpActive,
@@ -944,6 +927,8 @@ class AdminCbtController extends Controller
             'rincian' => $rincian,
             'prevAttemptId' => $prevAttemptId,
             'nextAttemptId' => $nextAttemptId,
+            'urutanPeserta' => $pos !== false ? $pos + 1 : null,
+            'totalPeserta' => count($orderedAttemptIds),
             'bolehKelola' => (bool) $user?->hasRole(['admin', 'guru', 'panitia']),
         ]);
     }

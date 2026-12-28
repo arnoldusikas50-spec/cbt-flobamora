@@ -32,6 +32,9 @@ class KartusoalValidasiService
      *     tp_total: int,
      *     pct_tp_cover: float,
      *     linked_item_count: int,
+     *     hots_count: int,
+     *     hots_pct: float,
+     *     fase_mismatch: int,
      *     warnings: array<int, array{level: string, pesan: string}>,
      *     valid: bool
      * }
@@ -111,6 +114,9 @@ class KartusoalValidasiService
                 'tp_total' => $tpTotal,
                 'pct_tp_cover' => 0.0,
                 'linked_item_count' => 0,
+                'hots_count' => 0,
+                'hots_pct' => 0.0,
+                'fase_mismatch' => 0,
                 'warnings' => [[
                     'level' => 'warning',
                     'pesan' => 'Belum ada item kisi-kisi untuk divalidasi.',
@@ -249,6 +255,59 @@ class KartusoalValidasiService
             'covered' => $covered->values(),
             'missing' => $semua->reject($tercakup)->values(),
         ];
+    }
+
+    /**
+     * Peta penyusunan per TP: setiap TP yang berlaku untuk kartu beserta jumlah
+     * butir yang tertaut ke kode yang sama. Inilah bahan "susun sesuai kurikulum"
+     * — TP tanpa butir adalah sel yang harus diisi berikutnya.
+     *
+     * Kunci baris sama dengan cakupan(): deduplikasi per kode TP, jadi butir yang
+     * menaut master CP ikut terhitung pada baris TP guru berkode sama.
+     *
+     * @return \Illuminate\Support\Collection<int, array{tp: CapaianPembelajaran, kunci: string, jumlah: int}>
+     */
+    public static function perincianTp(Kartusoal $kartu): \Illuminate\Support\Collection
+    {
+        if (! $kartu->subject_id) {
+            return collect();
+        }
+
+        $items = $kartu->relationLoaded('items')
+            ? $kartu->items
+            : KartusoalItem::with('soal')->where('kartu_soal_id', $kartu->id)->get();
+        $items->loadMissing('soal');
+
+        $tertaut = $items
+            ->map(fn (KartusoalItem $item) => (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id))
+            ->filter()
+            ->values()
+            ->all();
+
+        // peta id baris TP → kunci dedup, supaya butir yang menaut baris master
+        // tetap terhitung pada TP berkode sama yang terpilih di penyebut.
+        $kunciPerId = $tertaut === []
+            ? collect()
+            : CapaianPembelajaran::query()->whereIn('id', $tertaut)->get(['id', 'kode'])
+                ->mapWithKeys(fn (CapaianPembelajaran $tp) => [(int) $tp->id => self::kunciTp($tp)]);
+
+        $hitung = [];
+        foreach ($items as $item) {
+            $tpId = (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id);
+            $kunci = $kunciPerId->get($tpId);
+
+            if ($kunci !== null && $kunci !== '') {
+                $hitung[$kunci] = ($hitung[$kunci] ?? 0) + 1;
+            }
+        }
+
+        return self::tujuanUntukKartu($kartu, $tertaut)
+            ->map(fn (CapaianPembelajaran $tp) => [
+                'tp' => $tp,
+                'kunci' => self::kunciTp($tp),
+                'jumlah' => $hitung[self::kunciTp($tp)] ?? 0,
+            ])
+            ->values();
     }
 
     /** Kunci deduplikasi TP: kode ternormalisasi, atau id bila kode kosong. */

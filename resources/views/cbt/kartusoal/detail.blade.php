@@ -3,432 +3,889 @@
 @php
     $itemCount = $kartu->items ? $kartu->items->count() : 0;
     $wf = strtolower($kartu->status ?? 'draft');
-    // Enum kolom `status` memakai 'revision', bukan 'revisi' — nilai lama membuat
-    // kartu hasil revisi tidak pernah tampil sebagai editable meski server mengizinkan.
     $bisaKelola = auth()->user()?->hasRole(['admin', 'panitia'])
-        || (int) $kartu->created_by === (int) auth()->id();
+        || (int) $kartu->created_by === (int) auth()->id()
+        || (auth()->user()?->teacher?->id !== null && (int) $kartu->teacher_id === (int) auth()->user()->teacher->id);
     $isEditable = $bisaKelola && in_array($wf, ['draft', 'revision'], true);
     $wfProps = [
-        'approved' => ['Disetujui', 'border-emerald-300 bg-emerald-50 text-emerald-700', 'checkbox-circle-fill'],
-        'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700', 'timer-flash-line'],
-        'revision' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700', 'error-warning-fill'],
-        'draft' => ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'edit-fill']
-    ][$wf] ?? ['Draft', 'border-slate-300 bg-slate-100 text-slate-600', 'edit-fill'];
+        'approved' => ['Disetujui', 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300', 'checkbox-circle-fill'],
+        'submitted' => ['Menunggu Review', 'border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300', 'timer-flash-line'],
+        'revision' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300', 'error-warning-fill'],
+        'draft' => ['Draft', 'border-line bg-surface-muted text-ink-muted', 'edit-fill']
+    ][$wf] ?? ['Draft', 'border-line bg-surface-muted text-ink-muted', 'edit-fill'];
 
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $inpSm = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $lbl = 'mb-1 block text-xs font-bold text-slate-600';
-    $btnBase = 'inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    // Tanpa display class: `.inline-flex` di bundel menang atas `.hidden`, jadi
-    // tombol yang tampil-hilang lewat JS harus mulai dari hidden saja.
-    $btnBaseHidden = 'hidden items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnGhost = $btnBase . ' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $btnPrimary = $btnBase . ' bg-primary-600 px-4 py-1.5 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $badgePill = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold';
+    $difficultyLabels = [
+        1 => ['Mudah', 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'],
+        2 => ['Sedang', 'border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300'],
+        3 => ['Sukar', 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'],
+    ];
+
+    $typeLabels = [
+        'pg' => 'Pilihan Ganda (PG)',
+        'pgk' => 'PG Kompleks (PGK)',
+        'pgkk' => 'PGK Benar/Salah (PGKK)',
+        'jodohkan' => 'Menjodohkan',
+        'isian' => 'Isian Singkat',
+        'esai' => 'Esai / Uraian',
+    ];
+
+    // Token desain konsisten dengan index.blade.php & admin/bank_soal.blade.php
+    $inpSm = 'h-9 w-full rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $textareaCls = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
+    $btnBase = 'inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnBaseHidden = 'hidden items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnGhost = $btnBase . ' border border-line-strong bg-surface px-3 py-1.5 text-ink-strong hover:bg-surface-muted focus-visible:ring-slate-400';
+    $btnPrimary = $btnBase . ' bg-primary-600 px-3.5 py-1.5 text-white shadow-xs hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnSuccess = $btnBase . ' bg-emerald-600 px-3.5 py-1.5 text-white shadow-xs hover:bg-emerald-700 focus-visible:ring-emerald-500';
+    $btnDanger = $btnBase . ' bg-rose-600 px-3 py-1.5 text-white shadow-xs hover:bg-rose-700 focus-visible:ring-rose-500';
+    $badgePill = 'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.68rem] font-semibold';
+
+    // Tombol ikon aksi — seragam dengan kolom Aksi di index.blade.php (size-8,
+    // border tint color-mix, hover terisi warna solid).
+    $actBtn = 'inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border text-[0.82rem] transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40';
+    $actPurple = $actBtn . ' border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]';
+    $actBlue = $actBtn . ' border-[color-mix(in_srgb,#0b5fef_22%,transparent)] bg-[color-mix(in_srgb,#0b5fef_12%,transparent)] text-[#0a53d3] hover:border-[#0a53d3] hover:bg-[#0a53d3]';
+    $actRed = $actBtn . ' border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]';
+    $actTeal = $actBtn . ' border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]';
+
     $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
-    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
-    $modalHead = 'flex items-start justify-between gap-3 bg-primary-600 px-5 py-3 text-white';
-    $modalBody = 'p-4';
-    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-2.5';
-    $modalTitle = 'flex items-center gap-2 text-sm font-bold';
-    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-100 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl';
+    $modalHead = 'flex items-start justify-between gap-3 border-b border-line bg-surface-muted px-5 py-3';
+    $modalBody = 'p-5';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3';
+    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-ink-strong';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
+
+    $linkedBankCount = $kartu->items ? $kartu->items->whereNotNull('soal_id')->count() : 0;
+    $rincianTpRows = $rincianTp ?? collect();
+    $tpCoveredCount = $rincianTpRows->where('jumlah', '>', 0)->count();
+    $tpTotalCount = $rincianTpRows->count();
+    $pctTp = (float) ($validasi['pct_tp_cover'] ?? 0);
+    $hotsPct = (float) ($validasi['hots_pct'] ?? 0);
+    $hotsCount = (int) ($validasi['hots_count'] ?? 0);
+    $warnings = $validasi['warnings'] ?? [];
 @endphp
 
-@section('title', 'Kelola Butir Kartu Soal')
-@section('page-title', 'Kelola Butir & Kisi-kisi')
+@section('title', 'Kisi-kisi Kartu Soal')
+@section('page-title', 'Kisi-kisi & Indikator Soal')
 @section('page-icon', 'ri-list-check')
-
-@section('page-meta')
-    <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
-        <i class="ri ri-file-text-line"></i>{{ $kartu->judul }}
-    </span>
-    <span class="{{ $badgePill }} {{ $wfProps[1] }}">
-        <i class="ri ri-{{ $wfProps[2] }}"></i>Status: {{ $wfProps[0] }}
-    </span>
-    <span class="{{ $badgePill }} border-slate-300 bg-slate-100 text-slate-600">
-        <i class="ri ri-user-line"></i>Penyusun: {{ $kartu->creator->name ?? 'Admin' }}
-    </span>
-    <span class="{{ $badgePill }} border-slate-200 bg-slate-50 text-slate-600">
-        <i class="ri ri-book-line"></i>{{ $kartu->subject?->name ?? 'Lintas mapel' }}
-    </span>
-    <span class="{{ $badgePill }} {{ $kartu->level ? 'border-slate-200 bg-slate-50 text-slate-600' : 'border-amber-300 bg-amber-50 text-amber-700' }}">
-        <i class="ri ri-graduation-cap-line"></i>{{ $kartu->level ? 'Kelas '.$kartu->level : 'Tingkat belum diatur' }}
-    </span>
-    <span class="{{ $badgePill }} border-slate-200 bg-slate-50 text-slate-600">
-        <i class="ri ri-calendar-2-line"></i>{{ trim(($kartu->academicYear?->year ?? '-').' '.($kartu->academicSemester?->semester ?? '')) }}
-    </span>
+@section('page-subtitle')
+    <i class="ri ri-book-line mr-1"></i>{{ $kartu->subject?->name ?? 'Lintas mapel' }} &bull;
+    {{ $kartu->level ? 'Kelas '.$kartu->level : 'Tingkat belum diatur' }} &bull;
+    {{ trim(($kartu->academicYear?->year ?? '-').' '.($kartu->academicSemester?->semester ?? '')) }}
 @endsection
 
 @section('styles')
 <style>
-    .ks-clamp-2 {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-    .ks-print-summary::-webkit-details-marker { display: none; }
-    .ks-print-summary::marker { content: ''; }
-    #itemsTable thead th {
-        position: sticky;
-        top: 0;
-        z-index: 5;
-        background: #f1f5f9;
-        box-shadow: inset 0 -2px 0 #e2e8f0;
-    }
-    .ks-items-wrap { max-height: 62vh; overflow: auto; -webkit-overflow-scrolling: touch; }
+.ks-menu-summary::-webkit-details-marker { display: none; }
+.ks-menu-summary::marker { content: ''; }
+.ks-scroll-wrap {
+    max-height: 60vh;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+}
+#itemsTable thead th,
+#tpTable thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
 </style>
 @endsection
 
 @section('content')
-        <!-- Info Kartu & Toolbar Aksi -->
-        <x-admin::card class="mb-3 overflow-hidden" padding="p-3">
-            <div class="p-3">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="text-base font-bold text-slate-800">{{ $kartu->judul }}</div>
-                        <div class="ks-clamp-2 mt-0.5 text-[0.875em] text-slate-500">
-                            {{ $kartu->deskripsi ?? 'Belum ada catatan deskripsi tambahan untuk kisi-kisi kartu soal ini.' }}
-                        </div>
-                    </div>
-                    <div class="ml-auto flex flex-wrap items-center gap-2">
-                        <a href="{{ route('cbt.kartu_soal.index') }}" class="{{ $btnGhost }}">
-                            <i class="ri ri-arrow-left-line"></i> Kembali
-                        </a>
-                        {{-- <details> biasa, bukan dropdown Alpine: layout ini memuat Alpine dari CDN,
-                             jadi kontrol cetak tidak boleh ikut mati saat aset CDN tidak terjangkau. --}}
-                        <details class="ks-print-menu relative">
-                            <summary class="ks-print-summary {{ $btnBase }} cursor-pointer list-none border border-sky-300 bg-white px-3 py-1.5 text-sky-700 hover:bg-sky-50 focus-visible:ring-sky-400"
-                                     title="Cetak kisi-kisi atau salah satu paket soal">
-                                <i class="ri ri-printer-line"></i> Cetak <i class="ri ri-arrow-down-s-line"></i>
-                            </summary>
-                            <div class="absolute right-0 top-[calc(100%+4px)] z-[1030] min-w-[280px] rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
-                                <a href="{{ route('cbt.kartu_soal.print_pdf', $kartu->id) }}" target="_blank"
-                                   onclick="this.closest('details').open = false"
-                                   class="block rounded-lg px-3 py-2 text-slate-700 no-underline hover:bg-slate-50">
-                                    <strong class="block text-xs">Cetak Browser (Kisi-kisi &amp; Kartu Soal)</strong>
-                                    <span class="block text-[0.8em] text-slate-500">seluruh butir pada kartu ini</span>
-                                </a>
-                                <a href="{{ route('cbt.kartu_soal.download_pdf', $kartu->id) }}"
-                                   onclick="this.closest('details').open = false"
-                                   class="block rounded-lg px-3 py-2 text-rose-700 no-underline hover:bg-rose-50">
-                                    <strong class="block text-xs"><i class="ri ri-file-pdf-2-line"></i> Download PDF (DomPDF)</strong>
-                                    <span class="block text-[0.8em] text-slate-500">unduh file .pdf siap cetak</span>
-                                </a>
-                                <a href="{{ route('cbt.kartu_soal.download_word', $kartu->id) }}"
-                                   onclick="this.closest('details').open = false"
-                                   class="block rounded-lg px-3 py-2 text-blue-700 no-underline hover:bg-blue-50">
-                                    <strong class="block text-xs"><i class="ri ri-file-word-2-line"></i> Download Word (.docx)</strong>
-                                    <span class="block text-[0.8em] text-slate-500">unduh dokumen Microsoft Word</span>
-                                </a>
-                                @if ($paketBanks === [])
-                                    <div class="mt-1 border-t border-slate-100 px-3 py-2 text-[0.85em] text-slate-500">
-                                        Belum ada paket soal. Tekan <em>Buat Bank Soal</em> untuk menyusun Paket A.
-                                    </div>
-                                @else
-                                    <div class="my-1 border-t border-slate-100"></div>
-                                    @foreach ($paketBanks as $pb)
-                                        <a href="{{ route('cbt.kartu_soal.print_pdf_paket', ['id' => $kartu->id, 'bank' => $pb['id']]) }}"
-                                           target="_blank" onclick="this.closest('details').open = false"
-                                           class="block rounded-lg px-3 py-2 text-slate-700 no-underline hover:bg-slate-50">
-                                            <strong class="block text-xs">Cetak Paket {{ $pb['letter'] }}</strong> — {{ $pb['label'] }}
-                                            <span class="block text-[0.8em] text-slate-500">
-                                                {{ $pb['code'] }} · {{ $pb['question_count'] }} butir
-                                            </span>
-                                        </a>
-                                        <a href="{{ route('cbt.kartu_soal.download_pdf_paket', ['id' => $kartu->id, 'bank' => $pb['id']]) }}"
-                                           onclick="this.closest('details').open = false"
-                                           class="block rounded-lg px-3 py-1.5 pl-6 text-xs text-rose-700 no-underline hover:bg-rose-50">
-                                            <i class="ri ri-file-pdf-2-line"></i> Download PDF Paket {{ $pb['letter'] }}
-                                        </a>
-                                    @endforeach
-                                @endif
-                            </div>
-                        </details>
-                        @if($bisaKelola)
-                            <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}"
-                               class="{{ $btnBase }} border border-amber-300 bg-white px-3 py-1.5 text-amber-700 hover:bg-amber-50 focus-visible:ring-amber-400">
-                                <i class="ri ri-edit-line"></i> Edit Master
-                            </a>
-                            <button type="button" class="{{ $btnBase }} border border-emerald-300 bg-white px-3 py-1.5 text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-400" onclick="openModalGenBank({{ $kartu->id }}, '{{ addslashes($kartu->judul) }}')" title="Buat Paket Bank Soal Baru dari Kisi-kisi Ini">
-                                <i class="ri ri-archive-line"></i> Buat Bank Soal
-                            </button>
-                        @endif
-                        @if($bisaKelola)
-                            <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-1.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" onclick="openModalDuplikat()" title="Salin kartu soal ini ke periode lain">
-                                <i class="ri ri-file-copy-2-line"></i> Duplikat
-                            </button>
-                        @endif
+<div class="fade-in-up space-y-4" x-data="{ activeTab: 'kisi', showWarnings: false }">
 
-                        @if($isEditable)
-                            <button type="button" class="{{ $btnPrimary }}" @click="$store.modals.open = '#modalTambahButir'">
-                                <i class="ri ri-add-line"></i> Tambah Butir Soal
-                            </button>
-                            <button type="button" class="{{ $btnBase }} bg-emerald-600 px-3 py-1.5 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="submitReview()">
-                                <i class="ri ri-send-plane-line"></i> Ajukan Review (Submit)
-                            </button>
-                        @endif
-
-                        @if(auth()->user()?->hasRole(['admin', 'panitia']) && $wf === 'submitted')
-                            <button type="button" class="{{ $btnBase }} bg-emerald-600 px-3 py-1.5 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500" onclick="approveKartu()">
-                                <i class="ri ri-check-line"></i> Setujui (Approve)
-                            </button>
-                            <button type="button" class="{{ $btnBase }} bg-amber-500 px-3 py-1.5 text-white shadow-sm hover:bg-amber-600 focus-visible:ring-amber-400" onclick="revisiKartu()">
-                                <i class="ri ri-arrow-go-back-line"></i> Minta Revisi
-                            </button>
-                        @endif
+    {{-- ── 1. Kartu Header & Toolbar (Konsisten dengan index & bank_soal) ── --}}
+    <x-admin::card class="relative z-20" padding="p-0">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-line bg-surface-muted/40 px-4 py-3">
+            <div class="flex min-w-0 items-center gap-2.5">
+                <a href="{{ route('cbt.kartu_soal.index') }}"
+                   class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong"
+                   title="Kembali ke daftar kartu soal" aria-label="Kembali">
+                    <i class="ri ri-arrow-left-line"></i>
+                </a>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h6 class="truncate text-sm font-bold text-ink-strong leading-tight">{{ $kartu->judul }}</h6>
+                        <span class="{{ $badgePill }} {{ $wfProps[1] }}">
+                            <i class="ri ri-{{ $wfProps[2] }}"></i>{{ $wfProps[0] }}
+                        </span>
                     </div>
                 </div>
             </div>
-        </x-admin::card>
 
-        <!-- Ringkasan mutu kisi-kisi: proporsionalitas materi + cakupan TP (CI4 apiValidasiMateri) -->
-        @if(! empty($validasi))
-            <x-admin::card class="mb-3 overflow-hidden" padding="p-3">
-                <div class="p-3">
-                    <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <span class="{{ $badgePill }} {{ $validasi['pct_tp_cover'] >= 70 ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-amber-300 bg-amber-50 text-amber-700' }}">
-                            <i class="ri ri-focus-3-line"></i> Cakupan TP {{ $validasi['pct_tp_cover'] }}% ({{ $validasi['tp_tercover'] }} dari {{ $validasi['tp_total'] }} TP aktif)
-                        </span>
-                        <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
-                            <i class="ri ri-list-ordered"></i> {{ $validasi['total_soal'] }} butir
-                        </span>
-                        @foreach($validasi['per_jenis'] as $jenis)
-                            <span class="{{ $badgePill }} border-slate-300 bg-slate-100 text-slate-600">
-                                {{ strtoupper($jenis['jenis_soal']) }}: {{ $jenis['jumlah'] }}
-                            </span>
-                        @endforeach
-                        @foreach($validasi['per_materi'] as $materi)
-                            <span class="{{ $badgePill }} border-slate-200 bg-slate-50 text-slate-600" title="{{ $materi['materi'] }}">
-                                <i class="ri ri-checkbox-multiple-line"></i>{{ Str::limit($materi['materi'], 24) }}: {{ $materi['persen'] }}%
-                            </span>
-                        @endforeach
-                    </div>
-                    @foreach($validasi['warnings'] as $peringatan)
-                        <div class="mt-2 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs {{ $peringatan['level'] === 'info' ? 'border-sky-300 bg-sky-50 text-sky-800' : 'border-amber-300 bg-amber-50 text-amber-800' }}">
-                            <i class="ri ri-{{ $peringatan['level'] === 'info' ? 'information-line' : 'error-warning-line' }} mt-0.5 shrink-0"></i>
-                            <span>{{ $peringatan['pesan'] }}</span>
-                        </div>
-                    @endforeach
-                </div>
-            </x-admin::card>
-        @endif
-
-        <!-- Tabel Daftar Butir Soal -->
-        <x-admin::card class="mb-4 overflow-hidden" padding="p-0">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                        <i class="ri ri-stack-line text-primary-600"></i>
-                        <span>Daftar Butir Soal Terkait (<span id="totalItemsCount">{{ $itemCount }}</span> Butir)</span>
-                    </h6>
-                    <button id="btnBulkDelete" type="button" class="{{ $btnBaseHidden }} bg-red-600 px-3 py-0.5 text-white shadow-sm hover:bg-red-700 focus-visible:ring-red-500" onclick="bulkDeleteItems()">
-                        <i class="ri ri-delete-bin-fill"></i> Hapus Terpilih (<span id="countChecked">0</span>)
+            <div class="ms-auto flex flex-wrap items-center gap-2">
+                @if($isEditable)
+                    <button type="button" class="{{ $btnPrimary }}" onclick="openModalTambahIndikator()">
+                        <i class="ri ri-add-line" aria-hidden="true"></i>Tambah Indikator
                     </button>
-                    @if($isEditable)
-                        <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-white px-3 py-0.5 text-primary-600 hover:bg-primary-50 focus-visible:ring-primary-500" onclick="autoReorderItems()" title="Kelompokkan per jenis soal lalu nomori ulang 1..N">
-                            <i class="ri ri-arrow-down-line"></i> Urut Otomatis
+                    <button type="button" class="{{ $btnGhost }} border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30" onclick="submitReview()">
+                        <i class="ri ri-send-plane-line" aria-hidden="true"></i>Ajukan Review
+                    </button>
+                @endif
+
+                @if(auth()->user()?->hasRole(['admin', 'panitia']) && $wf === 'submitted')
+                    <button type="button" class="{{ $btnSuccess }}" onclick="approveKartu()">
+                        <i class="ri ri-check-line" aria-hidden="true"></i>Setujui
+                    </button>
+                    <button type="button" class="{{ $btnGhost }} border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/30" onclick="revisiKartu()">
+                        <i class="ri ri-arrow-go-back-line" aria-hidden="true"></i>Revisi
+                    </button>
+                @endif
+
+                @if(auth()->user()?->hasRole(['admin', 'panitia']) && $wf === 'approved')
+                    <button type="button" class="{{ $btnGhost }} border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950/30" onclick="cancelApprovalKartu()" title="Kembalikan status kartu soal ke Draft agar dapat diubah kembali">
+                        <i class="ri ri-close-circle-line" aria-hidden="true"></i>Batal Setujui
+                    </button>
+                @endif
+
+                @if($bisaKelola && ($wf === 'approved' || auth()->user()?->hasRole(['admin', 'panitia'])))
+                    <button type="button" class="{{ $isEditable ? $btnGhost : $btnPrimary }}" onclick="openModalGenBank({{ $kartu->id }})">
+                        <i class="ri ri-archive-line" aria-hidden="true"></i>Buat Bank Soal
+                    </button>
+                @endif
+
+                {{-- Dropdown Cetak --}}
+                <details class="ks-menu relative">
+                    <summary class="ks-menu-summary {{ $btnGhost }} cursor-pointer list-none" title="Cetak atau unduh kisi-kisi">
+                        <i class="ri ri-printer-line text-sky-600 dark:text-sky-400"></i><span class="hidden sm:inline">Cetak</span><i class="ri ri-arrow-down-s-line text-ink-muted"></i>
+                    </summary>
+                    <div class="absolute right-0 top-[calc(100%+6px)] z-[1030] w-64 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
+                        <a href="{{ route('cbt.kartu_soal.print_pdf', $kartu->id) }}" target="_blank"
+                           onclick="this.closest('details').open = false"
+                           class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink-strong no-underline transition hover:bg-surface-muted">
+                            <i class="ri ri-printer-line text-sky-600 dark:text-sky-400"></i>
+                            <div>
+                                <div class="font-semibold">Cetak Browser</div>
+                                <div class="text-[0.68rem] text-ink-muted">Seluruh kisi-kisi kartu ini</div>
+                            </div>
+                        </a>
+                        <a href="{{ route('cbt.kartu_soal.download_pdf', $kartu->id) }}"
+                           onclick="this.closest('details').open = false"
+                           class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink-strong no-underline transition hover:bg-surface-muted">
+                            <i class="ri ri-file-pdf-2-line text-rose-600 dark:text-rose-400"></i>
+                            <div class="font-semibold">Unduh PDF</div>
+                        </a>
+                        <a href="{{ route('cbt.kartu_soal.download_word', $kartu->id) }}"
+                           onclick="this.closest('details').open = false"
+                           class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink-strong no-underline transition hover:bg-surface-muted">
+                            <i class="ri ri-file-word-2-line text-primary-600 dark:text-primary-400"></i>
+                            <div class="font-semibold">Unduh Word (.docx)</div>
+                        </a>
+                        @if(!empty($paketBanks))
+                            <div class="my-1 border-t border-line"></div>
+                            <div class="px-3 py-1 text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">Paket Bank Soal</div>
+                            @foreach($paketBanks as $pb)
+                                <a href="{{ route('cbt.kartu_soal.print_pdf_paket', ['id' => $kartu->id, 'bank' => $pb['id']]) }}"
+                                   target="_blank" onclick="this.closest('details').open = false"
+                                   class="flex items-center justify-between rounded-lg px-3 py-1.5 text-xs text-ink-strong no-underline transition hover:bg-surface-muted">
+                                    <span><strong>Paket {{ $pb['letter'] }}</strong> &bull; {{ $pb['code'] }}</span>
+                                    <span class="text-[0.68rem] text-ink-muted">{{ $pb['question_count'] }}</span>
+                                </a>
+                            @endforeach
+                        @endif
+                    </div>
+                </details>
+
+                {{-- Dropdown Lainnya --}}
+                @if($bisaKelola)
+                <details class="ks-menu relative">
+                    <summary class="ks-menu-summary {{ $btnGhost }} cursor-pointer list-none px-2.5" title="Aksi lainnya" aria-label="Aksi lainnya">
+                        <i class="ri ri-more-2-fill"></i>
+                    </summary>
+                    <div class="absolute right-0 top-[calc(100%+6px)] z-[1030] w-48 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
+                        <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}"
+                           class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-ink-strong no-underline transition hover:bg-surface-muted">
+                            <i class="ri ri-edit-line text-amber-600 dark:text-amber-400"></i>Edit Info Kartu
+                        </a>
+                        <button type="button" onclick="this.closest('details').open = false; openModalDuplikat();"
+                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-ink-strong transition hover:bg-surface-muted">
+                            <i class="ri ri-file-copy-2-line text-primary-600 dark:text-primary-400"></i>Duplikat Kartu
                         </button>
+                        @if($isEditable)
+                        <button type="button" onclick="this.closest('details').open = false; autoReorderItems();"
+                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-ink-strong transition hover:bg-surface-muted">
+                            <i class="ri ri-sort-asc text-sky-600 dark:text-sky-400"></i>Urutkan per Bentuk
+                        </button>
+                        @endif
+                    </div>
+                </details>
+                @endif
+            </div>
+        </div>
+
+        {{-- Ringkasan 4 Metrik (satu strip di dalam kartu header, hemat ruang) --}}
+        <div class="grid grid-cols-2 divide-x divide-y divide-line bg-surface lg:grid-cols-4 lg:divide-y-0 {{ ($wf === 'revision' && !empty($kartu->approval_note)) || !empty($warnings) ? '' : 'rounded-b-2xl' }}">
+            <div class="px-4 py-3">
+                <div class="text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">Indikator Soal</div>
+                <div class="mt-1 flex items-center gap-2.5">
+                    <span class="shrink-0 text-xl font-bold leading-none text-ink-strong">{{ $itemCount }}</span>
+                    @if(!empty($validasi['per_jenis']))
+                        <div class="flex flex-wrap gap-1">
+                            @foreach($validasi['per_jenis'] as $j)
+                                <span class="rounded bg-surface-muted px-1.5 py-0.5 text-[0.62rem] font-semibold uppercase text-ink-muted">
+                                    {{ $j['jenis_soal'] }} {{ $j['jumlah'] }}
+                                </span>
+                            @endforeach
+                        </div>
                     @endif
                 </div>
-                <div class="text-xs text-slate-400">
-                    <i class="ri ri-drag-move-line"></i> Tarik baris untuk mengubah urutan nomor
+            </div>
+
+            <div class="px-4 py-3">
+                <div class="flex items-center justify-between text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
+                    <span>Cakupan TP</span>
+                    <span class="{{ $pctTp >= 70 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">{{ $validasi['tp_tercover'] ?? 0 }}/{{ $validasi['tp_total'] ?? 0 }}</span>
+                </div>
+                <div class="mt-1.5 flex items-center gap-2.5">
+                    <span class="text-xl font-bold leading-none {{ $pctTp >= 70 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">{{ $pctTp }}%</span>
+                    <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
+                        <div class="h-full rounded-full {{ $pctTp >= 70 ? 'bg-emerald-500' : 'bg-amber-500' }}" style="width: {{ min(100, $pctTp) }}%"></div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Filter Bar (CI4 Parity) -->
-            <div class="border-b border-slate-200 bg-slate-50/80 p-3 text-xs">
-                <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-2 lg:grid-cols-12">
+            <div class="px-4 py-3">
+                <div class="flex items-center justify-between text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
+                    <span>Proporsi HOTS</span>
+                    <span>C4–C6</span>
+                </div>
+                <div class="mt-1.5 flex items-baseline justify-between gap-2">
+                    <span class="text-xl font-bold leading-none {{ $hotsPct >= 30 ? 'text-emerald-600 dark:text-emerald-400' : 'text-ink-strong' }}">{{ $hotsPct }}%</span>
+                    <span class="text-[0.68rem] text-ink-muted">{{ $hotsCount }} butir (min 30%)</span>
+                </div>
+            </div>
+
+            <div class="px-4 py-3">
+                <div class="text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">Bank Soal</div>
+                <div class="mt-1.5 flex items-center justify-between gap-2">
+                    @if(!empty($paketBanks))
+                        <div class="min-w-0">
+                            <a href="{{ route('cbt.question_banks.detail', $paketBanks[0]['id']) }}"
+                               class="inline-flex items-center gap-1 truncate text-xs font-bold text-primary-600 no-underline hover:underline dark:text-primary-400">
+                                {{ $paketBanks[0]['code'] }} <i class="ri ri-external-link-line"></i>
+                            </a>
+                            <div class="text-[0.68rem] text-ink-muted">{{ $linkedBankCount }}/{{ $itemCount }} terisi @if(count($paketBanks) > 1)· +{{ count($paketBanks) - 1 }} paket @endif</div>
+                        </div>
+                    @else
+                        <span class="text-xs font-semibold text-ink-muted">Belum dibuat</span>
+                        <span class="text-[0.68rem] text-ink-muted/80">Isi soal di Bank</span>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- Catatan revisi jika status revision --}}
+        @if($wf === 'revision' && !empty($kartu->approval_note))
+            <div class="flex items-start gap-2 border-t border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300 {{ empty($warnings) ? 'rounded-b-2xl' : '' }}">
+                <i class="ri ri-chat-quote-line mt-0.5 shrink-0"></i>
+                <span><strong>Catatan revisi:</strong> {{ $kartu->approval_note }}</span>
+            </div>
+        @endif
+
+        {{-- Peringatan validasi (ringkas & dapat dibuka) --}}
+        @if(!empty($warnings))
+            <div class="rounded-b-2xl border-t border-amber-200 bg-amber-50/70 px-4 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-300">
+                <button type="button" @click="showWarnings = !showWarnings"
+                        class="flex w-full items-center justify-between gap-2 text-left font-semibold">
+                    <span class="inline-flex items-center gap-1.5">
+                        <i class="ri ri-error-warning-line"></i>{{ count($warnings) }} catatan mutu kisi-kisi
+                    </span>
+                    <span class="inline-flex items-center gap-1 text-[0.7rem] opacity-85">
+                        <span x-text="showWarnings ? 'Tutup' : 'Lihat'">Lihat</span>
+                        <i class="ri" :class="showWarnings ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i>
+                    </span>
+                </button>
+                <ul x-show="showWarnings" x-cloak class="mt-2 list-inside list-disc space-y-1 border-t border-amber-200/70 pt-2 dark:border-amber-900/50">
+                    @foreach($warnings as $peringatan)
+                        <li>{{ $peringatan['pesan'] }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+    </x-admin::card>
+
+    {{-- ── 2. Kartu Utama: Tab Indikator Kisi-kisi & Peta TP ── --}}
+    <x-admin::card class="overflow-hidden" padding="p-0">
+        {{-- Header Tab --}}
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted/40 px-4">
+            <div class="flex items-center gap-1" role="tablist">
+                <button type="button" role="tab" @click="activeTab = 'kisi'"
+                        :class="activeTab === 'kisi' ? 'border-primary-600 text-primary-600 dark:text-primary-400 bg-surface' : 'border-transparent text-ink-muted hover:text-ink-strong'"
+                        class="-mb-px inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-bold transition">
+                    <i class="ri ri-file-list-3-line"></i>
+                    Indikator Kisi-kisi
+                    <span class="rounded-md bg-surface-muted px-1.5 py-0.5 text-[0.65rem] font-bold text-ink-muted">{{ $itemCount }}</span>
+                </button>
+                @if($kartu->subject_id && $rincianTpRows->isNotEmpty())
+                <button type="button" role="tab" @click="activeTab = 'tp'"
+                        :class="activeTab === 'tp' ? 'border-primary-600 text-primary-600 dark:text-primary-400 bg-surface' : 'border-transparent text-ink-muted hover:text-ink-strong'"
+                        class="-mb-px inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-bold transition">
+                    <i class="ri ri-focus-3-line"></i>
+                    Peta Tujuan Pembelajaran
+                    <span class="rounded-md px-1.5 py-0.5 text-[0.65rem] font-bold {{ $tpCoveredCount === $tpTotalCount && $tpTotalCount > 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' }}">
+                        {{ $tpCoveredCount }}/{{ $tpTotalCount }}
+                    </span>
+                </button>
+                @endif
+            </div>
+
+            <div class="flex items-center gap-2 py-2">
+                <button id="btnBulkDelete" type="button" class="{{ $btnBaseHidden }} bg-rose-600 px-3 py-1.5 text-white hover:bg-rose-700" onclick="bulkDeleteItems()">
+                    <i class="ri ri-delete-bin-line"></i>Hapus (<span id="countChecked">0</span>)
+                </button>
+                @if($isEditable && $kartu->subject_id && $rincianTpRows->isNotEmpty())
+                    <button type="button" x-show="activeTab === 'tp'" x-cloak class="{{ $btnPrimary }}" onclick="openModalSusunTp(true)">
+                        <i class="ri ri-sparkling-line"></i>Generate Indikator (AI)
+                    </button>
+                    <button type="button" x-show="activeTab === 'tp'" x-cloak class="{{ $btnGhost }}" onclick="openModalCakupan()">
+                        <i class="ri ri-spell-check"></i>Cek Cakupan
+                    </button>
+                @endif
+            </div>
+        </div>
+
+        {{-- TAB 1: Indikator Kisi-kisi --}}
+        <div x-show="activeTab === 'kisi'">
+            {{-- Filter Bar kompak --}}
+            <div class="border-b border-line bg-surface px-4 py-2.5">
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-12">
                     <div class="relative sm:col-span-2 lg:col-span-5">
-                        <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                        <input type="text" id="filterSearch" class="{{ $inpSm }} py-2 pl-8 pr-3" placeholder="Cari konten soal, indikator, materi..." onkeyup="filterRows()">
+                        <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"></i>
+                        <input type="text" id="filterSearch" class="{{ $inpSm }} pl-8 pr-3" placeholder="Cari indikator, materi, atau kode TP..." onkeyup="filterRows()">
                     </div>
                     <div class="lg:col-span-3">
-                        <select id="filterJenis" class="{{ $inpSm }} py-2" onchange="filterRows()" aria-label="Bentuk soal">
-                            <option value="">Semua Bentuk Soal</option>
-                            <option value="pg">Pilihan Ganda (PG)</option>
-                            <option value="pgk">PG Kompleks (PGK)</option>
-                            <option value="pgkk">PGK Benar/Salah (PGKK)</option>
-                            <option value="jodohkan">Menjodohkan</option>
-                            <option value="isian">Isian Singkat</option>
-                            <option value="esai">Esai / Uraian</option>
-                        </select>
-                    </div>
-                    <div class="lg:col-span-3">
-                        <select id="filterBank" class="{{ $inpSm }} py-2" onchange="filterRows()" aria-label="Bank asal">
-                            <option value="">Semua Bank Asal</option>
-                            @foreach($banks ?? [] as $b)
-                                <option value="{{ $b->code }}">{{ $b->code }}</option>
+                        <select id="filterJenis" class="{{ $inpSm }}" onchange="filterRows()" aria-label="Bentuk soal">
+                            <option value="">Semua Bentuk</option>
+                            @foreach($typeLabels as $code => $label)
+                                <option value="{{ $code }}">{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="lg:col-span-1">
-                        <button type="button" class="{{ $btnGhost }} w-full py-2" onclick="resetFilter()" title="Reset Filter">
-                            <i class="ri ri-arrow-go-back-line"></i> Reset
+                    <div class="lg:col-span-2">
+                        <select id="filterLevel" class="{{ $inpSm }}" onchange="filterRows()" aria-label="Level kognitif">
+                            <option value="">Semua Level</option>
+                            @foreach(['C1', 'C2', 'C3', 'C4', 'C5', 'C6'] as $lv)
+                                <option value="{{ $lv }}">{{ $lv }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-1.5 lg:col-span-2">
+                        <select id="filterStatusBank" class="{{ $inpSm }} flex-1" onchange="filterRows()" aria-label="Status bank soal">
+                            <option value="">Semua Status</option>
+                            <option value="belum">Menunggu</option>
+                            <option value="sudah">Terisi</option>
+                        </select>
+                        <button type="button" id="btnResetFilter" onclick="resetFilter()" title="Reset Filter" aria-label="Reset Filter"
+                                class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-300 bg-surface text-rose-600 transition hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950/30">
+                            <i class="ri ri-close-circle-line"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <div class="p-0">
-                <div class="ks-items-wrap">
-                    <table class="w-full text-xs" id="itemsTable">
-                        <thead class="border-b border-slate-200 text-slate-700">
-                            <tr>
-                                <th class="w-10 p-2 text-center">
-                                    <input type="checkbox" id="checkAll" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" onclick="toggleCheckAll(this)">
-                                </th>
-                                <th class="w-[50px] text-center">No.</th>
-                                <th class="w-[200px]">Bank Asal</th>
-                                <th class="w-20 text-center">No. Bank</th>
-                                <th class="w-[90px] text-center">Bentuk</th>
-                                <th>Cuplikan Butir Soal</th>
-                                <th class="w-20 text-center">Bobot / Lvl</th>
-                                <th class="w-[100px] px-3 text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="draggable-tbody" id="tbodyItems">
-                            @forelse($kartu->items as $item)
-                            @php
-                                $pos = $loop->index;
-                                $itemSoal = $item->asQuestion();
-                                $qType = strtolower($item->resolved_question_type);
-                                $bloom = strtoupper($item->level_kognitif ?: ($itemSoal?->bloom_level ?? 'C3'));
-                                $isBlueprint = ! $item->soal_id;
-                                $cuplikan = $itemSoal?->content ?: $item->indikator_soal ?: '';
-                            @endphp
-                            <tr class="draggable-row item-row cursor-move border-t border-slate-100 transition-colors hover:bg-slate-50"
-                                draggable="{{ $isEditable ? 'true' : 'false' }}"
-                                data-id="{{ $item->id }}"
-                                data-number="{{ $item->nomor ?? ($pos + 1) }}"
-                                data-type="{{ $qType }}"
-                                data-bank="{{ $item->bank->code ?? '' }}">
-                                <td class="p-2 text-center">
-                                    <input type="checkbox" class="check-item h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" value="{{ $item->id }}" onchange="updateCheckedCount()">
-                                </td>
-                                <td class="text-center align-middle font-bold text-slate-600">
-                                    <span class="inline-flex items-center justify-center gap-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700">
-                                        <i class="ri ri-more-2-fill text-slate-400"></i>{{ $item->nomor ?? ($pos + 1) }}
-                                    </span>
-                                </td>
-                                <td>
-                                    @if($isBlueprint)
-                                        <div class="text-xs font-bold text-amber-600">BLUEPRINT</div>
-                                        <div class="max-w-[170px] truncate text-[0.7rem] text-slate-400">Tulis sendiri di kisi-kisi</div>
+            <div class="ks-scroll-wrap">
+                <table class="w-full border-collapse text-xs" id="itemsTable">
+                    <thead>
+                        <tr class="border-b border-line bg-surface-muted text-ink-muted">
+                            <th scope="col" class="w-10 bg-surface-muted px-3 py-2.5 text-center">
+                                <input type="checkbox" id="checkAll" class="h-4 w-4 rounded border-line-strong accent-primary-600" onclick="toggleCheckAll(this)">
+                            </th>
+                            <th scope="col" class="w-14 bg-surface-muted px-2 py-2.5 text-center font-bold">No</th>
+                            <th scope="col" class="bg-surface-muted px-3 py-2.5 text-left font-bold">Indikator Soal &amp; Materi</th>
+                            <th scope="col" class="w-40 bg-surface-muted px-2 py-2.5 text-center font-bold">Bentuk &amp; Level</th>
+                            <th scope="col" class="w-28 bg-surface-muted px-2 py-2.5 text-center font-bold">Bank</th>
+                            <th scope="col" class="w-36 bg-surface-muted px-2 py-2.5 text-center font-bold">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="draggable-tbody divide-y divide-line" id="tbodyItems">
+                        @forelse($kartu->items as $item)
+                        @php
+                            $pos = $loop->index;
+                            $qType = strtolower($item->resolved_question_type);
+                            $bloom = strtoupper($item->level_kognitif ?: ($item->soal?->bloom_level ?? 'C3'));
+                            $sulit = (int) ($item->tingkat_kesulitan ?: ($item->soal?->difficulty ?? 2));
+                            $sulitMeta = $difficultyLabels[$sulit] ?? $difficultyLabels[2];
+                            $tpItem = $item->tujuanPembelajaran ?: $item->soal?->tujuanPembelajaran;
+                            $sudahDiBank = (bool) $item->soal_id;
+                            $indikatorText = trim((string) ($item->indikator_soal ?: $item->soal?->competency_target ?: ''));
+                            $materiText = trim((string) ($item->materi ?? ''));
+                        @endphp
+                        <tr class="draggable-row item-row group transition hover:bg-surface-muted/60 {{ $isEditable ? 'cursor-move' : '' }}"
+                            draggable="{{ $isEditable ? 'true' : 'false' }}"
+                            data-id="{{ $item->id }}"
+                            data-number="{{ $item->nomor ?? ($pos + 1) }}"
+                            data-type="{{ $qType }}"
+                            data-level="{{ $bloom }}"
+                            data-bank-status="{{ $sudahDiBank ? 'sudah' : 'belum' }}">
+                            <td class="px-3 py-2.5 text-center align-top">
+                                <input type="checkbox" class="check-item mt-0.5 h-4 w-4 rounded border-line-strong accent-primary-600" value="{{ $item->id }}" onchange="updateCheckedCount()">
+                            </td>
+                            <td class="px-2 py-2.5 text-center align-top">
+                                <span class="inline-flex items-center justify-center gap-0.5 rounded-md border border-line bg-surface-muted px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-ink-strong">
+                                    @if($isEditable)<i class="ri ri-draggable text-ink-muted/50 group-hover:text-ink-muted"></i>@endif{{ $item->nomor ?? ($pos + 1) }}
+                                </span>
+                            </td>
+                            <td class="px-3 py-2.5 align-top">
+                                <button type="button"
+                                        onclick="{{ $isEditable ? 'editIndikator('.$pos.')' : 'previewIndikator('.$pos.')' }}"
+                                        class="w-full text-left focus:outline-none">
+                                    @if($indikatorText !== '')
+                                        <div class="text-xs font-semibold leading-relaxed text-ink-strong transition group-hover:text-primary-600 dark:group-hover:text-primary-400">
+                                            {{ $indikatorText }}
+                                        </div>
                                     @else
-                                        <div class="text-xs font-bold text-primary-700">{{ $item->bank->code ?? '-' }}</div>
-                                        <div class="max-w-[170px] truncate text-[0.7rem] text-slate-400">{{ $item->bank->name ?? '-' }}</div>
+                                        <div class="italic text-amber-600 dark:text-amber-400">Indikator soal belum diisi — klik untuk melengkapi.</div>
                                     @endif
-                                </td>
-                                <td class="text-center font-bold text-slate-700">
-                                    {{ $itemSoal?->number ? '#'.$itemSoal->number : '-' }}
-                                </td>
-                                <td class="text-center">
-                                    <x-admin::badge variant="secondary" class="text-[0.68rem] font-bold uppercase">{{ $qType }}</x-admin::badge>
-                                </td>
-                                <td class="py-2.5 leading-relaxed text-slate-700">
-                                    <div class="line-clamp-2 font-semibold text-slate-800">
-                                        {{ Str::limit(strip_tags($cuplikan), 130) ?: '-' }}
-                                    </div>
-                                    @if($item->indikator_soal)
-                                        <div class="mt-0.5 text-[0.68rem] text-slate-400">
-                                            <i class="ri ri-bookmark-line text-primary-600"></i> Indikator: {{ Str::limit($item->indikator_soal, 70) }}
-                                        </div>
+                                </button>
+                                <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.68rem] text-ink-muted">
+                                    @if($materiText !== '')
+                                        <span class="inline-flex items-center gap-1">
+                                            <i class="ri ri-bookmark-line"></i>{{ Str::limit($materiText, 45) }}
+                                        </span>
                                     @endif
-                                    @php
-                                        $tpSoal = $item->soal?->tujuan_pembelajaran_id;
-                                        $tpItem = $item->tujuanPembelajaran ?: ($tpSoal ? $item->soal?->tujuanPembelajaran : null);
-                                        $tpBeda = $item->tujuan_pembelajaran_id && $tpSoal && (int) $item->tujuan_pembelajaran_id !== (int) $tpSoal;
-                                    @endphp
                                     @if($tpItem)
-                                        <div class="mt-0.5 text-[0.68rem] {{ $tpBeda ? 'font-semibold text-red-600' : 'text-slate-500' }}">
-                                            <i class="ri ri-signpost-line {{ $tpBeda ? 'text-red-500' : 'text-primary-600' }}"></i>
-                                            TP: {{ $tpItem->kode }} {{ Str::limit((string) $tpItem->deskripsi, 60) }}
-                                            @if($tpBeda)
-                                                <span class="{{ $badgePill }} ml-1 border-red-300 bg-red-50 text-red-700">beda dari tujuan soal bank</span>
-                                            @endif
-                                        </div>
+                                        <span class="inline-flex items-center gap-1 font-mono font-semibold text-primary-600 dark:text-primary-400" title="{{ e((string) $tpItem->deskripsi) }}">
+                                            <i class="ri ri-signpost-line"></i>{{ $tpItem->kode }}
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                                            <i class="ri ri-error-warning-line"></i>Tanpa TP
+                                        </span>
                                     @endif
-                                </td>
-                                <td class="text-center font-semibold text-slate-700">
-                                    <div>{{ $itemSoal?->weight ?? 1.0 }}</div>
-                                    <x-admin::badge variant="info" class="mt-0.5 text-[0.65rem]">{{ $bloom }}</x-admin::badge>
-                                </td>
-                                <td class="whitespace-nowrap px-3 text-center">
-                                    <div class="inline-flex flex-wrap items-center gap-1.5 flex-nowrap justify-center">
-                                        <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]" onclick="previewSoal({{ $pos }})" title="Pratinjau Butir Soal">
-                                            <i class="ri ri-eye-line"></i>
-                                        </button>
-                                        @if($isEditable)
-                                        <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0284c7_22%,transparent)] bg-[color-mix(in_srgb,#0284c7_12%,transparent)] text-[#0284c7] hover:border-[#0284c7] hover:bg-[#0284c7]" onclick="cloneItem({{ $item->id }})" title="Duplikasi Butir (sebagai blueprint)">
-                                            <i class="ri ri-file-copy-line"></i>
-                                        </button>
-                                        <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" onclick="hapusItem({{ $item->id }})" title="Hapus Butir">
-                                            <i class="ri ri-delete-bin-fill"></i>
-                                        </button>
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                            @empty
-                            <tr id="rowEmpty">
-                                <td colspan="8" class="py-8 text-center text-slate-400">
-                                    <i class="ri ri-inbox-line mb-2 block text-4xl text-slate-300"></i>
-                                    Belum ada butir soal yang ditambahkan pada kisi-kisi kartu soal ini.
+                                    @if($item->estimated_minutes)
+                                        <span class="inline-flex items-center gap-0.5">
+                                            <i class="ri ri-time-line"></i>{{ $item->estimated_minutes }} mnt
+                                        </span>
+                                    @endif
+                                    @if($item->catatan)
+                                        <span class="inline-flex items-center gap-0.5" title="{{ e($item->catatan) }}">
+                                            <i class="ri ri-sticky-note-line text-amber-500"></i>Catatan
+                                        </span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-2 py-2.5 text-center align-top">
+                                <div class="inline-flex flex-wrap items-center justify-center gap-1">
+                                    <span class="rounded-md border border-line bg-surface-muted px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-ink-strong">{{ $qType }}</span>
+                                    <span class="rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[0.65rem] font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">{{ $bloom }}</span>
+                                </div>
+                                <div class="mt-1">
+                                    <span class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[0.62rem] font-semibold {{ $sulitMeta[1] }}">
+                                        {{ $sulitMeta[0] }}
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-2 py-2.5 text-center align-top">
+                                @if($sudahDiBank)
+                                    <a href="{{ $item->bank_id ? route('cbt.question_banks.detail', $item->bank_id) : '#' }}"
+                                       class="{{ $badgePill }} border-emerald-300 bg-emerald-50 text-emerald-700 no-underline hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                        <i class="ri ri-checkbox-circle-fill"></i>Terisi
+                                    </a>
+                                @else
+                                    <span class="{{ $badgePill }} border-line bg-surface-muted text-ink-muted">
+                                        <i class="ri ri-time-line"></i>Menunggu
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="whitespace-nowrap px-3 py-2.5 text-center align-top">
+                                <div class="inline-flex flex-nowrap items-center justify-center gap-1.5">
                                     @if($isEditable)
-                                    <br>
-                                    <button type="button" class="{{ $btnPrimary }} mt-2" @click="$store.modals.open = '#modalTambahButir'">
-                                        <i class="ri ri-add-line"></i> Tambah Butir Sekarang
+                                        <button type="button" class="{{ $actPurple }}" onclick="editIndikator({{ $pos }})" title="Edit Indikator" aria-label="Edit indikator">
+                                            <i class="ri ri-edit-line" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="{{ $actTeal }}" onclick="cloneItem({{ $item->id }})" title="Duplikasi Indikator" aria-label="Duplikasi indikator">
+                                            <i class="ri ri-file-copy-line" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="{{ $actRed }}" onclick="hapusItem({{ $item->id }})" title="Hapus Indikator" aria-label="Hapus indikator">
+                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
+                                        </button>
+                                    @else
+                                        <button type="button" class="{{ $actBlue }}" onclick="previewIndikator({{ $pos }})" title="Pratinjau Indikator" aria-label="Pratinjau indikator">
+                                            <i class="ri ri-eye-line" aria-hidden="true"></i>
+                                        </button>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr id="rowEmpty">
+                            <td colspan="6" class="px-6 py-12 text-center">
+                                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-surface-muted text-ink-muted">
+                                    <i class="ri ri-file-list-3-line text-2xl"></i>
+                                </div>
+                                <div class="text-sm font-bold text-ink-strong">Belum ada indikator kisi-kisi</div>
+                                <p class="mx-auto mt-1 max-w-md text-xs text-ink-muted">
+                                    Tambahkan indikator soal secara manual, atau susun otomatis dari Tujuan Pembelajaran (TP). Butir soal diisi nanti di Bank Soal.
+                                </p>
+                                @if($isEditable)
+                                <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+                                    <button type="button" class="{{ $btnPrimary }}" onclick="openModalTambahIndikator()">
+                                        <i class="ri ri-add-line"></i>Tambah Indikator Pertama
+                                    </button>
+                                    @if($kartu->subject_id && $rincianTpRows->isNotEmpty())
+                                    <button type="button" class="{{ $btnGhost }}" @click="activeTab = 'tp'">
+                                        <i class="ri ri-magic-line text-primary-600 dark:text-primary-400"></i>Susun dari TP (AI)
                                     </button>
                                     @endif
+                                </div>
+                                @endif
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($itemCount > 0 && $isEditable)
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-muted/40 px-4 py-2 text-[0.7rem] text-ink-muted">
+                    <span><i class="ri ri-draggable mr-1"></i>Tarik baris untuk mengubah urutan nomor</span>
+                    <span>Klik teks indikator untuk mengedit cepat</span>
+                </div>
+            @endif
+        </div>
+
+        {{-- TAB 2: Peta Tujuan Pembelajaran --}}
+        @if($kartu->subject_id && $rincianTpRows->isNotEmpty())
+        <div x-show="activeTab === 'tp'" x-cloak>
+            <div class="border-b border-line bg-surface px-4 py-2.5 text-xs text-ink-muted">
+                Centang TP yang ingin disusun indikatornya, lalu klik <strong class="text-ink-strong">Susun Otomatis (AI)</strong>.
+            </div>
+            <div class="ks-scroll-wrap">
+                <table class="w-full border-collapse text-xs" id="tpTable">
+                    <thead>
+                        <tr class="border-b border-line bg-surface-muted text-ink-muted">
+                            <th scope="col" class="w-10 bg-surface-muted px-3 py-2.5 text-center">
+                                <input type="checkbox" id="tpCheckAll" class="h-4 w-4 rounded border-line-strong accent-primary-600" title="Pilih semua TP" @disabled(! $isEditable)>
+                            </th>
+                            <th scope="col" class="w-28 bg-surface-muted px-3 py-2.5 text-left font-bold">Kode TP</th>
+                            <th scope="col" class="bg-surface-muted px-3 py-2.5 text-left font-bold">Tujuan Pembelajaran</th>
+                            <th scope="col" class="w-40 bg-surface-muted px-3 py-2.5 text-left font-bold">Materi Pokok</th>
+                            <th scope="col" class="w-16 bg-surface-muted px-2 py-2.5 text-center font-bold">Level</th>
+                            <th scope="col" class="w-24 bg-surface-muted px-3 py-2.5 text-center font-bold">Indikator</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @foreach($rincianTpRows as $r)
+                            @php
+                                $tpRow = $r['tp'];
+                                $jumlahTp = (int) $r['jumlah'];
+                            @endphp
+                            <tr class="transition hover:bg-surface-muted/60">
+                                <td class="px-3 py-2.5 text-center align-top">
+                                    <input type="checkbox" class="tp-check h-4 w-4 rounded border-line-strong accent-primary-600" value="{{ $tpRow->id }}" {{ $jumlahTp === 0 ? 'checked' : '' }} @disabled(! $isEditable)>
+                                </td>
+                                <td class="px-3 py-2.5 align-top font-mono font-bold text-primary-600 dark:text-primary-400">{{ $tpRow->kode ?: '—' }}</td>
+                                <td class="px-3 py-2.5 align-top leading-relaxed text-ink-strong">{{ $tpRow->deskripsi }}</td>
+                                <td class="px-3 py-2.5 align-top text-ink-muted">{{ Str::limit((string) ($tpRow->materi_pokok ?? ''), 38) ?: '—' }}</td>
+                                <td class="px-2 py-2.5 text-center align-top">
+                                    @if($tpRow->level_kognitif)
+                                        <span class="rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[0.65rem] font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">{{ $tpRow->level_kognitif }}</span>
+                                    @else
+                                        <span class="text-ink-muted/50">—</span>
+                                    @endif
+                                </td>
+                                <td class="px-3 py-2.5 text-center align-top">
+                                    @if($jumlahTp > 0)
+                                        <span class="{{ $badgePill }} border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                            <i class="ri ri-checkbox-circle-fill"></i>{{ $jumlahTp }}
+                                        </span>
+                                    @else
+                                        <span class="{{ $badgePill }} border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                            Kosong
+                                        </span>
+                                    @endif
                                 </td>
                             </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @endif
+    </x-admin::card>
+</div>
+
+{{-- ── Modal Terpadu: Tambah / Edit Indikator (Tab: Generate AI | Input Manual) ── --}}
+<div id="modalIndikator" role="dialog" aria-modal="true" aria-labelledby="modalIndikatorTitle" x-show="$store.modals.open === '#modalIndikator'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()" tabindex="-1" class="fixed inset-0 z-[1055] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm">
+    <div class="{{ $modalPanel }} flex max-h-[90vh] max-w-2xl flex-col">
+        <div class="{{ $modalHead }} shrink-0">
+            <h5 class="{{ $modalTitle }}" id="modalIndikatorTitle">
+                <i class="ri ri-add-circle-line text-primary-600 dark:text-primary-400"></i>Tambah Indikator Kisi-kisi
+            </h5>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line text-lg"></i></button>
+        </div>
+
+        {{-- Tab Switcher (disembunyikan saat mode Edit) --}}
+        @if($kartu->subject_id && $rincianTpRows->isNotEmpty())
+        <div id="modalIndikatorTabs" class="flex shrink-0 items-center gap-1 border-b border-line bg-surface-muted/40 px-5" role="tablist">
+            <button type="button" role="tab" id="tabBtnManual" onclick="switchModalIndikatorTab('manual')"
+                    class="-mb-px inline-flex items-center gap-1.5 border-b-2 border-primary-600 bg-surface px-3.5 py-2.5 text-xs font-bold text-primary-600 transition dark:text-primary-400">
+                <i class="ri ri-edit-line"></i>Input Manual
+            </button>
+            <button type="button" role="tab" id="tabBtnAi" onclick="switchModalIndikatorTab('ai')"
+                    class="-mb-px inline-flex items-center gap-1.5 border-b-2 border-transparent px-3.5 py-2.5 text-xs font-bold text-ink-muted transition hover:text-ink-strong">
+                <i class="ri ri-sparkling-line"></i>Generate AI
+            </button>
+        </div>
+        @endif
+
+        {{-- PANEL TAB 1: Generate AI (Pilih TP → Jumlah Soal → Jenis Soal) --}}
+        @if($kartu->subject_id && $rincianTpRows->isNotEmpty())
+        <form id="formSusunTp" onsubmit="submitSusunTp(event)" class="hidden min-h-0 flex-1 flex-col">
+            <div class="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-4 text-xs sm:p-5">
+                {{-- Langkah 1: Pilih TP --}}
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between gap-2">
+                        <label class="text-xs font-semibold text-ink-strong">
+                            <span class="mr-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-[0.62rem] font-bold text-white">1</span>
+                            Pilih Tujuan Pembelajaran (TP) <span class="text-rose-600">*</span>
+                        </label>
+                        <label class="inline-flex cursor-pointer items-center gap-1.5 text-[0.7rem] font-medium text-ink-muted">
+                            <input type="checkbox" id="modalTpCheckAll" class="h-3.5 w-3.5 rounded border-line-strong accent-primary-600">
+                            Pilih semua
+                        </label>
+                    </div>
+                    <div class="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-line bg-surface p-2">
+                        @foreach($rincianTpRows as $r)
+                            @php
+                                $tpRow = $r['tp'];
+                                $jumlahTp = (int) $r['jumlah'];
+                            @endphp
+                            <label class="flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 transition hover:bg-surface-muted">
+                                <input type="checkbox" class="modal-tp-check mt-0.5 h-4 w-4 shrink-0 rounded border-line-strong accent-primary-600" value="{{ $tpRow->id }}" {{ $jumlahTp === 0 ? 'checked' : '' }}>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="font-mono font-bold text-primary-600 dark:text-primary-400">{{ $tpRow->kode ?: 'TP #'.$tpRow->id }}</span>
+                                        @if($jumlahTp > 0)
+                                            <span class="rounded bg-emerald-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">{{ $jumlahTp }} sudah ada</span>
+                                        @else
+                                            <span class="rounded bg-amber-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">Belum ada</span>
+                                        @endif
+                                    </div>
+                                    <div class="mt-0.5 line-clamp-2 text-[0.72rem] text-ink-muted">{{ $tpRow->deskripsi }}</div>
+                                </div>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- Langkah 2 & 3: Jumlah Soal & Jenis Soal --}}
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="{{ $lbl }} text-ink-strong" for="susunTpJumlah">
+                            <span class="mr-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-[0.62rem] font-bold text-white">2</span>
+                            Jumlah Soal per TP <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="number" name="jumlah_per_tp" id="susunTpJumlah" class="{{ $inpSm }}" value="2" min="1" max="10" required>
+                    </div>
+                    <div>
+                        <label class="{{ $lbl }} text-ink-strong" for="susunTpJenis">
+                            <span class="mr-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-[0.62rem] font-bold text-white">3</span>
+                            Jenis Soal <span class="text-rose-600">*</span>
+                        </label>
+                        <select name="question_type" id="susunTpJenis" class="{{ $inpSm }}" required>
+                            @foreach($typeLabels as $code => $label)
+                                <option value="{{ $code }}" {{ $code === 'pg' ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                            <option value="campuran">Campuran (Otomatis AI)</option>
+                        </select>
+                    </div>
+                </div>
+
+                {{-- Ringkasan Output AI --}}
+                <div class="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2.5 text-sky-800 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
+                    <i class="ri ri-sparkling-line mt-0.5 shrink-0"></i>
+                    <div>
+                        <div class="font-semibold">
+                            <span id="susunTpRingkasan" class="text-primary-700 dark:text-primary-300">0 TP</span>
+                            <span id="susunTpTotal">— atur jumlah soal per TP.</span>
+                        </div>
+                        <div class="mt-0.5 text-[0.7rem] opacity-85">
+                            AI otomatis melengkapi <strong>indikator soal</strong>, <strong>level kognitif (C1–C6)</strong>, <strong>tingkat kesulitan (Mudah/Sedang/Sukar)</strong>, materi pokok, dan catatan stimulus.
+                        </div>
+                    </div>
                 </div>
             </div>
-        </x-admin::card>
+            <div class="{{ $modalFoot }} shrink-0">
+                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                <button type="submit" class="{{ $btnPrimary }}" id="btnSubmitSusunTp">
+                    <i class="ri ri-sparkling-line"></i>Generate Indikator
+                </button>
+            </div>
+        </form>
+        @endif
 
+        {{-- PANEL TAB 2: Input Manual / Edit --}}
+        <form id="formIndikator" class="flex min-h-0 flex-1 flex-col">
+            @csrf
+            <input type="hidden" id="ind_item_id" value="">
+            <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-xs sm:p-5">
+                @if($kartu->subject_id)
+                <div>
+                    <label class="{{ $lbl }}" for="ind_tujuan_id">Tujuan Pembelajaran (TP)</label>
+                    <select name="tujuan_pembelajaran_id" id="ind_tujuan_id" class="{{ $inpSm }}">
+                        <option value="">-- Pilih TP (opsional, otomatis isi materi &amp; level) --</option>
+                        @foreach($daftarTujuan ?? [] as $tp)
+                            <option value="{{ $tp->id }}"
+                                    data-materi="{{ e((string) ($tp->materi_pokok ?? '')) }}"
+                                    data-level="{{ e((string) ($tp->level_kognitif ?? '')) }}">
+                                {{ $tp->kode }} — {{ Str::limit((string) $tp->deskripsi, 75) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                @else
+                <div class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                    <i class="ri ri-error-warning-line mr-1"></i>
+                    Kartu ini belum punya mapel. <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}" class="font-semibold underline">Atur mapel</a> agar TP dapat dipilih.
+                </div>
+                @endif
+
+                <div>
+                    <label class="{{ $lbl }}" for="ind_materi">Materi Pokok</label>
+                    <input type="text" name="materi" id="ind_materi" class="{{ $inpSm }}" maxlength="255" placeholder="Contoh: Sistem Persamaan Linear Dua Variabel">
+                </div>
+
+                <div>
+                    <div class="mb-1 flex items-center justify-between gap-2">
+                        <label class="block text-xs font-semibold text-ink-muted" for="ind_indikator_soal">Indikator Soal <span class="text-rose-600">*</span></label>
+                        @if($kartu->subject_id)
+                        <button type="button" id="btnAiIndikator"
+                                class="inline-flex items-center gap-1 rounded-md border border-primary-300 bg-primary-50 px-2 py-0.5 text-[0.7rem] font-semibold text-primary-700 transition hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-300 dark:hover:bg-primary-900/50"
+                                title="Buat rumusan indikator soal otomatis dari TP yang dipilih">
+                            <i class="ri ri-sparkling-line" id="btnAiIndikatorIcon"></i>
+                            <span id="btnAiIndikatorText">Buat dengan AI</span>
+                        </button>
+                        @endif
+                    </div>
+                    <textarea name="indikator_soal" id="ind_indikator_soal" rows="3" class="{{ $textareaCls }}" required placeholder='Contoh: "Disajikan soal cerita kontekstual, peserta didik dapat menentukan penyelesaian SPLDV."'></textarea>
+                    <p class="mt-1 text-[0.68rem] text-ink-muted">Butir soal, opsi, dan kunci jawaban diisi nanti di halaman Bank Soal.</p>
+                </div>
+
+                <div class="flex flex-wrap gap-3">
+                    <div class="w-20 shrink-0">
+                        <label class="{{ $lbl }}" for="ind_nomor">No.</label>
+                        <input type="number" name="nomor" id="ind_nomor" class="{{ $inpSm }}" value="{{ $itemCount + 1 }}" min="1" required>
+                    </div>
+                    <div class="min-w-[160px] flex-1">
+                        <label class="{{ $lbl }}" for="ind_question_type">Bentuk Soal</label>
+                        <select name="question_type" id="ind_question_type" class="{{ $inpSm }}" required>
+                            @foreach($typeLabels as $code => $label)
+                                <option value="{{ $code }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="w-24 shrink-0">
+                        <label class="{{ $lbl }}" for="ind_estimated_minutes">Menit</label>
+                        <input type="number" name="estimated_minutes" id="ind_estimated_minutes" class="{{ $inpSm }}" value="5" min="1" max="120">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="{{ $lbl }}" for="ind_level_kognitif">Level Kognitif</label>
+                        <select name="level_kognitif" id="ind_level_kognitif" class="{{ $inpSm }}" required>
+                            @foreach(['C1','C2','C3','C4','C5','C6'] as $lv)
+                                <option value="{{ $lv }}" {{ $lv === 'C3' ? 'selected' : '' }}>{{ $lv }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="{{ $lbl }}" for="ind_tingkat_kesulitan">Tingkat Kesulitan</label>
+                        <select name="tingkat_kesulitan" id="ind_tingkat_kesulitan" class="{{ $inpSm }}">
+                            <option value="1">Mudah</option>
+                            <option value="2" selected>Sedang</option>
+                            <option value="3">Sukar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="{{ $lbl }}" for="ind_catatan">Catatan Stimulus <span class="font-normal opacity-75">(opsional)</span></label>
+                    <input type="text" name="catatan" id="ind_catatan" class="{{ $inpSm }}" placeholder="Arahan singkat bagi penyusun soal di Bank Soal">
+                </div>
+            </div>
+            <div class="{{ $modalFoot }} shrink-0 justify-between">
+                <label id="wrapSaveAndAdd" class="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-muted">
+                    <input type="checkbox" id="chkSaveAndAdd" class="h-3.5 w-3.5 rounded border-line-strong accent-primary-600">
+                    Tambah lagi setelah simpan
+                </label>
+                <div class="flex items-center gap-2">
+                    <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
+                    <button type="submit" id="btnSubmitIndikator" class="{{ $btnPrimary }}">
+                        <i class="ri ri-save-line"></i>Simpan
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- ── Modal Preview Indikator ── --}}
+<div id="modalPreviewSoal" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalPreviewSoal'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()" tabindex="-1" aria-labelledby="previewTitle" class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} max-w-xl">
+        <div class="{{ $modalHead }}">
+            <h6 class="{{ $modalTitle }}" id="previewTitle">
+                <i class="ri ri-eye-line text-primary-600 dark:text-primary-400"></i>Pratinjau Indikator
+            </h6>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line text-lg"></i></button>
+        </div>
+        <div class="max-h-[75vh] overflow-y-auto p-5 text-xs" id="previewBody"></div>
+        <div class="{{ $modalFoot }} justify-between">
+            <span id="previewFooterBadge" class="text-xs text-ink-muted"></span>
+            <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Tutup</button>
+        </div>
+    </div>
+</div>
+
+{{-- ── Modal Duplikasi Kartu Soal ke Periode Lain ── --}}
 @if($bisaKelola)
-<!-- Modal Duplikasi Kartu Soal ke Periode Lain -->
 <div id="modalDuplikat" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalDuplikat'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()" tabindex="-1" aria-labelledby="modalDuplikatLabel" class="{{ $modalOverlay }}">
-    <div class="{{ $modalPanel }} max-w-lg">
+    <div class="{{ $modalPanel }} max-w-md">
         <div class="{{ $modalHead }}">
             <h6 class="{{ $modalTitle }}" id="modalDuplikatLabel">
-                <i class="ri ri-file-copy-2-line"></i> Duplikat Kartu Soal
+                <i class="ri ri-file-copy-2-line text-primary-600 dark:text-primary-400"></i>Duplikat Kisi-kisi
             </h6>
-            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Close"><i class="ri ri-close-line"></i></button>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line text-lg"></i></button>
         </div>
         <form id="formDuplikat" onsubmit="submitDuplikat(event)">
-            <div class="{{ $modalBody }}">
-                <div class="mb-3 flex items-start gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs text-sky-800">
-                    <i class="ri ri-information-line mt-0.5 shrink-0"></i>
-                    <span>Seluruh butir kisi-kisi disalin sebagai blueprint. Tautan bank/soal dikosongkan agar salinan tidak memakai soal bank lama.</span>
+            <div class="{{ $modalBody }} space-y-3 text-xs">
+                <p class="text-ink-muted">Seluruh indikator disalin sebagai draft baru untuk periode tujuan tanpa membawa tautan bank soal lama.</p>
+                <div>
+                    <label class="{{ $lbl }}">Tahun Ajaran Tujuan</label>
+                    <select name="academic_year_id" id="dupTahun" class="{{ $inpSm }}" onchange="filterSemesterDuplikat()" required>
+                        @forelse($tahunAjaran as $th)
+                            <option value="{{ $th->id }}">{{ $th->name }}</option>
+                        @empty
+                            <option value="">Belum ada tahun ajaran</option>
+                        @endforelse
+                    </select>
                 </div>
-                <label class="{{ $lbl }}">Tahun Ajaran Tujuan</label>
-                <select name="academic_year_id" id="dupTahun" class="{{ $inpSm }} mb-2" onchange="filterSemesterDuplikat()" required>
-                    @forelse($tahunAjaran as $th)
-                        <option value="{{ $th->id }}">{{ $th->name }}</option>
-                    @empty
-                        <option value="">Belum ada tahun ajaran</option>
-                    @endforelse
-                </select>
-                <label class="{{ $lbl }}">Semester Tujuan</label>
-                <select name="academic_semester_id" id="dupSemester" class="{{ $inpSm }} mb-2" required>
-                    @foreach($semester as $smt)
-                        <option value="{{ $smt->id }}" data-year="{{ $smt->academic_year_id }}">
-                            {{ $smt->academicYear?->name ?? 'Tahun #'.$smt->academic_year_id }} — {{ ucfirst($smt->semester) }}
-                        </option>
-                    @endforeach
-                </select>
-                <label class="{{ $lbl }}">Judul Salinan</label>
-                <input type="text" name="judul" class="{{ $inpSm }}" maxlength="150" value="{{ $kartu->judul }}">
+                <div>
+                    <label class="{{ $lbl }}">Semester Tujuan</label>
+                    <select name="academic_semester_id" id="dupSemester" class="{{ $inpSm }}" required>
+                        @foreach($semester as $smt)
+                            <option value="{{ $smt->id }}" data-year="{{ $smt->academic_year_id }}">
+                                {{ $smt->academicYear?->name ?? 'Tahun #'.$smt->academic_year_id }} — {{ ucfirst($smt->semester) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="{{ $lbl }}">Judul Salinan</label>
+                    <input type="text" name="judul" class="{{ $inpSm }}" maxlength="150" value="{{ $kartu->judul }}">
+                </div>
             </div>
-            <div class="{{ $modalFoot }} justify-between">
+            <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" id="btnSubmitDuplikat" class="{{ $btnPrimary }}">
-                    <i class="ri ri-file-copy-2-line"></i> Duplikat Sekarang
+                    <i class="ri ri-file-copy-2-line"></i>Duplikat
                 </button>
             </div>
         </form>
@@ -436,40 +893,18 @@
 </div>
 @endif
 
-<!-- Modal Preview Butir Soal (CI4 Parity) -->
-<div id="modalPreviewSoal" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalPreviewSoal'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()" tabindex="-1" aria-labelledby="previewTitle" class="{{ $modalOverlay }}">
-    <div class="{{ $modalPanel }} max-w-3xl">
-        <div class="{{ $modalHead }}">
-            <h6 class="{{ $modalTitle }}" id="previewTitle">
-                <i class="ri ri-eye-line"></i> Pratinjau Butir Soal
-            </h6>
-            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Close"><i class="ri ri-close-line"></i></button>
-        </div>
-        <div class="max-h-[75vh] overflow-y-auto p-4 text-xs" id="previewBody">
-            <div class="py-4 text-center text-slate-400">Memuat...</div>
-        </div>
-        <div class="{{ $modalFoot }} justify-between">
-            <span id="previewFooterBadge" class="text-xs font-semibold text-slate-500"></span>
-            <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Tutup</button>
-        </div>
-    </div>
-</div>
-
-<!-- Modal Generate Bank Soal (CI4 Parity: modalIndexGenBank) -->
+{{-- ── Modal Buat Bank Soal dari Kisi-kisi ── --}}
 <div id="modalIndexGenBank" role="dialog" aria-modal="true" x-show="$store.modals.open === '#modalIndexGenBank'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()" tabindex="-1" aria-labelledby="modalIdxGenTitle" class="{{ $modalOverlay }}">
-    <div class="{{ $modalPanel }} max-w-lg">
-        <div class="flex items-start justify-between gap-3 bg-primary-600 px-5 py-3 text-white">
+    <div class="{{ $modalPanel }} max-w-md">
+        <div class="{{ $modalHead }}">
             <h5 class="{{ $modalTitle }}" id="modalIdxGenTitle">
-                <i class="ri ri-archive-line"></i> Buat Bank Soal Baru dari Kisi-kisi
+                <i class="ri ri-archive-line text-emerald-600 dark:text-emerald-400"></i>Buat Bank Soal
             </h5>
-            <button type="button" class="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-100 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" @click="$store.modals.hide()" aria-label="Close"><i class="ri ri-close-line"></i></button>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line text-lg"></i></button>
         </div>
         <form id="formIndexGenBank" onsubmit="submitIndexGenBank(event)">
             <input type="hidden" name="kartu_id" id="idx_kartu_id" value="{{ $kartu->id }}">
             @php
-                // Huruf paket berikutnya. Prefill kode/nama tidak boleh menabrak paket yang sudah
-                // ada: kode bank ditegakkan unik oleh server (409), dan tanpa huruf kedua paket
-                // akan memakai kode yang sama persis sehingga yang baru selalu ditolak.
                 $terpakai = array_column($paketBanks ?? [], 'letter');
                 $hurufBaru = 'A';
                 foreach (range('A', 'Z') as $h) {
@@ -479,180 +914,58 @@
                     }
                 }
             @endphp
-            <div class="{{ $modalBody }} text-xs">
-                <div class="mb-3 flex items-start gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sky-800">
-                    <i class="ri ri-information-fill mt-0.5 shrink-0 text-primary-600"></i>
-                    <div>
-                        Fitur ini akan membuat <strong>Paket Soal Baru (Bank Soal)</strong> dan secara otomatis mengkloning butir soal dari Kisi-kisi Kartu Soal <strong class="text-primary-700">{{ $kartu->judul }}</strong>.
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="{{ $lbl }}">Kode Bank Soal / Paket <span class="text-red-600">*</span></label>
+            <div class="{{ $modalBody }} space-y-3 text-xs">
+                <p class="text-ink-muted">
+                    Membuat paket Bank Soal baru terhubung ke <strong class="text-ink-strong">{{ $itemCount }} indikator</strong> kisi-kisi ini. Naskah butir soal diisi di halaman <strong class="text-ink-strong">Bank Soal</strong>.
+                </p>
+                <div>
+                    <label class="{{ $lbl }}">Kode Bank Soal <span class="text-rose-600">*</span></label>
                     <input type="text" name="bank_kode" id="idx_bank_kode" class="{{ $inpSm }}" value="PAKET-{{ $kartu->id }}-{{ date('Y') }}-{{ $hurufBaru }}" required>
-                    <small class="mt-1 block text-[0.7rem] text-slate-400">Kode unik paket bank soal untuk jadwal ujian. Huruf di ujungnya menjadi label Paket pada menu Cetak.</small>
                 </div>
-
-                <div class="mb-3">
-                    <label class="{{ $lbl }}">Nama Paket Soal</label>
+                <div>
+                    <label class="{{ $lbl }}">Nama Paket</label>
                     <input type="text" name="bank_nama" id="idx_bank_nama" class="{{ $inpSm }}" value="Paket Soal {{ $hurufBaru }} - {{ $kartu->judul }}">
                 </div>
-
-                <div class="mb-3">
-                    <label class="{{ $lbl }}">Jenis Sub-Tes</label>
+                <div>
+                    <label class="{{ $lbl }}">Sub-Tes</label>
                     <select name="subtes_code" id="idx_subtes_code" class="{{ $inpSm }}">
-                        <option value="GENERAL">📘 General / Reguler (CBT biasa)</option>
-                        <option value="BIN">🇮🇩 Bahasa Indonesia</option>
-                        <option value="MTK">➕ Matematika</option>
-                        <option value="BING">🇬🇧 Bahasa Inggris</option>
-                        <option value="FIS">⚛️ Fisika</option>
-                        <option value="KIM">🧪 Kimia</option>
-                        <option value="BIO">🧬 Biologi</option>
-                        <option value="LITERASI">📖 Literasi Membaca</option>
-                        <option value="NUMERASI">📊 Literasi Numerasi & Data</option>
+                        @foreach (\App\Models\QuestionBank::subtesOptionGroups() as $groupLabel => $groupItems)
+                            <optgroup label="{{ $groupLabel }}">
+                                @foreach ($groupItems as $code => $label)
+                                    <option value="{{ $code }}">{{ $label }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
                     </select>
                 </div>
             </div>
             <div class="{{ $modalFoot }}">
                 <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
                 <button type="submit" class="{{ $btnPrimary }}" id="btnSubmitIdxGenBank">
-                    <i class="ri ri-archive-line"></i> Buat Bank Soal
+                    <i class="ri ri-archive-line"></i>Buat Bank Soal
                 </button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Modal Tambah Butir Soal -->
-<div id="modalTambahButir" role="dialog" aria-modal="true" aria-labelledby="modalTambahButirTitle" x-show="$store.modals.open === '#modalTambahButir'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()" tabindex="-1" class="{{ $modalOverlay }}">
-    <div class="{{ $modalPanel }} max-w-2xl">
-        <div class="flex items-start justify-between gap-3 bg-primary-600 px-5 py-3 text-white">
-            <h5 class="{{ $modalTitle }}" id="modalTambahButirTitle">
-                <i class="ri ri-add-circle-line" aria-hidden="true"></i> Tambah Butir ke Kartu Soal
+{{-- ── Modal Cek Cakupan TP (AI) ── --}}
+<div id="modalCakupan" role="dialog" aria-modal="true" aria-labelledby="modalCakupanTitle" x-show="$store.modals.open === '#modalCakupan'" x-cloak x-transition.opacity @click.self="$store.modals.hide()" @keydown.escape.window="$store.modals.hide()" tabindex="-1" class="{{ $modalOverlay }}">
+    <div class="{{ $modalPanel }} max-w-xl">
+        <div class="{{ $modalHead }}">
+            <h5 class="{{ $modalTitle }}" id="modalCakupanTitle">
+                <i class="ri ri-spell-check text-primary-600 dark:text-primary-400"></i>Analisis Cakupan TP
             </h5>
-            <button type="button" class="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-100 transition hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" @click="$store.modals.hide()" aria-label="Close"><i class="ri ri-close-line"></i></button>
+            <button type="button" class="{{ $modalClose }}" @click="$store.modals.hide()" aria-label="Tutup"><i class="ri ri-close-line text-lg"></i></button>
         </div>
-        <form id="formTambahButir">
-            @csrf
-            <div class="{{ $modalBody }}">
-                <div class="mb-3">
-                    <label class="mb-1 block text-sm font-bold text-slate-700">Sumber Butir</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="cursor-pointer">
-                            <input type="radio" class="peer sr-only" name="sumber" id="srcBank" value="bank" checked autocomplete="off">
-                            <span class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition peer-checked:border-primary-500 peer-checked:bg-primary-50 peer-checked:text-primary-700 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/40">
-                                <i class="ri ri-archive-line"></i> Ambil dari Bank Soal
-                            </span>
-                        </label>
-                        <label class="cursor-pointer">
-                            <input type="radio" class="peer sr-only" name="sumber" id="srcBlueprint" value="blueprint" autocomplete="off">
-                            <span class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition peer-checked:border-amber-500 peer-checked:bg-amber-50 peer-checked:text-amber-700 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400/40">
-                                <i class="ri ri-edit-box-line"></i> Tulis Butir Baru
-                            </span>
-                        </label>
-                    </div>
-                </div>
-
-                <div id="grpBank">
-                    <div class="mb-3">
-                        <label class="mb-1 block text-sm font-bold text-slate-700">Pilih Bank Soal</label>
-                        <select name="bank_id" id="modal_bank_id" class="{{ $inpSm }}">
-                            <option value="">-- Pilih Bank Soal --</option>
-                            @foreach($banks ?? [] as $b)
-                                <option value="{{ $b->id }}">{{ $b->labelTampil(' - ') }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="mb-1 block text-sm font-bold text-slate-700">Pilih Butir Soal</label>
-                        <select name="soal_id" id="modal_soal_id" class="{{ $inpSm }}" disabled>
-                            <option value="">-- Pilih Bank Terlebih Dahulu --</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="grpBlueprint" class="hidden">
-                    <div class="mb-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                        <i class="ri ri-information-fill mt-0.5 shrink-0"></i>
-                        <span>Butir ditulis langsung pada kisi-kisi. Saat Bank Soal di-generate, butir ini otomatis dibuat sebagai soal baru.</span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="mb-1 block text-sm font-bold text-slate-700">Jenis Soal</label>
-                        <select name="question_type" id="bp_question_type" class="{{ $inpSm }}">
-                            <option value="pg">Pilihan Ganda</option>
-                            <option value="pgk">Pilihan Ganda Kompleks</option>
-                            <option value="jodohkan">Menjodohkan</option>
-                            <option value="isian">Isian Singkat</option>
-                            <option value="esai">Uraian / Essay</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="mb-1 block text-sm font-bold text-slate-700">Isi Butir Soal</label>
-                        <textarea name="butir_soal" id="bp_butir_soal" rows="4" class="{{ $inpSm }}" placeholder="Tulis stem / pokok soal di sini..."></textarea>
-                    </div>
-
-                    <div class="mb-3" id="grpOpsi">
-                        <label class="mb-1 block text-sm font-bold text-slate-700">Pilihan Jawaban</label>
-                        @foreach(['A', 'B', 'C', 'D', 'E'] as $huruf)
-                            <div class="mb-1 flex items-stretch">
-                                <span class="flex w-[34px] items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 text-xs font-bold text-slate-600">{{ $huruf }}</span>
-                                <input type="text" name="opsi_json[{{ $huruf }}]" class="bp-opsi {{ $inpSm }} rounded-l-none" placeholder="Pilihan {{ $huruf }}">
-                            </div>
-                        @endforeach
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="mb-1 block text-sm font-bold text-slate-700">Kunci Jawaban</label>
-                        <input type="text" name="jawaban_benar_json" id="bp_kunci" class="{{ $inpSm }}" placeholder="Contoh: B">
-                        <div class="mt-1 text-xs text-slate-500">Pilihan ganda kompleks: pisahkan dengan koma (A,C). Uraian: tulis rubrik/kunci.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="mb-1 block text-sm font-bold text-slate-700">Pembahasan</label>
-                        <textarea name="pembahasan" rows="2" class="{{ $inpSm }}" placeholder="Opsional"></textarea>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="mb-1 block text-sm font-bold text-slate-700">Tujuan Pembelajaran</label>
-                    @if($kartu->subject_id)
-                        <select name="tujuan_pembelajaran_id" id="modal_tujuan_id" class="{{ $inpSm }}">
-                            <option value="">-- Ikuti tujuan soal bank / kosong --</option>
-                            @foreach($daftarTujuan ?? [] as $tp)
-                                <option value="{{ $tp->id }}">{{ $tp->kode }} — {{ Str::limit((string) $tp->deskripsi, 70) }}</option>
-                            @endforeach
-                        </select>
-                        <div class="mt-1 text-xs text-slate-500" id="tpPetunjuk">
-                            Hanya TP aktif pada mapel &amp; periode kartu ini yang ditawarkan.
-                            Bila dibiarkan kosong, butir yang menaut soal akan mengikuti tujuan pada soal bank asalnya.
-                        </div>
-                    @else
-                        <div class="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                            <i class="ri ri-error-warning-line mt-0.5 shrink-0"></i>
-                            <span>
-                                Kartu soal ini belum memiliki mapel, jadi Tujuan Pembelajaran tidak dapat divalidasi.
-                                <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}" class="font-semibold underline">Tetapkan mapel pada kartu</a> dahulu.
-                            </span>
-                        </div>
-                    @endif
-                </div>
-
-                <div class="mb-3">
-                    <label class="mb-1 block text-sm font-bold text-slate-700">Nomor Urut di Kartu Soal</label>
-                    <input type="number" name="nomor" class="{{ $inpSm }}" value="{{ $itemCount + 1 }}" min="1">
-                    <div class="mt-1 text-xs text-slate-500">Biarkan default untuk menambahkan di urutan terakhir.</div>
-                </div>
+        <div class="{{ $modalBody }} max-h-[70vh] overflow-y-auto text-xs" id="cakupanBody">
+            <div class="py-6 text-center text-ink-muted">
+                <i class="ri ri-loader-4-line mb-1 block animate-spin text-2xl"></i>Menganalisis cakupan TP...
             </div>
-            <div class="{{ $modalFoot }}">
-                <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Batal</button>
-                <button type="submit" id="btnSubmitButir" class="{{ $btnPrimary }}">
-                    <i class="ri ri-save-line"></i> Tambahkan Butir
-                </button>
-            </div>
-        </form>
+        </div>
+        <div class="{{ $modalFoot }}">
+            <button type="button" class="{{ $btnGhost }}" @click="$store.modals.hide()">Tutup</button>
+        </div>
     </div>
 </div>
 @endsection
@@ -662,119 +975,211 @@
 <script>
     @php
         $itemsRaw = $kartu->items->map(function ($it) {
-            $q = $it->asQuestion();
+            $tp = $it->tujuanPembelajaran ?: $it->soal?->tujuanPembelajaran;
 
             return [
                 'id' => $it->id,
                 'nomor' => $it->nomor,
-                'is_blueprint' => ! $it->soal_id,
-                'bank_code' => $it->bank->code ?? 'BLUEPRINT',
-                'bank_name' => $it->bank->name ?? 'Ditulis langsung pada kisi-kisi',
-                'soal_number' => $q?->number,
-                'question_type' => $it->resolved_question_type,
-                'content' => $q?->content ?? '',
-                'options' => $q?->options ?? [],
-                'answer_key' => $q?->answer_key ?? '',
-                'audio_file' => $q?->audio_file ? asset($q->audio_file) : null,
-                'weight' => $q?->weight ?? 1.0,
-                'bloom_level' => $it->level_kognitif ?: ($q?->bloom_level ?? 'C3'),
-                'competency_target' => $it->indikator_soal ?: ($q?->competency_target ?? ''),
-                'pembahasan' => $it->pembahasan ?? '',
+                'question_type' => strtolower($it->resolved_question_type),
+                'tujuan_pembelajaran_id' => $it->tujuan_pembelajaran_id ?: $it->soal?->tujuan_pembelajaran_id,
+                'tp_kode' => $tp?->kode ?? '',
+                'tp_deskripsi' => $tp?->deskripsi ?? '',
+                'materi' => $it->materi ?? '',
+                'indikator_soal' => $it->indikator_soal ?: ($it->soal?->competency_target ?? ''),
+                'level_kognitif' => strtoupper($it->level_kognitif ?: ($it->soal?->bloom_level ?? 'C3')),
+                'tingkat_kesulitan' => (int) ($it->tingkat_kesulitan ?: ($it->soal?->difficulty ?? 2)),
+                'estimated_minutes' => $it->estimated_minutes,
+                'catatan' => $it->catatan ?? '',
+                'bank_id' => $it->bank_id,
+                'bank_code' => $it->bank?->code ?? '',
+                'soal_id' => $it->soal_id,
             ];
         })->values();
     @endphp
     const itemsRawData = @json($itemsRaw);
+    let nextDefaultNomor = {{ $itemCount + 1 }};
+    let perluReloadSaatTutup = false;
+    const updateUrlTemplate = "{{ route('cbt.kartu_soal.items.update', ['id' => $kartu->id, 'itemId' => 'ITEM_ID']) }}";
+    const storeUrl = "{{ route('cbt.kartu_soal.items.store', $kartu->id) }}";
+    const bankDetailUrlTemplate = "{{ route('cbt.question_banks.detail', ['id' => 'BANK_ID']) }}";
 
-    // Pratinjau Butir Soal Modal
-    function previewSoal(idx) {
+    const kesulitanLabelMap = { 1: 'Mudah', 2: 'Sedang', 3: 'Sukar' };
+    const escHtml = function (s) {
+        return String(s ?? '').replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    };
+
+    function previewIndikator(idx) {
         const item = itemsRawData[idx];
         if (!item) return;
 
-        const asal = item.is_blueprint ? 'Blueprint' : `${item.bank_code} (#${item.soal_number ?? '-'})`;
-        document.getElementById('previewTitle').innerHTML = `<i class="ri ri-eye-line mr-1"></i> Butir No. ${item.nomor} — ${asal}`;
-        document.getElementById('previewFooterBadge').innerHTML = `Tipe: <span class="inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-1.5 text-[0.65rem] font-bold uppercase text-slate-600">${item.question_type}</span> | Bobot: <strong>${item.weight}</strong> | Bloom: <span class="inline-flex items-center rounded-full border border-sky-300 bg-sky-50 px-1.5 text-[0.65rem] font-bold text-sky-700">${item.bloom_level}</span>`;
+        document.getElementById('previewTitle').innerHTML = `<i class="ri ri-eye-line text-primary-600 dark:text-primary-400"></i>Indikator No. ${escHtml(item.nomor)}`;
+        document.getElementById('previewFooterBadge').innerHTML = `<strong class="uppercase text-ink-strong">${escHtml(item.question_type)}</strong> · ${escHtml(item.level_kognitif)} · ${escHtml(kesulitanLabelMap[item.tingkat_kesulitan] || 'Sedang')}`;
 
-        let html = '';
-        if (item.competency_target) {
-            html += `<div class="p-2.5 mb-3 bg-sky-50 border border-sky-200 rounded-lg text-sky-900"><i class="ri ri-bookmark-line text-primary-600 mr-1"></i><strong>TP / Indikator:</strong> ${item.competency_target}</div>`;
+        let html = '<div class="space-y-3">';
+        if (item.tp_kode || item.tp_deskripsi) {
+            html += `<div class="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sky-800 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
+                <div class="mb-0.5 text-[0.65rem] font-bold uppercase tracking-wide opacity-80">Tujuan Pembelajaran</div>
+                <div><span class="font-mono font-bold">${escHtml(item.tp_kode)}</span> ${item.tp_kode && item.tp_deskripsi ? '—' : ''} ${escHtml(item.tp_deskripsi)}</div>
+            </div>`;
         }
-        if (item.audio_file) {
-            html += `<div class="mb-3 p-2 bg-slate-100 rounded border border-slate-200"><span class="text-xs font-bold block mb-1">Audio Stimulus:</span><audio controls src="${item.audio_file}" class="w-full h-8"></audio></div>`;
+        html += `<div>
+            <div class="mb-1 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">Materi Pokok</div>
+            <div class="font-semibold text-ink-strong">${escHtml(item.materi || '—')}</div>
+        </div>`;
+        html += `<div class="rounded-lg border border-line bg-surface-muted p-3">
+            <div class="mb-1 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">Indikator Soal</div>
+            <div class="text-sm font-medium leading-relaxed text-ink-strong">${escHtml(item.indikator_soal || 'Belum diisi.')}</div>
+        </div>`;
+        if (item.catatan) {
+            html += `<div>
+                <div class="mb-1 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">Catatan Stimulus</div>
+                <div class="text-ink-muted">${escHtml(item.catatan)}</div>
+            </div>`;
         }
-        html += `<div class="prose prose-sm max-w-none mb-4 text-sm font-medium leading-relaxed">${item.content}</div>`;
-
-        if (item.options && typeof item.options === 'object' && Object.keys(item.options).length > 0) {
-            html += `<div class="font-bold text-slate-700 mb-2">Pilihan Jawaban:</div><ul class="space-y-1.5 ps-0 list-none">`;
-            for (const [key, val] of Object.entries(item.options)) {
-                let isCorrect = false;
-                if (Array.isArray(item.answer_key)) {
-                    isCorrect = item.answer_key.map(k => String(k).toUpperCase()).includes(String(key).toUpperCase());
-                } else {
-                    isCorrect = String(item.answer_key).toUpperCase() === String(key).toUpperCase();
-                }
-                html += `<li class="p-2 rounded-lg flex items-start gap-2.5 ${isCorrect ? 'bg-emerald-50 border border-emerald-300 font-bold text-emerald-800' : 'bg-slate-50 border border-slate-200 text-slate-700'}">
-                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'} font-bold text-xs shrink-0">${key.toUpperCase()}</span>
-                    <div class="flex-1 text-xs">${val}</div>
-                    ${isCorrect ? '<span class="ml-auto inline-flex items-center rounded-full border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[0.65rem] font-bold text-emerald-700">Kunci Benar</span>' : ''}
-                </li>`;
-            }
-            html += `</ul>`;
-        } else if (item.answer_key && String(item.answer_key).length > 0) {
-            const ansStr = typeof item.answer_key === 'object' ? item.answer_key.join(', ') : item.answer_key;
-            html += `<div class="p-2.5 bg-emerald-50 border border-emerald-300 rounded-lg text-emerald-800"><strong>Kunci Jawaban:</strong> ${ansStr}</div>`;
-        }
-
-        if (item.pembahasan) {
-            html += `<div class="mt-3 p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700"><strong>Pembahasan:</strong><div class="mt-1">${item.pembahasan}</div></div>`;
-        }
+        html += `<div class="flex items-center justify-between border-t border-line pt-2.5 text-ink-muted">
+            <span>Estimasi: <strong class="text-ink-strong">${item.estimated_minutes ? escHtml(item.estimated_minutes) + ' menit' : '—'}</strong></span>
+            <span>${item.soal_id
+                ? `<a href="${item.bank_id ? bankDetailUrlTemplate.replace('BANK_ID', item.bank_id) : '#'}" class="font-semibold text-emerald-700 underline dark:text-emerald-400">Sudah di Bank (${escHtml(item.bank_code || 'Terisi')})</a>`
+                : 'Belum diisi di Bank Soal'
+            }</span>
+        </div></div>`;
 
         document.getElementById('previewBody').innerHTML = html;
         Alpine.store('modals').open = '#modalPreviewSoal';
     }
 
-    // Live Filter
+    function switchModalIndikatorTab(tab) {
+        const formAi = document.getElementById('formSusunTp');
+        const formManual = document.getElementById('formIndikator');
+        const btnAi = document.getElementById('tabBtnAi');
+        const btnManual = document.getElementById('tabBtnManual');
+
+        const activeCls = ['border-primary-600', 'bg-surface', 'text-primary-600', 'dark:text-primary-400'];
+        const idleCls = ['border-transparent', 'text-ink-muted', 'hover:text-ink-strong'];
+
+        const useAi = tab === 'ai' && !!formAi;
+        if (formAi) {
+            formAi.classList.toggle('hidden', !useAi);
+            formAi.classList.toggle('flex', useAi);
+        }
+        if (formManual) {
+            formManual.classList.toggle('hidden', useAi);
+            formManual.classList.toggle('flex', !useAi);
+        }
+
+        if (btnAi) {
+            btnAi.classList.toggle(activeCls[0], useAi);
+            btnAi.classList.toggle(activeCls[1], useAi);
+            btnAi.classList.toggle(activeCls[2], useAi);
+            btnAi.classList.toggle(activeCls[3], useAi);
+            btnAi.classList.toggle(idleCls[0], !useAi);
+            btnAi.classList.toggle(idleCls[1], !useAi);
+            btnAi.classList.toggle(idleCls[2], !useAi);
+        }
+        if (btnManual) {
+            btnManual.classList.toggle(activeCls[0], !useAi);
+            btnManual.classList.toggle(activeCls[1], !useAi);
+            btnManual.classList.toggle(activeCls[2], !useAi);
+            btnManual.classList.toggle(activeCls[3], !useAi);
+            btnManual.classList.toggle(idleCls[0], useAi);
+            btnManual.classList.toggle(idleCls[1], useAi);
+            btnManual.classList.toggle(idleCls[2], useAi);
+        }
+
+        if (!useAi) {
+            setTimeout(() => document.getElementById('ind_indikator_soal')?.focus(), 100);
+        }
+    }
+
+    function openModalTambahIndikator() {
+        document.getElementById('modalIndikatorTitle').innerHTML = '<i class="ri ri-add-circle-line text-primary-600 dark:text-primary-400"></i>Tambah Indikator Kisi-kisi';
+        document.getElementById('modalIndikatorTabs')?.classList.remove('hidden');
+        document.getElementById('btnSubmitIndikator').innerHTML = '<i class="ri ri-save-line"></i>Simpan';
+        document.getElementById('wrapSaveAndAdd').classList.remove('invisible');
+        document.getElementById('ind_item_id').value = '';
+        document.getElementById('ind_nomor').value = nextDefaultNomor;
+        document.getElementById('ind_question_type').value = 'pg';
+        document.getElementById('ind_level_kognitif').value = 'C3';
+        document.getElementById('ind_tingkat_kesulitan').value = '2';
+        document.getElementById('ind_estimated_minutes').value = '5';
+        const tpSelect = document.getElementById('ind_tujuan_id');
+        if (tpSelect) tpSelect.value = '';
+        document.getElementById('ind_materi').value = '';
+        document.getElementById('ind_indikator_soal').value = '';
+        document.getElementById('ind_catatan').value = '';
+        switchModalIndikatorTab('manual');
+        Alpine.store('modals').open = '#modalIndikator';
+    }
+
+    function editIndikator(idx) {
+        const item = itemsRawData[idx];
+        if (!item) return;
+
+        document.getElementById('modalIndikatorTitle').innerHTML = `<i class="ri ri-edit-line text-amber-600 dark:text-amber-400"></i>Edit Indikator No. ${escHtml(item.nomor)}`;
+        document.getElementById('modalIndikatorTabs')?.classList.add('hidden');
+        document.getElementById('btnSubmitIndikator').innerHTML = '<i class="ri ri-save-line"></i>Simpan Perubahan';
+        document.getElementById('wrapSaveAndAdd').classList.add('invisible');
+        document.getElementById('ind_item_id').value = item.id;
+        document.getElementById('ind_nomor').value = item.nomor;
+        document.getElementById('ind_question_type').value = item.question_type || 'pg';
+        document.getElementById('ind_level_kognitif').value = item.level_kognitif || 'C3';
+        document.getElementById('ind_tingkat_kesulitan').value = String(item.tingkat_kesulitan || 2);
+        document.getElementById('ind_estimated_minutes').value = item.estimated_minutes || '';
+        const tpSelect = document.getElementById('ind_tujuan_id');
+        if (tpSelect) tpSelect.value = item.tujuan_pembelajaran_id ? String(item.tujuan_pembelajaran_id) : '';
+        document.getElementById('ind_materi').value = item.materi || '';
+        document.getElementById('ind_indikator_soal').value = item.indikator_soal || '';
+        document.getElementById('ind_catatan').value = item.catatan || '';
+        switchModalIndikatorTab('manual');
+        Alpine.store('modals').open = '#modalIndikator';
+    }
+
     function filterRows() {
         const search = document.getElementById('filterSearch').value.toLowerCase();
         const jenis = document.getElementById('filterJenis').value.toLowerCase();
-        const bank = document.getElementById('filterBank').value.toLowerCase();
+        const level = document.getElementById('filterLevel').value.toUpperCase();
+        const bankStatus = document.getElementById('filterStatusBank').value.toLowerCase();
+        const hasAnyFilter = Boolean(search || jenis || level || bankStatus);
+        const btnReset = document.getElementById('btnResetFilter');
+        if (btnReset) {
+            btnReset.classList.toggle('hidden', !hasAnyFilter);
+            btnReset.classList.toggle('inline-flex', hasAnyFilter);
+        }
 
         document.querySelectorAll('#tbodyItems tr.item-row').forEach(row => {
             const text = row.innerText.toLowerCase();
             const rowType = (row.getAttribute('data-type') || '').toLowerCase();
-            const rowBank = (row.getAttribute('data-bank') || '').toLowerCase();
+            const rowLevel = (row.getAttribute('data-level') || '').toUpperCase();
+            const rowBankStatus = (row.getAttribute('data-bank-status') || '').toLowerCase();
 
             const matchSearch = !search || text.includes(search);
-            const matchJenis = !jenis || rowType.includes(jenis);
-            const matchBank = !bank || rowBank.includes(bank);
+            const matchJenis = !jenis || rowType === jenis;
+            const matchLevel = !level || rowLevel === level;
+            const matchBankStatus = !bankStatus || rowBankStatus === bankStatus;
 
-            if (matchSearch && matchJenis && matchBank) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
+            row.style.display = (matchSearch && matchJenis && matchLevel && matchBankStatus) ? '' : 'none';
         });
     }
 
     function resetFilter() {
         document.getElementById('filterSearch').value = '';
         document.getElementById('filterJenis').value = '';
-        document.getElementById('filterBank').value = '';
+        document.getElementById('filterLevel').value = '';
+        document.getElementById('filterStatusBank').value = '';
         filterRows();
     }
 
-    // Checkbox All & Bulk Actions
     function toggleCheckAll(el) {
         document.querySelectorAll('.check-item').forEach(cb => {
-            if (cb.closest('tr').style.display !== 'none') {
-                cb.checked = el.checked;
-            }
+            if (cb.closest('tr').style.display !== 'none') cb.checked = el.checked;
         });
         updateCheckedCount();
     }
 
     function updateCheckedCount() {
-        const checked = document.querySelectorAll('.check-item:checked');
-        const count = checked.length;
+        const count = document.querySelectorAll('.check-item:checked').length;
         document.getElementById('countChecked').innerText = count;
         const btn = document.getElementById('btnBulkDelete');
         if (count > 0) {
@@ -791,18 +1196,16 @@
         if (checked.length === 0) return;
 
         Swal.fire({
-            title: `Hapus ${checked.length} Butir Soal?`,
-            text: 'Butir soal terpilih akan dihapus dari kisi-kisi kartu soal.',
+            title: `Hapus ${checked.length} Indikator?`,
+            text: 'Indikator terpilih akan dihapus dari kisi-kisi ini.',
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#ef4444',
+            confirmButtonColor: '#e11d48',
             cancelButtonColor: '#64748b',
-            confirmButtonText: 'Ya, Hapus Terpilih',
+            confirmButtonText: 'Ya, Hapus',
             cancelButtonText: 'Batal'
         }).then(result => {
             if (!result.isConfirmed) return;
-            Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-
             fetch(`{{ route('cbt.kartu_soal.items.bulk_delete', $kartu->id) }}`, {
                 method: 'POST',
                 headers: {
@@ -814,18 +1217,13 @@
             })
             .then(r => r.json())
             .then(data => {
-                if (data.success) {
-                    Swal.fire({ icon: 'success', title: 'Terhapus', text: data.message, timer: 1500, showConfirmButton: false })
-                        .then(() => location.reload());
-                } else {
-                    Swal.fire('Gagal', data.message || 'Gagal menghapus butir soal.', 'error');
-                }
+                if (data.success) location.reload();
+                else Swal.fire('Gagal', data.message || 'Gagal menghapus indikator.', 'error');
             })
             .catch(() => Swal.fire('Error', 'Gagal berkomunikasi dengan server.', 'error'));
         });
     }
 
-    // Duplikasi kartu soal ke periode lain
     function openModalDuplikat() {
         filterSemesterDuplikat();
         Alpine.store('modals').open = '#modalDuplikat';
@@ -835,11 +1233,7 @@
         const tahun = document.getElementById('dupTahun')?.value;
         const semester = document.getElementById('dupSemester');
         if (!semester) return;
-
-        Array.from(semester.options).forEach(opt => {
-            opt.hidden = opt.dataset.year !== tahun;
-        });
-
+        Array.from(semester.options).forEach(opt => { opt.hidden = opt.dataset.year !== tahun; });
         const terpilih = semester.options[semester.selectedIndex];
         if (!terpilih || terpilih.hidden) {
             const pertama = Array.from(semester.options).find(opt => !opt.hidden);
@@ -865,12 +1259,11 @@
         .then(r => r.json())
         .then(data => {
             if (data.success) {
-                Swal.fire({ icon: 'success', title: 'Berhasil', text: data.message, timer: 1500, showConfirmButton: false })
-                    .then(() => { window.location.href = data.redirect; });
+                window.location.href = data.redirect;
             } else {
                 btn.disabled = false;
                 btn.innerHTML = asli;
-                Swal.fire('Gagal', data.message || 'Gagal menduplikasi kartu soal.', 'error');
+                Swal.fire('Gagal', data.message || 'Gagal menduplikasi kisi-kisi.', 'error');
             }
         })
         .catch(() => {
@@ -880,54 +1273,35 @@
         });
     }
 
-    // Kloning satu butir (blueprint) & penomoran ulang otomatis
     function cloneItem(itemId) {
-        Swal.fire({
-            title: 'Duplikasi Butir Ini?',
-            text: 'Butir baru disalin sebagai blueprint tanpa tautan bank/soal.',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonText: 'Ya, Duplikasi',
-            cancelButtonText: 'Batal'
-        }).then(result => {
-            if (!result.isConfirmed) return;
-
-            const url = "{{ route('cbt.kartu_soal.items.clone', ['id' => $kartu->id, 'itemId' => 'ITEM_ID']) }}"
-                .replace('ITEM_ID', itemId);
-
-            fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({ as_template: 1 })
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (data.success) {
-                    Swal.fire({ icon: 'success', title: 'Tersalin', text: data.message, timer: 1200, showConfirmButton: false })
-                        .then(() => location.reload());
-                } else {
-                    Swal.fire('Gagal', data.message || 'Gagal menduplikasi butir.', 'error');
-                }
-            })
-            .catch(() => Swal.fire('Error', 'Gagal berkomunikasi dengan server.', 'error'));
-        });
+        const url = "{{ route('cbt.kartu_soal.items.clone', ['id' => $kartu->id, 'itemId' => 'ITEM_ID']) }}".replace('ITEM_ID', itemId);
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ as_template: 1 })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) location.reload();
+            else Swal.fire('Gagal', data.message || 'Gagal menduplikasi indikator.', 'error');
+        })
+        .catch(() => Swal.fire('Error', 'Gagal berkomunikasi dengan server.', 'error'));
     }
 
     function autoReorderItems() {
         Swal.fire({
-            title: 'Urutkan & Nomori Ulang?',
-            text: 'Butir dikelompokkan per jenis soal lalu dinomori ulang 1..N.',
+            title: 'Urutkan per Bentuk Soal?',
+            text: 'Indikator dikelompokkan per bentuk lalu dinomori ulang 1..N.',
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Ya, Urutkan',
             cancelButtonText: 'Batal'
         }).then(result => {
             if (!result.isConfirmed) return;
-
             fetch(`{{ route('cbt.kartu_soal.items.auto_reorder', $kartu->id) }}`, {
                 method: 'POST',
                 headers: {
@@ -937,19 +1311,14 @@
             })
             .then(r => r.json())
             .then(data => {
-                if (data.success) {
-                    Swal.fire({ icon: 'success', title: 'Berhasil', text: data.message, timer: 1200, showConfirmButton: false })
-                        .then(() => location.reload());
-                } else {
-                    Swal.fire('Gagal', data.message || 'Gagal mengurutkan butir.', 'error');
-                }
+                if (data.success) location.reload();
+                else Swal.fire('Gagal', data.message || 'Gagal mengurutkan.', 'error');
             })
             .catch(() => Swal.fire('Error', 'Gagal berkomunikasi dengan server.', 'error'));
         });
     }
 
-    // Modal Generate Bank Soal
-    function openModalGenBank(id, judul) {
+    function openModalGenBank(id) {
         document.getElementById('idx_kartu_id').value = id;
         Alpine.store('modals').open = '#modalIndexGenBank';
     }
@@ -957,10 +1326,9 @@
     function submitIndexGenBank(e) {
         e.preventDefault();
         const btn = document.getElementById('btnSubmitIdxGenBank');
+        const asli = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyusun Bank Soal...';
-
-        const formData = new FormData(document.getElementById('formIndexGenBank'));
+        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Membuat...';
 
         fetch(`{{ route('cbt.kartu_soal.generate_bank', $kartu->id) }}`, {
             method: 'POST',
@@ -968,52 +1336,56 @@
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                 'Accept': 'application/json'
             },
-            body: formData
+            body: new FormData(document.getElementById('formIndexGenBank'))
         })
         .then(r => r.json())
         .then(data => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="ri ri-archive-line mr-1"></i> Buat Bank Soal';
-
+            btn.innerHTML = asli;
             if (data.success) {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Bank Soal Terbuat!',
-                    text: data.message,
-                    timer: 2000,
-                    showConfirmButton: false
-                }).then(() => {
-                    if (data.redirect) {
-                        window.location.href = data.redirect;
-                    } else {
-                        location.reload();
-                    }
-                });
+                Swal.fire({ icon: 'success', title: 'Bank Soal Siap!', text: data.message, timer: 1800, showConfirmButton: false })
+                    .then(() => { window.location.href = data.redirect || window.location.href; });
             } else {
-                Swal.fire('Gagal', data.message || 'Gagal menghasilkan bank soal.', 'error');
+                Swal.fire('Gagal', data.message || 'Gagal membuat bank soal.', 'error');
             }
         })
         .catch(() => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="ri ri-archive-line mr-1"></i> Buat Bank Soal';
+            btn.innerHTML = asli;
             Swal.fire('Error', 'Terjadi kesalahan jaringan.', 'error');
         });
     }
 
-    // HTML5 Drag and Drop Row Reordering (CI4 Parity)
     document.addEventListener('DOMContentLoaded', function () {
+        if (window.Alpine) {
+            Alpine.effect(() => {
+                const open = Alpine.store('modals')?.open;
+                if (open === null && perluReloadSaatTutup) {
+                    perluReloadSaatTutup = false;
+                    location.reload();
+                }
+            });
+        }
+
+        document.querySelectorAll('details.ks-menu').forEach(function (menu) {
+            document.addEventListener('click', function (e) {
+                if (menu.open && !menu.contains(e.target)) menu.open = false;
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && menu.open) menu.open = false;
+            });
+        });
+
         let draggedRow = null;
         const tbody = document.querySelector('.draggable-tbody');
-
-        if (tbody) {
+        if (tbody && {{ $isEditable ? 'true' : 'false' }}) {
             tbody.addEventListener('dragstart', function (e) {
                 const tr = e.target.closest('tr.draggable-row');
                 if (!tr) return;
                 draggedRow = tr;
                 e.dataTransfer.effectAllowed = 'move';
-                tr.classList.add('opacity-40', 'bg-blue-50');
+                tr.classList.add('opacity-40');
             });
-
             tbody.addEventListener('dragover', function (e) {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = 'move';
@@ -1024,27 +1396,20 @@
                     tbody.insertBefore(draggedRow, next && targetRow.nextSibling || targetRow);
                 }
             });
-
             tbody.addEventListener('dragend', function () {
                 if (draggedRow) {
-                    draggedRow.classList.remove('opacity-40', 'bg-blue-50');
+                    draggedRow.classList.remove('opacity-40');
                     draggedRow = null;
                 }
             });
-
             tbody.addEventListener('drop', function (e) {
                 e.preventDefault();
                 const rows = Array.from(tbody.querySelectorAll('tr.draggable-row'));
-                const itemsPayload = [];
-
-                rows.forEach((row, idx) => {
+                const itemsPayload = rows.map((row, idx) => {
                     const newNo = idx + 1;
-                    const id = row.getAttribute('data-id');
-                    itemsPayload.push({ id: parseInt(id), nomor: newNo });
                     const badge = row.querySelector('td:nth-child(2) span');
-                    if (badge) {
-                        badge.innerHTML = `<i class="ri ri-more-2-fill text-slate-400"></i>${newNo}`;
-                    }
+                    if (badge) badge.innerHTML = `<i class="ri ri-draggable text-ink-muted/50 group-hover:text-ink-muted"></i>${newNo}`;
+                    return { id: parseInt(row.getAttribute('data-id')), nomor: newNo };
                 });
 
                 fetch(`{{ route('cbt.kartu_soal.items.reorder', $kartu->id) }}`, {
@@ -1055,330 +1420,425 @@
                         'Accept': 'application/json'
                     },
                     body: JSON.stringify({ items: itemsPayload })
-                })
-                .then(r => r.json())
-                .then(data => {
-                    if (data.success) {
-                        Swal.fire({ icon: "success", title: "Berhasil", text: 'Urutan butir soal berhasil diperbarui', timer: 1500, showConfirmButton: false });
+                }).catch(() => Swal.fire('Gagal', 'Gagal memperbarui urutan.', 'error'));
+            });
+        }
+
+        const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+        const apiJson = function (url, method, data) {
+            const body = data instanceof FormData ? data : new URLSearchParams(data || {});
+            if (!(body instanceof FormData) && !body.has('_token')) body.set('_token', CSRF);
+            return fetch(url, {
+                method: method,
+                body: method === 'GET' ? undefined : body,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': CSRF,
+                },
+                credentials: 'same-origin',
+            }).then(res => res.json().catch(() => ({})).then(json => ({ ok: res.ok, status: res.status, json })));
+        };
+
+        const byId = id => document.getElementById(id);
+
+        const tpSelect = byId('ind_tujuan_id');
+        if (tpSelect) {
+            tpSelect.addEventListener('change', function () {
+                const opt = this.selectedOptions[0];
+                if (!opt || !opt.value) return;
+                const materiInput = byId('ind_materi');
+                if (materiInput && !materiInput.value.trim() && opt.dataset.materi) {
+                    materiInput.value = opt.dataset.materi;
+                }
+                if (opt.dataset.level) {
+                    const lv = opt.dataset.level.toUpperCase();
+                    if (['C1','C2','C3','C4','C5','C6'].includes(lv)) {
+                        byId('ind_level_kognitif').value = lv;
                     }
-                })
-                .catch(() => Swal.fire("Gagal", 'Gagal memperbarui urutan', "error"));
+                }
             });
         }
-    });
 
-document.addEventListener('DOMContentLoaded', function () {
-    // Menu Cetak (<details>): tutup saat klik di luar atau tekan Escape.
-    document.querySelectorAll('details.ks-print-menu').forEach(function (menu) {
-        document.addEventListener('click', function (e) {
-            if (menu.open && !menu.contains(e.target)) menu.open = false;
-        });
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && menu.open) {
-                menu.open = false;
-                menu.querySelector('summary')?.focus();
-            }
-        });
-    });
+        // Generate 1 indikator soal via AI berdasarkan TP yang dipilih di modal
+        const btnAiIndikator = byId('btnAiIndikator');
+        if (btnAiIndikator) {
+            btnAiIndikator.addEventListener('click', function () {
+                const tpId = tpSelect ? tpSelect.value : '';
+                if (!tpId) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Pilih TP Terlebih Dahulu',
+                        text: 'Silakan pilih Tujuan Pembelajaran (TP) pada dropdown di atas agar AI dapat merumuskan indikator yang sesuai.',
+                    });
+                    tpSelect?.focus();
+                    return;
+                }
 
-    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+                const iconEl = byId('btnAiIndikatorIcon');
+                const textEl = byId('btnAiIndikatorText');
+                btnAiIndikator.disabled = true;
+                if (iconEl) iconEl.className = 'ri ri-loader-4-line animate-spin';
+                if (textEl) textEl.textContent = 'Merumuskan...';
 
-    function apiJson(url, method, data) {
-        const body = data instanceof FormData ? data : new URLSearchParams(data || {});
-        if (!(body instanceof FormData) && !body.has('_token')) body.set('_token', CSRF);
-        return fetch(url, {
-            method: method,
-            body: method === 'GET' ? undefined : body,
-            headers: {
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': CSRF,
-            },
-            credentials: 'same-origin',
-        }).then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (json) {
-                return { ok: res.ok, status: res.status, json: json };
+                apiJson('{{ route('cbt.kartu_soal.generate_indikator_from_tp', $kartu->id) }}', 'POST', {
+                    tp_id: tpId,
+                    question_type: byId('ind_question_type')?.value || 'pg',
+                    level_kognitif: byId('ind_level_kognitif')?.value || 'C3',
+                    tingkat_kesulitan: byId('ind_tingkat_kesulitan')?.value || '2',
+                    materi: byId('ind_materi')?.value || '',
+                }).then(res => {
+                    if (res.ok && res.json.success && res.json.data) {
+                        const d = res.json.data;
+                        byId('ind_indikator_soal').value = d.indikator_soal || '';
+                        if (d.materi) byId('ind_materi').value = d.materi;
+                        if (d.level_kognitif && ['C1','C2','C3','C4','C5','C6'].includes(d.level_kognitif.toUpperCase())) {
+                            byId('ind_level_kognitif').value = d.level_kognitif.toUpperCase();
+                        }
+                        if (d.question_type) byId('ind_question_type').value = d.question_type;
+                        if (d.tingkat_kesulitan) byId('ind_tingkat_kesulitan').value = String(d.tingkat_kesulitan);
+                        if (d.estimated_minutes) byId('ind_estimated_minutes').value = d.estimated_minutes;
+                        if (d.catatan) byId('ind_catatan').value = d.catatan;
+                        byId('ind_indikator_soal').focus();
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: res.json.message || 'Indikator berhasil dibuat AI.',
+                            timer: 2000,
+                            showConfirmButton: false,
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal Generate AI',
+                            text: res.json?.message || 'AI tidak dapat merumuskan indikator saat ini.',
+                        });
+                    }
+                }).catch(() => {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Gagal menghubungi server untuk generate AI.',
+                    });
+                }).finally(() => {
+                    btnAiIndikator.disabled = false;
+                    if (iconEl) iconEl.className = 'ri ri-sparkling-line';
+                    if (textEl) textEl.textContent = 'Buat dengan AI';
+                });
             });
-        });
-    }
-
-    const byId = function (id) { return document.getElementById(id); };
-    const setOptions = function (select, html, disabled) {
-        select.innerHTML = html;
-        select.disabled = !!disabled;
-    };
-
-    // Load soals when bank is selected
-    byId('modal_bank_id').addEventListener('change', function () {
-        const bankId = this.value;
-        const soalSelect = byId('modal_soal_id');
-        soalSelect.innerHTML = '';
-        soalSelect.disabled = true;
-
-        if (!bankId) {
-            setOptions(soalSelect, '<option value="">-- Pilih Bank Terlebih Dahulu --</option>');
-            return;
         }
 
-        setOptions(soalSelect, '<option value="">Memuat soal...</option>');
-
-        apiJson('{{ url('cbt/question-banks') }}/' + encodeURIComponent(bankId), 'GET').then(function (res) {
-            soalSelect.innerHTML = '';
-            soalSelect.disabled = false;
-            const data = res.json.data || {};
-            const questions = data.questions || [];
-            if (questions.length === 0) {
-                setOptions(soalSelect, '<option value="">Tidak ada butir soal di bank ini</option>', true);
+        byId('formIndikator').addEventListener('submit', function (e) {
+            e.preventDefault();
+            if ((byId('ind_indikator_soal').value || '').trim() === '') {
+                Swal.fire({ icon: 'warning', title: 'Indikator Kosong', text: 'Indikator soal wajib diisi.' });
                 return;
             }
 
-            soalSelect.appendChild(new Option('-- Pilih Butir Soal --', ''));
-            questions.forEach(function (q) {
-                const stripText = (q.content || '').replace(/<[^>]*>/g, '').substring(0, 60);
-                const opt = new Option('No. ' + q.number + ' (' + (q.question_type || 'PG').toUpperCase() + ') - ' + stripText + '...', q.id);
-                if (q.tujuan_pembelajaran_id) {
-                    opt.dataset.tp = q.tujuan_pembelajaran_id;
-                }
-                soalSelect.appendChild(opt);
-            });
-        }).catch(function () {
-            setOptions(soalSelect, '<option value="">Gagal memuat butir soal</option>');
-        });
-    });
+            const itemId = (byId('ind_item_id').value || '').trim();
+            const isEdit = itemId !== '';
+            const saveAndAdd = !isEdit && byId('chkSaveAndAdd')?.checked;
+            const targetUrl = isEdit ? updateUrlTemplate.replace('ITEM_ID', itemId) : storeUrl;
+            const formData = new FormData(this);
+            if (isEdit) formData.append('_method', 'PUT');
 
-    // Butir bank membawa tujuan asalnya; tujuan kartu hanya boleh diisi nilai yang sah
-    // pada mapel & periode kartu, jadi opsi di luar daftar tidak pernah dipilihkan.
-    byId('modal_soal_id').addEventListener('change', function () {
-        const tujuanSelect = byId('modal_tujuan_id');
-        const petunjuk = byId('tpPetunjuk');
+            const btn = byId('btnSubmitIndikator');
+            const asli = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyimpan...';
 
-        if (!tujuanSelect) return;
-
-        const tp = this.selectedOptions[0] ? this.selectedOptions[0].dataset.tp : null;
-
-        if (!tp) {
-            tujuanSelect.value = '';
-            return;
-        }
-
-        const ada = Array.from(tujuanSelect.options).some(function (o) { return o.value === String(tp); });
-        if (ada) {
-            tujuanSelect.value = String(tp);
-            petunjuk.textContent = 'Mengikuti Tujuan Pembelajaran pada soal bank yang ditaut.';
-        } else {
-            tujuanSelect.value = '';
-            petunjuk.textContent = 'Tujuan soal bank ini tidak ada di daftar TP mapel/periode kartu. Pilih TP atau kosongkan agar mengikuti tujuan soal.';
-        }
-    });
-
-    // Toggle sumber butir: ambil dari bank soal atau tulis blueprint sendiri
-    function setSumberMode(mode) {
-        const isBank = mode !== 'blueprint';
-        byId('grpBank').classList.toggle('hidden', !isBank);
-        byId('grpBlueprint').classList.toggle('hidden', isBank);
-        byId('grpBank').querySelectorAll('select, input, textarea').forEach(function (el) { el.disabled = !isBank; });
-        byId('grpBlueprint').querySelectorAll('select, input, textarea').forEach(function (el) { el.disabled = isBank; });
-        if (isBank) {
-            byId('modal_soal_id').disabled = !byId('modal_bank_id').value;
-        } else {
-            applyJenisBlueprint();
-        }
-    }
-
-    function applyJenisBlueprint() {
-        const tipe = byId('bp_question_type').value;
-        const pakaiOpsi = tipe === 'pg' || tipe === 'pgk';
-        byId('grpOpsi').classList.toggle('hidden', !pakaiOpsi);
-        byId('grpOpsi').querySelectorAll('input').forEach(function (el) { el.disabled = !pakaiOpsi; });
-    }
-
-    document.querySelectorAll('input[name="sumber"]').forEach(function (radio) {
-        radio.addEventListener('change', function () { setSumberMode(this.value); });
-    });
-
-    byId('bp_question_type').addEventListener('change', applyJenisBlueprint);
-
-    // Form submit tambah butir
-    byId('formTambahButir').addEventListener('submit', function (e) {
-        e.preventDefault();
-
-        const srcBp = document.getElementById('srcBlueprint');
-        if (srcBp && srcBp.checked && (byId('bp_butir_soal').value || '').trim() === '') {
-            Swal.fire({ icon: 'warning', title: 'Butir Kosong', text: 'Isi butir soal harus ditulis pada mode blueprint.' });
-            return;
-        }
-
-        const btn = byId('btnSubmitButir');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Menyimpan...';
-
-        apiJson('{{ route('cbt.kartu_soal.items.store', $kartu->id) }}', 'POST', new FormData(this)).then(function (res) {
-            const body = res.json;
-            if (res.ok && body.success) {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil',
-                    text: body.message,
-                    timer: 1500,
-                    showConfirmButton: false
-                }).then(function () {
-                    location.reload();
-                });
-            } else {
-                Swal.fire({ icon: 'error', title: 'Gagal', text: body.message });
+            apiJson(targetUrl, 'POST', formData).then(res => {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="ri ri-save-line mr-1"></i> Tambahkan Butir';
-            }
-        }).catch(function () {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="ri ri-save-line mr-1"></i> Tambahkan Butir';
-            Swal.fire({ icon: 'error', title: 'Validasi Gagal', text: 'Terjadi kesalahan sistem.' });
-        });
-    });
-});
-
-function hapusItem(itemId) {
-    Swal.fire({
-        title: 'Hapus Butir Soal?',
-        text: 'Butir soal ini akan dihapus dari kisi-kisi kartu soal.',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#ef4444',
-        cancelButtonColor: '#64748b',
-        confirmButtonText: 'Ya, Hapus',
-        cancelButtonText: 'Batal'
-    }).then(function (result) {
-        if (!result.isConfirmed) return;
-        fetch('{{ url('cbt/kartu-soal/' . $kartu->id . '/items') }}/' + encodeURIComponent(itemId), {
-            method: 'DELETE',
-            headers: {
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-            },
-            credentials: 'same-origin',
-        })
-            .then(function (res) {
-                return res.json().catch(function () { return {}; }).then(function (json) {
-                    return { ok: res.ok, json: json };
-                });
-            })
-            .then(function (res) {
+                btn.innerHTML = asli;
                 if (res.ok && res.json.success) {
-                    Swal.fire({ icon: 'success', text: res.json.message, timer: 1500, showConfirmButton: false })
-                        .then(function () { location.reload(); });
+                    if (saveAndAdd) {
+                        nextDefaultNomor++;
+                        perluReloadSaatTutup = true;
+                        byId('ind_nomor').value = nextDefaultNomor;
+                        byId('ind_indikator_soal').value = '';
+                        byId('ind_catatan').value = '';
+                        byId('ind_indikator_soal').focus();
+                        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Tersimpan! Lanjut isi indikator berikutnya.', timer: 1600, showConfirmButton: false });
+                    } else {
+                        location.reload();
+                    }
                 } else {
-                    Swal.fire({ icon: 'error', text: res.json.message });
+                    const msg = res.json.message || (res.json.errors ? Object.values(res.json.errors).flat().join('\n') : 'Gagal menyimpan indikator.');
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: msg });
                 }
-            })
-            .catch(function () {
-                Swal.fire({ icon: 'error', text: 'Terjadi kesalahan sistem.' });
+            }).catch(() => {
+                btn.disabled = false;
+                btn.innerHTML = asli;
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan sistem.' });
             });
-    });
-}
-
-function postKartu(url, okTitle, okIcon) {
-    return fetch(url, {
-        method: 'POST',
-        headers: {
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-        },
-        credentials: 'same-origin',
-    })
-        .then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (json) {
-                return { ok: res.ok, json: json };
-            });
-        })
-        .then(function (res) {
-            const body = res.json;
-            if (res.ok && body.success) {
-                Swal.fire(okTitle, body.message, okIcon).then(function () { location.reload(); });
-            } else {
-                Swal.fire('Gagal', body.message, 'error');
-            }
-        })
-        .catch(function () {
-            Swal.fire('Gagal', 'Terjadi kesalahan sistem.', 'error');
         });
-}
 
-function submitReview() {
-    Swal.fire({
-        title: 'Ajukan Review?',
-        text: 'Kartu soal akan diajukan ke Admin/Panitia untuk divalidasi dan disetujui.',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'Ya, Ajukan Review',
-        cancelButtonText: 'Batal'
-    }).then(function (result) {
-        if (!result.isConfirmed) return;
-        postKartu('{{ route('cbt.kartu_soal.submit', $kartu->id) }}', 'Diajukan', 'success');
-    });
-}
-
-function approveKartu() {
-    Swal.fire({
-        title: 'Setujui Kartu Soal?',
-        text: 'Kartu soal ini akan disetujui untuk digunakan dalam ujian resmi.',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#198754',
-        confirmButtonText: 'Ya, Setujui',
-        cancelButtonText: 'Batal'
-    }).then(function (result) {
-        if (!result.isConfirmed) return;
-        postKartu('{{ route('cbt.kartu_soal.approve', $kartu->id) }}', 'Disetujui', 'success');
-    });
-}
-
-function revisiKartu() {
-    Swal.fire({
-        title: 'Minta Revisi Kisi-kisi',
-        input: 'textarea',
-        inputLabel: 'Catatan Revisi untuk Guru',
-        inputPlaceholder: 'Tuliskan butir yang perlu diperbaiki...',
-        inputAttributes: { required: 'required' },
-        showCancelButton: true,
-        confirmButtonColor: '#ea580c',
-        confirmButtonText: 'Kirim Revisi',
-        cancelButtonText: 'Batal',
-        preConfirm: function (val) {
-            if (!val) { Swal.showValidationMessage('Catatan revisi wajib diisi!'); }
-            return val;
+        function tpTerpilihModal() {
+            return Array.from(document.querySelectorAll('.modal-tp-check:checked')).map(cb => parseInt(cb.value, 10));
         }
-    }).then(function (result) {
-        if (!result.isConfirmed) return;
-        fetch('{{ route('cbt.kartu_soal.return_revision', $kartu->id) }}', {
+        function tpTerpilihTabel() {
+            return Array.from(document.querySelectorAll('.tp-check:checked:not(:disabled)')).map(cb => parseInt(cb.value, 10));
+        }
+        function sinkronSusunTp() {
+            const ringkasan = byId('susunTpRingkasan');
+            const totalEl = byId('susunTpTotal');
+            if (!ringkasan || !totalEl) return;
+            const n = tpTerpilihModal().length;
+            const perTp = parseInt((byId('susunTpJumlah') || {}).value, 10) || 0;
+            const jenisLabel = byId('susunTpJenis')?.selectedOptions[0]?.textContent || 'PG';
+            ringkasan.textContent = n + ' TP terpilih';
+            totalEl.textContent = n > 0 && perTp > 0
+                ? '→ ' + Math.min(60, n * perTp) + ' indikator (' + jenisLabel + ') akan dibuat.'
+                : '→ pilih minimal 1 TP dan atur jumlah soal.';
+            const checkAll = byId('modalTpCheckAll');
+            const totalCheckbox = document.querySelectorAll('.modal-tp-check').length;
+            if (checkAll && totalCheckbox > 0) {
+                checkAll.checked = n === totalCheckbox;
+            }
+        }
+
+        const tpCheckAll = byId('tpCheckAll');
+        if (tpCheckAll) {
+            tpCheckAll.addEventListener('change', function () {
+                document.querySelectorAll('.tp-check:not(:disabled)').forEach(cb => { cb.checked = tpCheckAll.checked; });
+            });
+        }
+
+        const modalTpCheckAll = byId('modalTpCheckAll');
+        if (modalTpCheckAll) {
+            modalTpCheckAll.addEventListener('change', function () {
+                document.querySelectorAll('.modal-tp-check').forEach(cb => { cb.checked = modalTpCheckAll.checked; });
+                sinkronSusunTp();
+            });
+        }
+        document.querySelectorAll('.modal-tp-check').forEach(cb => cb.addEventListener('change', sinkronSusunTp));
+        byId('susunTpJumlah')?.addEventListener('input', sinkronSusunTp);
+        byId('susunTpJenis')?.addEventListener('change', sinkronSusunTp);
+        sinkronSusunTp();
+
+        window.openModalSusunTp = function (syncFromTable = false) {
+            if (syncFromTable) {
+                const tabelIds = tpTerpilihTabel();
+                if (tabelIds.length > 0) {
+                    document.querySelectorAll('.modal-tp-check').forEach(cb => {
+                        cb.checked = tabelIds.includes(parseInt(cb.value, 10));
+                    });
+                }
+            }
+            document.getElementById('modalIndikatorTitle').innerHTML = '<i class="ri ri-add-circle-line text-primary-600 dark:text-primary-400"></i>Tambah Indikator Kisi-kisi';
+            document.getElementById('modalIndikatorTabs')?.classList.remove('hidden');
+            sinkronSusunTp();
+            switchModalIndikatorTab('ai');
+            Alpine.store('modals').open = '#modalIndikator';
+        };
+
+        window.submitSusunTp = function (e) {
+            e.preventDefault();
+            const ids = tpTerpilihModal();
+            if (ids.length === 0) {
+                Swal.fire({ icon: 'warning', title: 'Belum ada TP dipilih', text: 'Centang minimal satu TP terlebih dahulu.' });
+                return;
+            }
+            const perTp = Math.max(1, Math.min(10, parseInt(byId('susunTpJumlah').value, 10) || 2));
+            const jenisSoal = byId('susunTpJenis')?.value || 'pg';
+            const btn = byId('btnSubmitSusunTp');
+            const asli = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="mr-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span> Merumuskan AI...';
+
+            const body = new URLSearchParams();
+            body.append('_token', CSRF);
+            ids.forEach(id => body.append('tp_ids[]', id));
+            body.append('jumlah_per_tp', perTp);
+            body.append('question_type', jenisSoal);
+
+            apiJson('{{ route('cbt.kartu_soal.generate_items_from_tp', $kartu->id) }}', 'POST', body)
+                .then(res => {
+                    if (res.ok && res.json.success) {
+                        Swal.fire({ icon: 'success', title: 'Berhasil', text: res.json.message, timer: 1600, showConfirmButton: false })
+                            .then(() => location.reload());
+                    } else {
+                        btn.disabled = false;
+                        btn.innerHTML = asli;
+                        Swal.fire({ icon: 'error', title: 'Gagal', text: res.json.message || 'Gagal menyusun indikator.' });
+                    }
+                })
+                .catch(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = asli;
+                    Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan sistem.' });
+                });
+        };
+
+        window.openModalCakupan = function () {
+            Alpine.store('modals').open = '#modalCakupan';
+            const body = byId('cakupanBody');
+            body.innerHTML = '<div class="py-6 text-center text-ink-muted"><i class="ri ri-loader-4-line mb-1 block animate-spin text-2xl"></i>Menganalisis cakupan TP...</div>';
+            apiJson('{{ route('cbt.kartu_soal.validate_coverage', $kartu->id) }}', 'GET').then(res => {
+                const d = res.json?.data;
+                if (!res.ok || !res.json?.success || !d) {
+                    body.innerHTML = '<div class="py-6 text-center text-rose-600 dark:text-rose-400">' + escHtml(res.json?.message || 'Gagal memuat data cakupan.') + '</div>';
+                    return;
+                }
+                const pct = parseFloat(d.coverage_pct || 0);
+                const barCls = pct >= 70 ? 'bg-emerald-500' : (pct >= 40 ? 'bg-amber-500' : 'bg-rose-500');
+                const chip = (tp, cls) => `<span class="mr-1 mb-1 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.65rem] font-semibold ${cls}"><span class="font-mono">${escHtml(tp.kode || ('#'+tp.id))}</span><span class="max-w-[220px] truncate">${escHtml(String(tp.tujuan || '').substring(0, 60))}</span></span>`;
+                let html = `<div class="mb-3"><div class="mb-1 flex justify-between font-bold text-ink-strong"><span>Cakupan TP</span><span>${escHtml(d.coverage_pct)}%</span></div><div class="h-2 w-full overflow-hidden rounded-full bg-surface-muted"><div class="h-full rounded-full ${barCls}" style="width:${Math.min(100, pct)}%"></div></div><div class="mt-1 text-[0.7rem] text-ink-muted">${escHtml(d.covered_count)} tercakup · ${escHtml(d.missing_count)} belum · total ${escHtml(d.total_tp)} TP</div></div>`;
+                html += `<div class="mb-2"><div class="mb-1 font-bold text-emerald-700 dark:text-emerald-400">Tercakup (${escHtml(d.covered_count)})</div>${(d.covered || []).map(tp => chip(tp, 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300')).join('') || '<span class="text-ink-muted">Belum ada.</span>'}</div>`;
+                html += `<div class="mb-2"><div class="mb-1 font-bold text-amber-700 dark:text-amber-400">Belum tercakup (${escHtml(d.missing_count)})</div>${(d.missing || []).map(tp => chip(tp, 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300')).join('') || '<span class="text-ink-muted">Semua TP sudah tercakup.</span>'}</div>`;
+                if (Array.isArray(d.saran_ai) && d.saran_ai.length) {
+                    html += `<div class="rounded-lg border border-sky-300 bg-sky-50 p-3 dark:border-sky-800 dark:bg-sky-950/40"><div class="mb-1 font-bold text-sky-800 dark:text-sky-300">Saran Indikator (AI)</div><ul class="list-inside list-disc space-y-1 text-sky-800 dark:text-sky-300">${d.saran_ai.map(s => `<li><span class="font-mono font-bold">${escHtml(s.tp_kode || '')}</span> — ${escHtml(s.saran_indikator || '')}</li>`).join('')}</ul></div>`;
+                }
+                body.innerHTML = html;
+            }).catch(() => { body.innerHTML = '<div class="py-6 text-center text-rose-600 dark:text-rose-400">Terjadi kesalahan sistem.</div>'; });
+        };
+    });
+
+    function hapusItem(itemId) {
+        Swal.fire({
+            title: 'Hapus Indikator?',
+            text: 'Indikator ini akan dihapus dari kisi-kisi.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal'
+        }).then(result => {
+            if (!result.isConfirmed) return;
+            fetch('{{ url('cbt/kartu-soal/' . $kartu->id . '/items') }}/' + encodeURIComponent(itemId), {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                credentials: 'same-origin',
+            })
+            .then(r => r.json().catch(() => ({})).then(json => ({ ok: r.ok, json })))
+            .then(res => {
+                if (res.ok && res.json.success) location.reload();
+                else Swal.fire({ icon: 'error', text: res.json.message || 'Gagal menghapus indikator.' });
+            })
+            .catch(() => Swal.fire({ icon: 'error', text: 'Terjadi kesalahan sistem.' }));
+        });
+    }
+
+    function postKartu(url, okTitle, okIcon) {
+        return fetch(url, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
                 'Accept': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
             },
-            body: new URLSearchParams({ catatan: result.value }),
             credentials: 'same-origin',
         })
-            .then(function (res) {
-                return res.json().catch(function () { return {}; }).then(function (json) {
-                    return { ok: res.ok, json: json };
-                });
+        .then(r => r.json().catch(() => ({})).then(json => ({ ok: r.ok, json })))
+        .then(res => {
+            if (res.ok && res.json.success) {
+                Swal.fire(okTitle, res.json.message, okIcon).then(() => location.reload());
+            } else {
+                Swal.fire('Gagal', res.json.message || 'Terjadi kesalahan.', 'error');
+            }
+        })
+        .catch(() => Swal.fire('Gagal', 'Terjadi kesalahan sistem.', 'error'));
+    }
+
+    function submitReview() {
+        Swal.fire({
+            title: 'Ajukan Review?',
+            text: 'Kisi-kisi akan diajukan ke Admin/Panitia untuk divalidasi.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Ajukan',
+            cancelButtonText: 'Batal'
+        }).then(r => { if (r.isConfirmed) postKartu('{{ route('cbt.kartu_soal.submit', $kartu->id) }}', 'Diajukan', 'success'); });
+    }
+
+    function approveKartu() {
+        Swal.fire({
+            title: 'Setujui Kisi-kisi?',
+            text: 'Kisi-kisi siap digunakan untuk membuat Bank Soal.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#059669',
+            confirmButtonText: 'Ya, Setujui',
+            cancelButtonText: 'Batal'
+        }).then(r => { if (r.isConfirmed) postKartu('{{ route('cbt.kartu_soal.approve', $kartu->id) }}', 'Disetujui', 'success'); });
+    }
+
+    function revisiKartu() {
+        Swal.fire({
+            title: 'Minta Revisi Kisi-kisi',
+            input: 'textarea',
+            inputLabel: 'Catatan Revisi untuk Guru',
+            inputPlaceholder: 'Tuliskan indikator yang perlu diperbaiki...',
+            inputAttributes: { required: 'required' },
+            showCancelButton: true,
+            confirmButtonColor: '#d97706',
+            confirmButtonText: 'Kirim Revisi',
+            cancelButtonText: 'Batal',
+            preConfirm: val => { if (!val) Swal.showValidationMessage('Catatan revisi wajib diisi!'); return val; }
+        }).then(result => {
+            if (!result.isConfirmed) return;
+            fetch('{{ route('cbt.kartu_soal.return_revision', $kartu->id) }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                body: new URLSearchParams({ catatan: result.value }),
+                credentials: 'same-origin',
             })
-            .then(function (res) {
-                const body = res.json;
-                if (res.ok && body.success) {
-                    Swal.fire('Dikembalikan', body.message, 'warning').then(function () { location.reload(); });
+            .then(r => r.json().catch(() => ({})).then(json => ({ ok: r.ok, json })))
+            .then(res => {
+                if (res.ok && res.json.success) Swal.fire('Dikembalikan', res.json.message, 'warning').then(() => location.reload());
+                else Swal.fire('Gagal', res.json.message || 'Gagal mengirim revisi.', 'error');
+            })
+            .catch(() => Swal.fire('Gagal', 'Terjadi kesalahan sistem.', 'error'));
+        });
+    }
+
+    function cancelApprovalKartu() {
+        Swal.fire({
+            title: 'Batalkan Persetujuan?',
+            text: 'Status kartu soal akan dikembalikan ke Draft sehingga indikator dapat diubah kembali.',
+            input: 'textarea',
+            inputLabel: 'Alasan / Catatan (opsional)',
+            inputPlaceholder: 'Tuliskan alasan pembatalan persetujuan...',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            confirmButtonText: 'Ya, Batalkan Persetujuan',
+            cancelButtonText: 'Batal',
+        }).then(result => {
+            if (!result.isConfirmed) return;
+            fetch('{{ route('cbt.kartu_soal.cancel_approval', $kartu->id) }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                body: new URLSearchParams({ catatan: result.value || '' }),
+                credentials: 'same-origin',
+            })
+            .then(r => r.json().catch(() => ({})).then(json => ({ ok: r.ok, json })))
+            .then(res => {
+                if (res.ok && res.json.success) {
+                    Swal.fire('Dibatalkan', res.json.message || 'Persetujuan kartu soal berhasil dibatalkan.', 'success')
+                        .then(() => location.reload());
                 } else {
-                    Swal.fire('Gagal', body.message, 'error');
+                    Swal.fire('Gagal', res.json.message || 'Gagal membatalkan persetujuan.', 'error');
                 }
             })
-            .catch(function () {
-                Swal.fire('Gagal', 'Terjadi kesalahan sistem.', 'error');
-            });
-    });
-}
+            .catch(() => Swal.fire('Gagal', 'Terjadi kesalahan sistem.', 'error'));
+        });
+    }
 </script>
 @endpush

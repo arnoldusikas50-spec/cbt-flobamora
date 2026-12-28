@@ -231,15 +231,13 @@ class ScoringService
 
     private function skorEsai(string $jawab, ?string $kunci): array
     {
-        // Esai tidak pernah diskor otomatis dari input siswa: dulu jawaban numerik
-        // (mis. "100") langsung bernilai 1.0 — celah yang membuat siswa menilai
-        // dirinya sendiri. Koreksi resmi hanya lewat ExamGradeController yang
+        // Esai tidak pernah diskor otomatis dari input siswa (mencegah kecocokan
+        // teks terhadap rubrik atau jawaban pendek bernilai penuh tanpa koreksi).
+        // Koreksi resmi hanya lewat ExamGradeController / AiGradingService yang
         // menulis score + manually_graded langsung.
-        $correct = $this->normalizeAnswer($jawab) === $this->normalizeAnswer($kunci);
-
         return [
-            'skor' => $correct ? 1.0 : 0.0,
-            'is_correct' => $correct,
+            'skor' => 0.0,
+            'is_correct' => false,
         ];
     }
 

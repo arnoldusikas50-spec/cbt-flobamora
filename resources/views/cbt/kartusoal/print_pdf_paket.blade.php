@@ -225,13 +225,22 @@ if (!empty($jenisCounts)): ?>
 </table>
 <?php endif; ?>
 
-<!-- Tanda tangan cover -->
+<!-- Tanda tangan cover — ruang TTD menampilkan berkas asli bila tersedia -->
 <div class="sign-area">
+    <?php
+    $ttdKepsekPaket = $setting->urlBerkas('signature');
+    $ttdGuruPaket = app(\App\Services\ProfilBerkasService::class)
+        ->url($kartu->teacher?->signature ?? $kartu->creator?->signature);
+    ?>
     <table class="sign-table">
         <tr>
             <td>
                 Mengetahui,<br>Kepala Sekolah
-                <div class="sign-pad"></div>
+                <div class="sign-pad" style="display:flex; align-items:flex-end; justify-content:center;">
+                    <?php if ($ttdKepsekPaket): ?>
+                        <img src="<?= $ttdKepsekPaket ?>" alt="Tanda tangan" style="max-height:60px; max-width:150px;">
+                    <?php endif; ?>
+                </div>
                 <strong><?= $kepsek ?></strong><br>
                 <?= $kepsekStr ?>
             </td>
@@ -242,7 +251,11 @@ if (!empty($jenisCounts)): ?>
             </td>
             <td>
                 <br>Guru Mata Pelajaran
-                <div class="sign-pad"></div>
+                <div class="sign-pad" style="display:flex; align-items:flex-end; justify-content:center;">
+                    <?php if ($ttdGuruPaket): ?>
+                        <img src="<?= $ttdGuruPaket ?>" alt="Tanda tangan" style="max-height:60px; max-width:150px;">
+                    <?php endif; ?>
+                </div>
                 <strong><?= $guruName ?></strong><br>
                 NIP. <?= $guruNip ?>
             </td>

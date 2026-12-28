@@ -22,6 +22,7 @@ use App\Services\PenugasanGuruService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -80,11 +81,17 @@ class NilaiController extends Controller
             'isPanitia' => $user->role === 'panitia',
             'guru' => $guru,
             'periode' => $periode,
+            'tahunAjaran' => $periode['tahun'] > 0
+                ? (trim((string) preg_replace('/^Tahun Pelajaran\s*/i', '', (string) AcademicYear::query()->whereKey($periode['tahun'])->value('name'))) ?: null)
+                : null,
+            'semesterNama' => $periode['semester'] > 0
+                ? (ucfirst(strtolower(trim((string) AcademicSemester::query()->whereKey($periode['semester'])->value('semester')))) ?: null)
+                : null,
         ]);
     }
 
     /**
-     * Daftar penugasan guru beserta progres pengisian ledger.
+     * Daftar penugasan guru beserta progres pengisian ledger (1 kueri agregat, tanpa N+1).
      *
      * @return array{0: Collection<int, object>, 1: array{tahun: int, semester: int}}
      */
@@ -95,6 +102,7 @@ class NilaiController extends Controller
         $subjek = Subject::query()->get()->keyBy('id');
         $pasangan = $this->penugasan->pasangan($guru, $periode);
         $idsKelas = $pasangan->pluck('classroom_id')->unique();
+        $idsMapel = $pasangan->pluck('subject_id')->unique();
         $kelas = Classroom::query()->whereIn('id', $idsKelas)->orderBy('name')->get()->keyBy('id');
         $jumlahSiswa = Classroom::query()
             ->whereIn('id', $idsKelas)
@@ -103,21 +111,32 @@ class NilaiController extends Controller
             ->keyBy('id')
             ->map(fn (Classroom $c) => (int) $c->students_count);
 
-        // TP yang benar-benar akan tampil sebagai kolom nilai: milik guru ini atau
-        // master sekolah, berlaku pada periode aktif, aktif, dan cocok tingkat kelas.
-        // Master CP (mapel_id null) dihitung untuk setiap mapel karena memang dirender
-        // di semuanya — angka "TP Terdaftar" jadi mencerminkan kolom yang terlihat.
+        // TP milik guru ini atau master sekolah pada mapel & periode aktif yang cocok tingkat kelas.
         $tpSemua = CapaianPembelajaran::query()
             ->dipakaiOleh($guru->id)
             ->berlakuPada($periode['tahun'], $periode['semester'])
             ->where('is_active', true)
+            ->whereIn('mapel_id', $idsMapel)
             ->get(['id', 'mapel_id', 'tingkat', 'fase']);
+
+        // Satu kueri agregat untuk seluruh pasangan mapel × kelas × jenis (hilangkan N+1).
+        $agregat = ($idsKelas->isEmpty() || $idsMapel->isEmpty())
+            ? collect()
+            : DB::table('nilai_guru')
+                ->where('academic_year_id', $periode['tahun'])
+                ->where('academic_semester_id', $periode['semester'])
+                ->whereIn('subject_id', $idsMapel)
+                ->whereIn('classroom_id', $idsKelas)
+                ->selectRaw('subject_id, classroom_id, jenis, COUNT(DISTINCT student_id) AS jml_siswa, COUNT(*) AS jml_sel')
+                ->groupBy('subject_id', 'classroom_id', 'jenis')
+                ->get()
+                ->keyBy(fn ($r) => "{$r->subject_id}_{$r->classroom_id}_{$r->jenis}");
 
         $mapelKelas = collect();
 
-        foreach ($pasangan as $pasangan) {
-            $subjectId = (int) $pasangan['subject_id'];
-            $classroomId = (int) $pasangan['classroom_id'];
+        foreach ($pasangan as $p) {
+            $subjectId = (int) $p['subject_id'];
+            $classroomId = (int) $p['classroom_id'];
             $total = (int) ($jumlahSiswa[$classroomId] ?? 0);
             $levelKelas = (string) ($kelas[$classroomId]?->level ?? '');
             $jumlahTp = $tpSemua
@@ -125,14 +144,23 @@ class NilaiController extends Controller
                 ->filter(fn (CapaianPembelajaran $tp) => CapaianPembelajaran::cocokUntukKelas($tp->tingkat, $tp->fase, $levelKelas))
                 ->count();
 
-            $pct = function (string $jenis) use ($subjectId, $classroomId, $periode, $total): array {
-                $terisi = min($this->nilai->terisi($jenis, $subjectId, $classroomId, $periode['tahun'], $periode['semester']), $total);
+            $rowProses = $agregat->get("{$subjectId}_{$classroomId}_proses");
+            $rowSts = $agregat->get("{$subjectId}_{$classroomId}_sts");
+            $rowSas = $agregat->get("{$subjectId}_{$classroomId}_sas");
+            $rowAkhir = $agregat->get("{$subjectId}_{$classroomId}_akhir");
 
-                return ['terisi' => $terisi, 'persen' => $total > 0 ? (int) round($terisi / $total * 100) : 0];
-            };
+            $targetSelProses = $total * $jumlahTp;
+            $selProses = min((int) ($rowProses->jml_sel ?? 0), $targetSelProses);
+            $siswaProses = min((int) ($rowProses->jml_siswa ?? 0), $total);
+            $persenProses = $targetSelProses > 0
+                ? (int) round(($selProses / $targetSelProses) * 100)
+                : 0;
 
-            $harian = $pct('proses');
-            $rapor = $pct('akhir');
+            $siswaSts = min((int) ($rowSts->jml_siswa ?? 0), $total);
+            $siswaSas = min((int) ($rowSas->jml_siswa ?? 0), $total);
+            $siswaAkhir = min((int) ($rowAkhir->jml_siswa ?? 0), $total);
+
+            $persenDariSiswa = fn (int $n): int => $total > 0 ? (int) round(($n / $total) * 100) : 0;
 
             $mapelKelas->push((object) [
                 'id_mapel' => $subjectId,
@@ -140,14 +168,20 @@ class NilaiController extends Controller
                 'nama_mapel' => (string) ($subjek[$subjectId]?->name ?? '—'),
                 'kode_mapel' => (string) ($subjek[$subjectId]?->code ?? '-'),
                 'nama_kelas' => (string) ($kelas[$classroomId]?->name ?? '—'),
-                'level' => (string) ($kelas[$classroomId]?->level ?? ''),
+                'level' => $levelKelas,
                 'progress' => [
-                    'persen' => $harian['persen'],
-                    'sudah_proses' => $harian['terisi'],
+                    'persen' => $persenProses,
+                    'sudah_proses' => $siswaProses,
+                    'sel_proses' => $selProses,
+                    'target_sel_proses' => $targetSelProses,
                     'total_siswa' => $total,
                     'total_tp' => (int) $jumlahTp,
-                    'persen_akhir' => $rapor['persen'],
-                    'sudah_akhir' => $rapor['terisi'],
+                    'sudah_sts' => $siswaSts,
+                    'persen_sts' => $persenDariSiswa($siswaSts),
+                    'sudah_sas' => $siswaSas,
+                    'persen_sas' => $persenDariSiswa($siswaSas),
+                    'sudah_akhir' => $siswaAkhir,
+                    'persen_akhir' => $persenDariSiswa($siswaAkhir),
                 ],
             ]);
         }
@@ -165,7 +199,295 @@ class NilaiController extends Controller
             'judul' => 'Input Nilai Formatif (Harian)',
             'listTp' => $this->tpUntuk($konteks['subject_id'], $guru->id, (string) $konteks['kelas']->level, $periode),
             'terisi' => $this->nilai->proses($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']),
+            'kkm' => $this->kkm($konteks['subject_id']),
             'periode' => $periode,
+        ]);
+    }
+
+    /**
+     * Unduh Excel (.xlsx) Nilai Formatif (Proses) lengkap dengan baris
+     * Rata-rata / Tertinggi / Terendah serta sheet Daftar Tujuan Pembelajaran.
+     */
+    public function prosesExcel(Request $request): StreamedResponse
+    {
+        [$user, $guru] = $this->guruTarget($request);
+        $konteks = $this->konteks($request, $user, $guru);
+        $periode = $this->nilai->periode();
+        $listTp = $this->tpUntuk($konteks['subject_id'], $guru->id, (string) $konteks['kelas']->level, $periode)->values();
+        $terisi = $this->nilai->proses($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']);
+        $siswa = $konteks['siswa']->values();
+        $kkm = $this->kkm($konteks['subject_id']);
+
+        $setting = AppSetting::instance();
+        $tahun = AcademicYear::query()->whereKey($periode['tahun'])->value('name')
+            ?? $setting->academicYear?->name
+            ?? '-';
+        $semester = AcademicSemester::query()->whereKey($periode['semester'])->value('semester')
+            ?? $setting->academicSemester?->semester
+            ?? '-';
+
+        $spreadsheet = new Spreadsheet;
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Nilai Formatif');
+
+        $tpCount = $listTp->count();
+        $colTpStart = 4; // D
+        $colTpEnd = $tpCount > 0 ? $colTpStart + $tpCount - 1 : $colTpStart - 1;
+        $colRerata = max(4, $colTpEnd + 1);
+        $lastCol = Coordinate::stringFromColumnIndex($colRerata);
+
+        $center = ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true];
+        $indigoFill = ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F46E5']];
+        $indigoFont = ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => 'FFFFFF']];
+
+        // ── Kop Laporan ───────────────────────────────────────────────────────
+        $sheet->mergeCells("A1:{$lastCol}1");
+        $sheet->setCellValue('A1', strtoupper($setting->namaSekolah()));
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 14, 'color' => ['rgb' => '0F172A']],
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        $sheet->mergeCells("A2:{$lastCol}2");
+        $sheet->setCellValue('A2', 'DAFTAR NILAI FORMATIF (PROSES)');
+        $sheet->getStyle('A2')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 11.5, 'color' => ['rgb' => '334155']],
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(20);
+
+        $sheet->mergeCells("A3:{$lastCol}3");
+        $sheet->setCellValue('A3', "Tahun Pelajaran: {$tahun} | Semester: {$semester}");
+        $sheet->getStyle('A3')->applyFromArray([
+            'font' => ['italic' => true, 'size' => 9.5, 'color' => ['rgb' => '475569']],
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(3)->setRowHeight(17);
+        $sheet->getRowDimension(4)->setRowHeight(8);
+
+        $meta = [
+            5 => ['MATA PELAJARAN', ': '.$konteks['namaMapel']],
+            6 => ['KELAS', ': '.$konteks['namaKelas']],
+            7 => ['GURU PENGAMPU', ': '.$guru->name],
+            8 => ['KKM / TANGGAL', ': '.$kkm.'  |  '.now()->format('d/m/Y, H.i.s')],
+        ];
+        foreach ($meta as $r => [$lbl, $val]) {
+            $sheet->mergeCells("A{$r}:B{$r}");
+            $sheet->mergeCells("C{$r}:{$lastCol}{$r}");
+            $sheet->setCellValue("A{$r}", $lbl);
+            $sheet->setCellValue("C{$r}", $val);
+            $sheet->getStyle("A{$r}:B{$r}")->getFont()->setBold(true)->setSize(9);
+            $sheet->getStyle("C{$r}")->getFont()->setSize(9);
+            $sheet->getRowDimension($r)->setRowHeight(16);
+        }
+        $sheet->getRowDimension(9)->setRowHeight(8);
+
+        // ── Header 2 Baris ────────────────────────────────────────────────────
+        foreach (['A' => 'No', 'B' => 'NISN', 'C' => 'Nama Siswa'] as $col => $title) {
+            $sheet->mergeCells("{$col}10:{$col}11");
+            $sheet->setCellValue("{$col}10", $title);
+            $sheet->getStyle("{$col}10:{$col}11")->applyFromArray([
+                'fill' => $indigoFill,
+                'font' => $indigoFont,
+                'alignment' => $center,
+            ]);
+        }
+
+        if ($tpCount > 0) {
+            $tpStartL = Coordinate::stringFromColumnIndex($colTpStart);
+            $tpEndL = Coordinate::stringFromColumnIndex($colTpEnd);
+            $sheet->mergeCells("{$tpStartL}10:{$tpEndL}10");
+            $sheet->setCellValue("{$tpStartL}10", 'Tujuan Pembelajaran (TP)');
+            $sheet->getStyle("{$tpStartL}10:{$tpEndL}10")->applyFromArray([
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'C7D2FE']],
+                'font' => ['bold' => true, 'size' => 9, 'color' => ['rgb' => '1E1B4B']],
+                'alignment' => $center,
+            ]);
+
+            foreach ($listTp as $idx => $tp) {
+                $colL = Coordinate::stringFromColumnIndex($colTpStart + $idx);
+                $sheet->setCellValueExplicit("{$colL}11", (string) $tp->kode, DataType::TYPE_STRING);
+                $sheet->getStyle("{$colL}11")->applyFromArray([
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EEF2FF']],
+                    'font' => ['bold' => true, 'size' => 8.5, 'color' => ['rgb' => '1E293B']],
+                    'alignment' => $center,
+                ]);
+            }
+        }
+
+        $rerataL = Coordinate::stringFromColumnIndex($colRerata);
+        $sheet->mergeCells("{$rerataL}10:{$rerataL}11");
+        $sheet->setCellValue("{$rerataL}10", 'Rerata');
+        $sheet->getStyle("{$rerataL}10:{$rerataL}11")->applyFromArray([
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '10B981']],
+            'font' => ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => 'FFFFFF']],
+            'alignment' => $center,
+        ]);
+
+        $sheet->getRowDimension(10)->setRowHeight(21);
+        $sheet->getRowDimension(11)->setRowHeight(20);
+
+        // ── Baris Data Siswa ──────────────────────────────────────────────────
+        $rowIdx = 12;
+        foreach ($siswa as $i => $s) {
+            $sheet->setCellValue("A{$rowIdx}", $i + 1);
+            $sheet->setCellValueExplicit("B{$rowIdx}", (string) ($s->nisn ?? '-'), DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit("C{$rowIdx}", (string) $s->name, DataType::TYPE_STRING);
+
+            if ($i % 2 === 1) {
+                $sheet->getStyle("A{$rowIdx}:C{$rowIdx}")->getFill()->applyFromArray([
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => 'F8FAFC'],
+                ]);
+            }
+
+            $sheet->getStyle("A{$rowIdx}:B{$rowIdx}")->getAlignment()->applyFromArray($center);
+            $sheet->getStyle("C{$rowIdx}")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
+            $sheet->getStyle("C{$rowIdx}")->getFont()->setBold(true);
+
+            foreach ($listTp as $idx => $tp) {
+                $colL = Coordinate::stringFromColumnIndex($colTpStart + $idx);
+                $row = $terisi->get($s->id.'_'.$tp->id);
+                if ($row !== null) {
+                    $val = round((float) $row->nilai, 2);
+                    $sheet->setCellValue("{$colL}{$rowIdx}", $val);
+                    $sheet->getStyle("{$colL}{$rowIdx}")->getNumberFormat()->setFormatCode('0.##');
+                    if ($val < $kkm) {
+                        $sheet->getStyle("{$colL}{$rowIdx}")->getFill()->applyFromArray([
+                            'fillType' => Fill::FILL_SOLID,
+                            'startColor' => ['rgb' => 'FEE2E2'],
+                        ]);
+                        $sheet->getStyle("{$colL}{$rowIdx}")->getFont()->getColor()->setRGB('B91C1C');
+                    }
+                }
+                $sheet->getStyle("{$colL}{$rowIdx}")->getAlignment()->applyFromArray($center);
+            }
+
+            if ($tpCount > 0) {
+                $tpStartL = Coordinate::stringFromColumnIndex($colTpStart);
+                $tpEndL = Coordinate::stringFromColumnIndex($colTpEnd);
+                $sheet->setCellValue("{$rerataL}{$rowIdx}", "=IF(COUNT({$tpStartL}{$rowIdx}:{$tpEndL}{$rowIdx})>0,AVERAGE({$tpStartL}{$rowIdx}:{$tpEndL}{$rowIdx}),\"\")");
+                $sheet->getStyle("{$rerataL}{$rowIdx}")->getNumberFormat()->setFormatCode('0.00');
+            }
+            $sheet->getStyle("{$rerataL}{$rowIdx}")->applyFromArray([
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'ECFDF5']],
+                'font' => ['bold' => true, 'color' => ['rgb' => '047857']],
+                'alignment' => $center,
+            ]);
+
+            $sheet->getRowDimension($rowIdx)->setRowHeight(20);
+            $rowIdx++;
+        }
+
+        $lastDataRow = max(12, $rowIdx - 1);
+
+        // ── Ringkasan Kelas (Rata-rata / Tertinggi / Terendah) ────────────────
+        if ($siswa->isNotEmpty() && $tpCount > 0) {
+            $summaryDefs = [
+                'RATA-RATA KELAS' => 'AVERAGE',
+                'NILAI TERTINGGI' => 'MAX',
+                'NILAI TERENDAH' => 'MIN',
+            ];
+            foreach ($summaryDefs as $label => $fn) {
+                $sheet->mergeCells("A{$rowIdx}:C{$rowIdx}");
+                $sheet->setCellValue("A{$rowIdx}", $label);
+                $sheet->getStyle("A{$rowIdx}:C{$rowIdx}")->applyFromArray([
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E2E8F0']],
+                    'font' => ['bold' => true, 'size' => 8.5, 'color' => ['rgb' => '0F172A']],
+                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT, 'vertical' => Alignment::VERTICAL_CENTER],
+                ]);
+                for ($c = $colTpStart; $c <= $colRerata; $c++) {
+                    $colL = Coordinate::stringFromColumnIndex($c);
+                    $sheet->setCellValue("{$colL}{$rowIdx}", "=IF(COUNT({$colL}12:{$colL}{$lastDataRow})>0,{$fn}({$colL}12:{$colL}{$lastDataRow}),\"\")");
+                    $sheet->getStyle("{$colL}{$rowIdx}")->getNumberFormat()->setFormatCode('0.00');
+                    $sheet->getStyle("{$colL}{$rowIdx}")->applyFromArray([
+                        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F1F5F9']],
+                        'font' => ['bold' => true, 'size' => 8.5, 'color' => ['rgb' => '0F172A']],
+                        'alignment' => $center,
+                    ]);
+                }
+                $sheet->getRowDimension($rowIdx)->setRowHeight(19);
+                $rowIdx++;
+            }
+            $lastTableRow = $rowIdx - 1;
+        } else {
+            $lastTableRow = $lastDataRow;
+        }
+
+        $sheet->getStyle("A10:{$lastCol}{$lastTableRow}")->getBorders()->getAllBorders()
+            ->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('CBD5E1');
+
+        $sheet->getColumnDimension('A')->setWidth(5);
+        $sheet->getColumnDimension('B')->setWidth(14);
+        $sheet->getColumnDimension('C')->setWidth(28);
+        for ($c = $colTpStart; $c <= $colTpEnd; $c++) {
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setWidth(10);
+        }
+        $sheet->getColumnDimension($rerataL)->setWidth(11);
+
+        $sheet->freezePane('D12');
+        $sheet->getPageSetup()
+            ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4)
+            ->setFitToWidth(1)
+            ->setFitToHeight(0);
+
+        // ── Sheet 2: Daftar Keterangan Tujuan Pembelajaran ────────────────────
+        $sheetTp = $spreadsheet->createSheet();
+        $sheetTp->setTitle('Daftar TP');
+        $sheetTp->mergeCells('A1:C1');
+        $sheetTp->setCellValue('A1', "DAFTAR TUJUAN PEMBELAJARAN — {$konteks['namaMapel']} ({$konteks['namaKelas']})");
+        $sheetTp->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 12, 'color' => ['rgb' => '0F172A']],
+            'alignment' => $center,
+        ]);
+        $sheetTp->getRowDimension(1)->setRowHeight(22);
+
+        foreach (['A' => 'No', 'B' => 'Kode TP', 'C' => 'Deskripsi Tujuan Pembelajaran'] as $col => $title) {
+            $sheetTp->setCellValue("{$col}3", $title);
+        }
+        $sheetTp->getStyle('A3:C3')->applyFromArray([
+            'fill' => $indigoFill,
+            'font' => $indigoFont,
+            'alignment' => $center,
+        ]);
+        $sheetTp->getRowDimension(3)->setRowHeight(20);
+
+        $rTp = 4;
+        foreach ($listTp as $idx => $tp) {
+            $sheetTp->setCellValue("A{$rTp}", $idx + 1);
+            $sheetTp->setCellValueExplicit("B{$rTp}", (string) $tp->kode, DataType::TYPE_STRING);
+            $sheetTp->setCellValueExplicit("C{$rTp}", (string) $tp->deskripsi, DataType::TYPE_STRING);
+            $sheetTp->getStyle("A{$rTp}:B{$rTp}")->getAlignment()->applyFromArray($center);
+            $sheetTp->getStyle("C{$rTp}")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
+            $sheetTp->getRowDimension($rTp)->setRowHeight(22);
+            $rTp++;
+        }
+        if ($rTp > 4) {
+            $sheetTp->getStyle('A3:C'.($rTp - 1))->getBorders()->getAllBorders()
+                ->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('CBD5E1');
+        }
+        $sheetTp->getColumnDimension('A')->setWidth(6);
+        $sheetTp->getColumnDimension('B')->setWidth(16);
+        $sheetTp->getColumnDimension('C')->setWidth(75);
+        $sheetTp->getPageSetup()
+            ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4)
+            ->setFitToWidth(1)
+            ->setFitToHeight(0);
+
+        $spreadsheet->setActiveSheetIndex(0);
+
+        $slug = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $konteks['namaMapel'].'-'.$konteks['namaKelas']);
+        $filename = 'nilai-formatif-'.trim((string) $slug, '-').'.xlsx';
+        $writer = new Xlsx($spreadsheet);
+
+        return response()->streamDownload(function () use ($writer): void {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
@@ -191,13 +513,260 @@ class NilaiController extends Controller
         [$user, $guru] = $this->guruTarget($request);
         $konteks = $this->konteks($request, $user, $guru);
         $periode = $this->nilai->periode();
+        $jadwal = $this->kandidatJadwal($guru, $konteks);
+        $bobot = $this->bobotTerpilih($konteks, $periode);
 
         return view('guru.nilai.input_akhir', $konteks + [
             'judul' => 'Rekap Nilai & Rapor Akhir Semester',
-            'rekap' => $this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']),
-            'bobot' => $this->bobotTerpilih($konteks, $periode),
+            'rekap' => $this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester'], $bobot),
+            'bobot' => $bobot,
+            'jadwal' => $jadwal,
             'kkm' => $this->kkm($konteks['subject_id']),
             'periode' => $periode,
+        ]);
+    }
+
+    /**
+     * Unduh template Excel (.xlsx) siap input/paste ke e-Rapor Kemendikbud:
+     *   - Sheet 1 "Import e-Rapor"     : No, NISN, Nama Siswa, Nilai Akhir (bulat 0–100),
+     *                                    Capaian Kompetensi Tertinggi (≤300 char),
+     *                                    Perlu Peningkatan (≤300 char).
+     *   - Sheet 2 "Rincian Komponen"   : Sumatif LM (TP), STS, SAS, Praktik, Nilai Asli (desimal),
+     *                                    Nilai Rapor (bulat), beserta metadata bobot & KKTP.
+     */
+    public function akhirEraporExcel(Request $request): StreamedResponse
+    {
+        [$user, $guru] = $this->guruTarget($request);
+        $konteks = $this->konteks($request, $user, $guru);
+        $periode = $this->nilai->periode();
+        $bobot = $this->bobotTerpilih($konteks, $periode);
+        $kktp = (float) $this->kkm($konteks['subject_id']);
+        $rekap = $this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester'], $bobot);
+        $siswa = $konteks['siswa']->values();
+
+        $setting = AppSetting::instance();
+        $tahun = AcademicYear::query()->whereKey($periode['tahun'])->value('name')
+            ?? $setting->academicYear?->name
+            ?? '-';
+        $semester = AcademicSemester::query()->whereKey($periode['semester'])->value('semester')
+            ?? $setting->academicSemester?->semester
+            ?? '-';
+
+        $spreadsheet = new Spreadsheet;
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+
+        $center = ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true];
+        $indigoFill = ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F46E5']];
+        $indigoFont = ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => 'FFFFFF']];
+
+        // ── Sheet 1: Import e-Rapor ───────────────────────────────────────────
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Import e-Rapor');
+        $lastCol = 'F';
+
+        $sheet->mergeCells("A1:{$lastCol}1");
+        $sheet->setCellValue('A1', strtoupper($setting->namaSekolah()));
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 14, 'color' => ['rgb' => '0F172A']],
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        $sheet->mergeCells("A2:{$lastCol}2");
+        $sheet->setCellValue('A2', 'FORMAT NILAI AKHIR SIAP INPUT e-RAPOR KEMENDIKBUD (KURIKULUM MERDEKA)');
+        $sheet->getStyle('A2')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 11, 'color' => ['rgb' => '334155']],
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(20);
+
+        $sheet->mergeCells("A3:{$lastCol}3");
+        $sheet->setCellValue('A3', "Mapel: {$konteks['namaMapel']}  |  Kelas: {$konteks['namaKelas']}  |  Tahun: {$tahun} ({$semester})  |  KKTP: {$kktp}");
+        $sheet->getStyle('A3')->applyFromArray([
+            'font' => ['italic' => true, 'size' => 9.5, 'color' => ['rgb' => '475569']],
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(3)->setRowHeight(17);
+        $sheet->getRowDimension(4)->setRowHeight(8);
+
+        $headers = [
+            'A' => 'No',
+            'B' => 'NISN',
+            'C' => 'Nama Siswa',
+            'D' => 'Nilai Akhir (Bulat)',
+            'E' => 'Capaian Kompetensi Tertinggi (≤300 char)',
+            'F' => 'Perlu Peningkatan (≤300 char)',
+        ];
+        foreach ($headers as $col => $title) {
+            $sheet->setCellValue("{$col}5", $title);
+        }
+        $sheet->getStyle("A5:{$lastCol}5")->applyFromArray([
+            'fill' => $indigoFill,
+            'font' => $indigoFont,
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(5)->setRowHeight(28);
+
+        $rowIdx = 6;
+        foreach ($siswa as $i => $s) {
+            $r = $rekap->get($s->id);
+            $naRaw = $r['nilai_akhir'] ?? null;
+            $naBulat = $naRaw === null ? null : (int) round((float) $naRaw, 0);
+            $desk = \App\Models\NilaiGuru::deskripsiTerpisah(
+                $r['tertinggi'] ?? null,
+                $r['terendah'] ?? null,
+                $r['nilai_tertinggi'] ?? null,
+                $r['nilai_terendah'] ?? null,
+                $kktp,
+                300,
+            );
+
+            $sheet->setCellValue("A{$rowIdx}", $i + 1);
+            $sheet->setCellValueExplicit("B{$rowIdx}", (string) ($s->nisn ?? ''), DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit("C{$rowIdx}", (string) $s->name, DataType::TYPE_STRING);
+            if ($naBulat !== null) {
+                $sheet->setCellValue("D{$rowIdx}", $naBulat);
+                $sheet->getStyle("D{$rowIdx}")->getNumberFormat()->setFormatCode('0');
+            }
+            $sheet->setCellValueExplicit("E{$rowIdx}", $desk['tinggi'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit("F{$rowIdx}", $desk['rendah'], DataType::TYPE_STRING);
+
+            if ($i % 2 === 1) {
+                $sheet->getStyle("A{$rowIdx}:F{$rowIdx}")->getFill()->applyFromArray([
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => 'F8FAFC'],
+                ]);
+            }
+
+            $sheet->getStyle("A{$rowIdx}:B{$rowIdx}")->getAlignment()->applyFromArray($center);
+            $sheet->getStyle("C{$rowIdx}")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
+            $sheet->getStyle("C{$rowIdx}")->getFont()->setBold(true);
+            $sheet->getStyle("D{$rowIdx}")->applyFromArray([
+                'alignment' => $center,
+                'font' => [
+                    'bold' => true,
+                    'color' => ['rgb' => ($naBulat !== null && $naBulat < $kktp) ? 'B91C1C' : '047857'],
+                ],
+            ]);
+            $sheet->getStyle("E{$rowIdx}:F{$rowIdx}")->getAlignment()
+                ->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
+            $sheet->getStyle("E{$rowIdx}:F{$rowIdx}")->getFont()->setSize(9);
+
+            $sheet->getRowDimension($rowIdx)->setRowHeight(32);
+            $rowIdx++;
+        }
+
+        $lastRow = max(6, $rowIdx - 1);
+        $sheet->getStyle("A5:{$lastCol}{$lastRow}")->getBorders()->getAllBorders()
+            ->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('CBD5E1');
+
+        foreach (['A' => 5, 'B' => 15, 'C' => 28, 'D' => 14, 'E' => 46, 'F' => 46] as $col => $w) {
+            $sheet->getColumnDimension($col)->setWidth($w);
+        }
+        $sheet->freezePane('D6');
+        $sheet->getPageSetup()
+            ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4)
+            ->setFitToWidth(1)
+            ->setFitToHeight(0);
+
+        // ── Sheet 2: Rincian Komponen ─────────────────────────────────────────
+        $sheet2 = $spreadsheet->createSheet();
+        $sheet2->setTitle('Rincian Komponen');
+        $lastCol2 = 'I';
+
+        $sheet2->mergeCells("A1:{$lastCol2}1");
+        $sheet2->setCellValue('A1', "RINCIAN KOMPONEN NILAI AKHIR — {$konteks['namaMapel']} ({$konteks['namaKelas']})");
+        $sheet2->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 12, 'color' => ['rgb' => '0F172A']],
+            'alignment' => $center,
+        ]);
+        $sheet2->getRowDimension(1)->setRowHeight(22);
+
+        $sheet2->mergeCells("A2:{$lastCol2}2");
+        $sheet2->setCellValue('A2', "Bobot: Sumatif LM (TP) {$bobot['proses']}%  |  STS {$bobot['sts']}%  |  SAS {$bobot['sas']}%  |  Praktik {$bobot['praktik']}%  |  KKTP {$kktp}");
+        $sheet2->getStyle('A2')->applyFromArray([
+            'font' => ['italic' => true, 'size' => 9.5, 'color' => ['rgb' => '475569']],
+            'alignment' => $center,
+        ]);
+        $sheet2->getRowDimension(2)->setRowHeight(17);
+
+        $headers2 = [
+            'A' => 'No',
+            'B' => 'NISN',
+            'C' => 'Nama Siswa',
+            'D' => 'Sumatif LM (TP)',
+            'E' => 'STS',
+            'F' => 'SAS',
+            'G' => 'Praktik',
+            'H' => 'Nilai Asli (Desimal)',
+            'I' => 'Nilai Rapor (Bulat)',
+        ];
+        foreach ($headers2 as $col => $title) {
+            $sheet2->setCellValue("{$col}4", $title);
+        }
+        $sheet2->getStyle("A4:{$lastCol2}4")->applyFromArray([
+            'fill' => $indigoFill,
+            'font' => $indigoFont,
+            'alignment' => $center,
+        ]);
+        $sheet2->getRowDimension(4)->setRowHeight(24);
+
+        $r2 = 5;
+        foreach ($siswa as $i => $s) {
+            $r = $rekap->get($s->id);
+            $komp = $r['komponen'] ?? [];
+            $naRaw = $r['nilai_akhir'] ?? null;
+            $naBulat = $naRaw === null ? null : (int) round((float) $naRaw, 0);
+
+            $sheet2->setCellValue("A{$r2}", $i + 1);
+            $sheet2->setCellValueExplicit("B{$r2}", (string) ($s->nisn ?? ''), DataType::TYPE_STRING);
+            $sheet2->setCellValueExplicit("C{$r2}", (string) $s->name, DataType::TYPE_STRING);
+            foreach (['D' => 'proses', 'E' => 'sts', 'F' => 'sas', 'G' => 'praktik'] as $col => $k) {
+                if (isset($komp[$k]) && $komp[$k] !== null) {
+                    $sheet2->setCellValue("{$col}{$r2}", round((float) $komp[$k], 2));
+                    $sheet2->getStyle("{$col}{$r2}")->getNumberFormat()->setFormatCode('0.##');
+                }
+            }
+            if ($naRaw !== null) {
+                $sheet2->setCellValue("H{$r2}", round((float) $naRaw, 2));
+                $sheet2->getStyle("H{$r2}")->getNumberFormat()->setFormatCode('0.00');
+                $sheet2->setCellValue("I{$r2}", $naBulat);
+                $sheet2->getStyle("I{$r2}")->getNumberFormat()->setFormatCode('0');
+            }
+
+            $sheet2->getStyle("A{$r2}:B{$r2}")->getAlignment()->applyFromArray($center);
+            $sheet2->getStyle("C{$r2}")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
+            $sheet2->getStyle("D{$r2}:I{$r2}")->getAlignment()->applyFromArray($center);
+            $sheet2->getStyle("I{$r2}")->getFont()->setBold(true)->getColor()
+                ->setRGB(($naBulat !== null && $naBulat < $kktp) ? 'B91C1C' : '047857');
+            $sheet2->getRowDimension($r2)->setRowHeight(19);
+            $r2++;
+        }
+
+        $lastRow2 = max(5, $r2 - 1);
+        $sheet2->getStyle("A4:{$lastCol2}{$lastRow2}")->getBorders()->getAllBorders()
+            ->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('CBD5E1');
+        foreach (['A' => 5, 'B' => 15, 'C' => 28, 'D' => 14, 'E' => 10, 'F' => 10, 'G' => 10, 'H' => 16, 'I' => 16] as $col => $w) {
+            $sheet2->getColumnDimension($col)->setWidth($w);
+        }
+        $sheet2->freezePane('D5');
+        $sheet2->getPageSetup()
+            ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4)
+            ->setFitToWidth(1)
+            ->setFitToHeight(0);
+
+        $spreadsheet->setActiveSheetIndex(0);
+
+        $slug = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $konteks['namaMapel'].'-'.$konteks['namaKelas']);
+        $filename = 'erapor-'.trim((string) $slug, '-').'.xlsx';
+        $writer = new Xlsx($spreadsheet);
+
+        return response()->streamDownload(function () use ($writer): void {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
@@ -206,23 +775,32 @@ class NilaiController extends Controller
         [$user, $guru] = $this->guruTarget($request);
         $konteks = $this->konteks($request, $user, $guru);
         $periode = $this->nilai->periode();
+        $bobot = $this->bobotTerpilih($konteks, $periode);
+        $rekap = $this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester'], $bobot);
 
-        $view = view('guru.nilai.rekap', $konteks + [
+        $data = $konteks + [
             'judul' => 'Rekap Nilai '.$konteks['namaMapel'].' — '.$konteks['namaKelas'],
-            'rekap' => $this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']),
+            'rekap' => $rekap,
+            'bobot' => $bobot,
             'kkm' => $this->kkm($konteks['subject_id']),
             'periode' => $periode,
             'setting' => AppSetting::instance(),
             'tahunAjaran' => AcademicYear::query()->whereKey($periode['tahun'])->value('name'),
             'semesterNama' => AcademicSemester::query()->whereKey($periode['semester'])->value('semester'),
-        ]);
+        ];
+
+        $slug = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $konteks['namaMapel'].'-'.$konteks['namaKelas']);
+        $filename = 'rekap-nilai-'.trim((string) $slug, '-');
 
         if ($request->query('format') === 'pdf') {
-            return app(DocumentPdfService::class)
-                ->download($view, 'rekap-nilai-'.$konteks['namaMapel'].'-'.$konteks['namaKelas'].'.pdf', 'landscape');
+            return app(DocumentPdfService::class)->download(view('guru.nilai.rekap_pdf', $data), $filename, 'landscape');
         }
 
-        return $view;
+        if ($request->query('format') === 'stream') {
+            return app(DocumentPdfService::class)->stream(view('guru.nilai.rekap_pdf', $data), $filename, 'landscape');
+        }
+
+        return view('guru.nilai.rekap', $data);
     }
 
     public function rekapCsv(Request $request): StreamedResponse
@@ -446,6 +1024,157 @@ class NilaiController extends Controller
         });
     }
 
+    /**
+     * Impor Nilai Formatif (Proses) dari file Excel hasil unduhan prosesExcel().
+     * Mencocokkan kolom berdasarkan Kode TP (baris 11) dan siswa berdasarkan
+     * NISN (kolom B) atau fallback nama (kolom C). Sel kosong dilewati agar
+     * impor parsial tidak menghapus nilai yang sudah tersimpan.
+     */
+    public function importProsesExcel(Request $request): JsonResponse
+    {
+        [$user, $guru] = $this->guruTarget($request);
+        $konteks = $this->validasi($request);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:5120'],
+        ], [
+            'file.required' => 'Pilih file Excel (.xlsx/.xls) terlebih dahulu.',
+            'file.mimes' => 'Format file harus .xlsx atau .xls hasil unduhan Excel.',
+        ]);
+
+        return $this->jalankan(function () use ($request, $guru, $konteks) {
+            $periode = $this->nilai->periode();
+            $kelas = Classroom::query()->findOrFail($konteks['classroom_id']);
+            $listTp = $this->tpUntuk($konteks['subject_id'], $guru->id, (string) $kelas->level, $periode);
+            $siswaList = $kelas->students()->orderBy('name')->get(['id', 'nisn', 'name']);
+
+            $tpByKode = [];
+            foreach ($listTp as $tp) {
+                $tpByKode[mb_strtoupper(trim((string) $tp->kode))] = (int) $tp->id;
+            }
+
+            $siswaByNisn = [];
+            $siswaByNama = [];
+            foreach ($siswaList as $s) {
+                $nisn = trim((string) ($s->nisn ?? ''));
+                if ($nisn !== '' && $nisn !== '-') {
+                    $siswaByNisn[$nisn] = (int) $s->id;
+                }
+                $siswaByNama[mb_strtolower(trim((string) $s->name))] = (int) $s->id;
+            }
+
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($request->file('file')->getRealPath());
+            $sheet = $spreadsheet->getSheetByName('Nilai Formatif') ?? $spreadsheet->getActiveSheet();
+
+            // Peta kolom Kode TP dari baris header 11 (mulai kolom D = 4).
+            $highestColIdx = Coordinate::columnIndexFromString($sheet->getHighestColumn());
+            $tpCols = [];
+            $tpTidakDikenal = [];
+            for ($c = 4; $c <= $highestColIdx; $c++) {
+                $header = trim((string) $sheet->getCell([$c, 11])->getCalculatedValue());
+                if ($header === '' || mb_strtoupper($header) === 'RERATA') {
+                    continue;
+                }
+                $key = mb_strtoupper($header);
+                if (isset($tpByKode[$key])) {
+                    $tpCols[$c] = $tpByKode[$key];
+                } else {
+                    $tpTidakDikenal[] = $header;
+                }
+            }
+
+            if ($tpCols === []) {
+                throw new InvalidArgumentException('Kolom Tujuan Pembelajaran (TP) pada baris 11 tidak ditemukan atau tidak cocok dengan mapel/kelas ini.');
+            }
+
+            $highestRow = $sheet->getHighestRow();
+            $matriks = [];
+            $barisCocok = 0;
+            $siswaDilewati = [];
+            $nilaiTidakValid = 0;
+
+            for ($r = 12; $r <= $highestRow; $r++) {
+                $marker = mb_strtoupper(trim((string) $sheet->getCell([1, $r])->getCalculatedValue()));
+                if (str_starts_with($marker, 'RATA-RATA') || str_starts_with($marker, 'NILAI ')) {
+                    break;
+                }
+
+                $nisnRaw = trim((string) $sheet->getCell([2, $r])->getFormattedValue());
+                $namaRaw = trim((string) $sheet->getCell([3, $r])->getCalculatedValue());
+
+                if (($nisnRaw === '' || $nisnRaw === '-') && $namaRaw === '') {
+                    continue;
+                }
+
+                $studentId = null;
+                if ($nisnRaw !== '' && $nisnRaw !== '-' && isset($siswaByNisn[$nisnRaw])) {
+                    $studentId = $siswaByNisn[$nisnRaw];
+                } elseif ($namaRaw !== '' && isset($siswaByNama[mb_strtolower($namaRaw)])) {
+                    $studentId = $siswaByNama[mb_strtolower($namaRaw)];
+                }
+
+                if ($studentId === null) {
+                    $siswaDilewati[] = $namaRaw !== '' ? $namaRaw : $nisnRaw;
+
+                    continue;
+                }
+
+                $barisPunyaNilai = false;
+                foreach ($tpCols as $c => $tpId) {
+                    $raw = $sheet->getCell([$c, $r])->getCalculatedValue();
+                    if ($raw === null || trim((string) $raw) === '') {
+                        continue;
+                    }
+                    $str = str_replace(',', '.', trim((string) $raw));
+                    if (! is_numeric($str)) {
+                        $nilaiTidakValid++;
+
+                        continue;
+                    }
+                    $val = round((float) $str, 2);
+                    if ($val < 0.0 || $val > 100.0) {
+                        $nilaiTidakValid++;
+
+                        continue;
+                    }
+                    $matriks[$studentId][$tpId] = $val;
+                    $barisPunyaNilai = true;
+                }
+
+                if ($barisPunyaNilai) {
+                    $barisCocok++;
+                }
+            }
+
+            if ($matriks === []) {
+                throw new InvalidArgumentException('Tidak ada nilai valid (0–100) yang dapat diimpor dari file tersebut.');
+            }
+
+            $tersimpan = $this->simpanProses->execute($guru, $konteks + ['nilai' => $matriks]);
+
+            $pesan = "Impor berhasil: {$tersimpan} nilai dari {$barisCocok} siswa tersimpan.";
+            if ($siswaDilewati !== []) {
+                $pesan .= ' '.count($siswaDilewati).' siswa tidak dikenali di kelas ini.';
+            }
+            if ($tpTidakDikenal !== []) {
+                $pesan .= ' Kolom TP dilewati: '.implode(', ', array_unique($tpTidakDikenal)).'.';
+            }
+            if ($nilaiTidakValid > 0) {
+                $pesan .= " {$nilaiTidakValid} sel tidak valid (bukan 0–100) dilewati.";
+            }
+
+            return [
+                'success' => true,
+                'message' => $pesan,
+                'tersimpan' => $tersimpan,
+                'baris_cocok' => $barisCocok,
+                'siswa_dilewati' => $siswaDilewati,
+                'tp_tidak_dikenal' => array_values(array_unique($tpTidakDikenal)),
+                'nilai_tidak_valid' => $nilaiTidakValid,
+            ];
+        });
+    }
+
     public function saveProses(Request $request): JsonResponse
     {
         [$user, $guru] = $this->guruTarget($request);
@@ -455,6 +1184,333 @@ class NilaiController extends Controller
             $tersimpan = $this->simpanProses->execute($guru, $konteks + ['nilai' => (array) $request->input('nilai', [])]);
 
             return $this->sukses('Buku nilai formatif', $tersimpan, $user);
+        });
+    }
+
+    /**
+     * Unduh Excel (.xlsx) Nilai STS lengkap dengan nilai referensi CBT,
+     * formula Status ketuntasan, dan ringkasan Rata-rata / Tertinggi / Terendah.
+     */
+    public function stsExcel(Request $request): StreamedResponse
+    {
+        [$user, $guru] = $this->guruTarget($request);
+        $konteks = $this->konteks($request, $user, $guru);
+        $periode = $this->nilai->periode();
+        $jadwal = $this->kandidatJadwal($guru, $konteks);
+        $cbt = $this->imporCbt->pratinjau($jadwal, $konteks['classroom_id']);
+        $terisi = $this->nilai->sumatif('sts', $konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']);
+        $siswa = $konteks['siswa']->values();
+        $kkm = $this->kkm($konteks['subject_id']);
+
+        $setting = AppSetting::instance();
+        $tahun = AcademicYear::query()->whereKey($periode['tahun'])->value('name')
+            ?? $setting->academicYear?->name
+            ?? '-';
+        $semester = AcademicSemester::query()->whereKey($periode['semester'])->value('semester')
+            ?? $setting->academicSemester?->semester
+            ?? '-';
+
+        $spreadsheet = new Spreadsheet;
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Nilai STS');
+
+        $lastCol = 'G';
+        $center = ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true];
+        $indigoFill = ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F46E5']];
+        $indigoFont = ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => 'FFFFFF']];
+
+        // ── Kop Laporan ───────────────────────────────────────────────────────
+        $sheet->mergeCells("A1:{$lastCol}1");
+        $sheet->setCellValue('A1', strtoupper($setting->namaSekolah()));
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 14, 'color' => ['rgb' => '0F172A']],
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        $sheet->mergeCells("A2:{$lastCol}2");
+        $sheet->setCellValue('A2', 'DAFTAR NILAI SUMATIF TENGAH SEMESTER (STS)');
+        $sheet->getStyle('A2')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 11.5, 'color' => ['rgb' => '334155']],
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(20);
+
+        $sheet->mergeCells("A3:{$lastCol}3");
+        $sheet->setCellValue('A3', "Tahun Pelajaran: {$tahun} | Semester: {$semester}");
+        $sheet->getStyle('A3')->applyFromArray([
+            'font' => ['italic' => true, 'size' => 9.5, 'color' => ['rgb' => '475569']],
+            'alignment' => $center,
+        ]);
+        $sheet->getRowDimension(3)->setRowHeight(17);
+        $sheet->getRowDimension(4)->setRowHeight(8);
+
+        $meta = [
+            5 => ['MATA PELAJARAN', ': '.$konteks['namaMapel']],
+            6 => ['KELAS', ': '.$konteks['namaKelas']],
+            7 => ['GURU PENGAMPU', ': '.$guru->name],
+            8 => ['KKM / TANGGAL', ': '.$kkm.'  |  '.now()->format('d/m/Y, H.i.s')],
+        ];
+        foreach ($meta as $r => [$lbl, $val]) {
+            $sheet->mergeCells("A{$r}:B{$r}");
+            $sheet->mergeCells("C{$r}:{$lastCol}{$r}");
+            $sheet->setCellValue("A{$r}", $lbl);
+            $sheet->setCellValue("C{$r}", $val);
+            $sheet->getStyle("A{$r}:B{$r}")->getFont()->setBold(true)->setSize(9);
+            $sheet->getStyle("C{$r}")->getFont()->setSize(9);
+            $sheet->getRowDimension($r)->setRowHeight(16);
+        }
+        $sheet->getRowDimension(9)->setRowHeight(8);
+
+        // ── Header 2 Baris ────────────────────────────────────────────────────
+        foreach (['A' => 'No', 'B' => 'NISN', 'C' => 'Nama Siswa'] as $col => $title) {
+            $sheet->mergeCells("{$col}10:{$col}11");
+            $sheet->setCellValue("{$col}10", $title);
+            $sheet->getStyle("{$col}10:{$col}11")->applyFromArray([
+                'fill' => $indigoFill,
+                'font' => $indigoFont,
+                'alignment' => $center,
+            ]);
+        }
+
+        $sheet->mergeCells('D10:F10');
+        $sheet->setCellValue('D10', 'Penilaian STS');
+        $sheet->getStyle('D10:F10')->applyFromArray([
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'C7D2FE']],
+            'font' => ['bold' => true, 'size' => 9, 'color' => ['rgb' => '1E1B4B']],
+            'alignment' => $center,
+        ]);
+        foreach (['D' => 'Nilai CBT', 'E' => 'Nilai STS', 'F' => 'Sumber'] as $col => $lbl) {
+            $sheet->setCellValue("{$col}11", $lbl);
+            $sheet->getStyle("{$col}11")->applyFromArray([
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EEF2FF']],
+                'font' => ['bold' => true, 'size' => 8.5, 'color' => ['rgb' => '1E293B']],
+                'alignment' => $center,
+            ]);
+        }
+
+        $sheet->mergeCells('G10:G11');
+        $sheet->setCellValue('G10', 'Status');
+        $sheet->getStyle('G10:G11')->applyFromArray([
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '10B981']],
+            'font' => ['bold' => true, 'size' => 9.5, 'color' => ['rgb' => 'FFFFFF']],
+            'alignment' => $center,
+        ]);
+
+        $sheet->getRowDimension(10)->setRowHeight(21);
+        $sheet->getRowDimension(11)->setRowHeight(20);
+
+        // ── Baris Data Siswa ──────────────────────────────────────────────────
+        $rowIdx = 12;
+        foreach ($siswa as $i => $s) {
+            $row = $terisi->get($s->id);
+            $darCbt = $cbt->get($s->id);
+
+            $sheet->setCellValue("A{$rowIdx}", $i + 1);
+            $sheet->setCellValueExplicit("B{$rowIdx}", (string) ($s->nisn ?? '-'), DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit("C{$rowIdx}", (string) $s->name, DataType::TYPE_STRING);
+
+            if ($i % 2 === 1) {
+                $sheet->getStyle("A{$rowIdx}:C{$rowIdx}")->getFill()->applyFromArray([
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => 'F8FAFC'],
+                ]);
+            }
+
+            if ($darCbt !== null) {
+                $sheet->setCellValue("D{$rowIdx}", round((float) $darCbt['nilai'], 2));
+                $sheet->getStyle("D{$rowIdx}")->getNumberFormat()->setFormatCode('0.##');
+            }
+
+            if ($row !== null) {
+                $val = round((float) $row->nilai, 2);
+                $sheet->setCellValue("E{$rowIdx}", $val);
+                $sheet->getStyle("E{$rowIdx}")->getNumberFormat()->setFormatCode('0.##');
+                $sheet->setCellValueExplicit("F{$rowIdx}", $row->sumber === 'cbt' ? 'CBT' : 'Manual', DataType::TYPE_STRING);
+                if ($val < $kkm) {
+                    $sheet->getStyle("E{$rowIdx}")->getFill()->applyFromArray([
+                        'fillType' => Fill::FILL_SOLID,
+                        'startColor' => ['rgb' => 'FEE2E2'],
+                    ]);
+                    $sheet->getStyle("E{$rowIdx}")->getFont()->setBold(true)->getColor()->setRGB('B91C1C');
+                } else {
+                    $sheet->getStyle("E{$rowIdx}")->getFont()->setBold(true)->getColor()->setRGB('047857');
+                }
+            }
+
+            $sheet->setCellValue("G{$rowIdx}", "=IF(E{$rowIdx}=\"\",\"Belum diisi\",IF(E{$rowIdx}>={$kkm},\"Tuntas\",\"Belum Tuntas\"))");
+            $sheet->getStyle("A{$rowIdx}:B{$rowIdx}")->getAlignment()->applyFromArray($center);
+            $sheet->getStyle("C{$rowIdx}")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
+            $sheet->getStyle("C{$rowIdx}")->getFont()->setBold(true);
+            $sheet->getStyle("D{$rowIdx}:G{$rowIdx}")->getAlignment()->applyFromArray($center);
+
+            $sheet->getRowDimension($rowIdx)->setRowHeight(20);
+            $rowIdx++;
+        }
+
+        $lastDataRow = max(12, $rowIdx - 1);
+
+        // ── Ringkasan Kelas ───────────────────────────────────────────────────
+        if ($siswa->isNotEmpty()) {
+            $summaryDefs = [
+                'RATA-RATA KELAS' => 'AVERAGE',
+                'NILAI TERTINGGI' => 'MAX',
+                'NILAI TERENDAH' => 'MIN',
+            ];
+            foreach ($summaryDefs as $label => $fn) {
+                $sheet->mergeCells("A{$rowIdx}:C{$rowIdx}");
+                $sheet->setCellValue("A{$rowIdx}", $label);
+                $sheet->getStyle("A{$rowIdx}:C{$rowIdx}")->applyFromArray([
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E2E8F0']],
+                    'font' => ['bold' => true, 'size' => 8.5, 'color' => ['rgb' => '0F172A']],
+                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT, 'vertical' => Alignment::VERTICAL_CENTER],
+                ]);
+                foreach (['D', 'E'] as $colL) {
+                    $sheet->setCellValue("{$colL}{$rowIdx}", "=IF(COUNT({$colL}12:{$colL}{$lastDataRow})>0,{$fn}({$colL}12:{$colL}{$lastDataRow}),\"\")");
+                    $sheet->getStyle("{$colL}{$rowIdx}")->getNumberFormat()->setFormatCode('0.00');
+                }
+                $sheet->getStyle("D{$rowIdx}:G{$rowIdx}")->applyFromArray([
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F1F5F9']],
+                    'font' => ['bold' => true, 'size' => 8.5, 'color' => ['rgb' => '0F172A']],
+                    'alignment' => $center,
+                ]);
+                $sheet->getRowDimension($rowIdx)->setRowHeight(19);
+                $rowIdx++;
+            }
+            $lastTableRow = $rowIdx - 1;
+        } else {
+            $lastTableRow = $lastDataRow;
+        }
+
+        $sheet->getStyle("A10:{$lastCol}{$lastTableRow}")->getBorders()->getAllBorders()
+            ->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('CBD5E1');
+
+        foreach (['A' => 5, 'B' => 15, 'C' => 30, 'D' => 12, 'E' => 12, 'F' => 11, 'G' => 16] as $col => $w) {
+            $sheet->getColumnDimension($col)->setWidth($w);
+        }
+        $sheet->freezePane('D12');
+        $sheet->getPageSetup()
+            ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4)
+            ->setFitToWidth(1)
+            ->setFitToHeight(0);
+
+        $slug = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $konteks['namaMapel'].'-'.$konteks['namaKelas']);
+        $filename = 'nilai-sts-'.trim((string) $slug, '-').'.xlsx';
+        $writer = new Xlsx($spreadsheet);
+
+        return response()->streamDownload(function () use ($writer): void {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    /**
+     * Impor Nilai STS dari file Excel hasil unduhan stsExcel().
+     * Mencocokkan siswa berdasarkan NISN (kolom B) atau fallback nama (kolom C),
+     * dan membaca kolom Nilai STS (kolom E). Sel kosong dilewati.
+     */
+    public function importStsExcel(Request $request): JsonResponse
+    {
+        [$user, $guru] = $this->guruTarget($request);
+        $konteks = $this->validasi($request);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:5120'],
+        ], [
+            'file.required' => 'Pilih file Excel (.xlsx/.xls) terlebih dahulu.',
+            'file.mimes' => 'Format file harus .xlsx atau .xls hasil unduhan Excel.',
+        ]);
+
+        return $this->jalankan(function () use ($request, $guru, $konteks) {
+            $kelas = Classroom::query()->findOrFail($konteks['classroom_id']);
+            $siswaList = $kelas->students()->orderBy('name')->get(['id', 'nisn', 'name']);
+
+            $siswaByNisn = [];
+            $siswaByNama = [];
+            foreach ($siswaList as $s) {
+                $nisn = trim((string) ($s->nisn ?? ''));
+                if ($nisn !== '' && $nisn !== '-') {
+                    $siswaByNisn[$nisn] = (int) $s->id;
+                }
+                $siswaByNama[mb_strtolower(trim((string) $s->name))] = (int) $s->id;
+            }
+
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($request->file('file')->getRealPath());
+            $sheet = $spreadsheet->getSheetByName('Nilai STS') ?? $spreadsheet->getActiveSheet();
+
+            $highestRow = $sheet->getHighestRow();
+            $nilaiMap = [];
+            $siswaDilewati = [];
+            $nilaiTidakValid = 0;
+
+            for ($r = 12; $r <= $highestRow; $r++) {
+                $marker = mb_strtoupper(trim((string) $sheet->getCell([1, $r])->getCalculatedValue()));
+                if (str_starts_with($marker, 'RATA-RATA') || str_starts_with($marker, 'NILAI ')) {
+                    break;
+                }
+
+                $nisnRaw = trim((string) $sheet->getCell([2, $r])->getFormattedValue());
+                $namaRaw = trim((string) $sheet->getCell([3, $r])->getCalculatedValue());
+                if (($nisnRaw === '' || $nisnRaw === '-') && $namaRaw === '') {
+                    continue;
+                }
+
+                $studentId = null;
+                if ($nisnRaw !== '' && $nisnRaw !== '-' && isset($siswaByNisn[$nisnRaw])) {
+                    $studentId = $siswaByNisn[$nisnRaw];
+                } elseif ($namaRaw !== '' && isset($siswaByNama[mb_strtolower($namaRaw)])) {
+                    $studentId = $siswaByNama[mb_strtolower($namaRaw)];
+                }
+
+                if ($studentId === null) {
+                    $siswaDilewati[] = $namaRaw !== '' ? $namaRaw : $nisnRaw;
+
+                    continue;
+                }
+
+                $raw = $sheet->getCell([5, $r])->getCalculatedValue(); // Kolom E = Nilai STS
+                if ($raw === null || trim((string) $raw) === '') {
+                    continue;
+                }
+                $str = str_replace(',', '.', trim((string) $raw));
+                if (! is_numeric($str)) {
+                    $nilaiTidakValid++;
+
+                    continue;
+                }
+                $val = round((float) $str, 2);
+                if ($val < 0.0 || $val > 100.0) {
+                    $nilaiTidakValid++;
+
+                    continue;
+                }
+                $nilaiMap[$studentId] = $val;
+            }
+
+            if ($nilaiMap === []) {
+                throw new InvalidArgumentException('Tidak ada nilai STS valid (0–100) yang dapat diimpor dari kolom E.');
+            }
+
+            $tersimpan = $this->simpanSumatif->execute($guru, 'sts', $konteks + ['nilai' => $nilaiMap]);
+
+            $pesan = "Impor STS berhasil: {$tersimpan} nilai siswa tersimpan.";
+            if ($siswaDilewati !== []) {
+                $pesan .= ' '.count($siswaDilewati).' siswa tidak dikenali di kelas ini.';
+            }
+            if ($nilaiTidakValid > 0) {
+                $pesan .= " {$nilaiTidakValid} sel tidak valid (bukan 0–100) dilewati.";
+            }
+
+            return [
+                'success' => true,
+                'message' => $pesan,
+                'tersimpan' => $tersimpan,
+                'siswa_dilewati' => $siswaDilewati,
+                'nilai_tidak_valid' => $nilaiTidakValid,
+            ];
         });
     }
 
@@ -469,6 +1525,211 @@ class NilaiController extends Controller
             ]);
 
             return $this->sukses('Nilai STS', $tersimpan, $user);
+        });
+    }
+
+    /**
+     * Impor Nilai SAS dari file Excel hasil unduhan rekapCsv() (deteksi dinamis
+     * baris header & kolom Nilai SAS agar kompatibel dengan/tanpa kolom Praktik).
+     * Sel kosong dilewati agar impor parsial tidak menghapus nilai SAS lama.
+     */
+    public function importAkhirExcel(Request $request): JsonResponse
+    {
+        [$user, $guru] = $this->guruTarget($request);
+        $konteks = $this->validasi($request);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:5120'],
+        ], [
+            'file.required' => 'Pilih file Excel (.xlsx/.xls) terlebih dahulu.',
+            'file.mimes' => 'Format file harus .xlsx atau .xls hasil unduhan Excel.',
+        ]);
+
+        return $this->jalankan(function () use ($request, $guru, $konteks) {
+            $periode = $this->nilai->periode();
+            $kelas = Classroom::query()->findOrFail($konteks['classroom_id']);
+            $siswaList = $kelas->students()->orderBy('name')->get(['id', 'nisn', 'name']);
+
+            $siswaByNisn = [];
+            $siswaByNama = [];
+            foreach ($siswaList as $s) {
+                $nisn = trim((string) ($s->nisn ?? ''));
+                if ($nisn !== '' && $nisn !== '-') {
+                    $siswaByNisn[$nisn] = (int) $s->id;
+                }
+                $siswaByNama[mb_strtolower(trim((string) $s->name))] = (int) $s->id;
+            }
+
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($request->file('file')->getRealPath());
+            $sheet = $spreadsheet->getActiveSheet();
+            $highestRow = $sheet->getHighestRow();
+            $highestColIdx = Coordinate::columnIndexFromString($sheet->getHighestColumn());
+
+            // Deteksi baris header & indeks kolom NISN, Nama Siswa, Nilai SAS
+            $headerRow = null;
+            $colNisn = null;
+            $colNama = null;
+            $colSas = null;
+
+            for ($r = 1; $r <= min(20, $highestRow); $r++) {
+                $foundSas = null;
+                $foundNama = null;
+                $foundNisn = null;
+                for ($c = 1; $c <= $highestColIdx; $c++) {
+                    $txt = mb_strtolower(trim((string) $sheet->getCell([$c, $r])->getCalculatedValue()));
+                    if (str_contains($txt, 'nilai sas') || $txt === 'sas') {
+                        $foundSas = $c;
+                    }
+                    if (str_contains($txt, 'nama siswa') || $txt === 'nama') {
+                        $foundNama = $c;
+                    }
+                    if ($txt === 'nisn' || $txt === 'nis') {
+                        $foundNisn = $c;
+                    }
+                }
+                if ($foundSas !== null && ($foundNama !== null || $foundNisn !== null)) {
+                    $headerRow = $r;
+                    $colSas = $foundSas;
+                    $colNama = $foundNama;
+                    $colNisn = $foundNisn;
+                    break;
+                }
+            }
+
+            if ($headerRow === null || $colSas === null) {
+                throw new InvalidArgumentException('Kolom "Nilai SAS" tidak ditemukan pada file Excel. Gunakan file hasil tombol Unduh Excel.');
+            }
+
+            $nilaiMap = [];
+            $siswaDilewati = [];
+            $nilaiTidakValid = 0;
+
+            for ($r = $headerRow + 1; $r <= $highestRow; $r++) {
+                $nisnRaw = $colNisn ? trim((string) $sheet->getCell([$colNisn, $r])->getFormattedValue()) : '';
+                $namaRaw = $colNama ? trim((string) $sheet->getCell([$colNama, $r])->getCalculatedValue()) : '';
+                if (($nisnRaw === '' || $nisnRaw === '-') && $namaRaw === '') {
+                    continue;
+                }
+
+                $studentId = null;
+                if ($nisnRaw !== '' && $nisnRaw !== '-' && isset($siswaByNisn[$nisnRaw])) {
+                    $studentId = $siswaByNisn[$nisnRaw];
+                } elseif ($namaRaw !== '' && isset($siswaByNama[mb_strtolower($namaRaw)])) {
+                    $studentId = $siswaByNama[mb_strtolower($namaRaw)];
+                }
+
+                if ($studentId === null) {
+                    $siswaDilewati[] = $namaRaw !== '' ? $namaRaw : $nisnRaw;
+
+                    continue;
+                }
+
+                $raw = $sheet->getCell([$colSas, $r])->getCalculatedValue();
+                if ($raw === null || trim((string) $raw) === '') {
+                    continue;
+                }
+                $str = str_replace(',', '.', trim((string) $raw));
+                if (! is_numeric($str)) {
+                    $nilaiTidakValid++;
+
+                    continue;
+                }
+                $val = round((float) $str, 2);
+                if ($val < 0.0 || $val > 100.0) {
+                    $nilaiTidakValid++;
+
+                    continue;
+                }
+                $nilaiMap[$studentId] = $val;
+            }
+
+            if ($nilaiMap === []) {
+                throw new InvalidArgumentException('Tidak ada nilai SAS valid (0–100) yang dapat diimpor dari file tersebut.');
+            }
+
+            $bobot = $this->bobotTerpilih($konteks, $periode);
+            $this->simpanAkhir->execute($guru, $konteks + [
+                'bobot' => $bobot,
+                'nilai_sas' => $nilaiMap,
+            ]);
+
+            $tersimpan = count($nilaiMap);
+            $pesan = "Impor SAS berhasil: {$tersimpan} nilai siswa tersimpan dan nilai akhir diperbarui.";
+            if ($siswaDilewati !== []) {
+                $pesan .= ' '.count($siswaDilewati).' siswa tidak dikenali di kelas ini.';
+            }
+            if ($nilaiTidakValid > 0) {
+                $pesan .= " {$nilaiTidakValid} sel tidak valid (bukan 0–100) dilewati.";
+            }
+
+            return [
+                'success' => true,
+                'message' => $pesan,
+                'tersimpan' => $tersimpan,
+                'siswa_dilewati' => $siswaDilewati,
+                'nilai_tidak_valid' => $nilaiTidakValid,
+            ];
+        });
+    }
+
+    /**
+     * Simpan pembobotan nilai akhir sebagai dasar perhitungan mapel × kelas × periode.
+     * Bekerja baik sebelum maupun sesudah siswa memiliki nilai; bila sudah ada baris
+     * nilai akhir tersimpan, nilai rapor langsung dihitung ulang dengan bobot baru.
+     */
+    public function saveBobot(Request $request): JsonResponse
+    {
+        [$user, $guru] = $this->guruTarget($request);
+        $konteks = $this->validasi($request);
+
+        return $this->jalankan(function () use ($guru, $request, $konteks) {
+            $raw = (array) $request->input('bobot', []);
+            $bobot = [
+                'proses' => max(0, min(100, (int) ($raw['proses'] ?? 0))),
+                'sts' => max(0, min(100, (int) ($raw['sts'] ?? 0))),
+                'sas' => max(0, min(100, (int) ($raw['sas'] ?? 0))),
+                'praktik' => max(0, min(100, (int) ($raw['praktik'] ?? 0))),
+            ];
+
+            $total = array_sum($bobot);
+            if ($total !== 100) {
+                throw new InvalidArgumentException("Total pembobotan harus 100% (saat ini {$total}%).");
+            }
+
+            $periode = $this->nilai->periode();
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('nilai_bobot')) {
+                DB::table('nilai_bobot')->updateOrInsert(
+                    [
+                        'subject_id' => $konteks['subject_id'],
+                        'classroom_id' => $konteks['classroom_id'],
+                        'academic_year_id' => $periode['tahun'],
+                        'academic_semester_id' => $periode['semester'],
+                    ],
+                    [
+                        'teacher_id' => $guru->id,
+                        'bobot_proses' => $bobot['proses'],
+                        'bobot_sts' => $bobot['sts'],
+                        'bobot_sas' => $bobot['sas'],
+                        'bobot_praktik' => $bobot['praktik'],
+                        'updated_at' => now(),
+                        'created_at' => now(),
+                    ]
+                );
+            }
+
+            $tersimpan = $this->simpanAkhir->execute($guru, $konteks + [
+                'bobot' => $bobot,
+                'nilai_sas' => [],
+            ]);
+
+            return [
+                'success' => true,
+                'message' => "Pembobotan tersimpan ({$bobot['proses']}% / {$bobot['sts']}% / {$bobot['sas']}% / {$bobot['praktik']}%)."
+                    .($tersimpan > 0 ? " {$tersimpan} nilai akhir dihitung ulang." : ''),
+                'bobot' => $bobot,
+                'tersimpan' => $tersimpan,
+            ];
         });
     }
 
@@ -579,6 +1840,24 @@ class NilaiController extends Controller
      */
     private function bobotTerpilih(array $konteks, array $periode): array
     {
+        if (\Illuminate\Support\Facades\Schema::hasTable('nilai_bobot')) {
+            $pref = DB::table('nilai_bobot')
+                ->where('subject_id', $konteks['subject_id'])
+                ->where('classroom_id', $konteks['classroom_id'])
+                ->where('academic_year_id', $periode['tahun'])
+                ->where('academic_semester_id', $periode['semester'])
+                ->first();
+
+            if ($pref !== null) {
+                return [
+                    'proses' => (int) $pref->bobot_proses,
+                    'sts' => (int) $pref->bobot_sts,
+                    'sas' => (int) $pref->bobot_sas,
+                    'praktik' => (int) $pref->bobot_praktik,
+                ];
+            }
+        }
+
         $tersimpan = $this->nilai->sumatif('akhir', $konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester'])->first();
 
         return $tersimpan === null

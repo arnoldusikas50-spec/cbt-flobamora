@@ -16,8 +16,9 @@ class StoreKartusoalItemRequest extends FormRequest
     }
 
     /**
-     * Item boleh berupa tautan ke butir bank soal atau blueprint yang ditulis langsung
-     * di kisi-kisi (CI4: butir_soal/opsi_json/jawaban_benar_json pada cbt_kartu_soal_item).
+     * Item kartu soal berfokus pada kisi-kisi / indikator soal.
+     * Tetap menerima tautan soal_id atau butir_soal untuk kompatibilitas API lama,
+     * tetapi indikator_soal sudah cukup tanpa harus mengisi butir soal.
      */
     public function withValidator(Validator $validator): void
     {
@@ -28,11 +29,12 @@ class StoreKartusoalItemRequest extends FormRequest
 
             $hasSoal = (int) $this->input('soal_id') > 0;
             $hasButir = trim(strip_tags((string) $this->input('butir_soal'))) !== '';
+            $hasIndikator = trim(strip_tags((string) $this->input('indikator_soal'))) !== '';
 
-            if (! $hasSoal && ! $hasButir) {
+            if (! $hasSoal && ! $hasButir && ! $hasIndikator) {
                 $validator->errors()->add(
-                    'soal_id',
-                    'Pilih butir soal dari bank soal atau tulis isi butir soal pada kisi-kisi.'
+                    'indikator_soal',
+                    'Indikator soal wajib diisi pada kisi-kisi kartu soal.'
                 );
             }
         });

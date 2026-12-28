@@ -41,6 +41,9 @@ class PenugasanGuruService
     /** @var array<int, array<int, array<int, int>>> guru => mapel => [classroom_id] */
     private array $tugasMemo = [];
 
+    /** @var Collection<int, int>|null */
+    private ?Collection $idsKelasMemo = null;
+
     /** @var array<string, int>|null nama kelas (lowercase) => id */
     private ?array $petaNamaKelas = null;
 
@@ -170,11 +173,20 @@ class PenugasanGuruService
             }
         }
 
-        $dariLevel = $tingkat->isEmpty()
+        $dariTugas = collect($this->kelasPerTugas($guru)[$subjectId] ?? [])
+            ->filter(fn (int $id) => $this->idsKelas()->contains($id))
+            ->values();
+
+        // Perluasan level hanya untuk mapel tanpa penugasan eksplisit — bank
+        // lama dari migrasi CI4. Kalau guru sudah ditugaskan kelas tertentu,
+        // level bank tidak boleh menyeret semua kelas setingkat ikut muncul.
+        $dariLevel = $tingkat->isEmpty() || $dariTugas->isNotEmpty()
             ? collect()
             : Classroom::query()->whereIn('level', $tingkat->unique())->pluck('id');
 
-        $dariTugas = collect($this->kelasPerTugas($guru)[$subjectId] ?? []);
+        $eksplisit = $eksplisit
+            ->filter(fn (int $id) => $this->idsKelas()->contains($id))
+            ->values();
 
         return $eksplisit->merge($dariLevel)->merge($dariTugas)->unique()->values();
     }
@@ -253,6 +265,17 @@ class PenugasanGuruService
         if ($id !== null) {
             $ids[] = $id;
         }
+    }
+
+    /**
+     * Id kelas yang benar-benar ada — membuang referensi kelas_id lama yang
+     * sudah dihapus/diganti nama (mis. hasil migrasi atau sync Dapodik basi).
+     *
+     * @return Collection<int, int>
+     */
+    private function idsKelas(): Collection
+    {
+        return $this->idsKelasMemo ??= Classroom::query()->pluck('id');
     }
 
     /**

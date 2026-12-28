@@ -79,15 +79,66 @@
     }
 
     $quotasMap = [
-        1 => (int) ($quotas['pg'] ?? 0),
-        2 => (int) ($quotas['pgk'] ?? 0),
-        3 => (int) ($quotas['jodohkan'] ?? 0),
-        4 => (int) ($quotas['isian'] ?? 0),
-        5 => (int) ($quotas['esai'] ?? 0),
+        1 => (int) ($quotas['jml_pg'] ?? 0),
+        2 => (int) ($quotas['jml_kompleks'] ?? 0),
+        3 => (int) ($quotas['jml_jodohkan'] ?? 0),
+        4 => (int) ($quotas['jml_isian'] ?? 0),
+        5 => (int) ($quotas['jml_esai'] ?? 0),
     ];
+
+    $numbersByType = [1 => [], 2 => [], 3 => [], 4 => [], 5 => []];
+    foreach ([1, 2, 3, 4, 5] as $tIdx) {
+        $nums = array_unique(array_merge($completedByType[$tIdx], $incompleteByType[$tIdx]));
+        sort($nums);
+        $numbersByType[$tIdx] = array_values($nums);
+    }
+
+    $gridNumbersByType = [];
+    foreach ([1, 2, 3, 4, 5] as $tIdx) {
+        $existing = $numbersByType[$tIdx];
+        $quota = $quotasMap[$tIdx];
+        if (empty($existing)) {
+            $count = max(5, $quota);
+            $gridNumbersByType[$tIdx] = range(1, $count);
+        } else {
+            $targetCount = $quota > 0 ? $quota : count($existing);
+            $grid = $existing;
+            if (count($grid) < $targetCount) {
+                $minExisting = min($existing);
+                $maxExisting = max($existing);
+                $rangeSpan = $maxExisting - $minExisting + 1;
+                if ($minExisting === 1 && $maxExisting <= $targetCount) {
+                    $nextCandidate = 1;
+                    while (count($grid) < $targetCount) {
+                        if (! in_array($nextCandidate, $grid, true)) {
+                            $grid[] = $nextCandidate;
+                        }
+                        $nextCandidate++;
+                    }
+                } elseif ($rangeSpan <= $targetCount) {
+                    $nextCandidate = $minExisting;
+                    while (count($grid) < $targetCount) {
+                        if (! in_array($nextCandidate, $grid, true)) {
+                            $grid[] = $nextCandidate;
+                        }
+                        $nextCandidate++;
+                    }
+                } else {
+                    $nextCandidate = $maxExisting + 1;
+                    while (count($grid) < $targetCount) {
+                        $grid[] = $nextCandidate;
+                        $nextCandidate++;
+                    }
+                }
+                sort($grid);
+            }
+            $gridNumbersByType[$tIdx] = array_values(array_unique($grid));
+        }
+    }
+
     $totalGridByType = [];
     foreach ([1, 2, 3, 4, 5] as $tIdx) {
-        $totalGridByType[$tIdx] = max(5, $quotasMap[$tIdx], $maxNumByType[$tIdx]);
+        $totalGridByType[$tIdx] = count($gridNumbersByType[$tIdx]);
     }
     $maxGridAll = max($totalGridByType);
 
@@ -488,6 +539,7 @@
     currentTujuan: {{ (int) ($currentData['tujuan_id'] ?? 0) }},
     completedByType: {{ \Illuminate\Support\Js::from($completedByType) }},
     incompleteByType: {{ \Illuminate\Support\Js::from($incompleteByType) }},
+    gridNumbersByType: {{ \Illuminate\Support\Js::from($gridNumbersByType) }},
     totalGridByType: {{ \Illuminate\Support\Js::from($totalGridByType) }},
     isSaving: false,
     isDirty: false,
@@ -910,6 +962,9 @@
         return found ? (found.stimulus || '') : '';
     },
 
+    get currentGridNumbers() {
+        return this.gridNumbersByType[this.activeType] || [];
+    },
     get completedList() {
         return this.completedByType[this.activeType] || [];
     },
@@ -917,7 +972,18 @@
         return this.incompleteByType[this.activeType] || [];
     },
     get totalGrid() {
-        return this.totalGridByType[this.activeType] || 10;
+        return this.currentGridNumbers.length || this.totalGridByType[this.activeType] || 0;
+    },
+    get prevNumber() {
+        const list = this.currentGridNumbers;
+        const idx = list.indexOf(this.activeNo);
+        return idx > 0 ? list[idx - 1] : null;
+    },
+    get nextNumber() {
+        const list = this.currentGridNumbers;
+        const idx = list.indexOf(this.activeNo);
+        if (idx >= 0 && idx < list.length - 1) return list[idx + 1];
+        return null;
     },
     get progressPercent() {
         const done = this.completedList.length;
@@ -948,8 +1014,9 @@
         if (typeof syncMainEditorHeight === 'function') {
             syncMainEditorHeight(nextType);
         }
-        if (this.activeNo > this.totalGrid) {
-            this.activeNo = 1;
+        const nums = this.currentGridNumbers;
+        if (nums.length > 0 && !nums.includes(this.activeNo)) {
+            this.activeNo = nums[0];
         }
         if (!this.isDirty) {
             loadQuestionData(this.activeNo);
@@ -1293,21 +1360,20 @@
 
             {{-- Grid Nomor — mendatar, membungkus otomatis; scroll vertikal bila soalnya banyak --}}
             <div class="soal-palette-scroll">
-                @for($i = 1; $i <= $maxGridAll; $i++)
+                <template x-for="num in currentGridNumbers" :key="activeType + '_' + num">
                     <button type="button" class="num-palette-btn"
-                            x-show="{{ $i }} <= totalGrid"
                             :class="{
-                                'is-active': activeNo === {{ $i }},
-                                'is-complete': isCompleted({{ $i }}) && activeNo !== {{ $i }},
-                                'is-incomplete': isIncomplete({{ $i }}) && !isCompleted({{ $i }}) && activeNo !== {{ $i }}
+                                'is-active': activeNo === num,
+                                'is-complete': isCompleted(num) && activeNo !== num,
+                                'is-incomplete': isIncomplete(num) && !isCompleted(num) && activeNo !== num
                             }"
-                            :aria-current="activeNo === {{ $i }} ? 'true' : 'false'"
-                            :title="'Buka butir soal nomor {{ $i }}' + (isCompleted({{ $i }}) ? ' (selesai)' : (isIncomplete({{ $i }}) ? ' (belum ada kunci)' : ' (belum diisi)'))"
-                            @click="selectNumber({{ $i }})"
-                            aria-label="Buka butir soal nomor {{ $i }}">
-                        {{ $i }}
+                            :aria-current="activeNo === num ? 'true' : 'false'"
+                            :title="'Buka butir soal nomor ' + num + (isCompleted(num) ? ' (selesai)' : (isIncomplete(num) ? ' (belum ada kunci)' : ' (belum diisi)'))"
+                            @click="selectNumber(num)"
+                            :aria-label="'Buka butir soal nomor ' + num"
+                            x-text="num">
                     </button>
-                @endfor
+                </template>
             </div>
         </div>
 
@@ -1942,14 +2008,14 @@
     <div class="soal-action-bar">
         <div class="soal-action-group">
             <button type="button" class="{{ $btnGhost }}"
-                    :disabled="activeNo <= 1"
-                    @click="selectNumber(activeNo - 1)">
-                <i class="ri ri-arrow-left-line"></i> Sebelumnya<span x-show="activeNo > 1"> (No. <span x-text="activeNo - 1"></span>)</span>
+                    :disabled="prevNumber === null"
+                    @click="if (prevNumber !== null) selectNumber(prevNumber)">
+                <i class="ri ri-arrow-left-line"></i> Sebelumnya<span x-show="prevNumber !== null"> (No. <span x-text="prevNumber"></span>)</span>
             </button>
             <button type="button" class="{{ $btnGhost }}"
-                    :disabled="activeNo >= totalGrid"
-                    @click="selectNumber(activeNo + 1)">
-                Berikutnya (No. <span x-text="activeNo + 1"></span>) <i class="ri ri-arrow-right-line"></i>
+                    :disabled="nextNumber === null"
+                    @click="if (nextNumber !== null) selectNumber(nextNumber)">
+                Berikutnya<span x-show="nextNumber !== null"> (No. <span x-text="nextNumber"></span>)</span> <i class="ri ri-arrow-right-line"></i>
             </button>
             <button type="button" class="{{ $btnDanger }}"
                     title="Mengosongkan isian editor pada nomor ini (perubahan baru tersimpan setelah Anda klik Simpan)"
@@ -1968,9 +2034,9 @@
                 <span x-text="isSaving ? 'Menyimpan...' : 'Simpan Soal'"></span>
             </button>
             <button type="button" class="{{ $btnSuccess }}"
-                    :disabled="isSaving || isLocked"
+                    :disabled="isSaving || isLocked || nextNumber === null"
                     @click="saveCurrentSoal(true)">
-                <i class="ri ri-arrow-right-circle-line"></i> Simpan &amp; Lanjut No. <span x-text="activeNo + 1"></span>
+                <i class="ri ri-arrow-right-circle-line"></i> Simpan &amp; Lanjut<span x-show="nextNumber !== null"> No. <span x-text="nextNumber"></span></span>
             </button>
         </div>
     </div>
@@ -3161,15 +3227,26 @@
                 if (inputAudio) inputAudio.value = '';
             }
 
-            if (data && res.completed_numbers) {
-                data.completedList = res.completed_numbers;
-                data.incompleteList = res.incomplete_numbers;
+            if (data && res.completed_by_type) {
+                data.completedByType = res.completed_by_type;
+                data.incompleteByType = res.incomplete_by_type || { 1: [], 2: [], 3: [], 4: [], 5: [] };
+                const savedType = Number(res.question?.type || data.activeType);
+                const savedNo = Number(res.question?.number || data.activeNo);
+                const list = Array.isArray(data.gridNumbersByType[savedType])
+                    ? data.gridNumbersByType[savedType].slice()
+                    : [];
+                if (!list.includes(savedNo)) {
+                    list.push(savedNo);
+                    list.sort((a, b) => a - b);
+                    data.gridNumbersByType[savedType] = list;
+                    data.totalGridByType[savedType] = list.length;
+                }
             }
             if (data) data.isDirty = false;
 
             if (advanceToNext) {
-                const nextNo = data.activeNo + 1;
-                if (nextNo <= data.totalGrid) {
+                const nextNo = data.nextNumber;
+                if (nextNo !== null) {
                     data.selectNumber(nextNo);
                 } else {
                     cbtToast('info', 'Anda telah mencapai butir soal terakhir.');

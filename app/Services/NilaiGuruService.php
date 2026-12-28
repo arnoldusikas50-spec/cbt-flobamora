@@ -63,9 +63,10 @@ class NilaiGuruService
     }
 
     /**
-     * Rerata formatif per siswa beserta kalimat TP tertinggi/terendah untuk deskripsi rapor.
+     * Rerata formatif / sumatif LM per siswa beserta kalimat & nilai TP tertinggi/terendah
+     * untuk deskripsi capaian kompetensi e-Rapor Kemendikbud.
      *
-     * @return Collection<int, array{rerata: float, tertinggi: ?string, terendah: ?string}>
+     * @return Collection<int, array{rerata: float, tertinggi: ?string, terendah: ?string, nilai_tertinggi: ?float, nilai_terendah: ?float}>
      */
     public function formatifRerata(int $subjectId, int $classroomId, int $tahun, int $smt): Collection
     {
@@ -74,14 +75,18 @@ class NilaiGuruService
             ->get()
             ->groupBy('student_id')
             ->map(function (Collection $baris) {
-                $urutan = $baris->sortBy('nilai');
-                $terendah = $urutan->first()?->capaian?->deskripsi;
-                $tertinggi = $urutan->last()?->capaian?->deskripsi;
+                $urutan = $baris->sortBy('nilai')->values();
+                $rowRendah = $urutan->first();
+                $rowTinggi = $urutan->last();
+                $terendah = $rowRendah?->capaian?->deskripsi;
+                $tertinggi = $rowTinggi?->capaian?->deskripsi;
 
                 return [
                     'rerata' => round((float) $baris->avg('nilai'), 2),
                     'tertinggi' => $tertinggi !== null ? $this->ringkas($tertinggi) : null,
                     'terendah' => $terendah !== null ? $this->ringkas($terendah) : null,
+                    'nilai_tertinggi' => $rowTinggi !== null ? round((float) $rowTinggi->nilai, 2) : null,
+                    'nilai_terendah' => $rowRendah !== null ? round((float) $rowRendah->nilai, 2) : null,
                 ];
             });
     }
@@ -115,17 +120,27 @@ class NilaiGuruService
                 ];
 
                 $na = $this->hitungNilaiAkhir($komponen, $bobotSiswa);
+                $tpTinggi = $proses[$siswa->id]['tertinggi'] ?? null;
+                $tpRendah = $proses[$siswa->id]['terendah'] ?? null;
+                $nilaiTinggi = $proses[$siswa->id]['nilai_tertinggi'] ?? null;
+                $nilaiRendah = $proses[$siswa->id]['nilai_terendah'] ?? null;
+                $desk = NilaiGuru::deskripsiTerpisah($tpTinggi, $tpRendah, $nilaiTinggi, $nilaiRendah);
 
                 return [
                     'siswa' => $siswa,
                     'bobot' => $bobotSiswa,
                     'komponen' => $komponen,
-                    'tertinggi' => $proses[$siswa->id]['tertinggi'] ?? null,
-                    'terendah' => $proses[$siswa->id]['terendah'] ?? null,
+                    'tertinggi' => $tpTinggi,
+                    'terendah' => $tpRendah,
+                    'nilai_tertinggi' => $nilaiTinggi,
+                    'nilai_terendah' => $nilaiRendah,
+                    'deskripsi_tinggi' => $desk['tinggi'],
+                    'deskripsi_rendah' => $desk['rendah'],
                     'sts_row' => $sts[$siswa->id] ?? null,
                     'sas_row' => $sas[$siswa->id] ?? null,
                     'akhir_row' => $akhir[$siswa->id] ?? null,
                     'nilai_akhir' => $na,
+                    'nilai_rapor' => $na === null ? null : (int) round($na, 0),
                     'predikat' => $na === null ? null : NilaiGuru::predikat($na),
                 ];
             });
@@ -240,6 +255,6 @@ class NilaiGuruService
     {
         $teks = trim(preg_replace('/\s+/u', ' ', $teks) ?? $teks);
 
-        return mb_strlen($teks) > 120 ? rtrim(mb_substr($teks, 0, 120)).'…' : $teks;
+        return mb_strlen($teks) > 260 ? rtrim(mb_substr($teks, 0, 260)) : $teks;
     }
 }

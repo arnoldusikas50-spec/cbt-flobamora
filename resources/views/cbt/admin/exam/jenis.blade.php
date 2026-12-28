@@ -41,18 +41,40 @@
             <table class="w-full border-collapse align-middle text-xs">
                 <thead class="border-b border-line bg-surface-muted text-xs font-semibold text-ink-muted uppercase tracking-wider">
                     <tr>
-                        <th scope="col" class="w-[16%] px-4 py-2.5 text-left">Kode Jenis</th>
+                        <th scope="col" class="w-[14%] px-4 py-2.5 text-left">Kode Jenis</th>
                         <th scope="col" class="px-3 py-2.5 text-left">Nama Jenis Asesmen</th>
-                        <th scope="col" class="w-[14%] px-3 py-2.5 text-center">Status</th>
-                        <th scope="col" class="w-[16%] px-3 py-2.5 text-center">Jadwal Terkait</th>
-                        <th scope="col" class="w-[14%] px-4 py-2.5 text-center">Aksi</th>
+                        <th scope="col" class="w-[18%] px-3 py-2.5 text-center">Siklus / Tahun</th>
+                        <th scope="col" class="w-[12%] px-3 py-2.5 text-center">Status</th>
+                        <th scope="col" class="w-[13%] px-3 py-2.5 text-center">Jadwal</th>
+                        <th scope="col" class="w-[13%] px-4 py-2.5 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($types as $t)
+                        @php
+                            $terkunci = $t->isLocked();
+                            $frekuensi = $t->frekuensiTahunan();
+                        @endphp
                         <tr class="transition hover:bg-surface-muted">
-                            <td class="px-4 py-2.5 font-mono font-bold text-primary">{{ $t->code }}</td>
-                            <td class="px-3 py-2.5 font-bold text-ink-strong">{{ $t->name }}</td>
+                            <td class="px-4 py-2.5">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-mono font-bold text-primary">{{ $t->code }}</span>
+                                    @if ($terkunci)
+                                        <i class="ri ri-lock-fill text-[0.75rem] text-amber-500" title="Standar sistem (terkunci)" aria-hidden="true"></i>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-3 py-2.5">
+                                <span class="font-bold text-ink-strong">{{ $t->name }}</span>
+                                @if ($terkunci)
+                                    <span class="ml-1.5 inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[0.65rem] font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-800">
+                                        Standar
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-3 py-2.5 text-center text-ink-muted">
+                                {{ $frekuensi ?? 'Fleksibel' }}
+                            </td>
                             <td class="px-3 py-2.5 text-center">
                                 @if ($t->is_active)
                                     <x-admin::badge variant="success"><i class="ri ri-checkbox-circle-fill"></i> Aktif</x-admin::badge>
@@ -64,25 +86,31 @@
                                 <x-admin::badge variant="info">{{ $t->schedules_count }} jadwal</x-admin::badge>
                             </td>
                             <td class="px-4 py-2.5 text-center">
-                                <div class="inline-flex flex-wrap items-center gap-1.5 justify-center">
-                                    <button type="button"
-                                            @click="openEdit({{ $t->id }}, { code: @js($t->code), name: @js($t->name), is_active: {{ $t->is_active ? 'true' : 'false' }} })"
-                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" title="Edit" aria-label="Edit jenis ujian">
-                                        <i class="ri ri-edit-line" aria-hidden="true"></i>
-                                    </button>
-                                    <form method="POST" action="{{ route('cbt.admin.exam.jenis.destroy', $t->id) }}"
-                                          class="inline-flex" data-confirm="Hapus jenis ujian &quot;{{ addslashes($t->name) }}&quot;?">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" title="Hapus" aria-label="Hapus jenis ujian">
-                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
+                                @if ($terkunci)
+                                    <span class="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-muted px-2.5 py-1 text-[0.7rem] font-semibold text-ink-muted" title="Jenis ujian standar sistem tidak dapat diubah atau dihapus">
+                                        <i class="ri ri-lock-line" aria-hidden="true"></i> Terkunci
+                                    </span>
+                                @else
+                                    <div class="inline-flex flex-wrap items-center gap-1.5 justify-center">
+                                        <button type="button"
+                                                @click="openEdit({{ $t->id }}, { code: @js($t->code), name: @js($t->name), is_active: {{ $t->is_active ? 'true' : 'false' }} })"
+                                                class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" title="Edit" aria-label="Edit jenis ujian">
+                                            <i class="ri ri-edit-line" aria-hidden="true"></i>
                                         </button>
-                                    </form>
-                                </div>
+                                        <form method="POST" action="{{ route('cbt.admin.exam.jenis.destroy', $t->id) }}"
+                                              class="inline-flex" data-confirm="Hapus jenis ujian &quot;{{ addslashes($t->name) }}&quot;?">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" title="Hapus" aria-label="Hapus jenis ujian">
+                                                <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-10 text-center">
+                            <td colspan="6" class="px-4 py-10 text-center">
                                 <x-admin::empty-state icon="ri-flow-chart" message="Belum ada jenis ujian terdaftar." />
                             </td>
                         </tr>

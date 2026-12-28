@@ -99,13 +99,13 @@
     @endunless
 
     {{-- ── Bilah filter & aksi massal ────────────────────────────────────── --}}
-    <x-admin::card title="Filter Jadwal" icon="ri ri-filter-3-line" class="mb-5" padding="p-4">
+    <x-admin::card padding="p-4" class="mb-4">
         <div x-data="{ jenis: '{{ $type }}' }">
             <form method="GET" action="{{ route('cbt.admin.jadwal') }}" class="flex flex-wrap items-end justify-between gap-3">
-                <div class="flex flex-wrap items-end gap-2.5">
+                <div class="flex flex-wrap items-end gap-2">
                     <div class="w-full sm:w-44">
-                        <label for="filterType" class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Jenis filter</label>
-                        <select name="type" id="filterType" class="w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" x-model="jenis"
+                        <label for="filterType" class="mb-1 block text-[11px] font-semibold text-ink-muted">Jenis filter</label>
+                        <select name="type" id="filterType" class="h-[34px] w-full rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" x-model="jenis"
                                 @change="jenis === '0' && $el.form.submit()">
                             <option value="0">— Semua Jadwal —</option>
                             <option value="1">Guru Penyusun</option>
@@ -116,8 +116,8 @@
 
                     {{-- Sub-pilihan dinamis: hanya yang relevan yang aktif & terkirim --}}
                     <div class="w-full sm:w-48" x-show="jenis === '1'" x-cloak>
-                        <label for="filterGuru" class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Guru penyusun</label>
-                        <select name="id" id="filterGuru" class="w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" :disabled="jenis !== '1'" @change="$el.form.submit()">
+                        <label for="filterGuru" class="mb-1 block text-[11px] font-semibold text-ink-muted">Guru penyusun</label>
+                        <select name="id" id="filterGuru" class="h-[34px] w-full rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" :disabled="jenis !== '1'" @change="$el.form.submit()">
                             <option value="">— Pilih Guru —</option>
                             @foreach($gurus ?? [] as $g)
                                 <option value="{{ $g->id }}" {{ $type == '1' && $filterId == $g->id ? 'selected' : '' }}>{{ $g->name }}</option>
@@ -126,8 +126,8 @@
                     </div>
 
                     <div class="w-full sm:w-48" x-show="jenis === '2'" x-cloak>
-                        <label for="filterMapel" class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Mata pelajaran</label>
-                        <select name="id" id="filterMapel" class="w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" :disabled="jenis !== '2'" @change="$el.form.submit()">
+                        <label for="filterMapel" class="mb-1 block text-[11px] font-semibold text-ink-muted">Mata pelajaran</label>
+                        <select name="id" id="filterMapel" class="h-[34px] w-full rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" :disabled="jenis !== '2'" @change="$el.form.submit()">
                             <option value="">— Pilih Mata Pelajaran —</option>
                             @foreach($mapels ?? [] as $m)
                                 <option value="{{ $m->id }}" {{ $type == '2' && $filterId == $m->id ? 'selected' : '' }}>{{ $m->name }}</option>
@@ -136,8 +136,8 @@
                     </div>
 
                     <div class="w-full sm:w-40" x-show="jenis === '3'" x-cloak>
-                        <label for="filterLevel" class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Tingkat</label>
-                        <select name="id" id="filterLevel" class="w-full rounded-lg border border-line bg-surface py-1.5 px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" :disabled="jenis !== '3'" @change="$el.form.submit()">
+                        <label for="filterLevel" class="mb-1 block text-[11px] font-semibold text-ink-muted">Tingkat</label>
+                        <select name="id" id="filterLevel" class="h-[34px] w-full rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" :disabled="jenis !== '3'" @change="$el.form.submit()">
                             <option value="">— Pilih Tingkat —</option>
                             @foreach($levels ?? ['10', '11', '12'] as $lvl)
                                 <option value="{{ $lvl }}" {{ $type == '3' && $filterId == $lvl ? 'selected' : '' }}>Kelas {{ $lvl }}</option>
@@ -146,36 +146,29 @@
                     </div>
 
                     <div class="w-full sm:w-64">
-                        <label for="filterQ" class="mb-1 block text-[0.7rem] font-semibold text-ink-muted">Pencarian</label>
-                        <div class="flex items-stretch">
-                            <span class="inline-flex items-center rounded-l-lg border border-r-0 border-line bg-surface-muted px-2.5 text-ink-muted">
-                                <i class="ri ri-search-line" aria-hidden="true"></i>
-                            </span>
-                            <input type="text" name="q" id="filterQ" value="{{ $search ?? '' }}"
-                                   class="w-full rounded-r-lg border border-line bg-surface py-1.5 pl-2.5 pr-2.5 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                        <label for="filterQ" class="mb-1 block text-[11px] font-semibold text-ink-muted">Pencarian</label>
+                        <div class="relative">
+                            <i class="ri ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted" aria-hidden="true"></i>
+                            <input type="search" name="q" id="filterQ" value="{{ $search ?? '' }}"
+                                   class="h-[34px] w-full rounded-lg border border-line-strong bg-surface pl-8 pr-3 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                                    placeholder="Cari nama ujian / token...">
                         </div>
                     </div>
 
                     <div class="flex items-center gap-1.5">
-                        <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-filter-3-line">Terapkan</x-admin::button>
+                        <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-search-line" class="h-[34px]">Filter</x-admin::button>
                         @if(($type ?? '0') !== '0' || !empty($search))
-                            <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.jadwal') }}">Reset</x-admin::button>
+                            <x-admin::button variant="outline" size="sm" icon="ri ri-close-line" href="{{ route('cbt.admin.jadwal') }}" class="h-[34px]">Reset</x-admin::button>
                         @endif
                     </div>
                 </div>
 
                 @if($canManage)
-                    <div class="flex flex-wrap items-center gap-3">
-                        <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-muted">
-                            <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary"
-                                   :checked="terpilih.length > 0 && terpilih.length === {{ $schedules->count() }}"
-                                   @change="pilihSemua($event.target.checked)">
-                            Pilih semua
-                        </label>
-                        <x-admin::button type="button" variant="danger" size="sm" icon="ri ri-delete-bin-fill"
-                            @click="hapusTerpilih()" x-bind:disabled="terpilih.length === 0">
-                            Hapus Terpilih <span x-show="terpilih.length > 0" x-cloak>(<span x-text="terpilih.length"></span>)</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <x-admin::button type="button" variant="danger" size="sm" icon="ri ri-delete-bin-fill" class="h-[34px]"
+                            x-show="terpilih.length > 0" x-cloak
+                            @click="hapusTerpilih()">
+                            Hapus Terpilih (<span x-text="terpilih.length"></span>)
                         </x-admin::button>
                     </div>
                 @endif
@@ -206,10 +199,19 @@
             @endforeach
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="max-h-[68vh] overflow-auto">
                 <table class="relative w-full min-w-[960px] border-collapse text-xs" aria-label="Daftar jadwal ujian">
-                    <thead>
-                        <tr class="border-b border-line bg-surface-muted/60 text-left text-[0.7rem] uppercase tracking-wide text-ink-muted">
+                    <thead class="sticky top-0 z-10 shadow-xs">
+                        <tr class="border-b border-line bg-surface-muted text-left text-[0.68rem] uppercase tracking-wider text-ink-muted">
+                            @if($canManage)
+                                <th scope="col" class="w-10 px-3 py-2.5 text-center font-bold">
+                                    <input type="checkbox"
+                                           class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary"
+                                           :checked="terpilih.length > 0 && terpilih.length === {{ $schedules->count() }}"
+                                           @change="pilihSemua($event.target.checked)"
+                                           aria-label="Pilih semua jadwal">
+                                </th>
+                            @endif
                             <th scope="col" class="w-12 whitespace-nowrap px-3 py-2.5 text-center font-bold">No.</th>
                             <th scope="col" class="px-3 py-2.5 font-bold">Bank Soal &amp; Jadwal</th>
                             <th scope="col" class="whitespace-nowrap px-3 py-2.5 font-bold">Mata Pelajaran</th>
@@ -217,12 +219,7 @@
                             <th scope="col" class="w-16 whitespace-nowrap px-3 py-2.5 text-center font-bold">KKM</th>
                             <th scope="col" class="w-24 whitespace-nowrap px-3 py-2.5 text-center font-bold">Token</th>
                             <th scope="col" class="w-36 whitespace-nowrap px-3 py-2.5 text-center font-bold">Status &amp; Alokasi</th>
-                            <th scope="col" class="whitespace-nowrap px-3 py-2.5 text-center font-bold">Aksi</th>
-                            @if($canManage)
-                                <th scope="col" class="w-10 px-3 py-2.5 text-center font-bold">
-                                    <span class="sr-only">Pilih</span>
-                                </th>
-                            @endif
+                            <th scope="col" class="whitespace-nowrap px-4 py-2.5 text-right font-bold">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -233,9 +230,24 @@
                                 $status = $nadaJadwal($s);
                                 $statusActive = $s->status === 'active';
                                 $alokasi = $s->proctorAllocations->count() > 0 || (int) $s->jam_ke > 0;
+                                $borderLeft = match ($status['nada']) {
+                                    'primary' => 'border-l-primary-600',
+                                    'sky' => 'border-l-sky-500',
+                                    'amber' => 'border-l-amber-500',
+                                    'rose' => 'border-l-rose-500',
+                                    'emerald' => 'border-l-emerald-500',
+                                    default => 'border-l-slate-300 dark:border-l-slate-600',
+                                };
                             @endphp
                             <tr class="transition-colors hover:bg-surface-muted/60">
-                                <td class="px-3 py-3 text-center font-semibold text-ink-muted">#{{ str_pad($no++, 2, '0', STR_PAD_LEFT) }}</td>
+                                @if($canManage)
+                                    <td class="border-l-2 {{ $borderLeft }} px-3 py-2.5 text-center">
+                                        <input type="checkbox" value="{{ $s->id }}" x-model="terpilih"
+                                               class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary"
+                                               aria-label="Pilih jadwal {{ $s->title }}">
+                                    </td>
+                                @endif
+                                <td class="{{ $canManage ? '' : 'border-l-2 '.$borderLeft }} px-3 py-2.5 text-center font-mono font-semibold text-ink-muted">#{{ str_pad($no++, 2, '0', STR_PAD_LEFT) }}</td>
                                 <td class="px-3 py-2.5">
                                     <div class="mb-1 flex flex-wrap items-center gap-1.5">
                                         <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px] {{ $nada[$status['nada']]['kotak'] }}" aria-hidden="true"
@@ -257,9 +269,7 @@
                                     </div>
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    <span class="inline-flex items-start gap-1 rounded-full bg-primary-500/10 px-2.5 py-1 text-left text-[0.7rem] font-semibold leading-snug text-primary-700 ring-1 ring-inset ring-primary-500/25 dark:text-primary-400">
-                                        <i class="ri ri-book-line mt-px shrink-0" aria-hidden="true"></i><span>{{ $bank?->subject?->name ?? $s->title ?? '—' }}</span>
-                                    </span>
+                                    <span class="font-semibold text-ink-strong">{{ $bank?->subject?->name ?? $s->title ?? '—' }}</span>
                                 </td>
                                 <td class="px-3 py-2.5 text-center">
                                     <x-admin::badge variant="warning" class="whitespace-nowrap">
@@ -290,8 +300,8 @@
                                         </x-admin::badge>
                                     </div>
                                 </td>
-                                <td class="px-3 py-2.5">
-                                    <div class="mx-auto grid w-[4.25rem] grid-cols-2 justify-items-center gap-1.5">
+                                <td class="whitespace-nowrap px-4 py-2.5 text-right">
+                                    <div class="inline-flex items-center justify-end gap-1">
                                         @if($canManage)
                                             <button type="button" class="{{ $aksiBase }} cursor-pointer border-teal-600/25 bg-teal-500/10 text-teal-700 hover:border-teal-600 hover:bg-teal-600 hover:text-white dark:text-teal-400"
                                                     @click="gantiStatus({{ $s->id }}, '{{ $statusActive ? 'closed' : 'active' }}')"
@@ -315,7 +325,7 @@
                                                 <i class="ri ri-edit-fill" aria-hidden="true"></i>
                                                 <span class="sr-only">Ubah jadwal</span>
                                             </a>
-                                            <button type="button" class="{{ $aksiBase }} col-span-2 cursor-pointer justify-self-center border-rose-500/25 bg-rose-500/10 text-rose-600 hover:border-rose-600 hover:bg-rose-600 hover:text-white dark:text-rose-400"
+                                            <button type="button" class="{{ $aksiBase }} cursor-pointer border-rose-500/25 bg-rose-500/10 text-rose-600 hover:border-rose-600 hover:bg-rose-600 hover:text-white dark:text-rose-400"
                                                     @click="hapusJadwal({{ $s->id }}, @js($s->title))" title="Hapus jadwal">
                                                 <i class="ri ri-delete-bin-fill" aria-hidden="true"></i>
                                                 <span class="sr-only">Hapus jadwal</span>
@@ -323,13 +333,6 @@
                                         @endif
                                     </div>
                                 </td>
-                                @if($canManage)
-                                    <td class="px-3 py-3 text-center">
-                                        <input type="checkbox" value="{{ $s->id }}" x-model="terpilih"
-                                               class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary"
-                                               aria-label="Pilih jadwal {{ $s->title }}">
-                                    </td>
-                                @endif
                             </tr>
                         @empty
                             <tr>

@@ -30,21 +30,21 @@
     $smPenyusun = $sortMeta('penyusun');
     $smButir    = $sortMeta('butir');
 
-    $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $inpSel = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
-    $lbl = 'mb-1 block text-xs font-semibold text-slate-500';
-    $btnBase = 'inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
-    $btnGhost = $btnBase . ' border border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50 focus-visible:ring-slate-400';
-    $btnPrimary = $btnBase . ' bg-primary-600 px-4 py-2 text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500';
-    $btnDanger = $btnBase . ' bg-red-600 px-3 py-1.5 text-white shadow-sm hover:bg-red-700 focus-visible:ring-red-500';
-    $badgePill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold';
+    $inp = 'h-9 w-full rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs text-ink-strong placeholder:text-ink-muted shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $inpSel = 'h-9 w-full rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $lbl = 'mb-1 block text-xs font-semibold text-ink-muted';
+    $btnBase = 'inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60';
+    $btnGhost = $btnBase . ' border border-line-strong bg-surface px-3 py-1.5 text-ink-strong hover:bg-surface-muted focus-visible:ring-slate-400';
+    $btnPrimary = $btnBase . ' bg-primary-600 px-3.5 py-1.5 text-white shadow-xs hover:bg-primary-700 focus-visible:ring-primary-500';
+    $btnDanger = $btnBase . ' bg-rose-600 px-3 py-1.5 text-white shadow-xs hover:bg-rose-700 focus-visible:ring-rose-500';
+    $badgePill = 'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.65rem] font-semibold';
     $modalOverlay = 'fixed inset-0 z-[1055] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-4 backdrop-blur-sm sm:items-center';
-    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl';
-    $modalHead = 'flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-3';
+    $modalPanel = 'w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl';
+    $modalHead = 'flex items-start justify-between gap-3 border-b border-line bg-surface-muted px-5 py-3';
     $modalBody = 'p-5';
-    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3';
-    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-slate-800';
-    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
+    $modalFoot = 'flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3';
+    $modalTitle = 'flex items-center gap-2 text-sm font-bold text-ink-strong';
+    $modalClose = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400';
 @endphp
 
 @section('title', 'Kartu Soal')
@@ -67,10 +67,8 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    background: #f8fafc;
-    box-shadow: inset 0 -2px 0 #e2e8f0;
-    font-size: 0.72rem;
-    letter-spacing: 0.03em;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 .ks-revisi-hint { font-size: 0.78rem; }
@@ -102,44 +100,66 @@
 @endsection
 
 @section('content')
-        {{-- ── Filter Card ── --}}
+        {{-- ── Kartu Utama: Toolbar, Filter & Daftar Kartu Soal ── --}}
         <x-admin::card class="mb-4 overflow-hidden" padding="p-0">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-                <h6 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                    <i class="ri ri-filter-3-line text-primary-600"></i>Filter Data Kartu Soal
-                </h6>
-                @if($hasFilter)
-                    <span class="inline-flex items-center gap-1 rounded-full border border-primary-500/30 bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700">
-                        <i class="ri ri-filter-line"></i>Filter Aktif
+            {{-- Toolbar atas --}}
+            <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-line bg-surface-muted/40 px-4 py-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary-500/10 text-primary-600 dark:text-primary-400">
+                        <i class="ri ri-layout-column-line text-sm" aria-hidden="true"></i>
                     </span>
-                @endif
+                    <div>
+                        <h6 class="text-sm font-bold text-ink-strong leading-tight">Daftar Kisi-kisi Kartu Soal</h6>
+                        <small class="text-[0.68rem] text-ink-muted">Ditemukan <strong class="text-ink-strong">{{ $totalItems }}</strong> kartu soal</small>
+                    </div>
+                </div>
+
+                <div class="ms-auto flex flex-wrap items-center gap-2">
+                    <a href="{{ route('cbt.guru.tujuan.index') }}"
+                        class="{{ $btnGhost }}"
+                        title="Buka modul Tujuan Pembelajaran">
+                        <i class="ri ri-focus-3-line text-sky-600" aria-hidden="true"></i>Tujuan Pembelajaran
+                    </a>
+                    <a href="{{ route('cbt.question_banks.index') }}"
+                        class="{{ $btnGhost }}"
+                        title="Buka modul Bank Soal CBT">
+                        <i class="ri ri-archive-line text-ink-muted" aria-hidden="true"></i>Bank Soal
+                    </a>
+                    @if($can_manage ?? false)
+                        <a href="{{ route('cbt.kartu_soal.create') }}" class="{{ $btnPrimary }}">
+                            <i class="ri ri-add-line" aria-hidden="true"></i>Buat Kartu Soal
+                        </a>
+                    @endif
+                </div>
             </div>
-            <div class="bg-slate-50/70 p-4">
+
+            {{-- Filter bar kompak --}}
+            <div class="border-b border-line bg-surface px-4 py-3">
                 <form method="GET" action="{{ route('cbt.kartu_soal.index') }}" id="filterForm">
                     <input type="hidden" name="per_page" value="{{ (int) $perPageVal }}">
                     <input type="hidden" name="sort" value="{{ $sortNow }}">
                     <input type="hidden" name="dir" value="{{ $dirNow }}">
-                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-12">
 
                         {{-- Search --}}
                         <div class="sm:col-span-2 lg:col-span-3">
-                            <label for="inputSearch" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pencarian</label>
+                            <label for="inputSearch" class="sr-only">Pencarian</label>
                             <div class="relative">
-                                <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                                <input class="{{ $inpSel }} py-2 pl-8 pr-8" name="q" id="inputSearch" value="{{ e($q ?? '') }}"
+                                <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"></i>
+                                <input class="{{ $inpSel }} pl-8 pr-8" name="q" id="inputSearch" value="{{ e($q ?? '') }}"
                                     placeholder="Cari judul, materi, atau guru...">
                                 <button type="button" id="ksClearSearch" title="Hapus pencarian" aria-label="Hapus pencarian"
-                                    class="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
+                                    class="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded-full p-1 text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong">
                                     <i class="ri ri-close-circle-fill"></i>
                                 </button>
                             </div>
                         </div>
 
                         {{-- Mata Pelajaran --}}
-                        <div class="lg:col-span-3">
-                            <label for="filterMapel" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Mata Pelajaran</label>
-                            <select id="filterMapel" class="{{ $inpSel }} py-2" name="mapel_id" onchange="this.form.submit()" aria-label="Mata pelajaran">
-                                <option value="">— Semua Mata Pelajaran —</option>
+                        <div class="lg:col-span-2">
+                            <label for="filterMapel" class="sr-only">Mata Pelajaran</label>
+                            <select id="filterMapel" class="{{ $inpSel }}" name="mapel_id" onchange="this.form.submit()" aria-label="Mata pelajaran">
+                                <option value="">Semua Mapel</option>
                                 @foreach($mapels ?? [] as $m)
                                     <option value="{{ $m->id }}" {{ (int)($filter_mapel_id ?? 0) == $m->id ? 'selected' : '' }}>
                                         {{ mb_strimwidth($m->name ?? '-', 0, 32, '...') }}
@@ -150,12 +170,12 @@
 
                         {{-- Jenis Ujian --}}
                         <div class="lg:col-span-2">
-                            <label for="filterJenis" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Jenis Ujian</label>
-                            <select id="filterJenis" class="{{ $inpSel }} py-2" name="id_jenis" onchange="this.form.submit()" aria-label="Jenis ujian">
-                                <option value="">— Semua Jenis —</option>
+                            <label for="filterJenis" class="sr-only">Jenis Ujian</label>
+                            <select id="filterJenis" class="{{ $inpSel }}" name="id_jenis" onchange="this.form.submit()" aria-label="Jenis ujian">
+                                <option value="">Semua Jenis</option>
                                 @foreach($jenis_ujian ?? [] as $j)
                                     <option value="{{ $j->id }}" {{ (int)($filter_jenis_id ?? 0) == $j->id ? 'selected' : '' }}>
-                                        {{ $j->name ?? '-' }}
+                                        {{ $j->optionLabel() }}
                                     </option>
                                 @endforeach
                             </select>
@@ -163,9 +183,9 @@
 
                         {{-- Status --}}
                         <div class="lg:col-span-2">
-                            <label for="filterStatus" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status</label>
-                            <select id="filterStatus" class="{{ $inpSel }} py-2" name="status" onchange="this.form.submit()" aria-label="Status">
-                                <option value="">— Semua Status —</option>
+                            <label for="filterStatus" class="sr-only">Status</label>
+                            <select id="filterStatus" class="{{ $inpSel }}" name="status" onchange="this.form.submit()" aria-label="Status">
+                                <option value="">Semua Status</option>
                                 <option value="draft"     {{ ($filter_status ?? '') === 'draft'     ? 'selected' : '' }}>Draft</option>
                                 <option value="submitted" {{ ($filter_status ?? '') === 'submitted' ? 'selected' : '' }}>Menunggu Review</option>
                                 <option value="approved"  {{ ($filter_status ?? '') === 'approved'  ? 'selected' : '' }}>Disetujui</option>
@@ -176,9 +196,8 @@
 
                         {{-- Tahun + Semester --}}
                         <div class="lg:col-span-2">
-                            <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Periode</span>
                             <div class="grid grid-cols-2 gap-1.5">
-                                <select class="{{ $inpSel }} py-2" name="tp_id" onchange="this.form.submit()" title="Tahun Pelajaran" aria-label="Tahun pelajaran">
+                                <select class="{{ $inpSel }}" name="tp_id" onchange="this.form.submit()" title="Tahun Pelajaran" aria-label="Tahun pelajaran">
                                     <option value="">Thn</option>
                                     @foreach($tp_options ?? [] as $tp)
                                         <option value="{{ $tp->id }}" {{ (int)($filter_tp_id ?? 0) == $tp->id ? 'selected' : '' }}>
@@ -186,7 +205,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <select class="{{ $inpSel }} py-2" name="smt_id" onchange="this.form.submit()" title="Semester" aria-label="Semester">
+                                <select class="{{ $inpSel }}" name="smt_id" onchange="this.form.submit()" title="Semester" aria-label="Semester">
                                     <option value="">Smt</option>
                                     @foreach($smt_options ?? [] as $smt)
                                         <option value="{{ $smt->id }}" {{ (int)($filter_smt_id ?? 0) == $smt->id ? 'selected' : '' }}>
@@ -196,68 +215,31 @@
                                 </select>
                             </div>
                         </div>
-                    </div>
 
-                    {{-- Actions row --}}
-                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5">
-                        <div class="text-xs text-slate-500">
-                            Ditemukan <strong class="text-slate-800">{{ $totalItems }}</strong> kartu soal
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
+                        {{-- Terapkan & Reset --}}
+                        <div class="flex items-center justify-end gap-1.5 lg:col-span-1">
                             @if($hasFilter)
                                 <a href="{{ route('cbt.kartu_soal.index') }}"
-                                    class="{{ $btnBase }} border border-red-300 bg-white px-3 py-1.5 text-red-600 hover:bg-red-50 focus-visible:ring-red-400"
-                                    title="Hapus Filter">
-                                    <i class="ri ri-arrow-go-back-line"></i>Reset Filter
+                                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-300 bg-surface text-rose-600 transition hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                                    title="Reset Filter" aria-label="Reset Filter">
+                                    <i class="ri ri-close-circle-line"></i>
                                 </a>
                             @endif
-                            <button class="{{ $btnPrimary }}" type="submit">
-                                <i class="ri ri-filter-fill"></i>Terapkan
+                            <button class="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-700" type="submit" title="Terapkan Filter">
+                                <i class="ri ri-filter-3-line" aria-hidden="true"></i>
+                                <span class="lg:sr-only">Terapkan</span>
                             </button>
                         </div>
                     </div>
                 </form>
-            </div>
-        </x-admin::card>
-
-        {{-- ── Main Card ── --}}
-        <x-admin::card class="mb-4 overflow-hidden" padding="p-0">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-primary-600">
-                        <i class="ri ri-layout-column-line text-base"></i>
-                    </span>
-                    <div>
-                        <h6 class="text-sm font-bold text-slate-800">Daftar Kisi-kisi Kartu Soal</h6>
-                        <small class="text-xs text-slate-500">Kelola butir soal dan kloning ke paket bank soal CBT</small>
-                    </div>
-                </div>
-
-                <div class="ml-auto flex flex-wrap items-center gap-2">
-                    <a href="{{ route('cbt.guru.tujuan.index') }}"
-                        class="{{ $btnBase }} border border-sky-300 bg-white px-3 py-1.5 text-sky-700 hover:bg-sky-50 focus-visible:ring-sky-400"
-                        title="Buka modul Tujuan Pembelajaran">
-                        <i class="ri ri-focus-3-line"></i>Tujuan Pembelajaran
-                    </a>
-                    <a href="{{ route('cbt.question_banks.index') }}"
-                        class="{{ $btnGhost }}"
-                        title="Buka modul Bank Soal CBT">
-                        <i class="ri ri-archive-line"></i>Bank Soal
-                    </a>
-                    @if($can_manage ?? false)
-                        <a href="{{ route('cbt.kartu_soal.create') }}" class="{{ $btnPrimary }}">
-                            <i class="ri ri-add-line"></i> Buat Kartu Soal Baru
-                        </a>
-                    @endif
-                </div>
             </div>
 
             <div class="p-0">
 
                 {{-- Floating Bulk Action Bar --}}
                 @if($can_manage ?? false)
-                <div id="bulkBarKartu" class="hidden items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2">
-                    <div class="text-xs font-bold text-slate-800">
+                <div id="bulkBarKartu" class="hidden items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 dark:border-amber-900/60 dark:bg-amber-950/30">
+                    <div class="text-xs font-bold text-ink-strong">
                         <span id="bulkCountKartu">0</span> kartu dipilih
                     </div>
                     <div class="flex items-center gap-2">
@@ -270,41 +252,41 @@
                 @endif
 
                 <div class="ks-table-wrap">
-                    <table class="w-full text-sm" id="tableKartu">
+                    <table class="w-full border-collapse text-xs" id="tableKartu">
                         <thead>
-                            <tr class="text-slate-500">
+                            <tr class="border-b border-line bg-surface-muted text-ink-muted">
                                 @if($can_manage ?? false)
-                                <th scope="col" class="w-11 px-3 py-3 text-center">
-                                    <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" id="checkAllKartu" title="Pilih semua">
+                                <th scope="col" class="w-10 bg-surface-muted px-3 py-2.5 text-center">
+                                    <input type="checkbox" class="h-4 w-4 rounded border-line-strong accent-primary-600" id="checkAllKartu" title="Pilih semua">
                                 </th>
                                 @endif
-                                <th scope="col" class="w-[60px] px-4 py-3 text-center font-bold">No</th>
-                                <th scope="col" class="px-3 py-3 text-left font-bold ks-th-sort" aria-sort="{{ $smJudul['aria'] }}">
+                                <th scope="col" class="w-12 bg-surface-muted px-3 py-2.5 text-center font-bold">No</th>
+                                <th scope="col" class="bg-surface-muted px-3 py-2.5 text-left font-bold ks-th-sort" aria-sort="{{ $smJudul['aria'] }}">
                                     <button type="button" class="ks-sort-btn" onclick="kartuSort('judul')" title="{{ $smJudul['title'] }}">Informasi Kartu Soal<span class="ks-sort-ind" aria-hidden="true">{{ $smJudul['arrow'] }}</span></button>
                                 </th>
-                                <th scope="col" class="px-3 py-3 text-left font-bold ks-th-sort" aria-sort="{{ $smMapel['aria'] }}">
-                                    <button type="button" class="ks-sort-btn" onclick="kartuSort('mapel')" title="{{ $smMapel['title'] }}">Mata Pelajaran &amp; Kelas<span class="ks-sort-ind" aria-hidden="true">{{ $smMapel['arrow'] }}</span></button>
+                                <th scope="col" class="bg-surface-muted px-3 py-2.5 text-left font-bold ks-th-sort" aria-sort="{{ $smMapel['aria'] }}">
+                                    <button type="button" class="ks-sort-btn" onclick="kartuSort('mapel')" title="{{ $smMapel['title'] }}">Mata Pelajaran<span class="ks-sort-ind" aria-hidden="true">{{ $smMapel['arrow'] }}</span></button>
                                 </th>
-                                <th scope="col" class="px-3 py-3 text-left font-bold">Jenis &amp; Periode</th>
-                                <th scope="col" class="px-3 py-3 text-left font-bold ks-th-sort" aria-sort="{{ $smPenyusun['aria'] }}">
+                                <th scope="col" class="bg-surface-muted px-3 py-2.5 text-left font-bold">Jenis &amp; Periode</th>
+                                <th scope="col" class="bg-surface-muted px-3 py-2.5 text-left font-bold ks-th-sort" aria-sort="{{ $smPenyusun['aria'] }}">
                                     <button type="button" class="ks-sort-btn" onclick="kartuSort('penyusun')" title="{{ $smPenyusun['title'] }}">Penyusun<span class="ks-sort-ind" aria-hidden="true">{{ $smPenyusun['arrow'] }}</span></button>
                                 </th>
-                                <th scope="col" class="px-3 py-3 text-center font-bold ks-th-sort" aria-sort="{{ $smButir['aria'] }}">
-                                    <button type="button" class="ks-sort-btn" onclick="kartuSort('butir')" title="{{ $smButir['title'] }}">Estimasi &amp; Butir<span class="ks-sort-ind" aria-hidden="true">{{ $smButir['arrow'] }}</span></button>
+                                <th scope="col" class="bg-surface-muted px-3 py-2.5 text-center font-bold ks-th-sort" aria-sort="{{ $smButir['aria'] }}">
+                                    <button type="button" class="ks-sort-btn" onclick="kartuSort('butir')" title="{{ $smButir['title'] }}">Butir<span class="ks-sort-ind" aria-hidden="true">{{ $smButir['arrow'] }}</span></button>
                                 </th>
-                                <th scope="col" class="w-[190px] px-4 py-3 text-center font-bold">Aksi</th>
+                                <th scope="col" class="w-40 bg-surface-muted px-3 py-2.5 text-center font-bold">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-line">
                         @forelse($cards as $noIdx => $c)
                             @php
                                 $wf = strtolower($c->status ?? 'draft');
-                                [$wfText, $wfBadge, $wfIcon] = match($wf) {
-                                    'approved'  => ['Disetujui',         'border-emerald-300 bg-emerald-50 text-emerald-700', 'checkbox-circle-fill'],
-                                    'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700',             'timer-flash-line'],
-                                    'revision', 'revisi' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700', 'error-warning-fill'],
-                                    'rejected'  => ['Ditolak',            'border-red-300 bg-red-50 text-red-700',             'close-circle-fill'],
-                                    default     => ['Draft',             'border-slate-300 bg-slate-100 text-slate-600',      'edit-fill'],
+                                [$wfText, $wfBadge, $wfIcon, $borderKiri] = match($wf) {
+                                    'approved'  => ['Disetujui',         'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300', 'checkbox-circle-fill', 'border-l-2 border-l-emerald-500'],
+                                    'submitted' => ['Menunggu Validasi', 'border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300',                         'timer-flash-line',     'border-l-2 border-l-sky-500'],
+                                    'revision', 'revisi' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300',           'error-warning-fill',   'border-l-2 border-l-amber-500'],
+                                    'rejected'  => ['Ditolak',           'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300',                     'close-circle-fill',    'border-l-2 border-l-rose-500'],
+                                    default     => ['Draft',             'border-line bg-surface-muted text-ink-muted',                                                                               'edit-fill',            'border-l-2 border-l-transparent'],
                                 };
                                 $bankUsage     = (int) ($c->total_bank_dipakai ?? 0);
                                 $revisiNote    = in_array($wf, ['revision', 'revisi'], true) ? trim((string)($c->approval_note ?? '')) : '';
@@ -312,6 +294,7 @@
                                 $uuid          = $c->sync_uuid ?? $c->id;
                                 $namaMapel     = $c->subject->name ?? '-';
                                 $namaGuru      = $c->creator->name ?? ($c->teacher->name ?? 'Admin');
+                                $kodeJenis     = $c->examType?->code;
                                 $namaJenis     = $c->examType->name ?? '-';
                                 $tahun         = $c->academicYear->year ?? '-';
                                 $namaSmt       = $c->academicSemester->semester ?? ($c->academicSemester->name ?? '-');
@@ -319,128 +302,133 @@
                                 $totalEst      = $c->items->sum('estimasi_waktu') ?? 0;
                                 $no            = ($noStart ?? 1) + $noIdx;
                             @endphp
-                            <tr class="border-t border-slate-100 transition hover:bg-slate-50">
+                            <tr class="transition hover:bg-surface-muted/60 {{ $borderKiri }}">
                                 @if($can_manage ?? false)
-                                <td class="px-3 text-center">
-                                    <input type="checkbox" class="kartu-check h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                                <td class="px-3 py-2.5 text-center">
+                                    <input type="checkbox" class="kartu-check h-4 w-4 rounded border-line-strong accent-primary-600"
                                         value="{{ $uuid }}"
                                         data-locked="{{ $bankUsage > 0 ? '1' : '0' }}"
                                         title="{{ $bankUsage > 0 ? 'Dipakai '.$bankUsage.' bank aktif — hapus biasa dilewati, hapus paksa memutus relasi' : 'Pilih untuk hapus massal' }}">
                                 </td>
                                 @endif
-                                <td class="px-4 text-center font-mono text-xs font-semibold text-slate-400">#{{ str_pad($no, 2, '0', STR_PAD_LEFT) }}</td>
+                                <td class="px-3 py-2.5 text-center font-mono text-[0.7rem] font-semibold text-ink-muted">{{ $no }}</td>
 
                                 {{-- Informasi Kartu Soal --}}
-                                <td class="px-3 py-3">
+                                <td class="px-3 py-2.5">
                                     <div class="flex min-w-0 flex-col">
                                         <a href="{{ route('cbt.kartu_soal.show', ['id' => $c->id, 'view' => 'html']) }}"
-                                            class="mb-1 block max-w-[300px] truncate font-bold text-slate-800 transition hover:text-primary-600"
+                                            class="mb-1 block max-w-[280px] truncate text-xs font-bold text-ink-strong transition hover:text-primary-600 dark:hover:text-primary-400"
                                             title="{{ e($c->judul ?? '') }}">
                                             {{ e($c->judul ?? '') }}
                                         </a>
-                                        <div class="flex flex-wrap items-center gap-1">
+                                        <div class="flex flex-wrap items-center gap-1.5">
                                             <span class="{{ $badgePill }} {{ $wfBadge }}">
                                                 <i class="ri ri-{{ $wfIcon }}"></i>{{ $wfText }}
                                             </span>
                                             @if($bankUsage > 0)
-                                                <span class="{{ $badgePill }} border-purple-200 bg-purple-50 text-purple-700" title="Telah dibuat menjadi {{ $bankUsage }} paket bank soal">
-                                                    <i class="ri ri-archive-line"></i>Paket Bank ({{ $bankUsage }})
+                                                <span class="inline-flex items-center gap-1 text-[0.66rem] font-semibold text-purple-700 dark:text-purple-400" title="Telah dibuat menjadi {{ $bankUsage }} paket bank soal">
+                                                    <i class="ri ri-archive-line"></i>{{ $bankUsage }} bank
                                                 </span>
                                             @endif
                                         </div>
                                         @if($revisiNoteShort !== '')
-                                            <div class="ks-revisi-hint mt-1 flex items-start gap-1 text-amber-700" title="{{ e($revisiNote) }}">
+                                            <div class="ks-revisi-hint mt-1 flex items-start gap-1 text-amber-700 dark:text-amber-400" title="{{ e($revisiNote) }}">
                                                 <i class="ri ri-chat-quote-fill mt-0.5 shrink-0"></i>
-                                                <span class="max-w-[300px] truncate font-semibold">{{ e($revisiNoteShort) }}</span>
+                                                <span class="max-w-[280px] truncate font-medium">{{ e($revisiNoteShort) }}</span>
                                             </div>
                                         @endif
                                     </div>
                                 </td>
 
-                                {{-- Mata Pelajaran & Kelas --}}
-                                <td class="px-3 py-3">
-                                    <div class="flex flex-col items-start gap-1">
-                                        <span class="{{ $badgePill }} border-primary-500/30 bg-primary-50 text-primary-700">
-                                            <i class="ri ri-book-line"></i>{{ e($namaMapel) }}
-                                        </span>
-                                        @if(!empty($c->level))
-                                            <span class="{{ $badgePill }} border-amber-300 bg-amber-50 text-amber-700">
-                                                <i class="ri ri-building-line"></i>Kelas {{ e($c->level) }}
-                                            </span>
-                                        @endif
-                                    </div>
+                                {{-- Mata Pelajaran & Kelas (teks bersih tanpa badge berlebihan) --}}
+                                <td class="px-3 py-2.5">
+                                    <div class="text-xs font-semibold text-ink-strong leading-snug">{{ e($namaMapel) }}</div>
+                                    @if(!empty($c->level))
+                                        <div class="mt-0.5 text-[0.68rem] text-ink-muted">Kelas {{ e($c->level) }}</div>
+                                    @endif
                                 </td>
 
                                 {{-- Jenis & Periode --}}
-                                <td class="px-3 py-3">
-                                    <div class="flex flex-col items-start gap-1">
-                                        <span class="{{ $badgePill }} border-slate-200 bg-slate-50 text-slate-600">
-                                            {{ e($namaJenis) }}
+                                <td class="px-3 py-2.5">
+                                    <div class="flex flex-col items-start gap-0.5">
+                                        @if($kodeJenis)
+                                            <span class="inline-flex items-center rounded bg-primary-500/10 px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-primary-700 dark:text-primary-400" title="{{ e($namaJenis) }}">{{ e($kodeJenis) }}</span>
+                                        @else
+                                            <span class="text-[0.7rem] text-ink-muted">{{ e($namaJenis) }}</span>
+                                        @endif
+                                        <span class="text-[0.68rem] text-ink-muted whitespace-nowrap">
+                                            {{ e($tahun) }} · Smt {{ e($namaSmt) }}
                                         </span>
-                                        <small class="text-xs text-slate-500">
-                                            <i class="ri ri-calendar-event-line mr-1"></i>{{ e($tahun) }} (Smt {{ e($namaSmt) }})
-                                        </small>
                                     </div>
                                 </td>
 
                                 {{-- Penyusun --}}
-                                <td class="px-3 py-3">
-                                    <div class="flex items-center gap-2">
-                                        <div class="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-500">
-                                            {{ strtoupper(substr($namaGuru, 0, 2)) }}
-                                        </div>
-                                        <div class="leading-tight">
-                                            <div class="text-xs font-semibold text-slate-800">{{ e($namaGuru) }}</div>
-                                            <small class="text-[0.7rem] text-slate-500">Penyusun</small>
-                                        </div>
-                                    </div>
+                                <td class="px-3 py-2.5">
+                                    <div class="text-xs font-medium text-ink-strong leading-snug">{{ e($namaGuru) }}</div>
                                 </td>
 
                                 {{-- Estimasi & Butir --}}
-                                <td class="px-3 py-3 text-center">
-                                    <div class="inline-flex flex-col items-center">
-                                        <span class="{{ $badgePill }} mb-1 border-primary-500/30 bg-primary-50 text-primary-700">
-                                            {{ $totalItem }} Soal
-                                        </span>
-                                        <span class="text-[0.7rem] text-slate-500">
-                                            <i class="ri ri-time-line mr-1"></i>{{ $totalEst }} menit
-                                        </span>
-                                    </div>
+                                <td class="px-3 py-2.5 text-center whitespace-nowrap">
+                                    <div class="font-mono text-xs font-bold text-ink-strong">{{ $totalItem }} soal</div>
+                                    <div class="text-[0.66rem] text-ink-muted">{{ $totalEst }} mnt</div>
                                 </td>
 
-                                {{-- Aksi --}}
-                                <td class="whitespace-nowrap px-4 py-3 text-center">
-                                    <div class="inline-flex flex-wrap items-center gap-1.5 flex-nowrap justify-center">
-                                        <a href="{{ route('cbt.kartu_soal.print_pdf', ['id' => $c->id]) }}"
-                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]" target="_blank"
-                                            title="Cetak PDF Kartu Soal">
-                                            <i class="ri ri-printer-fill"></i>
-                                        </a>
-                                        <a href="{{ route('cbt.kartu_soal.show', ['id' => $c->id, 'view' => 'html']) }}"
-                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0b5fef_24%,transparent)] bg-[color-mix(in_srgb,#0b5fef_14%,transparent)] text-[#0a53d3] hover:border-[#0a53d3] hover:bg-[#0a53d3]"
-                                            title="Kelola / Detail Butir Soal">
-                                            <i class="ri ri-magic-line"></i>
-                                        </a>
-                                        <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#d97706_24%,transparent)] bg-[color-mix(in_srgb,#d97706_14%,transparent)] text-[#d97706] hover:border-[#d97706] hover:bg-[#d97706] btnGenBankIndex"
-                                            data-id="{{ (int)$c->id }}"
-                                            data-clean="{{ e(preg_replace('/[^a-zA-Z0-9]/', '', $c->judul ?? 'SOAL')) }}"
-                                            data-judul="{{ e($c->judul ?? '') }}"
-                                            title="Generate Paket Bank Soal Baru">
-                                            <i class="ri ri-archive-fill"></i>
-                                        </button>
+                                {{-- Aksi (seragam dengan bank_soal & ruang) --}}
+                                <td class="whitespace-nowrap px-3 py-2.5 text-center">
+                                    <div class="inline-flex flex-nowrap items-center justify-center gap-1.5" x-data="{ menuOpen: false }">
                                         @if($can_manage ?? false)
                                             <a href="{{ route('cbt.kartu_soal.edit', ['id' => $c->id]) }}"
                                                 class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
-                                                title="Edit Master Kartu">
-                                                <i class="ri ri-edit-fill"></i>
+                                                title="Edit Master Kartu" aria-label="Edit kartu soal">
+                                                <i class="ri ri-edit-line" aria-hidden="true"></i>
                                             </a>
+                                        @endif
+
+                                        <a href="{{ route('cbt.kartu_soal.show', ['id' => $c->id, 'view' => 'html']) }}"
+                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0b5fef_22%,transparent)] bg-[color-mix(in_srgb,#0b5fef_12%,transparent)] text-[#0a53d3] hover:border-[#0a53d3] hover:bg-[#0a53d3]"
+                                            title="Kelola / Detail Butir Soal" aria-label="Detail kartu soal">
+                                            <i class="ri ri-search-line" aria-hidden="true"></i>
+                                        </a>
+
+                                        @if($can_manage ?? false)
                                             <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626] btnDeleteKartu"
                                                 data-uuid="{{ e($uuid) }}"
                                                 data-judul="{{ e($c->judul ?? '') }}"
-                                                title="{{ $bankUsage > 0 ? 'Hapus (dipakai '.$bankUsage.' bank aktif)' : 'Hapus Kartu Soal' }}">
-                                                <i class="ri ri-delete-bin-fill"></i>
+                                                title="{{ $bankUsage > 0 ? 'Hapus (dipakai '.$bankUsage.' bank aktif)' : 'Hapus Kartu Soal' }}" aria-label="Hapus kartu soal">
+                                                <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                             </button>
                                         @endif
+
+                                        {{-- Menu lainnya (titik 3) --}}
+                                        <div class="relative inline-flex">
+                                            <button type="button"
+                                                @click="menuOpen = !menuOpen"
+                                                @click.outside="menuOpen = false"
+                                                @keydown.escape.window="menuOpen = false"
+                                                :aria-expanded="menuOpen"
+                                                class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]"
+                                                title="Menu lainnya" aria-label="Menu lainnya">
+                                                <i class="ri ri-more-2-fill" aria-hidden="true"></i>
+                                            </button>
+                                            <div x-show="menuOpen" x-cloak x-transition.opacity
+                                                 class="absolute right-0 top-full z-30 mt-1 w-48 overflow-hidden rounded-xl border border-line-strong bg-surface p-1 text-left shadow-lg">
+                                                <a href="{{ route('cbt.kartu_soal.print_pdf', ['id' => $c->id]) }}" target="_blank"
+                                                   @click="menuOpen = false"
+                                                   class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink-strong no-underline transition hover:bg-surface-muted">
+                                                    <i class="ri ri-printer-line text-teal-600" aria-hidden="true"></i>
+                                                    Cetak PDF Kartu Soal
+                                                </a>
+                                                <button type="button"
+                                                    @click="menuOpen = false"
+                                                    class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink-strong transition hover:bg-surface-muted btnGenBankIndex"
+                                                    data-id="{{ (int)$c->id }}"
+                                                    data-clean="{{ e(preg_replace('/[^a-zA-Z0-9]/', '', $c->judul ?? 'SOAL')) }}"
+                                                    data-judul="{{ e($c->judul ?? '') }}">
+                                                    <i class="ri ri-archive-line text-amber-600" aria-hidden="true"></i>
+                                                    Generate Bank Soal
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </td>
                             </tr>
@@ -579,25 +567,13 @@
                 <div class="mb-3">
                     <label class="{{ $lbl }}">Jenis Sub-Tes</label>
                     <select name="subtes_code" id="idx_subtes_code" class="{{ $inp }}">
-                        <option value="GENERAL">📘 General / Reguler (CBT biasa)</option>
-                        <option value="BIN">🇮🇩 Bahasa Indonesia</option>
-                        <option value="MTK">➗ Matematika</option>
-                        <option value="BING">🇬🇧 Bahasa Inggris</option>
-                        <option value="FIS">⚛️ Fisika</option>
-                        <option value="KIM">🧪 Kimia</option>
-                        <option value="BIO">🧬 Biologi</option>
-                        <option value="GEO">🌍 Geografi</option>
-                        <option value="EKO">📈 Ekonomi</option>
-                        <option value="SEJ">🏛️ Sejarah</option>
-                        <option value="SOS">👥 Sosiologi</option>
-                        <option value="PPN">🛡️ Pendidikan Pancasila</option>
-                        <option value="INF">💻 Informatika</option>
-                        <option value="KEAHLIAN">🛠️ Mapel Keahlian SMK</option>
-                        <option value="VERBAL">🧠 Penalaran Verbal</option>
-                        <option value="KUANTITATIF">🧮 Penalaran Kuantitatif</option>
-                        <option value="LOGIS">🔗 Penalaran Logis &amp; Spasial</option>
-                        <option value="LITERASI">📖 Literasi Membaca</option>
-                        <option value="NUMERASI">📊 Literasi Numerasi &amp; Data</option>
+                        @foreach (\App\Models\QuestionBank::subtesOptionGroups() as $groupLabel => $groupItems)
+                            <optgroup label="{{ $groupLabel }}">
+                                @foreach ($groupItems as $code => $label)
+                                    <option value="{{ $code }}">{{ $label }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
                     </select>
                     <small class="mt-1 block text-[0.7rem] text-slate-500">Pilih sub-tes untuk pengelompokan bank soal.</small>
                 </div>

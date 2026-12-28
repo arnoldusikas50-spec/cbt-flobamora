@@ -38,7 +38,8 @@ class ExamGradeController extends Controller
      */
     public function index(Request $request, int $scheduleId): JsonResponse
     {
-        $schedule = ExamSchedule::findOrFail($scheduleId);
+        $schedule = ExamSchedule::with('questionBank')->findOrFail($scheduleId);
+        $this->pastikanBolehMenilai($request->user(), $schedule);
 
         $results = ExamResult::with('student')
             ->where('exam_schedule_id', $schedule->id)
@@ -60,7 +61,8 @@ class ExamGradeController extends Controller
      */
     public function showStudentAnswers(int $attemptId): JsonResponse
     {
-        $attempt = ExamAttempt::with(['student', 'answers.question'])->findOrFail($attemptId);
+        $attempt = ExamAttempt::with(['student', 'answers.question', 'examSchedule.questionBank'])->findOrFail($attemptId);
+        $this->pastikanBolehMenilai(request()->user(), $attempt->examSchedule);
 
         // Rincian butir dibangun satu layanan yang juga dipakai halaman koreksi,
         // supaya endpoint JSON dan halaman tidak pernah berbeda isi.
@@ -132,7 +134,9 @@ class ExamGradeController extends Controller
             ? $inputScore >= $kkm
             : $normalizedScore >= 0.999;
 
-        DB::transaction(function () use ($answer, $normalizedScore, $benar, $request) {
+        DB::transaction(function () use ($answer, $normalizedScore, $benar, $request, $inputScore, $attempt) {
+            $oldScore = (float) ($answer->score ?? 0.0);
+
             $answer->fill([
                 'score' => $normalizedScore,
                 'is_correct' => $benar,
@@ -146,6 +150,24 @@ class ExamGradeController extends Controller
             $this->recalculator->recalculateAttempt(
                 $answer->examAttempt->fresh(['answers.question', 'examSchedule.questionBank'])
             );
+
+            ExamActivityLog::create([
+                'exam_attempt_id' => $attempt->id,
+                'student_id' => $attempt->student_id,
+                'event_type' => 'MANUAL_GRADE_UPDATED',
+                'payload' => [
+                    'schedule_id' => $attempt->exam_schedule_id,
+                    'answer_id' => $answer->id,
+                    'question_id' => $answer->question_id,
+                    'old_score' => $oldScore,
+                    'new_score' => $normalizedScore,
+                    'input_score' => $inputScore,
+                    'feedback' => $request->input('feedback'),
+                    'graded_by' => $request->user()?->id,
+                ],
+                'ip_address' => $request->ip(),
+                'occurred_at' => Carbon::now(),
+            ]);
         });
 
         $segar = $answer->fresh();
@@ -221,35 +243,12 @@ class ExamGradeController extends Controller
 
         $rincian = $this->breakdown->perAttempt($results);
 
-        $head = ['No', 'No Peserta', 'NIS', 'Nama Siswa', 'Kelas', 'Mata Pelajaran',
-            'Total Soal', 'Dijawab', 'Benar', 'PG / Objektif', 'Esai', 'Isian',
-            'Nilai Dasar', 'Katrol', 'Nilai Akhir', 'Status'];
-
-        $rows = $results->values()->map(function (ExamResult $row, int $i) use ($schedule, $rincian) {
-            $bentuk = $rincian[(int) $row->exam_attempt_id] ?? [];
-
-            return [
-                $i + 1,
-                $row->student?->participant_number ?? '-',
-                $row->student?->nis ?? '-',
-                $row->student?->name ?? '-',
-                $row->student?->classroom?->name ?? '-',
-                $schedule->questionBank?->subject?->name ?? $schedule->questionBank?->name ?? '-',
-                $row->total_questions,
-                $row->total_answered,
-                $row->total_correct,
-                $bentuk['multiple_choice_score'] ?? 0,
-                $bentuk['essay_score'] ?? 0,
-                $bentuk['short_answer_score'] ?? 0,
-                $row->raw_score,
-                $row->katrol_points,
-                $row->final_score,
-                $row->is_passed ? 'LULUS' : 'REMEDIAL',
-            ];
-        })->all();
-
-        return app(OfficeExportService::class)
-            ->xlsx($head, $rows, 'nilai-'.$schedule->id.'.xlsx', 'Nilai');
+        return app(\App\Services\Document\LaporanNilaiExcelService::class)->unduh(
+            $schedule,
+            $results,
+            $rincian,
+            $kelasId !== null && $kelasId !== '' ? (int) $kelasId : null,
+        );
     }
 
     /**
@@ -262,29 +261,10 @@ class ExamGradeController extends Controller
             'kelas' => $request->input('kelas'),
         ];
 
-        $rows = $this->rekapNilai->baris($request->user(), $filter)
-            ->values()
-            ->map(fn ($row, int $i) => [
-                $i + 1,
-                $row->mapel,
-                $row->kelas,
-                $row->jadwal,
-                $row->peserta,
-                $row->rata,
-                $row->tertinggi,
-                $row->terendah,
-                $row->tuntas,
-                $row->belum,
-                $row->persen_tuntas.'%',
-            ])->all();
+        $rows = $this->rekapNilai->baris($request->user(), $filter);
 
-        return app(OfficeExportService::class)->xlsx(
-            ['No', 'Mata Pelajaran', 'Kelas', 'Jumlah Jadwal', 'Peserta', 'Rata-Rata Nilai Akhir',
-                'Tertinggi', 'Terendah', 'Tuntas', 'Belum Tuntas', '% Tuntas'],
-            $rows,
-            'rekap-nilai-per-mapel-kelas.xlsx',
-            'Rekap Nilai'
-        );
+        return app(\App\Services\Document\LaporanRekapExcelService::class)
+            ->unduh($rows, $request->user(), $filter);
     }
 
     /* ------------------------------------------------------------------
@@ -292,17 +272,23 @@ class ExamGradeController extends Controller
      ------------------------------------------------------------------ */
 
     /**
-     * Katrol nilai satu jadwal: tambah poin, nilai minimal, atau reset.
+     * Katrol nilai satu jadwal: linear, kurva akar, tambah poin, nilai minimal, atau reset.
+     * Mendukung mode pratinjau (preview=true) tanpa menulis ke database.
      */
     public function katrol(Request $request, int $scheduleId): JsonResponse
     {
         $input = $request->validate([
-            'mode' => ['required', 'in:tambah,minimal,reset'],
+            'mode' => ['required', 'in:linear,akar,tambah,minimal,reset'],
             'nilai' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'target_min' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'target_max' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'attempt_ids' => ['nullable', 'array'],
             'attempt_ids.*' => ['integer', 'exists:exam_attempts,id'],
             'hanya_belum_tuntas' => ['nullable', 'boolean'],
+            'kecualikan_pelanggar' => ['nullable', 'boolean'],
             'kelas_id' => ['nullable', 'integer', 'exists:classrooms,id'],
+            'alasan' => ['nullable', 'string', 'max:140'],
+            'preview' => ['nullable', 'boolean'],
         ]);
 
         $schedule = ExamSchedule::with('questionBank')->findOrFail($scheduleId);
@@ -311,21 +297,71 @@ class ExamGradeController extends Controller
         abort_unless($user !== null, 403, 'Harus login untuk mengubah nilai.');
         $this->pastikanBolehMenilai($user, $schedule);
 
+        $attemptIds = array_map('intval', (array) ($input['attempt_ids'] ?? []));
+        $hanyaBelumTuntas = (bool) ($input['hanya_belum_tuntas'] ?? false);
+        $kecualikanPelanggar = (bool) ($input['kecualikan_pelanggar'] ?? false);
+        $classroomId = ! empty($input['kelas_id']) ? (int) $input['kelas_id'] : null;
+        $targetMin = isset($input['target_min']) ? (float) $input['target_min'] : null;
+        $targetMax = isset($input['target_max']) ? (float) $input['target_max'] : null;
+
+        if (! empty($input['preview'])) {
+            $preview = $this->katrol->pratinjau(
+                $schedule,
+                $input['mode'],
+                (float) ($input['nilai'] ?? 0),
+                $attemptIds,
+                $hanyaBelumTuntas,
+                $classroomId,
+                $targetMin,
+                $targetMax,
+                $kecualikanPelanggar,
+            );
+
+            return response()->json([
+                'success' => true,
+                'preview' => true,
+                'data' => $preview,
+            ]);
+        }
+
+        // Gerbang keadilan: katrol baru boleh diterapkan setelah seluruh butir
+        // isian/esai yang memerlukan koreksi manual selesai dinilai guru.
+        // Mode reset tetap diizinkan agar guru bisa membatalkan katrol lama.
+        if (empty($input['preview']) && $input['mode'] !== \App\Services\KatrolNilaiService::MODE_RESET) {
+            $scopeKelas = ! empty($input['kelas_id']) ? $classroomId : null;
+            $belumDikoreksi = $this->katrol->jumlahBelumDikoreksi($schedule, $scopeKelas);
+            if ($belumDikoreksi > 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Katrol belum dapat diterapkan karena masih ada {$belumDikoreksi} butir isian/esai yang belum dikoreksi manual. Selesaikan koreksi semua hasil ujian terlebih dahulu.",
+                    'pending_manual_count' => $belumDikoreksi,
+                ], 422);
+            }
+        }
+
         $hasil = $this->katrol->terapkan(
             $schedule,
             $user,
             $input['mode'],
             (float) ($input['nilai'] ?? 0),
-            array_map('intval', (array) ($input['attempt_ids'] ?? [])),
-            (bool) ($input['hanya_belum_tuntas'] ?? false),
-            ! empty($input['kelas_id']) ? (int) $input['kelas_id'] : null,
+            $attemptIds,
+            $hanyaBelumTuntas,
+            $classroomId,
+            $targetMin,
+            $targetMax,
+            $kecualikanPelanggar,
+            $input['alasan'] ?? null,
         );
+
+        $infoSkip = $hasil['skipped_violations'] > 0
+            ? " ({$hasil['skipped_violations']} peserta pelanggar dikecualikan)"
+            : '';
 
         return response()->json([
             'success' => true,
             'message' => $hasil['updated'] > 0
-                ? $hasil['updated'].' nilai peserta diperbarui (mode '.$hasil['mode'].').'
-                : 'Tidak ada nilai yang berubah pada jadwal ini.',
+                ? $hasil['updated'].' nilai peserta diperbarui (mode '.$hasil['mode'].')'.$infoSkip.'.'
+                : 'Tidak ada nilai yang berubah pada jadwal ini'.$infoSkip.'.',
             'data' => $hasil,
         ]);
     }
@@ -479,24 +515,30 @@ class ExamGradeController extends Controller
      */
     public function batchMark(BatchMarkRequest $request): JsonResponse
     {
-        $scheduleId = $request->input('schedule_id');
+        $scheduleId = (int) $request->input('schedule_id');
+        $schedule = ExamSchedule::with('questionBank')->findOrFail($scheduleId);
+        $this->pastikanBolehMenilai($request->user(), $schedule);
+
         $marked = (bool) $request->input('marked');
 
-        $query = ExamAttempt::where('exam_schedule_id', $scheduleId)
-            ->where('status', 'completed');
+        // Tandai status koreksi pada ExamResult.graded_at — JANGAN mengubah
+        // ExamAttempt.status dari 'completed' ke 'in_progress' karena peserta
+        // tetap sudah selesai ujian dan harus tetap masuk filter recalculate.
+        $query = ExamResult::where('exam_schedule_id', $scheduleId)
+            ->whereHas('examAttempt', fn ($q) => $q->where('status', 'completed'));
 
         if ($request->filled('attempt_ids')) {
-            $query->whereIn('id', $request->input('attempt_ids'));
+            $query->whereIn('exam_attempt_id', $request->input('attempt_ids'));
         }
 
         $updated = $query->update([
-            'status' => $marked ? 'completed' : 'in_progress',
+            'graded_at' => $marked ? Carbon::now() : null,
             'updated_at' => Carbon::now(),
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => "Batch mark-all berhasil: {$updated} attempt ditandai ".($marked ? 'selesai/dikoreksi' : 'belum dikoreksi').'.',
+            'message' => "Batch mark-all berhasil: {$updated} hasil ditandai ".($marked ? 'selesai dikoreksi' : 'belum dikoreksi').'.',
             'data' => [
                 'schedule_id' => $scheduleId,
                 'marked' => $marked,

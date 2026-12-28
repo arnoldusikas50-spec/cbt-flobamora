@@ -145,7 +145,7 @@ class AgregasiNilaiService
                 $kData = $kelompokData[$kelompok];
                 $penyebutKelompok = $kData['total_weight'] > 0.0 ? $kData['total_weight'] : max(1, $kData['count']);
                 $pembilangTipe = $kData['total_weight'] > 0.0 ? $data['weighted_score'] : $data['raw_sum'];
-                $perType[$tipe] = round(($pembilangTipe / $penyebutKelompok) * $porsiJenis, 1);
+                $perType[$tipe] = round(($pembilangTipe / $penyebutKelompok) * $porsiJenis, 2);
             }
         } else {
             // Fallback: bobot jenis belum diisi -> gunakan bobot per butir (questions.weight) lintas semua butir.
@@ -163,14 +163,14 @@ class AgregasiNilaiService
 
             foreach ($tipeData as $tipe => $data) {
                 $pembilang = $gunakanWeight ? $data['weighted_score'] : $data['raw_sum'];
-                $perType[$tipe] = round(($pembilang / $penyebutSemua) * 100.0, 1);
+                $perType[$tipe] = round(($pembilang / $penyebutSemua) * 100.0, 2);
             }
         }
 
         return [
             'raw_score' => round(min(100.0, max(0.0, $totalNilai)), 2),
             'per_type' => $perType,
-            'multiple_choice_score' => round($perType['pg'] + $perType['pgk'] + $perType['pgkk'] + $perType['jodohkan'], 1),
+            'multiple_choice_score' => round($perType['pg'] + $perType['pgk'] + $perType['pgkk'] + $perType['jodohkan'], 2),
             'essay_score' => $perType['esai'],
             'short_answer_score' => $perType['isian'],
         ];

@@ -9,13 +9,14 @@
 <div x-data="proctorMonitor('{{ $isAllSchedules ? 'all' : ($selectedSchedule?->id ?? '') }}', '{{ $roomId }}', '{{ $sessionId }}')">
 
 {{-- ── Toolbar ────────────────────────────────────────────────────────────── --}}
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
-    <div class="flex items-center gap-2.5 flex-wrap">
+<x-admin::card padding="p-3.5" class="mb-4">
+<div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+    <div class="flex items-center gap-2 flex-wrap">
         <form method="GET" action="{{ route('cbt.status.index') }}" class="flex items-center gap-2">
             <input type="hidden" name="room_id" :value="roomId">
             <input type="hidden" name="session_id" :value="sessionId">
-            <label for="schedule_id" class="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Pilih Jadwal:</label>
-            <select id="schedule_id" name="schedule_id" onchange="this.form.submit()" class="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink-strong focus:border-primary focus:ring-1 focus:ring-primary min-w-[220px]">
+            <label for="schedule_id" class="text-xs font-semibold text-ink-muted whitespace-nowrap">Jadwal</label>
+            <select id="schedule_id" name="schedule_id" onchange="this.form.submit()" class="h-[34px] rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink-strong shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 min-w-[220px]">
                 @if ($hasSchedules)
                     <option value="all" {{ $isAllSchedules ? 'selected' : '' }}>
                         Semua Jadwal Aktif (Gabungan Mapel/Kelas)
@@ -31,30 +32,30 @@
             </select>
         </form>
 
-        <select x-model="roomId" @change="fetchMonitorData()" class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-line bg-surface py-1.5 px-3 text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" aria-label="Filter ruang">
+        <select x-model="roomId" @change="fetchMonitorData()" class="h-[34px] w-full sm:w-auto min-w-[140px] text-xs rounded-lg border border-line-strong bg-surface px-3 text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" aria-label="Filter ruang">
             <option value="">Semua Ruang</option>
             @foreach ($rooms as $r)
                 <option value="{{ $r->id }}">{{ $r->code }} — {{ $r->name }}</option>
             @endforeach
         </select>
 
-        <select x-model="sessionId" @change="fetchMonitorData()" class="w-full sm:w-auto min-w-[150px] text-xs rounded-lg border border-line bg-surface py-1.5 px-3 text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" aria-label="Filter sesi">
+        <select x-model="sessionId" @change="fetchMonitorData()" class="h-[34px] w-full sm:w-auto min-w-[140px] text-xs rounded-lg border border-line-strong bg-surface px-3 text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" aria-label="Filter sesi">
             <option value="">Semua Sesi</option>
             @foreach ($sessions as $ss)
                 <option value="{{ $ss->id }}">{{ $ss->code }} — {{ $ss->name }}</option>
             @endforeach
         </select>
-        <span class="text-xs text-slate-400 whitespace-nowrap hidden md:inline"
-              x-text="filteredParticipants.length + ' peserta ditampilkan'"></span>
+        <span class="rounded-full border border-line bg-surface-muted px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink-muted whitespace-nowrap hidden md:inline"
+              x-text="filteredParticipants.length + ' peserta'"></span>
     </div>
 
     <div class="flex items-center gap-2">
-        <span class="text-[0.65rem] font-mono text-slate-400 whitespace-nowrap hidden lg:inline"
+        <span class="text-[0.68rem] font-mono text-ink-muted whitespace-nowrap hidden lg:inline"
               x-text="lastUpdated ? 'Update ' + lastUpdated : ''"></span>
-        <x-admin::button variant="outline" size="sm" icon="ri ri-refresh-line" x-bind:disabled="loading" @click="fetchMonitorData()">Segarkan</x-admin::button>
+        <x-admin::button variant="outline" size="sm" icon="ri ri-refresh-line" class="h-[34px]" x-bind:disabled="loading" @click="fetchMonitorData()">Segarkan</x-admin::button>
         <button type="button"
-                class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold px-3 py-1 text-xs transition cursor-pointer"
-                :class="autoRefresh ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-line'"
+                class="inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg font-semibold px-3 text-xs transition cursor-pointer"
+                :class="autoRefresh ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-surface-muted text-ink-muted border border-line'"
                 @click="autoRefresh=!autoRefresh"
                 :aria-pressed="autoRefresh ? 'true' : 'false'"
                 aria-label="Jeda atau lanjutkan pembaruan otomatis">
@@ -63,6 +64,7 @@
         </button>
     </div>
 </div>
+</x-admin::card>
 
 @if (! $hasSchedules)
     <x-admin::card padding="p-10" class="text-center">
@@ -81,24 +83,27 @@
         </p>
     @endif
 
-    {{-- ── Stat Cards ─────────────────────────────────────────────────────── --}}
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">
+    {{-- ── Stat Cards (klik untuk filter cepat status) ────────────────────── --}}
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
         @foreach ([
-            ['label'=>'Total Terdaftar', 'expr'=>"summary.total_registered", 'tone'=>'#1d4ed8','soft'=>'#dbeafe','icon'=>'ri-group-fill'],
-            ['label'=>'Belum Mulai',     'expr'=>"summary.not_started",      'tone'=>'#475569','soft'=>'#e2e8f0','icon'=>'ri-timer-flash-line'],
-            ['label'=>'Sedang Ujian',    'expr'=>"summary.in_progress",      'tone'=>'#0369a1','soft'=>'#e0f2fe','icon'=>'ri-computer-line'],
-            ['label'=>'Selesai',         'expr'=>"summary.completed",        'tone'=>'#15803d','soft'=>'#dcfce7','icon'=>'ri-checkbox-circle-fill'],
-            ['label'=>'Masalah/Kunci',   'expr'=>"issuesCount",              'tone'=>'#b91c1c','soft'=>'#fee2e2','icon'=>'ri-error-warning-fill'],
+            ['key'=>'',            'label'=>'Total Terdaftar', 'expr'=>"summary.total_registered", 'tone'=>'#1d4ed8','soft'=>'#dbeafe','icon'=>'ri-group-fill'],
+            ['key'=>'not_started', 'label'=>'Belum Mulai',     'expr'=>"summary.not_started",      'tone'=>'#475569','soft'=>'#e2e8f0','icon'=>'ri-timer-flash-line'],
+            ['key'=>'in_progress', 'label'=>'Sedang Ujian',    'expr'=>"summary.in_progress",      'tone'=>'#0369a1','soft'=>'#e0f2fe','icon'=>'ri-computer-line'],
+            ['key'=>'completed',   'label'=>'Selesai',         'expr'=>"summary.completed",        'tone'=>'#15803d','soft'=>'#dcfce7','icon'=>'ri-checkbox-circle-fill'],
+            ['key'=>'issues',      'label'=>'Masalah/Kunci',   'expr'=>"issuesCount",              'tone'=>'#b91c1c','soft'=>'#fee2e2','icon'=>'ri-error-warning-fill'],
         ] as $sc)
-        <div class="p-3.5 rounded-xl border border-line bg-surface shadow-xs flex items-center gap-3">
+        <button type="button"
+                @click="filterStatus = (filterStatus === '{{ $sc['key'] }}' ? '' : '{{ $sc['key'] }}')"
+                :class="filterStatus === '{{ $sc['key'] }}' && '{{ $sc['key'] }}' !== '' ? 'border-primary ring-2 ring-primary/20' : 'border-line hover:border-primary/40'"
+                class="p-3 rounded-xl border bg-surface shadow-xs flex items-center gap-3 text-left transition cursor-pointer">
             <span class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background:{{ $sc['soft'] }};color:{{ $sc['tone'] }};">
                 <i class="ri {{ $sc['icon'] }}"></i>
             </span>
             <div class="min-w-0">
-                <span class="font-bold text-slate-800 dark:text-slate-100 text-lg block leading-none" x-text="{{ $sc['expr'] }}">—</span>
-                <span class="text-[0.72rem] text-slate-500 mt-1 block">{{ $sc['label'] }}</span>
+                <span class="font-bold font-mono text-ink-strong text-lg block leading-none" x-text="{{ $sc['expr'] }}">—</span>
+                <span class="text-[0.72rem] text-ink-muted mt-1 block truncate">{{ $sc['label'] }}</span>
             </div>
-        </div>
+        </button>
         @endforeach
     </div>
 
@@ -181,9 +186,9 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="max-h-[65vh] overflow-auto">
             <table class="w-full border-collapse text-xs">
-                <thead class="border-b border-line bg-surface-muted/60 text-[0.68rem] font-semibold text-slate-500 uppercase tracking-wider">
+                <thead class="sticky top-0 z-10 border-b border-line bg-surface-muted text-[0.68rem] font-semibold text-ink-muted uppercase tracking-wider shadow-xs">
                     <tr class="border-b border-line/60">
                         <th rowspan="2" class="px-3 py-2.5 text-center w-10 align-middle">
                             <input type="checkbox" @change="toggleSelectAll($event)"
@@ -214,7 +219,13 @@
                             :class="p.status==='blocked' ? 'bg-red-50/40 dark:bg-red-950/20' : ''">
 
                             {{-- Checkbox --}}
-                            <td class="px-3 py-2 text-center">
+                            <td class="border-l-2 px-3 py-2 text-center"
+                                :class="{
+                                    'border-l-emerald-500': p.status === 'completed',
+                                    'border-l-sky-500': p.status === 'in_progress' && p.started_at,
+                                    'border-l-rose-500': p.status === 'blocked',
+                                    'border-l-amber-400': p.status === 'not_started' || p.status === 'reset' || (p.status === 'in_progress' && !p.started_at)
+                                }">
                                 <input type="checkbox"
                                        :value="String(p.attempt_id)"
                                        x-model="bulkSelected"
@@ -491,11 +502,11 @@
     <x-admin::card title="Belum Mulai Ujian" icon="ri ri-timer-flash-line" class="mb-5">
         <x-slot:actions>
             <x-admin::badge variant="secondary" size="xs" x-text="notStarted.length+' siswa'" />
+            <button type="button" @click="showBelumUjian=!showBelumUjian"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-line bg-surface text-ink-muted text-[11px] font-semibold hover:bg-surface-muted hover:text-ink-strong transition cursor-pointer"
+                    x-text="showBelumUjian ? 'Sembunyikan' : 'Tampilkan'"></button>
         </x-slot:actions>
-        <button @click="showBelumUjian=!showBelumUjian"
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-line bg-surface text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-                x-text="showBelumUjian ? 'Sembunyikan' : 'Tampilkan'"></button>
-        <div class="overflow-x-auto mt-3" x-show="showBelumUjian">
+        <div class="overflow-x-auto" x-show="showBelumUjian">
             <table class="w-full border-collapse mb-0 text-xs">
                 <thead class="border-b border-line bg-surface-muted/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     <tr>
@@ -782,6 +793,7 @@ function proctorMonitor(scheduleId, roomId = '', sessionId = '') {
         searchQuery: '',
         filterMapel: '',
         filterClass: '',
+        filterStatus: '',
         showBelumUjian: true,
 
         participants: [],
@@ -916,6 +928,15 @@ function proctorMonitor(scheduleId, roomId = '', sessionId = '') {
         get filteredParticipants() {
             const q = (this.searchQuery || '').toLowerCase();
             return this.participants.filter(p => {
+                if (this.filterStatus === 'issues') {
+                    if (p.status !== 'blocked' && !(p.violations_count > 0)) return false;
+                } else if (this.filterStatus === 'not_started') {
+                    if (!(p.status === 'not_started' || p.status === 'reset' || (p.status === 'in_progress' && !p.started_at))) return false;
+                } else if (this.filterStatus === 'in_progress') {
+                    if (!(p.status === 'in_progress' && p.started_at)) return false;
+                } else if (this.filterStatus === 'completed') {
+                    if (p.status !== 'completed') return false;
+                }
                 if (this.filterMapel && p.mapel !== this.filterMapel) return false;
                 if (this.filterClass && p.class_name !== this.filterClass) return false;
                 if (!q) return true;

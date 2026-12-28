@@ -30,6 +30,26 @@ class SimpanNilaiAkhirAction extends AksiNilaiGuru
         $bobot = $this->bobot((array) ($input['bobot'] ?? []));
         $periode = $this->periode();
 
+        if (\Illuminate\Support\Facades\Schema::hasTable('nilai_bobot')) {
+            \Illuminate\Support\Facades\DB::table('nilai_bobot')->updateOrInsert(
+                [
+                    'subject_id' => $subjectId,
+                    'classroom_id' => $classroomId,
+                    'academic_year_id' => $periode['tahun'],
+                    'academic_semester_id' => $periode['semester'],
+                ],
+                [
+                    'teacher_id' => $guru->id,
+                    'bobot_proses' => $bobot['proses'],
+                    'bobot_sts' => $bobot['sts'],
+                    'bobot_sas' => $bobot['sas'],
+                    'bobot_praktik' => $bobot['praktik'],
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
+        }
+
         $terima = $this->siswaKelas($classroomId, (array) ($input['nilai_sas'] ?? []));
 
         foreach ($terima as $studentId => $mentah) {

@@ -410,7 +410,6 @@ final class StaffMenu
                     ['label' => 'Dashboard', 'link' => self::url('cbt.admin.dashboard'), 'icon' => 'ri-computer-fill'],
                     ['label' => 'Monitoring Ujian', 'link' => self::url('cbt.status.index'), 'icon' => 'ri-user-settings-fill'],
                     ['label' => 'Jadwal Ujian', 'link' => self::url('cbt.admin.jadwal'), 'icon' => 'ri-calendar-fill'],
-                    ['label' => 'Administrasi Ujian', 'link' => self::url('cbt.admin.cetak'), 'icon' => 'ri-file-text-fill'],
                 ],
             ],
             [

@@ -114,32 +114,111 @@ class NilaiGuru extends Model
     }
 
     /**
+     * Format kalimat capaian kompetensi untuk e-Rapor Kemendikbud dalam 2 kolom terpisah
+     * (maks. 300 karakter per kolom pada batas kata, menjaga huruf kapital akronim/istilah baku).
+     *
+     * @return array{tinggi: string, rendah: string}
+     */
+    public static function deskripsiTerpisah(
+        ?string $tpTinggi,
+        ?string $tpRendah,
+        ?float $nilaiTinggi = null,
+        ?float $nilaiRendah = null,
+        float $kktp = 75.0,
+        int $maxLen = 300,
+    ): array {
+        $rapikan = static function (?string $teks): string {
+            $t = trim(preg_replace('/\s+/u', ' ', (string) ($teks ?? '')) ?? '');
+            $t = rtrim($t, " \t\n\r\0\x0B.");
+            if ($t === '') {
+                return '';
+            }
+            // Buang awalan umum TP agar kalimat e-Rapor mengalir alami.
+            $t = preg_replace('/^(?:peserta didik|siswa|murid)\s+(?:mampu|dapat|diharapkan\s+(?:mampu|dapat))\s+/iu', '', $t) ?? $t;
+            $t = trim($t);
+            if ($t === '') {
+                return '';
+            }
+            // Hanya turunkan huruf pertama bila bukan akronim (mis. NKRI, UUD, H2O).
+            $firstWord = strtok($t, ' ') ?: '';
+            if (mb_strlen($firstWord) > 1 && ! preg_match('/^[A-Z0-9]{2,}$/', $firstWord)) {
+                $t = mb_strtolower(mb_substr($t, 0, 1)).mb_substr($t, 1);
+            }
+
+            return $t;
+        };
+
+        $potong = static function (string $kalimat) use ($maxLen): string {
+            $kalimat = trim($kalimat);
+            if ($kalimat === '') {
+                return '';
+            }
+            if (mb_strlen($kalimat) <= $maxLen) {
+                return str_ends_with($kalimat, '.') ? $kalimat : $kalimat.'.';
+            }
+            $sub = mb_substr($kalimat, 0, $maxLen - 1);
+            $lastSpace = mb_strrpos($sub, ' ');
+            if ($lastSpace !== false && $lastSpace > 40) {
+                $sub = mb_substr($sub, 0, $lastSpace);
+            }
+
+            return rtrim($sub, " ,;:-.").'.';
+        };
+
+        $tTinggi = $rapikan($tpTinggi);
+        $tRendah = $rapikan($tpRendah);
+
+        $tinggi = '';
+        $rendah = '';
+
+        // Bila hanya ada 1 TP atau seluruh nilai sama persis:
+        $semuaSama = ($tTinggi !== '' && $tRendah !== '' && $tTinggi === $tRendah)
+            || ($nilaiTinggi !== null && $nilaiRendah !== null && abs($nilaiTinggi - $nilaiRendah) < 0.001);
+
+        if ($semuaSama && $tTinggi !== '') {
+            if ($nilaiTinggi !== null && $nilaiTinggi < $kktp) {
+                $rendah = $potong("Perlu bimbingan dalam {$tTinggi}");
+            } else {
+                $awalan = ($nilaiTinggi !== null && $nilaiTinggi >= 90)
+                    ? 'Menunjukkan penguasaan yang sangat baik dalam '
+                    : 'Menunjukkan penguasaan yang baik dalam ';
+                $tinggi = $potong($awalan.$tTinggi);
+            }
+
+            return ['tinggi' => $tinggi, 'rendah' => $rendah];
+        }
+
+        if ($tTinggi !== '') {
+            $awalan = ($nilaiTinggi !== null && $nilaiTinggi >= 90)
+                ? 'Menunjukkan penguasaan yang sangat baik dalam '
+                : (($nilaiTinggi === null || $nilaiTinggi >= $kktp)
+                    ? 'Menunjukkan penguasaan yang baik dalam '
+                    : 'Cukup mampu memahami ');
+            $tinggi = $potong($awalan.$tTinggi);
+        }
+
+        if ($tRendah !== '' && $tRendah !== $tTinggi) {
+            if ($nilaiRendah !== null && $nilaiRendah < $kktp) {
+                $rendah = $potong("Perlu bimbingan dalam {$tRendah}");
+            } else {
+                $rendah = $potong("Perlu penguatan lebih lanjut dalam {$tRendah}");
+            }
+        }
+
+        return ['tinggi' => $tinggi, 'rendah' => $rendah];
+    }
+
+    /**
      * Rangkuman capaian: kalimat untuk TP tertinggi dan terendah. Bagian yang tidak punya
      * data formatif dilewati, bukan ditulis dengan nama kosong.
      */
     public static function deskripsi(string $namaSiswa, ?string $tpTinggi, ?string $tpRendah, float $nilai): string
     {
-        $huruf = self::predikat($nilai)['huruf'];
-
-        $bagian = [];
-
-        if ($tpTinggi !== null && $tpTinggi !== '') {
-            $bagian[] = match ($huruf) {
-                'A' => "Ananda {$namaSiswa} menunjukkan penguasaan yang sangat baik dan konsisten dalam ".mb_strtolower($tpTinggi),
-                'B' => "Ananda {$namaSiswa} menunjukkan penguasaan yang baik dalam ".mb_strtolower($tpTinggi),
-                'C' => "Ananda {$namaSiswa} cukup mampu memahami ".mb_strtolower($tpTinggi),
-                default => "Ananda {$namaSiswa} sudah mulai memahami ".mb_strtolower($tpTinggi),
-            };
-        }
-
-        if ($tpRendah !== null && $tpRendah !== '' && $tpRendah !== $tpTinggi) {
-            $bagian[] = match ($huruf) {
-                'A' => "Ananda {$namaSiswa} tetap perlu memperdalam ".mb_strtolower($tpRendah),
-                'B' => "Ananda {$namaSiswa} perlu latihan lebih pada ".mb_strtolower($tpRendah),
-                'C' => "Ananda {$namaSiswa} perlu bimbingan intensif pada ".mb_strtolower($tpRendah),
-                default => "Ananda {$namaSiswa} perlu pendampingan khusus pada ".mb_strtolower($tpRendah),
-            };
-        }
+        $hasil = self::deskripsiTerpisah($tpTinggi, $tpRendah, $nilai, null);
+        $bagian = array_filter([
+            $hasil['tinggi'] !== '' ? "Ananda {$namaSiswa} ".lcfirst($hasil['tinggi']) : '',
+            $hasil['rendah'] !== '' ? "Ananda {$namaSiswa} ".lcfirst($hasil['rendah']) : '',
+        ]);
 
         return $bagian === [] ? '' : implode("\n", $bagian);
     }

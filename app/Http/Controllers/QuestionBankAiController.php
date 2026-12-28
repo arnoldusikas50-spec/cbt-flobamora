@@ -1324,7 +1324,8 @@ class QuestionBankAiController extends Controller
                 return response()->json(['success' => false, 'message' => $violation], 422);
             }
 
-            $number = (int) ($item->nomor ?: ($bank->questions()->max('number') ?? 0) + 1);
+            $numbering = app(\App\Services\QuestionNumberingService::class);
+            $number = $numbering->allocateAvailableNumber($bank, $item->nomor ? (int) $item->nomor : null);
             $question = Question::create([
                 'question_bank_id' => $bank->id,
                 'number' => $number,
@@ -1557,9 +1558,9 @@ class QuestionBankAiController extends Controller
         Question $source,
         ?int $tujuanId
     ): ?Question {
-        $bucket = Kartusoal::quotaKey($source->question_type?->value ?? 'pg');
-        $tipeBucket = $bucket === 'pgk' ? ['pgk', 'pgkk'] : [$source->question_type?->value ?? 'pg'];
-        $nomor = (int) ($item->nomor ?: (($bank->questions()->max('number') ?? 0) + 1));
+        $numbering = app(\App\Services\QuestionNumberingService::class);
+        $tipeBucket = $numbering->bucketTypes($source->question_type ?? 'pg');
+        $nomor = (int) ($item->nomor ?: $numbering->nextNumber($bank));
 
         $slotTerisi = Question::withTrashed()
             ->where('question_bank_id', $bank->id)
@@ -1567,9 +1568,11 @@ class QuestionBankAiController extends Controller
             ->whereIn('question_type', $tipeBucket)
             ->exists();
 
-        if ($slotTerisi) {
+        if ($slotTerisi || $numbering->findDuplicateByContent($bank->id, (string) $source->content, $source->question_type)) {
             return null;
         }
+
+        $nomor = $numbering->allocateAvailableNumber($bank->id, $nomor);
 
         $question = Question::create([
             'question_bank_id' => $bank->id,
@@ -1678,7 +1681,8 @@ class QuestionBankAiController extends Controller
             return ['question' => null, 'error' => 'Butir AI dari kisi-kisi tidak lolos cek kualitas: '.$alasanKualitas.'. Ulangi generate.', 'ai_used' => true];
         }
 
-        $number = (int) ($item->nomor ?: ($bank->questions()->max('number') ?? 0) + 1);
+        $number = app(\App\Services\QuestionNumberingService::class)
+            ->allocateAvailableNumber($bank, $item->nomor ? (int) $item->nomor : null);
         $question = Question::create([
             'question_bank_id' => $bank->id,
             'number' => $number,
@@ -1916,7 +1920,7 @@ class QuestionBankAiController extends Controller
         }
         $key = strtoupper(substr(trim((string) ($generated['jawaban'] ?? 'A')), 0, 1)) ?: 'A';
 
-        $number = (int) (($bank->questions()->max('number') ?? 0) + 1);
+        $number = app(\App\Services\QuestionNumberingService::class)->nextNumber($bank);
         $question = Question::create([
             'question_bank_id' => $bank->id,
             'number' => $number,

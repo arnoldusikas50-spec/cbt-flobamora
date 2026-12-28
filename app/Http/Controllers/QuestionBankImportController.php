@@ -242,6 +242,8 @@ class QuestionBankImportController extends Controller
                         $isiPerBucket[$bucket] = $isi + 1;
                     }
 
+                    $data['number'] = app(\App\Services\QuestionNumberingService::class)
+                        ->allocateAvailableNumber($bank->id, (int) $nomor);
                     Question::create($data);
                     $slotTerisi[$slot] = true;
                     $inserted++;

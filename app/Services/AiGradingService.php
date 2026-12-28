@@ -118,16 +118,23 @@ class AiGradingService
             throw new InvalidArgumentException('Penilaian AI hanya untuk butir soal bertipe esai / uraian.');
         }
 
+        $attempt = $answer->examAttempt;
+        $kkm = $attempt?->examSchedule?->kkmEfektif() ?? (float) config('ai.passing_grade', 75.0);
         $normalized = min(1.0, max(0.0, $acceptedScore / 100));
-        $isCorrect = $acceptedScore >= config('ai.passing_grade', 75.0);
+        $isCorrect = $acceptedScore >= $kkm;
 
         $history = AiGradingHistory::where('exam_answer_id', $answer->id)
             ->orderBy('created_at', 'desc')
             ->first();
 
         DB::transaction(function () use ($answer, $normalized, $isCorrect, $acceptedScore, $acceptedBy, $history) {
+            $oldScore = (float) ($answer->score ?? 0.0);
+
             $answer->score = $normalized;
             $answer->is_correct = $isCorrect;
+            $answer->manually_graded = true;
+            $answer->graded_by = $acceptedBy;
+            $answer->graded_at = Carbon::now();
             $answer->save();
 
             if ($history) {
@@ -139,7 +146,28 @@ class AiGradingService
                 ]);
             }
 
-            $this->recalculateAttemptResult($answer->examAttempt);
+            if ($answer->examAttempt) {
+                app(ScoringRecalculator::class)->recalculateAttempt(
+                    $answer->examAttempt->fresh(['answers.question', 'examSchedule.questionBank'])
+                );
+
+                \App\Models\ExamActivityLog::create([
+                    'exam_attempt_id' => $answer->exam_attempt_id,
+                    'student_id' => $answer->examAttempt->student_id,
+                    'event_type' => 'AI_GRADE_ACCEPTED',
+                    'payload' => [
+                        'answer_id' => $answer->id,
+                        'question_id' => $answer->question_id,
+                        'old_score' => $oldScore,
+                        'new_score' => $normalized,
+                        'accepted_score' => $acceptedScore,
+                        'history_id' => $history?->id,
+                        'accepted_by' => $acceptedBy,
+                    ],
+                    'ip_address' => request()?->ip(),
+                    'occurred_at' => Carbon::now(),
+                ]);
+            }
         });
 
         Log::info('cbt.ai_grading.accepted', [
@@ -349,35 +377,8 @@ PROMPT;
 
     protected function recalculateAttemptResult(ExamAttempt $attempt): void
     {
-        // Sama dengan jalur submit & rekap guru: pakai AgregasiNilaiService
-        // (bobot per jenis soal -> bobot per butir soal) dan pertahankan katrol.
-        $attempt->loadMissing(['answers', 'examSchedule.questionBank']);
-        $jumlahButir = $attempt->jumlahButir();
-        $dinilai = $attempt->jawabanDinilai();
-
-        $nilaiDasar = app(AgregasiNilaiService::class)->hitung($attempt, $dinilai)['raw_score'];
-        $katrolSebelumnya = (float) (ExamResult::query()
-            ->where('student_id', $attempt->student_id)
-            ->where('exam_schedule_id', $attempt->exam_schedule_id)
-            ->value('katrol_points') ?? 0.0);
-        $finalScore = ExamResult::gabungKatrol($nilaiDasar, $katrolSebelumnya);
-        $kkm = $attempt->examSchedule?->kkmEfektif() ?? (float) config('ai.passing_grade', 75.0);
-
-        ExamResult::updateOrCreate(
-            [
-                'student_id' => $attempt->student_id,
-                'exam_schedule_id' => $attempt->exam_schedule_id,
-            ],
-            [
-                'exam_attempt_id' => $attempt->id,
-                'total_questions' => $jumlahButir,
-                'total_answered' => $dinilai->count(),
-                'total_correct' => $dinilai->where('is_correct', true)->count(),
-                'raw_score' => $nilaiDasar,
-                'final_score' => $finalScore,
-                'is_passed' => $finalScore >= $kkm,
-                'graded_at' => Carbon::now(),
-            ]
+        app(ScoringRecalculator::class)->recalculateAttempt(
+            $attempt->fresh(['answers.question', 'examSchedule.questionBank'])
         );
     }
 }

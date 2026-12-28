@@ -22,6 +22,11 @@ class StoreQuestionBankRequest extends FormRequest
      */
     public function prepareForValidation(): void
     {
+        $code = trim((string) $this->input('code'));
+        if ($code !== '' && trim((string) $this->input('name')) === '') {
+            $this->merge(['name' => $code]);
+        }
+
         $kartu = $this->linkedKartu();
         $sumber = $kartu ?: $this->bankTersimpan();
 
@@ -291,7 +296,7 @@ class StoreQuestionBankRequest extends FormRequest
 
         return [
             'code' => ['required', 'string', 'max:100', 'unique:question_banks,code,'.$bankId],
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['nullable', 'string', 'max:255'],
             'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
             'teacher_id' => ['nullable', 'integer', 'exists:teachers,id'],
             'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],

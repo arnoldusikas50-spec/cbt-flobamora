@@ -340,6 +340,7 @@
     </script>
 
     @include('partials._notifications')
+    @include('partials._profil_wajib')
 
     @stack('scripts')
 

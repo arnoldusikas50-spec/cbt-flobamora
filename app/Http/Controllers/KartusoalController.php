@@ -12,12 +12,15 @@ use App\Models\AcademicYear;
 use App\Models\AppSetting;
 use App\Models\CapaianPembelajaran;
 use App\Models\Classroom;
+use App\Models\ExamType;
 use App\Models\Kartusoal;
 use App\Models\KartusoalAudit;
 use App\Models\KartusoalItem;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\Subject;
+use App\Models\Teacher;
+use App\Services\DocumentPdfService;
 use App\Services\KartusoalExportService;
 use App\Services\KartusoalValidasiService;
 use Illuminate\Contracts\View\View;
@@ -183,7 +186,7 @@ class KartusoalController extends Controller
 
         // ── Sidebar / filter dropdowns ────────────────────────────────────────
         $mapels     = $this->mapelsDropdown();
-        $jenisUjian = \App\Models\ExamType::orderBy('id')->get();
+        $jenisUjian = ExamType::ordered(false);
         $tpOptions  = \App\Models\AcademicYear::orderByDesc('year')->get();
         $smtOptions = \App\Models\AcademicSemester::orderBy('id')->get();
 
@@ -249,20 +252,56 @@ class KartusoalController extends Controller
         $kartu = new Kartusoal;
         $mapels = $this->mapelsDropdown();
         $levels = $this->tingkatTersedia();
+        $teachers = $this->guruOptions();
+        $examTypes = ExamType::ordered(true);
+        $periodeLabel = $this->periodeSingkat($kartu);
 
-        return view('cbt.kartusoal.form', compact('kartu', 'mapels', 'levels'));
+        return view('cbt.kartusoal.form', compact('kartu', 'mapels', 'levels', 'teachers', 'examTypes', 'periodeLabel'));
     }
 
     public function edit(int $id): View
     {
-        $kartu = Kartusoal::with('items')->findOrFail($id);
+        $kartu = Kartusoal::with(['items', 'creator.teacher'])->findOrFail($id);
 
         abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
 
         $mapels = $this->mapelsDropdown();
         $levels = $this->tingkatTersedia();
+        $teachers = $this->guruOptions($kartu);
+        $examTypes = ExamType::ordered(true);
+        $periodeLabel = $this->periodeSingkat($kartu);
 
-        return view('cbt.kartusoal.form', compact('kartu', 'mapels', 'levels'));
+        return view('cbt.kartusoal.form', compact('kartu', 'mapels', 'levels', 'teachers', 'examTypes', 'periodeLabel'));
+    }
+
+    /**
+     * Label periode pendek untuk judul otomatis, mis. "Ganjil 26/27".
+     * Diambil dari kartu (edit) atau pengaturan aktif (buat); kosong bila
+     * kedua sumber tidak punya data.
+     */
+    private function periodeSingkat(?Kartusoal $kartu): string
+    {
+        $setting = AppSetting::instance();
+        $semesterId = $kartu?->academic_semester_id ?: $setting->academic_semester_id;
+        $yearId = $kartu?->academic_year_id ?: $setting->academic_year_id;
+
+        $semester = $semesterId ? AcademicSemester::with('academicYear')->find($semesterId) : null;
+        $year = $semester?->academicYear ?? ($yearId ? AcademicYear::find($yearId) : null);
+
+        $namaSemester = trim((string) ($semester?->semester ?? ''));
+        $namaSemester = $namaSemester !== '' ? ucfirst(strtolower($namaSemester)) : '';
+
+        // "2026/2027" → "26/27"; format lain dipotong 2 digit terakhir.
+        $yearPendek = '';
+        $yearStr = trim((string) ($year?->year ?? $year?->name ?? ''));
+        if ($yearStr !== '') {
+            $parts = preg_split('/[^0-9]+/', $yearStr, -1, PREG_SPLIT_NO_EMPTY);
+            $yearPendek = count($parts) >= 2
+                ? substr($parts[0], -2).'/'.substr(end($parts), -2)
+                : substr($yearStr, -2);
+        }
+
+        return trim($namaSemester.' '.$yearPendek);
     }
 
     /**
@@ -281,6 +320,34 @@ class KartusoalController extends Controller
         }
 
         return $mapels;
+    }
+
+    /**
+     * Daftar guru aktif untuk pilihan "Guru Pengampu" pada form kartu soal.
+     * Hanya admin/panitia yang boleh menugaskan kartu ke guru lain; guru
+     * mengelola kartunya sendiri sehingga field ini tidak ditawarkan.
+     * Guru yang sedang menempel pada kartu (atau pada pembuat kartu) tetap
+     * disertakan walau nonaktif, supaya nilai tersimpan tidak hilang dari opsi.
+     *
+     * @return \Illuminate\Support\Collection<int, Teacher>
+     */
+    private function guruOptions(?Kartusoal $kartu = null): \Illuminate\Support\Collection
+    {
+        $user = auth()->user();
+
+        if (! $user?->hasRole(['admin', 'panitia'])) {
+            return collect();
+        }
+
+        $paksa = collect([
+            $kartu?->teacher_id,
+            $kartu?->creator?->teacher?->id,
+            $user->teacher?->id,
+        ])->filter()->all();
+
+        return Teacher::orderBy('name')
+            ->where(fn ($q) => $q->where('is_active', true)->orWhereIn('id', $paksa))
+            ->get(['id', 'name']);
     }
 
     /** Tingkat yang benar-benar punya rombel, sama dengan sumber pilihan di form bank soal. */
@@ -311,9 +378,12 @@ class KartusoalController extends Controller
 
             $validasi = KartusoalValidasiService::analisis($kartu);
             $paketBanks = $kartu->paketBanks();
+            // Peta penyusunan per TP: bahan panel kurikulum (cakupan per TP +
+            // jumlah butir tertaut) di halaman detail.
+            $rincianTp = KartusoalValidasiService::perincianTp($kartu);
 
             return view('cbt.kartusoal.detail', compact(
-                'kartu', 'banks', 'tahunAjaran', 'semester', 'daftarTujuan', 'validasi', 'paketBanks'
+                'kartu', 'banks', 'tahunAjaran', 'semester', 'daftarTujuan', 'validasi', 'paketBanks', 'rincianTp'
             ));
         }
 
@@ -334,7 +404,9 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if ($kartu->status === 'approved') {
+        // Admin tetap boleh mengoreksi kartu yang sudah disetujui; peran lain
+        // (guru/panitia) tidak bisa mengubah kartu approved.
+        if ($kartu->status === 'approved' && ! $request->user()?->hasRole('admin')) {
             return response()->json([
                 'success' => false,
                 'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah.',
@@ -412,7 +484,7 @@ class KartusoalController extends Controller
             'updated_by' => $request->user()?->id,
         ]);
 
-        $this->catatAudit($kartu->id, 'UPDATE', 'Mengubah judul/deskripsi kartu soal');
+        $this->catatAudit($kartu->id, 'UPDATE', 'Mengubah data master kartu soal (judul/deskripsi/mapel/tingkat/guru pengampu)');
 
         return response()->json([
             'success' => true,
@@ -669,13 +741,21 @@ class KartusoalController extends Controller
 
         $detail = $soal
             ? "Menambahkan soal #{$soal->id} dari bank #{$bankId} sebagai nomor {$nomor}"
-            : "Menambahkan butir blueprint sebagai nomor {$nomor}";
+            : (trim(strip_tags((string) $request->input('butir_soal'))) !== ''
+                ? "Menambahkan butir blueprint sebagai nomor {$nomor}"
+                : "Menambahkan indikator kisi-kisi sebagai nomor {$nomor}");
 
         $this->catatAudit($kartu->id, 'ADD_ITEM', $detail);
 
+        $pesan = $soal
+            ? 'Item berhasil ditambahkan ke kartu soal.'
+            : (trim(strip_tags((string) $request->input('butir_soal'))) !== ''
+                ? 'Butir blueprint berhasil ditambahkan ke kartu soal.'
+                : 'Indikator kisi-kisi berhasil ditambahkan ke kartu soal.');
+
         return response()->json([
             'success' => true,
-            'message' => 'Item berhasil ditambahkan ke kartu soal.',
+            'message' => $pesan,
             'data' => $item->load(['bank', 'soal']),
         ], 201);
     }
@@ -797,10 +877,13 @@ class KartusoalController extends Controller
                 ], 403);
             }
 
-            if (! $soal && trim(strip_tags((string) ($validated['butir_soal'] ?? $item->butir_soal))) === '') {
+            $hasButir = trim(strip_tags((string) ($validated['butir_soal'] ?? $item->butir_soal))) !== '';
+            $hasIndikator = trim(strip_tags((string) ($validated['indikator_soal'] ?? $item->indikator_soal))) !== '';
+
+            if (! $soal && ! $hasButir && ! $hasIndikator) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Item harus menaut ke butir bank soal atau memiliki isi butir sendiri.',
+                    'message' => 'Item harus memiliki indikator soal pada kisi-kisi, isi butir, atau tautan soal bank.',
                 ], 422);
             }
 
@@ -1460,7 +1543,7 @@ class KartusoalController extends Controller
      | Cetak PDF & Generate Bank Soal
      ------------------------------------------------------------------ */
 
-    public function printPdf(int $kartuId): JsonResponse|View
+    public function printPdf(Request $request, int $kartuId): JsonResponse|View|Response
     {
         $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
 
@@ -1469,7 +1552,7 @@ class KartusoalController extends Controller
         $setting = AppSetting::instance();
         $items = $kartu->items;
 
-        if (request()->wantsJson()) {
+        if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -1489,7 +1572,19 @@ class KartusoalController extends Controller
             ]);
         }
 
-        return view('cbt.kartusoal.print_pdf', compact('kartu', 'setting', 'items'));
+        $data = compact('kartu', 'setting', 'items');
+        $slug = Str::slug($kartu->judul ?: 'kartu-soal');
+        $filename = 'Kartu_Soal_'.$slug.'.pdf';
+
+        if ($request->query('format') === 'pdf') {
+            return app(DocumentPdfService::class)->download(view('cbt.kartusoal.print_pdf_dompdf', $data), $filename, 'portrait');
+        }
+
+        if ($request->query('format') === 'stream') {
+            return app(DocumentPdfService::class)->stream(view('cbt.kartusoal.print_pdf_dompdf', $data), $filename, 'portrait');
+        }
+
+        return view('cbt.kartusoal.print_pdf', $data);
     }
 
     public function printPdfPaket(int $kartuId, int $bankId): JsonResponse|View
@@ -1656,19 +1751,45 @@ class KartusoalController extends Controller
 
             $counts = ['pg' => 0, 'pgk' => 0, 'jodohkan' => 0, 'isian' => 0, 'esai' => 0];
             $usedNumbers = [];
+            $seenContent = [];
+            $numbering = app(\App\Services\QuestionNumberingService::class);
             $cloned = 0;
+            $kisiOnly = 0;
             $skipped = 0;
             $authored = 0;
             $tpDilepas = 0;
 
             foreach ($kartu->items as $idx => $item) {
                 $source = $item->asQuestion();
+                $punyaIsi = $source && trim(strip_tags((string) $source->content)) !== '';
 
-                if (! $source || trim(strip_tags((string) $source->content)) === '') {
+                if (! $punyaIsi) {
+                    $punyaKisi = trim(strip_tags((string) $item->indikator_soal)) !== ''
+                        || trim(strip_tags((string) $item->materi)) !== '';
+
+                    if ($punyaKisi) {
+                        // Item kisi-kisi murni (tanpa butir soal): dicatat dalam kuota
+                        // bank agar butir soal dapat diisi kemudian di halaman Bank Soal
+                        // (manual maupun Generate AI dari kisi-kisi).
+                        $counts[Kartusoal::quotaKey($item->resolved_question_type)]++;
+                        $kisiOnly++;
+                    } else {
+                        $skipped++;
+                    }
+
+                    continue;
+                }
+
+                // Hindari kloning ganda dalam satu generasi bila dua item kisi-kisi
+                // berisi konten & jenis yang sama persis.
+                $bucketKey = Kartusoal::quotaKey($source->question_type?->value ?? 'pg');
+                $contentHash = $bucketKey.'|'.$numbering->normalizeContent((string) $source->content);
+                if (isset($seenContent[$contentHash])) {
                     $skipped++;
 
                     continue;
                 }
+                $seenContent[$contentHash] = true;
 
                 // TP disalin hanya bila masih sah untuk bank baru (mapel/periode/
                 // pemilik bank). Kartu dan bank bisa saja menunjuk guru berbeda
@@ -1714,12 +1835,14 @@ class KartusoalController extends Controller
                 $cloned++;
             }
 
-            if ($cloned === 0) {
+            $totalRencana = $cloned + $kisiOnly;
+
+            if ($totalRencana === 0) {
                 DB::rollBack();
 
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada butir soal yang dapat dibuat; seluruh item tidak memiliki isi butir.',
+                    'message' => 'Tidak ada indikator kisi-kisi atau butir soal yang dapat digunakan untuk membuat bank soal.',
                 ], 422);
             }
 
@@ -1728,12 +1851,21 @@ class KartusoalController extends Controller
             // total_displayed tetap ditulis di sini karena itu nilai RENCANA
             // (fallback kuota getPlannedQuotas), bukan counter aktual.
             $bank->update([
-                'total_displayed' => $cloned,
+                'total_displayed' => $totalRencana,
                 'quota_config' => Kartusoal::quotaConfigFromCounts($counts),
             ]);
             $bank->segarkanStatus();
 
-            $detail = "Membuat Bank Soal {$bank->code} dengan {$cloned} butir soal.";
+            if ($cloned > 0 && $kisiOnly > 0) {
+                $detail = "Membuat Bank Soal {$bank->code} dengan {$cloned} butir tersalin dan {$kisiOnly} indikator kisi-kisi siap diisi.";
+                $pesan = "Berhasil membuat Bank Soal ({$bank->code}): {$cloned} butir tersalin dan {$kisiOnly} indikator kisi-kisi siap diisi di Bank Soal.";
+            } elseif ($kisiOnly > 0) {
+                $detail = "Membuat Bank Soal {$bank->code} dari {$kisiOnly} indikator kisi-kisi (butir soal akan diisi di Bank Soal).";
+                $pesan = "Berhasil membuat Bank Soal ({$bank->code}) dari {$kisiOnly} indikator kisi-kisi. Silakan isi butir soal di halaman Bank Soal.";
+            } else {
+                $detail = "Membuat Bank Soal {$bank->code} dengan {$cloned} butir soal.";
+                $pesan = "Berhasil membuat Bank Soal ({$bank->code}) dengan {$cloned} butir soal.";
+            }
 
             if ($authored > 0) {
                 $detail .= " ({$authored} butir ditulis dari kisi-kisi)";
@@ -1754,10 +1886,13 @@ class KartusoalController extends Controller
             return response()->json([
                 'success' => true,
                 'status'  => true,
-                'message' => "Berhasil membuat Bank Soal ({$bank->code}) dengan {$cloned} butir soal.",
+                'message' => $pesan,
                 'bank_id' => $bank->id,
                 'data'    => [
                     'url_detail' => route('cbt.question_banks.detail', $bank->id),
+                    'cloned' => $cloned,
+                    'kisi_only' => $kisiOnly,
+                    'total_rencana' => $totalRencana,
                 ],
                 'redirect' => route('cbt.question_banks.detail', $bank->id),
             ]);
@@ -1805,10 +1940,18 @@ class KartusoalController extends Controller
         $validated = $request->validate([
             'tp_ids' => ['required', 'array', 'min:1'],
             'tp_ids.*' => ['integer', 'exists:v_cakupan_pembelajaran,id'],
-            'jumlah' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'jumlah' => ['nullable', 'integer', 'min:1', 'max:20'],
+            // Mode penyusunan per TP: tiap TP terpilih mendapat jatah indikator
+            // sendiri, bukan satu kuota total yang dibagi bergilir.
+            'jumlah_per_tp' => ['nullable', 'integer', 'min:1', 'max:10'],
+            // Jenis soal yang dipilih user; null / 'campuran' berarti AI memilih proporsional.
+            'question_type' => ['nullable', 'string', 'in:pg,pgk,pgkk,jodohkan,isian,esai,campuran'],
         ]);
 
+        $jumlahPerTp = (int) ($validated['jumlah_per_tp'] ?? 0);
         $jumlah = (int) ($validated['jumlah'] ?? 3);
+        $requestedType = strtolower(trim((string) ($validated['question_type'] ?? '')));
+        $fixedType = ($requestedType !== '' && $requestedType !== 'campuran') ? $requestedType : null;
 
         // TP harus lolos gerbang yang sama dengan penyebut cakupan dan daftar pilihan
         // di halaman detail (tujuanQuery), agar TP yang tidak dihitung tidak bisa dipilih.
@@ -1826,6 +1969,15 @@ class KartusoalController extends Controller
         if ($tps->isEmpty()) {
             return response()->json(['success' => false, 'message' => 'TP tidak ditemukan.'], 422);
         }
+
+        // Target butir: mode per-TP mengalikan jatah tiap TP (dibatasi 60 agar
+        // respons JSON AI tidak melebar), mode lama tetap satu kuota total.
+        $targetTotal = $jumlahPerTp > 0
+            ? min(60, $jumlahPerTp * $tps->count())
+            : $jumlah;
+        $targetLabel = $jumlahPerTp > 0
+            ? "{$jumlahPerTp} butir untuk setiap TP ({$targetTotal} butir total)"
+            : "tepat {$jumlah} item kisi-kisi";
 
         $mapelNama = $kartu->subject?->name ?? 'Umum';
         $tingkat = $kartu->level !== null ? (string) $kartu->level : '';
@@ -1849,18 +2001,27 @@ class KartusoalController extends Controller
         if ($cpKonteks !== '') {
             $prompt .= "- Capaian Pembelajaran: {$cpKonteks}\n";
         }
-        $prompt .= "\nTUGAS: Susun tepat {$jumlah} item kisi-kisi (blueprint butir soal) yang selaras dengan TP berikut:\n{$tpText}\n\n";
+        $prompt .= "\nTUGAS: Susun {$targetLabel} (HANYA kisi-kisi dan indikator soal — BUKAN naskah butir soal/opsi/kunci) yang selaras dengan TP berikut:\n{$tpText}\n\n";
         $prompt .= "KAIDAH:\n";
         $prompt .= "1. Setiap item hanya menguji satu TP dan wajib mencantumkan tp_kode persis seperti daftar.\n";
+        if ($jumlahPerTp > 0) {
+            $prompt .= "   - Setiap TP pada daftar wajib mendapat TEPAT {$jumlahPerTp} indikator; jangan menumpuk pada satu TP.\n";
+        }
         $prompt .= "2. Indikator soal memakai format \"Disajikan [stimulus], murid dapat [kata kerja operasional terukur] [materi]\".\n";
         $prompt .= "3. level_kognitif (C1-C6) harus sesuai kata kerja pada indikator dan tidak lebih rendah dari level TP.\n";
-        if ($jumlah >= 3) {
-            $prompt .= "4. Sekurang-kurangnya 30% item berada pada C4-C6 (HOTS).\n";
+        $prompt .= "4. Sebarkan tingkat_kesulitan secara proporsional: 1 (Mudah), 2 (Sedang), 3 (Sukar) sesuai kompleksitas level kognitif indikator.\n";
+        if ($targetTotal >= 3) {
+            $prompt .= "   - Sekurang-kurangnya 30% indikator berada pada level C4-C6 (HOTS).\n";
         }
-        $prompt .= "5. question_type salah satu: pg (opsi A-E, satu kunci), pgk (dua kunci atau lebih), jodohkan, isian, esai.\n";
-        $prompt .= "6. tingkat_kesulitan 1-3, estimated_minutes 5-15, dan kunci jawaban harus ada di opsi untuk pg/pgk.\n";
-        $prompt .= "7. Sertakan stimulus kontekstual (bukan sekadar hafalan) dan pembahasan singkat.\n\n";
-        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON array valid berisi {$jumlah} objek dengan properti: tp_kode, materi, indikator_soal, level_kognitif, tingkat_kesulitan, estimated_minutes, question_type, butir_soal, opsi (objek huruf=>teks), jawaban (huruf atau array), pembahasan. JANGAN sertakan teks pembuka atau markdown fence.";
+        if ($fixedType !== null) {
+            $prompt .= "5. SEMUA indikator wajib memiliki question_type tepat: \"{$fixedType}\".\n";
+        } else {
+            $prompt .= "5. question_type salah satu: pg, pgk, pgkk, jodohkan, isian, esai.\n";
+        }
+        $prompt .= "6. estimated_minutes 2-15 sesuai tingkat kesulitan dan bentuk soal.\n";
+        $prompt .= "7. Jangan menulis naskah soal, pilihan jawaban, kunci jawaban, atau pembahasan — butir soal akan disusun terpisah di Bank Soal.\n";
+        $prompt .= "8. Isi catatan singkat berisi arahan stimulus/konteks yang disarankan untuk penyusun soal di Bank Soal.\n\n";
+        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON array valid berisi {$targetTotal} objek dengan properti: tp_kode, materi, indikator_soal, level_kognitif, tingkat_kesulitan, estimated_minutes, question_type, catatan. JANGAN sertakan teks pembuka atau markdown fence.";
 
         $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
 
@@ -1887,7 +2048,7 @@ class KartusoalController extends Controller
                     if (is_array($decoded)) {
                         // AI bisa mengembalikan lebih dari yang diminta; simpan tepat
                         // sejumlah permintaan agar nomor dan kuota kartu tetap terkendali.
-                        $preview = array_slice(array_values(array_filter($decoded, 'is_array')), 0, $jumlah);
+                        $preview = array_slice(array_values(array_filter($decoded, 'is_array')), 0, $targetTotal);
                     }
                 }
             } catch (\Throwable $e) {
@@ -1896,47 +2057,52 @@ class KartusoalController extends Controller
         }
 
         if (empty($preview)) {
-            // Fallback template — TP dipakai bergilir agar tidak semua butir menempel ke TP pertama.
-            foreach (range(1, $jumlah) as $i) {
+            // Fallback template — TP dipakai bergilir dengan variasi level & tingkat kesulitan.
+            $levelPool = ['C2', 'C3', 'C4', 'C5'];
+            $sulitPool = [1, 2, 2, 3];
+            foreach (range(1, $targetTotal) as $i) {
                 $tp = $tps[($i - 1) % $tps->count()] ?? $tps->first();
+                $materiFallback = $tp?->materi_pokok ?: 'Materi Pokok';
                 $preview[] = [
-                    'materi' => $tp?->materi_pokok ?? 'Materi',
-                    'indikator_soal' => 'Indikator soal ' . $i,
-                    'level_kognitif' => $tp?->level_kognitif ?? 'C4',
-                    'tingkat_kesulitan' => 2,
-                    'estimated_minutes' => 10,
-                    'question_type' => 'pg',
-                    'butir_soal' => '<p>Butir soal ' . $i . ' — gantikan dengan isi yang sesuai.</p>',
-                    'opsi' => ['A' => 'Pilihan A', 'B' => 'Pilihan B', 'C' => 'Pilihan C', 'D' => 'Pilihan D', 'E' => 'Pilihan E'],
-                    'jawaban' => 'A',
-                    'pembahasan' => '',
+                    'materi' => $materiFallback,
+                    'indikator_soal' => 'Disajikan konteks terkait '.$materiFallback.', peserta didik dapat menganalisis dan menyelesaikan permasalahan sesuai TP '.($tp?->kode ?: $i).'.',
+                    'level_kognitif' => $tp?->level_kognitif ?: $levelPool[($i - 1) % count($levelPool)],
+                    'tingkat_kesulitan' => $sulitPool[($i - 1) % count($sulitPool)],
+                    'estimated_minutes' => 5,
+                    'question_type' => $fixedType ?? 'pg',
+                    'catatan' => 'Susun butir soal berdasarkan indikator ini di Bank Soal.',
                 ];
             }
         }
 
         $created = 0;
+        $createdPerTp = [];
         $tpIds = $tps->pluck('id')->values()->all();
         $tpByKode = [];
+        $kodePerId = [];
         foreach ($tps as $tp) {
-            $tpByKode[KartusoalValidasiService::kunciTp($tp)] = (int) $tp->id;
+            $kunci = KartusoalValidasiService::kunciTp($tp);
+            $tpByKode[$kunci] = (int) $tp->id;
+            $kodePerId[(int) $tp->id] = (string) ($tp->kode ?: ('#'.$tp->id));
         }
 
+        // Nomor urut dihitung sekali: max() di dalam loop berarti satu query per butir.
+        $nextNomor = (int) ($kartu->items()->max('nomor') ?? 0) + 1;
+
         foreach ($preview as $idx => $item) {
-            $nomor = (int) ($kartu->items()->max('nomor') ?? 0) + 1;
-            $opsi = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
-            $jawaban = $item['jawaban'] ?? 'A';
-            $jawaban = is_array($jawaban) ? $jawaban : [$jawaban];
+            $nomor = $nextNomor++;
 
             // Ikuti TP yang disebut AI. Bila kode tidak dikenal (atau tidak diisi),
-            // pakai TP bergilir supaya satu butir tetap punya TP yang sah.
+            // pakai TP bergilir supaya satu indikator tetap punya TP yang sah.
             $kodeAi = strtoupper((string) preg_replace('/\s+/', '', (string) ($item['tp_kode'] ?? '')));
             $tpId = $tpByKode['kode:'.$kodeAi] ?? $tpIds[$idx % count($tpIds)] ?? null;
 
             // Nilai di luar kaidah prompt tidak boleh masuk kolom terstruktur.
             $level = CapaianPembelajaran::normalisasiLevelKognitif($item['level_kognitif'] ?? null)
-                ?? CapaianPembelajaran::normalisasiLevelKognitif($tps->firstWhere('id', $tpId)?->level_kognitif);
-            $jenis = QuestionType::fromLegacy($item['question_type'] ?? null)?->value ?? 'pg';
-            $menit = max(5, min(15, (int) ($item['estimated_minutes'] ?? 10)));
+                ?? CapaianPembelajaran::normalisasiLevelKognitif($tps->firstWhere('id', $tpId)?->level_kognitif)
+                ?? 'C3';
+            $jenis = $fixedType ?? (QuestionType::fromLegacy($item['question_type'] ?? null)?->value ?? 'pg');
+            $menit = max(1, min(30, (int) ($item['estimated_minutes'] ?? 5)));
             $sulit = max(1, min(3, (int) ($item['tingkat_kesulitan'] ?? 2)));
 
             KartusoalItem::create([
@@ -1949,20 +2115,26 @@ class KartusoalController extends Controller
                 'level_kognitif' => $level,
                 'tingkat_kesulitan' => $sulit,
                 'estimated_minutes' => $menit,
-                'butir_soal' => $item['butir_soal'] ?? null,
-                'opsi_json' => $opsi ?: null,
-                'jawaban_benar_json' => $jawaban,
-                'pembahasan' => $item['pembahasan'] ?? null,
+                'catatan' => $item['catatan'] ?? null,
+                'butir_soal' => null,
+                'opsi_json' => null,
+                'jawaban_benar_json' => null,
+                'pembahasan' => null,
             ]);
             $created++;
+            $kodeTp = $kodePerId[$tpId] ?? null;
+            if ($kodeTp !== null) {
+                $createdPerTp[$kodeTp] = ($createdPerTp[$kodeTp] ?? 0) + 1;
+            }
         }
 
-        $this->catatAudit($kartu->id, 'GENERATE_ITEMS_AI', "Generate {$created} item kisi-kisi dari " . $tps->count() . " TP via AI.");
+        $this->catatAudit($kartu->id, 'GENERATE_ITEMS_AI', "Generate {$created} indikator kisi-kisi dari " . $tps->count() . " TP via AI.");
 
         return response()->json([
             'success' => true,
-            'message' => "Berhasil generate {$created} item kisi-kisi dari TP via AI.",
+            'message' => "Berhasil generate {$created} indikator kisi-kisi dari TP via AI.",
             'created' => $created,
+            'per_tp' => $createdPerTp,
         ]);
     }
 
@@ -2090,6 +2262,138 @@ class KartusoalController extends Controller
                 'saran' => $saran,
             ],
         ]);
+    }
+
+    /**
+     * Generate satu rumusan indikator soal (kisi-kisi) dari TP terpilih via AI
+     * untuk diisi ke form modal Tambah/Edit Indikator sebelum disimpan.
+     */
+    public function generateIndikatorFromTp(Request $request, int $kartuId): JsonResponse
+    {
+        $kartu = Kartusoal::with('subject')->findOrFail($kartuId);
+
+        if (! $this->canManageKartu($kartu)) {
+            return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
+        }
+
+        if ($kartu->status === 'approved') {
+            return response()->json(['success' => false, 'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah.'], 422);
+        }
+
+        $validated = $request->validate([
+            'tp_id' => ['required', 'integer', 'exists:v_cakupan_pembelajaran,id'],
+            'question_type' => ['nullable', 'string', 'in:pg,pgk,pgkk,jodohkan,isian,esai'],
+            'level_kognitif' => ['nullable', 'string', 'in:C1,C2,C3,C4,C5,C6'],
+            'tingkat_kesulitan' => ['nullable', 'integer', 'min:1', 'max:3'],
+            'materi' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $tp = KartusoalValidasiService::tujuanUntukKartu($kartu)
+            ->firstWhere('id', (int) $validated['tp_id']);
+
+        if (! $tp) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tujuan Pembelajaran tidak valid untuk mapel, periode, atau tingkat kartu soal ini.',
+            ], 422);
+        }
+
+        $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
+        if ($apiKey === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'API Key Gemini belum diatur. Silakan atur terlebih dahulu di pengaturan AI.',
+            ], 422);
+        }
+
+        $mapelNama = $kartu->subject?->name ?? 'Umum';
+        $tingkat = $kartu->level !== null ? (string) $kartu->level : '';
+        $fase = CapaianPembelajaran::faseDariTingkat($tingkat) ?? '';
+        $materiInput = trim((string) ($validated['materi'] ?? '')) ?: trim((string) ($tp->materi_pokok ?? ''));
+        $bentuk = $validated['question_type'] ?? 'pg';
+        $levelTarget = $validated['level_kognitif'] ?? (CapaianPembelajaran::normalisasiLevelKognitif($tp->level_kognitif) ?: 'C3');
+        $sulitTarget = (int) ($validated['tingkat_kesulitan'] ?? 2);
+
+        $prompt = "PERAN: Anda penyusun asesmen Kurikulum Merdeka Indonesia sesuai Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025.\n\n";
+        $prompt .= "KONTEKS:\n";
+        $prompt .= "- Mata Pelajaran: {$mapelNama}\n";
+        $prompt .= '- Kelas/Fase: '.($tingkat !== '' ? "Kelas {$tingkat}" : 'Umum').($fase !== '' ? " (Fase {$fase})" : '')."\n";
+        $prompt .= "- Kode TP: {$tp->kode}\n";
+        $prompt .= "- Tujuan Pembelajaran: {$tp->deskripsi}\n";
+        if ($materiInput !== '') {
+            $prompt .= "- Materi Pokok: {$materiInput}\n";
+        }
+        $prompt .= "- Target Bentuk Soal: {$bentuk}\n";
+        $prompt .= "- Target Level Kognitif: {$levelTarget}\n";
+        $prompt .= "- Target Tingkat Kesulitan: {$sulitTarget} (1=Mudah, 2=Sedang, 3=Sukar)\n\n";
+        $prompt .= "TUGAS: Rumuskan TEPAT 1 indikator soal (HANYA kisi-kisi, BUKAN naskah butir soal/opsi/kunci) yang selaras dengan TP di atas.\n";
+        $prompt .= "ATURAN:\n";
+        $prompt .= "1. Gunakan format operasional: \"Disajikan [stimulus/konteks], peserta didik dapat [kata kerja operasional terukur] [materi].\"\n";
+        $prompt .= "2. Level kognitif (C1-C6) harus sesuai kata kerja operasional pada indikator.\n";
+        $prompt .= "3. Jangan menulis naskah soal, pilihan jawaban, kunci jawaban, atau pembahasan.\n";
+        $prompt .= "4. Isi catatan singkat berupa arahan stimulus/konteks untuk penyusun soal di Bank Soal.\n\n";
+        $prompt .= "ATURAN OUTPUT: Balas HANYA 1 objek JSON valid dengan properti: materi, indikator_soal, level_kognitif, question_type, tingkat_kesulitan, estimated_minutes, catatan. Tanpa markdown fence atau teks tambahan.";
+
+        try {
+            $model = \App\Services\GeminiClient::resolveModel();
+            $baseUri = rtrim((string) config('ai.gemini.base_uri', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+            $url = "{$baseUri}/models/{$model}:generateContent?key={$apiKey}";
+            $response = \Illuminate\Support\Facades\Http::timeout(30)->post($url, [
+                'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.7],
+            ]);
+
+            if (! $response->successful()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'AI gagal merespons. Silakan coba lagi beberapa saat.',
+                ], 422);
+            }
+
+            $text = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+            $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($text));
+            $decoded = json_decode($text, true);
+            if (! is_array($decoded)) {
+                $start = strpos($text, '{');
+                $end = strrpos($text, '}');
+                if ($start !== false && $end !== false) {
+                    $decoded = json_decode(substr($text, $start, $end - $start + 1), true);
+                }
+            }
+
+            if (! is_array($decoded) || trim((string) ($decoded['indikator_soal'] ?? '')) === '') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Respons AI tidak berisi rumusan indikator yang valid. Silakan coba lagi.',
+                ], 422);
+            }
+
+            $levelOut = CapaianPembelajaran::normalisasiLevelKognitif($decoded['level_kognitif'] ?? null) ?? $levelTarget;
+            $jenisOut = QuestionType::fromLegacy($decoded['question_type'] ?? null)?->value ?? $bentuk;
+            $sulitOut = max(1, min(3, (int) ($decoded['tingkat_kesulitan'] ?? $sulitTarget)));
+            $menitOut = max(1, min(30, (int) ($decoded['estimated_minutes'] ?? 5)));
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Indikator soal berhasil dibuat dari TP '.$tp->kode.'.',
+                'data' => [
+                    'materi' => trim((string) ($decoded['materi'] ?? '')) ?: $materiInput,
+                    'indikator_soal' => trim((string) $decoded['indikator_soal']),
+                    'level_kognitif' => $levelOut,
+                    'question_type' => $jenisOut,
+                    'tingkat_kesulitan' => $sulitOut,
+                    'estimated_minutes' => $menitOut,
+                    'catatan' => trim((string) ($decoded['catatan'] ?? '')),
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gemini generateIndikatorFromTp failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghubungi layanan AI: '.$e->getMessage(),
+            ], 422);
+        }
     }
 
     protected function catatAudit(?int $kartuId, string $aksi, ?string $detail, ?string $catatan = null): void

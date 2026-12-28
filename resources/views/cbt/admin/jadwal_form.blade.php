@@ -68,260 +68,348 @@
         </x-slot:actions>
 
         <form @submit.prevent="simpan()" class="divide-y divide-line">
-            <div class="grid grid-cols-12 gap-4 p-5">
-                {{-- Pesan galat ringkas --}}
-                <div class="col-span-12" x-show="errorMsg" x-cloak>
-                    <div class="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
-                        <i class="ri ri-error-warning-fill mt-0.5 shrink-0" aria-hidden="true"></i>
-                        <span x-text="errorMsg"></span>
-                    </div>
-                </div>
-
-                {{-- Baris 1: Nama Mapel & Pilih Bank Soal --}}
-                <div class="col-span-12 sm:col-span-6">
-                    <label for="jadwal_mapel" class="mb-1 block text-xs font-bold text-ink-strong">
-                        Nama Mapel <span class="text-red-600">*</span>
-                    </label>
-                    <select id="jadwal_mapel" name="subject_id" x-model="selectedSubjectId" @change="onSubjectChange()" required
-                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                        <option value="">— Pilih Mata Pelajaran —</option>
-                        @foreach ($subjects as $sub)
-                            <option value="{{ $sub->id }}">{{ $sub->name }}</option>
-                        @endforeach
-                    </select>
-                    <input type="hidden" name="title" :value="form.title">
-                </div>
-
-                <div class="col-span-12 sm:col-span-6">
-                    <label for="jadwal_bank" class="mb-1 block text-xs font-bold text-ink-strong">
-                        Pilih Bank Soal <span class="text-red-600">*</span>
-                    </label>
-
-                    {{-- Pemilih bank soal: bukan <select> native karena tiap bank perlu
-                         badge "Sudah dijadwalkan" dan nama yang sama dengan kode tidak
-                         diulang. Nilai tetap dikirim lewat input hidden. --}}
-                    <div class="relative" x-data="{
-                            bankOpen: false,
-                            bankAktif: 0,
-                            bankNavigasi: false,
-                            bukaBank() {
-                                if (!this.selectedSubjectId || this.filteredBanks.length === 0) return;
-                                this.bankOpen = true;
-                                this.bankNavigasi = false;
-                                const idx = this.filteredBanks.findIndex(b => String(b.id) === String(this.form.question_bank_id));
-                                this.bankAktif = idx >= 0 ? idx : 0;
-                            },
-                            geserBank(arah) {
-                                if (!this.bankOpen) { this.bukaBank(); return; }
-                                const total = this.filteredBanks.length;
-                                this.bankAktif = (this.bankAktif + arah + total) % total;
-                                this.bankNavigasi = true;
-                            },
-                            pilihBankAktif() {
-                                if (!this.bankOpen) { this.bukaBank(); return; }
-                                const b = this.filteredBanks[this.bankAktif];
-                                if (b) { this.form.question_bank_id = String(b.id); this.bankOpen = false; }
-                            }
-                        }">
-                        <input type="hidden" name="question_bank_id" :value="form.question_bank_id">
-
-                        <button type="button" id="jadwal_bank"
-                                class="flex w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-left text-xs text-ink-strong shadow-xs transition hover:border-line-strong focus:border-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-75"
-                                :disabled="!selectedSubjectId || filteredBanks.length === 0"
-                                :aria-expanded="bankOpen"
-                                aria-haspopup="listbox"
-                                @click="bankOpen ? bankOpen = false : bukaBank()"
-                                @click.outside="bankOpen = false"
-                                @keydown.escape="bankOpen = false"
-                                @keydown.arrow-down.prevent="geserBank(1)"
-                                @keydown.arrow-up.prevent="geserBank(-1)"
-                                @keydown.enter.prevent="pilihBankAktif()"
-                                @keydown.space.prevent="bukaBank()">
-                            <template x-if="!bankDipilih">
-                                <span class="min-w-0 flex-1 truncate text-ink-muted"
-                                      x-text="!selectedSubjectId ? '— Pilih Nama Mapel terlebih dahulu —' : (filteredBanks.length === 0 ? '— Belum ada bank soal untuk mapel ini —' : '— Pilih bank soal —')"></span>
-                            </template>
-                            <template x-if="bankDipilih">
-                                <span class="flex min-w-0 flex-1 items-center gap-2">
-                                    <span class="shrink-0 font-mono font-semibold" x-text="bankDipilih.code"></span>
-                                    <span class="min-w-0 truncate text-ink-muted" x-show="bankDipilih.nama_beda" x-text="bankDipilih.name"></span>
-                                    <span class="ml-auto flex shrink-0 items-center gap-1.5">
-                                        <span class="text-[0.68rem] font-medium text-ink-muted" x-show="bankDipilih.level" x-text="'Kelas ' + bankDipilih.level"></span>
-                                        <x-admin::badge variant="warning" size="xs" x-show="bankDipilih.scheduled_count > 0">
-                                            <i class="ri ri-calendar-check-line" aria-hidden="true"></i>
-                                            <span x-text="bankDipilih.scheduled_count > 1 ? `Dijadwalkan ${bankDipilih.scheduled_count}×` : 'Sudah dijadwalkan'"></span>
-                                        </x-admin::badge>
-                                    </span>
-                                </span>
-                            </template>
-                            <i class="ri ri-arrow-down-s-line shrink-0 text-ink-muted transition" :class="bankOpen && 'rotate-180'" aria-hidden="true"></i>
-                        </button>
-
-                        <div class="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line-strong bg-surface p-1.5 shadow-pop"
-                             x-show="bankOpen" x-cloak x-transition.opacity role="listbox" aria-label="Pilih Bank Soal">
-                            <template x-for="(b, i) in filteredBanks" :key="b.id">
-                                <button type="button" role="option"
-                                        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                                        :class="String(form.question_bank_id) === String(b.id)
-                                            ? 'bg-primary-500/10 text-primary-700'
-                                            : (bankNavigasi && bankAktif === i ? 'bg-surface-muted text-ink-strong' : 'text-ink-strong hover:bg-surface-muted')"
-                                        :aria-selected="String(form.question_bank_id) === String(b.id)"
-                                        @mouseenter="bankAktif = i; bankNavigasi = false"
-                                        @click="form.question_bank_id = String(b.id); bankOpen = false">
-                                    <i class="ri ri-check-line w-3.5 shrink-0" aria-hidden="true"
-                                       x-show="String(form.question_bank_id) === String(b.id)"></i>
-                                    <span class="shrink-0 font-mono font-semibold" x-text="b.code"></span>
-                                    <span class="min-w-0 truncate text-ink-muted" x-show="b.nama_beda" x-text="b.name"></span>
-                                    <span class="ml-auto flex shrink-0 items-center gap-1.5">
-                                        <span class="text-[0.68rem] font-medium text-ink-muted" x-show="b.level" x-text="'Kelas ' + b.level"></span>
-                                        <x-admin::badge variant="warning" size="xs" x-show="b.scheduled_count > 0">
-                                            <i class="ri ri-calendar-check-line" aria-hidden="true"></i>
-                                            <span x-text="b.scheduled_count > 1 ? `Dijadwalkan ${b.scheduled_count}×` : 'Sudah dijadwalkan'"></span>
-                                        </x-admin::badge>
-                                    </span>
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-
-                    <p class="mt-1 text-[0.7rem] text-amber-600" x-show="selectedSubjectId && filteredBanks.length === 0" x-cloak>
-                        <i class="ri ri-information-line mr-0.5"></i> Belum ada bank soal untuk mata pelajaran terpilih.
-                    </p>
-                    <p class="mt-1 text-[0.7rem] text-amber-600" x-show="bankDipilih && bankDipilih.scheduled_count > 0" x-cloak>
-                        <i class="ri ri-calendar-check-line mr-0.5"></i> Bank soal ini sudah dipakai di
-                        <span class="font-semibold" x-text="bankDipilih?.scheduled_count"></span> jadwal lain.
-                    </p>
-                </div>
-
-                {{-- Baris 2: Jenis Ujian & Status (Tahun Pelajaran & Semester otomatis pakai periode aktif) --}}
-                <div class="col-span-12 sm:col-span-6">
-                    <label for="jadwal_jenis" class="mb-1 block text-xs font-bold text-ink-strong">Jenis Ujian</label>
-                    <select id="jadwal_jenis" name="exam_type_id" x-model="form.exam_type_id"
-                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                        <option value="">— Umum —</option>
-                        @foreach ($examTypes as $jt)
-                            <option value="{{ $jt->id }}">{{ $jt->name }}</option>
-                        @endforeach
-                    </select>
-                    <input type="hidden" name="academic_year_id" x-model="form.academic_year_id">
-                    <input type="hidden" name="academic_semester_id" x-model="form.academic_semester_id">
-                </div>
-
-                <div class="col-span-12 sm:col-span-6">
-                    <label for="jadwal_status" class="mb-1 block text-xs font-bold text-ink-strong">Status</label>
-                    <select id="jadwal_status" name="status" x-model="form.status"
-                            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                        <option value="draft">Draft</option>
-                        <option value="active">Aktif</option>
-                        <option value="closed">Ditutup</option>
-                    </select>
-                </div>
-
-                {{-- Baris 3: Tanggal Mulai & Selesai (jam mengikuti Pengaturan Sesi) --}}
-                <div class="col-span-12 sm:col-span-6">
-                    <label for="jadwal_start" class="mb-1 block text-xs font-bold text-ink-strong">
-                        Tanggal Mulai <span class="text-red-600">*</span>
-                    </label>
-                    <input type="date" id="jadwal_start" name="start_time" x-model="form.start_time" required
-                           class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                </div>
-
-                <div class="col-span-12 sm:col-span-6">
-                    <label for="jadwal_end" class="mb-1 block text-xs font-bold text-ink-strong">
-                        Tanggal Selesai <span class="text-red-600">*</span>
-                    </label>
-                    <input type="date" id="jadwal_end" name="end_time" x-model="form.end_time" required
-                           class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                    <p class="mt-1 text-[0.7rem] text-ink-muted">
-                        <i class="ri ri-time-line mr-0.5"></i>Jam pelaksanaan mengikuti Pengaturan Sesi:
-                        <span class="font-semibold text-ink-strong">{{ substr($rentangSesi['mulai'], 0, 5) }} – {{ substr($rentangSesi['selesai'], 0, 5) }}</span>
-                    </p>
-                </div>
-
-                {{-- Baris 4: Durasi, Durasi Minimal & Jam Ke- --}}
-                <div class="col-span-12 sm:col-span-4">
-                    <label for="jadwal_duration" class="mb-1 block text-xs font-bold text-ink-strong">
-                        Durasi (Menit) <span class="text-red-600">*</span>
-                    </label>
-                    <input type="number" id="jadwal_duration" name="duration_minutes" x-model="form.duration_minutes" required min="5" max="360"
-                           class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                </div>
-
-                <div class="col-span-12 sm:col-span-4">
-                    <label for="jadwal_min_duration" class="mb-1 block text-xs font-bold text-ink-strong">Durasi Minimal (Menit)</label>
-                    <input type="number" id="jadwal_min_duration" name="min_answer_minutes" x-model="form.min_answer_minutes" min="0" max="360"
-                           class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                    <p class="mt-1 text-[0.7rem] text-ink-muted">Siswa belum bisa mengakhiri ujian sebelum waktu ini tercapai.</p>
-                </div>
-
-                <div class="col-span-12 sm:col-span-4">
-                    <label for="jadwal_jamke" class="mb-1 block text-xs font-bold text-ink-strong">Jam Ke-</label>
-                    <input type="number" id="jadwal_jamke" name="jam_ke" x-model="form.jam_ke" min="1" max="24"
-                           class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                </div>
-
-                {{-- Baris 5: KKM / SKB & Token Ujian --}}
-                <div class="col-span-12 sm:col-span-6">
-                    <label for="jadwal_kkm" class="mb-1 block text-xs font-bold text-ink-strong">KKM / SKB</label>
-                    <input type="number" id="jadwal_kkm" name="kkm" x-model="form.kkm" min="0" max="100" step="0.01"
-                           class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                </div>
-
-                <div class="col-span-12 sm:col-span-6">
-                    <label for="jadwal_token" class="mb-1 block text-xs font-bold text-ink-strong">Token Ujian</label>
-                    <div class="flex items-stretch">
-                        <input type="text" id="jadwal_token" name="token" x-model="form.token" maxlength="10"
-                               class="w-full rounded-l-lg border border-r-0 border-line bg-surface py-2 pl-3 pr-2.5 font-mono text-xs font-bold uppercase text-ink-strong shadow-xs transition placeholder:font-normal placeholder:normal-case focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                               placeholder="Otomatis jika kosong">
-                        <button type="button"
-                                class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-r-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                @click="form.token = Math.random().toString(36).substring(2, 8).toUpperCase()"
-                                title="Buat token acak">
-                            <i class="ri ri-shuffle-line" aria-hidden="true"></i>
-                            <span class="sr-only">Buat token acak</span>
-                        </button>
-                    </div>
-                </div>
-
-                {{-- Pengaturan Ujian --}}
-                <div class="col-span-12">
-                    <fieldset class="rounded-xl border border-line bg-surface-muted p-4">
-                        <legend class="px-1.5 text-xs font-bold uppercase tracking-wide text-ink-muted">Pengaturan Ujian</legend>
-                        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                            <label for="req_token" class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
-                                <input type="checkbox" id="req_token" x-model="form.require_token" class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary">
-                                Wajibkan token untuk masuk ujian
-                            </label>
-                            <label for="rand_q" class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
-                                <input type="checkbox" id="rand_q" x-model="form.randomize_questions" class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary">
-                                Acak urutan butir soal (acak per siswa)
-                            </label>
-                            <label for="rand_o" class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
-                                <input type="checkbox" id="rand_o" x-model="form.randomize_options" class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary">
-                                Acak urutan opsi jawaban (A–E)
-                            </label>
-                            <label for="show_r" class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
-                                <input type="checkbox" id="show_r" x-model="form.show_results" class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary">
-                                Tampilkan hasil nilai saat siswa selesai ujian
-                            </label>
-                            <div class="sm:col-span-2">
-                                <label for="mon_p" class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
-                                    <input type="checkbox" id="mon_p" x-model="form.monitor_pelanggaran" class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary">
-                                    Pantau dan catat pelanggaran siswa secara realtime
-                                </label>
-                                <p class="pl-6 text-[0.7rem] font-normal text-ink-muted">Catat pelanggaran (tingkat ringan/sedang/berat)</p>
-                            </div>
-                        </div>
-                    </fieldset>
+            {{-- Pesan galat ringkas --}}
+            <div class="px-5 pt-4" x-show="errorMsg" x-cloak>
+                <div class="flex items-start gap-2.5 rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+                    <i class="ri ri-error-warning-fill mt-0.5 shrink-0 text-sm" aria-hidden="true"></i>
+                    <span x-text="errorMsg"></span>
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 bg-surface-muted px-5 py-3">
-                <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.jadwal') }}">Batal</x-admin::button>
-                <x-admin::button type="submit" variant="primary" size="sm" x-bind:disabled="loading">
-                    <i class="ri" :class="loading ? 'ri-timer-flash-line' : 'ri-save-line'" aria-hidden="true"></i>
-                    <span x-text="loading ? 'Menyimpan…' : (@json($isEdit) ? 'Simpan' : 'Simpan Jadwal')"></span>
-                </x-admin::button>
+            {{-- Seksi 1: Informasi Utama & Bank Soal --}}
+            <section class="p-5">
+                <div class="mb-4 flex items-center gap-2">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">1</span>
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Informasi Utama &amp; Bank Soal</h3>
+                        <p class="text-[0.7rem] text-ink-muted">Pilih mata pelajaran, bank soal, jenis ujian, dan status publikasi jadwal.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-12 gap-4">
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="jadwal_mapel" class="mb-1.5 block text-xs font-semibold text-ink-strong">
+                            Nama Mapel <span class="text-rose-600">*</span>
+                        </label>
+                        <select id="jadwal_mapel" name="subject_id" x-model="selectedSubjectId" @change="onSubjectChange()" required
+                                class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="">— Pilih Mata Pelajaran —</option>
+                            @foreach ($subjects as $sub)
+                                <option value="{{ $sub->id }}">{{ $sub->name }}</option>
+                            @endforeach
+                        </select>
+                        <input type="hidden" name="title" :value="form.title">
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="jadwal_bank" class="mb-1.5 block text-xs font-semibold text-ink-strong">
+                            Pilih Bank Soal <span class="text-rose-600">*</span>
+                        </label>
+
+                        {{-- Pemilih bank soal: bukan <select> native karena tiap bank perlu
+                             badge "Sudah dijadwalkan" dan nama yang sama dengan kode tidak
+                             diulang. Nilai tetap dikirim lewat input hidden. --}}
+                        <div class="relative" x-data="{
+                                bankOpen: false,
+                                bankAktif: 0,
+                                bankNavigasi: false,
+                                bukaBank() {
+                                    if (!this.selectedSubjectId || this.filteredBanks.length === 0) return;
+                                    this.bankOpen = true;
+                                    this.bankNavigasi = false;
+                                    const idx = this.filteredBanks.findIndex(b => String(b.id) === String(this.form.question_bank_id));
+                                    this.bankAktif = idx >= 0 ? idx : 0;
+                                },
+                                geserBank(arah) {
+                                    if (!this.bankOpen) { this.bukaBank(); return; }
+                                    const total = this.filteredBanks.length;
+                                    this.bankAktif = (this.bankAktif + arah + total) % total;
+                                    this.bankNavigasi = true;
+                                },
+                                pilihBankAktif() {
+                                    if (!this.bankOpen) { this.bukaBank(); return; }
+                                    const b = this.filteredBanks[this.bankAktif];
+                                    if (b) { this.form.question_bank_id = String(b.id); this.bankOpen = false; }
+                                }
+                            }">
+                            <input type="hidden" name="question_bank_id" :value="form.question_bank_id">
+
+                            <button type="button" id="jadwal_bank"
+                                    class="flex h-9 w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-left text-xs text-ink-strong shadow-xs transition hover:border-primary/50 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-75"
+                                    :disabled="!selectedSubjectId || filteredBanks.length === 0"
+                                    :aria-expanded="bankOpen"
+                                    aria-haspopup="listbox"
+                                    @click="bankOpen ? bankOpen = false : bukaBank()"
+                                    @click.outside="bankOpen = false"
+                                    @keydown.escape="bankOpen = false"
+                                    @keydown.arrow-down.prevent="geserBank(1)"
+                                    @keydown.arrow-up.prevent="geserBank(-1)"
+                                    @keydown.enter.prevent="pilihBankAktif()"
+                                    @keydown.space.prevent="bukaBank()">
+                                <template x-if="!bankDipilih">
+                                    <span class="min-w-0 flex-1 truncate text-ink-muted"
+                                          x-text="!selectedSubjectId ? '— Pilih Nama Mapel terlebih dahulu —' : (filteredBanks.length === 0 ? '— Belum ada bank soal untuk mapel ini —' : '— Pilih bank soal —')"></span>
+                                </template>
+                                <template x-if="bankDipilih">
+                                    <span class="flex min-w-0 flex-1 items-center gap-2">
+                                        <span class="shrink-0 font-mono font-semibold" x-text="bankDipilih.code"></span>
+                                        <span class="min-w-0 truncate text-ink-muted" x-show="bankDipilih.nama_beda" x-text="bankDipilih.name"></span>
+                                        <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                            <span class="text-[0.68rem] font-medium text-ink-muted" x-show="bankDipilih.level" x-text="'Kelas ' + bankDipilih.level"></span>
+                                            <x-admin::badge variant="warning" size="xs" x-show="bankDipilih.scheduled_count > 0">
+                                                <i class="ri ri-calendar-check-line" aria-hidden="true"></i>
+                                                <span x-text="bankDipilih.scheduled_count > 1 ? `Dijadwalkan ${bankDipilih.scheduled_count}×` : 'Sudah dijadwalkan'"></span>
+                                            </x-admin::badge>
+                                        </span>
+                                    </span>
+                                </template>
+                                <i class="ri ri-arrow-down-s-line shrink-0 text-ink-muted transition" :class="bankOpen && 'rotate-180'" aria-hidden="true"></i>
+                            </button>
+
+                            <div class="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line-strong bg-surface p-1.5 shadow-pop"
+                                 x-show="bankOpen" x-cloak x-transition.opacity role="listbox" aria-label="Pilih Bank Soal">
+                                <template x-for="(b, i) in filteredBanks" :key="b.id">
+                                    <button type="button" role="option"
+                                            class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
+                                            :class="String(form.question_bank_id) === String(b.id)
+                                                ? 'bg-primary/10 text-primary dark:text-primary-300'
+                                                : (bankNavigasi && bankAktif === i ? 'bg-surface-muted text-ink-strong' : 'text-ink-strong hover:bg-surface-muted')"
+                                            :aria-selected="String(form.question_bank_id) === String(b.id)"
+                                            @mouseenter="bankAktif = i; bankNavigasi = false"
+                                            @click="form.question_bank_id = String(b.id); bankOpen = false">
+                                        <i class="ri ri-check-line w-3.5 shrink-0" aria-hidden="true"
+                                           x-show="String(form.question_bank_id) === String(b.id)"></i>
+                                        <span class="shrink-0 font-mono font-semibold" x-text="b.code"></span>
+                                        <span class="min-w-0 truncate text-ink-muted" x-show="b.nama_beda" x-text="b.name"></span>
+                                        <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                            <span class="text-[0.68rem] font-medium text-ink-muted" x-show="b.level" x-text="'Kelas ' + b.level"></span>
+                                            <x-admin::badge variant="warning" size="xs" x-show="b.scheduled_count > 0">
+                                                <i class="ri ri-calendar-check-line" aria-hidden="true"></i>
+                                                <span x-text="b.scheduled_count > 1 ? `Dijadwalkan ${b.scheduled_count}×` : 'Sudah dijadwalkan'"></span>
+                                            </x-admin::badge>
+                                        </span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <p class="mt-1.5 text-[0.7rem] text-amber-600 dark:text-amber-400" x-show="selectedSubjectId && filteredBanks.length === 0" x-cloak>
+                            <i class="ri ri-information-line mr-0.5"></i> Belum ada bank soal untuk mata pelajaran terpilih.
+                        </p>
+                        <p class="mt-1.5 text-[0.7rem] text-amber-600 dark:text-amber-400" x-show="bankDipilih && bankDipilih.scheduled_count > 0" x-cloak>
+                            <i class="ri ri-calendar-check-line mr-0.5"></i> Bank soal ini sudah dipakai di
+                            <span class="font-semibold" x-text="bankDipilih?.scheduled_count"></span> jadwal lain.
+                        </p>
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="jadwal_jenis" class="mb-1.5 block text-xs font-semibold text-ink-strong">Jenis Ujian</label>
+                        <select id="jadwal_jenis" name="exam_type_id" x-model="form.exam_type_id"
+                                class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="">— Umum —</option>
+                            @foreach ($examTypes as $jt)
+                                <option value="{{ $jt->id }}">{{ $jt->name }}</option>
+                            @endforeach
+                        </select>
+                        <input type="hidden" name="academic_year_id" x-model="form.academic_year_id">
+                        <input type="hidden" name="academic_semester_id" x-model="form.academic_semester_id">
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-6">
+                        <div class="mb-1.5 flex items-center justify-between gap-2">
+                            <label for="jadwal_status" class="block text-xs font-semibold text-ink-strong">Status</label>
+                            <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold"
+                                  :class="{
+                                      'bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-800': form.status === 'draft',
+                                      'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800': form.status === 'active',
+                                      'bg-surface-muted text-ink-muted ring-1 ring-line': form.status === 'closed',
+                                  }">
+                                <span class="h-1.5 w-1.5 rounded-full"
+                                      :class="{
+                                          'bg-amber-500': form.status === 'draft',
+                                          'bg-emerald-500': form.status === 'active',
+                                          'bg-ink-muted': form.status === 'closed',
+                                      }"></span>
+                                <span x-text="form.status === 'active' ? 'Aktif' : (form.status === 'closed' ? 'Ditutup' : 'Draft')"></span>
+                            </span>
+                        </div>
+                        <select id="jadwal_status" name="status" x-model="form.status"
+                                class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="draft">Draft</option>
+                            <option value="active">Aktif</option>
+                            <option value="closed">Ditutup</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Seksi 2: Jadwal & Durasi --}}
+            <section class="p-5">
+                <div class="mb-4 flex items-center gap-2">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">2</span>
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Jadwal &amp; Durasi</h3>
+                        <p class="text-[0.7rem] text-ink-muted">
+                            Rentang tanggal pelaksanaan mengikuti Pengaturan Sesi:
+                            <span class="font-semibold text-ink-strong">{{ substr($rentangSesi['mulai'], 0, 5) }} – {{ substr($rentangSesi['selesai'], 0, 5) }}</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-12 gap-4">
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="jadwal_start" class="mb-1.5 block text-xs font-semibold text-ink-strong">
+                            Tanggal Mulai <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="date" id="jadwal_start" name="start_time" x-model="form.start_time" required
+                               class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="jadwal_end" class="mb-1.5 block text-xs font-semibold text-ink-strong">
+                            Tanggal Selesai <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="date" id="jadwal_end" name="end_time" x-model="form.end_time" required
+                               class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-4">
+                        <label for="jadwal_duration" class="mb-1.5 block text-xs font-semibold text-ink-strong">
+                            Durasi (Menit) <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="number" id="jadwal_duration" name="duration_minutes" x-model="form.duration_minutes" required min="5" max="360"
+                               class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-4">
+                        <label for="jadwal_min_duration" class="mb-1.5 block text-xs font-semibold text-ink-strong">Durasi Minimal (Menit)</label>
+                        <input type="number" id="jadwal_min_duration" name="min_answer_minutes" x-model="form.min_answer_minutes" min="0" max="360"
+                               class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                        <p class="mt-1 text-[0.68rem] text-ink-muted">Batas minimal sebelum siswa boleh selesai.</p>
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-4">
+                        <label for="jadwal_jamke" class="mb-1.5 block text-xs font-semibold text-ink-strong">Jam Ke-</label>
+                        <input type="number" id="jadwal_jamke" name="jam_ke" x-model="form.jam_ke" min="1" max="24"
+                               class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+                </div>
+            </section>
+
+            {{-- Seksi 3: KKM & Token Ujian --}}
+            <section class="p-5">
+                <div class="mb-4 flex items-center gap-2">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">3</span>
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">KKM &amp; Token Ujian</h3>
+                        <p class="text-[0.7rem] text-ink-muted">Tentukan standar ketuntasan dan kode token akses ujian.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-12 gap-4">
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="jadwal_kkm" class="mb-1.5 block text-xs font-semibold text-ink-strong">KKM / SKB</label>
+                        <input type="number" id="jadwal_kkm" name="kkm" x-model="form.kkm" min="0" max="100" step="0.01"
+                               placeholder="Contoh: 75"
+                               class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-6">
+                        <label for="jadwal_token" class="mb-1.5 block text-xs font-semibold text-ink-strong">Token Ujian</label>
+                        <div class="flex items-stretch">
+                            <input type="text" id="jadwal_token" name="token" x-model="form.token" maxlength="10"
+                                   class="h-9 w-full rounded-l-lg border border-r-0 border-line-strong bg-surface pl-3 pr-2.5 font-mono text-xs font-bold uppercase tracking-widest text-ink-strong shadow-xs transition placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                   placeholder="Otomatis jika kosong">
+                            <button type="button"
+                                    class="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-r-lg border border-line-strong bg-surface-muted px-3 text-xs font-semibold text-ink-strong shadow-xs transition hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                                    @click="form.token = Math.random().toString(36).substring(2, 8).toUpperCase()"
+                                    title="Buat token acak">
+                                <i class="ri ri-shuffle-line" aria-hidden="true"></i>
+                                <span>Acak</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Seksi 4: Pengaturan Ujian --}}
+            <section class="p-5">
+                <div class="mb-4 flex items-center gap-2">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">4</span>
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Pengaturan Ujian</h3>
+                        <p class="text-[0.7rem] text-ink-muted">Konfigurasi keamanan, pengacakan soal, dan tampilan hasil siswa.</p>
+                    </div>
+                </div>
+
+                <fieldset>
+                    <legend class="sr-only">Pengaturan Ujian</legend>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label for="req_token"
+                               class="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition"
+                               :class="form.require_token ? 'border-primary/40 bg-primary/5' : 'border-line bg-surface hover:border-line-strong'">
+                            <input type="checkbox" id="req_token" x-model="form.require_token" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
+                            <span class="min-w-0">
+                                <span class="block text-xs font-semibold text-ink-strong">Wajibkan token masuk ujian</span>
+                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Siswa harus memasukkan token aktif untuk mulai mengerjakan.</span>
+                            </span>
+                        </label>
+
+                        <label for="rand_q"
+                               class="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition"
+                               :class="form.randomize_questions ? 'border-primary/40 bg-primary/5' : 'border-line bg-surface hover:border-line-strong'">
+                            <input type="checkbox" id="rand_q" x-model="form.randomize_questions" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
+                            <span class="min-w-0">
+                                <span class="block text-xs font-semibold text-ink-strong">Acak urutan butir soal</span>
+                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Setiap siswa mendapatkan urutan nomor soal yang berbeda.</span>
+                            </span>
+                        </label>
+
+                        <label for="rand_o"
+                               class="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition"
+                               :class="form.randomize_options ? 'border-primary/40 bg-primary/5' : 'border-line bg-surface hover:border-line-strong'">
+                            <input type="checkbox" id="rand_o" x-model="form.randomize_options" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
+                            <span class="min-w-0">
+                                <span class="block text-xs font-semibold text-ink-strong">Acak urutan opsi jawaban (A–E)</span>
+                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Pilihan ganda diacak untuk mengurangi potensi menyontek.</span>
+                            </span>
+                        </label>
+
+                        <label for="show_r"
+                               class="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition"
+                               :class="form.show_results ? 'border-primary/40 bg-primary/5' : 'border-line bg-surface hover:border-line-strong'">
+                            <input type="checkbox" id="show_r" x-model="form.show_results" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
+                            <span class="min-w-0">
+                                <span class="block text-xs font-semibold text-ink-strong">Tampilkan hasil setelah selesai</span>
+                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Nilai langsung ditampilkan begitu siswa menyelesaikan ujian.</span>
+                            </span>
+                        </label>
+
+                        <label for="mon_p"
+                               class="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition sm:col-span-2"
+                               :class="form.monitor_pelanggaran ? 'border-primary/40 bg-primary/5' : 'border-line bg-surface hover:border-line-strong'">
+                            <input type="checkbox" id="mon_p" x-model="form.monitor_pelanggaran" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
+                            <span class="min-w-0">
+                                <span class="block text-xs font-semibold text-ink-strong">Pantau &amp; catat pelanggaran secara realtime</span>
+                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Mencatat aktivitas mencurigakan siswa (tingkat ringan, sedang, atau berat) ke log pengawas.</span>
+                            </span>
+                        </label>
+                    </div>
+                </fieldset>
+            </section>
+
+            {{-- Footer Aksi --}}
+            <div class="flex flex-col-reverse items-stretch justify-between gap-2 bg-surface-muted/60 px-5 py-3.5 sm:flex-row sm:items-center">
+                <p class="text-[0.7rem] text-ink-muted">
+                    Kolom bertanda <span class="font-semibold text-rose-600">*</span> wajib diisi.
+                </p>
+                <div class="flex items-center justify-end gap-2">
+                    <x-admin::button variant="secondary" size="sm" href="{{ route('cbt.admin.jadwal') }}">Batal</x-admin::button>
+                    <x-admin::button type="submit" variant="primary" size="sm" x-bind:disabled="loading">
+                        <i class="ri" :class="loading ? 'ri-timer-flash-line' : 'ri-save-line'" aria-hidden="true"></i>
+                        <span x-text="loading ? 'Menyimpan…' : (@json($isEdit) ? 'Simpan Perubahan' : 'Simpan Jadwal')"></span>
+                    </x-admin::button>
+                </div>
             </div>
         </form>
     </x-admin::card>

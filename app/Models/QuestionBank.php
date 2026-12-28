@@ -50,6 +50,57 @@ class QuestionBank extends Model
         'options_count' => 'integer',
     ];
 
+    /**
+     * Daftar opsi Sub-tes / Kategori terkelompok (sumber kebenaran tunggal).
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function subtesOptionGroups(): array
+    {
+        return [
+            'Ujian Reguler' => [
+                'GENERAL' => 'Umum / Mata Pelajaran Reguler',
+            ],
+            'Literasi & Penalaran (ANBK / TKA / Tryout)' => [
+                'LITERASI' => 'Literasi Membaca',
+                'NUMERASI' => 'Literasi Numerasi & Data',
+                'VERBAL' => 'Penalaran Verbal (Analogi, Analitis, Sinonim)',
+                'KUANTITATIF' => 'Penalaran Kuantitatif (Deret & Aljabar)',
+                'LOGIS' => 'Penalaran Logis & Spasial (Silogisme, Pola)',
+            ],
+            'Kelompok Mata Pelajaran' => [
+                'BIN' => 'Bahasa Indonesia',
+                'BING' => 'Bahasa Inggris',
+                'MTK' => 'Matematika',
+                'FIS' => 'Fisika',
+                'KIM' => 'Kimia',
+                'BIO' => 'Biologi',
+                'GEO' => 'Geografi',
+                'EKO' => 'Ekonomi',
+                'SEJ' => 'Sejarah',
+                'SOS' => 'Sosiologi',
+                'PPN' => 'Pendidikan Pancasila',
+                'INF' => 'Informatika',
+                'KEAHLIAN' => 'Mapel Keahlian SMK',
+            ],
+        ];
+    }
+
+    /**
+     * Versi datar [kode => label] dari opsi Sub-tes / Kategori.
+     *
+     * @return array<string, string>
+     */
+    public static function subtesOptions(): array
+    {
+        $flat = [];
+        foreach (self::subtesOptionGroups() as $items) {
+            $flat += $items;
+        }
+
+        return $flat;
+    }
+
     public function questions(): HasMany
     {
         return $this->hasMany(Question::class)->orderBy('number');
@@ -164,6 +215,24 @@ class QuestionBank extends Model
         ];
 
         return array_merge($default, $this->quota_config ?? []);
+    }
+
+    /**
+     * Ambil kuota terencana untuk satu jenis soal tanpa harus menghafal key jml_*.
+     */
+    public function quotaForType(\App\Enums\QuestionType|string $type): int
+    {
+        $val = $type instanceof \App\Enums\QuestionType ? $type->value : strtolower(trim($type));
+        $quotas = $this->getPlannedQuotas();
+
+        return (int) match ($val) {
+            'pg', '1' => $quotas['jml_pg'] ?? 0,
+            'pgk', 'pgkk', '2' => $quotas['jml_kompleks'] ?? 0,
+            'jodohkan', '3' => $quotas['jml_jodohkan'] ?? 0,
+            'isian', '4' => $quotas['jml_isian'] ?? 0,
+            'esai', '5' => $quotas['jml_esai'] ?? 0,
+            default => 0,
+        };
     }
 
     /**

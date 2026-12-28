@@ -29,9 +29,23 @@ class DocumentPdfService
             ->download($this->safeFilename($filename));
     }
 
+    public function stream(View $view, string $filename, string $orientation = 'portrait'): Response
+    {
+        $view->with('forPdf', true);
+
+        return Pdf::loadHTML($view->render())
+            ->setPaper('a4', $orientation)
+            ->setOption([
+                'isHtml5ParserEnabled' => true,
+                'isRemoteEnabled' => true,
+            ])
+            ->stream($this->safeFilename($filename));
+    }
+
     protected function safeFilename(string $name): string
     {
         $name = trim($name);
+        $name = preg_replace('/\.pdf$/i', '', $name) ?? $name;
 
         return ($name !== '' ? $name : 'dokumen').'.pdf';
     }

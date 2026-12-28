@@ -16,12 +16,27 @@ class ExamTypeController extends Controller
      */
     public function index(Request $request): View|JsonResponse
     {
-        $types = ExamType::withCount('schedules')->latest()->get();
+        $types = ExamType::withCount('schedules')
+            ->get()
+            ->sortBy(function (ExamType $type) {
+                $orderMap = array_flip(ExamType::LOCKED_CODES);
+                $code = strtoupper((string) $type->code);
+
+                return [
+                    array_key_exists($code, $orderMap) ? 0 : 1,
+                    $orderMap[$code] ?? 999,
+                    strtolower((string) $type->name),
+                ];
+            })
+            ->values();
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'data' => $types,
+                'data' => $types->map(fn (ExamType $t) => array_merge($t->toArray(), [
+                    'is_locked' => $t->isLocked(),
+                    'frekuensi' => $t->frekuensiTahunan(),
+                ])),
             ]);
         }
 
@@ -33,6 +48,8 @@ class ExamTypeController extends Controller
      */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+
         $validated = $request->validate([
             'code' => 'required|string|max:20|unique:exam_types,code',
             'name' => 'required|string|max:100',
@@ -63,6 +80,17 @@ class ExamTypeController extends Controller
     {
         $type = ExamType::findOrFail($id);
 
+        if ($type->isLocked()) {
+            $msg = 'Jenis ujian standar sistem ('.$type->code.') dikunci dan tidak dapat diubah.';
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return redirect()->back()->withErrors(['exam_type' => $msg]);
+        }
+
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+
         $validated = $request->validate([
             'code' => 'required|string|max:20|unique:exam_types,code,'.$type->id,
             'name' => 'required|string|max:100',
@@ -92,6 +120,15 @@ class ExamTypeController extends Controller
     public function destroy(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $type = ExamType::findOrFail($id);
+
+        if ($type->isLocked()) {
+            $msg = 'Jenis ujian standar sistem ('.$type->code.') dikunci dan tidak dapat dihapus.';
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return redirect()->back()->withErrors(['exam_type' => $msg]);
+        }
 
         if ($type->schedules()->exists()) {
             $msg = 'Jenis ujian tidak dapat dihapus karena telah digunakan pada jadwal ujian aktif.';

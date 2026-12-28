@@ -14,6 +14,7 @@ use App\Services\DuplicateDetectorService;
 use App\Services\KunciBenarSalah;
 use App\Services\KunciMenjodohkan;
 use App\Services\QuestionAssetService;
+use App\Services\QuestionNumberingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -273,13 +274,19 @@ class QuestionBankQuestionController extends Controller
         $bloom = $request->input('bloom', 'C2');
         $weight = (float) $request->input('bobot', 1.0);
 
-        // Duplicate Check warning
+        $numbering = app(QuestionNumberingService::class);
+
+        // Update or Create Question (match by bank_id, number, AND question_type group so legacy per-type banks still edit cleanly)
+        $targetTypes = $numbering->bucketTypes($typeEnum);
+        $question = Question::where('question_bank_id', $bankId)
+            ->where('number', $number)
+            ->whereIn('question_type', $targetTypes)
+            ->first();
+
+        // Duplicate Check warning (konten ternormalisasi agar variasi spasi/HTML tetap terdeteksi)
         $confirmDuplikat = $request->input('confirm_duplikat') === '1';
         if (! $confirmDuplikat) {
-            $existingDuplicate = Question::where('question_bank_id', $bankId)
-                ->where('number', '!=', $number)
-                ->where('content', $content)
-                ->first();
+            $existingDuplicate = $numbering->findDuplicateByContent($bankId, $content, null, $question?->id);
             if ($existingDuplicate) {
                 return response()->json([
                     'status' => 'warning',
@@ -303,13 +310,6 @@ class QuestionBankQuestionController extends Controller
         // Berkas lama tetap dipertahankan bila tidak ada unggahan baru, kecuali
         // operator memang menekan "Hapus audio" pada editor.
         $hapusAudio = ! $audioPath && (string) $request->input('hapus_audio') === '1';
-
-        // Update or Create Question (match by bank_id, number, AND question_type group so PG #1 and Esai #1 never collide)
-        $targetTypes = $jenis === 2 ? ['pgk', 'pgkk'] : [$typeEnum->value];
-        $question = Question::where('question_bank_id', $bankId)
-            ->where('number', $number)
-            ->whereIn('question_type', $targetTypes)
-            ->first();
 
         // Kuota Kartu Soal hanya menahan PENAMBAHAN butir. Menyunting butir yang
         // sudah ada di bucket yang sama tidak mengubah jumlah terisi, jadi bank
@@ -394,6 +394,8 @@ class QuestionBankQuestionController extends Controller
             }
             $question->update($updateData);
         } else {
+            // Alokasikan nomor global bebas agar butir baru tidak menabrak nomor jenis lain.
+            $number = $numbering->allocateAvailableNumber($bankId, $number);
             $createData = [
                 'question_bank_id' => $bankId,
                 'parent_id' => $parentId > 0 ? $parentId : null,
@@ -438,13 +440,18 @@ class QuestionBankQuestionController extends Controller
         $allQuestions = $bank->questions()->get(['id', 'number', 'question_type', 'options', 'answer_key']);
         $completedNumbers = [];
         $incompleteNumbers = [];
+        $completedByType = [1 => [], 2 => [], 3 => [], 4 => [], 5 => []];
+        $incompleteByType = [1 => [], 2 => [], 3 => [], 4 => [], 5 => []];
 
         foreach ($allQuestions as $q) {
+            $legacyId = $q->question_type?->toLegacyId() ?? 1;
             $hasKey = ! empty($q->answer_key);
             if ($hasKey) {
                 $completedNumbers[] = $q->number;
+                $completedByType[$legacyId][] = (int) $q->number;
             } else {
                 $incompleteNumbers[] = $q->number;
+                $incompleteByType[$legacyId][] = (int) $q->number;
             }
         }
 
@@ -497,6 +504,8 @@ class QuestionBankQuestionController extends Controller
             ],
             'completed_numbers' => $completedNumbers,
             'incomplete_numbers' => $incompleteNumbers,
+            'completed_by_type' => $completedByType,
+            'incomplete_by_type' => $incompleteByType,
             'total_created' => $totalCreated,
             'status_soal' => $bank->fresh()->status_soal,
         ]);
@@ -521,9 +530,9 @@ class QuestionBankQuestionController extends Controller
         }
 
         $validated = $request->validated();
-        if (empty($validated['number'])) {
-            $validated['number'] = ($bank->questions()->max('number') ?? 0) + 1;
-        }
+        $numbering = app(QuestionNumberingService::class);
+        $requestedNumber = ! empty($validated['number']) ? (int) $validated['number'] : null;
+        $validated['number'] = $numbering->allocateAvailableNumber($bank, $requestedNumber);
 
         $type = $validated['question_type'] instanceof QuestionType
             ? $validated['question_type']
