@@ -116,7 +116,10 @@ class TeacherController extends Controller
         $search = $request->input('search');
         $dapodik = $request->input('dapodik', 'all');
 
-        $query = Teacher::with(['user', 'classroom'])->latest('id');
+        // Kepala Sekolah (level '5') selalu urutan pertama, sisanya terbaru di atas.
+        $query = Teacher::with(['user', 'classroom'])
+            ->orderByRaw("case when level = ? then 0 else 1 end", ['5'])
+            ->latest('id');
 
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {

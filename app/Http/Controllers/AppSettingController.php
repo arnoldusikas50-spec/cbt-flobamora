@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AcademicSemester;
 use App\Models\AcademicYear;
 use App\Models\AppSetting;
+use App\Models\Teacher;
 use App\Rules\PeriodeSelaras;
 use App\Services\GeminiClient;
 use App\Services\TelegramService;
@@ -33,7 +34,16 @@ class AppSettingController extends Controller
         $periodeSemester = $setting->academic_semester_id
             ?: AcademicSemester::where('academic_year_id', $periodeYear)->where('semester', 'ganjil')->value('id');
 
-        return view('cbt.admin.setting.index', compact('setting', 'academicYears', 'academicSemesters', 'periodeYear', 'periodeSemester'));
+        // Pejabat diambil dari master guru: Kepala Sekolah adalah guru
+        // ber-level '5', proktor bisa guru mana pun. Dropdown diisi dari
+        // sini supaya nama/NIP tidak diketik ulang dan bisa meleset.
+        $kepalaSekolahs = Teacher::where('level', '5')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'nip']);
+        $guruOptions = Teacher::where('is_active', true)->orderBy('name')->get(['id', 'name', 'nip']);
+
+        return view('cbt.admin.setting.index', compact(
+            'setting', 'academicYears', 'academicSemesters', 'periodeYear', 'periodeSemester',
+            'kepalaSekolahs', 'guruOptions'
+        ));
     }
 
     /**

@@ -49,14 +49,32 @@
         const reader = new FileReader();
         reader.onload = (e) => { this.photoPreview = e.target.result; };
         reader.readAsDataURL(file);
+    },
+    bukaTtd() {
+        this.ttdModalOpen = true;
+        if (typeof window.cbtTtdReset === 'function') { window.cbtTtdReset(); }
     }
-}">
+}"
+   x-init="$watch('fotoModalOpen', (open) => {
+       if (open) return;
+       photoPreview = null;
+       const berkas = document.getElementById('inputFotoProfil');
+       if (berkas) { berkas.value = ''; }
+   })">
 
     <x-admin::card padding="p-0" class="overflow-hidden">
         <div class="grid grid-cols-12">
 
             {{-- ── KOLOM KIRI: Ringkasan, Foto & Tanda Tangan ─────────────────── --}}
             <aside class="col-span-12 flex flex-col divide-y divide-line border-b border-line bg-surface-muted/35 lg:col-span-4 lg:border-b-0 lg:border-r">
+
+                {{-- Judul Kolom Berkas --}}
+                <div class="flex items-center gap-2 px-5 py-3">
+                    <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-500/10 text-primary-600 dark:text-primary-400">
+                        <i class="ri ri-image-2-line text-sm" aria-hidden="true"></i>
+                    </span>
+                    <h5 class="text-sm font-bold text-ink-strong">Foto &amp; Tanda Tangan</h5>
+                </div>
 
                 {{-- Ringkasan Identitas & Foto Profil --}}
                 <div class="p-5">
@@ -85,6 +103,9 @@
                             </span>
                         </div>
 
+                        @unless ($foto)
+                            <p class="mb-1 text-[0.66rem] text-ink-muted">Belum ada foto profil</p>
+                        @endunless
                         <h4 class="text-sm font-bold text-ink-strong">{{ $user->name }}</h4>
                         <div class="mt-1 flex items-center justify-center gap-1.5">
                             <x-admin::badge :variant="$roleBadge" size="xs">{{ $roleLabel }}</x-admin::badge>
@@ -113,12 +134,12 @@
                     </div>
 
                     {{-- Tombol Aksi Foto Profil (unggah di modal popup) --}}
-                    <div class="mt-4 flex items-center justify-center gap-2 border-t border-line pt-4">
-                        <x-admin::button variant="primary" size="sm" icon="ri-camera-line" type="button" @click="fotoModalOpen = true">
+                    <div class="mt-4 flex items-center gap-2 border-t border-line pt-4">
+                        <x-admin::button variant="primary" size="sm" icon="ri-camera-line" type="button" class="flex-1" @click="fotoModalOpen = true">
                             {{ $fotoPath ? 'Ubah Foto' : 'Unggah Foto' }}
                         </x-admin::button>
                         @if ($fotoPath)
-                            <form method="POST" action="{{ route('cbt.profil.foto.hapus') }}">
+                            <form method="POST" action="{{ route('cbt.profil.foto.hapus') }}" data-confirm="Foto profil akan dihapus permanen." data-confirm-title="Hapus Foto Profil?" data-confirm-ok="Ya, hapus">
                                 @csrf
                                 @method('DELETE')
                                 <x-admin::button variant="outline" size="sm" icon="ri-delete-bin-line" type="submit"
@@ -155,11 +176,11 @@
                     <p class="{{ $help }}">Dipakai otomatis pada dokumen &amp; laporan resmi.</p>
 
                     <div class="mt-2.5 flex items-center gap-2">
-                        <x-admin::button variant="primary" size="sm" icon="ri-edit-line" type="button" class="flex-1" @click="ttdModalOpen = true">
+                        <x-admin::button variant="primary" size="sm" icon="ri-edit-line" type="button" class="flex-1" @click="bukaTtd()">
                             {{ $tandaTanganPath ? 'Ubah TTD' : 'Buat TTD' }}
                         </x-admin::button>
                         @if ($tandaTanganPath)
-                            <form method="POST" action="{{ route('cbt.profil.tanda_tangan') }}">
+                            <form method="POST" action="{{ route('cbt.profil.tanda_tangan') }}" data-confirm="Tanda tangan digital akan dihapus permanen." data-confirm-title="Hapus Tanda Tangan?" data-confirm-ok="Ya, hapus">
                                 @csrf
                                 <x-admin::button variant="outline" size="sm" icon="ri-delete-bin-line" type="submit"
                                     title="Hapus tanda tangan"
@@ -169,6 +190,12 @@
                             </form>
                         @endif
                     </div>
+                </div>
+
+                {{-- Catatan Privasi Berkas --}}
+                <div class="mt-auto flex items-start gap-2 p-5 text-[0.68rem] leading-relaxed text-ink-muted">
+                    <i class="ri ri-lock-line mt-0.5 shrink-0 text-primary-500" aria-hidden="true"></i>
+                    <span>Foto dan tanda tangan disimpan di folder akun Anda dan hanya dipakai untuk dokumen CBT.</span>
                 </div>
             </aside>
 
@@ -186,6 +213,7 @@
                                 </span>
                                 <div>
                                     <h5 class="text-sm font-bold text-ink-strong">Identitas &amp; Biodata</h5>
+                                    <p class="text-[0.68rem] text-ink-muted">Tampil di kartu ujian, daftar hadir, dan laporan.</p>
                                 </div>
                             </div>
                         </div>
@@ -193,12 +221,12 @@
                         <div class="grid grid-cols-12 gap-3.5">
                             <div class="col-span-12 md:col-span-6">
                                 <label for="name" class="{{ $lbl }}">Nama Lengkap <span class="text-rose-600">*</span></label>
-                                <input id="name" type="text" name="name" required maxlength="150"
+                                <input id="name" type="text" name="name" required maxlength="150" autocomplete="name"
                                        value="{{ old('name', $dataProfil->name ?? $user->name) }}" class="{{ $inp }}">
                             </div>
                             <div class="col-span-12 md:col-span-6">
                                 <label for="email" class="{{ $lbl }}">Email</label>
-                                <input id="email" type="email" name="email" maxlength="150"
+                                <input id="email" type="email" name="email" maxlength="150" autocomplete="email"
                                        value="{{ old('email', $dataProfil->email ?? $user->email) }}" class="{{ $inp }}">
                                 <div class="{{ $help }}">Juga memperbarui email login Anda.</div>
                             </div>
@@ -213,7 +241,7 @@
 
                             <div class="col-span-12 {{ $isGuru ? 'md:col-span-4' : 'md:col-span-6' }}">
                                 <label for="phone" class="{{ $lbl }}">No. HP / WhatsApp</label>
-                                <input id="phone" type="text" name="phone" maxlength="25" placeholder="08xxxxxxxxxx"
+                                <input id="phone" type="tel" name="phone" maxlength="25" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"
                                        value="{{ old('phone', $dataProfil->phone) }}" class="{{ $inp }}">
                             </div>
                             <div class="col-span-12 {{ $isGuru ? 'md:col-span-4' : 'md:col-span-6' }}">
@@ -244,13 +272,13 @@
                             </div>
                             <div class="col-span-12 md:col-span-4">
                                 <label for="birth_date" class="{{ $lbl }}">Tanggal Lahir</label>
-                                <input id="birth_date" type="date" name="birth_date" class="{{ $inp }}"
+                                <input id="birth_date" type="date" name="birth_date" autocomplete="bday" class="{{ $inp }}"
                                        value="{{ old('birth_date', $dataProfil->birth_date?->format('Y-m-d')) }}">
                             </div>
 
                             <div class="col-span-12">
                                 <label for="address" class="{{ $lbl }}">Alamat Lengkap</label>
-                                <textarea id="address" name="address" rows="2" maxlength="2000" class="{{ $inpArea }}">{{ old('address', $dataProfil->address) }}</textarea>
+                                <textarea id="address" name="address" rows="2" maxlength="2000" autocomplete="street-address" class="{{ $inpArea }}">{{ old('address', $dataProfil->address) }}</textarea>
                             </div>
                         </div>
 
@@ -272,13 +300,14 @@
                             </span>
                             <div>
                                 <h5 class="text-sm font-bold text-ink-strong">Keamanan Akun &amp; Password</h5>
+                                <p class="text-[0.68rem] text-ink-muted">Perbarui username dan password login Anda.</p>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-12 gap-3.5">
                             <div class="col-span-12 md:col-span-4">
                                 <label for="username" class="{{ $lbl }}">Username</label>
-                                <input id="username" type="text" name="username" maxlength="50" minlength="3"
+                                <input id="username" type="text" name="username" maxlength="50" minlength="3" autocomplete="username"
                                        value="{{ old('username', $user->username) }}" class="{{ $inp }} font-mono">
                                 <div class="{{ $help }}">Min. 3 karakter.</div>
                             </div>
@@ -329,7 +358,8 @@
                                         <i class="ri ri-robot-line text-sm" aria-hidden="true"></i>
                                     </span>
                                     <div>
-                                        <h5 class="text-sm font-bold text-ink-strong">Kunci API Gemini Pribadi</h5>
+                                        <h5 class="text-sm font-bold text-ink-strong">Kunci AI Gemini Pribadi</h5>
+                                        <p class="text-[0.68rem] text-ink-muted">Opsional. Kunci API Gemini milik sendiri untuk fitur AI.</p>
                                     </div>
                                 </div>
                                 @if ($kunciSamaran)
@@ -559,9 +589,13 @@
         canvas.addEventListener('touchmove', gerak, { passive: false });
         canvas.addEventListener('touchend', selesai);
 
-        document.getElementById('ttdBersih')?.addEventListener('click', () => {
+        window.cbtTtdReset = () => {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             simpanan.value = '';
+        };
+
+        document.getElementById('ttdBersih')?.addEventListener('click', () => {
+            window.cbtTtdReset();
         });
 
         // Form tanpa data_uri berarti "hapus", jadi kirim kanvas kosong dari form

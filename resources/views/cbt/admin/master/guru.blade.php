@@ -150,20 +150,20 @@
                                 <td class="pl-3 pr-4 py-2.5 align-middle text-center">
                                     <div class="flex items-center justify-center gap-1">
                                         <button type="button" data-aksi="detail" data-guru-id="{{ $guru->id }}"
-                                                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition duration-150 hover:-translate-y-px hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                 title="Detail Profil" aria-label="Detail profil {{ $guru->name }}">
                                             <i class="ri ri-eye-line"></i>
                                         </button>
-                                        <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
+                                        <a class="inline-flex h-8 w-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
                                            href="{{ route('cbt.admin.master.guru.edit', $guru->id) }}" title="Edit Profil" aria-label="Edit profil {{ $guru->name }}">
                                             <i class="ri ri-edit-line"></i>
                                         </a>
-                                        <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                                        <a class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition duration-150 hover:-translate-y-px hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 cursor-pointer no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                                            href="{{ route('cbt.admin.master.guru.edit_mapel', $guru->id) }}" title="Penugasan Mapel & Kelas" aria-label="Penugasan mapel {{ $guru->name }}">
                                             <i class="ri ri-equalizer-line"></i>
                                         </a>
                                         <button type="button" data-aksi="hapus" data-guru-id="{{ $guru->id }}" data-guru-nama="{{ $guru->name }}"
-                                                class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
+                                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
                                                 title="Hapus" aria-label="Hapus data {{ $guru->name }}">
                                             <i class="ri ri-delete-bin-line"></i>
                                         </button>
@@ -331,17 +331,17 @@ const PAGER_MATI = PAGER_NORMAL + ' is-disabled pointer-events-none opacity-50';
                 <td class="pl-3 pr-4 py-2.5 align-middle text-center">
                     <div class="flex items-center justify-center gap-1">
                         <button type="button" data-aksi="detail" data-guru-id="${esc(guru.id_guru)}"
-                                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" title="Detail Profil" aria-label="Detail profil ${nama}">
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition duration-150 hover:-translate-y-px hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" title="Detail Profil" aria-label="Detail profil ${nama}">
                             <i class="ri ri-eye-line"></i>
                         </button>
-                        <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" href="${urlTautan(URL_EDIT, guru.id_guru)}" title="Edit Profil" aria-label="Edit profil ${nama}">
+                        <a class="inline-flex h-8 w-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]" href="${urlTautan(URL_EDIT, guru.id_guru)}" title="Edit Profil" aria-label="Edit profil ${nama}">
                             <i class="ri ri-edit-line"></i>
                         </a>
-                        <a class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" href="${urlTautan(URL_MAPEL, guru.id_guru)}" title="Penugasan Mapel & Kelas" aria-label="Penugasan mapel ${nama}">
+                        <a class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition duration-150 hover:-translate-y-px hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 cursor-pointer no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" href="${urlTautan(URL_MAPEL, guru.id_guru)}" title="Penugasan Mapel & Kelas" aria-label="Penugasan mapel ${nama}">
                             <i class="ri ri-equalizer-line"></i>
                         </a>
                         <button type="button" data-aksi="hapus" data-guru-id="${esc(guru.id_guru)}" data-guru-nama="${esc(guru.nama_guru)}"
-                                class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" title="Hapus" aria-label="Hapus data ${nama}">
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]" title="Hapus" aria-label="Hapus data ${nama}">
                             <i class="ri ri-delete-bin-line"></i>
                         </button>
                     </div>
@@ -379,6 +379,17 @@ const PAGER_MATI = PAGER_NORMAL + ' is-disabled pointer-events-none opacity-50';
 
             init() {
                 this.pasangDelegasi();
+                this.perbaikiFotoRusak();
+            },
+
+            // Gambar yang gagal dimuat sebelum listener error terpasang (baris hasil render
+            // Blade) tidak memicu event error lagi, jadi diperiksa ulang saat init.
+            perbaikiFotoRusak() {
+                document.querySelectorAll('img.avatar-img').forEach((img) => {
+                    if (img.complete && img.naturalWidth === 0 && img.src !== FOTO_CADANGAN) {
+                        img.src = FOTO_CADANGAN;
+                    }
+                });
             },
 
             // Satu listener untuk tombol baris maupun tautan pager, baik baris hasil

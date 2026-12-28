@@ -28,6 +28,17 @@
         default => 'identitas',
     };
 
+    // Kepala sekolah default diambil dari guru berlevel '5': yang namanya cocok
+    // dengan setting menang, kalau setting kosong pakai guru kepala sekolah
+    // pertama. Nama tersimpan yang tidak cocok guru mana pun dianggap input
+    // manual dan dibiarkan apa adanya.
+    $kepalaSekolahDefault = $kepalaSekolahs->firstWhere('name', $setting->headmaster_name)
+        ?? ($setting->headmaster_name ? null : $kepalaSekolahs->first());
+
+    $nilaiNamaKepala = old('headmaster_name', $setting->headmaster_name ?: $kepalaSekolahDefault?->name);
+    $nilaiNipKepala = old('headmaster_nip', $setting->headmaster_nip ?: $kepalaSekolahDefault?->nip);
+    $proctorGuru = $guruOptions->firstWhere('name', $setting->proctor_name);
+
     $tabs = [
         ['key' => 'identitas', 'label' => 'Identitas', 'icon' => 'ri-building-line',
             'judul' => 'Identitas Sekolah', 'ket' => 'Data pokok, kontak, dan alamat sekolah'],
@@ -43,16 +54,45 @@
             'judul' => 'Integrasi API Eksternal', 'ket' => 'Konfigurasi Gemini AI dan Telegram Bot'],
     ];
 
-    $kelasLabel = 'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600';
+    $kelasLabel = 'mb-1 block text-xs font-bold uppercase tracking-wider text-ink';
     $kelasBantu = 'mt-1 text-[0.72rem] text-ink-muted';
     // Select periode butuh atribut data-year-id per opsi, jadi ditulis langsung; kelasnya
     // disamakan dengan <x-admin::form-input> agar seluruh kolom form terlihat seragam.
-    $kelasSelect = 'w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-7 text-xs font-medium text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
+    $kelasDasar = 'w-full rounded-lg border border-line-strong bg-surface py-1.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20';
+    $kelasSelect = $kelasDasar . ' pl-3';
+    // Versi dengan ikon di kiri: padding kiri dilebarkan supaya teks tidak menumpuk ikon.
+    $kelasSelectIkon = $kelasDasar . ' pl-8';
 @endphp
 
 @section('content')
 <div x-data="{
         activeTab: '{{ $tabAwal }}',
+
+        // Peta id guru → nama/NIP untuk dropdown pejabat. Memilih guru
+        // mengisi ulang kedua input teks tanpa menyentuh nilai tersimpan.
+        guruMap: @js($guruOptions->mapWithKeys(fn ($g) => [$g->id => ['nama' => $g->name, 'nip' => $g->nip ?? '']])->all()),
+
+        isiPejabat(el, awalan) {
+            const g = this.guruMap[el.value];
+            if (! g) return;
+            el.closest('form').querySelector(`[name='${awalan}_name']`).value = g.nama;
+            el.closest('form').querySelector(`[name='${awalan}_nip']`).value = g.nip;
+        },
+
+        // `invalid` tidak bubble, jadi didengar lewat capture di <form>: ini
+        // satu-satunya cara menangkap submit via Enter yang gagal validasi
+        // native — event `submit` tidak pernah terkirim kalau ada kontrol
+        // invalid, dan @click tombol hanya menangkap klik, bukan Enter.
+        tangkapInvalid(e) {
+            const form = e.target.form;
+            // Event ini terpanggil per kontrol invalid; selalu buka panel milik
+            // yang pertama supaya hasilnya sama dengan jagaKirim.
+            const pertama = form.querySelector(':invalid');
+            const panel = pertama && [ ...form.querySelectorAll('[data-panel]') ]
+                .find((p) => p.contains(pertama));
+
+            if (panel) this.activeTab = panel.dataset.panel;
+        },
 
         // Kontrol `required` yang berada di panel tersembunyi membuat browser menolak
         // submit tanpa pesan apa pun. Buka dulu tab pemilik kolom yang tidak valid.
@@ -85,6 +125,19 @@
     </x-admin::card>
 @endunless
 
+@if ($errors->any())
+    <div class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-300">
+        <div class="mb-1 flex items-center gap-1.5 font-bold">
+            <i class="ri ri-error-warning-fill" aria-hidden="true"></i> Gagal menyimpan pengaturan:
+        </div>
+        <ul class="mb-0 list-disc space-y-0.5 pl-5">
+            @foreach ($errors->all() as $err)
+                <li>{{ $err }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 {{-- ── Navigasi tab ── --}}
 <x-admin::card class="mb-3" padding="p-0">
     <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
@@ -95,7 +148,7 @@
         </p>
 
         <div class="flex flex-wrap items-center gap-2">
-            <x-admin::badge variant="secondary" icon="ri-hashtag" title="Nomor Pokok Sekolah Nasional">NPSN {{ $setting->npsn ?: '69772544' }}</x-admin::badge>
+            <x-admin::badge variant="secondary" icon="ri-hashtag" title="Nomor Pokok Sekolah Nasional">NPSN {{ $setting->npsn ?: '—' }}</x-admin::badge>
             <x-admin::badge variant="primary" icon="ri-calendar-line">
                 {{ $tahunAktif?->year ?? '—' }} · {{ $semesterAktif ? ucfirst($semesterAktif->semester) : '—' }}
             </x-admin::badge>
@@ -110,10 +163,10 @@
                         aria-controls="panel-{{ $tab['key'] }}"
                         @click="activeTab = '{{ $tab['key'] }}'"
                         :aria-selected="activeTab === '{{ $tab['key'] }}' ? 'true' : 'false'"
-                        class="inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-2 text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                        class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-lg border-b-2 px-3 pb-2.5 pt-2.5 text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                         :class="activeTab === '{{ $tab['key'] }}'
-                            ? 'border-primary font-bold text-primary'
-                            : 'border-transparent text-ink-muted hover:text-ink-strong'">
+                            ? 'border-primary-600 bg-primary-500/10 font-bold text-primary-700 dark:text-primary-300'
+                            : 'border-transparent text-ink-muted hover:bg-surface-muted hover:text-ink-strong'">
                     <i class="ri {{ $tab['icon'] }}" aria-hidden="true"></i>
                     <span>{{ $tab['label'] }}</span>
                 </button>
@@ -122,21 +175,24 @@
     </div>
 </x-admin::card>
 
-<form method="POST" action="{{ route('cbt.admin.setting.update') }}" enctype="multipart/form-data">
+<form method="POST" action="{{ route('cbt.admin.setting.update') }}" enctype="multipart/form-data"
+      x-init="$el.addEventListener('invalid', tangkapInvalid, true)">
     @csrf
 
     <fieldset @if (! $bolehSimpan) disabled @endif class="m-0 min-w-0 border-0 p-0">
 
         <x-admin::card class="mb-3" padding="p-0">
             {{-- Judul panel mengikuti tab aktif, jadi kartunya cukup satu. --}}
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-3">
                 @foreach ($tabs as $tab)
-                    <div x-show="activeTab === '{{ $tab['key'] }}'" class="min-w-0">
-                        <h6 class="flex items-center gap-2 text-sm font-bold text-ink-strong">
-                            <i class="ri {{ $tab['icon'] }} text-primary" aria-hidden="true"></i>
-                            {{ $tab['judul'] }}
-                        </h6>
-                        <p class="mt-0.5 text-xs text-ink-muted">{{ $tab['ket'] }}</p>
+                    <div x-show="activeTab === '{{ $tab['key'] }}'" class="flex min-w-0 items-center gap-2.5">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/15 text-base text-primary-600 dark:text-primary-400">
+                            <i class="ri {{ $tab['icon'] }}" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <h6 class="text-sm font-bold text-ink-strong">{{ $tab['judul'] }}</h6>
+                            <p class="mt-0.5 text-xs text-ink-muted">{{ $tab['ket'] }}</p>
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -216,8 +272,22 @@
                                     </span>
                                     <span class="text-xs font-bold uppercase tracking-wider text-ink">Kepala Sekolah</span>
                                 </div>
-                                <x-admin::form-input name="headmaster_name" label="Nama Lengkap & Gelar" value="{{ old('headmaster_name', $setting->headmaster_name) }}" placeholder="Nama lengkap" />
-                                <x-admin::form-input name="headmaster_nip" label="NIP Kepala Sekolah" value="{{ old('headmaster_nip', $setting->headmaster_nip) }}" placeholder="NIP" icon="ri ri-hashtag" />
+                                @if ($kepalaSekolahs->isNotEmpty())
+                                    <label for="kepala_sekolah_id" class="{{ $kelasLabel }}">Ambil dari Data Guru</label>
+                                    <div class="relative mb-3">
+                                        <i class="ri ri-user-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted" aria-hidden="true"></i>
+                                        <select id="kepala_sekolah_id" class="{{ $kelasSelectIkon }} cursor-pointer" @change="isiPejabat($event.target, 'headmaster')">
+                                            <option value="">— Isi manual —</option>
+                                            @foreach ($kepalaSekolahs as $ks)
+                                                <option value="{{ $ks->id }}" {{ $kepalaSekolahDefault?->id === $ks->id ? 'selected' : '' }}>
+                                                    {{ $ks->name }}{{ $ks->nip ? ' — NIP '.$ks->nip : '' }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
+                                <x-admin::form-input name="headmaster_name" label="Nama Lengkap & Gelar" value="{{ $nilaiNamaKepala }}" placeholder="Nama lengkap" />
+                                <x-admin::form-input name="headmaster_nip" label="NIP Kepala Sekolah" value="{{ $nilaiNipKepala }}" placeholder="NIP" icon="ri ri-hashtag" />
                             </div>
                         </div>
 
@@ -229,6 +299,20 @@
                                     </span>
                                     <span class="text-xs font-bold uppercase tracking-wider text-ink">Proktor Utama CBT</span>
                                 </div>
+                                @if ($guruOptions->isNotEmpty())
+                                    <label for="proctor_guru_id" class="{{ $kelasLabel }}">Ambil dari Data Guru</label>
+                                    <div class="relative mb-3">
+                                        <i class="ri ri-user-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted" aria-hidden="true"></i>
+                                        <select id="proctor_guru_id" class="{{ $kelasSelectIkon }} cursor-pointer" @change="isiPejabat($event.target, 'proctor')">
+                                            <option value="">— Pilih guru / isi manual —</option>
+                                            @foreach ($guruOptions as $guru)
+                                                <option value="{{ $guru->id }}" {{ $proctorGuru?->id === $guru->id ? 'selected' : '' }}>
+                                                    {{ $guru->name }}{{ $guru->nip ? ' — NIP '.$guru->nip : '' }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
                                 <x-admin::form-input name="proctor_name" label="Nama Lengkap Proktor" value="{{ old('proctor_name', $setting->proctor_name) }}" placeholder="Nama lengkap" />
                                 <x-admin::form-input name="proctor_nip" label="NIP Proktor" value="{{ old('proctor_nip', $setting->proctor_nip) }}" placeholder="NIP" icon="ri ri-hashtag" />
                             </div>
@@ -245,7 +329,7 @@
                     <div class="grid grid-cols-12 gap-3">
                         <div class="col-span-12 md:col-span-6">
                             <label for="academic_year_id" class="{{ $kelasLabel }}">Tahun Pelajaran Aktif</label>
-                            <select id="academic_year_id" name="academic_year_id" class="{{ $kelasSelect }}">
+                            <select id="academic_year_id" name="academic_year_id" class="{{ $kelasSelect }} cursor-pointer">
                                 @foreach ($academicYears as $year)
                                     <option value="{{ $year->id }}" {{ (int) $periodeYear === (int) $year->id ? 'selected' : '' }}>
                                         {{ $year->year }} — {{ $year->name }}
@@ -256,7 +340,7 @@
                         </div>
                         <div class="col-span-12 md:col-span-6">
                             <label for="academic_semester_id" class="{{ $kelasLabel }}">Semester Aktif</label>
-                            <select id="academic_semester_id" name="academic_semester_id" class="{{ $kelasSelect }}">
+                            <select id="academic_semester_id" name="academic_semester_id" class="{{ $kelasSelect }} cursor-pointer">
                                 @foreach ($academicSemesters as $semester)
                                     <option value="{{ $semester->id }}" data-year-id="{{ $semester->academic_year_id }}" {{ (int) $periodeSemester === (int) $semester->id ? 'selected' : '' }}>
                                         {{ ucfirst($semester->semester) }} ({{ $semester->academicYear?->year }})
@@ -357,16 +441,16 @@
                                     <span class="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink-muted">{{ $a['label'] }}</span>
 
                                     <div class="mb-2 flex h-24 items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-line-strong bg-surface">
-                                        <img x-show="src" :src="src" alt="{{ $a['label'] }}" class="max-h-20 max-w-full object-contain">
+                                        <img x-show="src" :src="src" alt="{{ $a['label'] }}" class="max-h-20 max-w-full object-contain" x-on:error="src = ''">
                                         <i x-show="! src" class="ri {{ $a['icon'] }} text-2xl text-ink-muted" aria-hidden="true"></i>
                                     </div>
 
                                     @if ($bolehSimpan)
-                                        <label class="inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-page">
+                                        <label class="inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-strong transition hover:bg-surface-muted focus-within:ring-2 focus-within:ring-primary-500/40">
                                             <i class="ri ri-upload-line" aria-hidden="true"></i>
                                             <span x-show="! unggah">Unggah</span>
                                             <span x-show="unggah">Mengunggah…</span>
-                                            <input type="file" class="hidden" accept="image/png,image/jpeg,image/webp" @change="pilih($event)">
+                                            <input type="file" class="hidden" accept="image/png,image/jpeg,image/webp" aria-label="Unggah {{ $a['label'] }}" @change="pilih($event)">
                                         </label>
                                     @else
                                         <span class="text-[0.72rem] text-ink-muted">Hanya administrator dapat mengunggah</span>
@@ -412,12 +496,12 @@
                                         <i class="ri ri-key-2-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
                                         <input type="password" id="gemini_api_key" name="gemini_api_key" autocomplete="new-password"
                                                placeholder="{{ $punyaKunciDb ? 'Biarkan kosong untuk mempertahankan kunci tersimpan' : 'Masukkan API Key Gemini (AIza...)' }}"
-                                               class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-mono text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25">
+                                               class="{{ $kelasSelectIkon }} font-mono">
                                     </div>
                                     <p class="{{ $kelasBantu }}">Disimpan terenkripsi di database. Jika kosong, sistem memakai <code>AI_GEMINI_API_KEY</code> dari <code>.env</code>.</p>
                                     @if ($punyaKunciDb && $bolehSimpan)
-                                        <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-rose-600 cursor-pointer">
-                                            <input type="checkbox" name="clear_gemini_api_key" value="1" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                        <label class="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400">
+                                            <input type="checkbox" name="clear_gemini_api_key" value="1" class="h-4 w-4 cursor-pointer rounded border-line-strong accent-rose-600">
                                             Hapus kunci API tersimpan
                                         </label>
                                     @endif
@@ -427,7 +511,7 @@
                                     <label class="{{ $kelasLabel }}" for="gemini_model">Model Default Gemini</label>
                                     <div class="relative">
                                         <i class="ri ri-cpu-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted"></i>
-                                        <select id="gemini_model" name="gemini_model" class="{{ $kelasSelect }}">
+                                        <select id="gemini_model" name="gemini_model" class="{{ $kelasSelectIkon }} cursor-pointer">
                                             <option value="gemini-3.5-flash-lite" @selected($modelTerpilih === 'gemini-3.5-flash-lite')>gemini-3.5-flash-lite (Disarankan · Cepat &amp; Hemat)</option>
                                             <option value="gemini-3.5-flash" @selected($modelTerpilih === 'gemini-3.5-flash')>gemini-3.5-flash (Seimbang &amp; Cerdas)</option>
                                             <option value="gemini-2.5-flash" @selected($modelTerpilih === 'gemini-2.5-flash')>gemini-2.5-flash (Legacy)</option>

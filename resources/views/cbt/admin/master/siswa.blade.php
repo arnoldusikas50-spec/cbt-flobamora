@@ -84,7 +84,7 @@
                 </div>
 
                 {{-- Status Filter --}}
-                <select id="users-filter"
+                <select id="users-filter" aria-label="Filter status siswa"
                         class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line-strong bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition cursor-pointer"
                         @change="onStatusChange($event.target.value)">
                     <option value="0" {{ $filter == '0' ? 'selected' : '' }}>Semua Status</option>
@@ -95,7 +95,7 @@
 
                 {{-- Kelas Filter (conditional) --}}
                 <div id="kelas-filter-container" class="{{ $filter == '3' ? '' : 'hidden' }}">
-                    <select id="kelas-filter"
+                    <select id="kelas-filter" aria-label="Filter kelas"
                             class="h-[34px] w-auto min-w-[130px] text-xs rounded-lg border border-line-strong bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition cursor-pointer"
                             @change="muatFilter()">
                         <option value="">-- Pilih Kelas --</option>
@@ -106,7 +106,7 @@
                 </div>
 
                 {{-- Dapodik Filter --}}
-                <select id="dapodik-filter"
+                <select id="dapodik-filter" aria-label="Filter data Dapodik"
                         class="h-[34px] w-auto min-w-[140px] text-xs rounded-lg border border-line-strong bg-surface text-ink-strong px-2.5 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition cursor-pointer"
                         @change="muatFilter()">
                     <option value="all">Semua Data</option>
@@ -117,18 +117,18 @@
 
             {{-- Right: Import + Search + Refresh --}}
             <div class="flex items-center gap-2 flex-wrap">
-                <x-admin::button variant="info" size="sm" icon="ri ri-upload-cloud-2-line" href="{{ route('cbt.admin.master.siswa.create') }}">Import</x-admin::button>
-                <x-admin::button variant="secondary" size="sm" icon="ri ri-file-download-line" href="{{ route('cbt.admin.master.siswa.template') }}" title="Unduh Format Template CSV">Template</x-admin::button>
-                <div class="relative w-60">
-                    <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none"></i>
-                    <input id="input-search" type="text"
+                <x-admin::button variant="info" size="sm" icon="ri ri-upload-cloud-2-line" class="h-[34px]" href="{{ route('cbt.admin.master.siswa.create') }}">Import</x-admin::button>
+                <x-admin::button variant="secondary" size="sm" icon="ri ri-file-download-line" class="h-[34px]" href="{{ route('cbt.admin.master.siswa.template') }}" title="Unduh Format Template CSV">Template</x-admin::button>
+                <div class="relative w-full sm:w-60">
+                    <i class="ri ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs pointer-events-none" aria-hidden="true"></i>
+                    <input id="input-search" type="search" aria-label="Cari siswa"
                            class="w-full h-[34px] pl-9 pr-3 text-xs rounded-lg border border-line-strong bg-surface text-ink-strong placeholder:text-ink-muted focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition"
                            value="{{ $search }}"
                            placeholder="Cari nama / NIS / No. Peserta..."
                            @input.debounce.400ms="onSearch($event.target.value)">
                 </div>
-                <button type="button" class="h-[34px] w-9 inline-flex items-center justify-center text-xs font-semibold rounded-lg border border-line-strong bg-surface text-ink-muted hover:text-primary-600 dark:hover:text-primary-400 hover:bg-surface-muted transition cursor-pointer" @click="loadSiswa()" title="Refresh">
-                    <i class="ri ri-refresh-line"></i>
+                <button type="button" class="h-[34px] w-9 shrink-0 inline-flex items-center justify-center text-xs font-semibold rounded-lg border border-line-strong bg-surface text-ink-muted hover:text-primary-600 dark:hover:text-primary-400 hover:bg-surface-muted transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40" @click="loadSiswa()" title="Muat ulang data" aria-label="Muat ulang data">
+                    <i class="ri ri-refresh-line" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -237,22 +237,22 @@
                                     <td class="{{ $sel }} text-center">
                                         <div class="flex items-center justify-center gap-1">
                                             <button type="button"
-                                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5fef]/40 border-[color-mix(in_srgb,#0b5fef_22%,transparent)] bg-[color-mix(in_srgb,#0b5fef_12%,transparent)] text-[#0b5fef] hover:border-[#0b5fef] hover:bg-[#0b5fef]"
                                                     data-aksi="detail" data-siswa-id="{{ $s->id }}"
                                                     title="Detail Profil" aria-label="Detail profil {{ $s->name }}">
-                                                <i class="ri ri-eye-line"></i>
+                                                <i class="ri ri-eye-line" aria-hidden="true"></i>
                                             </button>
-                                            <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
+                                            <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6d28d9]/40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
                                                href="{{ route('cbt.admin.master.siswa.edit', $s->id) }}"
                                                title="Edit Profil Siswa" aria-label="Edit profil {{ $s->name }}">
-                                                <i class="ri ri-edit-line"></i>
+                                                <i class="ri ri-edit-line" aria-hidden="true"></i>
                                             </a>
                                             <button type="button"
-                                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
+                                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
                                                     data-aksi="hapus" data-siswa-id="{{ $s->id }}"
                                                     data-siswa-nama="{{ $s->name }}"
                                                     title="Hapus" aria-label="Hapus {{ $s->name }}">
-                                                <i class="ri ri-delete-bin-line"></i>
+                                                <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                             </button>
                                         </div>
                                     </td>
@@ -485,6 +485,17 @@ function siswaManager() {
             window.siswaKomponen = this;
             siswaKomponen = this;
             this.pasangDelegasi();
+            this.perbaikiAvatarRusak();
+        },
+
+        // Foto yang gagal dimuat sebelum skrip ini terpasang tidak memicu event error lagi,
+        // jadi periksa sekali saat init lalu serahkan ke listener error yang sama.
+        perbaikiAvatarRusak() {
+            document.querySelectorAll('#table-body img.avatar-img').forEach((img) => {
+                if (img.complete && img.naturalWidth === 0) {
+                    img.dispatchEvent(new Event('error'));
+                }
+            });
         },
 
         pasangDelegasi() {
@@ -673,22 +684,22 @@ function siswaManager() {
                     <td class="${SEL} text-center">
                         <div class="flex items-center justify-center gap-1">
                             <button type="button"
-                                    class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary-500/25 bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-600 hover:text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5fef]/40 border-[color-mix(in_srgb,#0b5fef_22%,transparent)] bg-[color-mix(in_srgb,#0b5fef_12%,transparent)] text-[#0b5fef] hover:border-[#0b5fef] hover:bg-[#0b5fef]"
                                     data-aksi="detail" data-siswa-id="${esc(s.id_siswa)}"
                                     title="Detail Profil" aria-label="Detail profil ${nama}">
-                                <i class="ri ri-eye-line"></i>
+                                <i class="ri ri-eye-line" aria-hidden="true"></i>
                             </button>
-                            <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
+                            <a class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6d28d9]/40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
                                href="${urlTautan(URL_EDIT, s.id_siswa)}"
                                title="Edit Profil Siswa" aria-label="Edit profil ${nama}">
-                                <i class="ri ri-edit-line"></i>
+                                <i class="ri ri-edit-line" aria-hidden="true"></i>
                             </a>
                             <button type="button"
-                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
+                                    class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
                                     data-aksi="hapus" data-siswa-id="${esc(s.id_siswa)}"
                                     data-siswa-nama="${nama}"
                                     title="Hapus" aria-label="Hapus ${nama}">
-                                <i class="ri ri-delete-bin-line"></i>
+                                <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                             </button>
                         </div>
                     </td>
@@ -814,7 +825,7 @@ async function tampilDetail(id) {
             <div class="inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" role="status">
                 <span class="sr-only">Memuat...</span>
             </div>
-            <div class="text-xs text-slate-400 mt-2">Memuat profil siswa...</div>
+            <div class="text-xs text-ink-muted mt-2">Memuat profil siswa...</div>
         </div>`;
     Alpine.store('modals').show('#modalDetailSiswa');
 
@@ -826,29 +837,29 @@ async function tampilDetail(id) {
         const jawab = await res.json();
 
         if (!jawab.status || !jawab.data) {
-            badan.innerHTML = `<div class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 text-xs">Detail siswa tidak tersedia.</div>`;
+            badan.innerHTML = `<div role="alert" class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200 text-xs">Detail siswa tidak tersedia.</div>`;
 
             return;
         }
 
         const s = jawab.data;
         const dapoHtml = s.dapo_id
-            ? `<div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900/40">
-                   <i class="ri ri-cloud-fill text-green-600 dark:text-green-400 text-xl"></i>
+            ? `<div class="flex items-center gap-2.5 p-3 mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+                   <i class="ri ri-cloud-fill text-emerald-600 dark:text-emerald-400 text-xl" aria-hidden="true"></i>
                    <div>
-                       <strong class="text-green-600 dark:text-green-400 block text-xs">Terhubung Web Service Dapodik</strong>
-                       <span class="text-xs text-slate-500">ID Dapodik: <code class="bg-surface px-1.5 py-0.5 rounded border border-line">${esc(s.dapo_id)}</code></span>
+                       <strong class="text-emerald-800 dark:text-emerald-200 block text-xs">Terhubung Web Service Dapodik</strong>
+                       <span class="text-xs text-ink-muted">ID Dapodik: <code class="bg-surface px-1.5 py-0.5 rounded border border-line">${esc(s.dapo_id)}</code></span>
                    </div>
                </div>`
-            : `<div class="flex items-center gap-2 p-3 mb-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-line">
-                   <i class="ri ri-cloud-off-line text-slate-400 text-xl"></i>
+            : `<div class="flex items-center gap-2.5 p-3 mb-4 rounded-xl bg-surface-muted border border-line">
+                   <i class="ri ri-cloud-off-line text-ink-muted text-xl" aria-hidden="true"></i>
                    <div>
-                       <strong class="text-slate-500 block text-xs">Belum Terhubung Dapodik</strong>
-                       <span class="text-xs text-slate-400">Buka menu Sinkron Dapodik untuk menyelaraskan data siswa ini.</span>
+                       <strong class="text-ink-strong block text-xs">Belum Terhubung Dapodik</strong>
+                       <span class="text-xs text-ink-muted">Buka menu Sinkron Dapodik untuk menyelaraskan data siswa ini.</span>
                    </div>
                </div>`;
 
-        const isian = (label, nilai) => `<div><span class="text-slate-400">${label}:</span> <span class="font-medium text-ink-strong">${esc(nilai || '—')}</span></div>`;
+        const isian = (label, nilai) => `<div><span class="text-ink-muted">${label}:</span> <span class="font-medium text-ink-strong">${esc(nilai || '—')}</span></div>`;
 
         badan.innerHTML = `
             ${dapoHtml}
@@ -863,31 +874,31 @@ async function tampilDetail(id) {
                     </div>
                 </div>
                 <div class="md:col-span-8">
-                    <h6 class="font-bold text-primary pb-2 mb-3 border-b border-line text-xs uppercase tracking-wider flex items-center gap-1.5">
-                        <i class="ri ri-profile-fill"></i> Identitas Peserta Didik
+                    <h6 class="font-bold text-primary-600 dark:text-primary-400 pb-2 mb-3 border-b border-line text-xs uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="ri ri-profile-fill" aria-hidden="true"></i> Identitas Peserta Didik
                     </h6>
                     <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div><span class="text-slate-400">NIS:</span> <strong class="text-ink-strong">${esc(s.nis || '—')}</strong></div>
-                        <div><span class="text-slate-400">NISN:</span> <strong class="text-ink-strong">${esc(s.nisn || '—')}</strong></div>
-                        <div><span class="text-slate-400">No. Peserta:</span> <strong class="text-primary">${esc(s.participant_number || '—')}</strong></div>
+                        <div><span class="text-ink-muted">NIS:</span> <strong class="text-ink-strong">${esc(s.nis || '—')}</strong></div>
+                        <div><span class="text-ink-muted">NISN:</span> <strong class="text-ink-strong">${esc(s.nisn || '—')}</strong></div>
+                        <div><span class="text-ink-muted">No. Peserta:</span> <strong class="text-primary-600 dark:text-primary-400">${esc(s.participant_number || '—')}</strong></div>
                         ${isian('Agama', s.agama)}
                         ${isian('Tempat Lahir', s.tempat_lahir)}
                         ${isian('Tgl Lahir', s.tanggal_lahir)}
                         ${isian('No. HP', s.hp)}
-                        <div><span class="text-slate-400">Username:</span> <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-ink-strong">${esc(s.username || '—')}</code></div>
+                        <div><span class="text-ink-muted">Username:</span> <code class="px-1.5 py-0.5 rounded bg-surface-muted border border-line text-ink-strong">${esc(s.username || '—')}</code></div>
                     </div>
-                    <h6 class="font-bold text-primary pb-2 mt-4 mb-2 border-b border-line text-xs uppercase tracking-wider flex items-center gap-1.5">
-                        <i class="ri ri-group-line"></i> Data Orang Tua &amp; Alamat
+                    <h6 class="font-bold text-primary-600 dark:text-primary-400 pb-2 mt-4 mb-2 border-b border-line text-xs uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="ri ri-group-line" aria-hidden="true"></i> Data Orang Tua &amp; Alamat
                     </h6>
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         ${isian('Nama Ayah', s.nama_ayah)}
                         ${isian('Nama Ibu', s.nama_ibu)}
-                        <div class="col-span-2"><span class="text-slate-400">Alamat:</span> <span class="font-medium text-ink-strong">${esc(s.alamat || '—')}</span></div>
+                        <div class="col-span-2"><span class="text-ink-muted">Alamat:</span> <span class="font-medium text-ink-strong">${esc(s.alamat || '—')}</span></div>
                     </div>
                 </div>
             </div>`;
     } catch (e) {
-        badan.innerHTML = `<div class="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 text-xs">Gagal memuat detail profil siswa.</div>`;
+        badan.innerHTML = `<div role="alert" class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200 text-xs">Gagal memuat detail profil siswa.</div>`;
     }
 }
 
