@@ -826,6 +826,8 @@ class QuestionBankController extends Controller
             'teacher',
             'questions' => fn ($q) => $q->orderBy('number'),
             'examSchedules',
+            'kartuSoal.items.tujuanPembelajaran',
+            'kartuSoal.items.soal',
         ])->findOrFail($id);
 
         if (! $this->canAccessBank($bank)) {
@@ -885,6 +887,46 @@ class QuestionBankController extends Controller
                 ->values();
         }
 
+        $kartuItemsBySlot = [];
+        $kartuJudul = $bank->kartuSoal?->judul ? (string) $bank->kartuSoal->judul : '';
+
+        if ($bank->kartuSoal) {
+            $ordinalPerTipe = [];
+            $sortedKartuItems = $bank->kartuSoal->items
+                ->sortBy(fn ($it) => (int) ($it->nomor ?? 0))
+                ->values();
+
+            foreach ($sortedKartuItems as $kItem) {
+                $kMeta = $this->ekstrakMetaKartuItem($kItem, $bank);
+                $kTypeEnum = \App\Enums\QuestionType::fromLegacy($kMeta['question_type']);
+                $kLegacyType = $kTypeEnum?->toLegacyId() ?? 1;
+
+                // Indeks 1: nomor asli di kartu soal (mis. 2_21 untuk PGK nomor global 21).
+                if ($kItem->nomor) {
+                    $slotKey = "{$kLegacyType}_{$kItem->nomor}";
+                    if (! isset($kartuItemsBySlot[$slotKey])) {
+                        $kartuItemsBySlot[$slotKey] = $kMeta;
+                    }
+                }
+
+                // Indeks 2: urutan lokal 1-based per jenis soal (mis. 2_1, 3_1, 4_1, 5_1)
+                // supaya tab PGK/Jodohkan/Isian/Uraian yang belum berisi soal tetap menemukan
+                // indikator dan TP dari item kartu soal terkait.
+                $ordinalPerTipe[$kLegacyType] = ($ordinalPerTipe[$kLegacyType] ?? 0) + 1;
+                $ordinalKey = "{$kLegacyType}_{$ordinalPerTipe[$kLegacyType]}";
+                if (! isset($kartuItemsBySlot[$ordinalKey])) {
+                    $kartuItemsBySlot[$ordinalKey] = $kMeta;
+                }
+
+                // Indeks 3: jika item sudah tertaut ke soal di bank ini dengan nomor berbeda,
+                // indeks juga pada slot soal aktual supaya editor tetap menemukannya.
+                if ($kItem->soal && (int) $kItem->soal->question_bank_id === (int) $bank->id) {
+                    $sLegacy = $kItem->soal->question_type?->toLegacyId() ?? $kLegacyType;
+                    $kartuItemsBySlot["{$sLegacy}_{$kItem->soal->number}"] = $kMeta;
+                }
+            }
+        }
+
         return view('cbt.banksoal.soal', compact(
             'bank',
             'questions',
@@ -895,7 +937,9 @@ class QuestionBankController extends Controller
             'targetTotal',
             'bloomLevels',
             'tujuanList',
-            'isLocked'
+            'isLocked',
+            'kartuItemsBySlot',
+            'kartuJudul'
         ));
     }
 

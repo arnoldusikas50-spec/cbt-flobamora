@@ -6,6 +6,7 @@ use App\Enums\QuestionType;
 use App\Models\AppSetting;
 use App\Models\CapaianPembelajaran;
 use App\Models\Kartusoal;
+use App\Models\KartusoalItem;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use Carbon\Carbon;
@@ -217,6 +218,111 @@ trait MenjagaBankSoal
         }
 
         return CapaianPembelajaran::cocokUntukKelas($tujuan->tingkat, $tujuan->fase, $level);
+    }
+
+    /**
+     * Cari satu item kisi-kisi kartu soal tertaut yang cocok dengan slot (tipe, nomor)
+     * di editor atau generator AI. Hanya membaca dari kartu soal yang tertaut ke bank.
+     */
+    protected function resolveKartuItemUntukSlot(
+        QuestionBank $bank,
+        int $legacyType,
+        int $nomor,
+        ?int $kartuItemId = null,
+        ?int $questionId = null
+    ): ?KartusoalItem {
+        if (! $bank->kartu_soal_id) {
+            return null;
+        }
+
+        $kartu = $bank->relationLoaded('kartuSoal')
+            ? $bank->kartuSoal
+            : $bank->kartuSoal()->with(['items.tujuanPembelajaran', 'items.soal'])->first();
+
+        if (! $kartu) {
+            return null;
+        }
+
+        $items = $kartu->relationLoaded('items')
+            ? $kartu->items
+            : $kartu->items()->with(['tujuanPembelajaran', 'soal'])->get();
+
+        if ($kartuItemId !== null && $kartuItemId > 0) {
+            $cocokId = $items->first(fn (KartusoalItem $item) => (int) $item->id === $kartuItemId);
+            if ($cocokId) {
+                return $cocokId;
+            }
+        }
+
+        if ($questionId !== null && $questionId > 0) {
+            $cocokSoal = $items->first(fn (KartusoalItem $item) => (int) ($item->soal_id ?? 0) === $questionId);
+            if ($cocokSoal) {
+                return $cocokSoal;
+            }
+        }
+
+        $targetType = QuestionType::fromLegacy($legacyType)?->value ?? 'pg';
+        $targetBucket = Kartusoal::quotaKey($targetType);
+
+        $sejenis = $items
+            ->filter(fn (KartusoalItem $item): bool => Kartusoal::quotaKey($item->resolved_question_type) === $targetBucket)
+            ->sortBy('nomor')
+            ->values();
+
+        // Prioritas 1: cocok tepat pada nomor kartu soal.
+        $cocokNomor = $sejenis->first(fn (KartusoalItem $item): bool => (int) $item->nomor === $nomor);
+        if ($cocokNomor) {
+            return $cocokNomor;
+        }
+
+        // Prioritas 2: bila editor membuka grid lokal 1..N untuk PGK/Jodohkan/Isian/Uraian
+        // sedangkan kartu soal memakai penomoran global (mis. 21..40), ambil item ke-$nomor
+        // pada jenis soal tersebut.
+        if ($nomor >= 1 && $sejenis->has($nomor - 1)) {
+            return $sejenis->get($nomor - 1);
+        }
+
+        return null;
+    }
+
+    /**
+     * Ekstrak metadata TP, indikator soal, materi, dan level kognitif dari item
+     * kartu soal untuk pratinjau editor dan prompt AI. TP yang tidak sah untuk bank
+     * dikosongkan agar tidak ikut terkirim atau tersimpan.
+     *
+     * @return array<string, mixed>
+     */
+    protected function ekstrakMetaKartuItem(KartusoalItem $item, QuestionBank $bank): array
+    {
+        $tujuanId = (int) ($item->tujuan_pembelajaran_id ?: $item->soal?->tujuan_pembelajaran_id);
+        $tp = null;
+
+        if ($tujuanId > 0 && $this->tujuanValidForBank($bank, $tujuanId)) {
+            $tp = ($item->relationLoaded('tujuanPembelajaran')
+                && $item->tujuanPembelajaran
+                && (int) $item->tujuanPembelajaran->id === $tujuanId)
+                ? $item->tujuanPembelajaran
+                : CapaianPembelajaran::find($tujuanId);
+        }
+
+        $tpKode = $tp ? trim((string) ($tp->kode ?? '')) : '';
+        $tpDeskripsi = $tp ? trim((string) ($tp->deskripsi ?? '')) : '';
+        $tpFull = trim(($tpKode !== '' ? $tpKode.' — ' : '').$tpDeskripsi);
+
+        return [
+            'item_id' => (int) $item->id,
+            'soal_id' => $item->soal_id ? (int) $item->soal_id : null,
+            'nomor' => (int) $item->nomor,
+            'question_type' => (string) $item->resolved_question_type,
+            'materi' => trim((string) ($item->materi ?? '')),
+            'indikator_soal' => trim((string) ($item->indikator_soal ?? '')),
+            'level_kognitif' => strtoupper(trim((string) ($item->level_kognitif ?? ''))),
+            'tingkat_kesulitan' => $item->tingkat_kesulitan ? (int) $item->tingkat_kesulitan : null,
+            'tujuan_id' => $tp ? (int) $tp->id : 0,
+            'tp_kode' => $tpKode,
+            'tp_deskripsi' => $tpDeskripsi,
+            'tp_full' => $tpFull,
+        ];
     }
 
     /* ------------------------------------------------------------------

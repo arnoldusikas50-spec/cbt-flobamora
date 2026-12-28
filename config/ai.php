@@ -21,6 +21,7 @@ return [
     'gemini' => [
         'api_key' => env('AI_GEMINI_API_KEY'),
         'model' => env('AI_GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'image_model' => env('AI_GEMINI_IMAGE_MODEL', 'imagen-3.0-generate-002'),
         'base_uri' => env('AI_GEMINI_BASE_URI', 'https://generativelanguage.googleapis.com/v1beta'),
         'timeout' => (int) env('AI_GEMINI_TIMEOUT', 30),
         'max_retries' => (int) env('AI_GEMINI_MAX_RETRIES', 3),
