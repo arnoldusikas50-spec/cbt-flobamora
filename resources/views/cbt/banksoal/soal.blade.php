@@ -98,7 +98,7 @@
         $existing = $numbersByType[$tIdx];
         $quota = $quotasMap[$tIdx];
         if (empty($existing)) {
-            $count = max(5, $quota);
+            $count = $quota > 0 ? $quota : 5;
             $gridNumbersByType[$tIdx] = range(1, $count);
         } else {
             $targetCount = $quota > 0 ? $quota : count($existing);
@@ -512,10 +512,30 @@
 @endsection
 
 @section('content')
+@php
+    $initialKartuMeta = ($kartuItemsBySlot ?? [])["{$currentType}_{$currentNo}"] ?? null;
+    $initialBloomVal = ($currentData['bloom_level'] ?? '') !== ''
+        ? $currentData['bloom_level']
+        : (($initialKartuMeta['level_kognitif'] ?? '') !== '' ? $initialKartuMeta['level_kognitif'] : 'C2');
+    $initialDiffVal = (int) (($currentData['difficulty'] ?? 0) ?: ($initialKartuMeta['tingkat_kesulitan'] ?? 2));
+    $initialTujuanVal = (int) (($currentData['tujuan_id'] ?? 0) ?: ($initialKartuMeta['tujuan_id'] ?? 0));
+    $initialPg2FilledMax = 0;
+    if (($currentType ?? 1) === 2 && is_array($initialOptions ?? null)) {
+        foreach (['A', 'B', 'C', 'D', 'E'] as $pIdx => $pHuruf) {
+            if (trim(strip_tags((string) ($initialOptions[$pHuruf] ?? ''))) !== '') {
+                $initialPg2FilledMax = $pIdx + 1;
+            }
+        }
+    }
+    $initialPg2Count = $initialPg2FilledMax > 0
+        ? max(min(3, $opsiCount), min($opsiCount, $initialPg2FilledMax))
+        : $opsiCount;
+@endphp
 <div id="soalEditorRoot" x-data="{
     activeNo: {{ $currentNo }},
     activeType: {{ $currentType }},
     opsiCount: {{ $opsiCount }},
+    pg2OptionCount: {{ $initialPg2Count }},
     selectedKeyPG: {{ \Illuminate\Support\Js::from($initialKeyPG) }},
     selectedKeysPG2: {{ \Illuminate\Support\Js::from($initialKeysPG2) }},
     bentukPg2: {{ \Illuminate\Support\Js::from($currentBentukPg2) }},
@@ -533,10 +553,10 @@
     optionsMap: {{ \Illuminate\Support\Js::from($initialOptions) }},
     currentAudioUrl: {{ \Illuminate\Support\Js::from($currentData['audio_url'] ?? null) }},
     audioDihapus: false,
-    currentBloom: {{ \Illuminate\Support\Js::from($currentData['bloom_level'] ?? 'C2') }},
-    currentDifficulty: {{ (int) ($currentData['difficulty'] ?? 2) }},
+    currentBloom: {{ \Illuminate\Support\Js::from($initialBloomVal) }},
+    currentDifficulty: {{ $initialDiffVal }},
     currentWeight: {{ (float) ($currentData['weight'] ?? 1.0) }},
-    currentTujuan: {{ (int) ($currentData['tujuan_id'] ?? 0) }},
+    currentTujuan: {{ $initialTujuanVal }},
     completedByType: {{ \Illuminate\Support\Js::from($completedByType) }},
     incompleteByType: {{ \Illuminate\Support\Js::from($incompleteByType) }},
     gridNumbersByType: {{ \Illuminate\Support\Js::from($gridNumbersByType) }},
@@ -983,6 +1003,10 @@
     get totalGrid() {
         return this.currentGridNumbers.length || this.totalGridByType[this.activeType] || 0;
     },
+    get activeDisplayNo() {
+        const idx = this.currentGridNumbers.indexOf(this.activeNo);
+        return idx >= 0 ? idx + 1 : this.activeNo;
+    },
     get prevNumber() {
         const list = this.currentGridNumbers;
         const idx = list.indexOf(this.activeNo);
@@ -1014,6 +1038,12 @@
             if (!ok) return;
         }
         this.activeNo = no;
+        if (window.history && window.history.replaceState) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('no', String(no));
+            url.searchParams.set('tab', String(this.activeType));
+            window.history.replaceState({}, '', url.toString());
+        }
         loadQuestionData(no);
     },
     selectType(type) {
@@ -1024,8 +1054,17 @@
             syncMainEditorHeight(nextType);
         }
         const nums = this.currentGridNumbers;
-        if (nums.length > 0 && !nums.includes(this.activeNo)) {
+        // Saat berpindah jenis soal, mulai kembali dari nomor pertama tab tersebut.
+        if (nums.length > 0) {
             this.activeNo = nums[0];
+        } else {
+            this.activeNo = 1;
+        }
+        if (window.history && window.history.replaceState) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('no', String(this.activeNo));
+            url.searchParams.set('tab', String(nextType));
+            window.history.replaceState({}, '', url.toString());
         }
         if (!this.isDirty) {
             loadQuestionData(this.activeNo);
@@ -1108,6 +1147,59 @@
                 this.selectedKeysPG2.push(k);
             }
         });
+        this.isDirty = true;
+    },
+    pg2MinOptions() {
+        return Math.min(3, this.opsiCount);
+    },
+    tambahOpsiPg2() {
+        if (this.pg2OptionCount < this.opsiCount) {
+            this.pg2OptionCount++;
+            this.isDirty = true;
+        }
+    },
+    hapusOpsiPg2(idx) {
+        if (this.pg2OptionCount <= this.pg2MinOptions()) {
+            cbtToast('warning', 'Soal PG Kompleks minimal memiliki ' + this.pg2MinOptions() + ' opsi.');
+            return;
+        }
+        const huruf = ['A', 'B', 'C', 'D', 'E'];
+        const count = this.pg2OptionCount;
+        // Ambil nilai teks terbaru dari TinyMCE (jika aktif) atau optionsMap
+        const vals = [];
+        for (let i = 0; i < count; i++) {
+            const L = huruf[i];
+            const ed = (window.tinymce && tinymce.get('opsi2_' + L.toLowerCase())) || null;
+            vals.push(ed ? ed.getContent({ format: 'html' }) : (this.optionsMap[L] || ''));
+        }
+        // Geser opsi setelahnya ke atas agar huruf tetap berurutan A, B, C, ...
+        const newKeys = [];
+        const newBs = this.kosongBenarSalah();
+        let writeIdx = 0;
+        for (let i = 0; i < count; i++) {
+            if (i === idx) continue;
+            const oldL = huruf[i];
+            const newL = huruf[writeIdx];
+            this.optionsMap[newL] = vals[i];
+            if (typeof setEditorValue === 'function') {
+                setEditorValue('#opsi2_' + newL.toLowerCase(), vals[i]);
+            }
+            if (this.selectedKeysPG2.includes(oldL)) {
+                newKeys.push(newL);
+            }
+            if (this.selectedBs[oldL]) {
+                newBs[newL] = this.selectedBs[oldL];
+            }
+            writeIdx++;
+        }
+        const lastL = huruf[count - 1];
+        this.optionsMap[lastL] = '';
+        if (typeof setEditorValue === 'function') {
+            setEditorValue('#opsi2_' + lastL.toLowerCase(), '');
+        }
+        this.selectedKeysPG2 = newKeys;
+        this.selectedBs = newBs;
+        this.pg2OptionCount = count - 1;
         this.isDirty = true;
     },
     kosongBenarSalah() {
@@ -1288,9 +1380,9 @@
         <div class="flex flex-col gap-2.5 border-b border-line bg-surface-muted px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
             <div class="flex items-center gap-2.5">
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-sm font-extrabold text-white shadow-sm"
-                      x-text="activeNo"></span>
+                      x-text="activeDisplayNo"></span>
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-sm font-bold text-ink-strong">Butir Soal Nomor <span x-text="activeNo"></span></span>
+                    <span class="text-sm font-bold text-ink-strong">Butir Soal Nomor <span x-text="activeDisplayNo"></span></span>
                     <x-admin::badge variant="primary" class="text-[0.68rem]" x-text="'Tipe: ' + labelTipe(activeType, bentukPg2)"></x-admin::badge>
                     <span class="soal-dirty-badge" x-show="isDirty" x-cloak>
                         <i class="ri ri-error-warning-fill"></i> Belum disimpan
@@ -1369,7 +1461,7 @@
 
             {{-- Grid Nomor — mendatar, membungkus otomatis; scroll vertikal bila soalnya banyak --}}
             <div class="soal-palette-scroll">
-                <template x-for="num in currentGridNumbers" :key="activeType + '_' + num">
+                <template x-for="(num, idx) in currentGridNumbers" :key="activeType + '_' + num">
                     <button type="button" class="num-palette-btn"
                             :class="{
                                 'is-active': activeNo === num,
@@ -1377,10 +1469,10 @@
                                 'is-incomplete': isIncomplete(num) && !isCompleted(num) && activeNo !== num
                             }"
                             :aria-current="activeNo === num ? 'true' : 'false'"
-                            :title="'Buka butir soal nomor ' + num + (isCompleted(num) ? ' (selesai)' : (isIncomplete(num) ? ' (belum ada kunci)' : ' (belum diisi)'))"
+                            :title="'No. ' + (idx + 1) + (num !== idx + 1 ? ' (No. bank: ' + num + ')' : '') + (isCompleted(num) ? ' (selesai)' : (isIncomplete(num) ? ' (belum ada kunci)' : ' (belum diisi)'))"
                             @click="selectNumber(num)"
-                            :aria-label="'Buka butir soal nomor ' + num"
-                            x-text="num">
+                            :aria-label="'Buka butir soal nomor ' + (idx + 1)"
+                            x-text="idx + 1">
                     </button>
                 </template>
             </div>
@@ -1694,8 +1786,8 @@
                         <div class="space-y-3">
                             @foreach(['A','B','C','D','E'] as $idx => $huruf)
                                 <div class="option-card-row p-3"
-                                     x-show="{{ $idx }} < opsiCount"
-                                     :aria-hidden="{{ $idx }} < opsiCount ? 'false' : 'true'"
+                                     x-show="{{ $idx }} < pg2OptionCount"
+                                     :aria-hidden="{{ $idx }} < pg2OptionCount ? 'false' : 'true'"
                                      :class="{ 'is-selected-key': (bentukPg2 === 'pgk' && selectedKeysPG2.includes('{{ $huruf }}'))
                                          || (bentukPg2 === 'pgkk' && ['B','S'].includes(selectedBs['{{ $huruf }}'])) }">
                                     <div class="flex items-start gap-3">
@@ -1703,7 +1795,7 @@
                                             <input type="checkbox" name="jawaban_benar_pg2[]" value="{{ $huruf }}"
                                                    class="{{ $chk }} h-5 w-5" id="kunci_pg2_{{ strtolower($huruf) }}"
                                                    :checked="selectedKeysPG2.includes('{{ $huruf }}')"
-                                                   :disabled="{{ $idx }} >= opsiCount || bentukPg2 !== 'pgk'"
+                                                   :disabled="{{ $idx }} >= pg2OptionCount || bentukPg2 !== 'pgk'"
                                                    @change="toggleKeyPG2('{{ $huruf }}')">
                                         </div>
                                         <div class="pt-0.5" x-show="bentukPg2 === 'pgkk'" x-cloak>
@@ -1711,24 +1803,43 @@
                                                     class="{{ $inpSm }} w-[92px] font-bold"
                                                     aria-label="Status Benar atau Salah pernyataan {{ $huruf }}"
                                                     x-model="selectedBs['{{ $huruf }}']"
-                                                    :disabled="{{ $idx }} >= opsiCount">
+                                                    :disabled="{{ $idx }} >= pg2OptionCount">
                                                 <option value="">—</option>
                                                 <option value="B">Benar</option>
                                                 <option value="S">Salah</option>
                                             </select>
                                         </div>
                                         <div class="flex-1">
-                                            <label class="mb-1 block text-xs font-bold text-ink-strong" for="kunci_pg2_{{ strtolower($huruf) }}">
-                                                <span x-text="bentukPg2 === 'pgkk' ? 'Pernyataan' : 'Pernyataan / Opsi'">Pernyataan / Opsi</span> {{ $huruf }}
-                                            </label>
+                                            <div class="mb-1 flex items-center justify-between gap-2">
+                                                <label class="block text-xs font-bold text-ink-strong" for="kunci_pg2_{{ strtolower($huruf) }}">
+                                                    <span x-text="bentukPg2 === 'pgkk' ? 'Pernyataan' : 'Pernyataan / Opsi'">Pernyataan / Opsi</span> {{ $huruf }}
+                                                </label>
+                                                <button type="button" class="{{ $btnDangerSm }}"
+                                                        :disabled="pg2OptionCount <= pg2MinOptions()"
+                                                        :title="pg2OptionCount <= pg2MinOptions() ? 'Minimal ' + pg2MinOptions() + ' opsi' : 'Hapus opsi {{ $huruf }}'"
+                                                        @click="hapusOpsiPg2({{ $idx }})">
+                                                    <i class="ri ri-delete-bin-line"></i>
+                                                </button>
+                                            </div>
                                             <textarea name="options[{{ $huruf }}]" id="opsi2_{{ strtolower($huruf) }}" rows="2" class="{{ $inp }} text-xs"
                                                       x-model="optionsMap['{{ $huruf }}']"
-                                                      :disabled="{{ $idx }} >= opsiCount"
+                                                      :disabled="{{ $idx }} >= pg2OptionCount"
                                                       placeholder="Teks opsi / pernyataan {{ $huruf }}...">{{ $currentData['options'][$huruf] ?? '' }}</textarea>
                                         </div>
                                     </div>
                                 </div>
                             @endforeach
+                        </div>
+
+                        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <button type="button" class="{{ $btnGhost }}"
+                                    x-show="pg2OptionCount < opsiCount"
+                                    @click="tambahOpsiPg2()">
+                                <i class="ri ri-add-line text-primary-600"></i> Tambah Opsi (<span x-text="pg2OptionCount"></span>/<span x-text="opsiCount"></span>)
+                            </button>
+                            <span class="text-[0.68rem] text-ink-muted">
+                                Minimal <strong x-text="pg2MinOptions()"></strong> opsi, maksimal <strong x-text="opsiCount"></strong> opsi.
+                            </span>
                         </div>
 
                         <div class="mt-2 text-[0.68rem] text-ink-muted" x-show="bentukPg2 === 'pgkk'" x-cloak>
@@ -2115,7 +2226,7 @@
                     <div class="grid grid-cols-2 gap-2 sm:grid-cols-[110px_88px_1fr_150px]">
                         <div class="rounded-lg border border-amber-200 bg-amber-50/90 px-2.5 py-1.5 dark:border-amber-800/50 dark:bg-amber-950/30">
                             <div class="text-[0.65rem] font-semibold text-amber-700 dark:text-amber-300"># No. Target</div>
-                            <div class="mt-0.5 text-sm font-extrabold leading-none text-amber-800 dark:text-amber-200" x-text="activeNo"></div>
+                            <div class="mt-0.5 text-sm font-extrabold leading-none text-amber-800 dark:text-amber-200" x-text="activeDisplayNo"></div>
                         </div>
                         <div class="rounded-lg border border-blue-200 bg-blue-50/90 px-2.5 py-1.5 dark:border-blue-800/50 dark:bg-blue-950/30">
                             <div class="text-[0.65rem] font-semibold text-blue-700 dark:text-blue-300"><i class="ri ri-stack-line mr-0.5"></i>Jenis</div>
@@ -3045,12 +3156,25 @@
         data.jawabanIsian    = (type === 4) ? String(kunciList[0] || '') : '';
         data.rubrikText      = (type === 5) ? String(kunciList[0] || '') : '';
         data.optionsMap      = normalizedOpts;
+        if (type === 2) {
+            let maxFilled = 0;
+            ['A', 'B', 'C', 'D', 'E'].forEach((L, idx) => {
+                const txt = String(normalizedOpts[L] || '').replace(/<[^>]*>/g, '').trim();
+                if (txt !== '') maxFilled = idx + 1;
+            });
+            data.pg2OptionCount = maxFilled > 0
+                ? Math.max(data.pg2MinOptions(), Math.min(data.opsiCount, maxFilled))
+                : data.opsiCount;
+        } else {
+            data.pg2OptionCount = data.opsiCount;
+        }
         data.currentAudioUrl = q.audio_url || null;
         data.audioDihapus    = false;
-        data.currentBloom    = q.bloom_level || 'C2';
-        data.currentDifficulty = Number(q.difficulty || 2);
+        const kartuMetaLoad = (data.kartuItemsBySlot && data.kartuItemsBySlot[questionCacheKey(type, data.activeNo)]) || null;
+        data.currentBloom    = q.bloom_level || (kartuMetaLoad && kartuMetaLoad.level_kognitif) || 'C2';
+        data.currentDifficulty = Number(q.difficulty || (kartuMetaLoad && kartuMetaLoad.tingkat_kesulitan) || 2);
         data.currentWeight   = Number(q.weight || 1);
-        data.currentTujuan   = Number(q.tujuan_id || 0);
+        data.currentTujuan   = Number(q.tujuan_id || (kartuMetaLoad && kartuMetaLoad.tujuan_id) || 0);
         data.currentQuestionId = Number(q.id || 0);
         data.currentParentId   = Number(q.parent_id || 0);
         data.currentStimulus   = q.stimulus || '';
@@ -3091,11 +3215,15 @@
             data.jawabanIsian    = '';
             data.rubrikText      = '';
             data.optionsMap      = {};
+            data.pg2OptionCount  = data.opsiCount;
             ['a','b','c','d','e'].forEach(k => setEditorValue('#opsi2_' + k, ''));
             setEditorValue('#rubrik', '');
+            const kartuMetaEmpty = (data.kartuItemsBySlot && data.kartuItemsBySlot[questionCacheKey(data.activeType, data.activeNo)]) || null;
             data.currentAudioUrl = null;
             data.audioDihapus    = false;
-            data.currentTujuan   = 0;
+            data.currentBloom    = (kartuMetaEmpty && kartuMetaEmpty.level_kognitif) ? kartuMetaEmpty.level_kognitif : 'C2';
+            data.currentDifficulty = (kartuMetaEmpty && kartuMetaEmpty.tingkat_kesulitan) ? Number(kartuMetaEmpty.tingkat_kesulitan) : 2;
+            data.currentTujuan   = (kartuMetaEmpty && kartuMetaEmpty.tujuan_id) ? Number(kartuMetaEmpty.tujuan_id) : 0;
             data.currentQuestionId = 0;
             data.currentParentId   = 0;
             data.currentStimulus   = '';
@@ -3642,8 +3770,11 @@
                 cbtToast('success', res.message || 'Butir soal AI berhasil disimpan.');
                 data.aiModalOpen = false;
                 data.isDirty = false;
-                // Muat ulang agar palette nomor & cache butir soal sinkron.
-                window.setTimeout(() => window.location.reload(), 800);
+                // Muat ulang ke tab & nomor yang baru disimpan agar palette & cache sinkron.
+                const targetUrl = new URL(window.location.href);
+                targetUrl.searchParams.set('tab', String(data.aiGeneratedTipe || data.activeType));
+                targetUrl.searchParams.set('no', String(res.saved_number || data.activeNo));
+                window.setTimeout(() => { window.location.href = targetUrl.toString(); }, 800);
             } else {
                 cbtToast('error', res.message || 'Gagal menyimpan butir soal AI.');
             }

@@ -105,8 +105,12 @@ test('baris opsi di luar jumlah opsi bank dinonaktifkan, bukan hanya disembunyik
         ->assertStatus(200);
 
     // Baris kelima (indeks 4) harus ikut mati sehingga nilainya tidak terkirim.
+    // PG memakai batas opsi bank (opsiCount); PG Kompleks memakai pg2OptionCount
+    // yang selalu <= opsiCount agar guru bisa menghapus opsi hingga minimal 3.
+    $html = $response->getContent();
     $response->assertSee(':disabled="4 >= opsiCount"', false);
-    expect(substr_count($response->getContent(), ':disabled="4 >= opsiCount"'))->toBe(4);
+    expect(substr_count($html, ':disabled="4 >= opsiCount"'))->toBe(2)
+        ->and(substr_count($html, ':disabled="4 >= pg2OptionCount'))->toBe(3);
 });
 
 test('kunci pg di luar jumlah opsi bank ditolak dan tidak menulis apa pun', function () {
@@ -291,4 +295,43 @@ test('baris menjodohkan hanya separuh bila salah satu sisinya kosong', function 
     // sebagai belum lengkap, dan validasi itu memblokir simpan semua butir menjodohkan.
     expect($html)->toContain("const adaKiri = (p.kiri || '').trim() !== ''")
         ->and($html)->toContain("const adaKanan = (p.kanan || '').trim() !== ''");
+});
+
+test('pg kompleks dapat menghapus atau menambah opsi dengan batas minimal 3 opsi', function () {
+    $bank = editorBank(['options_count' => 5]);
+
+    $this->actingAs($this->admin)
+        ->get(route('cbt.question_banks.editor', ['id' => $bank->id, 'no' => 1, 'tab' => 2]))
+        ->assertOk()
+        ->assertSee('pg2OptionCount', false)
+        ->assertSee('hapusOpsiPg2(', false)
+        ->assertSee('tambahOpsiPg2()', false)
+        ->assertSee('pg2MinOptions()', false);
+
+    // 2 opsi terisi harus ditolak server
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.save_soal_ajax'), [
+            'bank_id' => $bank->id,
+            'nomor_soal' => 1,
+            'jenis' => 2,
+            'subtipe_pg2' => 'pgk',
+            'soal' => '<p>PGK hanya 2 opsi</p>',
+            'options' => ['A' => 'P-1', 'B' => 'P-2', 'C' => '', 'D' => '', 'E' => ''],
+            'jawaban_benar_pg2' => ['A'],
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'Soal PG Kompleks minimal memiliki 3 opsi yang terisi.');
+
+    // 3 opsi terisi diperbolehkan
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.save_soal_ajax'), [
+            'bank_id' => $bank->id,
+            'nomor_soal' => 1,
+            'jenis' => 2,
+            'subtipe_pg2' => 'pgk',
+            'soal' => '<p>PGK tepat 3 opsi</p>',
+            'options' => ['A' => 'P-1', 'B' => 'P-2', 'C' => 'P-3', 'D' => '', 'E' => ''],
+            'jawaban_benar_pg2' => ['A', 'C'],
+        ])
+        ->assertOk();
 });

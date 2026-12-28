@@ -460,7 +460,7 @@
                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted/60 px-3 py-2">
                                 <span class="text-xs font-semibold text-ink">Soal Benar/Salah No. {{ $item['question_number'] }}</span>
                                 <x-admin::badge variant="secondary" class="font-mono text-[11px]">
-                                    {{ $item['pgkk']['total_benar'] }}/{{ $item['pgkk']['total'] }} benar
+                                    {{ $item['pgkk']['total_benar'] }}/{{ $item['pgkk']['total'] }} pernyataan benar
                                 </x-admin::badge>
                             </div>
                             <div class="space-y-2 p-3">

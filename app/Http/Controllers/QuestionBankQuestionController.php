@@ -150,6 +150,17 @@ class QuestionBankQuestionController extends Controller
 
                 $rawJawaban = $kunciBs['kunci'];
             } else {
+                $opsiTerisiPg2 = array_filter(
+                    $options,
+                    static fn (string $teks): bool => trim(strip_tags($teks)) !== ''
+                );
+                if (count($opsiTerisiPg2) < 3) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Soal PG Kompleks minimal memiliki 3 opsi yang terisi.',
+                    ], 422);
+                }
+
                 $kunciRaw = $request->input('jawaban_benar_pg2', $request->input('jawaban', []));
                 $kunciTerpilih = array_values(array_filter(
                     array_map(fn ($v) => strtoupper(trim((string) $v)), (array) (is_array($kunciRaw) ? $kunciRaw : [$kunciRaw])),

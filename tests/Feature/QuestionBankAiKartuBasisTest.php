@@ -419,3 +419,168 @@ test('editor dan generate AI menemukan indikator kartu soal untuk PGK, menjodohk
         ->assertJsonPath('kartu_item_id', $esai->id)
         ->assertJsonPath('indikator_soal', 'Indikator khusus soal Uraian nomor global 36.');
 });
+
+test('header editor (kesulitan, bloom, TP) otomatis terisi dari kartu soal saat slot belum memiliki butir', function () {
+    $jodoh = KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'jodohkan',
+        'nomor' => 26,
+        'tujuan_pembelajaran_id' => $this->tp->id,
+        'materi' => 'Materi Menjodohkan',
+        'indikator_soal' => 'Indikator menjodohkan otomatis.',
+        'level_kognitif' => 'C5',
+        'tingkat_kesulitan' => 3,
+    ]);
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('cbt.question_banks.editor', ['id' => $this->bank->id, 'no' => 1, 'tab' => 3]))
+        ->assertOk();
+
+    $html = $response->getContent();
+    expect($html)->toContain("currentBloom: 'C5'")
+        ->and($html)->toContain('currentDifficulty: 3')
+        ->and($html)->toContain('currentTujuan: '.$this->tp->id);
+});
+
+test('grid nomor soal mengikuti kuota kartu soal dan tidak dipaksa menjadi 5 tombol', function () {
+    // Tambahkan tepat 2 item Menjodohkan dan 2 item Isian Singkat
+    KartusoalItem::create(['kartu_soal_id' => $this->kartu->id, 'question_type' => 'jodohkan', 'nomor' => 2, 'tujuan_pembelajaran_id' => $this->tp->id]);
+    KartusoalItem::create(['kartu_soal_id' => $this->kartu->id, 'question_type' => 'jodohkan', 'nomor' => 3, 'tujuan_pembelajaran_id' => $this->tp->id]);
+    KartusoalItem::create(['kartu_soal_id' => $this->kartu->id, 'question_type' => 'isian', 'nomor' => 4, 'tujuan_pembelajaran_id' => $this->tp->id]);
+    KartusoalItem::create(['kartu_soal_id' => $this->kartu->id, 'question_type' => 'isian', 'nomor' => 5, 'tujuan_pembelajaran_id' => $this->tp->id]);
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('cbt.question_banks.editor', ['id' => $this->bank->id, 'no' => 1, 'tab' => 3]))
+        ->assertOk();
+
+    $html = $response->getContent();
+    expect($html)->toContain('\u00223\u0022:[1,2]')
+        ->and($html)->toContain('\u00224\u0022:[1,2]')
+        ->and($html)->not->toContain('\u00223\u0022:[1,2,3,4,5]')
+        ->and($html)->not->toContain('\u00224\u0022:[1,2,3,4,5]');
+});
+
+test('simpan AI menjodohkan nomor 1 tidak menimpa PG nomor 1 dan tidak memicu duplicate unique constraint', function () {
+    $pgQuestion = Question::create([
+        'question_bank_id' => $this->bank->id,
+        'number' => 1,
+        'question_type' => 'pg',
+        'content' => '<p>Soal PG nomor 1 yang sudah ada</p>',
+        'options' => ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat', 'E' => 'Lima'],
+        'answer_key' => ['A'],
+        'weight' => 1,
+        'difficulty' => 2,
+    ]);
+    $this->item->update([
+        'bank_id' => $this->bank->id,
+        'soal_id' => $pgQuestion->id,
+    ]);
+
+    $jodohItem = KartusoalItem::create([
+        'kartu_soal_id' => $this->kartu->id,
+        'question_type' => 'jodohkan',
+        'nomor' => 26,
+        'tujuan_pembelajaran_id' => $this->tp->id,
+        'indikator_soal' => 'Indikator menjodohkan #26',
+    ]);
+
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.save_ai_generated'), [
+            'bank_id' => $this->bank->id,
+            'tipe_soal' => 3,
+            'nomor_soal' => 1,
+            'replace_active' => 1,
+            'kartu_item_id' => $jodohItem->id,
+            'generated' => [[
+                'stimulus' => '<p>Pasangkan istilah berikut.</p>',
+                'soal' => '<p>Cocokkan istilah dan pengertiannya.</p>',
+                'pairs' => [
+                    ['kiri' => 'Klorofil', 'kanan' => 'Zat hijau daun'],
+                    ['kiri' => 'Stomata', 'kanan' => 'Mulut daun'],
+                ],
+            ]],
+        ])
+        ->assertOk()
+        ->assertJsonPath('success', true);
+
+    expect($pgQuestion->fresh()->question_type->value)->toBe('pg');
+
+    $jodohQuestion = Question::where('question_bank_id', $this->bank->id)
+        ->where('question_type', 'jodohkan')
+        ->first();
+
+    expect($jodohQuestion)->not->toBeNull()
+        ->and($jodohQuestion->id)->not->toBe($pgQuestion->id)
+        ->and($jodohQuestion->number)->toBe(26)
+        ->and($jodohItem->fresh()->soal_id)->toBe($jodohQuestion->id);
+});
+
+test('simpan AI PGK, isian singkat, dan uraian nomor 1 tidak menimpa PG nomor 1 dan tertaut aman ke item kartu masing-masing', function () {
+    $pgQuestion = Question::create([
+        'question_bank_id' => $this->bank->id,
+        'number' => 1,
+        'question_type' => 'pg',
+        'content' => '<p>Soal PG nomor 1 utama</p>',
+        'options' => ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat', 'E' => 'Lima'],
+        'answer_key' => ['A'],
+        'weight' => 1,
+        'difficulty' => 2,
+    ]);
+    $this->item->update(['bank_id' => $this->bank->id, 'soal_id' => $pgQuestion->id]);
+
+    $pgkItem = KartusoalItem::create(['kartu_soal_id' => $this->kartu->id, 'question_type' => 'pgk', 'nomor' => 21, 'tujuan_pembelajaran_id' => $this->tp->id]);
+    $isianItem = KartusoalItem::create(['kartu_soal_id' => $this->kartu->id, 'question_type' => 'isian', 'nomor' => 31, 'tujuan_pembelajaran_id' => $this->tp->id]);
+    $esaiItem = KartusoalItem::create(['kartu_soal_id' => $this->kartu->id, 'question_type' => 'esai', 'nomor' => 36, 'tujuan_pembelajaran_id' => $this->tp->id]);
+
+    // PGK (tipe 2)
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.save_ai_generated'), [
+            'bank_id' => $this->bank->id,
+            'tipe_soal' => 2,
+            'subtipe_pg2' => 'pgk',
+            'nomor_soal' => 1,
+            'replace_active' => 1,
+            'kartu_item_id' => $pgkItem->id,
+            'generated' => [[
+                'soal' => '<p>Pilih dua pernyataan benar terkait fotosintesis.</p>',
+                'opsi' => ['a' => 'Menghasilkan oksigen', 'b' => 'Memerlukan cahaya', 'c' => 'Terjadi di akar', 'd' => 'Menghasilkan nitrogen'],
+                'jawaban' => ['a', 'b'],
+            ]],
+        ])->assertOk()->assertJsonPath('success', true);
+
+    // Isian singkat (tipe 4)
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.save_ai_generated'), [
+            'bank_id' => $this->bank->id,
+            'tipe_soal' => 4,
+            'nomor_soal' => 1,
+            'replace_active' => 1,
+            'kartu_item_id' => $isianItem->id,
+            'generated' => [[
+                'soal' => '<p>Pigmen hijau daun disebut ...</p>',
+                'jawaban' => 'klorofil',
+            ]],
+        ])->assertOk()->assertJsonPath('success', true);
+
+    // Uraian / esai (tipe 5)
+    $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.save_ai_generated'), [
+            'bank_id' => $this->bank->id,
+            'tipe_soal' => 5,
+            'nomor_soal' => 1,
+            'replace_active' => 1,
+            'kartu_item_id' => $esaiItem->id,
+            'generated' => [[
+                'soal' => '<p>Jelaskan perbedaan reaksi terang dan reaksi gelap.</p>',
+                'jawaban' => '<p>Reaksi terang memerlukan cahaya, reaksi gelap terjadi di stroma.</p>',
+            ]],
+        ])->assertOk()->assertJsonPath('success', true);
+
+    expect($pgQuestion->fresh()->question_type->value)->toBe('pg')
+        ->and($pgkItem->fresh()->soal_id)->not->toBeNull()
+        ->and($pgkItem->fresh()->soal_id)->not->toBe($pgQuestion->id)
+        ->and($isianItem->fresh()->soal_id)->not->toBeNull()
+        ->and($isianItem->fresh()->soal_id)->not->toBe($pgQuestion->id)
+        ->and($esaiItem->fresh()->soal_id)->not->toBeNull()
+        ->and($esaiItem->fresh()->soal_id)->not->toBe($pgQuestion->id);
+});

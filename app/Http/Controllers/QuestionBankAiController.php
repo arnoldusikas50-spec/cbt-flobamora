@@ -356,11 +356,19 @@ class QuestionBankAiController extends Controller
             $dilewati = 0;
             $alasanDilewati = [];
             $detector = new DuplicateDetectorService;
-            $excludeId = ($replaceActive === 1 && $nomorSoalPost > 0)
-                ? Question::where('question_bank_id', $bankId)->where('number', $nomorSoalPost)->value('id')
+            $bucketTipe = $tipe === 2 ? ['pgk', 'pgkk'] : [$qType->value];
+            $existingActive = ($replaceActive === 1 && $nomorSoalPost > 0)
+                ? Question::where('question_bank_id', $bankId)
+                    ->where('number', $nomorSoalPost)
+                    ->whereIn('question_type', $bucketTipe)
+                    ->first()
                 : null;
+            $excludeId = $existingActive?->id;
             $fingerprintAda = $this->fingerprintBank($bankId, $detector, $excludeId);
             $firstSavedParentId = null;
+            $firstSavedNumber = null;
+
+            $numbering = app(\App\Services\QuestionNumberingService::class);
 
             foreach ($generated as $idx => $item) {
                 if (! is_array($item)) {
@@ -368,15 +376,19 @@ class QuestionBankAiController extends Controller
                 }
 
                 if ($idx === 0 && $replaceActive === 1 && $nomorSoalPost > 0) {
-                    $question = Question::firstOrNew([
-                        'question_bank_id' => $bankId,
-                        'number' => $nomorSoalPost,
-                    ]);
+                    if ($existingActive) {
+                        $question = $existingActive;
+                    } else {
+                        $preferredNo = $kartuItem?->nomor ? (int) $kartuItem->nomor : $nomorSoalPost;
+                        $question = new Question;
+                        $question->question_bank_id = $bankId;
+                        $question->number = $numbering->allocateAvailableNumber($bankId, $preferredNo);
+                    }
                 } else {
-                    $currentMaxNumber++;
+                    $currentMaxNumber = max($currentMaxNumber, $numbering->nextNumber($bankId) - 1) + 1;
                     $question = new Question;
                     $question->question_bank_id = $bankId;
-                    $question->number = $currentMaxNumber;
+                    $question->number = $numbering->allocateAvailableNumber($bankId, $currentMaxNumber);
                 }
 
                 $itemStimulus = $this->sanitizeAiHtml(trim((string) ($item['stimulus'] ?? '')));
@@ -459,11 +471,11 @@ class QuestionBankAiController extends Controller
                 }
 
                 $question->save();
-                if ($idx === 0 && $kartuItem && (! $kartuItem->soal_id || (int) $kartuItem->soal_id === (int) $question->id)) {
-                    $kartuItem->update([
-                        'bank_id' => $bank->id,
-                        'soal_id' => $question->id,
-                    ]);
+                if ($firstSavedNumber === null) {
+                    $firstSavedNumber = (int) $question->number;
+                }
+                if ($idx === 0 && $kartuItem) {
+                    $this->tautkanKartuItemKeSoal($kartuItem, $bank, $question);
                 }
                 $fingerprintAda[$detector->fingerprint((string) $question->content)] = true;
                 if ($idx === 0 && $itemStimulus !== '' && $question->parent_id === null) {
@@ -493,6 +505,7 @@ class QuestionBankAiController extends Controller
                 'message' => "Berhasil menyimpan {$savedCount} butir soal ke dalam bank soal."
                     .($dilewati > 0 ? " {$dilewati} butir dilewati (".$this->ringkasAlasan($alasanDilewati).').' : ''),
                 'total_created' => $totalCreated,
+                'saved_number' => $firstSavedNumber,
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -1657,7 +1670,7 @@ class QuestionBankAiController extends Controller
             $bank->segarkanStatus();
 
             if (! $item->soal_id) {
-                $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+                $this->tautkanKartuItemKeSoal($item, $bank, $question);
             }
 
             return response()->json([
@@ -1679,7 +1692,7 @@ class QuestionBankAiController extends Controller
         $bank->segarkanStatus();
 
         if (! $item->soal_id) {
-            $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+            $this->tautkanKartuItemKeSoal($item, $bank, $question);
         }
 
         return response()->json([
@@ -1807,7 +1820,7 @@ class QuestionBankAiController extends Controller
             $question = $hasil['question'];
 
             if (! $item->soal_id) {
-                $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+                $this->tautkanKartuItemKeSoal($item, $bank, $question);
             }
 
             $dibuat++;
@@ -1904,7 +1917,7 @@ class QuestionBankAiController extends Controller
         ]);
 
         if (! $item->soal_id) {
-            $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+            $this->tautkanKartuItemKeSoal($item, $bank, $question);
         }
 
         return $question;

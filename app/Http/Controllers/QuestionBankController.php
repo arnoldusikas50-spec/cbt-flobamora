@@ -854,6 +854,14 @@ class QuestionBankController extends Controller
         });
 
         $quotas = $bank->getPlannedQuotas();
+        if ($bank->kartuSoal) {
+            $plannedKartu = $bank->kartuSoal->plannedCountsByType();
+            $quotas['jml_pg'] = (int) ($plannedKartu['pg'] ?? $quotas['jml_pg']);
+            $quotas['jml_kompleks'] = (int) ($plannedKartu['pgk'] ?? $quotas['jml_kompleks']);
+            $quotas['jml_jodohkan'] = (int) ($plannedKartu['jodohkan'] ?? $quotas['jml_jodohkan']);
+            $quotas['jml_isian'] = (int) ($plannedKartu['isian'] ?? $quotas['jml_isian']);
+            $quotas['jml_esai'] = (int) ($plannedKartu['esai'] ?? $quotas['jml_esai']);
+        }
         $targetTotal = $bank->getTotalTargetCount();
         if ($targetTotal <= 0) {
             $targetTotal = max(10, $questions->count());
@@ -1268,7 +1276,7 @@ class QuestionBankController extends Controller
                 );
                 if ($dupKonten) {
                     if (! $item->soal_id) {
-                        $item->update(['bank_id' => $bank->id, 'soal_id' => $dupKonten->id]);
+                        $this->tautkanKartuItemKeSoal($item, $bank, $dupKonten);
                     }
                     $sudahAda++;
 
@@ -1328,7 +1336,7 @@ class QuestionBankController extends Controller
                 }
 
                 if (! $item->soal_id) {
-                    $item->update(['bank_id' => $bank->id, 'soal_id' => $question->id]);
+                    $this->tautkanKartuItemKeSoal($item, $bank, $question);
                 }
 
                 $bertambah++;

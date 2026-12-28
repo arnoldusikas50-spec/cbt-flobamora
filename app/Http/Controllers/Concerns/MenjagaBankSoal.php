@@ -325,6 +325,34 @@ trait MenjagaBankSoal
         ];
     }
 
+    /**
+     * Tautkan item kartu soal ke butir soal bank dengan aman terhadap constraint
+     * unik (kartu_soal_id, bank_id, soal_id) untuk semua jenis soal.
+     */
+    protected function tautkanKartuItemKeSoal(KartusoalItem $item, QuestionBank $bank, Question $question): bool
+    {
+        if ($item->soal_id && (int) $item->soal_id !== (int) $question->id) {
+            return false;
+        }
+
+        $sudahTertautLain = KartusoalItem::where('kartu_soal_id', $item->kartu_soal_id)
+            ->where('bank_id', $bank->id)
+            ->where('soal_id', $question->id)
+            ->whereKeyNot($item->id)
+            ->exists();
+
+        if ($sudahTertautLain) {
+            return false;
+        }
+
+        $item->update([
+            'bank_id' => $bank->id,
+            'soal_id' => $question->id,
+        ]);
+
+        return true;
+    }
+
     /* ------------------------------------------------------------------
      | Impor soal dari Word (.docx) — port CI4 Cbtbanksoal::uploadSoal
      | Format body: soal[<jenis>][<nomor>][...] (identik CI4)
