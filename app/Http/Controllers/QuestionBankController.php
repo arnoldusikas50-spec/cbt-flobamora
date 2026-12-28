@@ -83,7 +83,9 @@ class QuestionBankController extends Controller
             $query->whereHas('questions', fn ($q) => $q->where('tujuan_pembelajaran_id', $tp));
         }
 
-        $banks = $query->latest()->paginate($request->input('per_page', 15))->withQueryString();
+        // Batasi per_page agar klien tidak dapat meminta satu halaman raksasa.
+        $perPage = max(1, min(100, (int) $request->input('per_page', 15)));
+        $banks = $query->latest()->paginate($perPage)->withQueryString();
 
         return response()->json([
             'success' => true,
@@ -428,7 +430,12 @@ class QuestionBankController extends Controller
             ], 422);
         }
 
-        $bank->delete();
+        // Butir ikut di-soft-delete bersama bank agar tidak tertinggal sebagai baris
+        // aktif yang masih terhitung di analitik, pemindaian berkas, dan pencarian.
+        DB::transaction(function () use ($bank) {
+            $bank->questions()->delete();
+            $bank->delete();
+        });
 
         return response()->json([
             'success' => true,
@@ -545,7 +552,10 @@ class QuestionBankController extends Controller
 
                 continue;
             }
-            $b->delete();
+            DB::transaction(function () use ($b) {
+                $b->questions()->delete();
+                $b->delete();
+            });
             $deleted++;
         }
 
@@ -611,7 +621,7 @@ class QuestionBankController extends Controller
             'bank.weight_pg' => ['nullable', 'integer', 'min:0', 'max:100'],
             'bank.is_active' => ['nullable', 'boolean'],
 
-            'questions' => ['present', 'array'],
+            'questions' => ['present', 'array', 'max:1000'],
             'questions.*.content' => ['required', 'string'],
             'questions.*.id' => ['nullable', 'integer', 'min:1'],
             'questions.*.question_type' => ['nullable', 'string', 'max:20'],
@@ -633,6 +643,7 @@ class QuestionBankController extends Controller
         ], [
             'questions.*.content.required' => 'Ada butir tanpa teks soal; backup tidak dapat dipulihkan.',
             'questions.present' => 'Berkas backup tidak memuat bagian questions.',
+            'questions.max' => 'Berkas backup memuat lebih dari 1000 butir; pecah berkas sebelum memulihkan.',
             'bank.code.unique' => 'Kode bank pada berkas sudah dipakai. Ubah kode sebelum memulihkan.',
             'bank.subject_id.exists' => 'Mata pelajaran pada berkas backup tidak ditemukan lagi di sistem.',
             'bank.exam_type_id.exists' => 'Jenis ujian pada berkas backup tidak ditemukan lagi di sistem.',
@@ -710,6 +721,19 @@ class QuestionBankController extends Controller
                     abort(422, "Jumlah butir pada backup melebihi rencana Kartu Soal untuk jenis soal ini (rencana: {$planned}, pada backup: {$jumlah}).");
                 }
             }
+        }
+
+        // Nomor butir aktif unik per bank; nomor ganda di berkas backup harus ditolak
+        // di awal alih-alih meledak sebagai error unique 500 di tengah transaksi.
+        $nomorTerpakai = [];
+        foreach ($butir as $i => $q) {
+            $nomor = (int) ($q['number'] ?? ($i + 1));
+
+            if (isset($nomorTerpakai[$nomor])) {
+                abort(422, "Berkas backup memuat nomor butir ganda ({$nomor}). Perbaiki nomor sebelum memulihkan.");
+            }
+
+            $nomorTerpakai[$nomor] = true;
         }
 
         $hasil = DB::transaction(function () use ($header, $butir, $teacherId, $kartu) {
@@ -1052,10 +1076,11 @@ class QuestionBankController extends Controller
             'bank_level' => $bank->level,
             'level' => $bank->level,
             'bank_kelas' => $bank->classrooms_scope,
-            'alokasi_waktu' => $bank->duration ?? 90,
-            'duration' => $bank->duration ?? 90,
-            'opsi' => $bank->options_count ?? ($bank->total_options ?? 5),
-            'total_options' => $bank->options_count ?? ($bank->total_options ?? 5),
+            // Bank tidak punya kolom durasi sendiri; ambil dari jadwal pertama yang memakainya.
+            'alokasi_waktu' => (int) ($bank->examSchedules()->value('duration_minutes') ?: 90),
+            'duration' => (int) ($bank->examSchedules()->value('duration_minutes') ?: 90),
+            'opsi' => (int) ($bank->options_count ?? 5),
+            'total_options' => (int) ($bank->options_count ?? 5),
             'kkm' => $bank->kkm ?? 75,
             'status_soal' => $bank->status_soal ?? 0,
             'tampil_pg' => $quotas['tampil_pg'] ?? ($quotas['pg']['tampil'] ?? 0),
@@ -1432,7 +1457,21 @@ class QuestionBankController extends Controller
 
         $slotNomor = $butir->pluck('number')->map(fn ($n) => (int) $n)->sort()->values();
 
-        DB::transaction(function () use ($idButir, $slotNomor, $butir) {
+        DB::transaction(function () use ($idButir, $slotNomor, $butir, $bank) {
+            // Dua tahap: nomor aktif unik per bank, jadi menukar nomor langsung
+            // (1 <-> 2) menabrak unique index. Pindahkan dulu ke nomor sementara
+            // di atas nomor tertinggi, lalu tulis nomor final.
+            $nomorSementara = (int) Question::where('question_bank_id', $bank->id)->max('number') + 1;
+
+            foreach ($idButir as $i => $id) {
+                $question = $butir->get($id);
+                $nomorBaru = (int) $slotNomor[$i];
+
+                if ((int) $question->number !== $nomorBaru) {
+                    $question->update(['number' => $nomorSementara + $i]);
+                }
+            }
+
             foreach ($idButir as $i => $id) {
                 $question = $butir->get($id);
                 $nomorBaru = (int) $slotNomor[$i];

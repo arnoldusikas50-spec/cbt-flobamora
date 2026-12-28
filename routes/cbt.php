@@ -608,9 +608,12 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                 ->middleware('cbt.role:admin,panitia');
             Route::post('/bulk-delete', [QuestionBankController::class, 'bulkDelete'])->name('bulk_delete');
             Route::post('/restore', [QuestionBankController::class, 'restoreBackup'])->name('restore_backup');
-            Route::post('/save-soal-ajax', [QuestionBankQuestionController::class, 'saveSoalAjax'])->name('save_soal_ajax');
-            Route::post('/upload-image', [QuestionBankQuestionController::class, 'uploadImage'])->name('upload_image');
-            Route::post('/upload-remote-image', [QuestionBankQuestionController::class, 'uploadRemoteImage'])->name('upload_remote_image');
+            Route::post('/save-soal-ajax', [QuestionBankQuestionController::class, 'saveSoalAjax'])->name('save_soal_ajax')
+                ->middleware('throttle:120,1');
+            Route::post('/upload-image', [QuestionBankQuestionController::class, 'uploadImage'])->name('upload_image')
+                ->middleware('throttle:30,1');
+            Route::post('/upload-remote-image', [QuestionBankQuestionController::class, 'uploadRemoteImage'])->name('upload_remote_image')
+                ->middleware('throttle:15,1');
 
             Route::get('/{id}', [QuestionBankController::class, 'show'])->name('show');
             Route::get('/{id}/detail', [QuestionBankController::class, 'detailView'])->name('detail');
@@ -620,9 +623,12 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::post('/api-sync-kartu', [QuestionBankController::class, 'syncKartu'])->name('sync_kartu');
             Route::post('/reorder-questions', [QuestionBankController::class, 'reorderQuestions'])->name('reorder_questions');
             Route::post('/soal-tampil', [QuestionBankController::class, 'saveTampilkan'])->name('save_tampilkan');
-            Route::post('/generate-ai', [QuestionBankAiController::class, 'generateAi'])->name('generate_ai');
-            Route::post('/save-ai-generated', [QuestionBankAiController::class, 'saveAiGenerated'])->name('save_ai_generated');
-            Route::post('/generate-similar-ai', [QuestionBankAiController::class, 'generateSimilarAi'])->name('generate_similar_ai');
+            Route::post('/generate-ai', [QuestionBankAiController::class, 'generateAi'])->name('generate_ai')
+                ->middleware('throttle:15,1');
+            Route::post('/save-ai-generated', [QuestionBankAiController::class, 'saveAiGenerated'])->name('save_ai_generated')
+                ->middleware('throttle:30,1');
+            Route::post('/generate-similar-ai', [QuestionBankAiController::class, 'generateSimilarAi'])->name('generate_similar_ai')
+                ->middleware('throttle:15,1');
             Route::get('/{id}/edit', [QuestionBankController::class, 'editView'])->name('edit');
             Route::get('/{id}/editor', [QuestionBankController::class, 'editorView'])->name('editor');
             Route::get('/{id}/buatsoal', [QuestionBankController::class, 'editorView'])->name('buatsoal');
@@ -643,13 +649,18 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/{bankId}/import', [QuestionBankImportController::class, 'importView'])
                 ->middleware(['auth', 'cbt.role:admin,guru,panitia'])
                 ->name('questions.import');
-            Route::post('/generate-from-kartu-item', [QuestionBankAiController::class, 'generateFromKartuItem'])->name('generate_from_kartu_item');
-            Route::post('/generate-from-kartu', [QuestionBankAiController::class, 'generateFromKartu'])->name('generate_from_kartu');
-            Route::post('/paraphrase-question', [QuestionBankAiController::class, 'paraphraseQuestion'])->name('paraphrase_question');
-            Route::post('/improve-distractors', [QuestionBankAiController::class, 'improveDistractors'])->name('improve_distractors');
-            Route::post('/validate-question', [QuestionBankAiController::class, 'validateQuestion'])->name('validate_question');
+            Route::post('/generate-from-kartu-item', [QuestionBankAiController::class, 'generateFromKartuItem'])->name('generate_from_kartu_item')
+                ->middleware('throttle:15,1');
+            Route::post('/generate-from-kartu', [QuestionBankAiController::class, 'generateFromKartu'])->name('generate_from_kartu')
+                ->middleware('throttle:15,1');
+            Route::post('/paraphrase-question', [QuestionBankAiController::class, 'paraphraseQuestion'])->name('paraphrase_question')
+                ->middleware('throttle:15,1');
+            Route::post('/improve-distractors', [QuestionBankAiController::class, 'improveDistractors'])->name('improve_distractors')
+                ->middleware('throttle:15,1');
+            Route::post('/validate-question', [QuestionBankAiController::class, 'validateQuestion'])->name('validate_question')
+                ->middleware('throttle:15,1');
             Route::post('/{bankId}/questions/import', [QuestionBankImportController::class, 'importQuestions'])
-                ->middleware(['auth', 'cbt.role:admin,guru,panitia'])
+                ->middleware(['auth', 'cbt.role:admin,guru,panitia', 'throttle:20,1'])
                 ->name('questions.import_store');
         });
 

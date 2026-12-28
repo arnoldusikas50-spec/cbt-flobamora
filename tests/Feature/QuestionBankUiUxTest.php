@@ -400,9 +400,11 @@ it('guru tanpa data master ditolak memulihkan bank', function () {
 });
 
 it('menyediakan kuota kartu soal hasil hitungan server ke form bank', function () {
+    // Form bank guru hanya menampilkan kartu milik guru itu sendiri (created_by /
+    // teacher_id), jadi kartu pada skenario ini harus dibuat oleh guru tersebut.
     $kartu = Kartusoal::create([
         'judul' => 'Kisi UIX',
-        'created_by' => $this->admin->id,
+        'created_by' => $this->guru->id,
         'updated_by' => $this->admin->id,
         'status' => 'approved',
     ]);

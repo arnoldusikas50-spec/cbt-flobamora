@@ -120,7 +120,7 @@
                         title="Buka modul Tujuan Pembelajaran">
                         <i class="ri ri-focus-3-line text-sky-600" aria-hidden="true"></i>Tujuan Pembelajaran
                     </a>
-                    <a href="{{ route('cbt.question_banks.index') }}"
+                    <a href="{{ route('cbt.admin.bank_soal') }}"
                         class="{{ $btnGhost }}"
                         title="Buka modul Bank Soal CBT">
                         <i class="ri ri-archive-line text-ink-muted" aria-hidden="true"></i>Bank Soal

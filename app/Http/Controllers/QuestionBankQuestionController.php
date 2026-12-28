@@ -607,6 +607,15 @@ class QuestionBankQuestionController extends Controller
             return $tolak;
         }
 
+        // Induk Stimulus Group yang masih punya anak tidak boleh dihapus diam-diam:
+        // anak-anaknya akan menggantung menunjuk butir yang sudah terhapus.
+        if ($question->children()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Butir ini masih menjadi induk Stimulus Group untuk butir lain. Lepaskan atau hapus butir anggotanya terlebih dahulu.',
+            ], 422);
+        }
+
         $question->delete();
         $bank->segarkanStatus();
 
@@ -691,18 +700,41 @@ class QuestionBankQuestionController extends Controller
         ]);
 
         $url = $validated['url'];
-        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
-        if (! in_array($scheme, ['http', 'https'], true)) {
-            return response()->json(['success' => false, 'message' => 'URL tidak valid.'], 422);
+        $galatUrl = $this->galatUrlGambarPublik($url);
+        if ($galatUrl !== null) {
+            return response()->json(['success' => false, 'message' => $galatUrl], 422);
         }
 
         try {
-            $res = Http::timeout(15)
-                ->withOptions(['allow_redirects' => true])
-                ->withHeaders(['Accept' => 'image/*,*/*;q=0.8'])
-                ->get($url);
+            // Redirect ditangani manual supaya setiap tujuan redirect ikut lolos
+            // pemeriksaan host publik — allow_redirects bisa dipakai untuk SSRF.
+            $res = null;
+            $urlSaatIni = $url;
 
-            if (! $res->successful() || strlen($res->body()) > 10 * 1024 * 1024) {
+            for ($hop = 0; $hop <= 3; $hop++) {
+                $res = Http::timeout(15)
+                    ->withOptions(['allow_redirects' => false])
+                    ->withHeaders(['Accept' => 'image/*,*/*;q=0.8'])
+                    ->get($urlSaatIni);
+
+                if (! $res->redirect()) {
+                    break;
+                }
+
+                $tujuan = $this->gabungUrlRedirect($urlSaatIni, (string) $res->header('Location'));
+                if ($tujuan === null) {
+                    return response()->json(['success' => false, 'message' => 'Gagal mengunduh gambar dari URL.'], 422);
+                }
+
+                $galatTujuan = $this->galatUrlGambarPublik($tujuan);
+                if ($galatTujuan !== null) {
+                    return response()->json(['success' => false, 'message' => $galatTujuan], 422);
+                }
+
+                $urlSaatIni = $tujuan;
+            }
+
+            if (! $res || ! $res->successful() || strlen($res->body()) > 10 * 1024 * 1024) {
                 return response()->json(['success' => false, 'message' => 'Gagal mengunduh gambar dari URL.'], 422);
             }
 
@@ -862,6 +894,86 @@ class QuestionBankQuestionController extends Controller
         }
 
         return ['kunci' => $kunci, 'kurang' => $kurang];
+    }
+
+    /**
+     * Tolak URL yang mengarah ke jaringan internal/privat (SSRF). Mengembalikan
+     * pesan kesalahan, atau null bila URL aman diunduh.
+     */
+    private function galatUrlGambarPublik(string $url): ?string
+    {
+        $skema = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        if (! in_array($skema, ['http', 'https'], true)) {
+            return 'URL tidak valid.';
+        }
+
+        $host = strtolower(trim((string) parse_url($url, PHP_URL_HOST), '[]'));
+        if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
+            return 'URL tidak valid.';
+        }
+
+        $port = parse_url($url, PHP_URL_PORT);
+        if ($port !== null && ! in_array((int) $port, [80, 443], true)) {
+            return 'Port pada URL tidak diizinkan.';
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $alamat = [$host];
+        } else {
+            $alamat = gethostbynamel($host) ?: [];
+            foreach ((array) @dns_get_record($host, DNS_AAAA) as $rekaman) {
+                if (is_array($rekaman) && ! empty($rekaman['ipv6'])) {
+                    $alamat[] = (string) $rekaman['ipv6'];
+                }
+            }
+        }
+
+        if ($alamat === []) {
+            return 'Host pada URL tidak dapat ditemukan.';
+        }
+
+        foreach ($alamat as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                return 'URL mengarah ke alamat internal dan tidak diizinkan.';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Gabungkan header Location (absolut, protocol-relative, atau path) dengan URL asal.
+     */
+    private function gabungUrlRedirect(string $urlDasar, string $location): ?string
+    {
+        $location = trim($location);
+        if ($location === '') {
+            return null;
+        }
+
+        if (preg_match('#^https?://#i', $location)) {
+            return $location;
+        }
+
+        $bagian = parse_url($urlDasar);
+        if (! is_array($bagian) || empty($bagian['scheme']) || empty($bagian['host'])) {
+            return null;
+        }
+
+        $asal = $bagian['scheme'].'://'.$bagian['host'].(isset($bagian['port']) ? ':'.$bagian['port'] : '');
+
+        if (str_starts_with($location, '//')) {
+            return $bagian['scheme'].':'.$location;
+        }
+
+        if (str_starts_with($location, '/')) {
+            return $asal.$location;
+        }
+
+        $path = $bagian['path'] ?? '/';
+        $dir = rtrim(str_replace('\\', '/', dirname($path)), '/');
+
+        return $asal.$dir.'/'.$location;
     }
 
     protected function decodeJsonField(mixed $value): ?array

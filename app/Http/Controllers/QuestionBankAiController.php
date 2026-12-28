@@ -92,7 +92,25 @@ class QuestionBankAiController extends Controller
         }
         $hotspotImageUrl = trim((string) ($request->input('hotspot_image_url') ?? ''));
 
+        $bank = $this->bankBerwenangJikaAda($bankId, ['subject', 'kartuSoal.items.tujuanPembelajaran', 'kartuSoal.items.soal']);
+
+        // Batasi panjang teks bebas yang masuk ke prompt agar tidak membebani model.
+        $request->validate([
+            'topic' => ['nullable', 'string', 'max:500'],
+            'topik' => ['nullable', 'string', 'max:500'],
+            'indikator' => ['nullable', 'string', 'max:1000'],
+            'fokus_kompetensi' => ['nullable', 'string', 'max:500'],
+            'konteks_akm' => ['nullable', 'string', 'max:500'],
+            'mode_soal' => ['nullable', 'string', 'max:50'],
+            'level_akm' => ['nullable', 'string', 'max:50'],
+            'tipe_stimulus' => ['nullable', 'string', 'max:50'],
+            'jenis_stimulus' => ['nullable', 'string', 'max:50'],
+            'bloom_level' => ['nullable', 'string', 'max:20'],
+        ]);
+
         // Opsional: gambar referensi yang diunggah guru (multimodal Vision).
+        // Disimpan setelah gerbang kepemilikan bank agar permintaan yang ditolak
+        // tidak meninggalkan berkas yatim di disk.
         $referenceImageUrl = null;
         $referenceImagePart = null;
         if ($request->hasFile('reference_image')) {
@@ -116,8 +134,6 @@ class QuestionBankAiController extends Controller
                 ],
             ];
         }
-
-        $bank = $this->bankBerwenangJikaAda($bankId, ['subject', 'kartuSoal.items.tujuanPembelajaran', 'kartuSoal.items.soal']);
         $mapelNama = $bank?->subject?->name ?? 'Umum';
         $tingkatKelas = trim((string) ($bank?->level ?? ''));
         // Fase diturunkan dari tingkat bank, bukan dikirim klien, supaya soal tidak
