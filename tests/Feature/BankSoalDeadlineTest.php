@@ -80,7 +80,7 @@ it('tidak menampilkan kartu deadline ketika ba_waktu belum diisi', function () {
     $this->actingAs($this->admin)
         ->get(route('cbt.admin.bank_soal'))
         ->assertOk()
-        ->assertDontSee('DEADLINE PENGISIAN SOAL');
+        ->assertDontSee('Deadline Pengisian Soal');
 });
 
 it('menampilkan kartu hitung mundur dengan batas waktu ber-offset ketika ba_waktu diisi', function () {
@@ -91,7 +91,7 @@ it('menampilkan kartu hitung mundur dengan batas waktu ber-offset ketika ba_wakt
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('DEADLINE PENGISIAN SOAL');
+    expect($html)->toContain('Deadline Pengisian Soal');
 
     // data-deadline harus berisi ISO 8601 ber-offset; tanpa offset browser menafsirkan
     // nilai UTC sebagai waktu lokal dan hitungan mundurnya meleset.
