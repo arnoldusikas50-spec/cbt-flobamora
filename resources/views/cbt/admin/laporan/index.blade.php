@@ -235,7 +235,7 @@
                                         <span class="sr-only">Ubah pakta integritas</span>
                                     </button>
                                 @endif
-                                @if($canApprove && $r->status !== \App\Models\ExamOfficialReport::STATUS_APPROVED)
+                                @if($canApprove && $r->status === \App\Models\ExamOfficialReport::STATUS_CHECKING)
                                     <button type="button" class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#0d9488_22%,transparent)] bg-[color-mix(in_srgb,#0d9488_12%,transparent)] text-[#0d9488] hover:border-[#0d9488] hover:bg-[#0d9488]" title="Setujui laporan"
                                             @click="approve({{ $r->id }})">
                                         <i class="ri ri-checkbox-circle-line" aria-hidden="true"></i>
@@ -273,7 +273,7 @@
 <div x-show="uploadOpen" x-cloak x-transition.opacity
      class="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-xs"
      @keydown.escape.window="uploadOpen = false" @click.self="uploadOpen = false">
-    <div class="w-full max-w-[520px] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+    <div role="dialog" aria-modal="true" class="w-full max-w-[520px] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
          x-show="uploadOpen"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0 scale-95 translate-y-2"
@@ -312,6 +312,8 @@
                     <input type="file" id="upload_file" class="{{ $field }}" accept="application/pdf"
                            x-ref="uploadFile"
                            @change="upload.file = $event.target.files[0]" required>
+                    <p class="mt-1 text-[0.7rem] text-ink" x-show="upload.file"
+                       x-text="upload.file ? upload.file.name + ' (' + (upload.file.size / 1048576).toFixed(1) + ' MB)' : ''"></p>
                     <p class="mt-1 text-[0.7rem] text-ink-muted">Maksimal 5 MB, format PDF.</p>
                 </div>
             </div>
@@ -329,7 +331,7 @@
 <div x-show="baOpen" x-cloak x-transition.opacity
      class="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-xs"
      @keydown.escape.window="baOpen = false" @click.self="baOpen = false">
-    <div class="w-full max-h-[92vh] max-w-[860px] overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl"
+    <div role="dialog" aria-modal="true" class="w-full max-h-[92vh] max-w-[860px] overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl"
          x-show="baOpen"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0 scale-95 translate-y-2"
@@ -356,19 +358,20 @@
                     </div>
                     <div class="col-span-12 md:col-span-4">
                         <label class="{{ $labelCls }}" for="ba_jadwal">Mata pelajaran / jadwal <span class="text-red-500">*</span></label>
-                        <select id="ba_jadwal" class="{{ $field }}" x-model="ba.schedule_id" @change="pilihJadwal()" required>
+                        <select id="ba_jadwal" class="{{ $field }}" x-model="ba.schedule_id" @change="pilihJadwal()" required :disabled="baLoading">
                             <option value="">— Pilih jadwal —</option>
                             <template x-for="j in jadwal" :key="j.schedule_id">
                                 <option :value="j.schedule_id" x-text="`${j.subject || j.title} (${j.start_time}–${j.end_time})`"></option>
                             </template>
                         </select>
-                        <p class="mt-1 text-[0.7rem] text-ink-muted" x-show="jadwal.length === 0 && ba.tanggal">
+                        <p class="mt-1 text-[0.7rem] text-ink-muted" x-show="jadwal.length === 0 && ba.tanggal && !baLoading">
                             Tidak ada jadwal aktif pada tanggal ini.
                         </p>
+                        <p class="mt-1 text-[0.7rem] text-ink-muted" x-show="baLoading"><i class="ri ri-loader-4-line animate-spin"></i> Memuat…</p>
                     </div>
                     <div class="col-span-12 md:col-span-4">
                         <label class="{{ $labelCls }}" for="ba_pair">Ruang &amp; sesi <span class="text-red-500">*</span></label>
-                        <select id="ba_pair" class="{{ $field }}" x-model="ba.pair" @change="pilihPair()" required>
+                        <select id="ba_pair" class="{{ $field }}" x-model="ba.pair" @change="pilihPair()" required :disabled="baLoading || !ba.schedule_id">
                             <option value="">— Pilih ruang &amp; sesi —</option>
                             <template x-for="p in pairs" :key="`${p.room_id}-${p.session_id}`">
                                 <option :value="`${p.room_id}-${p.session_id}`"
@@ -379,12 +382,12 @@
                     </div>
 
                     <div class="col-span-6 md:col-span-3">
-                        <label class="{{ $labelCls }}" for="ba_mulai">Jam mulai</label>
-                        <input type="time" id="ba_mulai" class="{{ $field }}" x-model="ba.start_time">
+                        <label class="{{ $labelCls }}" for="ba_mulai">Jam mulai <span class="text-red-500">*</span></label>
+                        <input type="time" id="ba_mulai" class="{{ $field }}" x-model="ba.start_time" required>
                     </div>
                     <div class="col-span-6 md:col-span-3">
-                        <label class="{{ $labelCls }}" for="ba_selesai">Jam selesai</label>
-                        <input type="time" id="ba_selesai" class="{{ $field }}" x-model="ba.end_time">
+                        <label class="{{ $labelCls }}" for="ba_selesai">Jam selesai <span class="text-red-500">*</span></label>
+                        <input type="time" id="ba_selesai" class="{{ $field }}" x-model="ba.end_time" required>
                     </div>
                     <div class="col-span-6 md:col-span-3">
                         <label class="{{ $labelCls }}" for="ba_pengawas">Nama pengawas ruang</label>
@@ -402,9 +405,17 @@
                                 Peserta hadir pada sesi ini
                                 <span class="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-[0.7rem] font-semibold text-ink-muted" x-text="`${roster.length} terdaftar`"></span>
                             </label>
-                            <input type="search" id="ba_cari" class="{{ $fieldSm }} w-[200px]"
-                                   x-model="ba.cari" placeholder="cari nama / nomor peserta">
+                            <div class="flex items-center gap-2">
+                                <button type="button" @click="resetAbsensi()" x-show="roster.length > 0"
+                                        class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-[0.7rem] font-semibold text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong"
+                                        title="Kosongkan semua tanda tidak hadir">
+                                    <i class="ri ri-refresh-line"></i> Semua hadir
+                                </button>
+                                <input type="search" id="ba_cari" class="{{ $fieldSm }} w-[200px]"
+                                       x-model="ba.cari" placeholder="cari nama / nomor peserta">
+                            </div>
                         </div>
+                        <p class="mt-1 text-[0.7rem] font-medium text-rose-600 dark:text-rose-400" x-show="baError" x-text="baError"></p>
                         <div class="max-h-[260px] overflow-y-auto rounded-lg border border-line">
                             <table class="w-full border-collapse text-xs">
                                 <thead class="sticky top-0 z-[1] bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
@@ -412,7 +423,7 @@
                                         <th scope="col" class="w-[20%] px-3 py-2 text-left font-bold">No. Peserta</th>
                                         <th scope="col" class="px-3 py-2 text-left font-bold">Nama</th>
                                         <th scope="col" class="w-[16%] px-3 py-2 text-left font-bold">Kelas</th>
-                                        <th scope="col" class="w-[10%] px-3 py-2 text-center font-bold">Status</th>
+                                        <th scope="col" class="w-[10%] px-3 py-2 text-center font-bold">Tidak Hadir?</th>
                                         <th scope="col" class="w-[20%] px-3 py-2 text-left font-bold">Alasan</th>
                                     </tr>
                                 </thead>
@@ -494,7 +505,7 @@
 <div x-show="paktaOpen" x-cloak x-transition.opacity
      class="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-xs"
      @keydown.escape.window="paktaOpen = false" @click.self="paktaOpen = false">
-    <div class="w-full max-h-[92vh] max-w-[640px] overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl"
+    <div role="dialog" aria-modal="true" class="w-full max-h-[92vh] max-w-[640px] overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl"
          x-show="paktaOpen"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0 scale-95 translate-y-2"
@@ -573,7 +584,7 @@
 <div x-show="rejectOpen" x-cloak x-transition.opacity
      class="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-xs"
      @keydown.escape.window="rejectOpen = false" @click.self="rejectOpen = false">
-    <div class="w-full max-w-[480px] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+    <div role="dialog" aria-modal="true" class="w-full max-w-[480px] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
          x-show="rejectOpen"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0 scale-95 translate-y-2"
@@ -609,7 +620,7 @@
 <div x-show="detailOpen" x-cloak x-transition.opacity
      class="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-xs"
      @keydown.escape.window="detailOpen = false" @click.self="detailOpen = false">
-    <div class="w-full max-h-[90vh] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl"
+    <div role="dialog" aria-modal="true" class="w-full max-h-[90vh] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl"
          x-show="detailOpen"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0 scale-95 translate-y-2"
@@ -694,6 +705,30 @@
                             <span class="font-semibold text-ink-strong">Solusi:</span> <span x-text="detail.content.solutions"></span>
                         </div>
                     </template>
+                    <template x-if="(detail.content.absences || []).length > 0">
+                        <div>
+                            <div class="mb-1 font-semibold text-ink-muted">
+                                Peserta Tidak Hadir (<span x-text="detail.content.absences.length"></span>)
+                            </div>
+                            <div class="max-h-44 overflow-y-auto rounded-lg border border-line">
+                                <table class="w-full border-collapse text-xs">
+                                    <tbody class="divide-y divide-line">
+                                        <template x-for="(a, i) in detail.content.absences" :key="i">
+                                            <tr>
+                                                <td class="px-2.5 py-1.5 font-mono text-ink-muted" x-text="a.participant_number || '-'"></td>
+                                                <td class="px-2.5 py-1.5 font-semibold text-ink-strong" x-text="a.name"></td>
+                                                <td class="px-2.5 py-1.5 text-ink-muted" x-text="a.class_name || '-'"></td>
+                                                <td class="px-2.5 py-1.5 text-right">
+                                                    <span class="inline-flex items-center rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[0.7rem] font-semibold text-ink" x-text="a.reason"></span>
+                                                    <span class="text-xs text-ink-muted" x-text="a.note ? ' — ' + a.note : ''"></span>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </template>
                 </div>
             </template>
 
@@ -775,6 +810,8 @@ function laporanArsip() {
         absensi: {},
         alasan: {},
         catatan: {},
+        baError: '',
+        baLoading: false,
 
         ba: {
             id: null, tanggal: '', schedule_id: '', pair: '', start_time: '', end_time: '',
@@ -810,6 +847,12 @@ function laporanArsip() {
             if (checked && !this.alasan[id]) this.alasan[id] = 'Sakit';
         },
 
+        resetAbsensi() {
+            this.absensi = {};
+            this.alasan = {};
+            this.catatan = {};
+        },
+
         bukaUpload() {
             Object.assign(this.upload, {
                 judul: '', document_type: 'Laporan Pelaksanaan', keterangan: '', file: null,
@@ -830,6 +873,7 @@ function laporanArsip() {
             this.absensi = {};
             this.alasan = {};
             this.catatan = {};
+            this.baError = '';
             this.baOpen = true;
             return this.loadJadwal();
         },
@@ -880,21 +924,35 @@ function laporanArsip() {
             this.roster = [];
             this.ba.schedule_id = '';
             this.ba.pair = '';
+            this.baError = '';
             if (!this.ba.tanggal) return;
 
+            this.baLoading = true;
             const d = await this.getJson(`${laporanUrl("jadwal")}?tanggal=${this.ba.tanggal}`);
-            this.jadwal = d?.data ?? [];
+            this.baLoading = false;
+            if (d?.success) {
+                this.jadwal = d.data ?? [];
+            } else {
+                this.baError = d?.message || 'Gagal memuat jadwal untuk tanggal ini.';
+            }
         },
 
         async pilihJadwal() {
             this.pairs = [];
             this.roster = [];
             this.ba.pair = '';
+            this.baError = '';
             if (!this.ba.schedule_id) return;
 
+            this.baLoading = true;
             const url = `${laporanUrl("ruangSesi", this.ba.schedule_id)}?tanggal=${this.ba.tanggal}`;
             const d = await this.getJson(url);
-            this.pairs = d?.data ?? [];
+            this.baLoading = false;
+            if (d?.success) {
+                this.pairs = d.data ?? [];
+            } else {
+                this.baError = d?.message || 'Gagal memuat pasangan ruang dan sesi.';
+            }
         },
 
         async pilihPair() {
@@ -902,13 +960,21 @@ function laporanArsip() {
             this.absensi = {};
             this.alasan = {};
             this.catatan = {};
+            this.baError = '';
             if (!this.ba.pair) return;
 
             const [room_id, session_id] = this.ba.pair.split('-');
+            this.baLoading = true;
             const d = await this.getJson(
                 `${laporanUrl("roster")}?schedule_id=${this.ba.schedule_id}&room_id=${room_id}&session_id=${session_id}`
             );
-            this.roster = d?.data ?? [];
+            this.baLoading = false;
+            if (d?.success) {
+                this.roster = d.data ?? [];
+            } else {
+                this.baError = d?.message || 'Gagal memuat daftar peserta.';
+                return;
+            }
 
             const jadwalTerpilih = this.jadwal.find(j => String(j.schedule_id) === String(this.ba.schedule_id));
             this.ba.start_time = this.ba.start_time || (jadwalTerpilih?.start_time ?? '');
@@ -1062,6 +1128,14 @@ function laporanArsip() {
         async submitUpload() {
             if (!this.upload.file) {
                 cbtToast('error', 'Berkas PDF belum dipilih.');
+                return;
+            }
+            if (!/\.pdf$/i.test(this.upload.file.name)) {
+                cbtToast('error', 'Berkas harus berformat PDF.');
+                return;
+            }
+            if (this.upload.file.size > 5 * 1024 * 1024) {
+                cbtToast('error', 'Ukuran berkas maksimal 5 MB.');
                 return;
             }
             this.loading = true;

@@ -243,6 +243,9 @@
                                         </template>
                                         <span class="ml-1 text-xs text-rose-600 dark:text-rose-400" x-show="u.ada_berita_acara && u.selisih !== 0"
                                               x-text="`selisih ${u.selisih}`"></span>
+                                        <span class="ml-1 text-xs text-amber-600 dark:text-amber-400" x-show="u.ada_berita_acara && u.selisih_sistem !== 0"
+                                              x-bind:title="`Alokasi siswa berubah setelah Berita Acara diisi (selisih ${u.selisih_sistem})`"
+                                              x-text="`alokasi ${u.selisih_sistem > 0 ? '+' : ''}${u.selisih_sistem}`"></span>
                                     </td>
                                 </tr>
                             </template>

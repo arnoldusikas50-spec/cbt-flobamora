@@ -62,6 +62,7 @@ class ExamOfficialReport extends Model
         'content',
         'status',
         'exam_date',
+        'dedup_key',
         'approved_by',
         'approved_at',
         'correction_reason',

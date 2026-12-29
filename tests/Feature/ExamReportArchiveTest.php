@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\ExamAttempt;
 use App\Models\ExamOfficialReport;
+use App\Models\ExamProctorAllocation;
 use App\Models\ExamRoom;
 use App\Models\ExamSchedule;
 use App\Models\ExamSession;
@@ -54,6 +56,23 @@ beforeEach(function () {
     $this->panitia = repUser('ptmlap', 'panitia', 'Panitia Arsip');
     $this->admin = repUser('admlap', 'admin', 'Admin Arsip');
     $this->guru = repUser('gurulap', 'guru', 'Guru Biasa');
+
+    // Berita Acara hanya bisa diisi pengawas yang ditugaskan (ProctorScope) —
+    // scope-nya ditautkan lewat record Teacher, sama seperti monitor ujian.
+    foreach ([$this->pengawas, $this->pengawasLain] as $pgw) {
+        $teacher = Teacher::create([
+            'user_id' => $pgw->id,
+            'nip' => 'NIP-'.Str::random(6),
+            'name' => $pgw->name,
+        ]);
+
+        ExamProctorAllocation::create([
+            'exam_schedule_id' => $this->schedule->id,
+            'exam_room_id' => $this->ruang->id,
+            'exam_session_id' => $this->sesi->id,
+            'teacher_id' => $teacher->id,
+        ]);
+    }
 });
 
 // ── akses & visibilitas ───────────────────────────────────────────────────────
@@ -261,6 +280,13 @@ test('hanya admin dan panitia yang dapat menyetujui atau mengembalikan laporan',
     expect($laporan->correction_reason)->toBe('Jumlah peserta tidak cocok dengan daftar hadir.')
         ->and($laporan->approved_at)->toBeNull();
 
+    // Laporan berstatus perlu-perbaikan tidak bisa langsung disetujui —
+    // harus diperbaiki dan kembali ke penelaahan dulu.
+    $this->actingAs($this->panitia)->postJson(route('cbt.laporan.approve', $laporan->id))
+        ->assertStatus(422);
+
+    $laporan->update(['status' => ExamOfficialReport::STATUS_CHECKING, 'correction_reason' => null]);
+
     $this->actingAs($this->panitia)->postJson(route('cbt.laporan.approve', $laporan->id))->assertOk();
 
     $laporan->refresh();
@@ -420,6 +446,108 @@ test('pakta integritas tersimpan dapat dicetak', function () {
         ->assertOk()
         ->assertSee('Pakta Integritas', false)
         ->assertSee('Pengawas Ruang', false);
+});
+
+// ── integritas & otorisasi baru ───────────────────────────────────────────────
+
+test('tanggal berita acara harus sama dengan tanggal pelaksanaan jadwal', function () {
+    $this->actingAs($this->pengawas)->postJson(route('cbt.laporan.berita_acara.store'), repBaInput([
+        'exam_date' => Carbon::today()->addDay()->toDateString(),
+    ]))->assertStatus(422);
+
+    expect(ExamOfficialReport::count())->toBe(0);
+});
+
+test('satu siswa tidak boleh tercatat absen lebih dari sekali', function () {
+    $this->actingAs($this->pengawas)->postJson(route('cbt.laporan.berita_acara.store'), repBaInput([
+        'absences' => [
+            ['student_id' => $this->budi->id, 'reason' => 'Sakit'],
+            ['student_id' => $this->budi->id, 'reason' => 'Ijin'],
+        ],
+    ]))->assertStatus(422)->assertJsonValidationErrors('absences.1.student_id');
+
+    expect(ExamOfficialReport::count())->toBe(0);
+});
+
+test('satuan berita acara tidak bisa dipindah lewat ubah', function () {
+    $this->actingAs($this->pengawas)->post(route('cbt.laporan.berita_acara.store'), repBaInput())->assertOk();
+    $laporan = ExamOfficialReport::first();
+
+    $this->actingAs($this->pengawas)->putJson(route('cbt.laporan.berita_acara.update', $laporan->id), repBaInput([
+        'exam_date' => Carbon::today()->addDays(2)->toDateString(),
+    ]))->assertStatus(422);
+
+    $this->actingAs($this->pengawas)->putJson(route('cbt.laporan.berita_acara.update', $laporan->id), repBaInput([
+        'room_id' => $this->ruangDua->id,
+    ]))->assertStatus(422);
+
+    expect($laporan->fresh()->exam_date?->toDateString())->toBe($this->hari);
+});
+
+test('ubah berita acara yang disetujui admin mengembalikan status ke penelaahan', function () {
+    $this->actingAs($this->pengawas)->post(route('cbt.laporan.berita_acara.store'), repBaInput())->assertOk();
+    $laporan = ExamOfficialReport::first();
+
+    $laporan->update([
+        'status' => ExamOfficialReport::STATUS_APPROVED,
+        'approved_by' => $this->panitia->id,
+        'approved_at' => now(),
+    ]);
+
+    $this->actingAs($this->admin)->putJson(route('cbt.laporan.berita_acara.update', $laporan->id), repBaInput([
+        'obstacles' => 'Koreksi setelah verifikasi',
+    ]))->assertOk();
+
+    $laporan->refresh();
+
+    expect($laporan->status)->toBe(ExamOfficialReport::STATUS_CHECKING)
+        ->and($laporan->approved_by)->toBeNull()
+        ->and($laporan->approved_at)->toBeNull()
+        ->and($laporan->correction_reason)->toBeNull()
+        ->and($laporan->content['obstacles'])->toBe('Koreksi setelah verifikasi');
+});
+
+test('pengguna tanpa penugasan pengawas tidak bisa mengisi berita acara', function () {
+    $this->actingAs($this->guru)->postJson(route('cbt.laporan.berita_acara.store'), repBaInput())
+        ->assertForbidden();
+
+    // Endpoint referensi ikut terscope: guru tanpa alokasi tidak melihat jadwalnya.
+    $this->actingAs($this->guru)
+        ->getJson(route('cbt.laporan.referensi.jadwal', ['tanggal' => $this->hari]))
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    expect(ExamOfficialReport::count())->toBe(0);
+});
+
+test('kolom mulai laporan harian hanya menghitung attempt yang benar-benar berjalan', function () {
+    ExamAttempt::create([
+        'exam_schedule_id' => $this->schedule->id,
+        'student_id' => $this->budi->id,
+        'exam_room_id' => $this->ruang->id,
+        'exam_session_id' => $this->sesi->id,
+        'status' => 'not_started',
+        'started_at' => null,
+        'allocated_duration_minutes' => 90,
+    ]);
+
+    ExamAttempt::create([
+        'exam_schedule_id' => $this->schedule->id,
+        'student_id' => $this->cici->id,
+        'exam_room_id' => $this->ruang->id,
+        'exam_session_id' => $this->sesi->id,
+        'status' => 'completed',
+        'started_at' => now(),
+        'completed_at' => now(),
+        'allocated_duration_minutes' => 90,
+    ]);
+
+    $data = $this->actingAs($this->admin)
+        ->getJson(route('cbt.laporan.harian.data', ['tanggal' => $this->hari]))
+        ->assertOk()
+        ->json('data');
+
+    expect($data['total']['total_mulai'])->toBe(1);
 });
 
 // ── helpers ───────────────────────────────────────────────────────────────────

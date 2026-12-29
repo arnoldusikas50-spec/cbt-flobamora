@@ -16,7 +16,9 @@ use App\Models\User;
 use App\Services\DailyExamReportService;
 use App\Services\DocumentPdfService;
 use App\Services\ExamReportService;
+use App\Services\ProctorScope;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -92,13 +94,17 @@ class ExamReportController extends Controller
     {
         $validated = $request->validate(['tanggal' => ['required', 'date_format:Y-m-d']]);
 
+        $scope = ProctorScope::resolve($request->user());
+
         $schedules = ExamSchedule::query()
             ->with(['questionBank.subject', 'examType'])
             ->whereDate('start_time', $validated['tanggal'])
             ->whereIn('status', ['active', 'completed'])
             ->orderBy('jam_ke')
             ->orderBy('title')
-            ->get();
+            ->get()
+            ->filter(fn (ExamSchedule $s) => $scope->allowsSchedule($s->id))
+            ->values();
 
         return response()->json([
             'success' => true,
@@ -121,8 +127,15 @@ class ExamReportController extends Controller
         $schedule = ExamSchedule::findOrFail($scheduleId);
 
         $user = $request->user();
+        $scope = ProctorScope::resolve($user);
+        $allowed = $scope->pairsForSchedule($schedule->id);
 
         $pairs = collect($this->daily->roomSessionPairs($schedule))
+            ->when(! $scope->unrestricted, fn ($c) => $c->filter(
+                fn (array $p) => collect($allowed)->contains(
+                    fn (array $a) => $a['room'] === $p['room'] && $a['session'] === $p['session']
+                )
+            ))
             ->map(function (array $pair) use ($schedule, $request, $user) {
                 $existing = ExamOfficialReport::query()
                     ->where('document_type', ExamOfficialReport::TYPE_BERITA_ACARA)
@@ -155,6 +168,13 @@ class ExamReportController extends Controller
             'room_id' => ['required', 'integer', 'exists:exam_rooms,id'],
             'session_id' => ['required', 'integer', 'exists:exam_sessions,id'],
         ]);
+
+        $this->authorizeProctorPair(
+            $request->user(),
+            (int) $validated['schedule_id'],
+            (int) $validated['room_id'],
+            (int) $validated['session_id']
+        );
 
         $students = $this->daily->roster(
             ExamSchedule::find($validated['schedule_id']),
@@ -197,7 +217,11 @@ class ExamReportController extends Controller
             ], 422);
         }
 
-        $path = $this->files->store($validated['file_laporan'], 'laporan');
+        try {
+            $path = $this->files->store($validated['file_laporan'], 'laporan');
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
 
         try {
             ExamOfficialReport::create([
@@ -224,6 +248,13 @@ class ExamReportController extends Controller
         $user = $request->user();
         $validated = $request->validate($this->beritaAcaraRules());
 
+        $this->authorizeProctorPair(
+            $user,
+            (int) $validated['schedule_id'],
+            (int) $validated['room_id'],
+            (int) $validated['session_id']
+        );
+
         $context = $this->beritaAcaraContext($validated);
         $payload = $this->beritaAcaraPayload($context, $validated);
 
@@ -238,7 +269,11 @@ class ExamReportController extends Controller
             ], 422);
         }
 
-        $paths = $this->simpanFoto($validated);
+        try {
+            $paths = $this->simpanFoto($validated);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
 
         try {
             $report = ExamOfficialReport::create($this->atributBeritaAcara(
@@ -247,6 +282,15 @@ class ExamReportController extends Controller
         } catch (Throwable $e) {
             array_map(fn (?string $p) => $this->files->delete($p), $paths);
             Log::error('laporan.berita_acara: '.$e->getMessage());
+
+            // Unique index dedup_key: request paralel yang lolos cek duplikat
+            // tetap mendapat penolakan yang bisa dipahami, bukan error 500.
+            if ($e instanceof QueryException && str_contains($e->getMessage(), 'dedup_key')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Berita Acara untuk jadwal, ruang, sesi, dan tanggal tersebut baru saja dibuat oleh pengguna lain.',
+                ], 422);
+            }
 
             return response()->json(['success' => false, 'message' => 'Gagal menyimpan berita acara.'], 500);
         }
@@ -265,6 +309,22 @@ class ExamReportController extends Controller
 
         $validated = $request->validate($this->beritaAcaraRules());
 
+        // Satuan dokumen (jadwal+ruang+sesi+tanggal) immutable: "koreksi" tidak boleh
+        // menyelinapkan pemindahan dokumen ke satuan lain — buat Berita Acara baru.
+        if ((int) $validated['schedule_id'] !== (int) $report->exam_schedule_id
+            || (int) $validated['room_id'] !== (int) $report->exam_room_id
+            || (int) $validated['session_id'] !== (int) $report->exam_session_id
+            || $validated['exam_date'] !== $report->exam_date?->toDateString()) {
+            abort(422, 'Jadwal, ruang, sesi, dan tanggal Berita Acara tidak dapat diubah. Buat Berita Acara baru untuk satuan yang berbeda.');
+        }
+
+        $this->authorizeProctorPair(
+            $request->user(),
+            (int) $report->exam_schedule_id,
+            (int) $report->exam_room_id,
+            (int) $report->exam_session_id
+        );
+
         $context = $this->beritaAcaraContext($validated);
         $payload = $this->beritaAcaraPayload($context, $validated);
 
@@ -282,7 +342,12 @@ class ExamReportController extends Controller
             ], 422);
         }
 
-        $baru = $this->simpanFoto($validated);
+        try {
+            $baru = $this->simpanFoto($validated);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
         $lama = [$report->photo_1, $report->photo_2, $report->photo_3];
         $paths = $this->gantikanFoto($lama, $baru);
 
@@ -386,6 +451,15 @@ class ExamReportController extends Controller
             return response()->json(['success' => false, 'message' => 'Laporan ini sudah disetujui.'], 422);
         }
 
+        // Laporan berstatus "perlu perbaikan" harus diperbaiki dan disubmit ulang
+        // (kembali ke penelaahan) sebelum dapat disetujui.
+        if ($report->status !== ExamOfficialReport::STATUS_CHECKING) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya laporan berstatus penelaahan yang dapat disetujui. Laporan yang dikembalikan harus diperbaiki terlebih dahulu.',
+            ], 422);
+        }
+
         // Verifikasi harus independen: admin boleh menyetujui laporannya sendiri,
         // panitia tidak — laporannya harus diperiksa orang lain.
         if (! $request->user()->hasRole('admin') && $report->user_id === $request->user()->id) {
@@ -460,22 +534,22 @@ class ExamReportController extends Controller
 
         abort_unless($report->content !== null, 404, 'Laporan ini tidak memiliki isian formulir untuk dicetak.');
 
-        $viewName = $report->document_type === ExamOfficialReport::TYPE_PAKTA_INTEGRITAS
-            ? 'documents.pakta_arsip'
-            : 'documents.berita_acara_arsip';
-
-        $view = view($viewName, [
+        $data = [
             'report' => $report,
             'attachmentUrl' => $this->files->url($report->attachment_path),
             'photoUrls' => array_map(fn (?string $p) => $this->files->url($p), $report->photos()),
             'app' => AppSetting::instance(),
-        ]);
+        ];
 
         if ($request->query('format') === 'pdf') {
-            return $this->pdf->download($view, 'laporan-'.$report->id.'.pdf');
+            $pdfView = $report->document_type === ExamOfficialReport::TYPE_PAKTA_INTEGRITAS
+                ? 'documents.pakta_arsip'
+                : 'documents.berita_acara_arsip';
+
+            return $this->pdf->download(view($pdfView, $data), 'laporan-'.$report->id.'.pdf');
         }
 
-        return $view;
+        return view('documents.arsip_preview', $data);
     }
 
     public function harian(Request $request): View
@@ -495,7 +569,12 @@ class ExamReportController extends Controller
 
         $today = now()->toDateString();
         $requested = $request->query('tanggal');
-        $tanggal = is_string($requested) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $requested)
+        // Regex saja tidak cukup: 2026-02-30 lolos pola tapi bukan tanggal
+        // nyata — cekdate menolaknya supaya tidak rollover senyap ke Maret.
+        $valid = is_string($requested)
+            && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $requested, $m) === 1
+            && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+        $tanggal = $valid
             ? $requested
             : (in_array($today, $tanggalTersedia, true) ? $today : ($tanggalTersedia[0] ?? $today));
 
@@ -600,6 +679,21 @@ class ExamReportController extends Controller
     }
 
     /**
+     * Berita Acara hanya boleh diisi oleh pengawas yang ditugaskan pada pasangan
+     * jadwal+ruang+sesi tersebut (atau admin/panitia yang tidak dibatasi scope).
+     * Sama seperti monitor ujian — tanpa penugasan, daftar pasangan kosong dan
+     * akses ditolak, bukan dibuka ke seluruh ruangan.
+     */
+    private function authorizeProctorPair(User $user, int $scheduleId, int $roomId, int $sessionId): void
+    {
+        abort_unless(
+            ProctorScope::resolve($user)->allowsAttempt($scheduleId, $roomId, $sessionId),
+            403,
+            'Anda tidak ditugaskan sebagai pengawas untuk ruang dan sesi ini.'
+        );
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function present(ExamOfficialReport $report): array
@@ -652,7 +746,7 @@ class ExamReportController extends Controller
             'proctor_name' => ['nullable', 'string', 'max:150'],
             'supervisor_nip' => ['nullable', 'string', 'max:50'],
             'absences' => ['nullable', 'array'],
-            'absences.*.student_id' => ['required', 'integer'],
+            'absences.*.student_id' => ['required', 'integer', 'distinct'],
             'absences.*.reason' => ['required', Rule::in(ExamReportService::REASONS)],
             'absences.*.note' => ['nullable', 'string', 'max:255'],
             'supervisors' => ['nullable', 'array'],
@@ -672,8 +766,27 @@ class ExamReportController extends Controller
      */
     private function beritaAcaraContext(array $validated): array
     {
+        $schedule = ExamSchedule::with('questionBank.subject')->findOrFail($validated['schedule_id']);
+
+        abort_unless(
+            in_array($schedule->status, ['active', 'completed'], true),
+            422,
+            'Berita Acara hanya dapat diisi untuk jadwal yang aktif atau telah selesai.'
+        );
+
+        // Tanggal Berita Acara adalah tanggal pelaksanaan jadwal, bukan tanggal
+        // bebas pilihan — tanggal lain membuat laporan harian melewatkan satuan
+        // ini dan dokumen tercatat sebagai "yatim" di tanggal yang salah.
+        $tanggalJadwal = $schedule->start_time?->toDateString();
+
+        abort_if(
+            $tanggalJadwal !== null && $validated['exam_date'] !== $tanggalJadwal,
+            422,
+            'Tanggal Berita Acara harus sama dengan tanggal pelaksanaan jadwal ('.$tanggalJadwal.').'
+        );
+
         return [
-            'schedule' => ExamSchedule::with('questionBank.subject')->findOrFail($validated['schedule_id']),
+            'schedule' => $schedule,
             'room' => ExamRoom::findOrFail($validated['room_id']),
             'session' => ExamSession::findOrFail($validated['session_id']),
             'exam_date' => $validated['exam_date'],
@@ -727,6 +840,7 @@ class ExamReportController extends Controller
                 ];
             })
             ->filter()
+            ->unique('student_id')
             ->sortBy('participant_number')
             ->values()
             ->all();
@@ -798,6 +912,19 @@ class ExamReportController extends Controller
             'photo_3' => $paths[2] ?? null,
             'content' => $payload,
             'status' => ExamOfficialReport::STATUS_CHECKING,
+            // Kunci dedup untuk unique index: hanya Berita Acara yang mengisinya,
+            // sehingga jenis dokumen lain tetap boleh berulang pada sesi sama.
+            'dedup_key' => implode('-', [
+                $context['schedule']->id,
+                $context['room']->id,
+                $context['session']->id,
+                $context['exam_date'],
+            ]),
+            // Setiap perubahan kembali ke penelaahan: jejak persetujuan dan
+            // alasan koreksi lama tidak boleh ikut terbawa (paritas updatePakta).
+            'approved_by' => null,
+            'approved_at' => null,
+            'correction_reason' => null,
             'exam_date' => $context['exam_date'],
             'reported_at' => now(),
         ];
@@ -813,11 +940,17 @@ class ExamReportController extends Controller
     {
         $paths = [];
 
-        foreach (['foto_1' => 'ba1', 'foto_2' => 'ba2', 'foto_3' => 'ba3'] as $field => $prefix) {
-            $file = $validated[$field] ?? null;
-            $paths[] = $file instanceof UploadedFile
-                ? $this->files->store($file, $prefix)
-                : null;
+        try {
+            foreach (['foto_1' => 'ba1', 'foto_2' => 'ba2', 'foto_3' => 'ba3'] as $field => $prefix) {
+                $file = $validated[$field] ?? null;
+                $paths[] = $file instanceof UploadedFile
+                    ? $this->files->store($file, $prefix)
+                    : null;
+            }
+        } catch (\Throwable $e) {
+            // Berkas yang sudah terlanjur tersimpan tidak boleh jadi yatim.
+            array_map(fn (?string $p) => $this->files->delete($p), $paths);
+            throw $e;
         }
 
         return $paths;

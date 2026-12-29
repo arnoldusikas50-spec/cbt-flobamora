@@ -41,17 +41,29 @@ class DailyExamReportService
             : ExamAttempt::query()
                 ->selectRaw('exam_schedule_id, exam_room_id, exam_session_id, COUNT(*) as total')
                 ->whereIn('exam_schedule_id', $schedules->pluck('id'))
+                // Hanya attempt yang benar-benar berjalan/selesai — attempt
+                // not_started/reset dibuat tetapi tidak pernah login peserta.
+                ->whereIn('status', ['in_progress', 'blocked', 'completed'])
+                ->whereNotNull('started_at')
                 ->groupBy('exam_schedule_id', 'exam_room_id', 'exam_session_id')
                 ->get()
                 ->mapWithKeys(fn ($row) => [
                     "{$row->exam_schedule_id}-{$row->exam_room_id}-{$row->exam_session_id}" => (int) $row->total,
                 ]);
 
+        // Satu query alokasi untuk seluruh laporan: roomSessionPairs dan roster
+        // sebelumnya masing-masing menembak query per jadwal / per pasangan
+        // ruang-sesi (N+1). Pasangan dan roster kini diturunkan di memori dengan
+        // semantik yang sama persis (cakupan kelas bank soal tetap berlaku).
+        $allocations = StudentExamAllocation::with(['student.classroom', 'examRoom', 'examSession'])->get();
+
         $units = collect();
 
         foreach ($schedules as $schedule) {
-            foreach ($this->roomSessionPairs($schedule) as $pair) {
-                $roster = $this->roster($schedule, $pair['room'], $pair['session']);
+            $scope = $this->scopeClassroomIds($schedule);
+
+            foreach ($this->pairsFromAllocations($allocations, $scope) as $pair) {
+                $roster = $this->rosterFromAllocations($allocations, $pair, $scope);
                 $report = $reports->first(
                     fn (ExamOfficialReport $r) => $r->exam_schedule_id === $schedule->id
                         && $r->exam_room_id === $pair['room']
@@ -87,7 +99,7 @@ class DailyExamReportService
      */
     public function roomSessionPairs(ExamSchedule $schedule): array
     {
-        $classroomIds = array_values(array_filter((array) ($schedule->questionBank?->classrooms_scope ?? [])));
+        $classroomIds = $this->scopeClassroomIds($schedule);
 
         $rows = StudentExamAllocation::query()
             ->with(['examRoom:id,name,code', 'examSession:id,name,code'])
@@ -121,7 +133,7 @@ class DailyExamReportService
      */
     public function roster(ExamSchedule $schedule, int $roomId, int $sessionId): Collection
     {
-        $classroomIds = array_values(array_filter((array) ($schedule->questionBank?->classrooms_scope ?? [])));
+        $classroomIds = $this->scopeClassroomIds($schedule);
 
         return Student::query()
             ->with('classroom')
@@ -134,6 +146,67 @@ class DailyExamReportService
             ->when($classroomIds !== [], fn ($q) => $q->whereIn('classroom_id', $classroomIds))
             ->orderBy('name')
             ->get();
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function scopeClassroomIds(ExamSchedule $schedule): array
+    {
+        return array_values(array_filter((array) ($schedule->questionBank?->classrooms_scope ?? [])));
+    }
+
+    /**
+     * Padanan roomSessionPairs() di atas koleksi alokasi yang sudah dimuat —
+     * dipakai build() agar tidak memindai tabel alokasi per jadwal.
+     *
+     * @param  Collection<int, StudentExamAllocation>  $allocations
+     * @param  array<int, int>  $scope
+     * @return array<int, array{room: int, session: int, room_name: string, session_name: string, room_code: ?string, session_code: ?string}>
+     */
+    private function pairsFromAllocations(Collection $allocations, array $scope): array
+    {
+        return $allocations
+            ->filter(fn (StudentExamAllocation $a) => $a->examRoom && $a->examSession)
+            ->when($scope !== [], fn ($c) => $c->filter(
+                fn (StudentExamAllocation $a) => $a->student !== null
+                    && in_array($a->student->classroom_id, $scope, true)
+            ))
+            ->map(fn (StudentExamAllocation $a) => [
+                'room' => (int) $a->exam_room_id,
+                'session' => (int) $a->exam_session_id,
+                'room_name' => $a->examRoom->name,
+                'room_code' => $a->examRoom->code,
+                'session_name' => $a->examSession->name,
+                'session_code' => $a->examSession->code,
+            ])
+            ->unique(fn ($p) => "{$p['room']}-{$p['session']}")
+            ->sortBy(fn (array $p) => [$p['room_name'], $p['session_name']])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Padanan roster() di atas koleksi alokasi yang sudah dimuat.
+     *
+     * @param  Collection<int, StudentExamAllocation>  $allocations
+     * @param  array{room: int, session: int}  $pair
+     * @param  array<int, int>  $scope
+     * @return Collection<int, Student>
+     */
+    private function rosterFromAllocations(Collection $allocations, array $pair, array $scope): Collection
+    {
+        return $allocations
+            ->filter(fn (StudentExamAllocation $a) => (int) $a->exam_room_id === $pair['room']
+                && (int) $a->exam_session_id === $pair['session'])
+            ->pluck('student')
+            ->filter()
+            ->when($scope !== [], fn ($c) => $c->filter(
+                fn (Student $s) => in_array($s->classroom_id, $scope, true)
+            ))
+            ->unique('id')
+            ->sortBy(fn (Student $s) => mb_strtolower($s->name))
+            ->values();
     }
 
     /**
@@ -185,10 +258,15 @@ class DailyExamReportService
 
     private function perSubject(Collection $units): array
     {
+        // Jadwal tanpa mapel tidak digabung ke satu baris "-": labelnya jatuh ke
+        // judul jadwal supaya angka per-mapel tidak menyesatkan.
         return $units
-            ->groupBy('subject')
+            ->map(fn (array $u) => $u + [
+                'mapel' => ($u['subject'] ?? '-') === '-' ? $u['schedule_title'] : $u['subject'],
+            ])
+            ->groupBy('mapel')
             ->map(fn (Collection $group) => [
-                'subject' => $group->first()['subject'],
+                'subject' => $group->first()['mapel'],
                 'peserta' => (int) $group->sum('roster_count'),
                 'seharusnya' => (int) $group->sum('expected'),
                 'hadir' => (int) $group->sum('present'),
@@ -334,6 +412,16 @@ class DailyExamReportService
         $selisih = $units->filter(fn (array $u) => $u['selisih'] !== 0)->count();
         $tidakLengkap = $units->filter(fn (array $u) => $u['ada_berita_acara'] && ! $u['lengkap'])->count();
 
+        // Cross-check klaim Berita Acara (present) terhadap jejak login nyata
+        // (started): hadir tanpa attempt = klaim tanpa bukti; attempt tanpa
+        // status hadir = siswa masuk tetapi tidak tercatat di BA.
+        $klaimLebih = $units->filter(
+            fn (array $u) => $u['ada_berita_acara'] && $u['started'] > 0 && $u['present'] > $u['started']
+        )->count();
+        $loginTakTercatat = $units->filter(
+            fn (array $u) => $u['ada_berita_acara'] && $u['started'] > $u['present']
+        )->count();
+
         $catatan = [];
 
         if ($kosong > 0) {
@@ -346,6 +434,14 @@ class DailyExamReportService
 
         if ($selisih > 0) {
             $catatan[] = "{$selisih} sesi memiliki selisih jumlah hadir+tidak hadir dengan jumlah seharusnya.";
+        }
+
+        if ($klaimLebih > 0) {
+            $catatan[] = "{$klaimLebih} sesi mencatat hadir lebih banyak daripada siswa yang benar-benar memulai ujian.";
+        }
+
+        if ($loginTakTercatat > 0) {
+            $catatan[] = "{$loginTakTercatat} sesi memiliki siswa yang memulai ujian tetapi tidak tercatat hadir pada Berita Acara.";
         }
 
         return $catatan === [] ? 'Pelaksanaan tercatat lengkap untuk seluruh sesi pada tanggal ini.' : implode(' ', $catatan);
