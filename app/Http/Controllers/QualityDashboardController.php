@@ -57,7 +57,7 @@ class QualityDashboardController extends Controller
 
         // Kualitas dihitung per bank yang boleh dilihat user ini; guru tidak mendapat
         // angka (dan nama bank) milik guru lain.
-        $query = QuestionBank::withCount('questions')->dapatDilihat($request->user());
+        $query = QuestionBank::withCount('questions')->reguler()->dapatDilihat($request->user());
 
         if ($request->filled('search')) {
             $search = $request->input('search');

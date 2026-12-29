@@ -35,7 +35,13 @@ class SimpanJawabanAction
             throw new InvalidArgumentException('Sesi ujian tidak aktif.');
         }
 
-        if ($attempt->isExpired()) {
+        if ($attempt->isMultiSection()) {
+            $activeSection = $attempt->activeSection();
+            if ($activeSection && $activeSection->isExpired()) {
+                (new SelesaiBagianAction)->execute($attempt, $activeSection);
+                throw new InvalidArgumentException('Waktu pengerjaan bagian ini telah habis dan otomatis beralih ke bagian berikutnya.');
+            }
+        } elseif ($attempt->isExpired()) {
             // Finalisasi idempoten (paritas AutoCloseExpiredExams): attempt ditutup
             // sekaligus dinilai, agar tidak ada status 'completed' tanpa ExamResult.
             (new SelesaiUjianAction)->execute($attempt);

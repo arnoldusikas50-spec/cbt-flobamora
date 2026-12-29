@@ -91,6 +91,12 @@ class StoreExamScheduleRequest extends FormRequest
             'require_token' => ['nullable', 'boolean'],
             'token' => ['nullable', 'string', 'max:10'],
             'remedial_max_attempts' => ['nullable', 'integer', 'min:0', 'max:5'],
+            'survey_sections' => ['nullable', 'array'],
+            'survey_sections.*.question_bank_id' => ['required_with:survey_sections', 'integer', 'exists:question_banks,id'],
+            'survey_sections.*.urutan' => ['nullable', 'integer', 'in:0,2,3,4,5'],
+            'survey_sections.*.duration_minutes' => ['required_with:survey_sections', 'integer', 'min:1', 'max:180'],
+            'survey_sections.*.randomize_questions' => ['nullable', 'boolean'],
+            'survey_sections.*.wajib_selesai' => ['nullable', 'boolean'],
         ];
     }
 
@@ -104,6 +110,31 @@ class StoreExamScheduleRequest extends FormRequest
                     $bank = QuestionBank::find($bankId);
                     if ($bank && (int) $bank->subject_id !== $subjectId) {
                         $validator->errors()->add('question_bank_id', 'Bank soal yang dipilih tidak sesuai dengan mata pelajaran terpilih.');
+                    }
+                }
+
+                $sections = $this->input('survey_sections', []);
+                if (is_array($sections) && $sections !== []) {
+                    $seen = [];
+                    foreach ($sections as $idx => $sec) {
+                        $secBankId = (int) ($sec['question_bank_id'] ?? 0);
+                        if ($secBankId <= 0) {
+                            continue;
+                        }
+                        if ($secBankId === $bankId) {
+                            $validator->errors()->add("survey_sections.{$idx}.question_bank_id", 'Bank survei tidak boleh sama dengan bank soal ujian utama.');
+                            continue;
+                        }
+                        if (in_array($secBankId, $seen, true)) {
+                            $validator->errors()->add("survey_sections.{$idx}.question_bank_id", 'Bank survei yang sama tidak boleh ditambahkan lebih dari sekali.');
+                            continue;
+                        }
+                        $seen[] = $secBankId;
+
+                        $secBank = QuestionBank::find($secBankId);
+                        if ($secBank && ! $secBank->isSurvey()) {
+                            $validator->errors()->add("survey_sections.{$idx}.question_bank_id", 'Hanya bank berkategori Survei Karakter atau Sulingjar yang dapat ditautkan sebagai bagian survei.');
+                        }
                     }
                 }
             },

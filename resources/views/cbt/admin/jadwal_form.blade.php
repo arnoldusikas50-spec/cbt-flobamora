@@ -47,6 +47,24 @@
         'monitor_pelanggaran'   => $schedule ? (bool) $schedule->monitor_pelanggaran : true,
         'auto_block_violations' => $schedule ? (bool) $schedule->auto_block_violations : false,
     ];
+
+    $surveyBanksList = ($surveyBanks ?? collect())->map(fn ($b) => [
+        'id'              => (string) $b->id,
+        'code'            => (string) $b->code,
+        'name'            => (string) $b->name,
+        'label'           => $b->labelTampil(),
+        'kategori_bank'   => (string) $b->kategori_bank,
+        'kategori_label'  => \App\Support\SurveiDimensi::labelKategori($b->kategori_bank),
+        'questions_count' => (int) ($b->questions_count ?? 0),
+    ])->values();
+
+    $initialSurveySections = ($schedule?->sections ?? collect())->map(fn ($s) => [
+        'question_bank_id'    => (string) $s->question_bank_id,
+        'urutan'              => (int) $s->urutan > 1 ? 2 : 0,
+        'duration_minutes'    => (int) $s->duration_minutes,
+        'randomize_questions' => (bool) $s->randomize_questions,
+        'wajib_selesai'       => (bool) $s->wajib_selesai,
+    ])->values();
 @endphp
 
 @section('title'){{ $judulHalaman }}@endsection
@@ -398,6 +416,81 @@
                 </fieldset>
             </section>
 
+            {{-- Seksi 4: Integrasi Survei Karakter / Sulingjar (Opsional) --}}
+            <section class="p-5">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/10 text-xs font-bold text-emerald-600">4</span>
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Integrasi Survei Karakter / Sulingjar (Opsional)</h3>
+                            <p class="text-[0.7rem] text-ink-muted">Gabungkan instrumen survei ke jadwal ini dengan <strong>durasi/timer terpisah</strong>. Skor survei tidak memengaruhi nilai ujian utama.</p>
+                        </div>
+                    </div>
+                    <button type="button" @click="tambahSurvei()"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                        <i class="ri ri-add-line"></i> Tambah Survei
+                    </button>
+                </div>
+
+                <template x-if="surveySections.length === 0">
+                    <div class="rounded-xl border border-dashed border-line-strong bg-surface-muted/40 px-4 py-4 text-center text-xs text-ink-muted">
+                        Belum ada survei terintegrasi. Jadwal ini hanya menjalankan ujian utama
+                        (<strong class="text-ink-strong" x-text="(Number(form.duration_minutes) || 0) + ' menit'"></strong>).
+                    </div>
+                </template>
+
+                <div class="space-y-3" x-show="surveySections.length > 0" x-cloak>
+                    <template x-for="(sec, idx) in surveySections" :key="idx">
+                        <div class="grid grid-cols-12 items-end gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-xs">
+                            <div class="col-span-12 md:col-span-5">
+                                <label class="mb-1 block text-[11px] font-semibold text-ink-strong">Bank Soal Survei</label>
+                                <select x-model="sec.question_bank_id"
+                                        class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong">
+                                    <option value="">— Pilih Bank Survei —</option>
+                                    <template x-for="sb in surveyBanks" :key="sb.id">
+                                        <option :value="sb.id" x-text="sb.label + ' (' + sb.kategori_label + ' • ' + sb.questions_count + ' butir)'"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div class="col-span-6 md:col-span-3">
+                                <label class="mb-1 block text-[11px] font-semibold text-ink-strong">Urutan Pengerjaan</label>
+                                <select x-model.number="sec.urutan"
+                                        class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong">
+                                    <option value="0">Sebelum Ujian Utama</option>
+                                    <option value="2">Setelah Ujian Utama</option>
+                                </select>
+                            </div>
+                            <div class="col-span-4 md:col-span-2">
+                                <label class="mb-1 block text-[11px] font-semibold text-ink-strong">Durasi (menit)</label>
+                                <input type="number" min="1" max="180" x-model.number="sec.duration_minutes"
+                                       class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs font-bold font-mono text-ink-strong">
+                            </div>
+                            <div class="col-span-2 md:col-span-2 flex items-center justify-end gap-2">
+                                <label class="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-ink-muted" title="Acak urutan pernyataan (opsi skala tetap berurutan)">
+                                    <input type="checkbox" x-model="sec.randomize_questions" class="h-3.5 w-3.5 rounded border-line-strong accent-emerald-600">
+                                    <span>Acak</span>
+                                </label>
+                                <button type="button" @click="hapusSurvei(idx)"
+                                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50"
+                                        title="Hapus survei dari jadwal">
+                                    <i class="ri ri-delete-bin-line text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 ring-1 ring-emerald-200">
+                        <span>
+                            <i class="ri ri-time-line me-1"></i>
+                            Total Estimasi Waktu:
+                            <strong x-text="totalEstimasiMenit + ' menit'"></strong>
+                            <span class="text-emerald-700/80" x-text="'(Ujian Utama ' + (Number(form.duration_minutes) || 0) + 'm + Survei ' + totalSurveiMenit + 'm)'"></span>
+                        </span>
+                        <span class="text-[11px] text-emerald-700">Masing-masing bagian memiliki timer terpisah.</span>
+                    </div>
+                </div>
+            </section>
+
             {{-- Footer Aksi --}}
             <div class="flex flex-col-reverse items-stretch justify-between gap-2 bg-surface-muted/60 px-5 py-3.5 sm:flex-row sm:items-center">
                 <p class="text-[0.7rem] text-ink-muted">
@@ -426,12 +519,39 @@ function jadwalFormPage() {
     const redirectUrl = @json(route('cbt.admin.jadwal'));
     const allSubjects = @json($subjectsList);
     const allBanks = @json($banksList);
+    const allSurveyBanks = @json($surveyBanksList);
 
     return {
         loading: false,
         errorMsg: '',
         selectedSubjectId: @json($initialSubjectId),
         form: @json($dataForm),
+        surveyBanks: allSurveyBanks,
+        surveySections: @json($initialSurveySections),
+
+        get totalSurveiMenit() {
+            return this.surveySections
+                .filter(s => s.question_bank_id)
+                .reduce((sum, s) => sum + (Number(s.duration_minutes) || 0), 0);
+        },
+
+        get totalEstimasiMenit() {
+            return (Number(this.form.duration_minutes) || 0) + this.totalSurveiMenit;
+        },
+
+        tambahSurvei() {
+            this.surveySections.push({
+                question_bank_id: '',
+                urutan: 0,
+                duration_minutes: 20,
+                randomize_questions: false,
+                wajib_selesai: true,
+            });
+        },
+
+        hapusSurvei(idx) {
+            this.surveySections.splice(idx, 1);
+        },
 
         get filteredBanks() {
             if (!this.selectedSubjectId) return [];
@@ -462,6 +582,15 @@ function jadwalFormPage() {
                 if (p[k] === '' || p[k] === undefined) p[k] = null;
             });
             if (p.kkm === '' || p.kkm === undefined) p.kkm = null;
+            p.survey_sections = this.surveySections
+                .filter(s => s.question_bank_id)
+                .map(s => ({
+                    question_bank_id: Number(s.question_bank_id),
+                    urutan: Number(s.urutan) || 0,
+                    duration_minutes: Math.max(1, Number(s.duration_minutes) || 20),
+                    randomize_questions: Boolean(s.randomize_questions),
+                    wajib_selesai: Boolean(s.wajib_selesai ?? true),
+                }));
             return p;
         },
 

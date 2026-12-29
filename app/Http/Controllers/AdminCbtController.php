@@ -536,6 +536,14 @@ class AdminCbtController extends Controller
         if ($request->filled('subtes')) {
             $query->where('subtes_code', $request->input('subtes'));
         }
+        if ($request->filled('kategori')) {
+            $kat = strtolower(trim((string) $request->input('kategori')));
+            if ($kat === 'reguler') {
+                $query->reguler();
+            } elseif (in_array($kat, ['survei_karakter', 'sulingjar'], true)) {
+                $query->where('kategori_bank', $kat);
+            }
+        }
         if ($request->filled('jenis')) {
             $query->where('exam_type_id', $request->integer('jenis'));
         }
@@ -608,6 +616,7 @@ class AdminCbtController extends Controller
                 'questionBank.subject',
                 'questionBank.teacher',
                 'questionBank.questions',
+                'sections.questionBank',
                 'examType',
                 'academicYear',
                 'academicSemester',
@@ -705,7 +714,7 @@ class AdminCbtController extends Controller
      */
     private function renderJadwalForm(Request $request, ?ExamSchedule $schedule = null): View
     {
-        $schedule?->loadMissing('questionBank');
+        $schedule?->loadMissing(['questionBank', 'sections.questionBank']);
         $tpActive = AcademicYear::where('is_active', true)->first();
         $smtActive = AcademicSemester::where('is_active', true)->first();
 
@@ -713,6 +722,7 @@ class AdminCbtController extends Controller
         // jadwal, jadwal yang sedang diedit tidak ikut dihitung supaya banknya sendiri
         // tidak tampak "sudah dijadwalkan".
         $banks = QuestionBank::dapatDilihat($request->user())
+            ->reguler()
             ->withCount(['examSchedules as scheduled_count' => function ($query) use ($schedule) {
                 if ($schedule) {
                     $query->whereKeyNot($schedule->getKey());
@@ -721,10 +731,18 @@ class AdminCbtController extends Controller
             ->orderBy('code')
             ->get();
 
+        $surveyBanks = QuestionBank::dapatDilihat($request->user())
+            ->survei()
+            ->withCount('questions')
+            ->orderBy('kategori_bank')
+            ->orderBy('code')
+            ->get();
+
         return view('cbt.admin.jadwal_form', [
             'schedule'          => $schedule,
             'subjects'          => Subject::orderBy('name')->get(),
             'banks'             => $banks,
+            'surveyBanks'       => $surveyBanks,
             'examTypes'         => ExamType::ordered(false),
             'academicYears'     => AcademicYear::orderByDesc('year')->get(),
             'academicSemesters' => AcademicSemester::orderBy('semester')->get(),

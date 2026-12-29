@@ -305,6 +305,7 @@ class StoreQuestionBankRequest extends FormRequest
             'kartu_soal_id' => ['nullable', 'integer', 'exists:cbt_kartu_soal,id'],
             'level' => ['nullable', 'string', 'max:20'],
             'subtes_code' => ['nullable', 'string', 'max:50'],
+            'kategori_bank' => ['nullable', 'string', 'in:reguler,survei_karakter,sulingjar'],
             'soal_agama' => ['nullable', 'string', 'max:50'],
             'kkm' => ['nullable', 'integer', 'min:0', 'max:100'],
             'classrooms_scope' => ['nullable', 'array'],

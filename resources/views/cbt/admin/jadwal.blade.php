@@ -265,6 +265,11 @@
                                     <div class="whitespace-nowrap text-[0.7rem] text-ink-muted">
                                         <i class="ri ri-calendar-event-line me-1" aria-hidden="true"></i>{{ $s->start_time?->format('d/m/Y H:i') }} s.d. {{ $s->end_time?->format('d/m/Y H:i') }}
                                         <span class="mx-1">&bull;</span>{{ $s->duration_minutes }} mnt
+                                        @if($s->sections->isNotEmpty())
+                                            <span class="ms-1 inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">
+                                                <i class="ri ri-survey-line" aria-hidden="true"></i>+ Survei {{ $s->sections->sum('duration_minutes') }} mnt
+                                            </span>
+                                        @endif
                                         <span class="mx-1">&bull;</span>Jam ke-{{ (int) $s->jam_ke }}
                                     </div>
                                 </td>
@@ -320,6 +325,13 @@
                                             <i class="ri ri-computer-line" aria-hidden="true"></i>
                                             <span class="sr-only">Monitor pengawas</span>
                                         </a>
+                                        @if($s->sections->isNotEmpty())
+                                            <a href="{{ route('cbt.admin.jadwal.laporan_survei', $s->id) }}"
+                                               class="{{ $aksiBase }} cursor-pointer no-underline border-emerald-500/25 bg-emerald-500/10 text-emerald-700 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white dark:text-emerald-400" title="Laporan Survei Karakter / Sulingjar">
+                                                <i class="ri ri-bar-chart-grouped-line" aria-hidden="true"></i>
+                                                <span class="sr-only">Laporan Survei</span>
+                                            </a>
+                                        @endif
                                         @if($canManage)
                                             <a href="{{ route('cbt.admin.jadwal.edit', $s->id) }}" class="{{ $aksiBase }} cursor-pointer no-underline border-violet-500/25 bg-violet-500/10 text-violet-700 hover:border-violet-600 hover:bg-violet-600 hover:text-white dark:text-violet-400" title="Ubah jadwal">
                                                 <i class="ri ri-edit-fill" aria-hidden="true"></i>

@@ -302,7 +302,11 @@ class QuestionBankController extends Controller
         $bank = $this->bankBerwenang($id, ['questions' => fn ($q) => $q->orderBy('number'), 'subject', 'teacher']);
 
         if ($request->input('view') === 'html' || $request->header('X-Requested-View') === 'html') {
-            return view('cbt.banksoal.detail', $this->detailData($bank));
+            if ($bank->isSurvey()) {
+            return view('cbt.banksoal.detail_survei', $this->detailData($bank));
+        }
+
+        return view('cbt.banksoal.detail', $this->detailData($bank));
         }
 
         return response()->json([
@@ -324,6 +328,10 @@ class QuestionBankController extends Controller
             'examType',
             'examSchedules',
         ]);
+
+        if ($bank->isSurvey()) {
+            return view('cbt.banksoal.detail_survei', $this->detailData($bank));
+        }
 
         return view('cbt.banksoal.detail', $this->detailData($bank));
     }
@@ -861,6 +869,25 @@ class QuestionBankController extends Controller
         }
 
         $questions = $bank->questions;
+        $isLocked = $this->isBankLockedBySchedule($bank);
+
+        // Bank survei (Karakter / Sulingjar) memakai editor pernyataan reflektif khusus
+        // tanpa kunci jawaban benar/salah, bobot nilai, maupun taksonomi Bloom.
+        if ($bank->isSurvey()) {
+            $dimensiOptions = \App\Support\SurveiDimensi::dimensiUntuk((string) $bank->kategori_bank);
+            $presetOpsi = \App\Support\SurveiDimensi::presetOpsi();
+            $quotas = $bank->getPlannedQuotas();
+
+            return view('cbt.banksoal.soal_survei', compact(
+                'bank',
+                'questions',
+                'dimensiOptions',
+                'presetOpsi',
+                'quotas',
+                'isLocked'
+            ));
+        }
+
         $activeType = (string) $request->query('tab', '1'); // 1=PG, 2=PGK, 3=Jodoh, 4=Isian, 5=Esai
         $activeNumber = (int) $request->query('no', 1);
 

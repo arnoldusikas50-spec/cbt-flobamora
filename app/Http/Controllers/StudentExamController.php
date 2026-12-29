@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Exam\CatatPelanggaranAction;
 use App\Actions\Exam\MulaiUjianAction;
+use App\Actions\Exam\SelesaiBagianAction;
 use App\Actions\Exam\SelesaiUjianAction;
 use App\Actions\Exam\SimpanJawabanAction;
 use App\Actions\Exam\ToggleRaguAction;
@@ -123,6 +124,7 @@ class StudentExamController extends Controller
 
         $jadwalSaya = ExamSchedule::with([
             'examType',
+            'activeSections.questionBank',
             // Hitungan butir yang benar-benar dikirim ujian, bukan kembali ke
             // total_questions bank yang dihitung sebelum butir disembunyikan.
             'questionBank' => fn ($q) => $q->with(['subject', 'teacher'])->withCount([
@@ -401,6 +403,62 @@ class StudentExamController extends Controller
                 ->with('info', 'Sesi ujian ini belum dimulai atau baru direset pengawas. Silakan masuk kembali dari halaman jadwal.');
         }
 
+        // Jika attempt multi-bagian dan bagian aktif saat ini adalah Survei
+        // (Karakter / Sulingjar), tampilkan antarmuka reflektif khusus dengan timer
+        // independen agar pengalaman siswa tenang dan tidak tercampur layar ujian PG.
+        if (! $isRemedial && $attempt->isMultiSection()) {
+            $activeSection = $attempt->activeSection();
+
+            if (! $activeSection) {
+                $transition = (new SelesaiBagianAction)->execute($attempt);
+                if ($transition['finished_exam']) {
+                    return redirect()->route('cbt.view_hasil', ['attemptId' => $attempt->id]);
+                }
+                $activeSection = $transition['next_section'];
+            }
+
+            if ($activeSection && $activeSection->isExpired()) {
+                $transition = (new SelesaiBagianAction)->execute($attempt, $activeSection);
+                if ($transition['finished_exam']) {
+                    return redirect()->route('cbt.view_hasil', ['attemptId' => $attempt->id]);
+                }
+                $activeSection = $transition['next_section'];
+            }
+
+            if ($activeSection && $activeSection->isSurvey()) {
+                $sectionIds = $activeSection->idButir();
+                $surveyQuestions = Question::query()
+                    ->whereIn('id', $sectionIds)
+                    ->get()
+                    ->sortBy(fn ($q) => array_search((int) $q->id, $sectionIds, true))
+                    ->values();
+
+                $savedSurveyAnswers = $attempt->answers
+                    ->whereIn('question_id', $sectionIds)
+                    ->mapWithKeys(fn ($ans) => [(int) $ans->question_id => is_array($ans->answer) ? ($ans->answer[0] ?? '') : (string) ($ans->answer ?? '')])
+                    ->all();
+
+                $allSections = $attempt->sections()->with('questionBank')->orderBy('urutan')->get();
+                $nextSection = $allSections->first(fn ($s) => $s->status === 'not_started');
+
+                return response()
+                    ->view('cbt.ujian_survei', [
+                        'attempt' => $attempt,
+                        'activeSection' => $activeSection,
+                        'allSections' => $allSections,
+                        'nextSection' => $nextSection,
+                        'surveyQuestions' => $surveyQuestions,
+                        'savedSurveyAnswers' => $savedSurveyAnswers,
+                        'remainingSeconds' => $activeSection->getRemainingSeconds(),
+                    ])
+                    ->withHeaders([
+                        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                        'Pragma' => 'no-cache',
+                        'Expires' => '0',
+                    ]);
+            }
+        }
+
         // Jawaban PG/PGK tersimpan sebagai huruf kanonik; peta navigator dan
         // preselect opsi bekerja dalam huruf tampilan, jadi diterjemahkan di sini.
         $acakOpsi = (bool) $attempt->examSchedule?->randomize_options;
@@ -439,7 +497,7 @@ class StudentExamController extends Controller
      */
     public function showHasil(Request $request, int $attemptId): View|Response
     {
-        $attempt = ExamAttempt::with(['examSchedule.questionBank.subject', 'examSchedule.examType', 'student.classroom', 'result'])->findOrFail($attemptId);
+        $attempt = ExamAttempt::with(['examSchedule.questionBank.subject', 'examSchedule.examType', 'examSchedule.sections.questionBank', 'student.classroom', 'result'])->findOrFail($attemptId);
         $this->authorizeAttempt($request, $attempt);
         $result = $attempt->result;
 
@@ -519,7 +577,15 @@ class StudentExamController extends Controller
         $this->authorizeAttempt($request, $attempt);
         $this->authorizeAttemptToken($request, $attempt);
 
-        if ($attempt->status !== 'in_progress' || $attempt->isExpired()) {
+        if ($attempt->status !== 'in_progress') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi ujian tidak aktif.',
+            ], 403);
+        }
+
+        $activeSection = $attempt->isMultiSection() ? $attempt->activeSection() : null;
+        if ($activeSection ? $activeSection->isExpired() : $attempt->isExpired()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Sesi ujian tidak aktif atau waktu telah habis.',
@@ -574,6 +640,7 @@ class StudentExamController extends Controller
         $benihOpsi = $attempt->id.'-'.$question->id;
 
         if (! $tampilanKhusus
+            && ! $question->isSurvey()
             && (bool) $attempt->examSchedule?->randomize_options
             && in_array($question->question_type, [QuestionType::SINGLE_CHOICE, QuestionType::MULTIPLE_CHOICE], true)) {
             $opsiAcak = PengacakOpsi::opsiTampil($question->options, $benihOpsi);
@@ -583,11 +650,15 @@ class StudentExamController extends Controller
             }
         }
 
+        $remainingSeconds = $activeSection ? $activeSection->getRemainingSeconds() : $attempt->getRemainingSeconds();
+
         return response()->json([
             'success' => true,
             'data' => [
                 'id' => $question->id,
                 'type' => $question->question_type->value,
+                'is_survey' => $question->isSurvey(),
+                'survey_options' => $question->isSurvey() ? $question->opsiSurveiNormal() : null,
                 'number' => $question->number,
                 'stimulus' => $question->stimulus ?: $question->parent?->stimulus,
                 'has_stimulus_group' => $question->parent_id !== null,
@@ -600,7 +671,7 @@ class StudentExamController extends Controller
                 'pgkk' => $pgkk,
                 'saved_answer' => $savedPayload,
                 'is_doubtful' => (bool) $savedAnswer?->is_doubtful,
-                'remaining_seconds' => $attempt->getRemainingSeconds(),
+                'remaining_seconds' => $remainingSeconds,
             ],
         ]);
     }
@@ -887,6 +958,34 @@ class StudentExamController extends Controller
             }
         }
 
+        // Jika attempt multi-bagian dan masih ada bagian survei setelah ujian utama
+        // (mis. Ekonomi 60m -> Sulingjar 20m), tutup bagian utama dan arahkan siswa
+        // ke bagian survei berikutnya dengan timer penuh.
+        if ($attempt->isMultiSection()) {
+            $activeSection = $attempt->activeSection();
+            $hasPendingAfter = $attempt->sections()
+                ->where('status', 'not_started')
+                ->when($activeSection, fn ($q) => $q->where('id', '!=', $activeSection->id))
+                ->exists();
+
+            if ($hasPendingAfter) {
+                $transition = (new SelesaiBagianAction)->execute($attempt, $activeSection);
+                if (! $transition['finished_exam']) {
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Ujian utama selesai. Melanjutkan ke bagian survei berikutnya.',
+                        'data' => [
+                            'attempt_id' => $attempt->id,
+                            'status' => 'in_progress',
+                            'finished_exam' => false,
+                            'next_section_id' => $transition['next_section']?->id,
+                            'redirect' => route('cbt.view_ujian', ['attemptId' => $attempt->id]),
+                        ],
+                    ]);
+                }
+            }
+        }
+
         $result = $action->execute($attempt);
 
         // Hitung ulang nilai jadwal diantrekan ke worker `scoring` (G22/FR-SC-02)
@@ -922,6 +1021,58 @@ class StudentExamController extends Controller
                 'show_results' => (bool) $schedule?->show_results,
                 'score' => $schedule?->show_results ? $result->final_score : null,
                 'redirect' => route('cbt.view_hasil_aktif'),
+            ],
+        ]);
+    }
+
+    /**
+     * Selesaikan bagian aktif pada jadwal multi-bagian (mis. Sulingjar selesai ->
+     * mulai timer penuh Ekonomi 60 menit).
+     */
+    public function finishSection(Request $request, int $attemptId, SelesaiBagianAction $action): JsonResponse
+    {
+        $attempt = ExamAttempt::findOrFail($attemptId);
+        $this->authorizeAttempt($request, $attempt);
+        $this->authorizeAttemptToken($request, $attempt);
+
+        if ($attempt->status === 'blocked') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi ujian terkunci. Hubungi pengawas ruang.',
+            ], 422);
+        }
+
+        $sectionId = (int) $request->input('section_id', 0);
+        $targetSection = $sectionId > 0
+            ? $attempt->sections()->where('id', $sectionId)->first()
+            : $attempt->activeSection();
+
+        $transition = $action->execute($attempt, $targetSection);
+
+        if ($transition['finished_exam']) {
+            RecalculateExamScheduleScore::dispatch($attempt->exam_schedule_id);
+            if ($request->hasSession()) {
+                $request->session()->forget('cbt_active_attempt_id');
+                $request->session()->put('cbt_last_result_attempt_id', $attempt->id);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Seluruh rangkaian ujian telah selesai.',
+                'data' => [
+                    'finished_exam' => true,
+                    'redirect' => route('cbt.view_hasil', ['attemptId' => $attempt->id]),
+                ],
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bagian selesai. Melanjutkan ke bagian berikutnya.',
+            'data' => [
+                'finished_exam' => false,
+                'next_section_id' => $transition['next_section']?->id,
+                'redirect' => route('cbt.view_ujian', ['attemptId' => $attempt->id]),
             ],
         ]);
     }

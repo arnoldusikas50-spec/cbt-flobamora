@@ -148,7 +148,7 @@
                                         </div>
                                         <div class="min-w-0">
                                             <p class="text-[11px] text-slate-500 font-medium">Alokasi Waktu</p>
-                                            <p class="font-extrabold text-slate-800 tabular-nums">{{ $schedule->duration_minutes }} Menit</p>
+                                            <p class="font-extrabold text-slate-800 tabular-nums">{{ $schedule->totalEstimatedDurationMinutes() }} Menit</p>
                                         </div>
                                     </div>
                                     <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 flex items-center gap-3">
@@ -161,6 +161,28 @@
                                         </div>
                                     </div>
                                 </div>
+
+                                @php $rencanaBagian = $schedule->orderedSectionsPlan(); @endphp
+                                @if(count($rencanaBagian) > 1)
+                                    <div class="rounded-2xl border border-emerald-200/90 bg-emerald-50/70 p-3.5 text-xs">
+                                        <p class="font-bold text-emerald-800 mb-2 flex items-center gap-1.5">
+                                            <i class="ri ri-survey-line"></i> Rangkaian Pengerjaan (Timer Terpisah)
+                                        </p>
+                                        <div class="space-y-1.5">
+                                            @foreach($rencanaBagian as $idxBag => $bag)
+                                                <div class="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 border border-emerald-100">
+                                                    <span class="font-semibold text-slate-800">
+                                                        {{ $idxBag + 1 }}. {{ $bag['title'] }}
+                                                        @if($bag['type'] === 'survey')
+                                                            <span class="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Survei</span>
+                                                        @endif
+                                                    </span>
+                                                    <span class="font-mono font-bold text-emerald-700 shrink-0">{{ $bag['duration_minutes'] }} menit</span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
 
                             {{-- Kolom Kanan: Identitas Peserta --}}

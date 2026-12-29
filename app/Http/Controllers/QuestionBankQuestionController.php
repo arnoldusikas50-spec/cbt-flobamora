@@ -922,6 +922,132 @@ class QuestionBankQuestionController extends Controller
         return $asal.$dir.'/'.$location;
     }
 
+    /**
+     * Simpan butir survei reflektif (Skala Likert, Frekuensi, Pilihan Kondisi, Ya/Tidak).
+     * Butir survei tidak memiliki kunci jawaban benar/salah, bobot nilai, maupun level Bloom.
+     */
+    public function saveSurveiSoalAjax(Request $request): JsonResponse
+    {
+        $bankId = (int) $request->input('bank_id');
+        $bank = $this->bankBerwenang($bankId);
+
+        if (! $bank->isSurvey()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Bank soal ini bukan bank survei karakter / Sulingjar.',
+            ], 422);
+        }
+
+        if ($this->isBankLockedBySchedule($bank)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Bank survei sedang aktif dipakai jadwal ujian.',
+            ], 422);
+        }
+
+        $number = max(1, (int) $request->input('nomor_soal', 1));
+        $tipeRaw = strtolower(trim((string) $request->input('tipe_survei', 'likert')));
+        $typeEnum = match ($tipeRaw) {
+            'frekuensi', '7' => QuestionType::FREKUENSI,
+            'kondisi', '8' => QuestionType::KONDISI,
+            'ya_tidak', '9' => QuestionType::YA_TIDAK,
+            default => QuestionType::LIKERT,
+        };
+
+        $pernyataan = trim((string) $request->input('soal', ''));
+        if ($pernyataan === '' || trim(strip_tags($pernyataan)) === '') {
+            return response()->json([
+                'status' => false,
+                'message' => 'Pernyataan / pertanyaan survei wajib diisi.',
+            ], 422);
+        }
+
+        $dimensi = trim((string) $request->input('dimensi_survei', ''));
+        $arah = strtolower(trim((string) $request->input('arah_pernyataan', 'positif')));
+        if (! in_array($arah, ['positif', 'negatif'], true)) {
+            $arah = 'positif';
+        }
+
+        // Bangun opsi terstruktur [{kode => {label, indeks}}] tanpa kunci jawaban.
+        $preset = \App\Support\SurveiDimensi::presetOpsi();
+        $rawOpsi = $request->input('opsi_survei');
+        $options = [];
+
+        if (is_array($rawOpsi) && $rawOpsi !== []) {
+            $huruf = 'A';
+            $idx = 1;
+            foreach ($rawOpsi as $item) {
+                $label = is_array($item) ? trim((string) ($item['label'] ?? '')) : trim((string) $item);
+                if ($label === '') {
+                    continue;
+                }
+                $indeks = is_array($item) && isset($item['indeks']) && is_numeric($item['indeks'])
+                    ? (int) $item['indeks']
+                    : ($typeEnum === QuestionType::KONDISI ? null : $idx);
+                $options[$huruf] = [
+                    'label' => $label,
+                    'indeks' => $indeks,
+                ];
+                $huruf = chr(ord($huruf) + 1);
+                $idx++;
+            }
+        }
+
+        if ($options === [] && isset($preset[$typeEnum->value])) {
+            $options = $preset[$typeEnum->value];
+        }
+
+        if (count($options) < 2) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Minimal harus ada 2 pilihan jawaban untuk butir survei.',
+            ], 422);
+        }
+
+        $questionId = (int) $request->input('question_id', 0);
+        $question = $questionId > 0
+            ? Question::where('question_bank_id', $bankId)->where('id', $questionId)->first()
+            : Question::where('question_bank_id', $bankId)->where('number', $number)->first();
+
+        $payload = [
+            'question_type' => $typeEnum,
+            'content' => $pernyataan,
+            'options' => $options,
+            'answer_key' => null,
+            'weight' => 0,
+            'bloom_level' => null,
+            'dimensi_survei' => $dimensi !== '' ? $dimensi : null,
+            'arah_pernyataan' => $arah,
+            'tampilkan' => true,
+        ];
+
+        if ($question) {
+            $question->update($payload);
+        } else {
+            $numbering = app(QuestionNumberingService::class);
+            $allocatedNumber = $numbering->allocateAvailableNumber($bankId, $number);
+            $question = Question::create(array_merge($payload, [
+                'question_bank_id' => $bankId,
+                'number' => $allocatedNumber,
+            ]));
+        }
+
+        $bank->segarkanStatus();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Butir survei No. '.$question->number.' berhasil disimpan.',
+            'data' => [
+                'id' => (int) $question->id,
+                'number' => (int) $question->number,
+                'question_type' => $question->question_type?->value,
+                'dimensi_survei' => $question->dimensi_survei,
+                'arah_pernyataan' => $question->arah_pernyataan,
+                'total_questions' => (int) $bank->total_questions,
+            ],
+        ]);
+    }
+
     protected function decodeJsonField(mixed $value): ?array
     {
         if ($value === null || $value === '') {

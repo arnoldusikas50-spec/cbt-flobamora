@@ -25,6 +25,7 @@ class QuestionBank extends Model
         'kartu_soal_id',
         'level',
         'subtes_code',
+        'kategori_bank',
         'soal_agama',
         'classrooms_scope',
         'total_questions',
@@ -67,6 +68,10 @@ class QuestionBank extends Model
                 'VERBAL' => 'Penalaran Verbal (Analogi, Analitis, Sinonim)',
                 'KUANTITATIF' => 'Penalaran Kuantitatif (Deret & Aljabar)',
                 'LOGIS' => 'Penalaran Logis & Spasial (Silogisme, Pola)',
+            ],
+            'Survei Asesmen Nasional (Non-Kognitif)' => [
+                'SURVEI_KARAKTER' => 'Survei Karakter (Profil Lulusan 2026)',
+                'SULINGJAR' => 'Survei Lingkungan Belajar (Sulingjar)',
             ],
             'Kelompok Mata Pelajaran' => [
                 'BIN' => 'Bahasa Indonesia',
@@ -190,6 +195,26 @@ class QuestionBank extends Model
         return $query->where('teacher_id', $user?->teacher?->id ?? 0);
     }
 
+    public function isSurvey(): bool
+    {
+        return \App\Support\SurveiDimensi::isSurveyKategori($this->kategori_bank);
+    }
+
+    public function scopeReguler(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q) {
+            $q->whereNull('kategori_bank')->orWhere('kategori_bank', \App\Support\SurveiDimensi::KATEGORI_REGULER);
+        });
+    }
+
+    public function scopeSurvei(Builder $query): Builder
+    {
+        return $query->whereIn('kategori_bank', [
+            \App\Support\SurveiDimensi::KATEGORI_KARAKTER,
+            \App\Support\SurveiDimensi::KATEGORI_SULINGJAR,
+        ]);
+    }
+
     /**
      * Get planned quota for a specific type or all types.
      */
@@ -212,6 +237,14 @@ class QuestionBank extends Model
             'jml_esai' => 0,
             'tampil_esai' => 0,
             'bobot_esai' => 0,
+            'jml_likert' => 0,
+            'tampil_likert' => 0,
+            'jml_frekuensi' => 0,
+            'tampil_frekuensi' => 0,
+            'jml_kondisi' => 0,
+            'tampil_kondisi' => 0,
+            'jml_ya_tidak' => 0,
+            'tampil_ya_tidak' => 0,
         ];
 
         return array_merge($default, $this->quota_config ?? []);
@@ -231,6 +264,10 @@ class QuestionBank extends Model
             'jodohkan', '3' => $quotas['jml_jodohkan'] ?? 0,
             'isian', '4' => $quotas['jml_isian'] ?? 0,
             'esai', '5' => $quotas['jml_esai'] ?? 0,
+            'likert', '6' => $quotas['jml_likert'] ?? 0,
+            'frekuensi', '7' => $quotas['jml_frekuensi'] ?? 0,
+            'kondisi', '8' => $quotas['jml_kondisi'] ?? 0,
+            'ya_tidak', '9' => $quotas['jml_ya_tidak'] ?? 0,
             default => 0,
         };
     }
@@ -241,6 +278,13 @@ class QuestionBank extends Model
     public function getTotalTargetCount(): int
     {
         $q = $this->getPlannedQuotas();
+
+        if ($this->isSurvey()) {
+            return (int) ($q['jml_likert'] ?? 0)
+                + (int) ($q['jml_frekuensi'] ?? 0)
+                + (int) ($q['jml_kondisi'] ?? 0)
+                + (int) ($q['jml_ya_tidak'] ?? 0);
+        }
 
         return (int) ($q['jml_pg'] ?? 0)
             + (int) ($q['jml_kompleks'] ?? 0)
@@ -256,11 +300,33 @@ class QuestionBank extends Model
     {
         $q = $this->getPlannedQuotas();
 
+        if ($this->isSurvey()) {
+            return (int) ($q['tampil_likert'] ?? 0)
+                + (int) ($q['tampil_frekuensi'] ?? 0)
+                + (int) ($q['tampil_kondisi'] ?? 0)
+                + (int) ($q['tampil_ya_tidak'] ?? 0);
+        }
+
         return (int) ($q['tampil_pg'] ?? 0)
             + (int) ($q['tampil_kompleks'] ?? 0)
             + (int) ($q['tampil_jodohkan'] ?? 0)
             + (int) ($q['tampil_isian'] ?? 0)
             + (int) ($q['tampil_esai'] ?? 0);
+    }
+
+    /**
+     * Kelompok jenis butir untuk bank survei (Likert, Frekuensi, Kondisi, Ya/Tidak).
+     *
+     * @return array<string, array{jenis:int, bucket:string, label:string, tipe:list<string>, nama:string}>
+     */
+    public static function kelompokTampilSurvei(): array
+    {
+        return [
+            'likert' => ['jenis' => 6, 'bucket' => 'likert', 'label' => 'likert', 'tipe' => ['likert'], 'nama' => 'Skala Likert'],
+            'frekuensi' => ['jenis' => 7, 'bucket' => 'frekuensi', 'label' => 'frekuensi', 'tipe' => ['frekuensi'], 'nama' => 'Skala Frekuensi'],
+            'kondisi' => ['jenis' => 8, 'bucket' => 'kondisi', 'label' => 'kondisi', 'tipe' => ['kondisi'], 'nama' => 'Pilihan Kondisi'],
+            'ya_tidak' => ['jenis' => 9, 'bucket' => 'ya_tidak', 'label' => 'ya_tidak', 'tipe' => ['ya_tidak'], 'nama' => 'Ya / Tidak'],
+        ];
     }
 
     /**
@@ -292,7 +358,7 @@ class QuestionBank extends Model
      */
     public static function kelompokTampilDariJenis(int $jenis): ?array
     {
-        foreach (self::kelompokTampil() as $kelompok) {
+        foreach (self::kelompokTampil() + self::kelompokTampilSurvei() as $kelompok) {
             if ($kelompok['jenis'] === $jenis) {
                 return $kelompok;
             }
@@ -332,7 +398,7 @@ class QuestionBank extends Model
      */
     public function hitungTampil(): array
     {
-        $kelompok = self::kelompokTampil();
+        $kelompok = $this->isSurvey() ? self::kelompokTampilSurvei() : self::kelompokTampil();
         $hasil = array_fill_keys(array_keys($kelompok), 0);
 
         $terkumpul = Question::query()
@@ -342,7 +408,7 @@ class QuestionBank extends Model
             ->map(fn ($tipe) => self::tipeNilai($tipe));
 
         foreach ($terkumpul as $tipe) {
-            $bucket = Kartusoal::quotaKey($tipe);
+            $bucket = $this->isSurvey() ? $tipe : Kartusoal::quotaKey($tipe);
 
             if (isset($hasil[$bucket])) {
                 $hasil[$bucket]++;
@@ -390,17 +456,19 @@ class QuestionBank extends Model
      */
     public function periksaKelengkapanTampil(): array
     {
+        $isSurvey = $this->isSurvey();
         $tersimpanByBucket = Question::query()
             ->where('question_bank_id', $this->id)
             ->pluck('question_type')
-            ->countBy(fn ($tipe) => Kartusoal::quotaKey(self::tipeNilai($tipe)))
+            ->countBy(fn ($tipe) => $isSurvey ? self::tipeNilai($tipe) : Kartusoal::quotaKey(self::tipeNilai($tipe)))
             ->all();
 
         $tampil = $this->hitungTampil();
         $rincian = [];
         $selesai = $tersimpanByBucket !== [];
 
-        foreach (self::kelompokTampil() as $bucket => $kelompok) {
+        $kelompokDaftar = $isSurvey ? self::kelompokTampilSurvei() : self::kelompokTampil();
+        foreach ($kelompokDaftar as $bucket => $kelompok) {
             $target = (int) ($this->getPlannedQuotas()['tampil_'.$kelompok['label']] ?? 0);
 
             if ($target <= 0) {

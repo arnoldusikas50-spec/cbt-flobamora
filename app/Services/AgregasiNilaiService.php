@@ -86,6 +86,11 @@ class AgregasiNilaiService
                 continue;
             }
 
+            // Butir survei (non-kognitif) selalu dikecualikan dari agregasi nilai ujian.
+            if ($question->question_type instanceof QuestionType && $question->question_type->isSurvey()) {
+                continue;
+            }
+
             $tipe = $question->question_type instanceof QuestionType
                 ? $question->question_type->value
                 : (string) $question->question_type;

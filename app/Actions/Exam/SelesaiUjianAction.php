@@ -38,12 +38,15 @@ class SelesaiUjianAction
             }
             $attempt->save();
 
-            // 2. Jumlah butir tugas attempt ini — bukan isi bank hari ini, karena butir
-            //    bisa berhenti dikirim ke ujian (tampilkan = 0) setelah ujian dimulai.
-            $totalQuestions = $attempt->jumlahButir();
+            // 2. Jumlah butir tugas kognitif attempt ini — butir survei (Likert, Frekuensi,
+            //    Kondisi, Ya/Tidak) tidak pernah ikut menjadi penyebut nilai atau KKM.
+            $butirKognitif = $attempt->idButirKognitif();
+            $totalQuestions = count($butirKognitif);
 
-            // 3. Agregasi jawaban attempt — bobot per jenis soal -> bobot per butir soal
-            $answers = $attempt->jawabanDinilai();
+            // 3. Agregasi jawaban kognitif attempt — bobot per jenis soal -> bobot per butir soal
+            $answers = $attempt->jawabanDinilai()
+                ->filter(fn ($ans) => in_array((int) $ans->question_id, $butirKognitif, true))
+                ->values();
             $totalAnswered = $answers->count();
             $totalCorrect = $answers->where('is_correct', true)->count();
 

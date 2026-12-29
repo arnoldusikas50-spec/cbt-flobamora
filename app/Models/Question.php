@@ -36,6 +36,8 @@ class Question extends Model
         'difficulty',
         'bloom_level',
         'competency_target',
+        'dimensi_survei',
+        'arah_pernyataan',
         'tujuan_pembelajaran_id',
         'facility_index',
         'discrimination_index',
@@ -100,6 +102,49 @@ class Question extends Model
     public function isItemSetParent(): bool
     {
         return $this->parent_id === null && (trim((string) $this->stimulus) !== '' || $this->children()->exists());
+    }
+
+    public function isSurvey(): bool
+    {
+        return $this->question_type instanceof QuestionType && $this->question_type->isSurvey();
+    }
+
+    /**
+     * Normalisasi opsi butir survei ke daftar seragam [{kode, label, indeks}].
+     *
+     * @return array<int, array{kode: string, label: string, indeks: ?int}>
+     */
+    public function opsiSurveiNormal(): array
+    {
+        $raw = is_array($this->options) ? $this->options : [];
+        if ($raw === []) {
+            $preset = \App\Support\SurveiDimensi::presetOpsi();
+            $tipe = $this->question_type instanceof QuestionType ? $this->question_type->value : (string) $this->question_type;
+            $raw = $preset[$tipe] ?? [];
+        }
+
+        $hasil = [];
+        $no = 1;
+        foreach ($raw as $kode => $val) {
+            if (is_array($val)) {
+                $label = trim((string) ($val['label'] ?? $val['teks'] ?? ''));
+                $indeks = isset($val['indeks']) && is_numeric($val['indeks']) ? (int) $val['indeks'] : null;
+            } else {
+                $label = trim((string) $val);
+                $indeks = $no;
+            }
+            if ($label === '') {
+                continue;
+            }
+            $hasil[] = [
+                'kode' => strtoupper(trim((string) $kode)),
+                'label' => $label,
+                'indeks' => $indeks,
+            ];
+            $no++;
+        }
+
+        return $hasil;
     }
 
     public function tujuanPembelajaran(): BelongsTo

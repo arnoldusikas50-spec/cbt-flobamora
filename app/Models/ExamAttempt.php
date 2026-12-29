@@ -139,6 +139,48 @@ class ExamAttempt extends Model
         return $this->hasMany(ExamActivityLog::class);
     }
 
+    public function sections(): HasMany
+    {
+        return $this->hasMany(ExamAttemptSection::class)->orderBy('urutan')->orderBy('id');
+    }
+
+    public function activeSection(): ?ExamAttemptSection
+    {
+        return $this->sections()
+            ->with('questionBank')
+            ->where('status', 'in_progress')
+            ->orderBy('urutan')
+            ->first();
+    }
+
+    public function isMultiSection(): bool
+    {
+        return $this->sections()->count() > 1;
+    }
+
+    /**
+     * ID butir kognitif saja (ujian utama reguler) — mengecualikan butir survei
+     * agar ExamResult (nilai, KKM, katrol) tidak pernah tercampur jawaban survei.
+     *
+     * @return list<int>
+     */
+    public function idButirKognitif(): array
+    {
+        $all = $this->idButir();
+        if ($all === []) {
+            return [];
+        }
+
+        $surveyTypes = array_map(fn ($t) => $t->value, \App\Enums\QuestionType::surveyTypes());
+
+        return Question::query()
+            ->whereIn('id', $all)
+            ->whereNotIn('question_type', $surveyTypes)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
     /**
      * Butir yang menjadi tugas attempt ini.
      *

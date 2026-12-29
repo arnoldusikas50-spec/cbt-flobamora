@@ -308,6 +308,11 @@
                                     @else
                                         <span class="text-ink-muted">Umum</span>
                                     @endif
+                                    @if ($bank->isSurvey())
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-500/25 dark:text-emerald-300">
+                                            <i class="ri ri-survey-line" aria-hidden="true"></i>{{ $bank->kategori_bank === 'sulingjar' ? 'Sulingjar' : 'Survei Karakter' }}
+                                        </span>
+                                    @endif
                                     @if ($bank->subtes_code && $bank->subtes_code !== 'GENERAL')
                                         <span class="inline-flex items-center rounded bg-surface-muted px-1.5 py-0.5 font-mono font-semibold text-ink-strong">{{ $bank->subtes_code }}</span>
                                     @endif
@@ -334,7 +339,13 @@
                                 @endif
                             </td>
 
-                            <td class="px-3 py-2.5 text-center text-xs font-bold text-ink-strong">{{ $bank->kkm ?? 75 }}</td>
+                            <td class="px-3 py-2.5 text-center text-xs font-bold text-ink-strong">
+                                @if ($bank->isSurvey())
+                                    <span class="text-[11px] font-medium text-ink-muted" title="Survei reflektif tidak memakai KKM">—</span>
+                                @else
+                                    {{ $bank->kkm ?? 75 }}
+                                @endif
+                            </td>
 
                             <td class="px-3 py-2.5 text-center whitespace-nowrap">
                                 <x-admin::badge :variant="$bank->status_soal == 1 ? 'success' : 'secondary'" size="xs">

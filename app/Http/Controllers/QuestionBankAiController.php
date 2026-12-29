@@ -299,6 +299,386 @@ class QuestionBankAiController extends Controller
     }
 
     /**
+     * AI Generator khusus Survei Karakter (8 Dimensi Profil Lulusan 2026)
+     * & Survei Lingkungan Belajar (Sulingjar).
+     * Tidak menghasilkan kunci jawaban benar/salah, bobot nilai, maupun Bloom.
+     */
+    public function generateSurveiAi(Request $request): JsonResponse
+    {
+        $request->validate([
+            'bank_id' => ['required', 'integer'],
+            'dimensi_survei' => ['nullable', 'string', 'max:80'],
+            'tipe_survei' => ['nullable', 'string', 'in:likert,frekuensi,kondisi,ya_tidak,campuran'],
+            'jumlah' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'sertakan_negatif' => ['nullable', 'boolean'],
+            'konteks' => ['nullable', 'string', 'max:400'],
+        ]);
+
+        $bank = $this->bankBerwenang((int) $request->input('bank_id'));
+        if (! $bank->isSurvey()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Generator ini khusus untuk bank soal Survei Karakter atau Sulingjar.',
+            ], 422);
+        }
+
+        $kategori = (string) $bank->kategori_bank;
+        $dimensiMap = \App\Support\SurveiDimensi::dimensiUntuk($kategori);
+        $dimensiPilih = trim((string) $request->input('dimensi_survei', 'semua'));
+        $tipePilih = (string) $request->input('tipe_survei', $kategori === 'survei_karakter' ? 'frekuensi' : 'likert');
+        $jumlah = max(1, min(10, (int) $request->input('jumlah', 5)));
+        $sertakanNegatif = $request->boolean('sertakan_negatif', false);
+        $konteks = trim((string) $request->input('konteks', ''));
+
+        $labelKategori = \App\Support\SurveiDimensi::labelKategori($kategori);
+        $dimensiInstruksi = ($dimensiPilih !== '' && $dimensiPilih !== 'semua' && isset($dimensiMap[$dimensiPilih]))
+            ? "Fokus dimensi: {$dimensiPilih} ({$dimensiMap[$dimensiPilih]})."
+            : 'Sebar merata ke dimensi berikut: '.implode(', ', array_map(fn ($k, $v) => "{$k} ({$v})", array_keys($dimensiMap), $dimensiMap)).'.';
+
+        $tipeInstruksi = $tipePilih === 'campuran'
+            ? 'Gunakan variasi tipe_survei antara "likert", "frekuensi", "kondisi", dan "ya_tidak".'
+            : "Gunakan tipe_survei \"{$tipePilih}\" untuk semua butir.";
+
+        $negatifInstruksi = $sertakanNegatif
+            ? 'Sertakan sekitar 1-2 pernyataan berarah "negatif" (untuk reverse coding) yang alami dan tidak membingungkan.'
+            : 'Semua pernyataan berarah "positif".';
+
+        $konteksInstruksi = $konteks !== '' ? "Konteks tambahan sekolah/peserta didik: {$konteks}." : '';
+
+        $prompt = <<<PROMPT
+Anda adalah pakar penyusunan instrumen Asesmen Nasional (AN 2026) Kemendikdasmen untuk {$labelKategori}.
+Buat {$jumlah} butir pernyataan survei reflektif dalam Bahasa Indonesia yang santun, netral, dan mudah dipahami peserta didik SMA/SMK.
+
+ATURAN PENTING:
+1. {$labelKategori} BUKAN tes pengetahuan. JANGAN membuat soal pilihan ganda benar/salah dan JANGAN menyertakan kunci jawaban.
+2. {$dimensiInstruksi}
+3. {$tipeInstruksi}
+4. {$negatifInstruksi}
+5. {$konteksInstruksi}
+6. Skala opsi baku:
+   - "likert": [{"label":"Sangat Tidak Setuju","indeks":1},{"label":"Tidak Setuju","indeks":2},{"label":"Setuju","indeks":3},{"label":"Sangat Setuju","indeks":4}]
+   - "frekuensi": [{"label":"Tidak Pernah","indeks":1},{"label":"Jarang","indeks":2},{"label":"Sering","indeks":3},{"label":"Selalu","indeks":4}]
+   - "ya_tidak": [{"label":"Tidak","indeks":1},{"label":"Ya","indeks":4}]
+   - "kondisi": 4 pilihan kondisi/pengalaman nyata yang relevan dengan pernyataan, dengan indeks 1..4 (1=kurang mendukung, 4=sangat mendukung).
+
+Kembalikan HANYA JSON array valid dengan struktur per elemen:
+{
+  "tipe_survei": "likert|frekuensi|kondisi|ya_tidak",
+  "dimensi_survei": "kode_dimensi_valid",
+  "arah_pernyataan": "positif|negatif",
+  "content": "Teks pernyataan reflektif",
+  "opsi_survei": [{"label": "...", "indeks": 1}]
+}
+PROMPT;
+
+        $apiKey = $this->aiKeys->forUser($request->user());
+        $items = [];
+        $isFallback = false;
+        $fallbackReason = '';
+        $modelUsed = 'template-fallback';
+
+        if ($apiKey !== '') {
+            try {
+                $gemini = app(\App\Services\GeminiClient::class);
+                $decoded = $gemini->kirimJson(
+                    $apiKey,
+                    $prompt,
+                    2048,
+                    'Anda adalah spesialis asesmen non-kognitif pendidikan Indonesia. Selalu balas hanya dengan JSON valid.'
+                );
+                $modelUsed = $gemini->lastModel ?: 'gemini';
+                $rawList = isset($decoded['items']) && is_array($decoded['items']) ? $decoded['items'] : $decoded;
+                if (is_array($rawList) && array_is_list($rawList)) {
+                    $items = $this->normalisasiButirSurveiAi($rawList, $dimensiMap, $tipePilih);
+                }
+            } catch (\Throwable $e) {
+                $fallbackReason = 'Gagal memanggil Gemini AI: '.$e->getMessage();
+                Log::warning('Survei AI generation failed: '.$e->getMessage());
+            }
+        } else {
+            $fallbackReason = 'Kunci API Gemini belum dikonfigurasi. Menampilkan draf template bawaan yang siap diedit.';
+        }
+
+        if ($items === []) {
+            $isFallback = true;
+            $items = $this->templateFallbackSurvei($kategori, $dimensiMap, $dimensiPilih, $tipePilih, $jumlah, $sertakanNegatif);
+        }
+
+        try {
+            AiGenerationLog::create([
+                'user_id' => $request->user()?->id,
+                'question_bank_id' => $bank->id,
+                'feature' => 'survei_'.$kategori,
+                'model' => $modelUsed,
+                'item_count' => count($items),
+                'status' => $isFallback ? 'fallback' : 'success',
+                'error_message' => $isFallback ? $fallbackReason : null,
+            ]);
+        } catch (\Throwable) {
+            // Pencatatan log tidak boleh menggagalkan respons ke editor.
+        }
+
+        return response()->json([
+            'success' => true,
+            'is_fallback' => $isFallback,
+            'message' => $isFallback
+                ? ($fallbackReason ?: 'Menggunakan draf template bawaan.')
+                : 'Berhasil menghasilkan '.count($items).' draf pernyataan survei.',
+            'model' => $modelUsed,
+            'items' => $items,
+        ]);
+    }
+
+    /**
+     * Simpan satu atau banyak butir survei hasil AI Generator ke bank soal.
+     */
+    public function saveSurveiAi(Request $request): JsonResponse
+    {
+        $request->validate([
+            'bank_id' => ['required', 'integer'],
+            'items' => ['required', 'array', 'min:1', 'max:20'],
+            'items.*.tipe_survei' => ['nullable', 'string', 'in:likert,frekuensi,kondisi,ya_tidak'],
+            'items.*.dimensi_survei' => ['nullable', 'string', 'max:80'],
+            'items.*.arah_pernyataan' => ['nullable', 'string', 'in:positif,negatif'],
+            'items.*.content' => ['required', 'string', 'max:2000'],
+            'items.*.opsi_survei' => ['nullable', 'array'],
+        ]);
+
+        $bank = $this->bankBerwenang((int) $request->input('bank_id'));
+        if (! $bank->isSurvey()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank soal ini bukan bank survei.',
+            ], 422);
+        }
+
+        if ($this->isBankLockedBySchedule($bank)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank survei sedang aktif dipakai jadwal ujian dan tidak dapat diubah.',
+            ], 422);
+        }
+
+        $numbering = app(\App\Services\QuestionNumberingService::class);
+        $preset = \App\Support\SurveiDimensi::presetOpsi();
+        $saved = [];
+
+        DB::transaction(function () use ($request, $bank, $numbering, $preset, &$saved) {
+            foreach ($request->input('items', []) as $item) {
+                $tipeStr = (string) ($item['tipe_survei'] ?? 'likert');
+                $typeEnum = match ($tipeStr) {
+                    'frekuensi' => QuestionType::FREKUENSI,
+                    'kondisi' => QuestionType::KONDISI,
+                    'ya_tidak' => QuestionType::YA_TIDAK,
+                    default => QuestionType::LIKERT,
+                };
+
+                $options = [];
+                $rawOpsi = $item['opsi_survei'] ?? [];
+                if (is_array($rawOpsi) && $rawOpsi !== []) {
+                    $huruf = 'A';
+                    $idx = 1;
+                    foreach ($rawOpsi as $op) {
+                        $label = is_array($op) ? trim((string) ($op['label'] ?? '')) : trim((string) $op);
+                        if ($label === '') {
+                            continue;
+                        }
+                        $indeks = is_array($op) && isset($op['indeks']) && is_numeric($op['indeks'])
+                            ? (int) $op['indeks']
+                            : $idx;
+                        $options[$huruf] = ['label' => $label, 'indeks' => $indeks];
+                        $huruf = chr(ord($huruf) + 1);
+                        $idx++;
+                    }
+                }
+                if ($options === [] && isset($preset[$typeEnum->value])) {
+                    $options = $preset[$typeEnum->value];
+                }
+
+                $no = $numbering->allocateAvailableNumber($bank->id);
+                $q = Question::create([
+                    'question_bank_id' => $bank->id,
+                    'number' => $no,
+                    'question_type' => $typeEnum,
+                    'content' => trim((string) $item['content']),
+                    'options' => $options,
+                    'answer_key' => null,
+                    'weight' => 0,
+                    'bloom_level' => null,
+                    'dimensi_survei' => trim((string) ($item['dimensi_survei'] ?? '')) ?: null,
+                    'arah_pernyataan' => ($item['arah_pernyataan'] ?? 'positif') === 'negatif' ? 'negatif' : 'positif',
+                    'tampilkan' => true,
+                ]);
+
+                $saved[] = [
+                    'id' => (int) $q->id,
+                    'number' => (int) $q->number,
+                    'tipe_survei' => $q->question_type?->value,
+                    'dimensi_survei' => (string) ($q->dimensi_survei ?? ''),
+                    'arah_pernyataan' => (string) ($q->arah_pernyataan ?? 'positif'),
+                    'content' => (string) $q->content,
+                    'opsi_survei' => $q->opsiSurveiNormal(),
+                ];
+            }
+        });
+
+        $bank->segarkanStatus();
+
+        return response()->json([
+            'success' => true,
+            'message' => count($saved).' pernyataan survei berhasil ditambahkan ke bank soal.',
+            'data' => $saved,
+            'total_questions' => (int) $bank->total_questions,
+        ]);
+    }
+
+    /**
+     * @param  array<int, mixed>  $rawList
+     * @param  array<string, string>  $dimensiMap
+     * @return list<array<string, mixed>>
+     */
+    private function normalisasiButirSurveiAi(array $rawList, array $dimensiMap, string $defaultTipe): array
+    {
+        $preset = \App\Support\SurveiDimensi::presetOpsi();
+        $validDimensi = array_keys($dimensiMap);
+        $validTipes = ['likert', 'frekuensi', 'kondisi', 'ya_tidak'];
+        $hasil = [];
+
+        foreach ($rawList as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $content = trim((string) ($row['content'] ?? $row['pernyataan'] ?? ''));
+            if ($content === '') {
+                continue;
+            }
+            $tipe = strtolower(trim((string) ($row['tipe_survei'] ?? '')));
+            if (! in_array($tipe, $validTipes, true)) {
+                $tipe = $defaultTipe === 'campuran' ? 'likert' : $defaultTipe;
+            }
+            $dim = trim((string) ($row['dimensi_survei'] ?? ''));
+            if (! in_array($dim, $validDimensi, true)) {
+                $dim = $validDimensi[0] ?? 'umum';
+            }
+            $arah = strtolower(trim((string) ($row['arah_pernyataan'] ?? 'positif'))) === 'negatif' ? 'negatif' : 'positif';
+
+            $opsi = [];
+            if ($tipe === 'kondisi' && isset($row['opsi_survei']) && is_array($row['opsi_survei'])) {
+                $huruf = 'A';
+                $idx = 1;
+                foreach ($row['opsi_survei'] as $o) {
+                    $label = is_array($o) ? trim((string) ($o['label'] ?? '')) : trim((string) $o);
+                    if ($label === '') {
+                        continue;
+                    }
+                    $opsi[] = [
+                        'kode' => $huruf,
+                        'label' => $label,
+                        'indeks' => is_array($o) && isset($o['indeks']) && is_numeric($o['indeks']) ? (int) $o['indeks'] : $idx,
+                    ];
+                    $huruf = chr(ord($huruf) + 1);
+                    $idx++;
+                }
+            }
+            if ($opsi === []) {
+                $p = $preset[$tipe] ?? $preset['likert'];
+                foreach ($p as $k => $v) {
+                    $opsi[] = ['kode' => $k, 'label' => $v['label'], 'indeks' => $v['indeks']];
+                }
+            }
+
+            $hasil[] = [
+                'tipe_survei' => $tipe,
+                'dimensi_survei' => $dim,
+                'arah_pernyataan' => $arah,
+                'content' => $content,
+                'opsi_survei' => $opsi,
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Draf template fallback bila Gemini belum dikonfigurasi atau sedang offline.
+     *
+     * @param  array<string, string>  $dimensiMap
+     * @return list<array<string, mixed>>
+     */
+    private function templateFallbackSurvei(
+        string $kategori,
+        array $dimensiMap,
+        string $dimensiPilih,
+        string $tipePilih,
+        int $jumlah,
+        bool $sertakanNegatif
+    ): array {
+        $preset = \App\Support\SurveiDimensi::presetOpsi();
+        $dimKeys = ($dimensiPilih !== '' && $dimensiPilih !== 'semua' && isset($dimensiMap[$dimensiPilih]))
+            ? [$dimensiPilih]
+            : array_keys($dimensiMap);
+
+        $bankKarakter = [
+            'keimanan_ketakwaan' => ['Saya berdoa sebelum dan sesudah mengikuti kegiatan belajar di sekolah.', 'Saya tetap berkata jujur meskipun berada dalam situasi sulit.'],
+            'kewargaan' => ['Saya menghargai teman yang memiliki latar belakang berbeda.', 'Saya ikut menjaga kebersihan dan ketertiban lingkungan sekolah.'],
+            'penalaran_kritis' => ['Saya memeriksa kebenaran informasi dari beberapa sumber sebelum membagikannya.', 'Saya berani mengajukan pertanyaan ketika ada hal yang belum saya pahami.'],
+            'kreativitas' => ['Saya mencoba mencari alternatif solusi baru ketika menghadapi tugas yang sulit.', 'Saya senang mengembangkan ide sendiri saat mengerjakan proyek sekolah.'],
+            'kolaborasi' => ['Saya aktif membantu teman yang mengalami kesulitan memahami pelajaran.', 'Saya mendengarkan pendapat anggota kelompok saat berdiskusi.'],
+            'kemandirian' => ['Saya menyelesaikan tugas sekolah tepat waktu tanpa harus selalu diingatkan.', 'Saya mengatur jadwal belajar mandiri secara rutin di rumah.'],
+            'kesehatan' => ['Saya menjaga pola tidur dan kebugaran agar tetap fokus belajar.', 'Saya mengelola stres dengan cara yang positif saat menghadapi ujian.'],
+            'komunikasi' => ['Saya menyampaikan pendapat dengan bahasa yang sopan dan mudah dipahami.', 'Saya menghargai giliran bicara teman saat berdiskusi di kelas.'],
+        ];
+
+        $bankSulingjar = [
+            'kualitas_pembelajaran' => ['Guru menjelaskan materi pelajaran dengan cara yang mudah saya pahami.', 'Guru menggunakan contoh nyata yang dekat dengan kehidupan sehari-hari.'],
+            'refleksi_pembelajaran' => ['Guru memberikan umpan balik yang jelas agar saya dapat memperbaiki pekerjaan.', 'Guru mengajak siswa merefleksikan hal yang sudah dan belum dipahami.'],
+            'kepemimpinan_instruksional' => ['Sekolah memiliki program belajar yang terarah dan mudah diikuti siswa.', 'Kepala sekolah mendukung kegiatan belajar yang nyaman dan kondusif.'],
+            'dukungan_guru' => ['Guru bersedia membantu saya ketika mengalami kesulitan belajar.', 'Guru memotivasi saya untuk terus berusaha mencapai hasil terbaik.'],
+            'iklim_keamanan' => ['Saya merasa aman dan terlindungi selama berada di lingkungan sekolah.', 'Saya mengetahui alur pelaporan jika terjadi perundungan di sekolah.'],
+            'kesetaraan_gender' => ['Semua siswa laki-laki dan perempuan mendapatkan kesempatan belajar yang sama.', 'Guru mendorong seluruh siswa untuk berpartisipasi tanpa memandang gender.'],
+            'kebinekaan_inklusivitas' => ['Saya dapat berteman dengan siapa saja tanpa membedakan latar belakang sosial.', 'Sekolah menghargai keberagaman budaya dan kemampuan setiap siswa.'],
+            'lingkungan_fasilitas' => ['Ruang kelas bersih, terang, dan nyaman digunakan untuk belajar.', 'Perpustakaan atau sumber belajar sekolah mudah diakses siswa.'],
+            'dukungan_orang_tua' => ['Orang tua memantau perkembangan belajar saya di sekolah secara rutin.', 'Orang tua mendorong saya untuk belajar dengan penuh tanggung jawab.'],
+        ];
+
+        $negatifPool = $kategori === 'survei_karakter'
+            ? 'Saya cenderung menunda pekerjaan rumah sampai mendekati batas waktu pengumpulan.'
+            : 'Saya merasa kurang nyaman bertanya di kelas karena khawatir ditertawakan.';
+
+        $sumber = $kategori === 'survei_karakter' ? $bankKarakter : $bankSulingjar;
+        $hasil = [];
+        for ($i = 0; $i < $jumlah; $i++) {
+            $dim = $dimKeys[$i % count($dimKeys)] ?? 'umum';
+            $tipe = $tipePilih === 'campuran'
+                ? ['likert', 'frekuensi', 'ya_tidak'][$i % 3]
+                : $tipePilih;
+            if ($tipe === 'kondisi') {
+                $tipe = 'likert';
+            }
+
+            $isNeg = $sertakanNegatif && $i === $jumlah - 1;
+            $teksPool = $sumber[$dim] ?? ['Pernyataan reflektif terkait '.$dim.'.'];
+            $teks = $isNeg ? $negatifPool : $teksPool[$i % count($teksPool)];
+
+            $opsi = [];
+            $p = $preset[$tipe] ?? $preset['likert'];
+            foreach ($p as $k => $v) {
+                $opsi[] = ['kode' => $k, 'label' => $v['label'], 'indeks' => $v['indeks']];
+            }
+
+            $hasil[] = [
+                'tipe_survei' => $tipe,
+                'dimensi_survei' => $dim,
+                'arah_pernyataan' => $isNeg ? 'negatif' : 'positif',
+                'content' => $teks,
+                'opsi_survei' => $opsi,
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
      * Save AI Generated Questions to Question Bank (CI4 Parity: cbtbanksoal/save_ai_generated)
      */
     public function saveAiGenerated(Request $request): JsonResponse

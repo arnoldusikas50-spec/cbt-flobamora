@@ -109,6 +109,88 @@ class ExamSchedule extends Model
         return $this->hasMany(ExamResult::class);
     }
 
+    public function sections(): HasMany
+    {
+        return $this->hasMany(ExamScheduleSection::class)->orderBy('urutan')->orderBy('id');
+    }
+
+    public function activeSections(): HasMany
+    {
+        return $this->sections()->where('is_active', true);
+    }
+
+    public function hasSurveySections(): bool
+    {
+        return $this->activeSections()->exists();
+    }
+
+    /**
+     * Rencana urutan pengerjaan terpadu (survei sebelum -> ujian utama -> survei sesudah).
+     *
+     * @return list<array{type:string, schedule_section_id:?int, question_bank_id:int, title:string, kategori:string, urutan:int, duration_minutes:int, randomize_questions:bool, wajib_selesai:bool}>
+     */
+    public function orderedSectionsPlan(): array
+    {
+        $this->loadMissing(['questionBank', 'activeSections.questionBank']);
+
+        $plan = [];
+
+        foreach ($this->activeSections->where('urutan', '<=', 1) as $sec) {
+            if (! $sec->questionBank) {
+                continue;
+            }
+            $plan[] = [
+                'type' => 'survey',
+                'schedule_section_id' => (int) $sec->id,
+                'question_bank_id' => (int) $sec->question_bank_id,
+                'title' => $sec->questionBank->labelTampil(),
+                'kategori' => (string) ($sec->questionBank->kategori_bank ?? 'survei_karakter'),
+                'urutan' => 0,
+                'duration_minutes' => (int) $sec->duration_minutes,
+                'randomize_questions' => (bool) $sec->randomize_questions,
+                'wajib_selesai' => (bool) $sec->wajib_selesai,
+            ];
+        }
+
+        if ($this->question_bank_id) {
+            $plan[] = [
+                'type' => 'main',
+                'schedule_section_id' => null,
+                'question_bank_id' => (int) $this->question_bank_id,
+                'title' => (string) ($this->title ?: $this->questionBank?->labelTampil() ?: 'Ujian Utama'),
+                'kategori' => (string) ($this->questionBank?->kategori_bank ?? 'reguler'),
+                'urutan' => 1,
+                'duration_minutes' => (int) $this->duration_minutes,
+                'randomize_questions' => (bool) $this->randomize_questions,
+                'wajib_selesai' => true,
+            ];
+        }
+
+        foreach ($this->activeSections->where('urutan', '>', 1) as $sec) {
+            if (! $sec->questionBank) {
+                continue;
+            }
+            $plan[] = [
+                'type' => 'survey',
+                'schedule_section_id' => (int) $sec->id,
+                'question_bank_id' => (int) $sec->question_bank_id,
+                'title' => $sec->questionBank->labelTampil(),
+                'kategori' => (string) ($sec->questionBank->kategori_bank ?? 'survei_karakter'),
+                'urutan' => (int) $sec->urutan,
+                'duration_minutes' => (int) $sec->duration_minutes,
+                'randomize_questions' => (bool) $sec->randomize_questions,
+                'wajib_selesai' => (bool) $sec->wajib_selesai,
+            ];
+        }
+
+        return $plan;
+    }
+
+    public function totalEstimatedDurationMinutes(): int
+    {
+        return array_sum(array_column($this->orderedSectionsPlan(), 'duration_minutes'));
+    }
+
     public function isCurrentlyOpen(): bool
     {
         if ($this->status !== 'active') {

@@ -63,6 +63,12 @@ class ScoringService
             return ['skor' => $benar ? 1.0 : 0.0, 'is_correct' => $benar];
         }
 
+        // Butir survei (Likert, Frekuensi, Pilihan Kondisi, Ya/Tidak) tidak pernah
+        // dinilai benar/salah dan tidak menyumbang skor ujian kognitif.
+        if ($enumTipe->isSurvey()) {
+            return ['skor' => 0.0, 'is_correct' => false];
+        }
+
         $jawabStr = is_array($jawab) ? json_encode($jawab) : (string) $jawab;
         $kunciStr = is_array($kunci) ? json_encode($kunci) : ($kunci !== null ? (string) $kunci : null);
 
@@ -73,6 +79,7 @@ class ScoringService
             QuestionType::MATCHING => $this->skorJodohkan($jawabStr, $kunciStr),
             QuestionType::SHORT_ANSWER => $this->skorIsian($this->satuNilai($jawab), $kunciStr),
             QuestionType::ESSAY => $this->skorEsai($jawabStr, $kunciStr),
+            default => ['skor' => 0.0, 'is_correct' => false],
         };
     }
 

@@ -96,6 +96,9 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             // Koreksi jawaban peserta: halaman sendiri, bukan modal di rekap nilai.
             Route::get('/nilai/{id}/koreksi/{attempt}', [AdminCbtController::class, 'nilaiKoreksi'])
                 ->whereNumber('id')->whereNumber('attempt')->name('nilai.koreksi');
+            // Laporan profil Survei Karakter & Sulingjar terintegrasi jadwal reguler.
+            Route::get('/jadwal/{id}/laporan-survei', [\App\Http\Controllers\SurveiLaporanController::class, 'show'])
+                ->whereNumber('id')->name('jadwal.laporan_survei');
             Route::get('/cetak', [AdminCbtController::class, 'cetak'])->name('cetak');
 
             // Sub-modul Cetak Interaktif CBT (Port CI4 cbtcetak UI/UX)
@@ -429,6 +432,12 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             [StudentExamController::class, 'finish']
         )->name('finish');
 
+        // 6a. Finish active section in multi-section schedule (Survei + Ujian Utama)
+        Route::middleware('throttle:30,1')->post(
+            '/attempts/{attemptId}/finish-section',
+            [StudentExamController::class, 'finishSection']
+        )->name('finish_section');
+
         // 6b. Polling status attempt — deteksi dini blokir/paksa-selesai/ulangi
         // dari sisi pengawas tanpa menunggu request tulis gagal.
         Route::middleware('throttle:60,1')->get(
@@ -610,6 +619,8 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::post('/restore', [QuestionBankController::class, 'restoreBackup'])->name('restore_backup');
             Route::post('/save-soal-ajax', [QuestionBankQuestionController::class, 'saveSoalAjax'])->name('save_soal_ajax')
                 ->middleware('throttle:120,1');
+            Route::post('/save-survei-soal-ajax', [QuestionBankQuestionController::class, 'saveSurveiSoalAjax'])->name('save_survei_soal_ajax')
+                ->middleware('throttle:120,1');
             Route::post('/upload-image', [QuestionBankQuestionController::class, 'uploadImage'])->name('upload_image')
                 ->middleware('throttle:30,1');
             Route::post('/upload-remote-image', [QuestionBankQuestionController::class, 'uploadRemoteImage'])->name('upload_remote_image')
@@ -624,6 +635,10 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::post('/soal-tampil', [QuestionBankController::class, 'saveTampilkan'])->name('save_tampilkan');
             Route::post('/generate-ai', [QuestionBankAiController::class, 'generateAi'])->name('generate_ai')
                 ->middleware('throttle:15,1');
+            Route::post('/generate-survei-ai', [QuestionBankAiController::class, 'generateSurveiAi'])->name('generate_survei_ai')
+                ->middleware('throttle:20,1');
+            Route::post('/save-survei-ai', [QuestionBankAiController::class, 'saveSurveiAi'])->name('save_survei_ai')
+                ->middleware('throttle:60,1');
             Route::post('/save-ai-generated', [QuestionBankAiController::class, 'saveAiGenerated'])->name('save_ai_generated')
                 ->middleware('throttle:30,1');
             Route::post('/generate-similar-ai', [QuestionBankAiController::class, 'generateSimilarAi'])->name('generate_similar_ai')

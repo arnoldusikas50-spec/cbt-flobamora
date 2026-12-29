@@ -116,7 +116,12 @@
                                     <span>Durasi</span>
                                 </span>
                                 <span class="font-bold text-slate-800 tabular-nums text-right">
-                                    {{ $schedule->duration_minutes }} Menit
+                                    {{ $schedule->totalEstimatedDurationMinutes() }} Menit
+                                    @if($schedule->activeSections->isNotEmpty())
+                                        <span class="block text-[10px] font-semibold text-emerald-700">
+                                            (Ujian {{ $schedule->duration_minutes }}m + Survei {{ $schedule->activeSections->sum('duration_minutes') }}m)
+                                        </span>
+                                    @endif
                                 </span>
                             </div>
 

@@ -42,8 +42,16 @@ class QuestionBankPolicy
      */
     public function terkunci(QuestionBank $bank): bool
     {
-        return $bank->examSchedules()
-            ->where('status', 'active')
+        if ($bank->examSchedules()->where('status', 'active')->exists()) {
+            return true;
+        }
+
+        // Bank survei (Karakter / Sulingjar) yang menempel di jadwal reguler aktif
+        // juga harus terkunci agar isi pernyataan tidak berubah saat siswa mengisi.
+        return \App\Models\ExamScheduleSection::query()
+            ->where('question_bank_id', $bank->id)
+            ->where('is_active', true)
+            ->whereHas('examSchedule', fn ($q) => $q->where('status', 'active'))
             ->exists();
     }
 

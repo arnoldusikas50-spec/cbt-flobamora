@@ -42,7 +42,19 @@
 @section('content')
 <div class="fade-in-up" x-data="{
     currentLevel: '{{ $currentLevel }}',
+    kategoriBank: '{{ old('kategori_bank', $bank->kategori_bank ?? 'reguler') }}',
+    get isSurvey() { return this.kategoriBank === 'survei_karakter' || this.kategoriBank === 'sulingjar'; },
     opsiCount: {{ old('options_count', $quotas['opsi'] ?? 5) }},
+
+    // Kuota survei (non-kognitif)
+    jml_likert: {{ old('quota_config.jml_likert', $quotas['jml_likert'] ?? 20) }},
+    tampil_likert: {{ old('quota_config.tampil_likert', $quotas['tampil_likert'] ?? 20) }},
+    jml_frekuensi: {{ old('quota_config.jml_frekuensi', $quotas['jml_frekuensi'] ?? 20) }},
+    tampil_frekuensi: {{ old('quota_config.tampil_frekuensi', $quotas['tampil_frekuensi'] ?? 20) }},
+    jml_kondisi: {{ old('quota_config.jml_kondisi', $quotas['jml_kondisi'] ?? 0) }},
+    tampil_kondisi: {{ old('quota_config.tampil_kondisi', $quotas['tampil_kondisi'] ?? 0) }},
+    jml_ya_tidak: {{ old('quota_config.jml_ya_tidak', $quotas['jml_ya_tidak'] ?? 0) }},
+    tampil_ya_tidak: {{ old('quota_config.tampil_ya_tidak', $quotas['tampil_ya_tidak'] ?? 0) }},
 
     // Komposisi kuota per jenis butir
     jml_pg: {{ old('quota_config.jml_pg', $quotas['jml_pg'] ?? 40) }},
@@ -85,6 +97,18 @@
                (Number(this.tampil_jodohkan) || 0) +
                (Number(this.tampil_isian) || 0) +
                (Number(this.tampil_esai) || 0);
+    },
+    get totalSurveiSoal() {
+        return (Number(this.jml_likert) || 0) +
+               (Number(this.jml_frekuensi) || 0) +
+               (Number(this.jml_kondisi) || 0) +
+               (Number(this.jml_ya_tidak) || 0);
+    },
+    get totalSurveiTampil() {
+        return (Number(this.tampil_likert) || 0) +
+               (Number(this.tampil_frekuensi) || 0) +
+               (Number(this.tampil_kondisi) || 0) +
+               (Number(this.tampil_ya_tidak) || 0);
     }
 }">
 
@@ -139,11 +163,11 @@
                     {{-- Mata Pelajaran --}}
                     <div class="col-span-12 md:col-span-6 lg:col-span-3">
                         <label class="{{ $labelForm }}" for="field-subject">
-                            Mata Pelajaran <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                            Mata Pelajaran <span class="{{ $wajib }}" x-show="!isSurvey" aria-hidden="true">*</span>
                         </label>
-                        <select id="field-subject" name="subject_id" class="{{ $kendali }}" required
+                        <select id="field-subject" name="subject_id" class="{{ $kendali }}" :required="!isSurvey"
                                 @error('subject_id') aria-invalid="true" aria-describedby="err-subject" @enderror>
-                            <option value="">— Pilih Mata Pelajaran —</option>
+                            <option value="">— {{ __('Pilih Mata Pelajaran (Opsional untuk Survei)') }} —</option>
                             @foreach ($subjects ?? [] as $s)
                                 <option value="{{ $s->id }}" {{ old('subject_id', $bank->subject_id) == $s->id ? 'selected' : '' }}>
                                     {{ $s->name }}
@@ -158,9 +182,9 @@
                     {{-- Guru Pengampu --}}
                     <div class="col-span-12 md:col-span-6 lg:col-span-3">
                         <label class="{{ $labelForm }}" for="field-teacher">
-                            Guru Pengampu <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                            Guru Pengampu <span class="{{ $wajib }}" x-show="!isSurvey" aria-hidden="true">*</span>
                         </label>
-                        <select id="field-teacher" name="teacher_id" class="{{ $kendali }}" required
+                        <select id="field-teacher" name="teacher_id" class="{{ $kendali }}" :required="!isSurvey"
                                 @error('teacher_id') aria-invalid="true" aria-describedby="err-teacher" @enderror>
                             <option value="">— Pilih Guru Pengampu —</option>
                             @foreach ($teachers ?? [] as $t)
@@ -219,13 +243,26 @@
                         </select>
                     </div>
 
-                    {{-- KKM --}}
+                    {{-- Kategori Bank Soal (Reguler / Survei Karakter / Sulingjar) --}}
                     <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                        <label class="{{ $labelForm }}" for="field-kategori-bank">
+                            Jenis / Kategori Bank <span class="{{ $wajib }}" aria-hidden="true">*</span>
+                        </label>
+                        <select id="field-kategori-bank" name="kategori_bank" class="{{ $kendali }}" x-model="kategoriBank">
+                            @foreach (\App\Support\SurveiDimensi::kategoriOptions() as $kodeKat => $labelKat)
+                                <option value="{{ $kodeKat }}">{{ $labelKat }}</option>
+                            @endforeach
+                        </select>
+                        <span class="{{ $bantu }}" x-show="isSurvey" x-cloak>Mode survei reflektif: tanpa kunci benar/salah &amp; tanpa KKM.</span>
+                    </div>
+
+                    {{-- KKM --}}
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3" x-show="!isSurvey">
                         <label class="{{ $labelForm }}" for="field-kkm">
                             KKM <span class="{{ $wajib }}" aria-hidden="true">*</span>
                         </label>
                         <input type="number" id="field-kkm" name="kkm" class="{{ $masukan }} font-bold font-mono"
-                               value="{{ old('kkm', $bank->kkm ?? 75) }}" min="0" max="100" required
+                               value="{{ old('kkm', $bank->kkm ?? 75) }}" min="0" max="100" :required="!isSurvey"
                                @error('kkm') aria-invalid="true" aria-describedby="err-kkm" @enderror>
                         @error('kkm')
                             <div class="{{ $galat }}" id="err-kkm" role="alert">{{ $message }}</div>
@@ -313,8 +350,8 @@
         </div>
     </x-admin::card>
 
-    {{-- ── 4. Komposisi Kuota & Bobot ─────────────────────────────────────── --}}
-    <x-admin::card title="Komposisi Kuota & Bobot Butir Soal" icon="ri ri-equalizer-line" class="mb-5 overflow-hidden" padding="p-0">
+    {{-- ── 4. Komposisi Kuota & Bobot (Reguler) ───────────────────────────── --}}
+    <x-admin::card title="Komposisi Kuota & Bobot Butir Soal" icon="ri ri-equalizer-line" class="mb-5 overflow-hidden" padding="p-0" x-show="!isSurvey">
         <x-slot:actions>
             <div>
                 <template x-if="totalBobot === 100">
@@ -409,6 +446,66 @@
                 </select>
                 <span class="text-xs leading-snug text-ink-muted">Hanya berlaku untuk butir Pilihan Ganda.</span>
             </div>
+        </div>
+    </x-admin::card>
+
+    {{-- ── 4b. Komposisi Butir Survei (Karakter / Sulingjar) ──────────────── --}}
+    <x-admin::card title="Komposisi Butir Survei (Non-Kognitif)" icon="ri ri-survey-line" class="mb-5 overflow-hidden" padding="p-0" x-show="isSurvey" x-cloak>
+        <x-slot:actions>
+            <x-admin::badge variant="success" class="font-bold">
+                <i class="ri ri-information-line me-1"></i>Tanpa Bobot &amp; Tanpa KKM
+            </x-admin::badge>
+        </x-slot:actions>
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-sm">
+                <thead>
+                    <tr class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
+                        <th scope="col" class="px-4 py-2.5 text-left font-semibold">Format Pernyataan Survei</th>
+                        <th scope="col" class="px-4 py-2.5 text-center font-semibold">Jumlah Dibuat</th>
+                        <th scope="col" class="px-4 py-2.5 text-center font-semibold">Butir Ditampilkan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    @foreach ([
+                        ['key' => 'likert',    'nama' => '1. Skala Likert',    'ket' => 'Sangat Tidak Setuju – Sangat Setuju', 'dot' => 'bg-indigo-600'],
+                        ['key' => 'frekuensi', 'nama' => '2. Skala Frekuensi', 'ket' => 'Tidak Pernah – Selalu',               'dot' => 'bg-emerald-600'],
+                        ['key' => 'kondisi',   'nama' => '3. Pilihan Kondisi', 'ket' => 'Pengalaman / kondisi nyata',          'dot' => 'bg-amber-600'],
+                        ['key' => 'ya_tidak',  'nama' => '4. Ya / Tidak',      'ket' => 'Keberadaan fasilitas / pengalaman',   'dot' => 'bg-sky-600'],
+                    ] as $sj)
+                        <tr class="transition-colors hover:bg-surface-muted">
+                            <th scope="row" class="px-4 py-2.5 text-left font-normal">
+                                <span class="flex items-center gap-2.5">
+                                    <span class="h-2.5 w-2.5 shrink-0 rounded-full {{ $sj['dot'] }}" aria-hidden="true"></span>
+                                    <span>
+                                        <span class="block text-xs font-bold text-ink-strong">{{ $sj['nama'] }}</span>
+                                        <span class="block text-[0.68rem] text-ink-muted">{{ $sj['ket'] }}</span>
+                                    </span>
+                                </span>
+                            </th>
+                            <td class="px-4 py-2.5 text-center">
+                                <input type="number" min="0" inputmode="numeric" class="{{ $kotak }}"
+                                       name="quota_config[jml_{{ $sj['key'] }}]"
+                                       x-model="jml_{{ $sj['key'] }}" :disabled="!isSurvey">
+                            </td>
+                            <td class="px-4 py-2.5 text-center">
+                                <input type="number" min="0" inputmode="numeric" class="{{ $kotak }}"
+                                       name="quota_config[tampil_{{ $sj['key'] }}]"
+                                       x-model="tampil_{{ $sj['key'] }}" :disabled="!isSurvey">
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot>
+                    <tr class="border-t-2 border-line bg-surface-muted">
+                        <th scope="row" class="px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-ink-strong">Total Pernyataan Survei</th>
+                        <td class="px-4 py-2.5 text-center text-sm font-extrabold font-mono tabular-nums text-ink-strong" x-text="totalSurveiSoal"></td>
+                        <td class="px-4 py-2.5 text-center text-sm font-extrabold font-mono tabular-nums text-ink-strong" x-text="totalSurveiTampil"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <div class="border-t border-line px-4 py-3 text-xs text-ink-muted">
+            Setelah bank survei dibuat, buka <strong>Kelola Soal</strong> untuk menambah pernyataan menggunakan editor survei reflektif (preset skala otomatis, pilihan dimensi Profil Lulusan / Sulingjar, tanpa kunci benar/salah).
         </div>
     </x-admin::card>
 

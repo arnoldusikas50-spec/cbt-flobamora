@@ -86,15 +86,30 @@ class MulaiUjianAction
                 $attempt->status = 'in_progress';
                 $attempt->save();
 
+                $this->syncAttemptSections($attempt, $schedule, $student);
+
                 return $attempt;
             }
 
             if ($attempt->isExpired()) {
-                // Finalisasi idempoten (paritas AutoCloseExpiredExams): selain menutup
-                // sesi, nilai langsung dihitung — attempt 'completed' tanpa ExamResult
-                // tidak akan pernah disentuh scheduler lagi.
-                (new SelesaiUjianAction)->execute($attempt);
-                throw new InvalidArgumentException('Waktu pengerjaan ujian telah habis.');
+                // Jika multi-bagian dan masih ada bagian berikutnya, jangan langsung tutup seluruh ujian.
+                $activeSec = $attempt->activeSection();
+                if ($activeSec && $activeSec->isExpired()) {
+                    $transition = (new SelesaiBagianAction)->execute($attempt, $activeSec);
+                    if ($transition['finished_exam']) {
+                        throw new InvalidArgumentException('Waktu pengerjaan ujian telah habis.');
+                    }
+
+                    return $attempt->fresh();
+                }
+
+                if (! $attempt->isMultiSection()) {
+                    // Finalisasi idempoten (paritas AutoCloseExpiredExams): selain menutup
+                    // sesi, nilai langsung dihitung — attempt 'completed' tanpa ExamResult
+                    // tidak akan pernah disentuh scheduler lagi.
+                    (new SelesaiUjianAction)->execute($attempt);
+                    throw new InvalidArgumentException('Waktu pengerjaan ujian telah habis.');
+                }
             }
 
             // Resume session & ensure room/session backfilled if missing
@@ -129,7 +144,99 @@ class MulaiUjianAction
         ]);
         $attempt->save();
 
+        $this->syncAttemptSections($attempt, $schedule, $student);
+
         return $attempt;
+    }
+
+    /**
+     * Inisialisasi baris `exam_attempt_sections` bila jadwal memiliki bagian survei terintegrasi.
+     * Hanya bagian pertama yang langsung diberi `started_at` sehingga timer bagian berikutnya
+     * (mis. Ekonomi 60 menit) baru berjalan setelah bagian sebelumnya (mis. Sulingjar 20 menit) selesai.
+     */
+    protected function syncAttemptSections(ExamAttempt $attempt, ExamSchedule $schedule, Student $student): void
+    {
+        $plan = $schedule->orderedSectionsPlan();
+        if (count($plan) <= 1) {
+            return;
+        }
+
+        // Reset bagian lama saat attempt dimulai ulang (status reset / not_started).
+        $attempt->sections()->delete();
+
+        $allQuestionIds = [];
+        $totalAllocated = 0;
+
+        foreach ($plan as $index => $item) {
+            $qIds = $this->idButirBank(
+                (int) $item['question_bank_id'],
+                $student,
+                (int) $schedule->id + ($index * 17),
+                (bool) $item['randomize_questions']
+            );
+
+            $isFirst = $index === 0;
+            $attempt->sections()->create([
+                'exam_schedule_section_id' => $item['schedule_section_id'],
+                'question_bank_id' => $item['question_bank_id'],
+                'urutan' => $index,
+                'allocated_duration_minutes' => (int) $item['duration_minutes'],
+                'extra_time_minutes' => 0,
+                'question_order_seed' => $qIds,
+                'started_at' => $isFirst ? Carbon::now() : null,
+                'status' => $isFirst ? 'in_progress' : 'not_started',
+            ]);
+
+            $allQuestionIds = array_merge($allQuestionIds, $qIds);
+            $totalAllocated += (int) $item['duration_minutes'];
+        }
+
+        // Simpan gabungan seed agar penjaga adakahButir() dan penyimpanan jawaban tetap valid,
+        // sementara agregasi nilai menyaring hanya butir kognitif lewat idButirKognitif().
+        $attempt->question_order_seed = array_values(array_unique($allQuestionIds));
+        $attempt->allocated_duration_minutes = $totalAllocated;
+        $attempt->save();
+    }
+
+    /**
+     * Ambil & acak deterministik ID butir aktif dari satu bank soal tertentu.
+     *
+     * @return list<int>
+     */
+    protected function idButirBank(int $bankId, Student $student, int $seedSalt, bool $randomize): array
+    {
+        $questions = \App\Models\Question::query()
+            ->where('question_bank_id', $bankId)
+            ->ditampilkan()
+            ->orderBy('display_order')
+            ->orderBy('number')
+            ->get(['id', 'parent_id', 'number', 'display_order']);
+
+        if ($questions->isEmpty()) {
+            return [];
+        }
+
+        $groups = [];
+        foreach ($questions as $q) {
+            $groupKey = $q->parent_id ? (int) $q->parent_id : (int) $q->id;
+            $groups[$groupKey][] = (int) $q->id;
+        }
+        $blocks = array_values($groups);
+
+        if ($randomize) {
+            mt_srand($student->id * 1000 + $seedSalt);
+            shuffle($blocks);
+            mt_srand();
+        }
+
+        $ids = [];
+        foreach ($blocks as $block) {
+            foreach ($block as $id) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
     }
 
     /**

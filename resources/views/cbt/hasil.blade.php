@@ -233,6 +233,16 @@
                     </div>
                     @endif
 
+                    @if($attempt->examSchedule?->sections && $attempt->examSchedule->sections->isNotEmpty())
+                    <div class="p-3.5 bg-emerald-50/90 border border-emerald-200 text-emerald-900 text-xs rounded-xl flex items-start gap-2.5">
+                        <i class="ri ri-survey-line shrink-0 text-base text-emerald-600 mt-0.5"></i>
+                        <div>
+                            <p class="font-bold">Terima kasih telah mengisi survei!</p>
+                            <p class="mt-0.5 text-emerald-800/90">Jawaban Survei Karakter / Sulingjar Anda bersifat reflektif dan <strong>tidak memengaruhi nilai ujian utama</strong>.</p>
+                        </div>
+                    </div>
+                    @endif
+
                     {{-- ══ INFO PESERTA & UJIAN ══ --}}
                     <div class="bg-slate-50/90 rounded-2xl border border-slate-200/80 divide-y divide-slate-200/70 text-xs">
                         {{-- Jenis Ujian (prioritas utama) --}}

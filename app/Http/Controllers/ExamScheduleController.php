@@ -42,11 +42,20 @@ class ExamScheduleController extends Controller
     public function store(StoreExamScheduleRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $surveySections = $validated['survey_sections'] ?? null;
+        unset($validated['survey_sections']);
+
         if (empty($validated['token']) && ($validated['require_token'] ?? true)) {
             $validated['token'] = strtoupper(Str::random(6));
         }
 
         $schedule = ExamSchedule::create($validated);
+
+        if (is_array($surveySections)) {
+            $this->syncSurveySections($schedule, $surveySections);
+        }
+
+        $schedule->load('sections.questionBank');
 
         return response()->json([
             'success' => true,
@@ -60,7 +69,7 @@ class ExamScheduleController extends Controller
      */
     public function show(int $id): JsonResponse
     {
-        $schedule = ExamSchedule::with(['questionBank.questions'])
+        $schedule = ExamSchedule::with(['questionBank.questions', 'sections.questionBank'])
             ->withCount(['attempts', 'results'])
             ->findOrFail($id);
 
@@ -76,13 +85,61 @@ class ExamScheduleController extends Controller
     public function update(StoreExamScheduleRequest $request, int $id): JsonResponse
     {
         $schedule = ExamSchedule::findOrFail($id);
-        $schedule->update($request->validated());
+        $validated = $request->validated();
+        $hasSurveyPayload = array_key_exists('survey_sections', $validated);
+        $surveySections = $validated['survey_sections'] ?? [];
+        unset($validated['survey_sections']);
+
+        $schedule->update($validated);
+
+        if ($hasSurveyPayload && is_array($surveySections)) {
+            $this->syncSurveySections($schedule, $surveySections);
+        }
+
+        $schedule->load('sections.questionBank');
 
         return response()->json([
             'success' => true,
             'message' => 'Jadwal ujian berhasil diperbarui.',
             'data' => $schedule,
         ]);
+    }
+
+    /**
+     * Sinkronkan daftar bagian survei (Karakter / Sulingjar) yang menempel pada jadwal reguler.
+     *
+     * @param  array<int, array<string, mixed>>  $sections
+     */
+    private function syncSurveySections(ExamSchedule $schedule, array $sections): void
+    {
+        $keptIds = [];
+        foreach ($sections as $idx => $sec) {
+            $bankId = (int) ($sec['question_bank_id'] ?? 0);
+            if ($bankId <= 0) {
+                continue;
+            }
+            $urutan = isset($sec['urutan']) ? (int) $sec['urutan'] : 0;
+            // Normalisasi urutan: 0 = sebelum ujian utama, 2+ = sesudah ujian utama.
+            if ($urutan === 1) {
+                $urutan = 0;
+            }
+
+            $record = $schedule->sections()->updateOrCreate(
+                ['question_bank_id' => $bankId],
+                [
+                    'urutan' => $urutan,
+                    'duration_minutes' => max(1, (int) ($sec['duration_minutes'] ?? 20)),
+                    'randomize_questions' => (bool) ($sec['randomize_questions'] ?? false),
+                    'wajib_selesai' => (bool) ($sec['wajib_selesai'] ?? true),
+                    'is_active' => true,
+                ]
+            );
+            $keptIds[] = $record->id;
+        }
+
+        $schedule->sections()
+            ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
+            ->delete();
     }
 
     /**
