@@ -1469,16 +1469,16 @@
 {{-- ── 4. Modal Soal Generator AI — Wizard 3 Langkah ────────────────────────── --}}
 <div id="modalAiSoal" role="dialog" aria-modal="true" aria-labelledby="modalAiSoalTitle" tabindex="-1"
      x-show="aiModalOpen" x-cloak class="{{ $modalOverlay }}"
-     @click.self="aiModalOpen = false" @keydown.escape.window="aiModalOpen = false">
-    <div class="w-full max-w-5xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl flex max-h-[92vh] flex-col transition-all duration-200">
+     @click.self="if (!isAiLoading) aiModalOpen = false" @keydown.escape.window="if (!isAiLoading) aiModalOpen = false">
+    <div class="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl flex max-h-[92vh] flex-col transition-all duration-200">
         {{-- Header gradien biru-indigo --}}
         <div class="flex shrink-0 items-center justify-between bg-gradient-to-r from-indigo-600 via-blue-600 to-blue-500 px-5 py-3 text-white">
             <div class="flex items-center gap-2.5">
                 <i class="ri ri-robot-2-fill text-xl text-white/95"></i>
                 <h6 class="m-0 text-sm font-bold tracking-tight text-white" id="modalAiSoalTitle">Soal Generator AI</h6>
             </div>
-            <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/15 hover:text-white"
-                    @click="aiModalOpen = false" aria-label="Tutup">
+            <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/15 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                    :disabled="isAiLoading" @click="if (!isAiLoading) aiModalOpen = false" aria-label="Tutup">
                 <i class="ri ri-close-line text-lg"></i>
             </button>
         </div>
@@ -2004,6 +2004,17 @@
                     </button>
                 </div>
             </template>
+        </div>
+
+        {{-- Loader overlay saat generate soal AI --}}
+        <div x-show="isAiLoading" x-cloak
+             class="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-surface/85 backdrop-blur-sm"
+             aria-live="polite" aria-busy="true">
+            <div class="h-10 w-10 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600"></div>
+            <div class="text-center">
+                <p class="text-sm font-bold text-ink-strong">Menyusun soal dengan AI...</p>
+                <p class="mt-1 text-xs text-ink-muted">Mohon tunggu, proses ini bisa memakan waktu beberapa detik.</p>
+            </div>
         </div>
     </div>
 </div>
