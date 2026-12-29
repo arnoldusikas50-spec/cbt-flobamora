@@ -11,6 +11,7 @@ use App\Models\AppSetting;
 use App\Models\CapaianPembelajaran;
 use App\Models\Subject;
 use App\Services\Document\OfficeExportService;
+use App\Services\DocumentPdfService;
 use App\Services\TabularFileParser;
 use Illuminate\Contracts\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -90,7 +91,13 @@ class TujuanImportExportController extends TujuanControllerBase
 
         $baris = [['No', 'Mata Pelajaran', 'Kelas', 'Kode TP', 'Rumusan TP', 'Level', 'Kode CP', 'Status']];
 
-        foreach ($this->tujuan->daftar($guru, $this->filter($request))->where('status', 'approved')->where('is_active', true)->get() as $idx => $tp) {
+        $includeDraft = $request->boolean('include_draft');
+        $query = $this->tujuan->daftar($guru, $this->filter($request));
+        if (! $includeDraft) {
+            $query->where('status', 'approved')->where('is_active', true);
+        }
+
+        foreach ($query->get() as $idx => $tp) {
             $baris[] = [
                 $idx + 1,
                 $tp->subject?->name ?? '',
@@ -117,7 +124,12 @@ class TujuanImportExportController extends TujuanControllerBase
         }
 
         $filter = $this->filter($request);
-        $list = $this->tujuan->daftar($guru, $filter)->where('status', 'approved')->where('is_active', true)->with('subject')->get();
+        $includeDraft = $request->boolean('include_draft');
+        $query = $this->tujuan->daftar($guru, $filter);
+        if (! $includeDraft) {
+            $query->where('status', 'approved')->where('is_active', true);
+        }
+        $list = $query->with('subject')->get();
         $activeYear = AcademicYear::query()->where('is_active', true)->first();
         $activeSemester = AcademicSemester::query()->where('is_active', true)->first();
 

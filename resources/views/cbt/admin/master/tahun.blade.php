@@ -5,42 +5,85 @@
 @section('page-subtitle', 'Kelola tahun ajaran aktif dan periode semester')
 
 @section('page-actions')
-    <x-admin::button variant="primary" size="sm" icon="ri ri-calendar-todo-line"
+    <x-admin::button variant="primary" size="sm" icon="ri ri-add-line"
                      @click="window.dispatchEvent(new CustomEvent('tahun-create'))">
         Tambah Tahun Pelajaran
     </x-admin::button>
 @endsection
 
 @section('content')
-<div x-data="tahunPage()" @tahun-create.window="openCreate()">
+<div class="space-y-4" x-data="tahunPage()" @tahun-create.window="openCreate()">
 
-    {{-- ── Daftar Tahun Pelajaran ────────────────────────────────────────────── --}}
-    <x-admin::card title="Daftar Tahun Pelajaran" icon="ri ri-calendar-check-line" class="mb-5" padding="p-0">
-        <x-slot:actions>
+    {{-- ── Ringkasan Periode Aktif ──────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="flex items-center gap-3 rounded-xl border {{ $activeYear ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-amber-500/30 bg-amber-500/5' }} px-4 py-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg {{ $activeYear ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400' }}">
+                <i class="ri {{ $activeYear ? 'ri-calendar-check-fill' : 'ri-error-warning-line' }} text-lg" aria-hidden="true"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Tahun Pelajaran Aktif</div>
+                <div class="truncate font-mono text-sm font-extrabold text-ink-strong">{{ $activeYear?->year ?? 'Belum ditentukan' }}</div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                <i class="ri ri-time-line text-lg" aria-hidden="true"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Semester Aktif</div>
+                <div class="truncate text-sm font-extrabold text-ink-strong">
+                    {{ $activeSemester ? 'Semester '.ucfirst($activeSemester->semester) : 'Belum ditentukan' }}
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                <i class="ri ri-database-2-line text-lg" aria-hidden="true"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Total Terdaftar</div>
+                <div class="truncate font-mono text-sm font-extrabold text-ink-strong">{{ number_format($academicYears->count()) }} tahun ajaran</div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── Daftar Tahun Pelajaran ───────────────────────────────────────────── --}}
+    <x-admin::card padding="p-0" class="overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted/60 px-4 py-3">
+            <div class="flex items-center gap-2">
+                <i class="ri ri-calendar-check-line text-primary" aria-hidden="true"></i>
+                <h6 class="m-0 text-sm font-bold text-ink-strong">Daftar Tahun Pelajaran</h6>
+                <x-admin::badge variant="secondary">{{ number_format($academicYears->count()) }} tahun</x-admin::badge>
+            </div>
             @if ($activeYear)
                 <x-admin::badge variant="success" icon="ri-checkbox-circle-fill">
                     Aktif: {{ $activeYear->year }}{{ $activeSemester ? ' · Sem ' . ucfirst($activeSemester->semester) : '' }}
                 </x-admin::badge>
             @endif
-            <x-admin::badge variant="secondary">{{ $academicYears->count() }} tahun</x-admin::badge>
-        </x-slot:actions>
+        </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-sm">
+            <table class="w-full border-collapse align-middle text-sm">
                 <thead class="border-b border-line bg-surface-muted text-[0.68rem] uppercase tracking-wider text-ink-muted">
                     <tr>
+                        <th scope="col" class="w-12 px-3 py-2.5 text-center font-semibold">No</th>
                         <th scope="col" class="w-[18%] px-4 py-2.5 text-left font-semibold">Tahun Pelajaran</th>
-                        <th scope="col" class="w-[24%] px-4 py-2.5 text-left font-semibold">Nama</th>
-                        <th scope="col" class="w-[28%] px-4 py-2.5 text-left font-semibold">Semester</th>
-                        <th scope="col" class="w-[16%] px-4 py-2.5 text-center font-semibold">Status Tahun</th>
-                        <th scope="col" class="w-[14%] px-4 py-2.5 text-center font-semibold">Aksi</th>
+                        <th scope="col" class="px-4 py-2.5 text-left font-semibold">Nama</th>
+                        <th scope="col" class="w-[26%] px-4 py-2.5 text-left font-semibold">Semester</th>
+                        <th scope="col" class="w-[15%] px-4 py-2.5 text-center font-semibold">Status Tahun</th>
+                        <th scope="col" class="w-28 px-4 py-2.5 text-center font-semibold">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($academicYears as $y)
-                        <tr class="transition hover:bg-surface-muted {{ $y->is_active ? 'bg-emerald-500/[0.03]' : '' }}">
+                        <tr class="transition hover:bg-surface-muted/60 {{ $y->is_active ? 'bg-emerald-500/[0.04]' : '' }}">
+                            <td class="px-3 py-2.5 text-center font-mono text-xs text-ink-muted">
+                                {{ $loop->iteration }}
+                            </td>
                             <td class="px-4 py-2.5">
-                                <code class="font-mono text-[0.85rem] font-bold text-primary">{{ $y->year }}</code>
+                                <code class="inline-flex items-center rounded-md border {{ $y->is_active ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'border-primary/20 bg-primary/10 text-primary' }} px-2 py-0.5 font-mono text-xs font-bold">{{ $y->year }}</code>
                             </td>
                             <td class="px-4 py-2.5 font-semibold text-ink-strong">
                                 {{ $y->name ?: '—' }}
@@ -56,7 +99,7 @@
                                             <form method="POST" action="{{ route('cbt.admin.master.tahun.set_semester_active', $sem->id) }}" class="inline-flex">
                                                 @csrf
                                                 <button type="submit"
-                                                        class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[0.7rem] font-semibold text-ink-muted shadow-xs transition hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:text-emerald-400"
+                                                        class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line-strong bg-surface px-2.5 py-0.5 text-[0.7rem] font-semibold text-ink-muted shadow-xs transition hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:text-emerald-400"
                                                         title="Aktifkan Semester {{ ucfirst($sem->semester) }} ({{ $y->year }})">
                                                     <i class="ri ri-circle-line text-[0.55rem] opacity-60" aria-hidden="true"></i>
                                                     <span>Sem {{ ucfirst($sem->semester) }}</span>
@@ -64,7 +107,7 @@
                                             </form>
                                         @endif
                                     @empty
-                                        <span class="text-xs text-ink-muted">Belum ada semester</span>
+                                        <span class="text-xs italic text-ink-muted">Belum ada semester</span>
                                     @endforelse
                                 </div>
                             </td>
@@ -75,7 +118,7 @@
                                     <form method="POST" action="{{ route('cbt.admin.master.tahun.set_active', $y->id) }}" class="inline-flex">
                                         @csrf
                                         <button type="submit"
-                                                class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[0.7rem] font-semibold text-ink-muted shadow-xs transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line-strong bg-surface px-2.5 py-0.5 text-[0.7rem] font-semibold text-ink-muted shadow-xs transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                                 title="Aktifkan tahun pelajaran {{ $y->year }}">
                                             <i class="ri ri-toggle-line text-xs" aria-hidden="true"></i>
                                             <span>Aktifkan</span>
@@ -84,10 +127,10 @@
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-center">
-                                <div class="flex items-center justify-center gap-1">
+                                <div class="flex items-center justify-center gap-1.5">
                                     <button type="button"
-                                            class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9]"
-                                            title="Edit"
+                                            class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface text-[0.82rem] text-ink-muted transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary active:scale-95"
+                                            title="Edit {{ $y->year }}"
                                             aria-label="Edit tahun pelajaran {{ $y->year }}"
                                             @click="openEdit(@js([
                                                 'id' => $y->id,
@@ -103,8 +146,8 @@
                                           data-confirm="Hapus tahun pelajaran &quot;{{ addslashes($y->year) }}&quot;?">
                                         @csrf @method('DELETE')
                                         <button type="submit"
-                                                class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#dc2626_22%,transparent)] bg-[color-mix(in_srgb,#dc2626_12%,transparent)] text-[#dc2626] hover:border-[#dc2626] hover:bg-[#dc2626]"
-                                                title="Hapus"
+                                                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-[0.82rem] text-rose-600 transition hover:border-rose-600 hover:bg-rose-600 hover:text-white active:scale-95 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-400 dark:hover:bg-rose-600 dark:hover:text-white"
+                                                title="Hapus {{ $y->year }}"
                                                 aria-label="Hapus tahun pelajaran {{ $y->year }}">
                                             <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         </button>
@@ -114,7 +157,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-10 text-center">
+                            <td colspan="6" class="px-4 py-12 text-center">
                                 <x-admin::empty-state icon="ri-calendar-check-line"
                                                       title="Belum Ada Tahun Pelajaran"
                                                       text="Tambahkan tahun pelajaran baru untuk mulai mengatur periode semester."
@@ -125,6 +168,11 @@
                 </tbody>
             </table>
         </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 border-t border-line bg-surface-muted/40 px-4 py-2.5 text-[11px] text-ink-muted">
+            <i class="ri ri-information-line text-primary" aria-hidden="true"></i>
+            <span>Klik tombol <strong class="text-ink-strong">Sem Ganjil / Genap</strong> atau <strong class="text-ink-strong">Aktifkan</strong> untuk mengganti periode aktif secara langsung.</span>
+        </div>
     </x-admin::card>
 
     {{-- ── Modal Tambah / Edit Tahun Pelajaran ──────────────────────────────── --}}
@@ -134,27 +182,31 @@
             <input type="hidden" name="_method" :value="formMethod">
             <input type="hidden" name="id" :value="form.id">
 
-            <div class="grid grid-cols-1 gap-3 p-2 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 p-1 md:grid-cols-2">
                 <div>
                     <label for="edit_tahun_year" class="mb-1 block text-xs font-semibold text-ink-muted">
-                        Tahun Pelajaran <span class="text-red-500">*</span>
+                        Tahun Pelajaran <span class="text-rose-500">*</span>
                     </label>
                     <x-admin::form-input id="edit_tahun_year" name="year" x-model="form.year"
-                        class="font-mono" placeholder="mis. 2025/2026" required />
+                        class="font-mono" placeholder="mis. 2026/2027" required />
                 </div>
                 <div>
                     <label for="edit_tahun_name" class="mb-1 block text-xs font-semibold text-ink-muted">
                         Nama <span class="font-normal text-ink-muted">(opsional)</span>
                     </label>
                     <x-admin::form-input id="edit_tahun_name" name="name" x-model="form.name"
-                        placeholder="mis. Tahun Pelajaran 2025/2026" />
+                        placeholder="mis. Tahun Pelajaran 2026/2027" />
                 </div>
-                <div class="md:col-span-2">
-                    <label for="edit_tahun_is_active" class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-medium text-ink transition hover:border-primary-500/40">
-                        <input class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary-600"
+                <div class="md:col-span-2 space-y-2.5">
+                    <label for="edit_tahun_is_active" class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-medium text-ink transition hover:border-primary/40">
+                        <input class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary"
                                type="checkbox" name="is_active" id="edit_tahun_is_active" value="1" x-model="form.is_active">
                         <span>Tetapkan sebagai Tahun Pelajaran Aktif</span>
                     </label>
+                    <p x-show="formMethod === 'POST'" class="m-0 flex items-center gap-1.5 text-[11px] text-ink-muted">
+                        <i class="ri ri-information-line text-primary" aria-hidden="true"></i>
+                        <span>Semester <strong class="text-ink-strong">Ganjil</strong> dan <strong class="text-ink-strong">Genap</strong> akan dibuat otomatis.</span>
+                    </p>
                 </div>
             </div>
         </form>

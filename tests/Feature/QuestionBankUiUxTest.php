@@ -428,7 +428,7 @@ it('menyediakan kuota kartu soal hasil hitungan server ke form bank', function (
         ->and($html)->toContain('"jml_pg":2')
         ->and($html)->toContain('"jml_esai":1')
         ->and($html)->toContain('"jml_kompleks":0')
-        ->and($html)->toContain('"bobot_pg":100');
+        ->and($html)->toContain('"bobot_pg":0');
 });
 
 it('menampilkan pesan error per kolom pada form bank yang ditolak', function () {

@@ -170,7 +170,16 @@ class Kartusoal extends Model
 
     /**
      * Butir yang tercetak pada satu paket: soal milik bank itu, berurutan nomor, masing-masing
-     * membawa metadata kisi-kisi item yang menautkannya (cocok id soal, lalu cocok nomor).
+     * membawa metadata kisi-kisi item yang menautkannya.
+     *
+     * Urutan pencocokan:
+     * 1. (bank_id, soal_id) eksak,
+     * 2. soal_id tanpa bank (data lama/impor),
+     * 3. item milik bank ini yang belum tertaut, cocok nomor,
+     * 4. fallback terbatas untuk paket salinan: item bank sumber yang bukan milik
+     *    paket lain dari kartu ini, cocok nomor. Item milik paket lain tidak pernah
+     *    dipakai agar metadata paket A tidak bocor ke paket B bernomor sama.
+     *
      * Item kisi yang tidak terwakili di bank ini sengaja tidak tampil — cetak paket harus
      * menunjukkan isi paket, bukan seluruh kartu.
      *
@@ -179,16 +188,44 @@ class Kartusoal extends Model
     public function paketRows(int $bankId): Collection
     {
         $items = $this->items;
-        $berdasarkanSoal = $items->whereNotNull('soal_id')->keyBy('soal_id');
-        // Item kisi yang menaut bank lain (salinan paket) tetap terpakai: cocokkan nomor.
-        $berdasarkanNomor = $items->keyBy('nomor');
+
+        $bankKartuIds = $this->questionBanks()
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $perBankSoal = $items
+            ->filter(fn (KartusoalItem $item) => (int) ($item->bank_id ?? 0) === $bankId && $item->soal_id)
+            ->keyBy('soal_id');
+        $perSoal = $items
+            ->whereNotNull('soal_id')
+            ->reject(function (KartusoalItem $item) use ($bankKartuIds, $bankId) {
+                $bankItem = (int) ($item->bank_id ?? 0);
+
+                return $bankItem !== $bankId && in_array($bankItem, $bankKartuIds, true);
+            })
+            ->keyBy('soal_id');
+        $perBankNomor = $items
+            ->filter(fn (KartusoalItem $item) => (int) ($item->bank_id ?? 0) === $bankId && ! $item->soal_id)
+            ->keyBy('nomor');
+
+        $fallbackNomor = $items
+            ->filter(function (KartusoalItem $item) use ($bankKartuIds) {
+                $bankItem = (int) ($item->bank_id ?? 0);
+
+                return $bankItem === 0 || ! in_array($bankItem, $bankKartuIds, true);
+            })
+            ->keyBy('nomor');
 
         return Question::where('question_bank_id', $bankId)
             ->orderBy('number')
             ->orderBy('id')
             ->get()
-            ->map(function (Question $soal) use ($berdasarkanSoal, $berdasarkanNomor): KartusoalItem {
-                $meta = $berdasarkanSoal->get($soal->id) ?: $berdasarkanNomor->get((int) $soal->number);
+            ->map(function (Question $soal) use ($perBankSoal, $perSoal, $perBankNomor, $fallbackNomor): KartusoalItem {
+                $meta = $perBankSoal->get($soal->id)
+                    ?? $perSoal->get($soal->id)
+                    ?? $perBankNomor->get((int) $soal->number)
+                    ?? $fallbackNomor->get((int) $soal->number);
 
                 if ($meta) {
                     return $meta;
@@ -272,7 +309,10 @@ class Kartusoal extends Model
             $count = (int) ($counts[$type] ?? 0);
             $quota["jml_{$label}"] = $count;
             $quota["tampil_{$label}"] = $count;
-            $quota["bobot_{$label}"] = $count > 0 ? 100 : 0;
+            // Bobot jenis sengaja 0: AgregasiNilaiService akan memakai fallback
+            // bobot per butir (questions.weight). Memberi 100 seragam membuat
+            // setiap jenis yang hadir berbobot sama (mis. 1 esai = 20 PG).
+            $quota["bobot_{$label}"] = 0;
         }
 
         return $quota;

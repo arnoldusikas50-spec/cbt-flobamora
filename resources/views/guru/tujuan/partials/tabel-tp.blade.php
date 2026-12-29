@@ -3,17 +3,17 @@
         <table class="w-full min-w-[54rem] text-sm" id="tpTable">
             <thead>
                 <tr class="whitespace-nowrap">
-                    <th scope="col" width="40" class="py-3 text-center">
+                    <th scope="col" class="w-10 text-center">
                         <input type="checkbox" id="check-all" aria-label="Pilih semua TP di halaman ini" title="Pilih semua di halaman ini"
-                               class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                               class="h-4 w-4 cursor-pointer rounded border-line-strong accent-primary focus:ring-primary">
                     </th>
-                    <th scope="col" width="5%" class="text-center font-bold text-slate-600">No</th>
-                    <th scope="col" width="14%" class="font-bold text-slate-600 th-sort" data-sort-key="nama" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('nama')" title="Klik untuk mengurutkan berdasar mapel">Mata Pelajaran<span class="sort-ind" id="sort-ind-nama" aria-hidden="true"></span></button></th>
-                    <th scope="col" width="9%" class="font-bold text-slate-600">Kelas</th>
-                    <th scope="col" width="9%" class="font-bold text-slate-600 th-sort" data-sort-key="kode" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('kode')" title="Klik untuk mengurutkan berdasar kode">Kode TP<span class="sort-ind" id="sort-ind-kode" aria-hidden="true"></span></button></th>
-                    <th scope="col" class="font-bold text-slate-600">Rumusan Tujuan Pembelajaran</th>
-                    <th scope="col" width="10%" class="text-center font-bold text-slate-600">Status</th>
-                    <th scope="col" width="12%" class="text-center font-bold text-slate-600">Aksi</th>
+                    <th scope="col" class="w-11 text-center">No</th>
+                    <th scope="col" class="w-[15%] th-sort" data-sort-key="nama" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('nama')" title="Klik untuk mengurutkan berdasar mapel">Mata Pelajaran<span class="sort-ind" id="sort-ind-nama" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="w-[10%] text-center">Kelas</th>
+                    <th scope="col" class="w-[11%] th-sort" data-sort-key="kode" aria-sort="none"><button type="button" class="th-sort-btn" onclick="toggleTpSort('kode')" title="Klik untuk mengurutkan berdasar kode">Kode TP<span class="sort-ind" id="sort-ind-kode" aria-hidden="true"></span></button></th>
+                    <th scope="col">Rumusan Tujuan Pembelajaran</th>
+                    <th scope="col" class="w-[11%] text-center">Status</th>
+                    <th scope="col" class="w-[11%] text-center">Aksi</th>
                 </tr>
             </thead>
             <tbody id="tpTableBody">
@@ -112,81 +112,81 @@
                             <td class="text-center">
                                 <input type="checkbox" class="check-item h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" value="{{ $tp->id }}" {{ $isUsed ? 'data-used="1" title="Sudah digunakan di Kartu Soal, Bank Soal, atau Sebaran Materi"' : '' }}>
                             </td>
-                            <td class="text-center font-semibold text-slate-500 font-mono tp-num">{{ $i + 1 }}</td>
+                            <td class="text-center font-mono text-xs font-semibold text-ink-muted tp-num">{{ $i + 1 }}</td>
                             <td>
-                                <div class="font-semibold text-slate-800">{{ $mapelNama }}</div>
+                                <div class="text-xs font-bold text-ink-strong">{{ $mapelNama }}</div>
                                 @if (!empty($tp->materi_pokok))
-                                    <small class="text-slate-500 block truncate" style="max-width: 170px;" title="{{ $tp->materi_pokok }}">
-                                        <i class="ri ri-price-tag-3-line mr-1"></i>{{ $tp->materi_pokok }}
+                                    <small class="mt-0.5 block truncate text-[11px] text-ink-muted" style="max-width: 175px;" title="{{ $tp->materi_pokok }}">
+                                        <i class="ri ri-price-tag-3-line mr-1" aria-hidden="true"></i>{{ $tp->materi_pokok }}
                                     </small>
                                 @endif
                             </td>
-                            <td>
-                                @if ($tp->tingkat)
-                                    <span class="{{ $badgePill }}">Kls {{ $tp->tingkat }}</span>
-                                @else
-                                    <span class="text-slate-500" style="font-size: 0.75rem;">—</span>
-                                @endif
-                                @if ($tp->fase)
-                                    <span class="inline-flex items-center rounded-full border border-primary-500/30 bg-primary-50 px-2 py-0.5 text-[0.65rem] font-semibold text-primary-700">{{ $tp->fase }}</span>
-                                @endif
-                            </td>
-                            <td>
-                                <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-[0.75rem] font-semibold text-slate-700">{{ $tp->kode ?: '-' }}</span>
-                                @if ($tp->level_kognitif)
-                                    <span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-700">{{ $tp->level_kognitif }}</span>
-                                @endif
-                                @if ($isDraft)
-                                    @if (($tp->status ?? 'approved') === 'rejected')
-                                        <span class="inline-flex items-center rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[0.65rem] font-semibold text-red-700" title="Ditolak reviewer — edit untuk revisi lalu minta persetujuan ulang">Ditolak</span>
+                            <td class="text-center whitespace-nowrap">
+                                <div class="inline-flex items-center justify-center gap-1">
+                                    @if ($tp->tingkat)
+                                        <span class="inline-flex items-center rounded-md border border-line bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-ink-strong">Kls {{ $tp->tingkat }}</span>
                                     @else
-                                        <span class="inline-flex items-center rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[0.65rem] font-semibold text-orange-700" title="Belum disetujui — belum bisa diekspor / disusun ATP">Draf</span>
+                                        <span class="text-xs text-ink-muted">&mdash;</span>
                                     @endif
-                                @endif
-                                @if ($tp->jp || $tp->urutan)
-                                    <span class="inline-flex items-center rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[0.65rem] font-semibold text-violet-700" title="Alokasi ATP: urutan {{ $tp->urutan ?: '-' }}, {{ $tp->jp ?: '-' }} JP">
-                                        <i class="ri ri-route-line mr-0.5"></i>#{{ $tp->urutan ?: '-' }} · {{ $tp->jp ?: '-' }} JP
-                                    </span>
-                                @endif
-                                @if ($dipakaiSebaran)
-                                    <span class="inline-flex items-center rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[0.65rem] font-semibold text-sky-700"
-                                          title="Dipakai di {{ $tp->sebaran_links_count }} unit Sebaran Materi">
-                                        <i class="ri ri-links-line mr-0.5"></i>Dipakai di Sebaran · {{ $tp->sebaran_links_count }} unit
-                                    </span>
-                                @endif
+                                    @if ($tp->fase)
+                                        <span class="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10.5px] font-bold text-primary">{{ $tp->fase }}</span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1">
+                                    <code class="inline-flex items-center rounded-md border border-line bg-surface-muted px-2 py-0.5 font-mono text-xs font-bold text-ink-strong">{{ $tp->kode ?: '-' }}</code>
+                                    @if ($tp->level_kognitif)
+                                        <span class="inline-flex items-center rounded-md border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-bold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">{{ $tp->level_kognitif }}</span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="text-xs">
-                                <button type="button" class="font-medium text-slate-800 tp-text w-full text-left bg-transparent border-0 p-0" style="line-height: 1.45;" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this)" title="Klik untuk membentangkan/menciutkan" aria-label="Bentangkan atau ciutkan rumusan TP {{ $tp->kode ?: $tp->id }}">
+                                <button type="button" class="tp-text w-full border-0 bg-transparent p-0 text-left text-[12.5px] font-medium leading-relaxed text-ink-strong" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this)" title="Klik untuk membentangkan/menciutkan" aria-label="Bentangkan atau ciutkan rumusan TP {{ $tp->kode ?: $tp->id }}">
                                     @if ($isUsed)
-                                        <i class="ri ri-link text-sky-600 mr-1" title="Terdapat di Kartu Soal, Bank Soal, atau Sebaran Materi (masih bisa diedit)"></i>
+                                        <i class="ri ri-link mr-1 text-sky-600" title="Terdapat di Kartu Soal, Bank Soal, atau Sebaran Materi (masih bisa diedit)"></i>
                                     @endif
                                     {{ $tp->deskripsi }}
                                 </button>
-                                <div class="flex items-center gap-2 mt-1">
-                                    <button type="button" class="tp-more hidden" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this.closest('tr').querySelector('.tp-text'))">Selengkapnya</button>
-                                    <button type="button" class="tp-copy" onclick="copyTpText(this)" title="Salin rumusan TP" aria-label="Salin rumusan TP"><i class="ri ri-clipboard-line"></i></button>
-                                </div>
                                 @php
                                     $dimensiList = method_exists($tp, 'dimensiProfilList') ? $tp->dimensiProfilList() : [];
                                     $hasRubrik4 = is_array($tp->kktp_rubrik ?? null) && count(array_filter($tp->kktp_rubrik)) > 0;
                                     $hasPm = is_array($tp->pengalaman_belajar ?? null) && count(array_filter($tp->pengalaman_belajar)) > 0;
                                 @endphp
-                                @if($dimensiList !== [] || $hasRubrik4 || $hasPm)
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-1">
-                                        @foreach(array_slice($dimensiList, 0, 2) as $dim)
-                                            <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-indigo-700">{{ $dim }}</span>
-                                        @endforeach
-                                        @if(count($dimensiList) > 2)
-                                            <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-indigo-700" title="{{ implode(', ', $dimensiList) }}">+{{ count($dimensiList) - 2 }} dimensi</span>
+                                <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                    @if ($isDraft)
+                                        @if (($tp->status ?? 'approved') === 'rejected')
+                                            <span class="inline-flex items-center rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10.5px] font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300" title="Ditolak reviewer — edit untuk revisi lalu minta persetujuan ulang">Ditolak</span>
+                                        @else
+                                            <span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300" title="Belum disetujui — belum bisa diekspor / disusun ATP">Draf</span>
                                         @endif
-                                        @if($hasRubrik4)
-                                            <span class="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-emerald-700" title="Rubrik KKTP 4 Level tersedia"><i class="ri ri-award-line"></i>Rubrik 4-Level</span>
-                                        @endif
-                                        @if($hasPm)
-                                            <span class="inline-flex items-center gap-0.5 rounded-full border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[0.62rem] font-semibold text-teal-700" title="Pengalaman Belajar Pembelajaran Mendalam tersedia"><i class="ri ri-sparkling-2-line"></i>Pengalaman PM</span>
-                                        @endif
-                                    </div>
-                                @endif
+                                    @endif
+                                    @if ($tp->jp || $tp->urutan)
+                                        <span class="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10.5px] font-semibold text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300" title="Alokasi ATP: urutan {{ $tp->urutan ?: '-' }}, {{ $tp->jp ?: '-' }} JP">
+                                            <i class="ri ri-route-line" aria-hidden="true"></i>#{{ $tp->urutan ?: '-' }} &middot; {{ $tp->jp ?: '-' }} JP
+                                        </span>
+                                    @endif
+                                    @if ($dipakaiSebaran)
+                                        <span class="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10.5px] font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
+                                              title="Dipakai di {{ $tp->sebaran_links_count }} unit Sebaran Materi">
+                                            <i class="ri ri-links-line" aria-hidden="true"></i>Sebaran &middot; {{ $tp->sebaran_links_count }} unit
+                                        </span>
+                                    @endif
+                                    @foreach(array_slice($dimensiList, 0, 2) as $dim)
+                                        <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">{{ $dim }}</span>
+                                    @endforeach
+                                    @if(count($dimensiList) > 2)
+                                        <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300" title="{{ implode(', ', $dimensiList) }}">+{{ count($dimensiList) - 2 }} dimensi</span>
+                                    @endif
+                                    @if($hasRubrik4)
+                                        <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300" title="Rubrik KKTP 4 Level tersedia"><i class="ri ri-award-line" aria-hidden="true"></i>Rubrik 4-Level</span>
+                                    @endif
+                                    @if($hasPm)
+                                        <span class="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10.5px] font-semibold text-teal-700 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300" title="Pengalaman Belajar Pembelajaran Mendalam tersedia"><i class="ri ri-sparkling-2-line" aria-hidden="true"></i>Pengalaman PM</span>
+                                    @endif
+                                    <button type="button" class="tp-more hidden" onclick="this.closest('tr').classList.toggle('expanded');syncMoreLabel(this.closest('tr').querySelector('.tp-text'))">Selengkapnya</button>
+                                    <button type="button" class="tp-copy cursor-pointer" onclick="copyTpText(this)" title="Salin rumusan TP" aria-label="Salin rumusan TP"><i class="ri ri-clipboard-line"></i></button>
+                                </div>
                             </td>
                             <td class="text-center">
                                 @if ($isUsed && $isActive)
@@ -199,33 +199,33 @@
                                     </button>
                                 @endif
                             </td>
-                            <td class="text-center">
-                                <div class="tp-btn-action-group justify-center">
+                            <td class="text-center whitespace-nowrap">
+                                <div class="inline-flex items-center justify-center gap-1.5">
                                     @if ($isDraft && auth()->user()?->hasRole(['admin', 'panitia']))
-                                        <button type="button" onclick="approveTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-edit" style="color:#059669" title="Setujui TP (hapus status Draf/Ditolak)" aria-label="Setujui TP {{ $tp->kode ?: $tp->id }}">
-                                            <i class="ri ri-checkbox-circle-line"></i>
+                                        <button type="button" onclick="approveTp({{ $tp->id }})" class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-[0.82rem] text-emerald-600 transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-95 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400" title="Setujui TP (hapus status Draf/Ditolak)" aria-label="Setujui TP {{ $tp->kode ?: $tp->id }}">
+                                            <i class="ri ri-checkbox-circle-line" aria-hidden="true"></i>
                                         </button>
                                         @if (($tp->status ?? 'approved') === 'draft')
-                                            <button type="button" onclick="rejectTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-delete" style="color:#dc2626" title="Tolak TP (kembalikan untuk perbaikan)" aria-label="Tolak TP {{ $tp->kode ?: $tp->id }}">
-                                                <i class="ri ri-close-circle-line"></i>
+                                            <button type="button" onclick="rejectTp({{ $tp->id }})" class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-[0.82rem] text-rose-600 transition hover:border-rose-600 hover:bg-rose-600 hover:text-white active:scale-95 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-400" title="Tolak TP (kembalikan untuk perbaikan)" aria-label="Tolak TP {{ $tp->kode ?: $tp->id }}">
+                                                <i class="ri ri-close-circle-line" aria-hidden="true"></i>
                                             </button>
                                         @endif
                                     @endif
-                                    <button type="button" onclick="duplicateTp({{ $tp->id }})" class="tp-btn-action tp-btn-action-magic" title="Duplikat TP" aria-label="Duplikat TP {{ $tp->kode ?: $tp->id }}">
-                                        <i class="ri ri-file-copy-2-line"></i>
+                                    <button type="button" onclick="duplicateTp({{ $tp->id }})" class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface text-[0.82rem] text-ink-muted transition hover:border-sky-400 hover:bg-sky-500/10 hover:text-sky-600 active:scale-95" title="Duplikat TP" aria-label="Duplikat TP {{ $tp->kode ?: $tp->id }}">
+                                        <i class="ri ri-file-copy-2-line" aria-hidden="true"></i>
                                     </button>
 
-                                    <button type="button" onclick='editTp(@json($tp))' class="tp-btn-action tp-btn-action-edit" title="Edit TP" aria-label="Edit TP {{ $tp->kode ?: $tp->id }}">
-                                        <i class="ri ri-edit-fill"></i>
+                                    <button type="button" onclick='editTp(@json($tp))' class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface text-[0.82rem] text-ink-muted transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary active:scale-95" title="Edit TP" aria-label="Edit TP {{ $tp->kode ?: $tp->id }}">
+                                        <i class="ri ri-edit-line" aria-hidden="true"></i>
                                     </button>
 
                                     @if ($isUsed)
-                                        <button type="button" class="tp-btn-action tp-btn-action-delete" style="cursor: not-allowed;" onclick="Swal.fire('Informasi', 'Tujuan Pembelajaran yang sudah digunakan di Kartu Soal, Bank Soal, atau Sebaran Materi tidak dapat dihapus.', 'info')" title="Terkunci (Sudah Digunakan)" aria-label="Hapus dikunci">
-                                            <i class="ri ri-delete-bin-fill"></i>
+                                        <button type="button" class="inline-flex size-8 cursor-not-allowed items-center justify-center rounded-lg border border-line bg-surface-muted text-[0.82rem] text-ink-muted/50" onclick="Swal.fire('Informasi', 'Tujuan Pembelajaran yang sudah digunakan di Kartu Soal, Bank Soal, atau Sebaran Materi tidak dapat dihapus.', 'info')" title="Terkunci (Sudah Digunakan)" aria-label="Hapus dikunci">
+                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         </button>
                                     @else
-                                        <button type="button" onclick="hapus({{ $tp->id }})" class="tp-btn-action tp-btn-action-delete" title="Hapus TP" aria-label="Hapus TP {{ $tp->kode ?: $tp->id }}">
-                                            <i class="ri ri-delete-bin-fill"></i>
+                                        <button type="button" onclick="hapus({{ $tp->id }})" class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-[0.82rem] text-rose-600 transition hover:border-rose-600 hover:bg-rose-600 hover:text-white active:scale-95 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-400 dark:hover:bg-rose-600 dark:hover:text-white" title="Hapus TP" aria-label="Hapus TP {{ $tp->kode ?: $tp->id }}">
+                                            <i class="ri ri-delete-bin-line" aria-hidden="true"></i>
                                         </button>
                                     @endif
                                 </div>

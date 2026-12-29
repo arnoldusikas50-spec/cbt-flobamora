@@ -7,6 +7,7 @@ use App\Models\ExamSession;
 use App\Models\Student;
 use App\Models\StudentExamAllocation;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -26,8 +27,15 @@ class ActivationController extends Controller
      | Daftar siswa per ruang & sesi (port getSiswaRuang)
      ------------------------------------------------------------------ */
 
-    public function siswaRuang(Request $request): JsonResponse
+    public function siswaRuang(Request $request): JsonResponse|View
     {
+        if (! $request->wantsJson() && ! $request->ajax() && (! $request->filled('ruang_id') || ! $request->filled('session_id'))) {
+            $rooms = ExamRoom::orderBy('name')->get(['id', 'code', 'name', 'capacity']);
+            $sessions = ExamSession::orderBy('start_time')->get(['id', 'code', 'name', 'start_time', 'end_time']);
+
+            return view('cbt.admin.exam.aktivasi_peserta', compact('rooms', 'sessions'));
+        }
+
         $request->validate([
             'ruang_id' => ['required', 'integer', 'exists:exam_rooms,id'],
             'session_id' => ['required', 'integer', 'exists:exam_sessions,id'],

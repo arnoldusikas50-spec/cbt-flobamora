@@ -80,7 +80,7 @@
                 <button type="button"
                         x-show="search || filterRoom || filterSession" x-cloak
                         @click="resetFilters()"
-                        class="inline-flex h-[34px] items-center gap-1 rounded-lg border border-line bg-surface-muted px-2.5 text-xs font-semibold text-ink-muted transition hover:text-ink-strong"
+                        class="inline-flex h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface-muted px-2.5 text-xs font-semibold text-ink-muted transition hover:text-ink-strong"
                         title="Reset semua filter">
                     <i class="ri ri-close-line"></i> Reset
                 </button>
@@ -171,9 +171,9 @@
             </div>
         </div>
 
-        <div class="max-h-[68vh] overflow-auto">
+        <div class="overflow-x-auto">
             <table class="w-full border-collapse align-middle text-xs">
-                <thead class="sticky top-0 z-10 border-b border-line bg-surface-muted text-[0.68rem] font-semibold uppercase tracking-wider text-ink-muted shadow-xs">
+                <thead class="border-b border-line bg-surface-muted text-[0.68rem] font-semibold uppercase tracking-wider text-ink-muted">
                     <tr>
                         <th scope="col" class="w-11 px-3 py-2.5 text-center">
                             <input type="checkbox"
@@ -297,6 +297,21 @@
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        {{-- Ringkasan Bawah Tabel --}}
+        <div class="flex flex-col gap-2 border-t border-line bg-surface-muted/50 px-4 py-2.5 text-[11px] text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>Menampilkan <strong class="font-mono text-ink-strong" x-text="filteredRows.length"></strong> dari <strong class="font-mono text-ink-strong">{{ $totalSiswaKelas }}</strong> siswa</span>
+                <span class="hidden text-line-strong sm:inline">&bull;</span>
+                <span><strong class="font-mono text-emerald-600 dark:text-emerald-400" x-text="assignedCount"></strong> sudah diatur</span>
+                <span class="hidden text-line-strong sm:inline">&bull;</span>
+                <span><strong class="font-mono text-amber-600 dark:text-amber-400" x-text="Math.max(0, rows.length - assignedCount)"></strong> belum diatur</span>
+            </div>
+            <div class="hidden items-center gap-1.5 sm:inline-flex">
+                <i class="ri ri-keyboard-line" aria-hidden="true"></i>
+                <span>Tekan <kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px] text-ink-strong">Enter</kbd> / <kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px] text-ink-strong">&uarr;</kbd> <kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px] text-ink-strong">&darr;</kbd> pada No. Meja untuk navigasi cepat</span>
+            </div>
         </div>
     </x-admin::card>
 

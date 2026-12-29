@@ -3,18 +3,14 @@
    TUJUAN PEMBELAJARAN — UI/UX Enhancements
    ============================================================ */
 
-/* Sticky thead */
+/* Header tabel rapi & ramah dark mode */
 #tpTable thead th {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    background: #f8fafc;
-    box-shadow: inset 0 -2px 0 #e2e8f0;
+    background: var(--color-surface-muted, #f8fafc);
+    box-shadow: inset 0 -1px 0 var(--color-line, #e2e8f0);
 }
-/* Area gulir tabel (maks 62vh) dengan scroll horizontal di layar sempit */
+/* Area gulir horizontal di layar sempit tanpa inner vertical scroll agar footer tetap rapi di bawah */
 .tp-table-wrap {
-    max-height: 62vh;
-    overflow: auto;
+    overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 }
 
@@ -22,38 +18,39 @@
 .tp-filter-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    font-size: 0.72rem;
+    gap: 0.35rem;
+    font-size: 0.7rem;
     font-weight: 600;
-    color: #1e293b;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
+    color: var(--color-ink-strong, #1e293b);
+    background: var(--color-surface-muted, #f1f5f9);
+    border: 1px solid var(--color-line, #e2e8f0);
     border-radius: 999px;
-    padding: 0.15rem 0.6rem 0.15rem 0.35rem;
-    margin: 0.2rem 0.3rem 0.2rem 0;
+    padding: 0.15rem 0.25rem 0.15rem 0.65rem;
+    margin: 0.1rem 0.25rem 0.1rem 0;
     white-space: nowrap;
+    cursor: pointer;
     transition: all 0.15s ease;
 }
 .tp-filter-chip:hover {
-    background: #e0e7ff;
-    border-color: #c7d2fe;
-    color: #3730a3;
+    background: color-mix(in srgb, var(--ynex-primary, #0b5fef) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ynex-primary, #0b5fef) 30%, transparent);
+    color: var(--ynex-primary, #0b5fef);
 }
 .tp-filter-chip-remove {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
-    background: #64748b;
-    color: #fff;
+    background: color-mix(in srgb, var(--color-ink-muted, #64748b) 25%, transparent);
+    color: var(--color-ink-strong, #334155);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: 0.65rem;
     line-height: 1;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.15s, color 0.15s;
 }
-.tp-filter-chip-remove:hover { background: #ef4444; }
+.tp-filter-chip-remove:hover { background: #ef4444; color: #fff; }
 
 /* Toast notification system */
 #tp-toast-container {
@@ -217,8 +214,8 @@
 }
 .tp-switch .track {
     position: relative;
-    width: 44px;
-    height: 24px;
+    width: 38px;
+    height: 21px;
     border-radius: 999px;
     background: #cbd5e1;
     transition: background 0.2s ease;
@@ -227,18 +224,18 @@
 .tp-switch .track::after {
     content: "";
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 18px;
-    height: 18px;
+    top: 2.5px;
+    left: 2.5px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
     transition: transform 0.2s ease;
 }
 .tp-switch[aria-checked="true"] .track { background: linear-gradient(135deg, #22c55e, #16a34a); }
-.tp-switch[aria-checked="true"] .track::after { transform: translateX(20px); }
-.tp-switch .lbl { font-size: 0.75rem; font-weight: 600; color: #475569; min-width: 58px; text-align: left; }
+.tp-switch[aria-checked="true"] .track::after { transform: translateX(17px); }
+.tp-switch .lbl { font-size: 0.72rem; font-weight: 600; color: var(--color-ink-muted, #475569); min-width: 48px; text-align: left; }
 .tp-switch[aria-checked="true"] .lbl { color: #15803d; }
 .tp-switch.is-locked { cursor: not-allowed; opacity: 0.65; }
 .tp-switch.is-busy { pointer-events: none; opacity: 0.6; }
@@ -268,34 +265,37 @@
 
 /* Header grup per kelas/fase */
 .tp-group-row td {
-    background: #f1f5f9;
-    padding: 0.4rem 0.75rem;
-    border-top: 2px solid #e2e8f0;
+    background: color-mix(in srgb, var(--color-surface-muted, #f1f5f9) 85%, transparent);
+    padding: 0.45rem 0.9rem;
+    border-top: 1px solid var(--color-line, #e2e8f0);
+    border-bottom: 1px solid var(--color-line, #e2e8f0);
 }
 .tp-group-label {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.02em;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #334155;
+    color: var(--color-ink-strong, #334155);
 }
-.tp-group-label i { color: #6366f1; }
+.tp-group-label i { color: var(--ynex-primary, #0b5fef); }
 
 /* Baris terpilih */
-.tp-row.row-selected { background-color: #eef2ff !important; }
-.tp-row.row-selected:hover { background-color: #e0e7ff !important; }
+.tp-row.row-selected { background-color: color-mix(in srgb, var(--ynex-primary, #0b5fef) 6%, transparent) !important; }
+.tp-row.row-selected:hover { background-color: color-mix(in srgb, var(--ynex-primary, #0b5fef) 10%, transparent) !important; }
 
 /* Header sortir */
 .th-sort { user-select: none; }
-.th-sort:hover { color: #4f46e5 !important; }
+.th-sort:hover { color: var(--ynex-primary, #0b5fef) !important; }
 .th-sort-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.1rem;
+    gap: 0.15rem;
     font: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
     color: inherit;
     background: none;
     border: 0;
@@ -308,7 +308,7 @@
     outline-offset: 2px;
     border-radius: 4px;
 }
-.sort-ind { font-size: 0.7rem; color: #4f46e5; margin-left: 2px; }
+.sort-ind { font-size: 0.7rem; color: var(--ynex-primary, #0b5fef); margin-left: 2px; }
 
 /* Salin rumusan */
 .tp-copy {
@@ -363,12 +363,23 @@
 }
 
 #tpTable th {
-    font-size: 0.78rem;
-    letter-spacing: 0.3px;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
+    color: var(--color-ink-muted, #64748b);
+}
+#tpTable tbody td {
+    padding: 0.7rem 0.75rem;
+    vertical-align: middle;
+}
+.tp-row {
+    border-bottom: 1px solid var(--color-line, #e2e8f0);
+    transition: background-color 0.15s ease;
 }
 .tp-row:hover {
-    background-color: #f8fafc !important;
+    background-color: color-mix(in srgb, var(--color-surface-muted, #f8fafc) 70%, transparent) !important;
 }
 
 /* Filter toolbar: kontrol boleh menyusut mengikuti lebar kartu, bukan meluber. */

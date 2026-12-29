@@ -14,6 +14,11 @@
                 <input type="hidden" name="id_tujuan" id="id_tujuan">
                 <input type="hidden" name="id_guru" value="{{ $idGuruSelected ?: '' }}">
 
+                <!-- Peringatan drift jika TP sudah digunakan -->
+                <div id="tp-used-warning" class="mb-3 hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    <i class="ri ri-alert-line mr-1"></i><strong>Perhatian:</strong> TP ini sudah digunakan pada Kartu Soal, Bank Soal, atau Sebaran Materi. Perubahan rumusan dapat menyebabkan ketidakselarasan dengan soal yang sudah tertulis.
+                </div>
+
                 <!-- Informasi Dasar -->
                 <div class="mb-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-800">
                     <p class="text-xs"><i class="ri ri-lightbulb-line mr-1"></i><strong>TP terukur + pembelajaran mendalam:</strong> awali dengan kata kerja operasional (mis. <em>menganalisis, menjelaskan, menerapkan</em>), tulis konten/materi yang jelas, dan pastikan bermakna bagi peserta didik &mdash; <strong>berkesadaran, bermakna, menggembirakan</strong>.</p>

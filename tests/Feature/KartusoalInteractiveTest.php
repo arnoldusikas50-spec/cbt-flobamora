@@ -133,12 +133,19 @@ it('index filters by q search term', function () {
 it('guru only sees own kartus on index', function () {
     $guru1 = kiMakeUser('guru');
     $guru2 = kiMakeUser('guru');
+    $admin = kiMakeUser('admin');
     kiMakeKartu($guru1);
     kiMakeKartu($guru2);
+    // Kartu buatan admin yang ditugaskan ke guru1 sebagai guru pengampu (teacher_id)
+    // juga harus terlihat oleh guru1 — sama dengan izin canManageKartu().
+    $ditugaskan = kiMakeKartu($admin, ['judul' => 'Kartu Tugas Guru1', 'teacher_id' => $guru1->teacher->id]);
 
     $res = $this->actingAs($guru1)->get(route('cbt.kartu_soal.index'));
     $cards = $res->viewData('cards');
-    expect($cards->every(fn ($c) => $c->created_by === $guru1->id))->toBeTrue();
+    $ids = $cards->pluck('id')->all();
+    expect($ids)->toContain($ditugaskan->id)
+        ->and($cards->every(fn ($c) => $c->created_by === $guru1->id || (int) $c->teacher_id === (int) $guru1->teacher->id))->toBeTrue()
+        ->and($cards->every(fn ($c) => $c->created_by !== $guru2->id))->toBeTrue();
 });
 
 /* ────────────────────────────────────────────────────────────────────────── */

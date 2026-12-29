@@ -234,14 +234,29 @@ test('workflow: submit → approve → cancel → revise flow (FR-QB-07)', funct
     $kartu->refresh();
     expect($kartu->status)->toBe('submitted');
 
-    // Approve
-    $r = $this->actingAs($this->admin)
+    // Pemisahan tugas: admin pembuat tidak boleh menyetujui kartunya sendiri.
+    $this->actingAs($this->admin)
+        ->post(route('cbt.kartu_soal.approve', ['id' => $kartu->id]))
+        ->assertStatus(403);
+
+    $reviewer = User::create([
+        'name' => 'Admin Peninjau',
+        'username' => 'adminpeninjau',
+        'email' => 'adminpeninjau@sekolah.sch.id',
+        'password' => bcrypt('secret'),
+        'role' => 'admin',
+        'is_active' => true,
+    ]);
+
+    // Approve oleh peninjau lain
+    $r = $this->actingAs($reviewer)
         ->post(route('cbt.kartu_soal.approve', ['id' => $kartu->id]));
     $r->assertStatus(200)->assertJsonPath('data.status', 'approved');
 
     $kartu->refresh();
     expect($kartu->status)->toBe('approved')
-        ->and($kartu->approved_at)->not->toBeNull();
+        ->and($kartu->approved_at)->not->toBeNull()
+        ->and($kartu->submitted_at)->toBeNull();
 
     // Cancel approval
     $r = $this->actingAs($this->admin)
@@ -253,8 +268,14 @@ test('workflow: submit → approve → cancel → revise flow (FR-QB-07)', funct
         ->post(route('cbt.kartu_soal.submit', ['id' => $kartu->id]));
     $this->actingAs($this->admin)
         ->post(route('cbt.kartu_soal.return_revision', ['id' => $kartu->id]))
+        ->assertStatus(422);
+    $this->actingAs($this->admin)
+        ->post(route('cbt.kartu_soal.return_revision', ['id' => $kartu->id]), ['catatan' => 'Perbaiki butir 1'])
         ->assertStatus(200)
         ->assertJsonPath('data.status', 'revision');
+
+    $kartu->refresh();
+    expect($kartu->approval_note)->toBe('Perbaiki butir 1');
 
     $kartu->refresh();
     expect($kartu->status)->toBe('revision');
@@ -281,11 +302,27 @@ test('workflow check returns correct permissions', function () {
     $r = $this->actingAs($this->admin)
         ->get(route('cbt.kartu_soal.workflow_check', ['id' => $kartu->id]));
 
+    // Admin pembuat bukan penyetuju sah (SoD).
     $r->assertStatus(200)
         ->assertJsonPath('data.status', 'submitted')
-        ->assertJsonPath('data.can_approve', true)
+        ->assertJsonPath('data.can_approve', false)
         ->assertJsonPath('data.can_edit', false)
         ->assertJsonPath('data.can_submit', false);
+
+    $reviewer = User::create([
+        'name' => 'Admin Peninjau Cek',
+        'username' => 'adminpeninjaucek',
+        'email' => 'adminpeninjaucek@sekolah.sch.id',
+        'password' => bcrypt('secret'),
+        'role' => 'admin',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($reviewer)
+        ->get(route('cbt.kartu_soal.workflow_check', ['id' => $kartu->id]))
+        ->assertStatus(200)
+        ->assertJsonPath('data.can_approve', true)
+        ->assertJsonPath('data.can_revise', true);
 });
 
 test('reorder items', function () {

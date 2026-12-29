@@ -750,6 +750,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::post('/{id}/approve', [KartusoalController::class, 'approve'])->name('approve');
         Route::post('/{id}/cancel-approval', [KartusoalController::class, 'cancelApproval'])->name('cancel_approval');
         Route::post('/{id}/return-for-revision', [KartusoalController::class, 'returnForRevision'])->name('return_revision');
+        Route::post('/{id}/reject', [KartusoalController::class, 'reject'])->name('reject');
         Route::get('/{id}/workflow-check', [KartusoalController::class, 'workflowCheck'])->name('workflow_check');
 
         Route::get('/{id}/print-pdf', [KartusoalController::class, 'printPdf'])->name('print_pdf');
@@ -758,10 +759,10 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
         Route::get('/{id}/download-pdf-paket/{bank}', [KartusoalController::class, 'downloadPdfPaket'])->where('bank', '[0-9]+')->name('download_pdf_paket');
         Route::get('/{id}/download-word', [KartusoalController::class, 'downloadWord'])->name('download_word');
         Route::post('/{id}/generate-bank', [KartusoalController::class, 'generateBank'])->name('generate_bank');
-        Route::post('/{id}/generate-items-from-tp', [KartusoalController::class, 'generateItemsFromTp'])->name('generate_items_from_tp');
-        Route::post('/{id}/generate-indikator-from-tp', [KartusoalController::class, 'generateIndikatorFromTp'])->name('generate_indikator_from_tp');
-        Route::get('/{id}/validate-coverage', [KartusoalController::class, 'validateCoverage'])->name('validate_coverage');
-        Route::post('/{id}/suggest-improvement', [KartusoalController::class, 'suggestImprovement'])->name('suggest_improvement');
+        Route::post('/{id}/generate-items-from-tp', [KartusoalController::class, 'generateItemsFromTp'])->middleware('throttle:10,1')->name('generate_items_from_tp');
+        Route::post('/{id}/generate-indikator-from-tp', [KartusoalController::class, 'generateIndikatorFromTp'])->middleware('throttle:10,1')->name('generate_indikator_from_tp');
+        Route::post('/{id}/validate-coverage', [KartusoalController::class, 'validateCoverage'])->middleware('throttle:20,1')->name('validate_coverage');
+        Route::post('/{id}/suggest-improvement', [KartusoalController::class, 'suggestImprovement'])->middleware('throttle:10,1')->name('suggest_improvement');
         Route::post('/bulk-delete', [KartusoalController::class, 'bulkDestroy'])->name('bulk_delete');
         Route::post('/delete', [KartusoalController::class, 'destroy'])->name('delete');
     });

@@ -11,6 +11,7 @@
         'submitted' => ['Menunggu Review', 'border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300', 'timer-flash-line'],
         'revision'  => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300', 'error-warning-fill'],
         'revisi'    => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300', 'error-warning-fill'],
+        'rejected'  => ['Ditolak', 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300', 'close-circle-fill'],
         'draft'     => ['Draft', 'border-line bg-surface-muted text-ink-muted', 'edit-fill'],
     ][$wf] ?? ['Draft', 'border-line bg-surface-muted text-ink-muted', 'edit-fill'];
 

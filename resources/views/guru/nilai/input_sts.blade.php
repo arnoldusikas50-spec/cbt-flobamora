@@ -21,10 +21,6 @@
        class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-xs transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
         <i class="ri ri-file-excel-2-line"></i> Unduh Excel
     </a>
-    <button type="button" id="btnImportCbt"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
-        <i class="ri ri-flashlight-fill"></i> Ambil CBT
-    </button>
     <button type="button" id="btnSaveAll"
             class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-60">
         <i class="ri ri-save-line"></i> Simpan Semua
@@ -39,45 +35,102 @@
 
 @section('content')
 <div class="space-y-4">
-    {{-- ── Sumber Nilai CBT (Collapsible agar fokus ke tabel) ──────────────── --}}
-    <details class="group overflow-hidden rounded-xl border border-line bg-surface shadow-xs" open>
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold text-ink-strong hover:bg-surface-muted/60">
-            <span class="flex items-center gap-2">
-                <i class="ri ri-flashlight-fill text-amber-500"></i>
-                Sumber Nilai Ujian CBT &amp; Pintasan Input
-            </span>
-            <i class="ri ri-arrow-down-s-line text-ink-muted transition group-open:rotate-180"></i>
-        </summary>
-        <div class="border-t border-line bg-surface-muted/40 p-4">
-            <div class="grid grid-cols-12 items-start gap-3 md:items-end">
-                <div class="col-span-12 md:col-span-5">
-                    <label class="mb-1 block text-xs font-bold text-ink-strong" for="pilihJadwal">Jadwal ujian sumber nilai</label>
-                    <select id="pilihJadwal"
-                            class="h-[36px] w-full rounded-lg border border-line-strong bg-surface px-2.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        @forelse($jadwal as $j)
-                            <option value="{{ $j['id'] }}">
-                                {{ $j['judul'] }} — {{ $j['mulai'] ?? 'tanpa tanggal' }} ({{ $j['hasil'] }} hasil)
-                            </option>
-                        @empty
-                            <option value="">Tidak ada jadwal CBT milik Anda pada mapel/kelas ini</option>
-                        @endforelse
-                    </select>
+    {{-- ── Tarik Nilai Ujian STS dari CBT ─────────────────────────────────── --}}
+    <div class="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted/70 px-4 py-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-amber-100 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+                    <i class="ri ri-flashlight-fill text-xs"></i>
+                </span>
+                <span class="text-xs font-bold text-ink-strong">Ambil Nilai Ujian CBT</span>
+                <span class="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
+                    <i class="ri ri-shield-check-line text-[11px]"></i> Khusus Ujian STS
+                </span>
+            </div>
+            <div id="jadwalStatusBadge" class="hidden items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"></div>
+        </div>
+
+        <div class="p-4">
+            @if(empty($jadwal))
+                <div class="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-3 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
+                    <i class="ri ri-information-line mt-0.5 shrink-0 text-sm text-amber-600 dark:text-amber-400"></i>
+                    <div>
+                        <p class="font-semibold">Belum ada jadwal ujian CBT berjenis STS untuk mapel &amp; kelas ini.</p>
+                        <p class="mt-0.5 text-[11px] text-amber-800/80 dark:text-amber-300/80">
+                            Pastikan jadwal ujian sudah dibuat dengan jenis ujian <strong>STS</strong> pada periode aktif. Anda tetap dapat mengisi nilai secara manual atau mengimpor dari Excel.
+                        </p>
+                    </div>
                 </div>
-                <div class="col-span-12 md:col-span-3">
-                    <label for="timpaManual" class="flex cursor-pointer items-start gap-2 text-xs font-medium text-ink-strong">
+            @else
+                @php $sumberAktif = $sumberNilai ?? 'katrol'; @endphp
+                <div class="grid grid-cols-12 items-end gap-3">
+                    <div class="col-span-12 lg:col-span-5">
+                        <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-ink-muted" for="pilihJadwal">
+                            Jadwal Ujian STS
+                        </label>
+                        <select id="pilihJadwal"
+                                class="h-[38px] w-full rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            @foreach($jadwal as $j)
+                                <option value="{{ $j['id'] }}"
+                                        data-hasil="{{ $j['hasil'] }}"
+                                        data-sudah-koreksi="{{ $j['sudah_koreksi'] ?? $j['hasil'] }}"
+                                        data-belum-koreksi="{{ $j['belum_koreksi'] ?? 0 }}">
+                                    {{ $j['judul'] }} — {{ $j['mulai'] ? \Illuminate\Support\Carbon::parse($j['mulai'])->format('d M Y, H:i') : 'tanpa tanggal' }} ({{ $j['sudah_koreksi'] ?? $j['hasil'] }}/{{ $j['hasil'] }} dikoreksi)
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-7 lg:col-span-4">
+                        <span class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                            Jenis Nilai yang Ditarik
+                        </span>
+                        <input type="hidden" id="sumberNilai" value="{{ $sumberAktif }}">
+                        <div class="grid h-[38px] grid-cols-2 rounded-lg border border-line-strong bg-surface-muted p-0.5" role="radiogroup" aria-label="Jenis nilai yang ditarik">
+                            <button type="button"
+                                    data-sumber-opt="katrol"
+                                    role="radio"
+                                    aria-checked="{{ $sumberAktif === 'katrol' ? 'true' : 'false' }}"
+                                    class="sumber-toggle flex items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold transition {{ $sumberAktif === 'katrol' ? 'bg-surface text-primary shadow-xs ring-1 ring-line' : 'text-ink-muted hover:text-ink-strong' }}">
+                                <i class="ri ri-bar-chart-line text-[13px]"></i> Nilai Katrol
+                            </button>
+                            <button type="button"
+                                    data-sumber-opt="asli"
+                                    role="radio"
+                                    aria-checked="{{ $sumberAktif === 'asli' ? 'true' : 'false' }}"
+                                    class="sumber-toggle flex items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold transition {{ $sumberAktif === 'asli' ? 'bg-surface text-primary shadow-xs ring-1 ring-line' : 'text-ink-muted hover:text-ink-strong' }}">
+                                <i class="ri ri-file-list-3-line text-[13px]"></i> Nilai Asli
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-5 lg:col-span-3">
+                        <button type="button" id="btnImportCbt"
+                                class="inline-flex h-[38px] w-full items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+                            <i class="ri ri-download-cloud-2-line text-sm"></i> Tarik Nilai CBT
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-[11px] text-ink-muted">
+                    <label for="timpaManual" class="inline-flex cursor-pointer items-center gap-2 font-medium text-ink-strong select-none">
                         <input id="timpaManual" type="checkbox" value="1"
-                               class="mt-0.5 h-4 w-4 rounded border-line-strong text-primary focus:ring-primary">
+                               class="h-3.5 w-3.5 rounded border-line-strong text-primary focus:ring-primary">
                         <span>Timpa nilai yang sudah diisi manual</span>
                     </label>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span class="inline-flex items-center gap-1">
+                            <i class="ri ri-check-line text-emerald-600"></i> Hanya hasil yang <strong class="text-ink-strong">sudah dikoreksi</strong> yang ditarik
+                        </span>
+                        <span class="hidden text-line-strong sm:inline">|</span>
+                        <span>
+                            Pintasan: <kbd class="rounded border border-line bg-surface-muted px-1 py-0.5 font-mono text-[10px]">Enter</kbd>/<kbd class="rounded border border-line bg-surface-muted px-1 py-0.5 font-mono text-[10px]">↓</kbd>/<kbd class="rounded border border-line bg-surface-muted px-1 py-0.5 font-mono text-[10px]">↑</kbd> pindah &middot; <kbd class="rounded border border-line bg-surface-muted px-1 py-0.5 font-mono text-[10px]">Ctrl+S</kbd> simpan
+                        </span>
+                    </div>
                 </div>
-                <div class="col-span-12 text-[11px] leading-relaxed text-ink-muted md:col-span-4">
-                    Nilai ditarik dari <strong class="text-ink-strong">final_score</strong> CBT. Gunakan
-                    <kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">Enter</kbd>/<kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">↓</kbd>/<kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">↑</kbd>
-                    untuk berpindah siswa &amp; <kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">Ctrl+S</kbd> untuk menyimpan.
-                </div>
-            </div>
+            @endif
         </div>
-    </details>
+    </div>
 
     {{-- ── Tabel Nilai STS ─────────────────────────────────────────────────── --}}
     <x-admin::card padding="p-0" class="overflow-hidden">
@@ -120,7 +173,7 @@
                             <tr class="border-b border-line">
                                 <th class="sticky left-0 z-30 w-[44px] bg-surface-muted px-2 py-2.5 text-center font-bold">No</th>
                                 <th class="sticky left-[44px] z-30 min-w-[200px] bg-surface-muted px-3 py-2.5 text-left font-bold shadow-[2px_0_0_0_rgba(148,163,184,0.18)]">Nama Siswa / NISN</th>
-                                <th class="w-[125px] px-3 py-2.5 text-center font-bold">Nilai CBT</th>
+                                <th class="w-[140px] px-3 py-2.5 text-center font-bold">Nilai CBT (STS)</th>
                                 <th class="w-[140px] px-3 py-2.5 text-center font-bold">Nilai STS (Final)</th>
                                 <th class="w-[130px] px-3 py-2.5 text-center font-bold">Status</th>
                             </tr>
@@ -139,14 +192,33 @@
                                         <div class="font-semibold text-ink-strong">{{ $s->name }}</div>
                                         <div class="font-mono text-[10px] text-ink-muted">{{ $s->nisn ?? '—' }}</div>
                                     </td>
-                                    <td class="px-3 py-2 text-center font-mono {{ $darCbt === null ? 'text-slate-400' : 'text-ink-strong' }}">
+                                    <td class="px-3 py-2 text-center">
                                         @if($darCbt === null)
-                                            <span title="Belum ada hasil ujian CBT untuk siswa ini">—</span>
+                                            <span class="font-mono text-slate-400" title="Belum ada hasil ujian CBT STS untuk siswa ini">—</span>
                                         @else
-                                            {{ number_format((float) $darCbt['nilai'], 2, '.', '') }}
-                                            @if($row?->sumber === 'cbt')
-                                                <i class="ri ri-check-double-line ml-1 text-emerald-600" title="Nilai STS ini hasil tarikan CBT"></i>
-                                            @endif
+                                            <div class="flex flex-col items-center gap-0.5">
+                                                <div class="inline-flex items-center gap-1 font-mono font-semibold {{ ($darCbt['sudah_koreksi'] ?? true) ? 'text-ink-strong' : 'text-amber-700 dark:text-amber-400' }}">
+                                                    <span class="cbt-preview-val"
+                                                          data-nilai-asli="{{ number_format((float) ($darCbt['nilai_asli'] ?? $darCbt['nilai']), 2, '.', '') }}"
+                                                          data-nilai-katrol="{{ number_format((float) ($darCbt['nilai_katrol'] ?? $darCbt['nilai']), 2, '.', '') }}">
+                                                        {{ number_format((float) $darCbt['nilai'], 2, '.', '') }}
+                                                    </span>
+                                                    @if($row?->sumber === 'cbt')
+                                                        <i class="ri ri-check-double-line text-sm text-emerald-600" title="Nilai STS ini hasil tarikan CBT"></i>
+                                                    @endif
+                                                </div>
+                                                @if(($darCbt['sudah_koreksi'] ?? true) === false)
+                                                    <span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                                                          title="{{ ($darCbt['pending_manual'] ?? 0) > 0 ? $darCbt['pending_manual'].' butir esai/isian belum dikoreksi manual' : 'Hasil ujian ditandai belum dikoreksi' }}">
+                                                        Belum dikoreksi
+                                                    </span>
+                                                @elseif((float) ($darCbt['katrol_points'] ?? 0) !== 0.0)
+                                                    <span class="cbt-katrol-tag inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+                                                          title="Poin katrol: {{ (float) $darCbt['katrol_points'] > 0 ? '+' : '' }}{{ number_format((float) $darCbt['katrol_points'], 2, '.', '') }}">
+                                                        Katrol {{ (float) $darCbt['katrol_points'] > 0 ? '+' : '' }}{{ rtrim(rtrim(number_format((float) $darCbt['katrol_points'], 2, '.', ''), '0'), '.') }}
+                                                    </span>
+                                                @endif
+                                            </div>
                                         @endif
                                     </td>
                                     <td class="px-3 py-1.5 text-center">
@@ -375,31 +447,108 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Tarik dari CBT
+    // Tarik dari CBT (khusus jadwal STS)
+    const sumberNilaiEl = document.getElementById('sumberNilai');
+    const pilihJadwalEl = document.getElementById('pilihJadwal');
+    const jadwalStatusBadge = document.getElementById('jadwalStatusBadge');
+    const sumberToggles = document.querySelectorAll('.sumber-toggle');
+    const TOGGLE_ACTIVE = ['bg-surface', 'text-primary', 'shadow-xs', 'ring-1', 'ring-line'];
+    const TOGGLE_IDLE = ['text-ink-muted', 'hover:text-ink-strong'];
+
+    function segarkanStatusJadwal() {
+        if (!pilihJadwalEl || !jadwalStatusBadge) return;
+        const opt = pilihJadwalEl.options[pilihJadwalEl.selectedIndex];
+        if (!opt || !opt.value) {
+            jadwalStatusBadge.classList.add('hidden');
+            jadwalStatusBadge.classList.remove('inline-flex');
+            return;
+        }
+        const total = Number(opt.dataset.hasil || 0);
+        const sudah = Number(opt.dataset.sudahKoreksi || 0);
+        const belum = Number(opt.dataset.belumKoreksi || 0);
+
+        jadwalStatusBadge.classList.remove('hidden', 'border-amber-300', 'bg-amber-50', 'text-amber-800', 'border-emerald-300', 'bg-emerald-50', 'text-emerald-700', 'border-line', 'bg-surface', 'text-ink-muted');
+        jadwalStatusBadge.classList.add('inline-flex');
+
+        if (total === 0) {
+            jadwalStatusBadge.classList.add('border-line', 'bg-surface', 'text-ink-muted');
+            jadwalStatusBadge.innerHTML = '<i class="ri ri-time-line"></i> Belum ada hasil';
+        } else if (belum > 0) {
+            jadwalStatusBadge.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-800');
+            jadwalStatusBadge.innerHTML = '<i class="ri ri-error-warning-line"></i> ' + sudah + '/' + total + ' dikoreksi (' + belum + ' menunggu)';
+        } else {
+            jadwalStatusBadge.classList.add('border-emerald-300', 'bg-emerald-50', 'text-emerald-700');
+            jadwalStatusBadge.innerHTML = '<i class="ri ri-checkbox-circle-line"></i> ' + sudah + '/' + total + ' siap ditarik';
+        }
+    }
+
+    function segarkanPratinjauCbt() {
+        const mode = sumberNilaiEl ? sumberNilaiEl.value : 'katrol';
+        document.querySelectorAll('.cbt-preview-val').forEach(function (el) {
+            el.textContent = mode === 'asli' ? el.dataset.nilaiAsli : el.dataset.nilaiKatrol;
+        });
+        document.querySelectorAll('.cbt-katrol-tag').forEach(function (el) {
+            el.classList.toggle('hidden', mode === 'asli');
+        });
+        sumberToggles.forEach(function (btn) {
+            const active = btn.dataset.sumberOpt === mode;
+            btn.setAttribute('aria-checked', active ? 'true' : 'false');
+            TOGGLE_ACTIVE.forEach(function (c) { btn.classList.toggle(c, active); });
+            TOGGLE_IDLE.forEach(function (c) { btn.classList.toggle(c, !active); });
+        });
+    }
+
+    sumberToggles.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!sumberNilaiEl) return;
+            sumberNilaiEl.value = btn.dataset.sumberOpt;
+            segarkanPratinjauCbt();
+        });
+    });
+
+    if (pilihJadwalEl) {
+        pilihJadwalEl.addEventListener('change', segarkanStatusJadwal);
+        segarkanStatusJadwal();
+    }
+    segarkanPratinjauCbt();
+
     const btnImportCbt = document.getElementById('btnImportCbt');
     if (btnImportCbt) {
         btnImportCbt.addEventListener('click', function () {
-            const jadwalId = document.getElementById('pilihJadwal').value;
+            const jadwalId = pilihJadwalEl ? pilihJadwalEl.value : '';
             if (!jadwalId) {
-                notify('info', 'Belum ada jadwal ujian CBT Anda pada mapel dan kelas ini.');
+                notify('info', 'Belum ada jadwal ujian CBT berjenis STS pada mapel dan kelas ini.');
                 return;
             }
+            const opt = pilihJadwalEl.options[pilihJadwalEl.selectedIndex];
+            const sudahKoreksi = opt ? Number(opt.dataset.sudahKoreksi || 0) : 0;
+            const totalHasil = opt ? Number(opt.dataset.hasil || 0) : 0;
+            if (totalHasil > 0 && sudahKoreksi === 0) {
+                notify('info', 'Belum ada hasil ujian pada jadwal ini yang selesai dikoreksi. Selesaikan koreksi terlebih dahulu.');
+                return;
+            }
+            const sumberNilai = sumberNilaiEl ? sumberNilaiEl.value : 'katrol';
+            const labelSumber = sumberNilai === 'asli' ? 'Nilai Asli (nilai murni)' : 'Nilai Katrol (nilai akhir)';
             Swal.fire({
-                title: 'Tarik Nilai dari CBT?',
-                text: 'Nilai STS siswa kelas ini akan diambil dari hasil ujian pada jadwal terpilih.',
+                title: 'Tarik Nilai STS dari CBT?',
+                text: 'Akan menarik ' + labelSumber + ' dari hasil ujian STS yang sudah selesai dikoreksi (' + sudahKoreksi + '/' + totalHasil + ' siswa siap).',
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, Tarik Nilai',
                 cancelButtonText: 'Batal'
             }).then(function (res) {
                 if (!res.isConfirmed) return;
+                const timpaEl = document.getElementById('timpaManual');
+                btnImportCbt.disabled = true;
                 postJson('{{ route('cbt.guru.nilai.impor_cbt') }}', {
                     mapel: '{{ $subject_id }}',
                     kelas: '{{ $classroom_id }}',
                     jenis: 'sts',
                     jadwal: jadwalId,
-                    timpa: document.getElementById('timpaManual').checked ? 1 : 0
+                    sumber_nilai: sumberNilai,
+                    timpa: timpaEl && timpaEl.checked ? 1 : 0
                 }, function (ok, hasil) {
+                    btnImportCbt.disabled = false;
                     if (!ok) {
                         notify('error', hasil.message || 'Nilai CBT tidak dapat diambil.');
                         return;

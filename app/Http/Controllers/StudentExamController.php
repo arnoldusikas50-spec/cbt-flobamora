@@ -563,12 +563,13 @@ class StudentExamController extends Controller
             ? $question->tampilanBenarSalah($savedAnswer?->answer)
             : null;
 
-        $tampilanKhusus = $menjodohkan !== null || $pgkk !== null || $isInteractive;
+        $isTeks = in_array($question->question_type, [QuestionType::SHORT_ANSWER, QuestionType::ESSAY], true);
+        $tampilanKhusus = $menjodohkan !== null || $pgkk !== null || $isInteractive || $isTeks;
 
         // PG/PGK: acak opsi dengan huruf tampilan A, B, C, ... (huruf kanonik
         // tidak pernah dikirim). Jawaban tersimpan diterjemahkan ke huruf
         // tampilan supaya pilihan yang tampil tetap terpilih.
-        $opsiPayload = $question->options;
+        $opsiPayload = empty($question->options) ? null : $question->options;
         $savedPayload = $savedAnswer?->answer;
         $benihOpsi = $attempt->id.'-'.$question->id;
 

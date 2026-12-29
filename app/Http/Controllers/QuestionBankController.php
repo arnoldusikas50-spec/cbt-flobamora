@@ -1213,6 +1213,16 @@ class QuestionBankController extends Controller
         $tanpaIsi = 0;
         $tpDilepas = 0;
 
+        // Bank hanya boleh lahir/diperbarui dari kartu yang sudah disetujui; kartu
+        // draft/revisi/submitted masih berubah dan butirnya belum final.
+        if ((string) $kartu->status !== 'approved') {
+            return response()->json([
+                'status' => false,
+                'message' => 'Kartu soal belum disetujui. Sinkronisasi hanya dapat dilakukan dari kartu soal berstatus approved.',
+                'status_kartu' => $kartu->status,
+            ], 422);
+        }
+
         // Nomor aktif unik per bank lintas semua jenis: nomor yang sudah dipegang
         // butir hidup tidak ditimpa. Slot pencarian tetap menyaring jenis agar baris
         // terhapus lunak hanya dipulihkan untuk jenis yang sama; PGK/PGKK berbagi
@@ -1243,28 +1253,41 @@ class QuestionBankController extends Controller
 
                 $tipeBucket = $numbering->bucketTypes($sumber->question_type ?? 'pg');
 
-                // 1) Idempoten lewat tautan item kisi-kisi (soal_id) bila masih hidup di bank ini.
-                if ($item->soal_id) {
-                    $linkedLive = Question::where('question_bank_id', $bank->id)
-                        ->where('id', $item->soal_id)
-                        ->exists();
-                    if ($linkedLive) {
-                        $sudahAda++;
-
-                        continue;
-                    }
+                // TP efektif wajib sah untuk bank ini sebelum dedup: dedup membandingkan
+                // (konten, TP), jadi TP yang akan dilepas harus sudah diketahui kosong.
+                $tujuanId = $sumber->tujuan_pembelajaran_id ? (int) $sumber->tujuan_pembelajaran_id : null;
+                $tpTidakSah = false;
+                if ($tujuanId && ! $this->tujuanValidForBank($bank, $tujuanId)) {
+                    $tujuanId = null;
+                    $tpTidakSah = true;
                 }
 
+                // 1) Idempoten lewat tautan item kisi-kisi (soal_id) bila masih hidup
+                //    di bank ini DAN item memang tertaut ke bank ini.
+                if ($item->soal_id && Question::where('question_bank_id', $bank->id)
+                    ->where('id', $item->soal_id)
+                    ->exists()) {
+                    $sudahAda++;
+
+                    continue;
+                }
+
+                // Tautan yang menunjuk soal di bank LAIN (atau soal yang sudah hilang)
+                // tidak dianggap selesai: butir ini harus dibuatkan soal di bank ini dan
+                // item ditautkan ulang ke soal baru tersebut.
+                $perluTautUlang = true;
+
                 // 2) Cegah duplikasi konten ternormalisasi pada bucket jenis yang sama
-                //    meskipun nomor berbeda (kasus 1..5 vs 31..50).
-                $dupKonten = $numbering->findDuplicateByContent(
+                //    dan TP efektif yang sama — isi sama untuk TP berbeda adalah butir sah.
+                $dupKonten = $numbering->findDuplicateByContentAndTp(
                     $bank->id,
                     (string) $sumber->content,
-                    $sumber->question_type
+                    $sumber->question_type,
+                    $tujuanId
                 );
                 if ($dupKonten) {
-                    if (! $item->soal_id) {
-                        $this->tautkanKartuItemKeSoal($item, $bank, $dupKonten);
+                    if ($perluTautUlang) {
+                        $this->tautkanKartuItemKeSoal($item, $bank, $dupKonten, true);
                     }
                     $sudahAda++;
 
@@ -1287,9 +1310,7 @@ class QuestionBankController extends Controller
                 }
 
                 // TP disalin hanya bila masih sah untuk mapel/periode/pemilik bank.
-                $tujuanId = $sumber->tujuan_pembelajaran_id;
-                if ($tujuanId && ! $this->tujuanValidForBank($bank, (int) $tujuanId)) {
-                    $tujuanId = null;
+                if ($tpTidakSah) {
                     $tpDilepas++;
                 }
 
@@ -1333,8 +1354,8 @@ class QuestionBankController extends Controller
                     $this->catatAuditButir($question, 'CREATE', 'Sinkron kartu soal: butir #' . $question->number . ' bank ' . $bank->code);
                 }
 
-                if (! $item->soal_id) {
-                    $this->tautkanKartuItemKeSoal($item, $bank, $question);
+                if ($perluTautUlang) {
+                    $this->tautkanKartuItemKeSoal($item, $bank, $question, true);
                 }
 
                 $bertambah++;
@@ -1360,6 +1381,16 @@ class QuestionBankController extends Controller
                 $ringkasan .= " {$tpDilepas} butir kehilangan Tujuan Pembelajaran karena tidak lagi sah untuk bank ini.";
             }
 
+            \App\Models\KartusoalAudit::create([
+                'kartu_soal_id' => $kartu->id,
+                'user_id' => $request->user()?->id,
+                'aksi' => 'SYNC_BANK',
+                'detail' => $ringkasan.' (bank '.$bank->code.')',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'waktu' => now(),
+            ]);
+
             return response()->json([
                 'status' => true,
                 'success' => true,
@@ -1371,9 +1402,11 @@ class QuestionBankController extends Controller
         } catch (\Throwable $e) {
             DB::rollBack();
 
+            \Illuminate\Support\Facades\Log::error('syncKartu gagal', ['bank_id' => $bank->id ?? null, 'exception' => $e]);
+
             return response()->json([
                 'status' => false,
-                'message' => 'Gagal sinkronisasi: '.$e->getMessage(),
+                'message' => 'Gagal sinkronisasi kartu soal. Silakan coba lagi.',
             ], 500);
         }
     }
@@ -1688,20 +1721,50 @@ class QuestionBankController extends Controller
         $questions = $bank->questions->values();
         $kartuItems = $bank->kartuSoal?->items ?? collect();
 
+        $kartuByBankSoal = [];
         $kartuBySoalId = [];
-        $kartuByNomorTipe = [];
+        $kartuByBankNomorTipe = [];
+        $kartuByBankOrdinal = [];
+        $kartuByFallbackNomorTipe = [];
+        $kartuByFallbackOrdinal = [];
         $ordinalByTipe = [];
+        $ordinalByTipeFallback = [];
+        $bankKartuIds = $bank->kartu_soal_id
+            ? QuestionBank::where('kartu_soal_id', $bank->kartu_soal_id)->pluck('id')->map(fn ($id) => (int) $id)->all()
+            : [];
 
         foreach ($kartuItems as $item) {
             $tipe = strtolower(trim((string) $item->resolved_question_type));
+            $bankItem = (int) ($item->bank_id ?? 0);
+            $milikBank = $bankItem === (int) $bank->id;
+
+            // Fallback terbatas: item bank sumber (bukan paket lain milik kartu ini).
+            $bolehFallback = $bankItem === 0 || ! in_array($bankItem, $bankKartuIds, true);
+
             if ($item->soal_id) {
-                $kartuBySoalId[(int) $item->soal_id] = $item;
+                if ($milikBank) {
+                    $kartuByBankSoal[(int) $item->soal_id] = $item;
+                }
+                if ($bolehFallback) {
+                    $kartuBySoalId[(int) $item->soal_id] = $item;
+                }
             }
-            if ($item->nomor) {
-                $kartuByNomorTipe["{$tipe}_{$item->nomor}"] = $item;
-            }
+
             $ordinalByTipe[$tipe] = ($ordinalByTipe[$tipe] ?? 0) + 1;
-            $kartuByNomorTipe["{$tipe}_ord_{$ordinalByTipe[$tipe]}"] = $item;
+            if ($milikBank) {
+                if ($item->nomor) {
+                    $kartuByBankNomorTipe["{$tipe}_{$item->nomor}"] = $item;
+                }
+                $kartuByBankOrdinal["{$tipe}_ord_{$ordinalByTipe[$tipe]}"] = $item;
+            }
+
+            if ($bolehFallback) {
+                if ($item->nomor) {
+                    $kartuByFallbackNomorTipe["{$tipe}_{$item->nomor}"] = $item;
+                }
+                $ordinalByTipeFallback[$tipe] = ($ordinalByTipeFallback[$tipe] ?? 0) + 1;
+                $kartuByFallbackOrdinal["{$tipe}_ord_{$ordinalByTipeFallback[$tipe]}"] = $item;
+            }
         }
 
         $labelBentuk = [
@@ -1735,9 +1798,12 @@ class QuestionBankController extends Controller
             $tipe = strtolower(trim((string) ($q->question_type?->value ?? $q->question_type ?? 'pg')));
             $ordinalQ[$tipe] = ($ordinalQ[$tipe] ?? 0) + 1;
 
-            $kItem = $kartuBySoalId[(int) $q->id]
-                ?? $kartuByNomorTipe["{$tipe}_{$q->number}"]
-                ?? $kartuByNomorTipe["{$tipe}_ord_{$ordinalQ[$tipe]}"]
+            $kItem = $kartuByBankSoal[(int) $q->id]
+                ?? $kartuBySoalId[(int) $q->id]
+                ?? $kartuByBankNomorTipe["{$tipe}_{$q->number}"]
+                ?? $kartuByBankOrdinal["{$tipe}_ord_{$ordinalQ[$tipe]}"]
+                ?? $kartuByFallbackNomorTipe["{$tipe}_{$q->number}"]
+                ?? $kartuByFallbackOrdinal["{$tipe}_ord_{$ordinalQ[$tipe]}"]
                 ?? null;
 
             $tp = $q->tujuanPembelajaran ?: $kItem?->tujuanPembelajaran;

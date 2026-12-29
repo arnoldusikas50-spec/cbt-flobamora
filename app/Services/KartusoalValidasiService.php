@@ -30,6 +30,7 @@ class KartusoalValidasiService
      *     per_jenis: array<int, array{jenis_soal: string, jumlah: int}>,
      *     tp_tercover: int,
      *     tp_total: int,
+     *     tp_tidak_sah: int,
      *     pct_tp_cover: float,
      *     linked_item_count: int,
      *     hots_count: int,
@@ -42,7 +43,7 @@ class KartusoalValidasiService
     public static function analisis(Kartusoal $kartu): array
     {
         /** @var Collection<int, KartusoalItem> $items */
-        $items = KartusoalItem::with(['soal', 'tujuanPembelajaran'])->where('kartu_soal_id', $kartu->id)->get();
+        $items = KartusoalItem::with(['soal.tujuanPembelajaran', 'tujuanPembelajaran'])->where('kartu_soal_id', $kartu->id)->get();
 
         $total = $items->count();
         // Butir bertaut boleh tidak menyimpan TP sendiri; yang dihitung tetap tujuan
@@ -60,6 +61,7 @@ class KartusoalValidasiService
         $cakupan = self::cakupan($kartu, $tujuanEfektif->all());
         $tpTercover = $cakupan['tercover'];
         $tpTotal = $cakupan['total'];
+        $tpTidakSah = $cakupan['tidak_sah']->count();
 
         $perMateri = $items
             ->filter(fn (KartusoalItem $item) => trim((string) $item->materi) !== '')
@@ -96,7 +98,9 @@ class KartusoalValidasiService
         $faseMismatch = 0;
         if ($kartu->level !== null && $kartu->level !== '') {
             foreach ($items as $item) {
-                $tp = $item->tujuanPembelajaran;
+                // TP efektif: TP butir, fallback TP soal bank yang ditaut — sama
+                // dengan hitungan cakupan dan HOTS di atas.
+                $tp = $item->tujuanPembelajaran ?: $item->soal?->tujuanPembelajaran;
                 if ($tp && $tp->tingkat !== null && (string) $tp->tingkat !== (string) $kartu->level) {
                     $faseMismatch++;
                 }
@@ -112,6 +116,7 @@ class KartusoalValidasiService
                 'per_jenis' => [],
                 'tp_tercover' => 0,
                 'tp_total' => $tpTotal,
+                'tp_tidak_sah' => 0,
                 'pct_tp_cover' => 0.0,
                 'linked_item_count' => 0,
                 'hots_count' => 0,
@@ -140,6 +145,15 @@ class KartusoalValidasiService
                 'level' => 'warning',
                 'pesan' => "Hanya {$pctTpCover}% Tujuan Pembelajaran tercakup "
                     ."({$tpTercover} dari {$tpTotal} TP aktif). Standar minimal adalah 70%.",
+            ];
+        }
+
+        if ($tpTidakSah > 0) {
+            $warnings[] = [
+                'level' => 'warning',
+                'pesan' => "{$tpTidakSah} Tujuan Pembelajaran pada butir tidak sah untuk kartu ini "
+                    .'(nonaktif, belum disetujui, milik guru lain, atau di luar periode/tingkat) '
+                    .'dan tidak dihitung dalam cakupan. Perbarui atau lepaskan TP butir tersebut.',
             ];
         }
 
@@ -173,6 +187,7 @@ class KartusoalValidasiService
             'per_jenis' => $perJenis,
             'tp_tercover' => $tpTercover,
             'tp_total' => $tpTotal,
+            'tp_tidak_sah' => $tpTidakSah,
             'pct_tp_cover' => $pctTpCover,
             'linked_item_count' => $linkedItems,
             'hots_count' => $hotsCount,
@@ -188,23 +203,19 @@ class KartusoalValidasiService
      * ditawarkan sekali. Bila beberapa baris memakai kode yang sama (mis. master CP
      * dan TP guru), yang dipilih: TP milik guru pemilik kartu, lalu id terkecil.
      *
-     * @param  array<int, int|string>  $tertaut  TP yang sudah tertaut ke butir
+     * @param  array<int, int|string>  $tertaut  dipertahankan untuk kompatibilitas pemanggil; TP di luar himpunan dasar tidak lagi disertakan
      * @return Collection<int, CapaianPembelajaran>
      */
     public static function tujuanUntukKartu(Kartusoal $kartu, array $tertaut = []): Collection
     {
-        $tertaut = array_map('intval', $tertaut);
         $dasar = self::tujuanQuery($kartu)->get();
 
-        // TP tertaut di luar daftar dasar tetap ikut, agar pembilang tidak pernah
-        // melebihi penyebut.
-        $diLuarDasar = CapaianPembelajaran::query()
-            ->whereIn('id', array_values(array_diff($tertaut, $dasar->pluck('id')->map(fn ($id) => (int) $id)->all())))
-            ->get();
-
+        // TP tertaut di luar himpunan dasar (nonaktif/belum approved/milik guru lain/
+        // periode atau tingkat lain) TIDAK ikut penyebut maupun pembilang. TP itu
+        // dilaporkan terpisah lewat cakupan()['tidak_sah'] dan warning analisis.
         $guruId = (int) $kartu->teacher_id;
 
-        return $dasar->concat($diLuarDasar)
+        return $dasar
             ->groupBy(fn (CapaianPembelajaran $tp) => self::kunciTp($tp))
             ->map(fn (Collection $grup) => $grup->sortBy(fn (CapaianPembelajaran $tp) => [
                 // 0 = milik guru pemilik kartu, 1 = baris lain (master CP).
@@ -218,31 +229,47 @@ class KartusoalValidasiService
     /**
      * Cakupan TP kartu setelah deduplikasi kode. Dipakai `analisis()` dan
      * `validateCoverage()` supaya angka di layar dan di endpoint tidak bisa berbeda.
-     * Satu kode TP dihitung sekali, dan TP tertaut di luar daftar dasar tetap ikut agar
-     * cakupan tidak melebihi 100%.
+     * Satu kode TP dihitung sekali; hanya TP yang sah untuk kartu (himpunan dasar
+     * tujuanUntukKartu) yang menjadi penyebut dan pembilang. TP efektif butir di
+     * luar himpunan itu dilaporkan terpisah di `tidak_sah`.
      *
      * @param  array<int, int|string>  $tertaut  TP efektif butir (kolom butir atau TP soal bank)
-     * @return array{total: int, tercover: int, pct: float, covered: Collection<int, CapaianPembelajaran>, missing: Collection<int, CapaianPembelajaran>}
+     * @return array{total: int, tercover: int, pct: float, covered: Collection<int, CapaianPembelajaran>, missing: Collection<int, CapaianPembelajaran>, tidak_sah: Collection<int, CapaianPembelajaran>}
      */
     public static function cakupan(Kartusoal $kartu, array $tertaut = []): array
     {
         // Tanpa mapel tidak ada yang bisa dinyatakan tercakup; kartu seperti ini memang
         // tidak divalidasi cakupan TP.
         if (! $kartu->subject_id) {
-            return ['total' => 0, 'tercover' => 0, 'pct' => 0.0, 'covered' => collect(), 'missing' => collect()];
+            return [
+                'total' => 0,
+                'tercover' => 0,
+                'pct' => 0.0,
+                'covered' => collect(),
+                'missing' => collect(),
+                'tidak_sah' => collect(),
+            ];
         }
 
-        $semua = self::tujuanUntukKartu($kartu, $tertaut);
+        $semua = self::tujuanUntukKartu($kartu);
         $tertaut = array_map('intval', $tertaut);
 
         // Pembilang dihitung dari kode baris yang ditaut butir, bukan dari kode baris
         // yang dipilih: butir bisa menaut baris master sedangkan penyebut memakai baris
         // guru berkode sama, dan baris master itu tidak ikut terpilih.
-        $kodeTercover = $tertaut === []
+        $barisTertaut = $tertaut === []
             ? collect()
-            : CapaianPembelajaran::query()->whereIn('id', $tertaut)->get(['id', 'kode'])
-                ->map(fn (CapaianPembelajaran $tp) => self::kunciTp($tp))
-                ->unique();
+            : CapaianPembelajaran::query()->whereIn('id', $tertaut)->get();
+
+        $kodeTercover = $barisTertaut
+            ->map(fn (CapaianPembelajaran $tp) => self::kunciTp($tp))
+            ->unique();
+
+        $kunciSah = $semua->map(fn (CapaianPembelajaran $tp) => self::kunciTp($tp))->all();
+        $tidakSah = $barisTertaut
+            ->reject(fn (CapaianPembelajaran $tp) => in_array(self::kunciTp($tp), $kunciSah, true))
+            ->unique(fn (CapaianPembelajaran $tp) => self::kunciTp($tp))
+            ->values();
 
         $tercakup = fn (CapaianPembelajaran $tp) => $kodeTercover->contains(self::kunciTp($tp));
         $covered = $semua->filter($tercakup);
@@ -254,6 +281,7 @@ class KartusoalValidasiService
             'pct' => $total > 0 ? round($covered->count() / $total * 100, 1) : 0.0,
             'covered' => $covered->values(),
             'missing' => $semua->reject($tercakup)->values(),
+            'tidak_sah' => $tidakSah,
         ];
     }
 
@@ -301,7 +329,7 @@ class KartusoalValidasiService
             }
         }
 
-        return self::tujuanUntukKartu($kartu, $tertaut)
+        return self::tujuanUntukKartu($kartu)
             ->map(fn (CapaianPembelajaran $tp) => [
                 'tp' => $tp,
                 'kunci' => self::kunciTp($tp),

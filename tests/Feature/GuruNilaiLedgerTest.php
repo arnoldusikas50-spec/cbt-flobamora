@@ -4,11 +4,13 @@ use App\Models\AcademicSemester;
 use App\Models\AcademicYear;
 use App\Models\CapaianPembelajaran;
 use App\Models\Classroom;
+use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamResult;
 use App\Models\ExamSchedule;
 use App\Models\ExamType;
 use App\Models\NilaiGuru;
+use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\Student;
 use App\Models\Subject;
@@ -43,10 +45,16 @@ function ledgerSiswa(string $nama, int $classroomId, string $nis): Student
     ]);
 }
 
-function ledgerJadwal(QuestionBank $bank, AcademicYear $tahun, AcademicSemester $semester, string $judul): ExamSchedule
+function ledgerJadwal(QuestionBank $bank, AcademicYear $tahun, AcademicSemester $semester, string $judul, string $kodeJenis = 'STS'): ExamSchedule
 {
+    $examType = ExamType::firstOrCreate(
+        ['code' => strtoupper($kodeJenis)],
+        ['name' => strtoupper($kodeJenis) === 'STS' ? 'Sumatif Tengah Semester' : 'Sumatif Akhir Semester', 'is_active' => true]
+    );
+
     return ExamSchedule::create([
         'question_bank_id' => $bank->id,
+        'exam_type_id' => $examType->id,
         'academic_year_id' => $tahun->id,
         'academic_semester_id' => $semester->id,
         'title' => $judul,
@@ -424,7 +432,7 @@ test('impor cbt menolak jadwal yang bukan milik guru pada mapel ini', function (
 });
 
 test('impor cbt menghitung siswa yang belum punya hasil ujian', function () {
-    $jadwal = ledgerJadwal($this->bank, $this->tahun, $this->semester, 'STS Matematika X');
+    $jadwal = ledgerJadwal($this->bank, $this->tahun, $this->semester, 'SAS Matematika X', 'SAS');
     ledgerHasil($jadwal, $this->s1, 92.0);
 
     $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.impor_cbt'), [
@@ -439,6 +447,245 @@ test('impor cbt menghitung siswa yang belum punya hasil ujian', function () {
 
     expect(NilaiGuru::query()->where('jenis', 'sas')->pluck('student_id')->all())
         ->toBe([$this->s1->id]);
+});
+
+test('impor cbt hanya menarik nilai yang sudah selesai dikoreksi', function () {
+    $jadwal = ledgerJadwal($this->bank, $this->tahun, $this->semester, 'STS Koreksi Wajib');
+
+    $soalEsai = Question::create([
+        'question_bank_id' => $this->bank->id,
+        'question_type' => 'esai',
+        'number' => 1,
+        'content' => 'Jelaskan konsep fungsi linear.',
+        'weight' => 1,
+    ]);
+
+    // s1 sudah dikoreksi (graded_at terisi dan esai sudah manually_graded).
+    $hasil1 = ledgerHasil($jadwal, $this->s1, 90.0);
+    ExamAnswer::create([
+        'exam_attempt_id' => $hasil1->exam_attempt_id,
+        'question_id' => $soalEsai->id,
+        'answer' => 'Fungsi linear berbentuk y = mx + c.',
+        'score' => 1,
+        'is_correct' => true,
+        'manually_graded' => true,
+    ]);
+
+    // s2 masih punya esai yang belum dikoreksi manual.
+    $hasil2 = ledgerHasil($jadwal, $this->s2, 60.0);
+    ExamAnswer::create([
+        'exam_attempt_id' => $hasil2->exam_attempt_id,
+        'question_id' => $soalEsai->id,
+        'answer' => 'Belum tahu.',
+        'score' => 0,
+        'is_correct' => false,
+        'manually_graded' => false,
+    ]);
+
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.impor_cbt'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sts',
+        'jadwal' => $jadwal->id,
+    ])->assertOk()->assertJson([
+        'success' => true,
+        'hasil' => [
+            'diambil' => 1,
+            'tanpa_hasil' => 0,
+            'dilewati' => 0,
+            'belum_koreksi' => 1,
+            'sumber_nilai' => 'katrol',
+        ],
+    ]);
+
+    expect(NilaiGuru::query()->where('jenis', 'sts')->pluck('student_id')->all())
+        ->toBe([$this->s1->id]);
+
+    // Jika graded_at null pada s1 juga, tidak boleh ada yang ditarik.
+    $hasil1->update(['graded_at' => null]);
+
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.impor_cbt'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sts',
+        'jadwal' => $jadwal->id,
+    ])->assertOk()->assertJson([
+        'success' => true,
+        'hasil' => [
+            'diambil' => 0,
+            'belum_koreksi' => 2,
+        ],
+    ]);
+});
+
+test('impor cbt mendukung pilihan nilai asli atau nilai katrol', function () {
+    $jadwal = ledgerJadwal($this->bank, $this->tahun, $this->semester, 'STS Katrol');
+
+    $hasil1 = ledgerHasil($jadwal, $this->s1, 65.0);
+    $hasil1->update(['raw_score' => 65.0, 'final_score' => 78.0, 'katrol_points' => 13.0]);
+
+    // Tarik nilai asli.
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.impor_cbt'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sts',
+        'jadwal' => $jadwal->id,
+        'sumber_nilai' => 'asli',
+    ])->assertOk()->assertJson([
+        'success' => true,
+        'hasil' => ['diambil' => 1, 'sumber_nilai' => 'asli'],
+    ]);
+
+    expect((float) NilaiGuru::query()->where('jenis', 'sts')->where('student_id', $this->s1->id)->value('nilai'))
+        ->toBe(65.0);
+
+    // Tarik nilai katrol.
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.impor_cbt'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sts',
+        'jadwal' => $jadwal->id,
+        'sumber_nilai' => 'katrol',
+    ])->assertOk()->assertJson([
+        'success' => true,
+        'hasil' => ['diambil' => 1, 'sumber_nilai' => 'katrol'],
+    ]);
+
+    expect((float) NilaiGuru::query()->where('jenis', 'sts')->where('student_id', $this->s1->id)->value('nilai'))
+        ->toBe(78.0);
+});
+
+test('halaman input sts menampilkan pilihan nilai asli atau katrol dan status koreksi', function () {
+    $jadwal = ledgerJadwal($this->bank, $this->tahun, $this->semester, 'STS Tampilan');
+    $hasil1 = ledgerHasil($jadwal, $this->s1, 70.0);
+    $hasil1->update(['raw_score' => 70.0, 'final_score' => 82.0, 'katrol_points' => 12.0]);
+
+    $hasil2 = ledgerHasil($jadwal, $this->s2, 55.0);
+    $hasil2->update(['graded_at' => null]);
+
+    $this->actingAs($this->guru)->get(route('cbt.guru.nilai.sts', [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'id_guru' => $this->teacher->id,
+    ]))
+        ->assertOk()
+        ->assertSee('Khusus Ujian STS', false)
+        ->assertSee('Nilai Katrol', false)
+        ->assertSee('Nilai Asli', false)
+        ->assertSee('Tarik Nilai CBT', false)
+        ->assertSee('1/2 dikoreksi', false)
+        ->assertSee('Belum dikoreksi', false);
+});
+
+test('impor dan daftar jadwal sts hanya menerima ujian berjenis sts', function () {
+    $jadwalSts = ledgerJadwal($this->bank, $this->tahun, $this->semester, 'Ujian STS Matematika', 'STS');
+    $jadwalSas = ledgerJadwal($this->bank, $this->tahun, $this->semester, 'Ujian SAS Matematika', 'SAS');
+    ledgerHasil($jadwalSts, $this->s1, 88.0);
+    ledgerHasil($jadwalSas, $this->s1, 91.0);
+
+    // Halaman STS hanya menampilkan jadwal STS, bukan SAS.
+    $this->actingAs($this->guru)->get(route('cbt.guru.nilai.sts', [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'id_guru' => $this->teacher->id,
+    ]))
+        ->assertOk()
+        ->assertSee('Ujian STS Matematika', false)
+        ->assertDontSee('Ujian SAS Matematika', false);
+
+    // Endpoint jadwal-cbt?jenis=sts hanya mengembalikan STS.
+    $this->actingAs($this->guru)->getJson(route('cbt.guru.nilai.jadwal_cbt', [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sts',
+    ]))
+        ->assertOk()
+        ->assertJsonCount(1, 'jadwal')
+        ->assertJsonPath('jadwal.0.id', $jadwalSts->id)
+        ->assertJsonPath('jadwal.0.exam_type_code', 'STS');
+
+    // Tarik nilai STS dari jadwal SAS harus ditolak 422.
+    $tolak = $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.impor_cbt'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sts',
+        'jadwal' => $jadwalSas->id,
+    ]);
+
+    $tolak->assertStatus(422);
+    expect($tolak->json('message'))->toContain('hanya jadwal ujian berjenis STS');
+    expect(NilaiGuru::query()->where('jenis', 'sts')->count())->toBe(0);
+});
+
+test('impor dan daftar jadwal sas hanya menerima ujian berjenis sas dan mendukung asli atau katrol', function () {
+    $jadwalSts = ledgerJadwal($this->bank, $this->tahun, $this->semester, 'Ujian STS Matematika', 'STS');
+    $jadwalSas = ledgerJadwal($this->bank, $this->tahun, $this->semester, 'Ujian SAS Matematika', 'SAS');
+    ledgerHasil($jadwalSts, $this->s1, 88.0);
+    $hasilSas = ledgerHasil($jadwalSas, $this->s1, 70.0);
+    $hasilSas->update(['raw_score' => 70.0, 'final_score' => 84.0, 'katrol_points' => 14.0]);
+
+    // Halaman nilai akhir hanya menampilkan jadwal SAS, bukan STS.
+    $this->actingAs($this->guru)->get(route('cbt.guru.nilai.akhir', [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'id_guru' => $this->teacher->id,
+    ]))
+        ->assertOk()
+        ->assertSee('Khusus Ujian SAS', false)
+        ->assertSee('Nilai Katrol', false)
+        ->assertSee('Nilai Asli', false)
+        ->assertSee('Tarik Nilai CBT', false)
+        ->assertSee('Ujian SAS Matematika', false)
+        ->assertDontSee('Ujian STS Matematika', false);
+
+    // Endpoint jadwal-cbt?jenis=sas hanya mengembalikan SAS.
+    $this->actingAs($this->guru)->getJson(route('cbt.guru.nilai.jadwal_cbt', [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sas',
+    ]))
+        ->assertOk()
+        ->assertJsonCount(1, 'jadwal')
+        ->assertJsonPath('jadwal.0.id', $jadwalSas->id)
+        ->assertJsonPath('jadwal.0.exam_type_code', 'SAS');
+
+    // Tarik nilai SAS dari jadwal STS harus ditolak 422.
+    $tolak = $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.impor_cbt'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sas',
+        'jadwal' => $jadwalSts->id,
+    ]);
+    $tolak->assertStatus(422);
+    expect($tolak->json('message'))->toContain('hanya jadwal ujian berjenis SAS');
+
+    // Tarik nilai SAS asli.
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.impor_cbt'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sas',
+        'jadwal' => $jadwalSas->id,
+        'sumber_nilai' => 'asli',
+    ])->assertOk()->assertJson([
+        'success' => true,
+        'hasil' => ['diambil' => 1, 'sumber_nilai' => 'asli'],
+    ]);
+    expect((float) NilaiGuru::query()->where('jenis', 'sas')->where('student_id', $this->s1->id)->value('nilai'))
+        ->toBe(70.0);
+
+    // Tarik nilai SAS katrol.
+    $this->actingAs($this->guru)->postJson(route('cbt.guru.nilai.impor_cbt'), [
+        'mapel' => $this->mapel->id,
+        'kelas' => $this->kelas->id,
+        'jenis' => 'sas',
+        'jadwal' => $jadwalSas->id,
+        'sumber_nilai' => 'katrol',
+    ])->assertOk()->assertJson([
+        'success' => true,
+        'hasil' => ['diambil' => 1, 'sumber_nilai' => 'katrol'],
+    ]);
+    expect((float) NilaiGuru::query()->where('jenis', 'sas')->where('student_id', $this->s1->id)->value('nilai'))
+        ->toBe(84.0);
 });
 
 /**

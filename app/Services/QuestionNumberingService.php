@@ -99,6 +99,38 @@ class QuestionNumberingService
     }
 
     /**
+     * Variasi dedup yang membedakan TP: dua butir berisi sama untuk TP berbeda
+     * adalah dua butir yang sah, bukan duplikat. TP kosong dianggap satu kelompok
+     * tersendiri.
+     */
+    public function findDuplicateByContentAndTp(
+        QuestionBank|int $bank,
+        string $content,
+        ?QuestionType $type = null,
+        ?int $tujuanId = null,
+        ?int $excludeId = null
+    ): ?Question {
+        $needle = $this->normalizeContent($content);
+        if ($needle === '') {
+            return null;
+        }
+
+        $bankId = $bank instanceof QuestionBank ? $bank->id : $bank;
+
+        $query = Question::where('question_bank_id', $bankId);
+        if ($type !== null) {
+            $query->whereIn('question_type', $this->bucketTypes($type));
+        }
+        if ($excludeId !== null) {
+            $query->where('id', '!=', $excludeId);
+        }
+
+        return $query->get(['id', 'number', 'question_type', 'content', 'tujuan_pembelajaran_id'])
+            ->first(fn (Question $q) => $this->normalizeContent((string) $q->content) === $needle
+                && (int) ($q->tujuan_pembelajaran_id ?? 0) === (int) ($tujuanId ?? 0));
+    }
+
+    /**
      * Kelompokkan tipe soal yang berbagi satu bucket kuota (pgk & pgkk).
      *
      * @return list<string>

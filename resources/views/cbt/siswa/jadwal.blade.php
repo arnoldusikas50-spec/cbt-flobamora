@@ -25,33 +25,6 @@
         </div>
     </div>
 
-    <!-- ══ ALOKASI RUANG & SESI BANNER (CI4 Parity) ══ -->
-    @if(!$allocation)
-        <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 sm:p-4 flex items-start sm:items-center gap-3 text-amber-800 text-xs shadow-xs">
-            <i class="ri ri-error-warning-fill text-amber-500 text-base shrink-0 mt-0.5 sm:mt-0"></i>
-            <span>Anda belum terdaftar dalam alokasi ruang dan sesi ujian. Hubungi panitia.</span>
-        </div>
-    @else
-        <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-emerald-800 text-xs shadow-xs">
-            <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-                <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
-                    <i class="ri ri-map-pin-fill"></i>
-                </div>
-                <div class="min-w-0">
-                    <span class="font-bold block">Penugasan Ujian Terverifikasi</span>
-                    <p class="text-[11px] text-emerald-700 mt-0.5 flex flex-wrap gap-x-2.5 gap-y-0.5">
-                        <span>Ruang: <strong>{{ $allocation->examRoom?->name ?? '-' }}</strong></span>
-                        <span>Sesi: <strong>{{ $allocation->examSession?->name ?? '-' }}</strong></span>
-                        <span>Kursi / Meja: <strong>{{ $allocation->seat_number ?? '-' }}</strong></span>
-                    </p>
-                </div>
-            </div>
-            <span class="px-3 py-1 bg-emerald-200/60 text-emerald-800 rounded-full font-bold text-[10px] uppercase tracking-wider shrink-0">
-                Siap Ujian
-            </span>
-        </div>
-    @endif
-
     <!-- ══ DAFTAR UJIAN MILIK SISWA (berlingkup kelas + jendela belum lewat) ══ -->
     <div id="jadwal-section" class="space-y-3.5 sm:space-y-4">
         <div class="flex items-center gap-2">

@@ -209,13 +209,19 @@ class RemedialService
                 }
             }
 
+            $isTeks = in_array($question->question_type, [QuestionType::SHORT_ANSWER, QuestionType::ESSAY], true);
+            $opsiRemedial = ($menjodohkan || $pgkk || $isTeks) ? null : ($opsiTampil ?? $question->options);
+            if (is_array($opsiRemedial) && $opsiRemedial === []) {
+                $opsiRemedial = null;
+            }
+
             $items[] = [
                 'id' => $question->id,
                 'number' => $question->number,
                 'type' => $question->question_type?->value,
                 'content' => $question->content,
                 // Opsi tampilan pilihan (hanya teks) — kunci jawaban TIDAK pernah ikut (PRD 9.3)
-                'options' => ($menjodohkan || $pgkk) ? null : ($opsiTampil ?? $question->options),
+                'options' => $opsiRemedial,
                 'menjodohkan' => $menjodohkan,
                 'pgkk' => $pgkk,
                 'is_saved' => $answer !== null,

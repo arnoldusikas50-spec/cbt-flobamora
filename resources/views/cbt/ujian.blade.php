@@ -422,39 +422,50 @@
 
                 <!-- PG Kompleks Benar/Salah -->
                 <template x-if="currentQuestion.pgkk">
-                    <div class="space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
-                            <p class="text-xs font-semibold text-slate-600">
-                                <i class="ri ri-checkbox-line mr-1"></i>
-                                <span>Tandai Benar atau Salah pada setiap pernyataan. Setiap baris dinilai terpisah.</span>
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2">
+                            <p class="flex items-center gap-1.5 text-xs font-semibold text-blue-700">
+                                <i class="ri ri-checkbox-multiple-line"></i>
+                                <span>Pilihan Ganda Kompleks: tentukan Benar atau Salah pada setiap pernyataan.</span>
                             </p>
-                            <span class="text-[.68rem] font-bold text-slate-500" x-text="ringkasanPgkk()"></span>
+                            <span class="inline-flex items-center rounded-full bg-white border border-blue-200/80 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-blue-700"
+                                  x-text="ringkasanPgkk()"></span>
                         </div>
 
-                        <div class="space-y-3">
+                        <div class="space-y-2.5">
                             <template x-for="nyata in currentQuestion.pgkk?.pernyataan || []" :key="nyata.kode">
-                                <div class="rounded-xl border-2 transition-colors px-3.5 py-3"
-                                     :class="pgkkTerjawab(nyata.kode) ? 'border-blue-300 bg-blue-50/40' : 'border-slate-200 bg-white'">
-                                    <div class="flex items-start gap-3">
-                                        <span class="w-7 h-7 shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center"
-                                              x-text="nyata.kode"></span>
-                                        <div class="flex-1 text-sm leading-relaxed text-slate-800"
-                                             :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
-                                             x-html="sanitizeHtml(nyata.teks)"></div>
-                                    </div>
+                                <div class="rounded-xl border p-3.5 sm:p-4 transition-all duration-200 ease-out"
+                                     :class="isTerpilihPgkk(nyata.kode, 'B')
+                                         ? 'border-emerald-200 bg-emerald-50/60 shadow-sm'
+                                         : (isTerpilihPgkk(nyata.kode, 'S')
+                                             ? 'border-rose-200 bg-rose-50/60 shadow-sm'
+                                             : 'border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-blue-300 hover:bg-slate-50/80')">
+                                    <div class="leading-relaxed [&>p]:m-0 transition-colors duration-150"
+                                         :class="[
+                                             {'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'},
+                                             pgkkTerjawab(nyata.kode) ? 'text-slate-900 font-medium' : 'text-slate-700'
+                                         ]"
+                                         x-html="sanitizeHtml(nyata.teks)"></div>
 
-                                    <div class="flex flex-wrap gap-2 pl-0 sm:pl-10 pt-3">
+                                    <div class="mt-3 grid grid-cols-2 gap-2">
                                         <template x-for="nilai in ['B', 'S']" :key="nilai">
-                                            <label class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 sm:py-1.5 text-xs font-semibold cursor-pointer select-none transition-colors"
+                                            <label class="flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer select-none transition-all duration-150 active:scale-[0.98]"
                                                    :class="isTerpilihPgkk(nyata.kode, nilai)
-                                                       ? (nilai === 'B' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-rose-600 bg-rose-50 text-rose-700')
-                                                       : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'">
+                                                       ? (nilai === 'B'
+                                                           ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                                                           : 'border-rose-600 bg-rose-600 text-white shadow-sm')
+                                                       : (nilai === 'B'
+                                                           ? 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'
+                                                           : 'border-slate-200 bg-white text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700')">
                                                 <input type="radio"
                                                        :name="'pgkk_' + currentQuestion.id + '_' + nyata.kode"
                                                        :value="nilai"
                                                        :checked="isTerpilihPgkk(nyata.kode, nilai)"
                                                        @change="pilihPgkk(nyata.kode, nilai)"
-                                                       class="accent-blue-600">
+                                                       class="sr-only peer">
+                                                <i class="text-sm leading-none"
+                                                   :class="nilai === 'B' ? 'ri ri-check-line' : 'ri ri-close-line'"
+                                                   aria-hidden="true"></i>
                                                 <span x-text="nilai === 'B' ? 'Benar' : 'Salah'"></span>
                                             </label>
                                         </template>
@@ -469,47 +480,45 @@
                 {{-- ── ISIAN SINGKAT ── --}}
                 <template x-if="!currentQuestion.interaction_type && currentQuestion.id && !currentQuestion.options && !currentQuestion.menjodohkan && !currentQuestion.pgkk && currentQuestion.type === 'isian'">
                     <div class="space-y-2.5">
-                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                            <i class="ri ri-edit-line text-blue-500" aria-hidden="true"></i>
-                            Jawaban Anda:
-                            <span class="ml-auto text-[10px] font-medium text-slate-400 normal-case tracking-normal">Isian Singkat</span>
-                        </label>
-                        <div class="relative">
-                            <input type="text"
-                                   x-model="textAnswer"
-                                   @input.debounce.600ms="simpanTeks()"
-                                   @keydown.enter.prevent=""
-                                   placeholder="Ketik jawaban singkat..."
-                                   autocomplete="off"
-                                   class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm font-medium bg-white">
-                            <span x-show="textAnswer && textAnswer.length > 0"
-                                  class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-medium pointer-events-none"
-                                  x-text="textAnswer.length + ' kar'"></span>
-                        </div>
-                        <p class="text-[11px] text-slate-400 flex items-center gap-1">
-                            <i class="ri ri-information-line" aria-hidden="true"></i>
-                            Cukup ketik 1–3 kata kunci jawaban.
+                        <p class="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-3.5 py-2 flex items-center gap-1.5">
+                            <i class="ri ri-edit-line" aria-hidden="true"></i>
+                            <span>Isian Singkat: cukup ketik 1–3 kata kunci jawaban.</span>
                         </p>
+                        <div class="rounded-xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-2">
+                            <label class="block text-xs font-semibold text-slate-600">Jawaban Anda:</label>
+                            <div class="relative">
+                                <input type="text"
+                                       x-model="textAnswer"
+                                       @input.debounce.600ms="simpanTeks()"
+                                       @keydown.enter.prevent=""
+                                       placeholder="Ketik jawaban singkat..."
+                                       autocomplete="off"
+                                       :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
+                                       class="w-full px-3.5 py-2.5 pr-16 border border-slate-200/90 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none font-medium text-slate-800 bg-white transition-all">
+                                <span x-show="textAnswer && textAnswer.length > 0"
+                                      class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-medium tabular-nums pointer-events-none"
+                                      x-text="textAnswer.length + ' kar'"></span>
+                            </div>
+                        </div>
                     </div>
                 </template>
 
                 {{-- ── ESAI / URAIAN ── --}}
                 <template x-if="!currentQuestion.interaction_type && currentQuestion.id && !currentQuestion.options && !currentQuestion.menjodohkan && !currentQuestion.pgkk && currentQuestion.type !== 'isian'">
                     <div class="space-y-2.5">
-                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                            <i class="ri ri-article-line text-blue-500" aria-hidden="true"></i>
-                            Jawaban Anda:
-                            <span class="ml-auto text-[10px] font-medium text-slate-400 normal-case tracking-normal">Esai / Uraian</span>
-                        </label>
-                        <textarea x-model="textAnswer"
-                                  @input.debounce.800ms="simpanTeks()"
-                                  rows="6"
-                                  placeholder="Tuliskan jawaban uraian Anda di sini..."
-                                  class="w-full p-3.5 border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:ring-4 focus:ring-blue-100 outline-none text-sm leading-relaxed resize-y min-h-[150px]"></textarea>
-                        <p class="text-[11px] text-slate-400 flex items-center gap-1">
-                            <i class="ri ri-information-line" aria-hidden="true"></i>
-                            Tuliskan jawaban dengan lengkap dan terstruktur.
+                        <p class="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-3.5 py-2 flex items-center gap-1.5">
+                            <i class="ri ri-article-line" aria-hidden="true"></i>
+                            <span>Esai / Uraian: tuliskan jawaban dengan lengkap dan terstruktur.</span>
                         </p>
+                        <div class="rounded-xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-2">
+                            <label class="block text-xs font-semibold text-slate-600">Jawaban Anda:</label>
+                            <textarea x-model="textAnswer"
+                                      @input.debounce.800ms="simpanTeks()"
+                                      rows="6"
+                                      placeholder="Tuliskan jawaban uraian Anda di sini..."
+                                      :class="{'text-xs': fontSize === 'small', 'text-sm': fontSize === 'normal', 'text-base': fontSize === 'large'}"
+                                      class="w-full p-3.5 border border-slate-200/90 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-800 leading-relaxed resize-y min-h-[150px] transition-all"></textarea>
+                        </div>
                     </div>
                 </template>
             </div>
@@ -895,7 +904,7 @@
             remedialSummary: '',
             remainingSeconds: {{ ($isRemedial ?? false) ? $attempt->getRemedialRemainingSeconds() : $attempt->getRemainingSeconds() }},
             minAnswerSeconds: {{ ($isRemedial ?? false) ? 0 : (int) ($attempt->examSchedule?->min_answer_minutes ?? 0) * 60 }},
-            elapsedSeconds: {{ $attempt->started_at ? (int) now()->diffInSeconds($attempt->started_at) : 0 }},
+            elapsedSeconds: {{ $attempt->started_at ? max(0, (int) $attempt->started_at->diffInSeconds(now(), false)) : 0 }},
             questions: @json($attempt->question_order_seed ?? []),
             currentIndex: 0,
             currentQuestion: {},
@@ -1284,7 +1293,11 @@
             },
 
             applyLoadedQuestion(qData) {
-                this.currentQuestion = qData;
+                const isTeks = qData.type === 'isian' || qData.type === 'esai';
+                const normalizedOptions = (!isTeks && qData.options && typeof qData.options === 'object' && Object.keys(qData.options).length > 0)
+                    ? qData.options
+                    : null;
+                this.currentQuestion = { ...qData, options: normalizedOptions };
                 this.srAnnouncement = 'Soal nomor ' + (qData.number || '') + ' dimuat.';
                 const localState = this.userAnswers[qData.id];
                 this.selectedAnswer = localState ? localState.answer : qData.saved_answer;
@@ -1347,7 +1360,7 @@
                         interaction_type: q.interaction_type || null,
                         interaction_data: q.interaction_data || null,
                         content: q.content,
-                        options: q.options && Object.keys(q.options).length > 0 ? q.options : null,
+                        options: (q.type !== 'isian' && q.type !== 'esai' && q.options && Object.keys(q.options).length > 0) ? q.options : null,
                         menjodohkan: q.menjodohkan || null,
                         pgkk: q.pgkk || null,
                     };

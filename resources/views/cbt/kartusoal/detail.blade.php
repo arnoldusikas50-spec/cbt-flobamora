@@ -3,14 +3,18 @@
 @php
     $itemCount = $kartu->items ? $kartu->items->count() : 0;
     $wf = strtolower($kartu->status ?? 'draft');
-    $bisaKelola = auth()->user()?->hasRole(['admin', 'panitia'])
-        || (int) $kartu->created_by === (int) auth()->id()
-        || (auth()->user()?->teacher?->id !== null && (int) $kartu->teacher_id === (int) auth()->user()->teacher->id);
-    $isEditable = $bisaKelola && in_array($wf, ['draft', 'revision'], true);
+    $bisaKelola = \App\Services\KartusoalWorkflowService::dapatMengelola(auth()->user(), $kartu);
+    $isEditable = \App\Services\KartusoalWorkflowService::dapatUbah(auth()->user(), $kartu);
+    $bolehSetujui = \App\Services\KartusoalWorkflowService::dapatApprove(auth()->user(), $kartu);
+    $bolehRevisi = \App\Services\KartusoalWorkflowService::dapatRevisi(auth()->user(), $kartu);
+    $bolehTolak = \App\Services\KartusoalWorkflowService::dapatTolak(auth()->user(), $kartu);
+    $bolehBatalkan = \App\Services\KartusoalWorkflowService::dapatBatalkanPersetujuan(auth()->user(), $kartu);
     $wfProps = [
         'approved' => ['Disetujui', 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300', 'checkbox-circle-fill'],
         'submitted' => ['Menunggu Review', 'border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300', 'timer-flash-line'],
         'revision' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300', 'error-warning-fill'],
+        'revisi' => ['Perlu Revisi', 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300', 'error-warning-fill'],
+        'rejected' => ['Ditolak', 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300', 'close-circle-fill'],
         'draft' => ['Draft', 'border-line bg-surface-muted text-ink-muted', 'edit-fill']
     ][$wf] ?? ['Draft', 'border-line bg-surface-muted text-ink-muted', 'edit-fill'];
 
@@ -129,23 +133,30 @@
                     </button>
                 @endif
 
-                @if(auth()->user()?->hasRole(['admin', 'panitia']) && $wf === 'submitted')
+                @if($bolehSetujui)
                     <button type="button" class="{{ $btnSuccess }}" onclick="approveKartu()">
                         <i class="ri ri-check-line" aria-hidden="true"></i>Setujui
                     </button>
+                @endif
+                @if($bolehRevisi)
                     <button type="button" class="{{ $btnGhost }} border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/30" onclick="revisiKartu()">
                         <i class="ri ri-arrow-go-back-line" aria-hidden="true"></i>Revisi
                     </button>
                 @endif
-
-                @if(auth()->user()?->hasRole(['admin', 'panitia']) && $wf === 'approved')
-                    <button type="button" class="{{ $btnGhost }} border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950/30" onclick="cancelApprovalKartu()" title="Kembalikan status kartu soal ke Draft agar dapat diubah kembali">
-                        <i class="ri ri-close-circle-line" aria-hidden="true"></i>Batal Setujui
+                @if($bolehTolak)
+                    <button type="button" class="{{ $btnDanger }}" onclick="tolakKartu()">
+                        <i class="ri ri-close-circle-line" aria-hidden="true"></i>Tolak
                     </button>
                 @endif
 
-                @if($bisaKelola && ($wf === 'approved' || auth()->user()?->hasRole(['admin', 'panitia'])))
-                    <button type="button" class="{{ $isEditable ? $btnGhost : $btnPrimary }}" onclick="openModalGenBank({{ $kartu->id }})">
+                @if($bolehBatalkan)
+                    <button type="button" class="{{ $btnGhost }} border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950/30" onclick="cancelApprovalKartu()" title="Kembalikan status kartu soal ke Draft agar dapat diubah kembali">
+                        <i class="ri ri-close-circle-line" aria-hidden="true"></i>{{ $wf === 'approved' ? 'Batal Setujui' : 'Batalkan Pengajuan' }}
+                    </button>
+                @endif
+
+                @if($bisaKelola && $wf === 'approved')
+                    <button type="button" class="{{ $btnPrimary }}" onclick="openModalGenBank({{ $kartu->id }})">
                         <i class="ri ri-archive-line" aria-hidden="true"></i>Buat Bank Soal
                     </button>
                 @endif
@@ -214,7 +225,7 @@
                         @if($isEditable)
                         <button type="button" onclick="this.closest('details').open = false; autoReorderItems();"
                                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-ink-strong transition hover:bg-surface-muted">
-                            <i class="ri ri-sort-asc text-sky-600 dark:text-sky-400"></i>Urutkan per Bentuk
+                            <i class="ri ri-sort-asc text-sky-600 dark:text-sky-400"></i>Urut Otomatis (per Bentuk)
                         </button>
                         @endif
                     </div>
@@ -224,7 +235,7 @@
         </div>
 
         {{-- Ringkasan 4 Metrik (satu strip di dalam kartu header, hemat ruang) --}}
-        <div class="grid grid-cols-2 divide-x divide-y divide-line bg-surface lg:grid-cols-4 lg:divide-y-0 {{ ($wf === 'revision' && !empty($kartu->approval_note)) || !empty($warnings) ? '' : 'rounded-b-2xl' }}">
+        <div class="grid grid-cols-2 divide-x divide-y divide-line bg-surface lg:grid-cols-4 lg:divide-y-0 {{ (in_array($wf, ['revision', 'revisi', 'rejected'], true) && !empty($kartu->approval_note)) || !empty($warnings) ? '' : 'rounded-b-2xl' }}">
             <div class="px-4 py-3">
                 <div class="text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">Indikator Soal</div>
                 <div class="mt-1 flex items-center gap-2.5">
@@ -241,7 +252,7 @@
                 </div>
             </div>
 
-            <div class="px-4 py-3">
+            <div class="px-4 py-3" title="Cakupan TP {{ $pctTp }}%">
                 <div class="flex items-center justify-between text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
                     <span>Cakupan TP</span>
                     <span class="{{ $pctTp >= 70 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">{{ $validasi['tp_tercover'] ?? 0 }}/{{ $validasi['tp_total'] ?? 0 }}</span>
@@ -284,11 +295,16 @@
             </div>
         </div>
 
-        {{-- Catatan revisi jika status revision --}}
-        @if($wf === 'revision' && !empty($kartu->approval_note))
+        {{-- Catatan revisi / penolakan pada kartu yang dikembalikan kepada penyusun --}}
+        @if(in_array($wf, ['revision', 'revisi'], true) && !empty($kartu->approval_note))
             <div class="flex items-start gap-2 border-t border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300 {{ empty($warnings) ? 'rounded-b-2xl' : '' }}">
                 <i class="ri ri-chat-quote-line mt-0.5 shrink-0"></i>
                 <span><strong>Catatan revisi:</strong> {{ $kartu->approval_note }}</span>
+            </div>
+        @elseif($wf === 'rejected' && !empty($kartu->approval_note))
+            <div class="flex items-start gap-2 border-t border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 {{ empty($warnings) ? 'rounded-b-2xl' : '' }}">
+                <i class="ri ri-close-circle-line mt-0.5 shrink-0"></i>
+                <span><strong>Catatan penolakan:</strong> {{ $kartu->approval_note }}</span>
             </div>
         @endif
 
@@ -416,6 +432,9 @@
                             $sulit = (int) ($item->tingkat_kesulitan ?: ($item->soal?->difficulty ?? 2));
                             $sulitMeta = $difficultyLabels[$sulit] ?? $difficultyLabels[2];
                             $tpItem = $item->tujuanPembelajaran ?: $item->soal?->tujuanPembelajaran;
+                            $tpButirId = (int) ($item->tujuan_pembelajaran_id ?? 0);
+                            $tpSoalId = (int) ($item->soal?->tujuan_pembelajaran_id ?? 0);
+                            $tpBedaDariSoal = $item->soal_id && $tpButirId > 0 && $tpSoalId > 0 && $tpButirId !== $tpSoalId;
                             $sudahDiBank = (bool) $item->soal_id;
                             $indikatorText = trim((string) ($item->indikator_soal ?: $item->soal?->competency_target ?: ''));
                             $materiText = trim((string) ($item->materi ?? ''));
@@ -460,6 +479,12 @@
                                     @else
                                         <span class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
                                             <i class="ri ri-error-warning-line"></i>Tanpa TP
+                                        </span>
+                                    @endif
+                                    @if($tpBedaDariSoal)
+                                        <span class="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400"
+                                              title="Tujuan butir ini beda dari tujuan soal bank yang ditaut">
+                                            <i class="ri ri-alert-line"></i>TP beda dari tujuan soal bank
                                         </span>
                                     @endif
                                     @if($item->estimated_minutes)
@@ -747,7 +772,7 @@
                 @else
                 <div class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
                     <i class="ri ri-error-warning-line mr-1"></i>
-                    Kartu ini belum punya mapel. <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}" class="font-semibold underline">Atur mapel</a> agar TP dapat dipilih.
+                    Kartu soal ini belum memiliki mapel. <a href="{{ route('cbt.kartu_soal.edit', $kartu->id) }}" class="font-semibold underline">Atur mapel</a> agar TP dapat dipilih.
                 </div>
                 @endif
 
@@ -1679,7 +1704,7 @@
             Alpine.store('modals').open = '#modalCakupan';
             const body = byId('cakupanBody');
             body.innerHTML = '<div class="py-6 text-center text-ink-muted"><i class="ri ri-loader-4-line mb-1 block animate-spin text-2xl"></i>Menganalisis cakupan TP...</div>';
-            apiJson('{{ route('cbt.kartu_soal.validate_coverage', $kartu->id) }}', 'GET').then(res => {
+            apiJson('{{ route('cbt.kartu_soal.validate_coverage', $kartu->id) }}', 'POST').then(res => {
                 const d = res.json?.data;
                 if (!res.ok || !res.json?.success || !d) {
                     body.innerHTML = '<div class="py-6 text-center text-rose-600 dark:text-rose-400">' + escHtml(res.json?.message || 'Gagal memuat data cakupan.') + '</div>';
@@ -1802,6 +1827,41 @@
             .then(res => {
                 if (res.ok && res.json.success) Swal.fire('Dikembalikan', res.json.message, 'warning').then(() => location.reload());
                 else Swal.fire('Gagal', res.json.message || 'Gagal mengirim revisi.', 'error');
+            })
+            .catch(() => Swal.fire('Gagal', 'Terjadi kesalahan sistem.', 'error'));
+        });
+    }
+
+    function tolakKartu() {
+        Swal.fire({
+            title: 'Tolak Kisi-kisi?',
+            input: 'textarea',
+            inputLabel: 'Catatan Penolakan untuk Penyusun',
+            inputPlaceholder: 'Tuliskan alasan kartu soal ditolak...',
+            inputAttributes: { required: 'required' },
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            confirmButtonText: 'Tolak Kartu',
+            cancelButtonText: 'Batal',
+            preConfirm: val => { if (!val) Swal.showValidationMessage('Catatan penolakan wajib diisi!'); return val; }
+        }).then(result => {
+            if (!result.isConfirmed) return;
+            fetch('{{ route('cbt.kartu_soal.reject', $kartu->id) }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                body: new URLSearchParams({ catatan: result.value }),
+                credentials: 'same-origin',
+            })
+            .then(r => r.json().catch(() => ({})).then(json => ({ ok: r.ok, json })))
+            .then(res => {
+                if (res.ok && res.json.success) Swal.fire('Ditolak', res.json.message, 'warning').then(() => location.reload());
+                else Swal.fire('Gagal', res.json.message || 'Gagal menolak kartu.', 'error');
             })
             .catch(() => Swal.fire('Gagal', 'Terjadi kesalahan sistem.', 'error'));
         });

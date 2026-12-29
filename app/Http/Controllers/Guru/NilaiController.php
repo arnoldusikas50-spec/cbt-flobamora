@@ -496,13 +496,17 @@ class NilaiController extends Controller
         [$user, $guru] = $this->guruTarget($request);
         $konteks = $this->konteks($request, $user, $guru);
         $periode = $this->nilai->periode();
-        $jadwal = $this->kandidatJadwal($guru, $konteks);
+        $jadwal = $this->kandidatJadwal($guru, $konteks, 'sts');
+        $sumberNilai = $request->query('sumber_nilai') === ImporNilaiCbtAction::SUMBER_ASLI
+            ? ImporNilaiCbtAction::SUMBER_ASLI
+            : ImporNilaiCbtAction::SUMBER_KATROL;
 
         return view('guru.nilai.input_sts', $konteks + [
             'judul' => 'Input Nilai Sumatif Tengah Semester (STS)',
             'terisi' => $this->nilai->sumatif('sts', $konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester']),
-            'cbt' => $this->imporCbt->pratinjau($jadwal, $konteks['classroom_id']),
+            'cbt' => $this->imporCbt->pratinjau($jadwal, $konteks['classroom_id'], $sumberNilai),
             'jadwal' => $jadwal,
+            'sumberNilai' => $sumberNilai,
             'kkm' => $this->kkm($konteks['subject_id']),
             'periode' => $periode,
         ]);
@@ -513,14 +517,18 @@ class NilaiController extends Controller
         [$user, $guru] = $this->guruTarget($request);
         $konteks = $this->konteks($request, $user, $guru);
         $periode = $this->nilai->periode();
-        $jadwal = $this->kandidatJadwal($guru, $konteks);
+        $jadwal = $this->kandidatJadwal($guru, $konteks, 'sas');
         $bobot = $this->bobotTerpilih($konteks, $periode);
+        $sumberNilai = $request->query('sumber_nilai') === ImporNilaiCbtAction::SUMBER_ASLI
+            ? ImporNilaiCbtAction::SUMBER_ASLI
+            : ImporNilaiCbtAction::SUMBER_KATROL;
 
         return view('guru.nilai.input_akhir', $konteks + [
             'judul' => 'Rekap Nilai & Rapor Akhir Semester',
             'rekap' => $this->nilai->rekap($konteks['subject_id'], $konteks['classroom_id'], $periode['tahun'], $periode['semester'], $bobot),
             'bobot' => $bobot,
             'jadwal' => $jadwal,
+            'sumberNilai' => $sumberNilai,
             'kkm' => $this->kkm($konteks['subject_id']),
             'periode' => $periode,
         ]);
@@ -981,10 +989,12 @@ class NilaiController extends Controller
     {
         [$user, $guru] = $this->guruTarget($request);
         $konteks = $this->konteks($request, $user, $guru);
+        $jenis = $request->query('jenis');
+        $jenis = in_array($jenis, ['sts', 'sas'], true) ? $jenis : null;
 
         return response()->json([
             'success' => true,
-            'jadwal' => $this->kandidatJadwal($guru, $konteks),
+            'jadwal' => $this->kandidatJadwal($guru, $konteks, $jenis),
         ]);
     }
 
@@ -998,19 +1008,28 @@ class NilaiController extends Controller
             'jenis' => ['required', 'in:sts,sas'],
             'jadwal' => ['required', 'integer'],
             'timpa' => ['nullable', 'boolean'],
+            'sumber_nilai' => ['nullable', 'in:asli,katrol'],
         ]);
 
-        return $this->jalankan(function () use ($guru, $input, $user) {
+        $sumberNilai = (string) ($input['sumber_nilai'] ?? ImporNilaiCbtAction::SUMBER_KATROL);
+
+        return $this->jalankan(function () use ($guru, $input, $user, $sumberNilai) {
             $hasil = $this->imporCbt->execute(
                 $guru,
                 $input['jenis'],
                 (int) $input['jadwal'],
                 (int) $input['mapel'],
                 (int) $input['kelas'],
-                (bool) ($input['timpa'] ?? false)
+                (bool) ($input['timpa'] ?? false),
+                $sumberNilai
             );
 
-            $pesan = $hasil['diambil'].' nilai CBT tersimpan';
+            $labelSumber = $sumberNilai === ImporNilaiCbtAction::SUMBER_ASLI ? 'nilai asli' : 'nilai katrol';
+            $pesan = $hasil['diambil'].' nilai CBT ('.$labelSumber.') tersimpan';
+
+            if ($hasil['belum_koreksi'] > 0) {
+                $pesan .= ', '.$hasil['belum_koreksi'].' hasil belum selesai dikoreksi dilewati';
+            }
 
             if ($hasil['dilewati'] > 0) {
                 $pesan .= ', '.$hasil['dilewati'].' nilai isian guru dilewati';
@@ -1901,10 +1920,10 @@ class NilaiController extends Controller
      * @param  array{subject_id: int, classroom_id: int}  $konteks
      * @return array<int, array<string, mixed>>
      */
-    private function kandidatJadwal(Teacher $guru, array $konteks): array
+    private function kandidatJadwal(Teacher $guru, array $konteks, ?string $jenis = null): array
     {
         try {
-            return $this->imporCbt->kandidat($guru, $konteks['subject_id'], $konteks['classroom_id'])->all();
+            return $this->imporCbt->kandidat($guru, $konteks['subject_id'], $konteks['classroom_id'], $jenis)->all();
         } catch (InvalidArgumentException) {
             return [];
         }

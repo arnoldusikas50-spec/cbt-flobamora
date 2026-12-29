@@ -202,6 +202,8 @@ function modalAdd() {
     if (faseEl) faseEl.value = getFaseFromTingkat('10');
     const titleEl = tpEl('modalTitle');
     if (titleEl) titleEl.textContent = 'Tambah Tujuan Pembelajaran';
+    const usedWarnEl = tpEl('tp-used-warning');
+    if (usedWarnEl) usedWarnEl.classList.add('hidden');
     hintKkoTp();
     muatRiwayatVersi('');
     showModalById('modalTp');
@@ -228,6 +230,14 @@ function editTp(data) {
     setVal('tp_sikap', data.tp_sikap || '');
     setVal('tp_keterampilan', data.tp_keterampilan || '');
     setVal('kriteria_ketercapaian', data.kriteria_ketercapaian || '');
+
+    const usedWarnEl = tpEl('tp-used-warning');
+    if (usedWarnEl) {
+        const isUsed = Number(data.kartu_soal_items_count || 0) > 0
+            || Number(data.questions_count || 0) > 0
+            || Number(data.sebaran_links_count || 0) > 0;
+        usedWarnEl.classList.toggle('hidden', !isUsed);
+    }
 
     const dimList = Array.isArray(data.dimensi_profil) ? data.dimensi_profil : [];
     document.querySelectorAll('#formTp .tp-dimensi-checkbox').forEach(function(cb) {

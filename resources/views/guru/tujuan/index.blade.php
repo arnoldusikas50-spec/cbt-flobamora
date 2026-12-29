@@ -36,6 +36,9 @@
     $tingkatSelected = request('tingkat');
     $semesterSelected = request('semester');
     $statusSelected = request('status');
+    $approvalSelected = request('approval_status');
+    $activeSelected = request('is_active');
+    $belumPilihGuru = ($isAdmin || $isPanitia) && (int) ($idGuruSelected ?? 0) === 0;
 
     $romawiTingkat = [
         '7' => 'VII',
@@ -53,8 +56,11 @@
     if ($mapelSelected) $exportParams['mapel_id'] = $mapelSelected;
     if (!empty($tingkatSelected)) $exportParams['tingkat'] = $tingkatSelected;
     if (!empty($statusSelected)) $exportParams['status'] = $statusSelected;
+    if (!empty($approvalSelected)) $exportParams['approval_status'] = $approvalSelected;
+    if ($activeSelected !== null && $activeSelected !== '') $exportParams['is_active'] = $activeSelected;
     if (!empty($semesterSelected)) $exportParams['semester'] = $semesterSelected;
     $exportQs = $exportParams ? '?' . http_build_query($exportParams) : '';
+    $exportDraftQs = '?' . http_build_query(array_merge($exportParams, ['include_draft' => 1]));
 
     // Kelas Tailwind yang dipakai berulang di view ini.
     $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/25';

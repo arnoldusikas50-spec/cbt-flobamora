@@ -83,36 +83,98 @@
                 </div>
             </form>
 
-            <div class="grid grid-cols-12 items-end gap-3 border-t border-line pt-3">
-                <div class="col-span-12 md:col-span-5">
-                    <label class="mb-1 block text-[11px] font-semibold text-ink-muted" for="pilihJadwalSas">Jadwal CBT sumber nilai SAS</label>
-                    <select id="pilihJadwalSas"
-                            class="h-[34px] w-full rounded-lg border border-line-strong bg-surface px-2.5 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        @forelse(($jadwal ?? []) as $j)
-                            <option value="{{ $j['id'] }}">
-                                {{ $j['judul'] }} — {{ $j['mulai'] ?? 'tanpa tanggal' }} ({{ $j['hasil'] }} hasil)
-                            </option>
-                        @empty
-                            <option value="">Tidak ada jadwal CBT milik Anda pada mapel/kelas ini</option>
-                        @endforelse
-                    </select>
+            <div class="border-t border-line pt-3">
+                <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-amber-100 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+                            <i class="ri ri-flashlight-fill text-[11px]"></i>
+                        </span>
+                        <span class="text-xs font-bold text-ink-strong">Ambil Nilai Ujian SAS dari CBT</span>
+                        <span class="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
+                            <i class="ri ri-shield-check-line text-[11px]"></i> Khusus Ujian SAS
+                        </span>
+                    </div>
+                    <div id="jadwalSasStatusBadge" class="hidden items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"></div>
                 </div>
-                <div class="col-span-12 md:col-span-2">
-                    <button type="button" id="btnImportCbt"
-                            class="inline-flex h-[34px] w-full items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
-                        <i class="ri ri-flashlight-fill"></i> Ambil SAS
-                    </button>
-                </div>
-                <div class="col-span-12 md:col-span-5 flex flex-wrap items-center justify-between gap-2 pb-1">
-                    <label for="timpaManualSas" class="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-strong">
-                        <input id="timpaManualSas" type="checkbox" value="1"
-                               class="h-4 w-4 rounded border-line-strong text-primary focus:ring-primary">
-                        <span>Timpa SAS manual</span>
-                    </label>
-                    <span class="text-[11px] text-ink-muted">
-                        Pintasan: <kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">Enter</kbd>/<kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">↓</kbd>/<kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">↑</kbd> &amp; <kbd class="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">Ctrl+S</kbd>
-                    </span>
-                </div>
+
+                @if(empty($jadwal))
+                    <div class="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
+                        <i class="ri ri-information-line mt-0.5 shrink-0 text-sm text-amber-600 dark:text-amber-400"></i>
+                        <div>
+                            <p class="font-semibold">Belum ada jadwal ujian CBT berjenis SAS untuk mapel &amp; kelas ini.</p>
+                            <p class="mt-0.5 text-[11px] text-amber-800/80 dark:text-amber-300/80">
+                                Pastikan jadwal ujian sudah dibuat dengan jenis ujian <strong>SAS</strong> pada periode aktif. Nilai SAS tetap bisa diisi manual atau diimpor dari Excel.
+                            </p>
+                        </div>
+                    </div>
+                @else
+                    @php $sumberAktif = $sumberNilai ?? 'katrol'; @endphp
+                    <div class="grid grid-cols-12 items-end gap-3">
+                        <div class="col-span-12 lg:col-span-5">
+                            <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-ink-muted" for="pilihJadwalSas">
+                                Jadwal Ujian SAS
+                            </label>
+                            <select id="pilihJadwalSas"
+                                    class="h-[38px] w-full rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                                @foreach($jadwal as $j)
+                                    <option value="{{ $j['id'] }}"
+                                            data-hasil="{{ $j['hasil'] }}"
+                                            data-sudah-koreksi="{{ $j['sudah_koreksi'] ?? $j['hasil'] }}"
+                                            data-belum-koreksi="{{ $j['belum_koreksi'] ?? 0 }}">
+                                        {{ $j['judul'] }} — {{ $j['mulai'] ? \Illuminate\Support\Carbon::parse($j['mulai'])->format('d M Y, H:i') : 'tanpa tanggal' }} ({{ $j['sudah_koreksi'] ?? $j['hasil'] }}/{{ $j['hasil'] }} dikoreksi)
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-span-12 sm:col-span-7 lg:col-span-4">
+                            <span class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                                Jenis Nilai yang Ditarik
+                            </span>
+                            <input type="hidden" id="sumberNilaiSas" value="{{ $sumberAktif }}">
+                            <div class="grid h-[38px] grid-cols-2 rounded-lg border border-line-strong bg-surface-muted p-0.5" role="radiogroup" aria-label="Jenis nilai SAS yang ditarik">
+                                <button type="button"
+                                        data-sumber-sas-opt="katrol"
+                                        role="radio"
+                                        aria-checked="{{ $sumberAktif === 'katrol' ? 'true' : 'false' }}"
+                                        class="sumber-sas-toggle flex items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold transition {{ $sumberAktif === 'katrol' ? 'bg-surface text-primary shadow-xs ring-1 ring-line' : 'text-ink-muted hover:text-ink-strong' }}">
+                                    <i class="ri ri-bar-chart-line text-[13px]"></i> Nilai Katrol
+                                </button>
+                                <button type="button"
+                                        data-sumber-sas-opt="asli"
+                                        role="radio"
+                                        aria-checked="{{ $sumberAktif === 'asli' ? 'true' : 'false' }}"
+                                        class="sumber-sas-toggle flex items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold transition {{ $sumberAktif === 'asli' ? 'bg-surface text-primary shadow-xs ring-1 ring-line' : 'text-ink-muted hover:text-ink-strong' }}">
+                                    <i class="ri ri-file-list-3-line text-[13px]"></i> Nilai Asli
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-span-12 sm:col-span-5 lg:col-span-3">
+                            <button type="button" id="btnImportCbt"
+                                    class="inline-flex h-[38px] w-full items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+                                <i class="ri ri-download-cloud-2-line text-sm"></i> Tarik Nilai CBT
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+                        <label for="timpaManualSas" class="inline-flex cursor-pointer items-center gap-2 font-medium text-ink-strong select-none">
+                            <input id="timpaManualSas" type="checkbox" value="1"
+                                   class="h-3.5 w-3.5 rounded border-line-strong text-primary focus:ring-primary">
+                            <span>Timpa nilai SAS yang sudah diisi manual</span>
+                        </label>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span class="inline-flex items-center gap-1">
+                                <i class="ri ri-check-line text-emerald-600"></i> Hanya hasil yang <strong class="text-ink-strong">sudah dikoreksi</strong> yang ditarik
+                            </span>
+                            <span class="hidden text-line-strong sm:inline">|</span>
+                            <span>
+                                Pintasan: <kbd class="rounded border border-line bg-surface-muted px-1 py-0.5 font-mono text-[10px]">Enter</kbd>/<kbd class="rounded border border-line bg-surface-muted px-1 py-0.5 font-mono text-[10px]">↓</kbd>/<kbd class="rounded border border-line bg-surface-muted px-1 py-0.5 font-mono text-[10px]">↑</kbd> &middot; <kbd class="rounded border border-line bg-surface-muted px-1 py-0.5 font-mono text-[10px]">Ctrl+S</kbd>
+                            </span>
+                        </div>
+                    </div>
+                @endif
             </div>
         </div>
     </details>
@@ -516,19 +578,85 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Tarik Nilai SAS dari CBT
+    // Tarik Nilai SAS dari CBT (khusus jadwal SAS)
+    const jadwalSasEl = document.getElementById('pilihJadwalSas');
+    const sumberNilaiSasEl = document.getElementById('sumberNilaiSas');
+    const jadwalSasStatusBadge = document.getElementById('jadwalSasStatusBadge');
+    const sumberSasToggles = document.querySelectorAll('.sumber-sas-toggle');
+    const SAS_TOGGLE_ACTIVE = ['bg-surface', 'text-primary', 'shadow-xs', 'ring-1', 'ring-line'];
+    const SAS_TOGGLE_IDLE = ['text-ink-muted', 'hover:text-ink-strong'];
+
+    function segarkanStatusJadwalSas() {
+        if (!jadwalSasEl || !jadwalSasStatusBadge) return;
+        const opt = jadwalSasEl.options[jadwalSasEl.selectedIndex];
+        if (!opt || !opt.value) {
+            jadwalSasStatusBadge.classList.add('hidden');
+            jadwalSasStatusBadge.classList.remove('inline-flex');
+            return;
+        }
+        const total = Number(opt.dataset.hasil || 0);
+        const sudah = Number(opt.dataset.sudahKoreksi || 0);
+        const belum = Number(opt.dataset.belumKoreksi || 0);
+
+        jadwalSasStatusBadge.classList.remove('hidden', 'border-amber-300', 'bg-amber-50', 'text-amber-800', 'border-emerald-300', 'bg-emerald-50', 'text-emerald-700', 'border-line', 'bg-surface', 'text-ink-muted');
+        jadwalSasStatusBadge.classList.add('inline-flex');
+
+        if (total === 0) {
+            jadwalSasStatusBadge.classList.add('border-line', 'bg-surface', 'text-ink-muted');
+            jadwalSasStatusBadge.innerHTML = '<i class="ri ri-time-line"></i> Belum ada hasil';
+        } else if (belum > 0) {
+            jadwalSasStatusBadge.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-800');
+            jadwalSasStatusBadge.innerHTML = '<i class="ri ri-error-warning-line"></i> ' + sudah + '/' + total + ' dikoreksi (' + belum + ' menunggu)';
+        } else {
+            jadwalSasStatusBadge.classList.add('border-emerald-300', 'bg-emerald-50', 'text-emerald-700');
+            jadwalSasStatusBadge.innerHTML = '<i class="ri ri-checkbox-circle-line"></i> ' + sudah + '/' + total + ' siap ditarik';
+        }
+    }
+
+    function segarkanToggleSumberSas() {
+        const mode = sumberNilaiSasEl ? sumberNilaiSasEl.value : 'katrol';
+        sumberSasToggles.forEach(function (btn) {
+            const active = btn.dataset.sumberSasOpt === mode;
+            btn.setAttribute('aria-checked', active ? 'true' : 'false');
+            SAS_TOGGLE_ACTIVE.forEach(function (c) { btn.classList.toggle(c, active); });
+            SAS_TOGGLE_IDLE.forEach(function (c) { btn.classList.toggle(c, !active); });
+        });
+    }
+
+    sumberSasToggles.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!sumberNilaiSasEl) return;
+            sumberNilaiSasEl.value = btn.dataset.sumberSasOpt;
+            segarkanToggleSumberSas();
+        });
+    });
+
+    if (jadwalSasEl) {
+        jadwalSasEl.addEventListener('change', segarkanStatusJadwalSas);
+        segarkanStatusJadwalSas();
+    }
+    segarkanToggleSumberSas();
+
     const btnImportCbt = document.getElementById('btnImportCbt');
     if (btnImportCbt) {
         btnImportCbt.addEventListener('click', function () {
-            const jadwalEl = document.getElementById('pilihJadwalSas');
-            const jadwalId = jadwalEl ? jadwalEl.value : '';
+            const jadwalId = jadwalSasEl ? jadwalSasEl.value : '';
             if (!jadwalId) {
-                notify('info', 'Belum ada jadwal ujian CBT Anda pada mapel dan kelas ini.');
+                notify('info', 'Belum ada jadwal ujian CBT berjenis SAS pada mapel dan kelas ini.');
                 return;
             }
+            const opt = jadwalSasEl.options[jadwalSasEl.selectedIndex];
+            const sudahKoreksi = opt ? Number(opt.dataset.sudahKoreksi || 0) : 0;
+            const totalHasil = opt ? Number(opt.dataset.hasil || 0) : 0;
+            if (totalHasil > 0 && sudahKoreksi === 0) {
+                notify('info', 'Belum ada hasil ujian pada jadwal ini yang selesai dikoreksi. Selesaikan koreksi terlebih dahulu.');
+                return;
+            }
+            const sumberNilai = sumberNilaiSasEl ? sumberNilaiSasEl.value : 'katrol';
+            const labelSumber = sumberNilai === 'asli' ? 'Nilai Asli (nilai murni)' : 'Nilai Katrol (nilai akhir)';
             Swal.fire({
                 title: 'Tarik Nilai SAS dari CBT?',
-                text: 'Nilai SAS siswa kelas ini akan diambil dari final_score jadwal CBT terpilih.',
+                text: 'Akan menarik ' + labelSumber + ' dari hasil ujian SAS yang sudah selesai dikoreksi (' + sudahKoreksi + '/' + totalHasil + ' siswa siap).',
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, Tarik Nilai',
@@ -536,6 +664,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }).then(function (res) {
                 if (!res.isConfirmed) return;
                 const timpa = document.getElementById('timpaManualSas')?.checked ? 1 : 0;
+                btnImportCbt.disabled = true;
                 fetch('{{ route('cbt.guru.nilai.impor_cbt') }}', {
                     method: 'POST',
                     body: new URLSearchParams({
@@ -543,6 +672,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         kelas: '{{ $classroom_id }}',
                         jenis: 'sas',
                         jadwal: jadwalId,
+                        sumber_nilai: sumberNilai,
                         timpa: timpa
                     }),
                     headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
@@ -560,6 +690,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     })
                     .catch(function (err) {
                         notify('error', err.message || 'Nilai CBT tidak dapat diambil.');
+                    })
+                    .finally(function () {
+                        btnImportCbt.disabled = false;
                     });
             });
         });

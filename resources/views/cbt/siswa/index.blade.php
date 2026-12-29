@@ -131,27 +131,6 @@
         @endif
     </div>
 
-    <!-- ══ ALOKASI RUANG & SESI ══ -->
-    @if ($allocation)
-        <div class="bg-white border border-slate-200 rounded-xl sm:rounded-2xl px-3.5 sm:px-5 py-2.5 sm:py-3.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 text-[11px] sm:text-xs text-slate-600 shadow-2xs">
-            <span class="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-slate-500">
-                <i class="ri ri-map-pin-line text-primary-600"></i>
-                <span class="sm:hidden">Penugasan:</span>
-                <span class="hidden sm:inline">Penugasan Anda</span>
-            </span>
-            <span class="inline-flex items-center gap-1">Ruang: <strong class="text-slate-800">{{ $allocation->examRoom?->name ?? '-' }}</strong></span>
-            <span class="inline-flex items-center gap-1">Sesi: <strong class="text-slate-800">{{ $allocation->examSession?->name ?? '-' }}</strong></span>
-            @if ($allocation->seat_number)
-                <span class="inline-flex items-center gap-1">Kursi: <strong class="text-slate-800 font-mono">{{ $allocation->seat_number }}</strong></span>
-            @endif
-        </div>
-    @else
-        <div class="bg-amber-50/80 border border-amber-200 rounded-xl sm:rounded-2xl px-3.5 sm:px-5 py-2.5 sm:py-3.5 flex items-center gap-2 text-[11px] sm:text-xs text-amber-900 shadow-2xs">
-            <i class="ri ri-error-warning-fill text-amber-600 text-sm shrink-0"></i>
-            <span>Anda belum terdaftar dalam alokasi ruang dan sesi ujian. Hubungi panitia.</span>
-        </div>
-    @endif
-
     <!-- Badge Kiosk Aktif -->
     <div x-show="isExamBrowser" x-cloak class="bg-emerald-50 border border-emerald-200 rounded-xl sm:rounded-2xl p-2.5 px-3.5 sm:p-3 sm:px-4 flex items-center justify-between shadow-xs">
         <div class="flex items-center gap-2 text-emerald-800 text-[11px] sm:text-xs font-bold">

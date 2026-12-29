@@ -127,6 +127,8 @@ class TujuanControllerBase extends Controller
             'mapel' => $request->input('mapel_id') ?: $request->input('mapel'),
             'tingkat' => $request->input('tingkat'),
             'status' => $request->input('status'),
+            'approval_status' => $request->input('approval_status'),
+            'is_active' => $request->input('is_active'),
             'search' => $request->input('search'),
         ];
     }

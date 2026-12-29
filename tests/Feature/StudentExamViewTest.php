@@ -294,3 +294,52 @@ test('session-bound URLs /cbt/konfirmasi and /cbt/ujian hide IDs and block direc
         ->assertOk()
         ->assertSee('Fisika Terapan');
 });
+
+test('getQuestion returns null options for isian and esai even when db stores empty or leftover array', function () {
+    $qIsian = Question::create([
+        'question_bank_id' => $this->bank->id,
+        'question_type' => QuestionType::SHORT_ANSWER,
+        'number' => 2,
+        'content' => 'Ibu kota Indonesia adalah...',
+        'options' => [],
+        'answer_key' => ['Jakarta'],
+    ]);
+
+    $qEsai = Question::create([
+        'question_bank_id' => $this->bank->id,
+        'question_type' => QuestionType::ESSAY,
+        'number' => 3,
+        'content' => 'Jelaskan hukum Newton II!',
+        'options' => [],
+        'answer_key' => 'Rubrik penilaian',
+    ]);
+
+    $this->attempt->update([
+        'question_order_seed' => [$this->q1->id, $qIsian->id, $qEsai->id],
+    ]);
+
+    $this->actingAs($this->studentUser)
+        ->getJson(route('cbt.question', ['attemptId' => $this->attempt->id, 'questionId' => $qIsian->id]))
+        ->assertOk()
+        ->assertJsonPath('data.type', 'isian')
+        ->assertJsonPath('data.options', null);
+
+    $this->actingAs($this->studentUser)
+        ->getJson(route('cbt.question', ['attemptId' => $this->attempt->id, 'questionId' => $qEsai->id]))
+        ->assertOk()
+        ->assertJsonPath('data.type', 'esai')
+        ->assertJsonPath('data.options', null);
+});
+
+test('ujian view initializes positive elapsedSeconds so Selesai Ujian unlocks after min_answer_minutes', function () {
+    $this->schedule->update(['min_answer_minutes' => 1]);
+    $this->attempt->update(['started_at' => Carbon::now()->subMinutes(5)]);
+
+    $html = $this->actingAs($this->studentUser)
+        ->get(route('cbt.view_ujian', ['attemptId' => $this->attempt->id]))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toMatch('/elapsedSeconds:\s*[1-9]\d*,/');
+    expect($html)->not->toMatch('/elapsedSeconds:\s*-\d+/');
+});

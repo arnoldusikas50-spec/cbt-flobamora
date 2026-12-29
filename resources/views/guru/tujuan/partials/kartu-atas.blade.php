@@ -1,13 +1,13 @@
 <!-- Main Card Container -->
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3.5">
         <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-3">
-                <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 text-primary-600">
-                    <i class="ri ri-book-open-line text-xl"></i>
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <i class="ri ri-book-open-line text-xl" aria-hidden="true"></i>
                 </span>
                 <div>
-                    <h5 class="text-base font-bold text-slate-800">Data Tujuan Pembelajaran</h5>
-                    <p class="text-xs text-slate-500">Rumuskan TP yang terukur sesuai pembelajaran mendalam</p>
+                    <h5 class="m-0 text-sm font-bold text-ink-strong sm:text-base">Data Tujuan Pembelajaran</h5>
+                    <p class="m-0 text-xs text-ink-muted">Rumuskan TP yang terukur sesuai pembelajaran mendalam</p>
                 </div>
             </div>
         </div>
@@ -16,64 +16,75 @@
         <div class="ml-auto flex flex-wrap items-center gap-2">
             <!-- Dropdown Ekspor & Impor -->
             <div class="relative" x-data="{ open: false }">
-                <button class="{{ $btnGhost }}" type="button" @click="open = !open" @click.outside="open = false" :aria-expanded="open.toString()">
+                <button class="{{ $btnGhost }} cursor-pointer" type="button" @click="open = !open" @click.outside="open = false" :aria-expanded="open.toString()">
                     <i class="ri ri-arrow-up-down-line"></i>Ekspor / Impor
                     <i class="ri ri-arrow-down-s-line text-[0.6rem] opacity-70"></i>
                 </button>
                 <div x-show="open" x-cloak @click.outside="open = false"
-                     class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 text-[0.85rem] shadow-xl">
-                    <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Ekspor Data</p>
-                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.export_pdf') }}{{ $exportQs }}" target="_blank">
+                     class="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-2 text-[0.82rem] shadow-xl">
+                    <p class="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-wide text-ink-muted">Ekspor Data <span class="font-normal normal-case">(Disetujui &amp; Aktif)</span></p>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink transition hover:bg-surface-muted" href="{{ route('cbt.guru.tujuan.export_pdf') }}{{ $exportQs }}" target="_blank">
                         <i class="ri ri-file-pdf-2-line text-red-600"></i>Ekspor Dokumen PDF
                     </a>
-                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.export') }}{{ $exportQs }}" target="_blank">
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink transition hover:bg-surface-muted" href="{{ route('cbt.guru.tujuan.export') }}{{ $exportQs }}" target="_blank">
                         <i class="ri ri-file-excel-2-line text-emerald-600"></i>Ekspor Excel (.xlsx)
                     </a>
-                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.alut_export') }}" target="_blank" title="Dokumen ATP/Sebaran Materi dari TP yang sudah dialokasikan JP">
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink-muted transition hover:bg-surface-muted hover:text-ink" href="{{ route('cbt.guru.tujuan.export_pdf') }}{{ $exportDraftQs }}" target="_blank">
+                        <i class="ri ri-file-pdf-line text-amber-600"></i>Ekspor PDF (+ Draf &amp; Nonaktif)
+                    </a>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink-muted transition hover:bg-surface-muted hover:text-ink" href="{{ route('cbt.guru.tujuan.export') }}{{ $exportDraftQs }}" target="_blank">
+                        <i class="ri ri-file-excel-line text-amber-600"></i>Ekspor Excel (+ Draf &amp; Nonaktif)
+                    </a>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink transition hover:bg-surface-muted" href="{{ route('cbt.guru.tujuan.alut_export') }}{{ $exportQs }}" target="_blank" title="Dokumen ATP/Sebaran Materi dari TP yang sudah dialokasikan JP">
                         <i class="ri ri-route-line text-violet-600"></i>Ekspor ATP/Sebaran Materi (ATP)
                     </a>
-                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-slate-700 transition hover:bg-slate-50" onclick="exportPaketPerangkat8Sheet()" title="Ekspor CP, TP, ATP 80%, KKTP 4-Level, Pengalaman PM &amp; Rekap Nilai (8-Sheet Excel)">
+                    <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-left text-ink transition hover:bg-surface-muted" onclick="exportPaketPerangkat8Sheet()" title="Ekspor CP, TP, ATP 80%, KKTP 4-Level, Pengalaman PM &amp; Rekap Nilai (8-Sheet Excel)">
                         <i class="ri ri-file-excel-2-fill text-emerald-700"></i>Paket Perangkat 8-Sheet (.xlsx)
                     </button>
-                    <hr class="my-1 border-slate-200">
-                    <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Langkah Lanjutan</p>
-                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-slate-700 transition hover:bg-slate-50" onclick="openSebaranPrefilled()">
+                    <hr class="my-1 border-line">
+                    <p class="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-wide text-ink-muted">Langkah Lanjutan</p>
+                    <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-left text-ink transition hover:bg-surface-muted" onclick="openSebaranPrefilled()">
                         <i class="ri ri-calendar-check-line text-sky-600"></i>Susun Sebaran Materi (RPE)
                     </button>
-                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.atp.index', array_filter(['id_guru' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null, 'mapel_id' => $mapelSelected ?: null, 'tingkat' => $tingkatSelected ?: null])) }}">
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink transition hover:bg-surface-muted" href="{{ route('cbt.guru.atp.index', array_filter(['id_guru' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null, 'mapel_id' => $mapelSelected ?: null, 'tingkat' => $tingkatSelected ?: null])) }}">
                         <i class="ri ri-route-line text-violet-600"></i>Buka Halaman ATP
                     </a>
-                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.kurikulum.index', array_filter(['id_guru' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null, 'mapel_id' => $mapelSelected ?: null, 'tingkat' => $tingkatSelected ?: null, 'semester_id' => $semesterSelected ?: null])) }}">
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink transition hover:bg-surface-muted" href="{{ route('cbt.guru.kurikulum.index', array_filter(['id_guru' => ($idGuruSelected ?? 0) > 0 ? $idGuruSelected : null, 'mapel_id' => $mapelSelected ?: null, 'tingkat' => $tingkatSelected ?: null, 'semester_id' => $semesterSelected ?: null])) }}">
                         <i class="ri ri-flow-chart text-indigo-600"></i>Buka Studio Kurikulum
                     </a>
-                    <hr class="my-1 border-slate-200">
-                    <p class="px-3 pb-1 pt-1 text-[0.7rem] font-bold uppercase tracking-wide text-slate-400">Impor &amp; Template</p>
-                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="javascript:void(0)" onclick="openImportModal()">
-                        <i class="ri ri-upload-line text-primary-600"></i>Impor TP dari CSV / Excel
+                    <hr class="my-1 border-line">
+                    <p class="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-wide text-ink-muted">Impor &amp; Template</p>
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink transition hover:bg-surface-muted" href="javascript:void(0)" onclick="openImportModal()">
+                        <i class="ri ri-upload-line text-primary"></i>Impor TP dari CSV / Excel
                     </a>
-                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-slate-50" href="{{ route('cbt.guru.tujuan.template') }}">
-                        <i class="ri ri-download-line text-slate-500"></i>Unduh Format Template Excel
+                    <a class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink transition hover:bg-surface-muted" href="{{ route('cbt.guru.tujuan.template') }}">
+                        <i class="ri ri-download-line text-ink-muted"></i>Unduh Format Template Excel
                     </a>
                 </div>
             </div>
 
             <!-- Salin TP -->
-            <button type="button" class="{{ $btnGhost }}" onclick="openCopyModal()" title="Salin TP dari Semester Lain">
+            <button type="button" class="{{ $btnGhost }} cursor-pointer" onclick="openCopyModal()"
+                    @disabled($belumPilihGuru)
+                    title="{{ $belumPilihGuru ? 'Pilih guru terlebih dahulu' : 'Salin TP dari Semester Lain' }}">
                 <i class="ri ri-file-copy-line"></i>Salin TP
             </button>
 
             <!-- Generate AI (CP 046) -->
-            <button type="button" class="{{ $btnBase }} border border-primary-500/40 bg-primary-500/10 px-3 py-1.5 text-primary-700 hover:bg-primary-500/20 focus-visible:ring-primary-500 dark:text-primary-300" onclick="openAiTpModal()" title="Generate Tujuan Pembelajaran dengan AI sesuai CP 046">
+            <button type="button" class="{{ $btnBase }} cursor-pointer border border-primary-500/40 bg-primary-500/10 px-3 py-1.5 text-primary-700 hover:bg-primary-500/20 focus-visible:ring-primary-500 dark:text-primary-300" onclick="openAiTpModal()"
+                    @disabled($belumPilihGuru)
+                    title="{{ $belumPilihGuru ? 'Pilih guru terlebih dahulu' : 'Generate Tujuan Pembelajaran dengan AI sesuai CP 046' }}">
                 <i class="ri ri-star-smile-line"></i>Generate AI
             </button>
 
             <!-- Susun ATP/Sebaran Materi dari TP terpilih -->
             <div class="relative" x-data="{ open: false }">
                 <button type="button"
-                        class="{{ $btnBase }} border border-violet-300 bg-white px-3 py-1.5 text-violet-700 hover:bg-violet-50 focus-visible:ring-violet-400"
+                        class="{{ $btnBase }} cursor-pointer border border-violet-300 bg-white px-3 py-1.5 text-violet-700 hover:bg-violet-50 focus-visible:ring-violet-400"
+                        @disabled($belumPilihGuru)
                         @click="open = !open" @click.outside="open = false"
                         :aria-expanded="open.toString()" aria-haspopup="menu"
-                        title="Susun ATP/Sebaran Materi dari TP yang dicentang">
+                        title="{{ $belumPilihGuru ? 'Pilih guru terlebih dahulu' : 'Susun ATP/Sebaran Materi dari TP yang dicentang' }}">
                     <i class="ri ri-route-line"></i>Susun ATP
                     <i class="ri ri-arrow-down-s-line text-[0.6rem] opacity-70"></i>
                 </button>
@@ -114,7 +125,10 @@
             </div>
 
             <!-- Tambah TP Utama -->
-            <button type="button" class="{{ $btnBase }} bg-primary-600 px-3.5 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500" onclick="modalAdd()" id="btn-tambah-tp">
+            <button type="button" class="{{ $btnBase }} cursor-pointer bg-primary-600 px-3.5 py-1.5 font-bold text-white shadow-sm hover:bg-primary-700 focus-visible:ring-primary-500"
+                    onclick="modalAdd()" id="btn-tambah-tp"
+                    @disabled($belumPilihGuru)
+                    title="{{ $belumPilihGuru ? 'Pilih guru terlebih dahulu' : 'Tambah Tujuan Pembelajaran baru' }}">
                 <i class="ri ri-add-line"></i>Tambah TP
             </button>
         </div>
@@ -148,7 +162,7 @@
     </div>
 
     <!-- Filter Toolbar & Live Search -->
-    <div class="border-b border-slate-200 bg-slate-50/75 px-4 py-2.5">
+    <div class="border-b border-line bg-surface-muted/60 px-4 py-2.5">
         <form action="{{ route('cbt.guru.tujuan.index') }}" method="get" id="filter-form" class="tp-filter-form flex flex-wrap items-center gap-2">
             @if ($isAdmin || $isPanitia)
             {{-- Pemilihan guru ditangani oleh selector di kanan atas (page-actions) --}}
@@ -184,14 +198,20 @@
                 </select>
             </div>
 
+            <div class="min-w-0 flex-1 basis-32">
+                <select name="approval_status" id="filter-approval" aria-label="Filter status persetujuan" class="w-full {{ $inpSel }}" onchange="this.form.submit()">
+                    <option value="">— Semua Persetujuan —</option>
+                    <option value="draft" {{ ($approvalSelected ?? '') === 'draft' || $statusSelected === 'draft' ? 'selected' : '' }}>Draf</option>
+                    <option value="approved" {{ ($approvalSelected ?? '') === 'approved' || $statusSelected === 'approved' ? 'selected' : '' }}>Disetujui</option>
+                    <option value="rejected" {{ ($approvalSelected ?? '') === 'rejected' || $statusSelected === 'rejected' ? 'selected' : '' }}>Ditolak</option>
+                </select>
+            </div>
+
             <div class="min-w-0 flex-1 basis-28">
-                <select name="status" id="filter-status" aria-label="Filter status" class="w-full {{ $inpSel }}" onchange="this.form.submit()">
-                    <option value="">— Status —</option>
-                    <option value="aktif" {{ $statusSelected === 'aktif' ? 'selected' : '' }}>Aktif</option>
-                    <option value="nonaktif" {{ $statusSelected === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
-                    <option value="draft" {{ $statusSelected === 'draft' ? 'selected' : '' }}>Draf</option>
-                    <option value="approved" {{ $statusSelected === 'approved' ? 'selected' : '' }}>Disetujui</option>
-                    <option value="rejected" {{ $statusSelected === 'rejected' ? 'selected' : '' }}>Ditolak</option>
+                <select name="is_active" id="filter-active" aria-label="Filter status aktif" class="w-full {{ $inpSel }}" onchange="this.form.submit()">
+                    <option value="">— Semua Status —</option>
+                    <option value="1" {{ ($activeSelected ?? '') === '1' || $statusSelected === 'aktif' ? 'selected' : '' }}>Aktif</option>
+                    <option value="0" {{ ($activeSelected ?? '') === '0' || $statusSelected === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
                 </select>
             </div>
 
@@ -209,7 +229,7 @@
             </div>
 
             @php
-                $hasActiveFilter = (!empty($mapelSelected) || !empty($tingkatSelected) || ($semesterSelected !== '' && $semesterSelected !== null) || !empty($statusSelected) || (!empty($idGuruSelected) && ($isAdmin || $isPanitia)));
+                $hasActiveFilter = (!empty($mapelSelected) || !empty($tingkatSelected) || ($semesterSelected !== '' && $semesterSelected !== null) || !empty($statusSelected) || !empty($approvalSelected) || ($activeSelected !== '' && $activeSelected !== null) || (!empty($idGuruSelected) && ($isAdmin || $isPanitia)));
             @endphp
             @if ($hasActiveFilter)
             <div class="shrink-0">
@@ -236,7 +256,7 @@
     </div>
 
     <!-- Filter Chips — filter aktif tampil dekat toolbar agar mudah dilepas satu per satu -->
-    <div class="flex items-center gap-2 overflow-auto border-b border-slate-200 bg-white px-4 py-2" id="tp-filter-chips" style="display:none;">
+    <div class="flex items-center gap-2 overflow-auto border-b border-line bg-surface px-4 py-2" id="tp-filter-chips" style="display:none;">
         <small class="whitespace-nowrap font-semibold text-slate-500">Filter aktif:</small>
         <button type="button" class="tp-filter-chip" onclick="removeTpFilter('all')" title="Hapus semua filter">
             Semua <span class="tp-filter-chip-remove" aria-hidden="true">×</span>

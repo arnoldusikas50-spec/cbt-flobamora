@@ -448,7 +448,8 @@ test('generate bank menyalin peta, tujuan, dan kuota kartu soal', function () {
 
     expect($bank->quota_config['jml_pg'])->toBe(2)
         ->and($bank->quota_config['tampil_pg'])->toBe(2)
-        ->and($bank->quota_config['bobot_pg'])->toBe(100)
+        ->and($bank->quota_config['bobot_pg'])->toBe(0)
+        ->and($bank->quota_config['bobot_esai'])->toBe(0)
         ->and($bank->quota_config['jml_esai'])->toBe(1)
         ->and($bank->quota_config['jml_jodohkan'])->toBe(0);
 

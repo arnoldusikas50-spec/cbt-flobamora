@@ -23,11 +23,14 @@ use App\Models\Teacher;
 use App\Services\DocumentPdfService;
 use App\Services\KartusoalExportService;
 use App\Services\KartusoalValidasiService;
+use App\Services\KartusoalWorkflowService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -49,28 +52,7 @@ class KartusoalController extends Controller
      */
     protected function canManageKartu(Kartusoal $kartu): bool
     {
-        $user = auth()->user();
-
-        if (! $user) {
-            return false;
-        }
-
-        if ($user->hasRole(['admin', 'panitia'])) {
-            return true;
-        }
-
-        if ($user->hasRole('guru')) {
-            if ((int) $kartu->created_by === (int) $user->id) {
-                return true;
-            }
-
-            $teacherIdUser = $user->teacher?->id;
-
-            return $teacherIdUser !== null
-                && (int) $kartu->teacher_id === (int) $teacherIdUser;
-        }
-
-        return false;
+        return KartusoalWorkflowService::dapatMengelola(auth()->user(), $kartu);
     }
 
     /**
@@ -89,6 +71,24 @@ class KartusoalController extends Controller
         }
 
         return QuestionBank::dapatDilihat(auth()->user())->whereKey((int) $bankId)->exists();
+    }
+
+    /**
+     * Kartu hanya boleh diubah/dihapus saat Draft atau Perlu Revisi.
+     * Kembalikan respons 422 bila terkunci, atau null bila boleh lanjut.
+     */
+    private function tolakBilaTerkunci(Kartusoal $kartu): ?JsonResponse
+    {
+        if (KartusoalWorkflowService::dapatDiubah($kartu)) {
+            return null;
+        }
+
+        $status = $kartu->status ?: 'draft';
+
+        return response()->json([
+            'success' => false,
+            'message' => "Kartu soal berstatus '{$status}' tidak dapat diubah. Hanya status Draft, Perlu Revisi, atau Ditolak yang dapat diubah; batalkan pengajuan/persetujuan terlebih dahulu.",
+        ], 422);
     }
 
     /* ------------------------------------------------------------------
@@ -140,7 +140,18 @@ class KartusoalController extends Controller
                 'items as total_item',
                 'questionBanks as total_bank_dipakai',
             ])
-            ->when($isGuru, fn ($q) => $q->where('created_by', $user->id))
+            // Guru melihat kartu buatannya sendiri DAN kartu yang ditugaskan kepadanya
+            // sebagai guru pengampu (teacher_id) — dua jalur yang sama dengan canManageKartu().
+            ->when($isGuru, function ($q) use ($user) {
+                $teacherId = $user->teacher?->id;
+
+                $q->where(function ($sub) use ($user, $teacherId) {
+                    $sub->where('created_by', $user->id);
+                    if ($teacherId) {
+                        $sub->orWhere('teacher_id', $teacherId);
+                    }
+                });
+            })
             ->when($q !== '', fn ($bq) => $bq->where(function ($sub) use ($q) {
                 $sub->where('judul', 'like', "%{$q}%")
                     ->orWhere('deskripsi', 'like', "%{$q}%");
@@ -216,23 +227,37 @@ class KartusoalController extends Controller
 
     public function store(StoreKartusoalRequest $request): JsonResponse
     {
-        $setting = AppSetting::instance();
         $user = $request->user();
 
         // Guru tidak boleh menitipkan kartu ke guru lain; admin/panitia bebas memilih.
+        $guruTanpaProfil = $user
+            && ! $user->hasRole(['admin', 'panitia'])
+            && ! $user->teacher?->id;
+
+        if ($guruTanpaProfil) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun guru Anda belum terhubung ke data guru. Lengkapi profil guru terlebih dahulu sebelum membuat kartu soal.',
+            ], 422);
+        }
+
         $teacherId = $user?->hasRole(['admin', 'panitia'])
             ? ($request->integer('teacher_id') ?: $user->teacher?->id)
             : $user?->teacher?->id;
 
+        $data = $request->validated();
+
         $kartu = Kartusoal::create([
-            'judul' => $request->input('judul'),
-            'deskripsi' => $request->input('deskripsi'),
-            'subject_id' => $request->integer('subject_id') ?: null,
+            'judul' => $data['judul'],
+            'deskripsi' => $data['deskripsi'] ?? null,
+            'subject_id' => ! empty($data['subject_id']) ? (int) $data['subject_id'] : null,
             'teacher_id' => $teacherId,
-            'level' => $request->input('level'),
-            'academic_year_id' => $request->integer('academic_year_id') ?: $setting->academic_year_id,
-            'academic_semester_id' => $request->integer('academic_semester_id') ?: $setting->academic_semester_id,
-            'exam_type_id' => $request->integer('exam_type_id') ?: null,
+            'level' => $data['level'] ?? null,
+            // Nilai kosong eksplisit dihormati; kunci yang tidak dikirim sudah diisi
+            // dari AppSetting oleh prepareForValidation().
+            'academic_year_id' => ! empty($data['academic_year_id']) ? (int) $data['academic_year_id'] : null,
+            'academic_semester_id' => ! empty($data['academic_semester_id']) ? (int) $data['academic_semester_id'] : null,
+            'exam_type_id' => ! empty($data['exam_type_id']) ? (int) $data['exam_type_id'] : null,
             'created_by' => $request->user()?->id,
             'updated_by' => $request->user()?->id,
             'status' => 'draft',
@@ -404,13 +429,10 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        // Admin tetap boleh mengoreksi kartu yang sudah disetujui; peran lain
-        // (guru/panitia) tidak bisa mengubah kartu approved.
-        if ($kartu->status === 'approved' && ! $request->user()?->hasRole('admin')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah.',
-            ], 422);
+        // Semua peran (termasuk admin) hanya boleh mengubah kartu Draft/Revisi.
+        // Untuk mengoreksi kartu approved, batalkan persetujuan terlebih dahulu.
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
         // Mapel/periode/guru pengampu adalah konteks TP butir. Mengubahnya tanpa
@@ -418,10 +440,15 @@ class KartusoalController extends Controller
         // tersalin ke bank). Aturannya sama dengan gerbang tulis butir: TP harus
         // cocok mapel/periode, dipakai guru pemilik kartu (atau master CP), dan
         // setingkat kartu.
-        $subjectBaru = $request->integer('subject_id') ?: $kartu->subject_id;
-        $tahunBaru = $request->integer('academic_year_id') ?: $kartu->academic_year_id;
-        $semesterBaru = $request->integer('academic_semester_id') ?: $kartu->academic_semester_id;
-        $levelBaru = $request->input('level', $kartu->level);
+        // Field nullable: kunci yang dikirim eksplisit dengan nilai kosong berarti
+        // "kosongkan" (mis. kartu kembali Umum tanpa mapel), bukan "pertahankan".
+        $data = $request->validated();
+
+        $subjectBaru = array_key_exists('subject_id', $data) ? ($data['subject_id'] ?: null) : $kartu->subject_id;
+        $tahunBaru = array_key_exists('academic_year_id', $data) ? ($data['academic_year_id'] ?: null) : $kartu->academic_year_id;
+        $semesterBaru = array_key_exists('academic_semester_id', $data) ? ($data['academic_semester_id'] ?: null) : $kartu->academic_semester_id;
+        $examTypeBaru = array_key_exists('exam_type_id', $data) ? ($data['exam_type_id'] ?: null) : $kartu->exam_type_id;
+        $levelBaru = array_key_exists('level', $data) ? ($data['level'] ?? null) : $kartu->level;
         $user = $request->user();
 
         // Guru yang mengelola kartu selalu memakai teacher_id-nya sendiri (F10:
@@ -438,6 +465,8 @@ class KartusoalController extends Controller
             || (int) $tahunBaru !== (int) $kartu->academic_year_id
             || (int) $semesterBaru !== (int) $kartu->academic_semester_id
             || (string) $levelBaru !== (string) $kartu->level;
+
+        $guruBerubah = (int) $teacherId !== (int) $kartu->teacher_id;
 
         if ($konteksBerubah) {
             $kartu->loadMissing('items.soal');
@@ -470,21 +499,66 @@ class KartusoalController extends Controller
                     ], 422);
                 }
             }
+        } elseif ($guruBerubah) {
+            // Guru pengampu berganti: TP butir milik guru lama tidak lagi sah untuk
+            // kartu ini. Lepaskan TP butir tersebut (bukan blokir) agar kartu tetap
+            // dapat dialihkan, dan catat jumlahnya di audit.
+            $kartu->loadMissing('items');
+            $probe = new Kartusoal;
+            $probe->subject_id = $subjectBaru ?: null;
+            $probe->academic_year_id = $tahunBaru ?: null;
+            $probe->academic_semester_id = $semesterBaru ?: null;
+            $probe->level = $levelBaru;
+            $probe->teacher_id = $teacherId ?: null;
+
+            $sahIds = KartusoalValidasiService::tujuanQuery($probe)
+                ->pluck('id')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+
+            $tpDilepas = 0;
+            foreach ($kartu->items as $item) {
+                $tpButir = (int) ($item->tujuan_pembelajaran_id ?? 0);
+                if ($tpButir > 0 && ! in_array($tpButir, $sahIds, true)) {
+                    $item->tujuan_pembelajaran_id = null;
+                    $item->save();
+                    $tpDilepas++;
+                }
+            }
         }
+
+        $kolomMaster = ['judul', 'deskripsi', 'subject_id', 'teacher_id', 'level', 'academic_year_id', 'academic_semester_id', 'exam_type_id'];
+        $sebelum = $kartu->only($kolomMaster);
 
         $kartu->update([
             'judul' => $request->input('judul', $kartu->judul),
-            'deskripsi' => $request->input('deskripsi', $kartu->deskripsi),
-            'subject_id' => $request->integer('subject_id') ?: $kartu->subject_id,
+            'deskripsi' => array_key_exists('deskripsi', $data) ? $data['deskripsi'] : $kartu->deskripsi,
+            'subject_id' => $subjectBaru,
             'teacher_id' => $teacherId,
-            'level' => $request->input('level', $kartu->level),
-            'academic_year_id' => $request->integer('academic_year_id') ?: $kartu->academic_year_id,
-            'academic_semester_id' => $request->integer('academic_semester_id') ?: $kartu->academic_semester_id,
-            'exam_type_id' => $request->integer('exam_type_id') ?: $kartu->exam_type_id,
+            'level' => $levelBaru,
+            'academic_year_id' => $tahunBaru,
+            'academic_semester_id' => $semesterBaru,
+            'exam_type_id' => $examTypeBaru,
             'updated_by' => $request->user()?->id,
         ]);
 
-        $this->catatAudit($kartu->id, 'UPDATE', 'Mengubah data master kartu soal (judul/deskripsi/mapel/tingkat/guru pengampu)');
+        $sesudah = $kartu->fresh()->only($kolomMaster);
+        $perubahan = [];
+        foreach ($kolomMaster as $kolom) {
+            if ($this->nilaiJejak($sebelum[$kolom] ?? null) !== $this->nilaiJejak($sesudah[$kolom] ?? null)) {
+                $perubahan[] = $kolom.': '
+                    .Str::limit($this->nilaiJejak($sebelum[$kolom] ?? null), 40)
+                    .' → '.Str::limit($this->nilaiJejak($sesudah[$kolom] ?? null), 40);
+            }
+        }
+
+        $this->catatAudit(
+            $kartu->id,
+            'UPDATE',
+            'Mengubah data master kartu soal'
+                .($perubahan !== [] ? ' ('.implode('; ', $perubahan).')' : ' (tidak ada perubahan)')
+                .(isset($tpDilepas) && $tpDilepas > 0 ? "; {$tpDilepas} TP butir dilepas karena guru pengampu berubah" : '')
+        );
 
         return response()->json([
             'success' => true,
@@ -515,8 +589,8 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'status' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json(['success' => false, 'status' => false, 'message' => 'Kartu soal yang sudah disetujui tidak dapat dihapus.'], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
         $force = (bool) $request->input('force', false);
@@ -533,12 +607,32 @@ class KartusoalController extends Controller
         }
 
         if ($bankCount > 0 && $force) {
-            // Hapus paksa: putus relasi bank ke kartu ini
-            $kartu->questionBanks()->update(['kartu_soal_id' => null]);
+            // Hapus paksa tidak boleh memutus bank yang sedang dipakai jadwal ujian aktif.
+            $policy = app(\App\Policies\QuestionBankPolicy::class);
+            $bankTerkunci = $kartu->questionBanks()->get()->first(fn (QuestionBank $bank) => $policy->terkunci($bank));
+
+            if ($bankTerkunci) {
+                return response()->json([
+                    'success' => false,
+                    'status'  => false,
+                    'message' => "Kartu tidak dapat dihapus paksa karena Bank Soal '{$bankTerkunci->code}' sedang dipakai jadwal ujian aktif.",
+                    'data'    => [
+                        'locked_bank_id' => $bankTerkunci->id,
+                        'locked_bank_code' => $bankTerkunci->code,
+                    ],
+                ], 422);
+            }
         }
 
-        $this->catatAudit($kartu->id, 'DELETE', "Menghapus kartu soal '{$kartu->judul}'");
-        $kartu->delete();
+        DB::transaction(function () use ($kartu, $bankCount, $force) {
+            if ($bankCount > 0 && $force) {
+                // Hapus paksa: putus relasi bank ke kartu ini
+                $kartu->questionBanks()->update(['kartu_soal_id' => null]);
+            }
+
+            $this->catatAudit($kartu->id, 'DELETE', "Menghapus kartu soal '{$kartu->judul}'");
+            $kartu->delete();
+        });
 
         return response()->json(['success' => true, 'status' => true, 'message' => 'Kartu soal berhasil dihapus.']);
     }
@@ -575,13 +669,14 @@ class KartusoalController extends Controller
         $deleted         = 0;
         $skippedLocked   = [];
         $skippedForbid   = [];
+        $policy = app(\App\Policies\QuestionBankPolicy::class);
 
         foreach ($kartus as $kartu) {
             if (! $this->canManageKartu($kartu)) {
                 $skippedForbid[] = $kartu->sync_uuid;
                 continue;
             }
-            if ($kartu->status === 'approved') {
+            if (! KartusoalWorkflowService::dapatDiubah($kartu)) {
                 $skippedForbid[] = $kartu->sync_uuid;
                 continue;
             }
@@ -593,25 +688,37 @@ class KartusoalController extends Controller
                 continue;
             }
 
-            if ($bankCount > 0 && $force) {
-                $kartu->questionBanks()->update(['kartu_soal_id' => null]);
+            if ($bankCount > 0 && $force && $kartu->questionBanks->contains(fn (QuestionBank $bank) => $policy->terkunci($bank))) {
+                // Bank yang dipakai jadwal aktif tidak boleh diputus paksa.
+                $skippedLocked[] = $kartu->sync_uuid;
+                continue;
             }
 
-            $this->catatAudit($kartu->id, 'DELETE', "Bulk delete kartu soal '{$kartu->judul}'");
-            $kartu->delete();
+            DB::transaction(function () use ($kartu, $bankCount, $force) {
+                if ($bankCount > 0 && $force) {
+                    $kartu->questionBanks()->update(['kartu_soal_id' => null]);
+                }
+
+                $this->catatAudit($kartu->id, 'DELETE', "Bulk delete kartu soal '{$kartu->judul}'");
+                $kartu->delete();
+            });
             $deleted++;
         }
 
+        $berhasil = $deleted > 0;
+
         return response()->json([
-            'success' => true,
-            'status'  => true,
-            'message' => "{$deleted} kartu soal berhasil dihapus.",
+            'success' => $berhasil,
+            'status'  => $berhasil,
+            'message' => $berhasil
+                ? "{$deleted} kartu soal berhasil dihapus."
+                : 'Tidak ada kartu soal yang dapat dihapus.',
             'data'    => [
                 'deleted'          => $deleted,
                 'skipped_locked'   => $skippedLocked,
                 'skipped_forbidden' => $skippedForbid,
             ],
-        ]);
+        ], $berhasil ? 200 : 422);
     }
 
     /* ------------------------------------------------------------------
@@ -657,6 +764,24 @@ class KartusoalController extends Controller
             return 'Tujuan Pembelajaran butir berbeda dari tujuan pada soal bank yang ditaut. Pilih tujuan yang sama.';
         }
 
+        // TP efektif yang diwarisi dari soal bank (atau sudah tersimpan di butir)
+        // juga harus sah untuk konteks kartu — bukan hanya TP yang dipilih manual.
+        if ($efektif && $efektif > 0 && (int) $efektif !== (int) $dipilih) {
+            $tujuanEfektif = CapaianPembelajaran::find($efektif);
+
+            if (! $tujuanEfektif) {
+                return 'Tujuan Pembelajaran tidak ditemukan.';
+            }
+
+            if (! $tujuanEfektif->bolehUntuk($kartu->subject_id ?: null, $kartu->academic_year_id ?: null, $kartu->academic_semester_id ?: null)) {
+                return 'Tujuan Pembelajaran tidak valid untuk mapel dan periode kartu soal ini.';
+            }
+
+            if (! KartusoalValidasiService::tujuanUntukKartu($kartu)->contains(fn ($tp) => (int) $tp->id === (int) $efektif)) {
+                return 'Tujuan Pembelajaran bukan milik guru pemilik kartu, bukan master CP sekolah, atau tingkatnya tidak cocok dengan kartu.';
+            }
+        }
+
         return null;
     }
 
@@ -671,11 +796,8 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah itemnya.',
-            ], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
         $bankId = $request->integer('bank_id') ?: null;
@@ -694,7 +816,20 @@ class KartusoalController extends Controller
 
         if ($soal && ! $bank) {
             $bank = $soal->questionBank;
-            $bankId = $bank?->id;
+            if (! $bank) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bank soal untuk butir yang ditaut sudah dihapus atau tidak tersedia.',
+                ], 422);
+            }
+            $bankId = $bank->id;
+        }
+
+        if ($bankId && ! $bank) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank soal yang dipilih sudah dihapus atau tidak tersedia.',
+            ], 422);
         }
 
         if (! $this->canUseBankMaterial($bank, $soal)) {
@@ -704,6 +839,13 @@ class KartusoalController extends Controller
             ], 403);
         }
 
+        if ($soal && $bank && $this->tautanSoalTerpakai((int) $kartu->id, (int) $bank->id, (int) $soal->id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Butir dari bank & soal yang sama sudah ada di kartu ini.',
+            ], 409);
+        }
+
         $dipilih = $request->filled('tujuan_pembelajaran_id') ? $request->integer('tujuan_pembelajaran_id') : null;
         $efektif = $dipilih ?: ($soal?->tujuan_pembelajaran_id ?: null);
 
@@ -711,34 +853,53 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'message' => $error], 422);
         }
 
-        $nomor = (int) ($request->input('nomor') ?? ($kartu->items()->max('nomor') ?? 0) + 1);
+        try {
+            // Nomor dihitung di dalam transaksi + lock kartu agar dua permintaan
+            // bersamaan tidak mendapat nomor yang sama.
+            $item = DB::transaction(function () use ($kartu, $request, $bankId, $soal, $efektif) {
+                Kartusoal::whereKey($kartu->id)->lockForUpdate()->first();
 
-        if ($nomor < 1 || $this->nomorTerpakai((int) $kartu->id, $nomor)) {
-            return response()->json([
-                'success' => false,
-                'message' => "Nomor butir {$nomor} sudah dipakai pada kartu ini. Gunakan nomor lain atau urutkan ulang butir.",
-            ], 409);
+                $nomor = (int) ($request->input('nomor') ?? ((int) KartusoalItem::where('kartu_soal_id', $kartu->id)->max('nomor') + 1));
+
+                if ($nomor < 1 || $this->nomorTerpakai((int) $kartu->id, $nomor)) {
+                    abort(response()->json([
+                        'success' => false,
+                        'message' => "Nomor butir {$nomor} sudah dipakai pada kartu ini. Gunakan nomor lain atau urutkan ulang butir.",
+                    ], 409));
+                }
+
+                return KartusoalItem::create([
+                    'kartu_soal_id' => $kartu->id,
+                    'bank_id' => $bankId,
+                    'soal_id' => $soal?->id,
+                    'question_type' => $request->input('question_type', $soal?->question_type?->value),
+                    'tujuan_pembelajaran_id' => $efektif,
+                    'nomor' => $nomor,
+                    'materi' => $request->input('materi'),
+                    'indikator_soal' => $request->input('indikator_soal'),
+                    'level_kognitif' => $request->input('level_kognitif', $soal?->bloom_level),
+                    'tingkat_kesulitan' => $request->integer('tingkat_kesulitan') ?: $soal?->difficulty,
+                    'estimated_minutes' => $request->integer('estimated_minutes') ?: null,
+                    'catatan' => $request->input('catatan'),
+                    'butir_soal' => $request->input('butir_soal'),
+                    'opsi_json' => $this->decodeJsonField($request->input('opsi_json')),
+                    'jawaban_benar_json' => $this->decodeAnswerField($request->input('jawaban_benar_json')),
+                    'pembahasan' => $request->input('pembahasan'),
+                ]);
+            });
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpResponseException $e) {
+            return $e->getResponse();
+        } catch (QueryException $e) {
+            if ($this->galatDuplikat($e)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Butir dari bank & soal yang sama sudah ada di kartu ini.',
+                ], 409);
+            }
+            throw $e;
         }
 
-        $item = KartusoalItem::create([
-            'kartu_soal_id' => $kartu->id,
-            'bank_id' => $bankId,
-            'soal_id' => $soal?->id,
-            'question_type' => $request->input('question_type', $soal?->question_type?->value),
-            'tujuan_pembelajaran_id' => $efektif,
-            'nomor' => $nomor,
-            'materi' => $request->input('materi'),
-            'indikator_soal' => $request->input('indikator_soal'),
-            'level_kognitif' => $request->input('level_kognitif', $soal?->bloom_level),
-            'tingkat_kesulitan' => $request->integer('tingkat_kesulitan') ?: $soal?->difficulty,
-            'estimated_minutes' => $request->integer('estimated_minutes') ?: null,
-            'catatan' => $request->input('catatan'),
-            'butir_soal' => $request->input('butir_soal'),
-            'opsi_json' => $this->decodeJsonField($request->input('opsi_json')),
-            'jawaban_benar_json' => $this->decodeAnswerField($request->input('jawaban_benar_json')),
-            'pembahasan' => $request->input('pembahasan'),
-        ]);
-
+        $nomor = $item->nomor;
         $detail = $soal
             ? "Menambahkan soal #{$soal->id} dari bank #{$bankId} sebagai nomor {$nomor}"
             : (trim(strip_tags((string) $request->input('butir_soal'))) !== ''
@@ -758,6 +919,34 @@ class KartusoalController extends Controller
             'message' => $pesan,
             'data' => $item->load(['bank', 'soal']),
         ], 201);
+    }
+
+    /**
+     * Cek bentrok tautan (kartu, bank, soal) — unique index DB melindungi,
+     * tetapi pengguna perlu pesan 409 yang jelas sebelum QueryException.
+     */
+    private function tautanSoalTerpakai(int $kartuId, int $bankId, int $soalId, ?int $abaikanItemId = null): bool
+    {
+        return KartusoalItem::query()
+            ->where('kartu_soal_id', $kartuId)
+            ->where('bank_id', $bankId)
+            ->where('soal_id', $soalId)
+            ->when($abaikanItemId, fn ($q) => $q->whereKeyNot($abaikanItemId))
+            ->exists();
+    }
+
+    /**
+     * True bila QueryException berasal dari pelanggaran unique constraint
+     * (SQLite/MySQL/PostgreSQL).
+     */
+    private function galatDuplikat(QueryException $e): bool
+    {
+        $sqlstate = (string) ($e->errorInfo[0] ?? $e->getCode());
+        $driverCode = (int) ($e->errorInfo[1] ?? 0);
+
+        return in_array($sqlstate, ['23000', '23505'], true)
+            || in_array($driverCode, [19, 1062], true)
+            || str_contains(strtolower($e->getMessage()), 'unique');
     }
 
     /**
@@ -827,12 +1016,17 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah itemnya.',
-            ], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
+
+        $kolomJejak = [
+            'bank_id', 'soal_id', 'question_type', 'tujuan_pembelajaran_id', 'nomor',
+            'materi', 'indikator_soal', 'level_kognitif', 'tingkat_kesulitan',
+            'estimated_minutes', 'catatan', 'butir_soal', 'pembahasan',
+            'opsi_json', 'jawaban_benar_json',
+        ];
+        $sebelum = $item->only($kolomJejak);
 
         $validated = $request->validate([
             'bank_id' => ['sometimes', 'nullable', 'integer', 'exists:question_banks,id'],
@@ -852,9 +1046,11 @@ class KartusoalController extends Controller
             'pembahasan' => ['sometimes', 'nullable', 'string'],
         ]);
 
+        $soalTaut = $item->soal;
+
         if ($request->has('bank_id') || $request->has('soal_id')) {
-            $bankId = $validated['bank_id'] ?? $item->bank_id;
-            $soalId = $validated['soal_id'] ?? $item->soal_id;
+            $bankId = array_key_exists('bank_id', $validated) ? ($validated['bank_id'] ?: null) : $item->bank_id;
+            $soalId = array_key_exists('soal_id', $validated) ? ($validated['soal_id'] ?: null) : $item->soal_id;
 
             $bank = $bankId ? QuestionBank::find($bankId) : null;
             $soal = $soalId ? Question::find($soalId) : null;
@@ -867,7 +1063,21 @@ class KartusoalController extends Controller
             }
 
             if ($soal && ! $bank) {
-                $bankId = $soal->question_bank_id;
+                $bank = $soal->questionBank;
+                if (! $bank) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Bank soal untuk butir yang ditaut sudah dihapus atau tidak tersedia.',
+                    ], 422);
+                }
+                $bankId = $bank->id;
+            }
+
+            if ($bankId && ! $bank) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bank soal yang dipilih sudah dihapus atau tidak tersedia.',
+                ], 422);
             }
 
             if (! $this->canUseBankMaterial($bank, $soal)) {
@@ -877,23 +1087,34 @@ class KartusoalController extends Controller
                 ], 403);
             }
 
-            $hasButir = trim(strip_tags((string) ($validated['butir_soal'] ?? $item->butir_soal))) !== '';
-            $hasIndikator = trim(strip_tags((string) ($validated['indikator_soal'] ?? $item->indikator_soal))) !== '';
-
-            if (! $soal && ! $hasButir && ! $hasIndikator) {
+            if ($soal && $bank && $this->tautanSoalTerpakai((int) $kartu->id, (int) $bank->id, (int) $soal->id, (int) $item->id)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Item harus memiliki indikator soal pada kisi-kisi, isi butir, atau tautan soal bank.',
-                ], 422);
+                    'message' => 'Butir dari bank & soal yang sama sudah ada di kartu ini. Gunakan butir yang sudah ada atau lepas tautannya terlebih dahulu.',
+                ], 409);
             }
 
             $item->bank_id = $bankId;
             $item->soal_id = $soal?->id;
+            $soalTaut = $soal;
+        }
+
+        // Invariant minimal konten berlaku untuk SEMUA update, bukan hanya saat
+        // tautan bank/soal ikut dikirim — item blueprint murni pun tidak boleh kosong total.
+        $butirFinal = array_key_exists('butir_soal', $validated) ? $validated['butir_soal'] : $item->butir_soal;
+        $indikatorFinal = array_key_exists('indikator_soal', $validated) ? $validated['indikator_soal'] : $item->indikator_soal;
+        $hasButir = trim(strip_tags((string) $butirFinal)) !== '';
+        $hasIndikator = trim(strip_tags((string) $indikatorFinal)) !== '';
+
+        if (! $soalTaut && ! $hasButir && ! $hasIndikator) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Item harus memiliki indikator soal pada kisi-kisi, isi butir, atau tautan soal bank.',
+            ], 422);
         }
 
         $adaTujuan = $request->has('tujuan_pembelajaran_id');
         $dipilih = $adaTujuan ? (int) ($validated['tujuan_pembelajaran_id'] ?? 0) : null;
-        $soalTaut = $soal ?? $item->soal;
 
         // Nilai kosong pada field yang dikirim berarti "kosongkan", bukan "pertahankan".
         $efektif = $adaTujuan
@@ -946,13 +1167,56 @@ class KartusoalController extends Controller
             $item->jawaban_benar_json = $this->decodeAnswerField($request->input('jawaban_benar_json'));
         }
 
-        $item->save();
+        try {
+            DB::transaction(function () use ($item, $kartu) {
+                Kartusoal::whereKey($kartu->id)->lockForUpdate()->first();
+                $item->save();
+            });
+        } catch (QueryException $e) {
+            if ($this->galatDuplikat($e)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Butir dari bank & soal yang sama sudah ada di kartu ini.',
+                ], 409);
+            }
+            throw $e;
+        }
+
+        $sesudah = $item->fresh()->only($kolomJejak);
+        $perubahan = [];
+        foreach ($kolomJejak as $kolom) {
+            if ($this->nilaiJejak($sebelum[$kolom] ?? null) !== $this->nilaiJejak($sesudah[$kolom] ?? null)) {
+                $perubahan[] = $kolom.': '
+                    .Str::limit($this->nilaiJejak($sebelum[$kolom] ?? null), 40)
+                    .' → '.Str::limit($this->nilaiJejak($sesudah[$kolom] ?? null), 40);
+            }
+        }
+
+        if ($perubahan !== []) {
+            $this->catatAudit($kartu->id, 'UPDATE_ITEM', "Mengubah item #{$item->id} (".implode('; ', $perubahan).')');
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Item berhasil diperbarui.',
             'data' => $item->fresh()->load(['bank', 'soal']),
         ]);
+    }
+
+    /** Representasi ringkas nilai kolom untuk jejak audit diff. */
+    private function nilaiJejak(mixed $nilai): string
+    {
+        if ($nilai === null || $nilai === '') {
+            return 'kosong';
+        }
+
+        if (is_array($nilai)) {
+            $nilai = json_encode($nilai, JSON_UNESCAPED_UNICODE);
+        } elseif (is_bool($nilai)) {
+            $nilai = $nilai ? '1' : '0';
+        }
+
+        return trim(preg_replace('/\s+/', ' ', strip_tags((string) $nilai)));
     }
 
     public function removeItem(int $kartuId, int $itemId): JsonResponse
@@ -967,14 +1231,15 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah itemnya.',
-            ], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
-        $this->catatAudit($kartu->id, 'REMOVE_ITEM', "Menghapus item #{$itemId} (soal #{$item->soal_id})");
+        $this->catatAudit(
+            $kartu->id,
+            'REMOVE_ITEM',
+            "Menghapus item #{$itemId} (nomor {$item->nomor}, soal #" . ($item->soal_id ?? 'kosong') . ')'
+        );
 
         $item->delete();
 
@@ -991,8 +1256,8 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json(['success' => false, 'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah.'], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
         $ids = $request->input('ids', []);
@@ -1000,8 +1265,19 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'message' => 'Tidak ada butir yang dipilih.'], 400);
         }
 
-        $deleted = KartusoalItem::where('kartu_soal_id', $kartuId)->whereIn('id', $ids)->delete();
-        $this->catatAudit($kartu->id, 'BULK_REMOVE', "Menghapus {$deleted} butir soal sekaligus.");
+        $terhapus = KartusoalItem::where('kartu_soal_id', $kartuId)
+            ->whereIn('id', (array) $ids)
+            ->orderBy('nomor')
+            ->get(['id', 'nomor']);
+        $deleted = KartusoalItem::where('kartu_soal_id', $kartuId)->whereIn('id', (array) $ids)->delete();
+        $rincian = $terhapus
+            ->map(fn (KartusoalItem $item) => "#{$item->id} (nomor {$item->nomor})")
+            ->implode(', ');
+        $this->catatAudit(
+            $kartu->id,
+            'BULK_REMOVE',
+            "Menghapus {$deleted} butir soal sekaligus" . ($rincian !== '' ? ": {$rincian}" : '.')
+        );
 
         return response()->json([
             'success' => true,
@@ -1020,28 +1296,90 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kartu soal yang sudah disetujui tidak dapat diurutkan ulang.',
-            ], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
         $request->validate([
-            'items' => ['required', 'array'],
+            'items' => ['required', 'array', 'min:1'],
             'items.*.id' => ['required', 'integer'],
             'items.*.nomor' => ['required', 'integer', 'min:1'],
         ]);
 
-        DB::transaction(function () use ($kartu, $request) {
-            foreach ($request->input('items') as $itemData) {
-                KartusoalItem::where('kartu_soal_id', $kartu->id)
-                    ->where('id', $itemData['id'])
-                    ->update(['nomor' => $itemData['nomor']]);
+        $daftar = collect($request->input('items'))
+            ->map(fn ($baris) => ['id' => (int) $baris['id'], 'nomor' => (int) $baris['nomor']])
+            ->values();
+
+        if ($daftar->pluck('id')->duplicates()->isNotEmpty() || $daftar->pluck('nomor')->duplicates()->isNotEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Daftar urutan berisi butir atau nomor ganda.',
+            ], 422);
+        }
+
+        $hasil = DB::transaction(function () use ($kartu, $daftar) {
+            Kartusoal::whereKey($kartu->id)->lockForUpdate()->first();
+
+            $itemsKartu = KartusoalItem::where('kartu_soal_id', $kartu->id)->orderBy('id')->get(['id', 'nomor']);
+            $idsKartu = $itemsKartu->pluck('id')->map(fn ($v) => (int) $v)->sort()->values()->all();
+            $idsKirim = $daftar->pluck('id')->sort()->values()->all();
+
+            // Daftar harus persis himpunan butir kartu ini: butir kartu lain ditolak,
+            // butir yang tidak disebutkan tidak boleh tertinggal dengan nomor lama.
+            if ($idsKirim !== $idsKartu) {
+                return [
+                    'error' => 'Daftar urutan harus mencakup seluruh butir kartu ini dan tidak boleh memuat butir kartu lain.',
+                    'status' => 422,
+                ];
             }
+
+            $nomorKirim = $daftar->pluck('nomor')->sort()->values()->all();
+            if ($nomorKirim !== range(1, count($idsKartu))) {
+                return [
+                    'error' => 'Nomor urut harus berurutan 1 sampai '.count($idsKartu).' tanpa celah atau duplikat.',
+                    'status' => 422,
+                ];
+            }
+
+            $urutanLama = $itemsKartu->mapWithKeys(fn ($i) => [(int) $i->id => (int) $i->nomor])->all();
+            $urutanBaru = $daftar->pluck('nomor', 'id')->map(fn ($v) => (int) $v)->all();
+
+            if ($urutanLama !== $urutanBaru) {
+                // Dua fase: pindahkan dulu ke nomor sementara yang unik agar pertukaran
+                // nomor tidak menabrak unique index (kartu_soal_id, nomor) bila ada.
+                $offset = max(0, max($urutanLama)) + count($idsKartu) + 1;
+                foreach ($idsKartu as $id) {
+                    KartusoalItem::whereKey($id)->update(['nomor' => $offset + $id]);
+                }
+                foreach ($urutanBaru as $id => $nomor) {
+                    KartusoalItem::whereKey($id)->update(['nomor' => $nomor]);
+                }
+            }
+
+            return ['lama' => $urutanLama, 'baru' => $urutanBaru, 'error' => null, 'status' => 200];
         });
 
-        $this->catatAudit($kartu->id, 'REORDER', 'Mengurutkan ulang item kartu soal');
+        if (! empty($hasil['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $hasil['error'],
+            ], $hasil['status']);
+        }
+
+        $perubahan = [];
+        foreach ($hasil['baru'] as $id => $nomor) {
+            $lama = $hasil['lama'][$id] ?? null;
+            if ($lama !== $nomor) {
+                $perubahan[] = "#{$id}: {$lama} → {$nomor}";
+            }
+        }
+
+        $this->catatAudit(
+            $kartu->id,
+            'REORDER',
+            'Mengurutkan ulang item kartu soal'
+                .($perubahan !== [] ? ' ('.implode('; ', $perubahan).')' : ' (urutan tidak berubah)')
+        );
 
         return response()->json([
             'success' => true,
@@ -1084,12 +1422,19 @@ class KartusoalController extends Controller
             ], 422);
         }
 
-        $salinan = DB::transaction(function () use ($kartu, $validated, $request) {
+        // Guru yang menduplikasi selalu memakai teacher_id-nya sendiri (F10);
+        // admin/panitia mempertahankan guru pengampu sumber agar TP salinan tetap sah.
+        $userDuplikat = $request->user();
+        $teacherDuplikat = ($userDuplikat?->hasRole(['admin', 'panitia']))
+            ? $kartu->teacher_id
+            : ($userDuplikat?->teacher?->id ?? $kartu->teacher_id);
+
+        $salinan = DB::transaction(function () use ($kartu, $validated, $request, $teacherDuplikat) {
             $baru = Kartusoal::create([
                 'judul' => trim((string) ($validated['judul'] ?? '')) ?: $kartu->judul,
                 'deskripsi' => $kartu->deskripsi,
                 'subject_id' => $kartu->subject_id,
-                'teacher_id' => $kartu->teacher_id,
+                'teacher_id' => $teacherDuplikat,
                 'level' => $kartu->level,
                 'academic_year_id' => $validated['academic_year_id'],
                 'academic_semester_id' => $validated['academic_semester_id'],
@@ -1171,11 +1516,8 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah itemnya.',
-            ], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
         $item = KartusoalItem::where('kartu_soal_id', $kartuId)->findOrFail($itemId);
@@ -1184,36 +1526,51 @@ class KartusoalController extends Controller
         $bankId = $sebagaiTemplate ? null : $item->bank_id;
         $soalId = $sebagaiTemplate ? null : $item->soal_id;
 
-        $bentrok = $bankId && $soalId && KartusoalItem::where('kartu_soal_id', $kartuId)
-            ->where('bank_id', $bankId)
-            ->where('soal_id', $soalId)
-            ->exists();
+        try {
+            // Cek bentrok + nomor berikutnya + insert di dalam satu transaksi ber-lock
+            // agar dua permintaan kloning bersamaan tidak mendapat nomor yang sama.
+            $salinan = DB::transaction(function () use ($kartu, $itemId, $item, $bankId, $soalId) {
+                Kartusoal::whereKey($kartu->id)->lockForUpdate()->first();
 
-        if ($bentrok) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Butir dengan bank & soal yang sama sudah ada di kartu ini. Gunakan mode template untuk menyalinnya sebagai blueprint.',
-            ], 422);
+                $bentrok = $bankId && $soalId && $this->tautanSoalTerpakai((int) $kartu->id, (int) $bankId, (int) $soalId);
+
+                if ($bentrok) {
+                    abort(response()->json([
+                        'success' => false,
+                        'message' => 'Butir dengan bank & soal yang sama sudah ada di kartu ini. Gunakan mode template untuk menyalinnya sebagai blueprint.',
+                    ], 422));
+                }
+
+                return KartusoalItem::create([
+                    'kartu_soal_id' => $kartu->id,
+                    'bank_id' => $bankId,
+                    'soal_id' => $soalId,
+                    'question_type' => $item->question_type,
+                    'tujuan_pembelajaran_id' => $item->tujuan_pembelajaran_id,
+                    'nomor' => (int) (KartusoalItem::where('kartu_soal_id', $kartu->id)->max('nomor') ?? 0) + 1,
+                    'materi' => $item->materi,
+                    'indikator_soal' => $item->indikator_soal,
+                    'level_kognitif' => $item->level_kognitif,
+                    'tingkat_kesulitan' => $item->tingkat_kesulitan,
+                    'estimated_minutes' => $item->estimated_minutes,
+                    'catatan' => $item->catatan,
+                    'butir_soal' => $item->butir_soal,
+                    'opsi_json' => $item->opsi_json,
+                    'jawaban_benar_json' => $item->jawaban_benar_json,
+                    'pembahasan' => $item->pembahasan,
+                ]);
+            });
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpResponseException $e) {
+            return $e->getResponse();
+        } catch (QueryException $e) {
+            if ($this->galatDuplikat($e)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Butir dengan bank & soal yang sama sudah ada di kartu ini. Gunakan mode template untuk menyalinnya sebagai blueprint.',
+                ], 422);
+            }
+            throw $e;
         }
-
-        $salinan = KartusoalItem::create([
-            'kartu_soal_id' => $kartu->id,
-            'bank_id' => $bankId,
-            'soal_id' => $soalId,
-            'question_type' => $item->question_type,
-            'tujuan_pembelajaran_id' => $item->tujuan_pembelajaran_id,
-            'nomor' => (int) ($kartu->items()->max('nomor') ?? 0) + 1,
-            'materi' => $item->materi,
-            'indikator_soal' => $item->indikator_soal,
-            'level_kognitif' => $item->level_kognitif,
-            'tingkat_kesulitan' => $item->tingkat_kesulitan,
-            'estimated_minutes' => $item->estimated_minutes,
-            'catatan' => $item->catatan,
-            'butir_soal' => $item->butir_soal,
-            'opsi_json' => $item->opsi_json,
-            'jawaban_benar_json' => $item->jawaban_benar_json,
-            'pembahasan' => $item->pembahasan,
-        ]);
 
         $this->catatAudit(
             $kartu->id,
@@ -1246,34 +1603,45 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kartu soal yang sudah disetujui tidak dapat diurutkan ulang.',
-            ], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
         $urutanJenis = ['pg' => 1, 'pgk' => 2, 'pgkk' => 3, 'jodohkan' => 4, 'isian' => 5, 'esai' => 6];
 
-        $items = $kartu->items()->with('soal')->get()
-            ->sortBy(fn (KartusoalItem $item) => sprintf(
-                '%02d-%09d-%09d',
-                $urutanJenis[$item->resolved_question_type] ?? 99,
-                (int) ($item->nomor ?? 0),
-                (int) $item->id
-            ))
-            ->values();
-
         $ringkasan = [];
+        $totalItems = 0;
 
-        DB::transaction(function () use ($items, &$ringkasan) {
-            foreach ($items as $index => $item) {
-                $nomor = $index + 1;
+        // Baca urutan + tulis nomor di dalam satu transaksi ber-lock agar dua
+        // permintaan penomoran ulang bersamaan tidak saling menimpa.
+        DB::transaction(function () use ($kartu, $urutanJenis, &$ringkasan, &$totalItems) {
+            Kartusoal::whereKey($kartu->id)->lockForUpdate()->first();
 
-                if ((int) $item->nomor !== $nomor) {
-                    KartusoalItem::whereKey($item->id)->update(['nomor' => $nomor]);
+            $items = KartusoalItem::where('kartu_soal_id', $kartu->id)->with('soal')->get()
+                ->sortBy(fn (KartusoalItem $item) => sprintf(
+                    '%02d-%09d-%09d',
+                    $urutanJenis[$item->resolved_question_type] ?? 99,
+                    (int) ($item->nomor ?? 0),
+                    (int) $item->id
+                ))
+                ->values();
+
+            $totalItems = $items->count();
+
+            $perluUbah = $items->contains(fn (KartusoalItem $item, int $index) => (int) $item->nomor !== $index + 1);
+
+            if ($perluUbah) {
+                // Dua fase agar nomor baru tidak menabrak nomor lama yang belum dipindah.
+                $offset = max(0, (int) ($items->max('nomor') ?? 0)) + $totalItems + 1;
+                foreach ($items as $item) {
+                    KartusoalItem::whereKey($item->id)->update(['nomor' => $offset + (int) $item->id]);
                 }
+                foreach ($items as $index => $item) {
+                    KartusoalItem::whereKey($item->id)->update(['nomor' => $index + 1]);
+                }
+            }
 
+            foreach ($items as $item) {
                 $jenis = $item->resolved_question_type;
                 $ringkasan[$jenis] = ($ringkasan[$jenis] ?? 0) + 1;
             }
@@ -1284,14 +1652,14 @@ class KartusoalController extends Controller
         $this->catatAudit(
             $kartu->id,
             'AUTO_REORDER',
-            'Menomori ulang '.$items->count().' butir'.($rincian !== '' ? " ({$rincian})" : '')
+            'Menomori ulang '.$totalItems.' butir'.($rincian !== '' ? " ({$rincian})" : '')
         );
 
         return response()->json([
             'success' => true,
-            'message' => "Urutan {$items->count()} butir diperbarui.",
+            'message' => "Urutan {$totalItems} butir diperbarui.",
             'data' => [
-                'total' => $items->count(),
+                'total' => $totalItems,
                 'per_jenis' => $ringkasan,
             ],
         ]);
@@ -1305,17 +1673,17 @@ class KartusoalController extends Controller
     {
         $kartu = Kartusoal::findOrFail($kartuId);
 
-        if (! $this->canManageKartu($kartu)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda tidak diizinkan mengelola kartu soal ini.',
-            ], 403);
-        }
+        if (! KartusoalWorkflowService::dapatDiajukan($request->user(), $kartu)) {
+            if (! $this->canManageKartu($kartu)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda tidak diizinkan mengelola kartu soal ini.',
+                ], 403);
+            }
 
-        if ($kartu->status !== 'draft' && $kartu->status !== 'revision') {
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya kartu dengan status draft atau revision yang dapat diajukan approval.',
+                'message' => 'Hanya kartu berstatus draft, revision, atau rejected yang dapat diajukan approval.',
             ], 422);
         }
 
@@ -1353,6 +1721,8 @@ class KartusoalController extends Controller
         $kartu->update([
             'status' => 'submitted',
             'submitted_at' => now(),
+            'approved_at' => null,
+            'approval_note' => null,
             'updated_by' => $request->user()?->id,
         ]);
 
@@ -1367,8 +1737,10 @@ class KartusoalController extends Controller
 
     public function approve(KartusoalActionRequest $request, int $kartuId): JsonResponse
     {
-        // Pemisahan tugas: penyusun tidak boleh menyetujui kartunya sendiri.
-        if (! $request->user()?->hasRole(['admin', 'panitia'])) {
+        $user = $request->user();
+
+        // Hanya peninjau (admin/panitia) yang boleh menyetujui.
+        if (! KartusoalWorkflowService::peninjau($user)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya admin atau panitia yang dapat menyetujui kartu soal.',
@@ -1384,10 +1756,26 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if ($kartu->status !== 'submitted') {
+        if (! KartusoalWorkflowService::dapatApprove($user, $kartu)) {
+            if ($kartu->status !== 'submitted') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Hanya kartu dengan status submitted yang dapat disetujui.',
+                ], 422);
+            }
+
+            // Pemisahan tugas: penyusun atau guru pengampu tidak boleh menyetujui
+            // kartunya sendiri.
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya kartu dengan status submitted yang dapat disetujui.',
+                'message' => 'Penyusun atau guru pengampu kartu tidak dapat menyetujui kartu soalnya sendiri.',
+            ], 403);
+        }
+
+        if ($kartu->items()->count() === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kartu soal tidak memiliki item; kembalikan ke revisi agar item dilengkapi.',
             ], 422);
         }
 
@@ -1413,9 +1801,13 @@ class KartusoalController extends Controller
             ], 422);
         }
 
+        $catatan = trim((string) $request->input('catatan'));
+
         $kartu->update([
             'status' => 'approved',
             'approved_at' => now(),
+            'submitted_at' => null,
+            'approval_note' => $catatan !== '' ? $catatan : null,
             'updated_by' => $request->user()?->id,
         ]);
 
@@ -1431,7 +1823,7 @@ class KartusoalController extends Controller
     public function cancelApproval(KartusoalActionRequest $request, int $kartuId): JsonResponse
     {
         // Membatalkan persetujuan membuka kunci dokumen, jadi hanya peninjau yang boleh.
-        if (! $request->user()?->hasRole(['admin', 'panitia'])) {
+        if (! KartusoalWorkflowService::peninjau($request->user())) {
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya admin atau panitia yang dapat membatalkan persetujuan kartu soal.',
@@ -1447,7 +1839,7 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if (! in_array($kartu->status, ['submitted', 'approved'], true)) {
+        if (! KartusoalWorkflowService::dapatBatalkanPersetujuan($request->user(), $kartu)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya kartu dengan status submitted atau approved yang dapat dibatalkan persetujuannya.',
@@ -1458,6 +1850,7 @@ class KartusoalController extends Controller
             'status' => 'draft',
             'submitted_at' => null,
             'approved_at' => null,
+            'approval_note' => null,
             'updated_by' => $request->user()?->id,
         ]);
 
@@ -1472,6 +1865,17 @@ class KartusoalController extends Controller
 
     public function returnForRevision(KartusoalActionRequest $request, int $kartuId): JsonResponse
     {
+        $user = $request->user();
+
+        // Revisi adalah aksi peninjau; guru penyusun tidak boleh mengembalikan
+        // kartunya sendiri ke revisi (gunakan pembatalan pengajuan bila perlu).
+        if (! KartusoalWorkflowService::peninjau($user)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya admin atau panitia yang dapat mengembalikan kartu soal untuk revisi.',
+            ], 403);
+        }
+
         $kartu = Kartusoal::findOrFail($kartuId);
 
         if (! $this->canManageKartu($kartu)) {
@@ -1481,23 +1885,98 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if ($kartu->status !== 'submitted') {
+        if (! KartusoalWorkflowService::dapatRevisi($user, $kartu)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya kartu dengan status submitted yang dapat dikembalikan untuk revisi.',
             ], 422);
         }
 
+        $catatan = trim((string) $request->input('catatan'));
+        if ($catatan === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Catatan revisi wajib diisi.',
+            ], 422);
+        }
+
         $kartu->update([
             'status' => 'revision',
-            'updated_by' => $request->user()?->id,
+            'submitted_at' => null,
+            'approved_at' => null,
+            'approval_note' => $catatan,
+            'updated_by' => $user?->id,
         ]);
 
-        $this->catatAudit($kartu->id, 'REVISION', 'Mengembalikan kartu soal untuk revisi', $request->input('catatan'));
+        $this->catatAudit($kartu->id, 'REVISION', 'Mengembalikan kartu soal untuk revisi', $catatan);
 
         return response()->json([
             'success' => true,
             'message' => 'Kartu soal dikembalikan untuk revisi.',
+            'data' => $kartu->fresh(),
+        ]);
+    }
+
+    /**
+     * Tolak pengajuan kartu soal (status akhir: rejected). Berbeda dari revisi,
+     * penolakan menandai kartu tidak layak dan menjadi catatan permanen di riwayat;
+     * kartu rejected tetap dapat diperbaiki dan diajukan ulang.
+     */
+    public function reject(KartusoalActionRequest $request, int $kartuId): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! KartusoalWorkflowService::peninjau($user)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya admin atau panitia yang dapat menolak kartu soal.',
+            ], 403);
+        }
+
+        $kartu = Kartusoal::findOrFail($kartuId);
+
+        if (! $this->canManageKartu($kartu)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak diizinkan mengelola kartu soal ini.',
+            ], 403);
+        }
+
+        if (! KartusoalWorkflowService::dapatTolak($user, $kartu)) {
+            if ($kartu->status !== 'submitted') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Hanya kartu dengan status submitted yang dapat ditolak.',
+                ], 422);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Penyusun atau guru pengampu kartu tidak dapat menolak kartu soalnya sendiri.',
+            ], 403);
+        }
+
+        $catatan = trim((string) $request->input('catatan'));
+        if ($catatan === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Catatan penolakan wajib diisi.',
+            ], 422);
+        }
+
+        $kartu->update([
+            'status' => 'rejected',
+            'submitted_at' => null,
+            'approved_at' => null,
+            'approval_note' => $catatan,
+            'updated_by' => $user?->id,
+        ]);
+
+        $this->catatAudit($kartu->id, 'REJECT', 'Menolak kartu soal', $catatan);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kartu soal ditolak. Penyusun dapat memperbaiki lalu mengajukan ulang.',
             'data' => $kartu->fresh(),
         ]);
     }
@@ -1509,6 +1988,12 @@ class KartusoalController extends Controller
         abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
 
         $validasi = KartusoalValidasiService::analisis($kartu);
+        $user = auth()->user();
+        $dapatDiubah = KartusoalWorkflowService::dapatDiubah($kartu);
+        $gerbangSubmitTerpenuhi = $kartu->items->count() > 0
+            && (! $kartu->subject_id
+                || ($validasi['tp_total'] > 0
+                    && $validasi['pct_tp_cover'] >= KartusoalValidasiService::AMBANG_CAKUPAN_TP));
 
         return response()->json([
             'success' => true,
@@ -1527,12 +2012,11 @@ class KartusoalController extends Controller
                 'per_jenis' => $validasi['per_jenis'],
                 'warnings' => $validasi['warnings'],
                 'valid' => $validasi['valid'],
-                'can_submit' => in_array($kartu->status, ['draft', 'revision'], true) && $kartu->items->count() > 0,
-                // Sama dengan gerbang approve(): hanya peninjau, bukan penyusun.
-                'can_approve' => $kartu->status === 'submitted'
-                    && (auth()->user()?->hasRole(['admin', 'panitia']) ?? false),
-                'can_revise' => $kartu->status === 'submitted',
-                'can_edit' => in_array($kartu->status, ['draft', 'revision'], true),
+                'can_submit' => $gerbangSubmitTerpenuhi && KartusoalWorkflowService::dapatDiajukan($user, $kartu),
+                'can_approve' => KartusoalWorkflowService::dapatApprove($user, $kartu),
+                'can_revise' => KartusoalWorkflowService::dapatRevisi($user, $kartu),
+                'can_reject' => KartusoalWorkflowService::dapatTolak($user, $kartu),
+                'can_edit' => KartusoalWorkflowService::dapatUbah($user, $kartu),
                 'submitted_at' => $kartu->submitted_at?->toIso8601String(),
                 'approved_at' => $kartu->approved_at?->toIso8601String(),
             ],
@@ -1577,12 +2061,18 @@ class KartusoalController extends Controller
         $filename = 'Kartu_Soal_'.$slug.'.pdf';
 
         if ($request->query('format') === 'pdf') {
+            $this->catatAudit($kartu->id, 'DOWNLOAD_PDF', 'Mengunduh kartu soal sebagai PDF');
+
             return app(DocumentPdfService::class)->download(view('cbt.kartusoal.print_pdf_dompdf', $data), $filename, 'portrait');
         }
 
         if ($request->query('format') === 'stream') {
+            $this->catatAudit($kartu->id, 'DOWNLOAD_PDF', 'Menampilkan aliran PDF kartu soal');
+
             return app(DocumentPdfService::class)->stream(view('cbt.kartusoal.print_pdf_dompdf', $data), $filename, 'portrait');
         }
+
+        $this->catatAudit($kartu->id, 'PRINT', 'Membuka tampilan cetak kartu soal');
 
         return view('cbt.kartusoal.print_pdf', $data);
     }
@@ -1608,6 +2098,12 @@ class KartusoalController extends Controller
         $paket_letter = $bank['letter'];
         $paket_label = $bank['label'];
 
+        $this->catatAudit(
+            $kartu->id,
+            'PRINT_PAKET',
+            "Membuka tampilan cetak paket {$bank['letter']} ({$bank['code']})"
+        );
+
         return view('cbt.kartusoal.print_pdf_paket', compact(
             'kartu', 'setting', 'items', 'bank', 'paket_letter', 'paket_label'
         ));
@@ -1618,6 +2114,8 @@ class KartusoalController extends Controller
         $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
 
         abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
+
+        $this->catatAudit($kartu->id, 'DOWNLOAD_PDF', 'Mengunduh kartu soal sebagai PDF');
 
         return $exporter->downloadPdf($kartu, AppSetting::instance(), $kartu->items);
     }
@@ -1634,6 +2132,12 @@ class KartusoalController extends Controller
             abort(404, 'Paket Soal tidak ditemukan atau bukan bagian dari kartu ini.');
         }
 
+        $this->catatAudit(
+            $kartu->id,
+            'DOWNLOAD_PDF_PAKET',
+            "Mengunduh paket {$bank['letter']} ({$bank['code']}) sebagai PDF"
+        );
+
         return $exporter->downloadPdfPaket(
             $kartu,
             AppSetting::instance(),
@@ -1649,6 +2153,8 @@ class KartusoalController extends Controller
         $kartu = Kartusoal::with($this->printEagerLoads())->findOrFail($kartuId);
 
         abort_unless($this->canManageKartu($kartu), 403, 'Anda tidak diizinkan mengakses kartu soal ini.');
+
+        $this->catatAudit($kartu->id, 'DOWNLOAD_WORD', 'Mengunduh kartu soal sebagai Word');
 
         return $exporter->downloadWord($kartu, AppSetting::instance(), $kartu->items);
     }
@@ -1686,7 +2192,8 @@ class KartusoalController extends Controller
             ], 403);
         }
 
-        if (! auth()->user()?->hasRole(['admin', 'panitia']) && $kartu->status !== 'approved') {
+        // Semua peran (termasuk admin/panitia) wajib memakai kartu berstatus approved.
+        if ($kartu->status !== 'approved') {
             return response()->json([
                 'success' => false,
                 'message' => 'Kartu Soal harus berstatus Disetujui (approved) sebelum dapat di-generate menjadi Bank Soal.',
@@ -1701,13 +2208,18 @@ class KartusoalController extends Controller
             ], 422);
         }
 
-        $code = trim((string) $request->input('bank_kode', 'BANK-'.date('YmdHis')));
-        $name = trim((string) ($request->input('bank_nama') ?: $kartu->judul));
-        $subtes = trim((string) ($request->input('subtes_code') ?: 'GENERAL'));
+        $validated = $request->validate([
+            'bank_kode' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'bank_nama' => ['nullable', 'string', 'max:150'],
+            'subtes_code' => ['nullable', 'string', 'max:50'],
+        ]);
 
+        $code = trim((string) ($validated['bank_kode'] ?? ''));
         if ($code === '') {
-            return response()->json(['success' => false, 'message' => 'Kode Bank Soal wajib diisi.'], 422);
+            $code = 'BANK-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4));
         }
+        $name = trim((string) ($validated['bank_nama'] ?? '')) ?: $kartu->judul;
+        $subtes = trim((string) ($validated['subtes_code'] ?? '')) ?: 'GENERAL';
 
         if (QuestionBank::withTrashed()->where('code', $code)->exists()) {
             return response()->json([
@@ -1904,10 +2416,33 @@ class KartusoalController extends Controller
                 ],
                 'redirect' => route('cbt.question_banks.detail', $bank->id),
             ]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            DB::rollBack();
+
+            $pesanDb = $e->getMessage();
+            if (str_contains($pesanDb, 'Duplicate') || str_contains($pesanDb, 'UNIQUE')
+                || str_contains($pesanDb, '1062') || str_contains($pesanDb, '23505')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Kode Bank Soal '{$code}' sudah digunakan. Gunakan kode lain.",
+                ], 409);
+            }
+
+            Log::error('generateBank gagal', ['kartu_id' => $kartu->id, 'exception' => $e]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat bank soal. Silakan coba lagi atau hubungi admin.',
+            ], 500);
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            return response()->json(['success' => false, 'message' => 'Gagal membuat bank soal: '.$e->getMessage()], 500);
+            Log::error('generateBank gagal', ['kartu_id' => $kartu->id, 'exception' => $e]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat bank soal. Silakan coba lagi atau hubungi admin.',
+            ], 500);
         }
     }
 
@@ -1941,8 +2476,8 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json(['success' => false, 'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah.'], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
         $validated = $request->validate([
@@ -1980,9 +2515,18 @@ class KartusoalController extends Controller
 
         // Target butir: mode per-TP mengalikan jatah tiap TP (dibatasi 60 agar
         // respons JSON AI tidak melebar), mode lama tetap satu kuota total.
-        $targetTotal = $jumlahPerTp > 0
-            ? min(60, $jumlahPerTp * $tps->count())
-            : $jumlah;
+        // Jangan memotong diam-diam: bila permintaan melebihi batas, tolak dengan jelas.
+        if ($jumlahPerTp > 0) {
+            $targetTotal = $jumlahPerTp * $tps->count();
+            if ($targetTotal > 60) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Jumlah yang diminta ({$targetTotal} butir) melebihi batas 60 butir per generate. Kurangi jumlah per TP atau pilih TP lebih sedikit.",
+                ], 422);
+            }
+        } else {
+            $targetTotal = $jumlah;
+        }
         $targetLabel = $jumlahPerTp > 0
             ? "{$jumlahPerTp} butir untuk setiap TP ({$targetTotal} butir total)"
             : "tepat {$jumlah} item kisi-kisi";
@@ -2034,6 +2578,7 @@ class KartusoalController extends Controller
         $apiKey = app(\App\Services\AiKeyResolver::class)->forUser($request->user());
 
         $preview = [];
+        $sumber = 'template';
         if ($apiKey !== '') {
             try {
                 $model = \App\Services\GeminiClient::resolveModel();
@@ -2057,6 +2602,9 @@ class KartusoalController extends Controller
                         // AI bisa mengembalikan lebih dari yang diminta; simpan tepat
                         // sejumlah permintaan agar nomor dan kuota kartu tetap terkendali.
                         $preview = array_slice(array_values(array_filter($decoded, 'is_array')), 0, $targetTotal);
+                        if (! empty($preview)) {
+                            $sumber = 'ai';
+                        }
                     }
                 }
             } catch (\Throwable $e) {
@@ -2072,6 +2620,7 @@ class KartusoalController extends Controller
                 $tp = $tps[($i - 1) % $tps->count()] ?? $tps->first();
                 $materiFallback = $tp?->materi_pokok ?: 'Materi Pokok';
                 $preview[] = [
+                    '_tp_id' => (int) ($tp?->id ?? 0),
                     'materi' => $materiFallback,
                     'indikator_soal' => 'Disajikan konteks terkait '.$materiFallback.', peserta didik dapat menganalisis dan menyelesaikan permasalahan sesuai TP '.($tp?->kode ?: $i).'.',
                     'level_kognitif' => $tp?->level_kognitif ?: $levelPool[($i - 1) % count($levelPool)],
@@ -2083,65 +2632,99 @@ class KartusoalController extends Controller
             }
         }
 
-        $created = 0;
-        $createdPerTp = [];
-        $tpIds = $tps->pluck('id')->values()->all();
         $tpByKode = [];
         $kodePerId = [];
+        $levelPerId = [];
         foreach ($tps as $tp) {
             $kunci = KartusoalValidasiService::kunciTp($tp);
             $tpByKode[$kunci] = (int) $tp->id;
             $kodePerId[(int) $tp->id] = (string) ($tp->kode ?: ('#'.$tp->id));
+            $levelPerId[(int) $tp->id] = $tp->level_kognitif;
         }
 
-        // Nomor urut dihitung sekali: max() di dalam loop berarti satu query per butir.
-        $nextNomor = (int) ($kartu->items()->max('nomor') ?? 0) + 1;
+        $unmatched = 0;
 
-        foreach ($preview as $idx => $item) {
-            $nomor = $nextNomor++;
+        // Penulisan item atomik: bila satu gagal, tidak ada item yang tersimpan.
+        // Panggilan AI sudah selesai di luar transaksi agar lock tidak ditahan lama.
+        [$created, $createdPerTp] = DB::transaction(function () use ($kartu, $preview, $tpByKode, $kodePerId, $levelPerId, $fixedType, &$unmatched) {
+            Kartusoal::whereKey($kartu->id)->lockForUpdate()->first();
 
-            // Ikuti TP yang disebut AI. Bila kode tidak dikenal (atau tidak diisi),
-            // pakai TP bergilir supaya satu indikator tetap punya TP yang sah.
-            $kodeAi = strtoupper((string) preg_replace('/\s+/', '', (string) ($item['tp_kode'] ?? '')));
-            $tpId = $tpByKode['kode:'.$kodeAi] ?? $tpIds[$idx % count($tpIds)] ?? null;
+            $nextNomor = (int) (KartusoalItem::where('kartu_soal_id', $kartu->id)->max('nomor') ?? 0) + 1;
+            $created = 0;
+            $createdPerTp = [];
 
-            // Nilai di luar kaidah prompt tidak boleh masuk kolom terstruktur.
-            $level = CapaianPembelajaran::normalisasiLevelKognitif($item['level_kognitif'] ?? null)
-                ?? CapaianPembelajaran::normalisasiLevelKognitif($tps->firstWhere('id', $tpId)?->level_kognitif)
-                ?? 'C3';
-            $jenis = $fixedType ?? (QuestionType::fromLegacy($item['question_type'] ?? null)?->value ?? 'pg');
-            $menit = max(1, min(30, (int) ($item['estimated_minutes'] ?? 5)));
-            $sulit = max(1, min(3, (int) ($item['tingkat_kesulitan'] ?? 2)));
+            foreach ($preview as $item) {
+                // TP harus dikenal; jangan menebak lewat round-robin bila kode AI tidak cocok.
+                if (isset($item['_tp_id'])) {
+                    $tpId = (int) $item['_tp_id'];
+                } else {
+                    $kodeAi = strtoupper((string) preg_replace('/\s+/', '', (string) ($item['tp_kode'] ?? '')));
+                    $tpId = $tpByKode['kode:'.$kodeAi] ?? null;
+                }
 
-            KartusoalItem::create([
-                'kartu_soal_id' => $kartu->id,
-                'question_type' => $jenis,
-                'tujuan_pembelajaran_id' => $tpId,
-                'nomor' => $nomor,
-                'materi' => $item['materi'] ?? null,
-                'indikator_soal' => $item['indikator_soal'] ?? null,
-                'level_kognitif' => $level,
-                'tingkat_kesulitan' => $sulit,
-                'estimated_minutes' => $menit,
-                'catatan' => $item['catatan'] ?? null,
-                'butir_soal' => null,
-                'opsi_json' => null,
-                'jawaban_benar_json' => null,
-                'pembahasan' => null,
-            ]);
-            $created++;
-            $kodeTp = $kodePerId[$tpId] ?? null;
-            if ($kodeTp !== null) {
+                if ($tpId === null || ! isset($kodePerId[$tpId])) {
+                    $unmatched++;
+
+                    continue;
+                }
+
+                $nomor = $nextNomor++;
+
+                // Nilai di luar kaidah prompt tidak boleh masuk kolom terstruktur.
+                $level = CapaianPembelajaran::normalisasiLevelKognitif($item['level_kognitif'] ?? null)
+                    ?? CapaianPembelajaran::normalisasiLevelKognitif($levelPerId[$tpId] ?? null)
+                    ?? 'C3';
+                $jenis = $fixedType ?? (QuestionType::fromLegacy($item['question_type'] ?? null)?->value ?? 'pg');
+                $menit = max(1, min(30, (int) ($item['estimated_minutes'] ?? 5)));
+                $sulit = max(1, min(3, (int) ($item['tingkat_kesulitan'] ?? 2)));
+
+                KartusoalItem::create([
+                    'kartu_soal_id' => $kartu->id,
+                    'question_type' => $jenis,
+                    'tujuan_pembelajaran_id' => $tpId,
+                    'nomor' => $nomor,
+                    'materi' => $item['materi'] ?? null,
+                    'indikator_soal' => $item['indikator_soal'] ?? null,
+                    'level_kognitif' => $level,
+                    'tingkat_kesulitan' => $sulit,
+                    'estimated_minutes' => $menit,
+                    'catatan' => $item['catatan'] ?? null,
+                    'butir_soal' => null,
+                    'opsi_json' => null,
+                    'jawaban_benar_json' => null,
+                    'pembahasan' => null,
+                ]);
+                $created++;
+                $kodeTp = $kodePerId[$tpId];
                 $createdPerTp[$kodeTp] = ($createdPerTp[$kodeTp] ?? 0) + 1;
             }
+
+            return [$created, $createdPerTp];
+        });
+
+        if ($created === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => $unmatched > 0
+                    ? 'Kode TP pada respons AI tidak dikenali; tidak ada indikator yang disimpan. Silakan coba lagi.'
+                    : 'Tidak ada indikator yang dapat disimpan.',
+                'unmatched' => $unmatched,
+            ], 422);
         }
 
-        $this->catatAudit($kartu->id, 'GENERATE_ITEMS_AI', "Generate {$created} indikator kisi-kisi dari " . $tps->count() . " TP via AI.");
+        $labelSumber = $sumber === 'ai' ? 'via AI' : 'dari template (AI tidak tersedia)';
+        $this->catatAudit($kartu->id, $sumber === 'ai' ? 'GENERATE_ITEMS_AI' : 'GENERATE_ITEMS_TEMPLATE', "Generate {$created} indikator kisi-kisi dari " . $tps->count() . " TP {$labelSumber}.");
+
+        $pesan = $sumber === 'ai'
+            ? "Berhasil generate {$created} indikator kisi-kisi dari TP via AI."
+            : "Layanan AI tidak tersedia; {$created} indikator dibuat dari template. Periksa dan sesuaikan sebelum diajukan.";
 
         return response()->json([
             'success' => true,
-            'message' => "Berhasil generate {$created} indikator kisi-kisi dari TP via AI.",
+            'source' => $sumber,
+            'message' => $pesan,
             'created' => $created,
+            'unmatched' => $unmatched,
             'per_tp' => $createdPerTp,
         ]);
     }
@@ -2213,6 +2796,8 @@ class KartusoalController extends Controller
                 'coverage_pct' => $pct,
                 'covered' => $covered->map(fn ($tp) => ['id' => $tp->id, 'kode' => $tp->kode, 'tujuan' => $tp->deskripsi])->values(),
                 'missing' => $missing->map(fn ($tp) => ['id' => $tp->id, 'kode' => $tp->kode, 'tujuan' => $tp->deskripsi])->values(),
+                'tidak_sah_count' => $cakupan['tidak_sah']->count(),
+                'tidak_sah' => $cakupan['tidak_sah']->map(fn ($tp) => ['id' => $tp->id, 'kode' => $tp->kode, 'tujuan' => $tp->deskripsi])->values(),
                 'saran_ai' => $saran,
             ],
         ]);
@@ -2258,8 +2843,8 @@ class KartusoalController extends Controller
             }
             $saran = (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Gemini suggestImprovement failed: ' . $e->getMessage());
-            return response()->json(['success' => false, 'message' => 'AI gagal: ' . $e->getMessage()], 422);
+            Log::warning('Gemini suggestImprovement failed: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Gagal menghubungi layanan AI. Silakan coba lagi.'], 422);
         }
 
         return response()->json([
@@ -2284,8 +2869,8 @@ class KartusoalController extends Controller
             return response()->json(['success' => false, 'message' => 'Anda tidak diizinkan mengelola kartu soal ini.'], 403);
         }
 
-        if ($kartu->status === 'approved') {
-            return response()->json(['success' => false, 'message' => 'Kartu soal yang sudah disetujui tidak dapat diubah.'], 422);
+        if ($tolak = $this->tolakBilaTerkunci($kartu)) {
+            return $tolak;
         }
 
         $validated = $request->validate([
@@ -2395,11 +2980,11 @@ class KartusoalController extends Controller
                 ],
             ]);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Gemini generateIndikatorFromTp failed: '.$e->getMessage());
+            Log::warning('Gemini generateIndikatorFromTp failed: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menghubungi layanan AI: '.$e->getMessage(),
+                'message' => 'Gagal menghubungi layanan AI. Silakan coba lagi.',
             ], 422);
         }
     }

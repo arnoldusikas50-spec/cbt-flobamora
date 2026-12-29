@@ -353,9 +353,13 @@ trait MenjagaBankSoal
      * Tautkan item kartu soal ke butir soal bank dengan aman terhadap constraint
      * unik (kartu_soal_id, bank_id, soal_id) untuk semua jenis soal.
      */
-    protected function tautkanKartuItemKeSoal(KartusoalItem $item, QuestionBank $bank, Question $question): bool
-    {
-        if ($item->soal_id && (int) $item->soal_id !== (int) $question->id) {
+    protected function tautkanKartuItemKeSoal(
+        KartusoalItem $item,
+        QuestionBank $bank,
+        Question $question,
+        bool $izinkanPindahBank = false
+    ): bool {
+        if ($item->soal_id && (int) $item->soal_id !== (int) $question->id && ! $izinkanPindahBank) {
             return false;
         }
 

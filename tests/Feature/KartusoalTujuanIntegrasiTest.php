@@ -601,8 +601,8 @@ test('workflow check mengekspos cakupan tp dan peringatan', function () {
         'teacher_id' => $this->teacher->id,
         'academic_year_id' => $this->tahun->id,
         'academic_semester_id' => $this->semester->id,
-        'created_by' => $this->admin->id,
-        'updated_by' => $this->admin->id,
+        'created_by' => $this->guru->id,
+        'updated_by' => $this->guru->id,
         'status' => 'submitted',
     ]);
 
@@ -863,7 +863,8 @@ test('penyebut cakupan, daftar tp detail, dan generate ai memakai definisi tp ya
 
     expect(KartusoalItem::where('kartu_soal_id', $this->kartu->id)->count())->toBe(0);
 
-    // Butir lama yang menunjuk TP di luar daftar tetap masuk penyebut, jadi cakupan <= 100%.
+    // Butir lama yang menunjuk TP di luar daftar tidak dihitung dalam pembilang
+    // maupun penyebut; TP tidak sah dilaporkan terpisah dan memicu peringatan.
     KartusoalItem::create([
         'kartu_soal_id' => $this->kartu->id,
         'question_type' => 'pg',
@@ -873,10 +874,13 @@ test('penyebut cakupan, daftar tp detail, dan generate ai memakai definisi tp ya
     ]);
 
     $analisis = KartusoalValidasiService::analisis($this->kartu->fresh());
+    $pesan = collect($analisis['warnings'])->pluck('pesan')->implode(' | ');
 
-    expect($analisis['tp_total'])->toBe(2)
-        ->and($analisis['tp_tercover'])->toBe(1)
-        ->and($analisis['pct_tp_cover'])->toBe(50.0);
+    expect($analisis['tp_total'])->toBe(1)
+        ->and($analisis['tp_tercover'])->toBe(0)
+        ->and($analisis['pct_tp_cover'])->toBe(0.0)
+        ->and($analisis['tp_tidak_sah'])->toBe(1)
+        ->and($pesan)->toContain('tidak sah untuk kartu ini');
 });
 
 test('butir kartu menolak TP dengan tingkat berbeda walau pemanggilnya admin', function () {
@@ -918,7 +922,7 @@ test('validate coverage memakai tp efektif yang sama dengan analisis', function 
     $analisis = KartusoalValidasiService::analisis($this->kartu->fresh());
 
     $res = $this->actingAs($this->guru)
-        ->getJson(route('cbt.kartu_soal.validate_coverage', ['id' => $this->kartu->id]))
+        ->postJson(route('cbt.kartu_soal.validate_coverage', ['id' => $this->kartu->id]))
         ->assertStatus(200)
         ->assertJsonPath('data.covered_count', $analisis['tp_tercover'])
         ->assertJsonPath('data.total_tp', $analisis['tp_total'])
@@ -965,7 +969,7 @@ test('kode tp yang sama hanya dihitung dan ditawarkan sekali', function () {
         ->and($analisis['pct_tp_cover'])->toBe(100.0);
 
     $this->actingAs($this->guru)
-        ->getJson(route('cbt.kartu_soal.validate_coverage', ['id' => $this->kartu->id]))
+        ->postJson(route('cbt.kartu_soal.validate_coverage', ['id' => $this->kartu->id]))
         ->assertStatus(200)
         ->assertJsonPath('data.total_tp', 1)
         ->assertJsonPath('data.covered_count', 1)

@@ -58,6 +58,10 @@ class TujuanGuruService
             ->when(($filter['status'] ?? '') === 'draft', fn (Builder $q) => $q->where('status', 'draft'))
             ->when(($filter['status'] ?? '') === 'approved', fn (Builder $q) => $q->where('status', 'approved'))
             ->when(($filter['status'] ?? '') === 'rejected', fn (Builder $q) => $q->where('status', 'rejected'))
+            ->when(in_array($filter['approval_status'] ?? '', ['draft', 'approved', 'rejected'], true),
+                fn (Builder $q) => $q->where('status', $filter['approval_status']))
+            ->when(($filter['is_active'] ?? '') === '1', fn (Builder $q) => $q->where('is_active', true))
+            ->when(($filter['is_active'] ?? '') === '0', fn (Builder $q) => $q->where('is_active', false))
             ->when(! empty($filter['search']), function (Builder $q) use ($filter) {
                 $carian = '%'.$filter['search'].'%';
                 $q->where(fn (Builder $sub) => $sub->where('kode', 'like', $carian)

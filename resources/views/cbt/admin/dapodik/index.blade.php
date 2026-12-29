@@ -94,8 +94,8 @@
 
     {{-- ── Tab Card: Live Sync / Pengaturan / Riwayat ─────────────────────────── --}}
     @php
-        $tabBase = 'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500';
-        $tabOn = 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400';
+        $tabBase = 'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+        $tabOn = 'border-primary/30 bg-primary/10 text-primary';
         $tabOff = 'border-transparent text-ink-muted hover:bg-surface-muted hover:text-ink-strong';
     @endphp
     <div class="overflow-hidden rounded-card border border-line bg-surface shadow-card">
@@ -140,7 +140,7 @@
                 </button>
                 <button type="button" @click="testConnection(true)" :disabled="connStatus === 'checking' || connStatus === 'unconfigured'"
                         title="Periksa ulang koneksi"
-                        class="inline-flex items-center justify-center rounded-lg border border-line bg-surface p-1.5 text-xs text-ink-muted shadow-xs transition hover:bg-surface-muted hover:text-ink-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:pointer-events-none disabled:opacity-40">
+                        class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-line bg-surface p-1.5 text-xs text-ink-muted shadow-xs transition hover:bg-surface-muted hover:text-ink-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-40">
                     <i class="ri ri-refresh-line" :class="connStatus === 'checking' ? 'animate-spin' : ''" aria-hidden="true"></i>
                     <span class="sr-only">Periksa ulang koneksi</span>
                 </button>
@@ -239,7 +239,7 @@
                                     <input type="hidden" name="entity" value="{{ $item['entity'] }}">
                                     <button type="submit"
                                             :disabled="isSyncing"
-                                            class="inline-flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60 {{ $item['btnClass'] }}">
+                                            class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60 {{ $item['btnClass'] }}">
                                         <template x-if="isSyncing && activeSyncEntity === '{{ $item['syncKey'] }}'">
                                             <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
                                         </template>
@@ -279,7 +279,7 @@
                     <input type="hidden" name="entity" value="all">
                     <button type="submit"
                             :disabled="isSyncing"
-                            class="inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-xs font-extrabold text-slate-900 shadow-xs transition hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:pointer-events-none disabled:opacity-60">
+                            class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-xs font-extrabold text-slate-900 shadow-xs transition hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:pointer-events-none disabled:opacity-60">
                         <template x-if="isSyncing && activeSyncEntity === 'all'">
                             <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-900 border-t-transparent" aria-hidden="true"></span>
                         </template>

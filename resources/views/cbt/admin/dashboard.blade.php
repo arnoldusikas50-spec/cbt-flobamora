@@ -258,20 +258,20 @@
     ];
 @endphp
 
-<div class="grid grid-cols-12 gap-5 sm:gap-6">
+<div class="grid grid-cols-12 gap-4 sm:gap-5">
 
     {{-- ══ Alert bar anomali (khusus admin, hanya bila ada) ══════════════ --}}
     @if (($alertAdmin ?? collect())->isNotEmpty())
         <div class="col-span-12 fade-in-up">
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5" role="status">
-                <span class="inline-flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+            <div class="flex flex-wrap items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5" role="status">
+                <span class="mr-1 inline-flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                     <i class="ri ri-alarm-warning-line" aria-hidden="true"></i> Perlu Tindakan
                 </span>
                 @foreach ($alertAdmin as $alert)
-                    <a href="{{ $alert['url'] }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink no-underline transition hover:text-primary-700 dark:hover:text-primary-400">
-                        <i class="ri {{ $alert['ikon'] }}" aria-hidden="true"></i>
+                    <a href="{{ $alert['url'] }}" class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-surface/80 px-2.5 py-1 text-xs font-semibold text-ink no-underline transition hover:border-amber-500/50 hover:bg-surface hover:text-primary-700 dark:hover:text-primary-400">
+                        <i class="ri {{ $alert['ikon'] }} text-amber-600 dark:text-amber-400" aria-hidden="true"></i>
                         <span>{{ $alert['teks'] }}</span>
-                        <i class="ri ri-arrow-right-s-line" aria-hidden="true"></i>
+                        <i class="ri ri-arrow-right-s-line text-ink-muted" aria-hidden="true"></i>
                     </a>
                 @endforeach
             </div>
@@ -281,7 +281,7 @@
     {{-- ══ Hero: sapaan, akses cepat, jadwal berikutnya ═════════════════════ --}}
     <div class="col-span-12 fade-in-up">
         <x-admin::card class="relative overflow-hidden" padding="p-5 sm:p-6">
-            <section class="flex flex-wrap items-center justify-between gap-6" aria-labelledby="cbt-dash-hero-judul">
+            <section class="flex flex-wrap items-center justify-between gap-5 sm:gap-6" aria-labelledby="cbt-dash-hero-judul">
                 <div class="min-w-0 flex-1 basis-[22rem]">
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-primary-500/15 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-primary-700 dark:text-primary-400">
                         <i class="ri {{ $ikonSapaan }}" aria-hidden="true"></i>
@@ -301,7 +301,7 @@
 
                     <nav class="mt-4 flex flex-wrap gap-2" aria-label="Akses cepat">
                         @foreach ($aksesCepat as $item)
-                            <a class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface-muted px-3.5 py-2 text-xs font-semibold text-ink no-underline transition hover:-translate-y-0.5 hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-400"
+                            <a class="inline-flex min-h-11 sm:min-h-[36px] items-center gap-1.5 rounded-lg border border-line bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink no-underline transition hover:-translate-y-0.5 hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-400"
                                href="{{ $item['url'] }}">
                                 <i class="ri {{ $item['icon'] }} text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
                                 <span>{{ $item['label'] }}</span>
@@ -311,9 +311,17 @@
                 </div>
 
                 {{-- Jadwal aktif berikutnya --}}
-                <div class="w-full sm:w-72 shrink-0 rounded-xl border border-line bg-surface-muted p-4">
+                <div class="w-full sm:w-72 shrink-0 rounded-xl border border-line bg-surface-muted/80 p-4">
                     <span class="flex items-center gap-1.5 text-[0.68rem] font-bold uppercase tracking-wider text-ink-muted">
-                        <i class="ri ri-alarm-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i> Ujian Aktif Berikutnya
+                        @if ($nextSchedule)
+                            <span class="relative flex h-2 w-2" aria-hidden="true">
+                                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                            </span>
+                        @else
+                            <i class="ri ri-alarm-line text-primary-600 dark:text-primary-400" aria-hidden="true"></i>
+                        @endif
+                        Ujian Aktif Berikutnya
                     </span>
                     @if ($nextSchedule)
                         <p class="mt-2 mb-1.5 text-sm font-bold leading-snug text-ink-strong">{{ $nextSchedule->title }}</p>
@@ -956,12 +964,12 @@
                                                     ? route('cbt.admin.pengawas', ['schedule_id' => $schedule->id])
                                                     : route('cbt.status.index', ['schedule_id' => $schedule->id]);
                                             @endphp
-                                            <x-admin::button variant="primary" size="xs" class="min-h-11" icon="ri ri-computer-line" href="{{ $pantauUrl }}" title="Pantau ujian {{ $schedule->title }}" aria-label="Pantau ujian {{ $schedule->title }}">
+                                            <x-admin::button variant="primary" size="xs" class="min-h-8" icon="ri ri-computer-line" href="{{ $pantauUrl }}" title="Pantau ujian {{ $schedule->title }}" aria-label="Pantau ujian {{ $schedule->title }}">
                                                 Pantau
                                             </x-admin::button>
                                             @if ($schedule->token)
                                                 <button type="button"
-                                                        class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line-strong bg-surface text-xs text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                                        class="inline-flex size-8 items-center justify-center rounded-lg border border-line-strong bg-surface text-xs text-ink-muted transition hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-600 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                         data-copy-token="{{ $schedule->token }}"
                                                         title="Salin token {{ $schedule->token }}"
                                                         aria-label="Salin token {{ $schedule->token }}">
@@ -969,7 +977,7 @@
                                                 </button>
                                             @endif
                                             <a href="{{ route('cbt.admin.jadwal', ['q' => $schedule->token]) }}"
-                                               class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9] size-11!"
+                                               class="inline-flex size-8 items-center justify-center rounded-lg border border-line-strong bg-surface text-[0.82rem] text-ink-muted cursor-pointer no-underline transition hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                title="Detail dan edit {{ $schedule->title }}"
                                                aria-label="Detail dan edit {{ $schedule->title }}">
                                                 <i class="ri ri-edit-line" aria-hidden="true"></i>
@@ -1036,7 +1044,7 @@
                                     </button>
                                 @endif
                                 <a href="{{ route('cbt.admin.jadwal', ['q' => $schedule->token]) }}"
-                                   class="inline-flex size-8 items-center justify-center rounded-lg border text-[0.82rem] cursor-pointer no-underline transition duration-150 hover:-translate-y-px hover:text-white hover:shadow-[0_2px_6px_rgb(15_23_42_/_0.12)] active:scale-95 disabled:pointer-events-none disabled:opacity-40 border-[color-mix(in_srgb,#6d28d9_22%,transparent)] bg-[color-mix(in_srgb,#6d28d9_12%,transparent)] text-[#6d28d9] hover:border-[#6d28d9] hover:bg-[#6d28d9] size-11!"
+                                   class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line-strong bg-surface text-[0.85rem] text-ink-muted cursor-pointer no-underline transition hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                    title="Detail dan edit {{ $schedule->title }}"
                                    aria-label="Detail dan edit {{ $schedule->title }}">
                                     <i class="ri ri-edit-line" aria-hidden="true"></i>
@@ -1103,7 +1111,9 @@
 
                 <div class="flex-1">
                     @if ($recentLogs->isEmpty())
-                        <x-admin::empty-state icon="ri-history-line" title="Belum Ada Aktivitas" text="Belum ada rekaman aktivitas yang tercatat." size="sm" />
+                        <div class="px-4 py-8">
+                            <x-admin::empty-state icon="ri-history-line" title="Belum Ada Aktivitas" text="Belum ada rekaman aktivitas yang tercatat." size="sm" />
+                        </div>
                     @else
                         <div class="max-h-[380px] overflow-y-auto divide-y divide-line">
                             @foreach ($recentLogs as $log)
@@ -1125,7 +1135,7 @@
                                         default => $deskripsiEvent[$log->event_type] ?? ucfirst(str_replace('_', ' ', strtolower($log->event_type))),
                                     };
                                 @endphp
-                                <div class="flex items-start gap-3.5 px-5 py-3.5 transition hover:bg-surface-muted">
+                                <div class="flex items-start gap-3 px-4 py-3 transition hover:bg-surface-muted">
                                     <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg text-sm {{ $kelasIkon }}" aria-hidden="true">
                                         <i class="ri {{ $ikonEvent }}"></i>
                                     </span>
@@ -1138,7 +1148,7 @@
                                             </span>
                                         </div>
                                         <p class="mt-0.5 mb-0 text-xs leading-relaxed text-ink-muted">{{ $keterangan }}</p>
-                                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.68rem] text-ink-muted">
+                                        <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[0.68rem] text-ink-muted">
                                             <span class="font-bold uppercase tracking-wider">{{ $log->event_type }}</span>
                                             <span aria-hidden="true">·</span>
                                             <code class="font-mono">IP: {{ $log->ip_address ?? '127.0.0.1' }}</code>
@@ -1149,12 +1159,6 @@
                         </div>
                     @endif
                 </div>
-
-                @if ($recentLogs->isNotEmpty())
-                    <div class="border-t border-line px-4 py-2.5 bg-surface-muted/50">
-                        <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.admin.logs.index') }}">Buka Log Aktivitas Lengkap <i class="ri ri-arrow-right-s-line ml-1" aria-hidden="true"></i></x-admin::button>
-                    </div>
-                @endif
             </x-admin::card>
         </div>
     @endif
@@ -1168,7 +1172,9 @@
 
             <div class="flex-1">
                 @if ($recentAnnouncements->isEmpty())
-                    <x-admin::empty-state icon="ri-megaphone-line" title="Belum Ada Pengumuman" text="Belum ada pengumuman yang diterbitkan." size="sm" />
+                    <div class="px-4 py-8">
+                        <x-admin::empty-state icon="ri-megaphone-line" title="Belum Ada Pengumuman" text="Belum ada pengumuman yang diterbitkan." size="sm" />
+                    </div>
                 @else
                     <div class="max-h-[380px] overflow-y-auto divide-y divide-line">
                         @foreach ($recentAnnouncements as $post)
@@ -1176,7 +1182,7 @@
                                 $labelTujuan = $post->audienceLabels();
                                 $tujuan = empty($labelTujuan) ? 'Semua Warga' : \Illuminate\Support\Str::limit(implode(', ', $labelTujuan), 30);
                             @endphp
-                            <article class="px-5 py-3.5 transition hover:bg-surface-muted">
+                            <article class="px-4 py-3 transition hover:bg-surface-muted">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <x-admin::badge variant="info" size="xs">{{ $tujuan }}</x-admin::badge>
                                     <span class="text-[0.68rem] text-ink-muted">
@@ -1189,10 +1195,10 @@
                                     {{ \Illuminate\Support\Str::limit($post->body, 120) }}
                                 </a>
 
-                                <div class="mt-2.5 flex items-center justify-between gap-2 text-xs text-ink-muted">
+                                <div class="mt-2 flex items-center justify-between gap-2 text-xs text-ink-muted">
                                     <span class="flex items-center gap-2 min-w-0">
                                         <span class="grid size-6 shrink-0 place-items-center rounded-full bg-primary-500/15 text-[0.65rem] font-bold uppercase text-primary-700 dark:text-primary-400" aria-hidden="true">
-                                            {{ substr($post->author?->name ?? 'A', 0, 1) }}
+                                            {{ mb_substr($post->author?->name ?? 'A', 0, 1) }}
                                         </span>
                                         <span class="truncate">{{ $post->author?->name ?? 'Administrator' }}</span>
                                     </span>
@@ -1206,12 +1212,6 @@
                     </div>
                 @endif
             </div>
-
-            @if ($recentAnnouncements->isNotEmpty())
-                <div class="border-t border-line px-4 py-2.5 bg-surface-muted/50">
-                    <x-admin::button variant="ghost" size="sm" href="{{ route('cbt.pengumuman.index') }}">Lihat Seluruh Pengumuman <i class="ri ri-arrow-right-s-line ml-1" aria-hidden="true"></i></x-admin::button>
-                </div>
-            @endif
         </x-admin::card>
     </div>
 

@@ -289,7 +289,7 @@
                                     default     => ['Draft',             'border-line bg-surface-muted text-ink-muted',                                                                               'edit-fill',            'border-l-2 border-l-transparent'],
                                 };
                                 $bankUsage     = (int) ($c->total_bank_dipakai ?? 0);
-                                $revisiNote    = in_array($wf, ['revision', 'revisi'], true) ? trim((string)($c->approval_note ?? '')) : '';
+                                $revisiNote    = in_array($wf, ['revision', 'revisi', 'rejected'], true) ? trim((string)($c->approval_note ?? '')) : '';
                                 $revisiNoteShort = $revisiNote !== '' ? mb_strimwidth($revisiNote, 0, 110, '…') : '';
                                 $uuid          = $c->sync_uuid ?? $c->id;
                                 $namaMapel     = $c->subject->name ?? '-';
@@ -332,8 +332,8 @@
                                             @endif
                                         </div>
                                         @if($revisiNoteShort !== '')
-                                            <div class="ks-revisi-hint mt-1 flex items-start gap-1 text-amber-700 dark:text-amber-400" title="{{ e($revisiNote) }}">
-                                                <i class="ri ri-chat-quote-fill mt-0.5 shrink-0"></i>
+                                            <div class="ks-revisi-hint mt-1 flex items-start gap-1 {{ $wf === 'rejected' ? 'text-rose-700 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400' }}" title="{{ e($revisiNote) }}">
+                                                <i class="ri {{ $wf === 'rejected' ? 'ri-close-circle-fill' : 'ri-chat-quote-fill' }} mt-0.5 shrink-0"></i>
                                                 <span class="max-w-[280px] truncate font-medium">{{ e($revisiNoteShort) }}</span>
                                             </div>
                                         @endif

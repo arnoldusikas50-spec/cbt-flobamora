@@ -4,6 +4,7 @@ namespace App\Http\Requests\QuestionBank;
 
 use App\Models\AppSetting;
 use App\Models\Kartusoal;
+use App\Models\Teacher;
 use App\Rules\PeriodeSelaras;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -29,7 +30,9 @@ class StoreKartusoalRequest extends FormRequest
         $sumber = $kartu ?: AppSetting::instance();
 
         foreach (['academic_year_id', 'academic_semester_id'] as $kolom) {
-            if (! $this->filled($kolom) && $sumber->{$kolom}) {
+            // Hanya isi bila kolom tidak dikirim sama sekali. Nilai kosong eksplisit
+            // (null/'') berarti pengguna ingin mengosongkan — jangan ditimpa ulang.
+            if (! $this->exists($kolom) && $sumber->{$kolom}) {
                 $this->merge([$kolom => $sumber->{$kolom}]);
             }
         }
@@ -47,6 +50,31 @@ class StoreKartusoalRequest extends FormRequest
 
                 if ($subjectId > 0 && ! in_array($subjectId, $user->teacher?->mapelDiampuIds() ?? [], true)) {
                     $validator->errors()->add('subject_id', 'Anda hanya dapat memilih mata pelajaran yang diampukan.');
+                }
+            }
+
+            // Tahun dan semester harus diisi bersama atau dikosongkan bersama;
+            // pasangan silang (salah satu kosong) membuat konteks TP ambigu.
+            $tahunTerisi = $this->filled('academic_year_id');
+            $semesterTerisi = $this->filled('academic_semester_id');
+
+            if ($tahunTerisi !== $semesterTerisi) {
+                $validator->errors()->add(
+                    $tahunTerisi ? 'academic_semester_id' : 'academic_year_id',
+                    'Tahun ajaran dan semester harus diisi bersama atau dikosongkan bersama.'
+                );
+            }
+
+            // Admin/panitia hanya boleh menugaskan guru pengampu yang aktif dan punya
+            // akun guru aktif; teacher_id yatim/nonaktif membuat kartu tak terkelola.
+            if ($user?->hasRole(['admin', 'panitia']) && $this->filled('teacher_id')) {
+                $teacher = Teacher::with('user')->find((int) $this->input('teacher_id'));
+                $akunAktif = $teacher?->user
+                    && $teacher->user->is_active
+                    && $teacher->user->hasRole('guru');
+
+                if (! $teacher || ! $teacher->is_active || ! $akunAktif) {
+                    $validator->errors()->add('teacher_id', 'Guru pengampu yang dipilih harus guru aktif dengan akun yang aktif.');
                 }
             }
         });
