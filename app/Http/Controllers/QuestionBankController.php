@@ -976,43 +976,7 @@ class QuestionBankController extends Controller
     }
 
     /**
-     * Get Question Data by Number for AJAX Palette Switching.
-     */
-    public function getSoalByNumber(int $id, Request $request): JsonResponse
-    {
-        $number = (int) $request->input('number', 1);
-        $tab = (int) $request->input('tab', $request->input('jenis', 0));
-        $bank = $this->bankBerwenang($id);
-        $query = Question::where('question_bank_id', $bank->id)
-            ->where('number', $number);
-
-        if ($tab > 0) {
-            $allowedTypes = match ($tab) {
-                1 => ['pg'],
-                2 => ['pgk', 'pgkk'],
-                3 => ['jodohkan'],
-                4 => ['isian'],
-                5 => ['esai'],
-                default => [],
-            };
-            if ($allowedTypes !== []) {
-                $query->whereIn('question_type', $allowedTypes);
-            }
-        }
-
-        $question = $query->first();
-
-        return response()->json([
-            'success' => true,
-            'question' => $question,
-            'options' => $question?->options ?? [],
-            'answer_key' => $question?->answer_key ?? '',
-            'audio_url' => $question?->audio_file ? asset($question->audio_file) : null,
-        ]);
-    }
-
-    /**
-     * Get Complete Detail of Question Bank (CI4 Parity: cbtbanksoal/get_detail)
+     * Get Complete Detail of Question Bank; dipakai ekspor Word (cbt-word-export.js).
      */
     public function getDetailJson(int $id): JsonResponse
     {
@@ -1116,19 +1080,6 @@ class QuestionBankController extends Controller
     }
 
     /**
-     * POST handler for get_detail (CI4 legacy parity).
-     */
-    public function getDetailPost(Request $request): JsonResponse
-    {
-        $id = (int) ($request->input('id_bank') ?? $request->input('id'));
-        if ($id <= 0) {
-            return response()->json(['success' => false, 'message' => 'ID bank soal tidak valid.'], 400);
-        }
-
-        return $this->getDetailJson($id);
-    }
-
-    /**
      * Check sync status with Kartu Soal (CI4 Parity: api-check-sync)
      */
     public function checkSyncStatus(int $id): JsonResponse
@@ -1153,12 +1104,15 @@ class QuestionBankController extends Controller
         $actualQuestionsCount = $bank->questions->count();
 
         // Sinkronisasi tidak lagi hanya menghitung jumlah: tiap item kartu dicek
-        // terhadap butir bank pada (nomor, bucket jenis) yang sama, dan isi yang
-        // berbeda ikut melaporkan konflik — bank dengan jumlah sama tetapi tipe/
-        // isi/TP salah tidak boleh lagi dilaporkan "synced".
-        $soalBank = $bank->questions->keyBy(
-            fn (Question $q) => $q->number.'|'.Kartusoal::quotaKey(QuestionBank::tipeNilai($q->question_type))
-        );
+        // terhadap butir bank yang cocok, dan isi yang berbeda ikut melaporkan
+        // konflik — bank dengan jumlah sama tetapi tipe/isi/TP salah tidak boleh
+        // lagi dilaporkan "synced".
+        //
+        // Nomor aktif unik per bank lintas jenis. Item yang sudah tertaut dicocokkan
+        // lewat soal_id karena sinkronisasi dapat menggeser nomornya bila nomor
+        // kartu sudah dipakai jenis lain; item tanpa tautan dicari lewat nomor.
+        $soalPerId = $bank->questions->keyBy(fn (Question $q) => (int) $q->id);
+        $soalPerNomor = $bank->questions->keyBy(fn (Question $q) => (int) $q->number);
 
         $nomorKosong = 0;
         $isiBerbeda = 0;
@@ -1173,7 +1127,14 @@ class QuestionBankController extends Controller
 
             $nomor = (int) ($item->nomor ?: $idx + 1);
             $bucket = Kartusoal::quotaKey($sumber->question_type?->value ?? 'pg');
-            $cocok = $soalBank->get($nomor.'|'.$bucket);
+            $cocok = $item->soal_id ? $soalPerId->get((int) $item->soal_id) : null;
+
+            if (! $cocok) {
+                $kandidat = $soalPerNomor->get($nomor);
+                $cocok = ($kandidat && Kartusoal::quotaKey(QuestionBank::tipeNilai($kandidat->question_type)) === $bucket)
+                    ? $kandidat
+                    : null;
+            }
 
             if (! $cocok) {
                 $nomorKosong++;
@@ -1251,8 +1212,9 @@ class QuestionBankController extends Controller
         $tanpaIsi = 0;
         $tpDilepas = 0;
 
-        // Kunci sinkron = (nomor, bucket jenis), bukan nomor saja: PG #1 dan Esai #1
-        // boleh hidup berdampingan (sama seperti editor butir), dan PGK/PGKK berbagi
+        // Nomor aktif unik per bank lintas semua jenis: nomor yang sudah dipegang
+        // butir hidup tidak ditimpa. Slot pencarian tetap menyaring jenis agar baris
+        // terhapus lunak hanya dipulihkan untuk jenis yang sama; PGK/PGKK berbagi
         // satu bucket kuota.
         $tipePerBucket = [
             'pg' => ['pg'],
@@ -1347,8 +1309,16 @@ class QuestionBankController extends Controller
 
                 if ($question) {
                     // Pulihkan baris soft-deleted: deleted_at diisi langsung karena
-                    // bukan atribut fillable.
+                    // bukan atribut fillable. Bila nomor aslinya kini sudah dipegang
+                    // butir hidup jenis lain, pindahkan ke nomor bebas berikutnya.
                     $question->deleted_at = null;
+                    $nomorTerpakai = Question::where('question_bank_id', $bank->id)
+                        ->where('number', $nomor)
+                        ->whereKeyNot($question->id)
+                        ->exists();
+                    if ($nomorTerpakai) {
+                        $question->number = $numbering->allocateAvailableNumber($bank->id, $nomor);
+                    }
                     $question->fill($isi);
                     $question->save();
                 } else {

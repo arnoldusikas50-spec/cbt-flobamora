@@ -308,7 +308,11 @@ test('kunci isian dan esai datang sebagai teks polos dari kolom JAWABAN', functi
     $esai = Question::where('question_bank_id', $bankId)->where('question_type', 'esai')->first();
 
     expect($isian->answer_key)->toBe(['Jakarta'])
-        ->and((array) $esai->answer_key)->toEqual(['Proses tumbuhan membuat makanan.']);
+        ->and((array) $esai->answer_key)->toEqual(['Proses tumbuhan membuat makanan.'])
+        // Nomor aktif unik per bank: isian dan esai memakai NO yang sama di dokumen,
+        // jadi esai digeser ke nomor bebas berikutnya alih-alih dilewati.
+        ->and($isian->number)->toBe(1)
+        ->and($esai->number)->toBe(2);
 });
 
 test('halaman impor memakai pustaka lokal dan template yang benar-benar ada', function () {

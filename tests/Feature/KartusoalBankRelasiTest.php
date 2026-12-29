@@ -850,10 +850,12 @@ test('cetak kisi memuat kode CP, materi pokok, dan ranah TP', function () {
 });
 
 test('cetak butir menjodohkan warisan matriks tetap menampilkan pasangannya', function () {
+    // Nomor aktif unik per bank: bank uji sudah memakai nomor 1 dan 2, jadi butir
+    // baru memakai nomor bebas berikutnya.
     $soal = Question::create([
         'question_bank_id' => $this->bank->id,
         'question_type' => 'jodohkan',
-        'number' => 1,
+        'number' => (int) $this->bank->questions()->max('number') + 1,
         'content' => 'Pasangkan negara dengan ibukotanya.',
         'options' => [],
         'answer_key' => [
@@ -882,10 +884,12 @@ test('cetak butir menjodohkan warisan matriks tetap menampilkan pasangannya', fu
 });
 
 test('cetak butir benar/salah menampilkan kunci tiap pernyataan', function () {
+    // Nomor aktif unik per bank: bank uji sudah memakai nomor 1 dan 2, jadi butir
+    // baru memakai nomor bebas berikutnya.
     $soal = Question::create([
         'question_bank_id' => $this->bank->id,
         'question_type' => 'pgkk',
-        'number' => 1,
+        'number' => (int) $this->bank->questions()->max('number') + 1,
         'content' => 'Tentukan benar atau salah tiap pernyataan.',
         'options' => ['A' => 'Matahari adalah bintang', 'B' => 'Bulan adalah planet'],
         'answer_key' => ['A' => 'B', 'B' => 'S'],
@@ -954,7 +958,8 @@ test('item tanpa tautan soal dan tanpa isi butir ditolak', function () {
             'materi' => 'Bilangan Bulat',
         ])
         ->assertStatus(422)
-        ->assertJsonValidationErrors('soal_id');
+        // Item kisi-kisi wajib punya indikator soal, tautan soal_id, atau butir soal.
+        ->assertJsonValidationErrors('indikator_soal');
 
     expect(KartusoalItem::where('kartu_soal_id', $kartu->id)->count())->toBe(0);
 });
@@ -1058,12 +1063,13 @@ test('cetak kartu soal menampilkan isi blueprint dan pembahasan', function () {
         ->assertSee('Pengelompokan tidak mengubah hasil.');
 });
 
-test('halaman kelola butir menandai item blueprint dan menyediakan mode tulis sendiri', function () {
+test('halaman kisi-kisi menandai item blueprint yang belum masuk bank dan menyediakan tambah indikator', function () {
     $kartu = relasiKartu($this->admin, ['status' => 'draft']);
     KartusoalItem::create([
         'kartu_soal_id' => $kartu->id,
         'question_type' => 'pg',
         'nomor' => 1,
+        'indikator_soal' => 'Disajikan operasi campuran, siswa menentukan hasil',
         'butir_soal' => 'Butir hasil tulisan guru',
         'opsi_json' => ['A' => '1', 'B' => '2'],
         'jawaban_benar_json' => 'A',
@@ -1072,10 +1078,11 @@ test('halaman kelola butir menandai item blueprint dan menyediakan mode tulis se
     $this->actingAs($this->admin)
         ->get(route('cbt.kartu_soal.show', ['id' => $kartu->id, 'view' => 'html']))
         ->assertStatus(200)
-        ->assertSee('BLUEPRINT')
-        ->assertSee('Butir hasil tulisan guru')
-        ->assertSee('Tulis Butir Baru')
-        ->assertSee('name="butir_soal"', false);
+        ->assertSee('Indikator Kisi-kisi')
+        ->assertSee('Disajikan operasi campuran, siswa menentukan hasil')
+        // Item belum tertaut ke butir bank, jadi ditandai menunggu pengisian di Bank Soal.
+        ->assertSee('Menunggu')
+        ->assertSee('Tambah Indikator');
 });
 
 test('isi butir blueprint dapat diperbarui dan tautan lintas bank ditolak', function () {

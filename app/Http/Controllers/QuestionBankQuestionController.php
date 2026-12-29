@@ -9,8 +9,6 @@ use App\Http\Requests\QuestionBank\StoreQuestionRequest;
 use App\Models\Kartusoal;
 use App\Models\Question;
 use App\Models\QuestionBank;
-use App\Services\BloomValidatorService;
-use App\Services\DuplicateDetectorService;
 use App\Services\KunciBenarSalah;
 use App\Services\KunciMenjodohkan;
 use App\Services\QuestionAssetService;
@@ -24,8 +22,8 @@ use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
- * Butir soal per butir: simpan dari editor AJAX, tambah/hapus butir, cek duplikat,
- * validasi Bloom, unggah gambar/audio, dan pembersihan berkas. Dipisah dari
+ * Butir soal per butir: simpan dari editor AJAX, tambah/hapus butir, unggah
+ * gambar/audio, dan pembersihan berkas. Dipisah dari
  * QuestionBankController (bank) agar file tidak lagi melebihi 3.800 baris.
  * Nama rute dan URL tidak berubah.
  */
@@ -33,21 +31,13 @@ class QuestionBankQuestionController extends Controller
 {
     use MenjagaBankSoal;
 
-    protected DuplicateDetectorService $duplicateDetector;
-
-    protected BloomValidatorService $bloomValidator;
-
     protected QuestionAssetService $assets;
 
-    public function __construct(
-        DuplicateDetectorService $duplicateDetector,
-        BloomValidatorService $bloomValidator,
-        QuestionAssetService $assets
-    ) {
-        $this->duplicateDetector = $duplicateDetector;
-        $this->bloomValidator = $bloomValidator;
+    public function __construct(QuestionAssetService $assets)
+    {
         $this->assets = $assets;
     }
+
     /**
      * Save Question from Interactive Authoring Suite via AJAX.
      */
@@ -622,44 +612,6 @@ class QuestionBankQuestionController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Butir Soal berhasil dihapus.',
-        ]);
-    }
-
-    /**
-     * Check question duplicate (FR-QB-05).
-     */
-    public function checkDuplicate(Request $request): JsonResponse
-    {
-        $request->validate(['content' => 'required|string']);
-
-        // Pembanding duplikasi membaca isi bank, jadi bank acuan harus milik user ini.
-        $this->bankBerwenangJikaAda((int) $request->input('bank_id'));
-
-        $result = $this->duplicateDetector->checkDuplicate(
-            $request->input('content'),
-            $request->input('bank_id'),
-            $request->input('exclude_question_id')
-        );
-
-        return response()->json([
-            'success' => true,
-            'data' => $result,
-        ]);
-    }
-
-    /**
-     * Validate Bloom level distribution of bank (FR-QB-06).
-     */
-    public function validateBloom(int $bankId, Request $request): JsonResponse
-    {
-        $bank = $this->bankBerwenang($bankId, ['questions']);
-        $examType = $request->input('exam_type', 'uts');
-
-        $result = $this->bloomValidator->validate($bank->questions->toArray(), $examType);
-
-        return response()->json([
-            'success' => true,
-            'data' => $result,
         ]);
     }
 

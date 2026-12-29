@@ -177,7 +177,7 @@ it('membawa kunci jadwal dan URL aksi ke halaman detail', function () {
     [, $html] = renderDetail($this->admin, $this->bank);
     $cari = urlSiapCocok($html);
 
-    expect($cari)->toContain('BANK_TERKUNCI = true')
+    expect($cari)->toContain('"isLocked":true')
         ->and($cari)->toContain('dikunci oleh server')
         ->and($cari)->toContain(route('cbt.question_banks.reorder_questions'))
         ->and($cari)->toContain('__ID__');
@@ -187,7 +187,7 @@ it('membawa kunci jadwal dan URL aksi ke halaman detail', function () {
     $jadwal->update(['status' => 'finished']);
 
     [, $htmlBuka] = renderDetail($this->admin, $this->bank);
-    expect(urlSiapCocok($htmlBuka))->toContain('BANK_TERKUNCI = false');
+    expect(urlSiapCocok($htmlBuka))->toContain('"isLocked":false');
 });
 
 it('menata ulang nomor hanya di slot yang sudah dipegang butir terpilih', function () {
@@ -493,8 +493,9 @@ it('menautkan setiap tab ke panelnya supaya navigasi keyboard dan pembaca layar 
     // Roving tabindex: hanya tab aktif yang berhenti pada Tab pertama; sisanya
     // dijangkau dengan panah. Binding Alpine, bukan nilai mentah.
     expect($html)->toContain(":tabindex=\"tab === 'pg' ? '0' : '-1'\"")
-        ->and($html)->toContain("getElementById('tabSoal')")
-        ->and($html)->toContain("'ArrowRight'");
+        ->and((string) file_get_contents(base_path('resources/js/cbt/banksoal/detail.js')))
+        ->toContain("getElementById('tabSoal')")
+        ->toContain("'ArrowRight'");
 });
 
 it('menyebut butir yang benar-benar dikirim ke ujian, bukan kuota yang direncanakan', function () {
@@ -549,7 +550,7 @@ it('memberi setiap butir kotak centang kirim-ke-ujian dan bar kuota per jenis', 
         ->and($html)->toContain('id="tampil-status-1"')
         ->and($html)->toContain('tetap tersimpan di bank dan tercetak di kartu soal, tapi tidak muncul di ujian')
         // Status halaman dibaca dari server lewat kuota yang di-@json, bukan asumsi browser.
-        ->and(urlSiapCocok($html))->toContain('const KUOTA_TAMPIL =');
+        ->and(urlSiapCocok($html))->toContain('"kuotaTampil":');
 });
 
 it('mengunci kotak centang tampil ketika bank sedang dipakai ujian', function () {
@@ -574,32 +575,26 @@ it('mengunci kotak centang tampil ketika bank sedang dipakai ujian', function ()
     }
 });
 
-it('menjaga blok skrip halaman detail tetap dapat diparse browser', function () {
+it('menjaga modul skrip halaman detail tetap dapat diparse browser', function () {
     [$status, $html] = renderDetail($this->admin, $this->bank);
-    expect($status)->toBe(200);
+    expect($status)->toBe(200)
+        // Data halaman dikirim lewat blok JSON, logikanya ada di modul Vite.
+        ->and($html)->toContain('id="cbt-detail-config"');
 
-    // Hanya <script> tanpa atribut src: blok aksi halaman (sinkron, hapus, urut, ekspor Word).
-    preg_match_all('/<script>(.*?)<\/script>/s', $html, $blok);
-    $aksi = array_values(array_filter(
-        $blok[1],
-        fn (string $s): bool => str_contains($s, 'const idBank')
-    ));
+    $naskah = (string) file_get_contents(base_path('resources/js/cbt/banksoal/detail.js'));
 
-    expect($aksi)->toHaveCount(1);
-    $naskah = $aksi[0];
-
-    // SyntaxError di dalam blok ini tidak terlihat dari PHP: seluruh fungsi di blok
-    // tidak pernah terdefinisi, tapi halaman tetap ter-render 200 dan hijau di suite.
+    // SyntaxError di modul ini tidak terlihat dari PHP: seluruh fungsinya tidak pernah
+    // terdefinisi, tapi halaman tetap ter-render 200 dan hijau di suite.
     if (trim((string) shell_exec('node --version 2>&1')) === '') {
         $this->markTestSkipped('node tidak tersedia di lingkungan ini');
     }
 
-    $berkas = sys_get_temp_dir().'/detail-skrip-'.uniqid().'.js';
+    $berkas = sys_get_temp_dir().'/detail-skrip-'.uniqid().'.mjs';
     file_put_contents($berkas, $naskah);
 
     try {
         exec('node --check '.escapeshellarg($berkas).' 2>&1', $keluaran, $kode);
-        expect($kode)->toBe(0, 'Skrip detail tidak dapat diparse: '.implode(' ', $keluaran));
+        expect($kode)->toBe(0, 'Modul detail tidak dapat diparse: '.implode(' ', $keluaran));
 
         // Penanda regressi: kata kunci PHP tidak boleh menyelinap ke JavaScript.
         expect($naskah)->not->toMatch('/^\s*elseif\b/m')

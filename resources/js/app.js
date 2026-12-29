@@ -64,4 +64,10 @@ Alpine.directive('focus-trap', (el) => {
     observer.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
 });
 
-Alpine.start();
+// Mulai setelah semua modul halaman (Vite) selesai dieksekusi, supaya komponen
+// x-data yang memakai fungsi dari modul halaman menemukan globalnya.
+if (document.readyState === 'complete') {
+    Alpine.start();
+} else {
+    window.addEventListener('DOMContentLoaded', () => Alpine.start(), { once: true });
+}

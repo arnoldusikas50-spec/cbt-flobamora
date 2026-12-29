@@ -101,8 +101,8 @@ test('sinkron menulis nomor, tipe, konten, opsi, dan kunci dari item kisi-kisi',
 test('nomor yang sudah terisi tidak ditimpa dan dilaporkan apa adanya', function () {
     itemKartu($this->kartu, ['nomor' => 4, 'butir_soal' => '<p>Rencana kisi-kisi</p>']);
 
-    // Slot dihitung per (nomor, bucket jenis): PG #4 menempati slot PG #4,
-    // jadi butir kisi-kisi PG tidak boleh menimpanya.
+    // Nomor aktif unik per bank: PG #4 sudah menempati nomor 4, jadi butir
+    // kisi-kisi PG tidak boleh menimpanya.
     $punya = Question::create([
         'question_bank_id' => $this->bank->id,
         'question_type' => 'pg',
@@ -127,8 +127,8 @@ test('nomor yang sudah terisi tidak ditimpa dan dilaporkan apa adanya', function
 test('nomor yang sama pada bucket jenis berbeda tidak saling menutupi', function () {
     itemKartu($this->kartu, ['nomor' => 4, 'butir_soal' => '<p>Rencana kisi-kisi PG</p>']);
 
-    // Esai #4 dan PG #4 adalah dua slot berbeda (sama seperti editor butir),
-    // jadi sinkron tetap menulis PG #4 di samping Esai #4.
+    // Nomor aktif unik per bank: Esai #4 tetap di tempatnya, jadi PG hasil sinkron
+    // mendapat nomor bebas berikutnya (5) dan item kisi-kisi ditautkan ke sana.
     Question::create([
         'question_bank_id' => $this->bank->id,
         'question_type' => 'esai',
@@ -143,7 +143,12 @@ test('nomor yang sama pada bucket jenis berbeda tidak saling menutupi', function
         ->assertJsonPath('bertambah', 1)
         ->assertJsonPath('sudah_ada', 0);
 
-    expect(Question::where('question_bank_id', $this->bank->id)->count())->toBe(2)
+    $item = $this->kartu->items()->firstOrFail();
+    $soalPg = Question::findOrFail($item->soal_id);
+
+    expect(Question::where('question_bank_id', $this->bank->id)->orderBy('number')->pluck('number')->all())->toBe([4, 5])
+        ->and($soalPg->number)->toBe(5)
+        ->and($soalPg->question_type->value)->toBe('pg')
         ->and($this->bank->fresh()->total_questions)->toBe(2);
 });
 

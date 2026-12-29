@@ -11,9 +11,10 @@ use App\Models\KartusoalItem;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Services\AiKeyResolver;
+use App\Services\BankSoal\AiPromptService;
+use App\Services\BankSoal\AiQuestionFallback;
+use App\Services\BankSoal\AiQuestionNormalizer;
 use App\Services\DuplicateDetectorService;
-use App\Services\KunciBenarSalah;
-use App\Services\KunciMenjodohkan;
 use App\Services\QuestionAssetService;
 use App\Models\AppSetting;
 use Illuminate\Http\JsonResponse;
@@ -24,9 +25,9 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * AI bank soal: buat soal dari AI, simpan hasil AI, buat soal mirip, buat dari item
- * kartu soal, perbaiki pengecoh, validasi soal, dan parafrase — beserta seluruh
- * helper prompt/normalisasi/fallback-nya. Dipisah dari QuestionBankController;
- * nama rute dan URL tidak berubah.
+ * kartu soal, perbaiki pengecoh, validasi soal, dan parafrase. Prompt, normalisasi
+ * keluaran AI, dan generator template cadangan ada di App\Services\BankSoal.
+ * Nama rute dan URL tidak berubah.
  */
 class QuestionBankAiController extends Controller
 {
@@ -39,14 +40,26 @@ class QuestionBankAiController extends Controller
 
     protected QuestionAssetService $assets;
 
-    public function __construct(AiKeyResolver $aiKeys, QuestionAssetService $assets)
-    {
+    protected AiPromptService $prompt;
+
+    protected AiQuestionNormalizer $normalizer;
+
+    protected AiQuestionFallback $fallback;
+
+    public function __construct(
+        AiKeyResolver $aiKeys,
+        QuestionAssetService $assets,
+        AiPromptService $prompt,
+        AiQuestionNormalizer $normalizer,
+        AiQuestionFallback $fallback
+    ) {
         $this->aiKeys = $aiKeys;
         $this->assets = $assets;
+        $this->prompt = $prompt;
+        $this->normalizer = $normalizer;
+        $this->fallback = $fallback;
     }
-    /**
-     * Generate Questions with AI (CI4 Parity: cbtbanksoal/generate_ai)
-     */
+
     /**
      * Generate Questions with AI (CI4 Parity: cbtbanksoal/generate_ai)
      */
@@ -72,7 +85,7 @@ class QuestionBankAiController extends Controller
         }
 
         $jumlah = max(1, min(5, (int) ($request->input('jumlah_soal') ?? 1)));
-        $kesulitan = $this->normalizeAiDifficulty($request->input('tingkat_kesulitan', 2));
+        $kesulitan = $this->normalizer->normalizeAiDifficulty($request->input('tingkat_kesulitan', 2));
         $stimulus = (string) ($request->input('tipe_stimulus') ?? $request->input('jenis_stimulus') ?? 'kasus_kontekstual');
         $fokus = trim((string) ($request->input('fokus_kompetensi') ?? ''));
         $indikator = trim((string) ($request->input('indikator') ?? ''));
@@ -180,13 +193,13 @@ class QuestionBankAiController extends Controller
             $tujuanIdEfektif = (int) $kartuMeta['tujuan_id'];
         }
 
-        $prompt = $this->buildAiQuestionPrompt(
+        $prompt = $this->prompt->buildAiQuestionPrompt(
             $mapelNama,
             $topik,
             $tipe,
             $jumlah,
             $kesulitan,
-            $this->aiStimulusLabel($stimulus),
+            $this->prompt->aiStimulusLabel($stimulus),
             $fokus,
             $subtipePg2,
             [
@@ -221,7 +234,7 @@ class QuestionBankAiController extends Controller
         } else {
             try {
                 $items = $this->callGeminiJson($apiKey, $prompt, $aiModelChoice, $referenceImagePart);
-                $preview = $this->normalizeAiItems($items, $tipe, $jumlah, $subtipePg2, $interactionType, $hotspotImageUrl);
+                $preview = $this->normalizer->normalizeAiItems($items, $tipe, $jumlah, $subtipePg2, $interactionType, $hotspotImageUrl);
                 if ($referenceImageUrl !== null && ! empty($preview)) {
                     $refFigure = '<figure class="ai-visual-figure" style="margin:8px 0;text-align:center;">'
                         .'<img src="'.e($referenceImageUrl).'" alt="Gambar stimulus referensi" style="max-width:100%;height:auto;border-radius:8px;border:1px solid #e2e8f0;" />'
@@ -265,7 +278,7 @@ class QuestionBankAiController extends Controller
         // Fallback: generator template agar editor tetap terisi saat AI belum siap.
         if (empty($preview)) {
             $usedFallback = true;
-            $preview = $this->fallbackAiItems($mapelNama, $topik, $tipe, $jumlah, $kesulitan, $subtipePg2, $interactionType, $hotspotImageUrl, $stimulus);
+            $preview = $this->fallback->fallbackAiItems($mapelNama, $topik, $tipe, $jumlah, $kesulitan, $subtipePg2, $interactionType, $hotspotImageUrl, $stimulus);
         }
 
         // Setiap hasil generate dicatat untuk audit, termasuk saat jatuh ke template.
@@ -407,10 +420,10 @@ class QuestionBankAiController extends Controller
                     $question->number = $numbering->allocateAvailableNumber($bankId, $currentMaxNumber);
                 }
 
-                $itemStimulus = $this->sanitizeAiHtml(trim((string) ($item['stimulus'] ?? '')));
+                $itemStimulus = $this->normalizer->sanitizeAiHtml(trim((string) ($item['stimulus'] ?? '')));
 
                 $question->question_type = $qType;
-                $question->content = $this->sanitizeAiHtml((string) ($item['soal'] ?? '<p>Butir soal AI</p>'));
+                $question->content = $this->normalizer->sanitizeAiHtml((string) ($item['soal'] ?? '<p>Butir soal AI</p>'));
                 if ($linkStimulusGroup && $idx > 0 && $firstSavedParentId !== null) {
                     $question->parent_id = $firstSavedParentId;
                     $question->stimulus = null;
@@ -454,7 +467,7 @@ class QuestionBankAiController extends Controller
 
                 // Struktur options & answer_key menyesuaikan tipe soal sehingga
                 // butir hasil AI dapat dibuka kembali dengan benar di editor.
-                $peta = $this->mapAiItemForStorage($tipe, $item, $bentukPg2);
+                $peta = $this->normalizer->mapAiItemForStorage($tipe, $item, $bentukPg2);
                 if ($peta === null) {
                     // Kunci AI tidak menunjuk opsi yang terisi: butir tidak bisa dinilai.
                     $dilewati++;
@@ -563,7 +576,7 @@ class QuestionBankAiController extends Controller
         }
 
         if ($tipe === 1 || ($tipe === 2 && $bentukPg2 === 'pgkk')) {
-            $terisi = $this->opsiTerisi($options);
+            $terisi = $this->normalizer->opsiTerisi($options);
             $minimum = $tipe === 1 ? 3 : 2;
             if (count($terisi) < $minimum) {
                 return 'opsi terisi kurang dari '.$minimum;
@@ -576,7 +589,7 @@ class QuestionBankAiController extends Controller
                 return 'opsi duplikat';
             }
         } elseif ($tipe === 2) {
-            $terisi = $this->opsiTerisi($options);
+            $terisi = $this->normalizer->opsiTerisi($options);
             if (count($terisi) < 3) {
                 return 'opsi terisi kurang dari 3';
             }
@@ -681,215 +694,6 @@ class QuestionBankAiController extends Controller
     }
 
     /**
-     * Normalisasi tingkat kesulitan AI menjadi skala 1..3.
-     * Menerima angka, kata (mudah/sedang/sulit), maupun kode Bloom (C1..C6).
-     */
-    private function normalizeAiDifficulty(mixed $value): int
-    {
-        if (is_numeric($value)) {
-            return max(1, min(3, (int) $value));
-        }
-
-        return match (strtolower(trim((string) $value))) {
-            'mudah', 'rendah', 'dasar', 'low', 'c1', 'c2' => 1,
-            'sulit', 'sukar', 'tinggi', 'hots', 'high', 'c5', 'c6' => 3,
-            default => 2,
-        };
-    }
-
-    /**
-     * Label stimulus (bahasa manusia) yang disuntikkan ke prompt AI.
-     */
-    private function aiStimulusLabel(string $key): string
-    {
-        return match (strtolower(trim($key))) {
-            'data_tabel', 'data_tabel_infografis' => 'Tabel Data & Statistika (wajib menyajikan tabel HTML rapi berjudul dan bersumber)',
-            'grafik_diagram_svg' => 'Grafik / Diagram Vektor (wajib inline SVG dengan label nilai pada setiap data)',
-            'teks_narasi', 'teks_info_dialog_grafik' => 'Teks Informasi, Narasi Ilmiah, atau Dialog Faktual',
-            'teks_fiksi_sastra' => 'Teks Fiksi / Sastra',
-            default => 'Kasus Kontekstual Dunia Nyata',
-        };
-    }
-
-    /**
-     * Susun prompt Gemini sesuai tipe soal 1..5 (parity CI4 constructPrompt).
-     */
-    private function buildAiQuestionPrompt(
-        string $mapel,
-        string $topik,
-        int $tipe,
-        int $jumlah,
-        int $kesulitan,
-        string $stimulusLabel,
-        string $fokus = '',
-        string $subtipePg2 = 'pgk',
-        array $opsi = []
-    ): string {
-        $bloomMap = [
-            'C1' => 'C1 (Mengingat — menyebutkan/mengidentifikasi fakta atau definisi)',
-            'C2' => 'C2 (Memahami — menjelaskan, menafsirkan, atau menyimpulkan)',
-            'C3' => 'C3 (Menerapkan — menggunakan konsep/prosedur pada situasi baru)',
-            'C4' => 'C4 (Menganalisis — menguraikan hubungan, sebab-akibat, atau struktur)',
-            'C5' => 'C5 (Mengevaluasi — menilai, membandingkan argumen, atau mengambil keputusan)',
-            'C6' => 'C6 (Mencipta — merancang solusi, hipotesis, atau gagasan baru)',
-        ];
-        $bloomCode = strtoupper(trim((string) ($opsi['bloom_level'] ?? '')));
-        $bloom = $bloomMap[$bloomCode]
-            ?? ([1 => $bloomMap['C2'], 2 => $bloomMap['C4'], 3 => $bloomMap['C5']][$kesulitan] ?? $bloomMap['C4']);
-
-        $level = [1 => 'Rendah / Mudah', 2 => 'Sedang / Standar Nasional', 3 => 'Tinggi / HOTS'][$kesulitan] ?? 'Sedang / Standar Nasional';
-        $materi = $topik !== '' ? $topik : ('materi umum mata pelajaran '.$mapel);
-
-        $levelAkmRaw = (string) ($opsi['level_akm'] ?? 'otomatis');
-        $levelAkmLabel = match ($levelAkmRaw) {
-            'L1' => 'L1 — Pemahaman (menemukan/menginterpretasi informasi tersurat)',
-            'L2' => 'L2 — Penerapan (mengaplikasikan konsep pada konteks)',
-            'L3' => 'L3 — Penalaran (menganalisis, mengevaluasi, dan menyimpulkan secara mendalam)',
-            default => "Otomatis mengikuti level Bloom {$bloomCode}",
-        };
-
-        $konteksAkmRaw = (string) ($opsi['konteks_akm'] ?? 'otomatis');
-        $konteksAkmLabel = match ($konteksAkmRaw) {
-            'personal' => 'Personal (kehidupan sehari-hari, hobi, sekolah, keluarga)',
-            'sosial_budaya' => 'Sosial Budaya (masyarakat, budaya, lingkungan sosial, kewarganegaraan)',
-            'saintifik' => 'Saintifik (fenomena alam, sains, teknologi, data empiris)',
-            default => 'Campuran seimbang antara konteks Personal, Sosial Budaya, dan Saintifik',
-        };
-
-        $modeSoal = (string) ($opsi['mode_soal'] ?? 'akm');
-        $modeLabel = match ($modeSoal) {
-            'akm' => 'Asesmen Nasional / AKM (wajib memuat stimulus kontekstual bermakna dengan pertanyaan berbasis penalaran)',
-            'hots' => 'HOTS / Penalaran Tingkat Tinggi (menuntut transfer konsep, analisis multi-langkah, atau evaluasi kritis)',
-            default => 'Reguler / Standar Sekolah (ringkas, jelas, kontekstual, langsung menguji indikator)',
-        };
-
-        $isEnglishSubject = str_contains(mb_strtolower($mapel), 'inggris') || str_contains(mb_strtolower($mapel), 'english');
-        $bahasaInstruksi = $isEnglishSubject
-            ? 'Karena mata pelajaran adalah Bahasa Inggris, seluruh teks stimulus, pertanyaan, dan opsi jawaban WAJIB ditulis dalam Bahasa Inggris yang alami dan gramatikal (kecuali jika indikator secara eksplisit meminta terjemahan).'
-            : 'Gunakan Bahasa Indonesia baku (EYD V), jelas, komunikatif, dan tidak ambigu.';
-
-        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan (Assessment Specialist) Kurikulum Merdeka & Asesmen Nasional (AKM), mengikuti Kepka BSKAP Kemendikdasmen No. 046/H/KR/2025.\n\n";
-        $prompt .= "TUGAS: Buat {$jumlah} butir soal berkualitas tinggi yang TEPAT MENGUKUR indikator berikut.\n";
-        $prompt .= "- Mata Pelajaran: {$mapel}\n";
-        if (! empty($opsi['tingkat'])) {
-            $prompt .= "- Tingkat / Kelas: Kelas {$opsi['tingkat']}\n";
-        }
-        if (! empty($opsi['fase'])) {
-            $faseLabel = match (strtoupper($opsi['fase'])) {
-                'D' => 'Fase D (SMP/MTs)',
-                'E' => 'Fase E (SMA/MA/SMK Kelas X)',
-                'F' => 'Fase F (SMA/MA/SMK Kelas XI–XII)',
-                default => 'Fase '.$opsi['fase'],
-            };
-            $prompt .= "- Fase: {$faseLabel}\n";
-            $prompt .= "- Capaian Pembelajaran: acu CP {$faseLabel} untuk mata pelajaran ini; soal harus di dalam lingkup CP fase tersebut.\n";
-        }
-        $prompt .= "- Topik / Materi: {$materi}\n";
-        if (! empty($opsi['tujuan_pembelajaran'])) {
-            $prompt .= "- Tujuan Pembelajaran (TP — acuan kompetensi utama): {$opsi['tujuan_pembelajaran']}\n";
-        }
-        if (! empty($opsi['indikator'])) {
-            $prompt .= "- Indikator Soal (WAJIB diukur secara spesifik oleh butir ini): {$opsi['indikator']}\n";
-        }
-        $prompt .= "- Taksonomi Bloom / Kesulitan: {$bloom} ({$level})\n";
-        $prompt .= "- Level AKM: {$levelAkmLabel}\n";
-        $prompt .= "- Konteks AKM: {$konteksAkmLabel}\n";
-        $prompt .= "- Mode Soal: {$modeLabel}\n";
-        $prompt .= "- Jenis Stimulus: {$stimulusLabel}\n";
-        if ($fokus !== '') {
-            $prompt .= "- Fokus Kompetensi: {$fokus}\n";
-        }
-
-        $prompt .= "\nSTANDAR KUALITAS:\n";
-        $prompt .= "1. PISAHKAN 'stimulus' dan 'soal':\n";
-        $prompt .= "   - Properti 'stimulus': berisi teks wacana, kasus, tabel, data, atau kutipan kontekstual dalam HTML rapi (tanpa kalimat pertanyaan) sesuai jenis stimulus ({$stimulusLabel}) dan konteks ({$konteksAkmLabel}). Jika soal tidak memerlukan wacana/konteks tambahan, isi dengan string kosong \"\".\n";
-        $prompt .= "   - Properti 'soal': berisi HANYA kalimat pertanyaan atau perintah inti dalam HTML (misal <p>...</p>), TANPA mengulang teks stimulus.\n";
-        $prompt .= "2. Soal HARUS mengukur ketercapaian Tujuan Pembelajaran (TP) dan Indikator Soal yang diberikan secara tepat, serta menggunakan kata kerja operasional sesuai {$bloom}.\n";
-        $prompt .= "3. Pengecoh (distractor) harus logis, homogen, panjang kalimatnya seimbang dengan kunci jawaban, dan mewakili miskonsepsi yang realistis.\n";
-        $prompt .= "4. {$bahasaInstruksi}\n\n";
-
-        if (! empty($opsi['has_reference_image'])) {
-            $prompt .= "GAMBAR REFERENSI TERLAMPIR (MULTIMODAL):\n";
-            $prompt .= "- Guru telah melampirkan sebuah gambar stimulus (foto, diagram, grafik, atau tabel).\n";
-            $prompt .= "- Analisis isi gambar tersebut secara cermat dan susun pertanyaan yang SECARA LANGSUNG menguji pemahaman/analisis siswa terhadap gambar tersebut.\n";
-            $prompt .= "- Jangan mengarang angka, label, atau objek yang tidak terlihat pada gambar.\n";
-            $prompt .= "- Karena gambar referensi akan otomatis disematkan di atas stimulus, isi properti 'stimulus' dengan konteks pengantar singkat (jika perlu) tanpa menyisipkan tag <img> palsu.\n\n";
-        }
-
-        if (! empty($opsi['sertakan_visual'])) {
-            $prompt .= "PANDUAN VISUAL OTOMATIS (gambar, ilustrasi, diagram, grafik, tabel, atau foto):\n";
-            $prompt .= "- Evaluasi apakah setiap butir soal membutuhkan elemen visual agar lebih jelas, kontekstual, dan autentik.\n";
-            $prompt .= "- Jika butuh TABEL DATA: sajikan HTML <table> rapi (border, header jelas, judul, dan satuan) di dalam 'stimulus'.\n";
-            $prompt .= "- Jika butuh GRAFIK / DIAGRAM / SKEMA / BANGUN GEOMETRI: sajikan satu blok inline <svg viewBox=\"0 0 720 420\" width=\"100%\" style=\"max-width:720px;height:auto;display:block;margin:10px auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;font-family:system-ui,-apple-system,sans-serif;\" xmlns=\"http://www.w3.org/2000/svg\">...</svg> di dalam 'stimulus' dengan tata letak lega, anti-tabrakan teks, panah jelas (<marker>), dan legenda bawah bila label panjang.\n";
-            $prompt .= "- Jika butuh FOTO / ILUSTRASI REALISTIS (mis. anatomi, peta, alat laboratorium, fenomena alam, adegan cerita): isi properti opsional \"image_prompt\" (deskripsi visual singkat dan jelas dalam Bahasa Inggris, tanpa teks panjang di dalam gambar) dan \"image_alt\" (deskripsi singkat Bahasa Indonesia).\n";
-            $prompt .= "- Jika soal tidak memerlukan visual tambahan, jangan memaksakan visual dan biarkan \"image_prompt\" kosong.\n\n";
-        }
-
-        if (str_contains(mb_strtolower($stimulusLabel), 'inline svg') || ! empty($opsi['sertakan_visual'])) {
-            $prompt .= "ATURAN KERAPIAN & ANTI-TABRAKAN SVG (WAJIB DIPATUHI):\n";
-            $prompt .= "1. Gunakan kanvas lega viewBox=\"0 0 720 420\" (tinggi boleh ditambah hingga 480 bila ada legenda bawah) dengan margin luar minimal 36px.\n";
-            $prompt .= "2. JUDUL diagram wajib di tengah atas (x=\"360\" y=\"32\", font-size=\"16\", font-weight=\"700\", text-anchor=\"middle\").\n";
-            $prompt .= "3. Setiap garis/panah penghubung pada diagram alir/proses/siklus WAJIB memiliki kepala panah (<defs><marker ... markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">) agar arah aliran jelas.\n";
-            $prompt .= "4. DILARANG menumpuk teks di atas garis, panah, atau border kotak. Jaga jarak vertikal minimal 40px antara kotak dan kurva/label.\n";
-            $prompt .= "5. Untuk label panjang (>22 karakter), JANGAN ditaruh berdesakan di antara dua kotak! Gunakan penanda ringkas bernomor (1), (2), (3), (4) dengan badge putih/lingkaran kecil di tengah panah, lalu tuliskan keterangan lengkapnya secara rapi di baris legenda di bagian bawah SVG.\n";
-            $prompt .= "6. Gunakan paint-order=\"stroke\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linejoin=\"round\" pada setiap <text> label garis agar 100% terbaca.\n";
-            $prompt .= "7. Elemen yang diizinkan: <svg>, <defs>, <marker>, <rect>, <circle>, <ellipse>, <line>, <polyline>, <polygon>, <path>, <text>, <tspan>, <g>. DILARANG memakai <script>, <foreignObject>, on*, atau tautan eksternal.\n";
-            $prompt .= "8. Pastikan pertanyaan pada properti 'soal' benar-benar membutuhkan pembacaan/analisis dari diagram SVG tersebut.\n\n";
-        }
-
-        $prompt .= $this->aiTypeFormatInstruction($tipe, $subtipePg2)."\n\n";
-
-        $interactionType = (string) ($opsi['interaction_type'] ?? '');
-        if ($interactionType === 'numberline') {
-            $prompt .= "MODE INTERAKTIF AKM: NUMBER LINE (GARIS BILANGAN).\n"
-                ."Setiap objek JSON WAJIB menyertakan properti 'interaction_data' berisi: "
-                ."{\"min\":0,\"max\":100,\"step\":5,\"correct_value\":45,\"tolerance\":0} (sesuaikan rentang angka & kunci dengan pertanyaan).\n"
-                ."Pertanyaan harus meminta siswa menentukan/menempatkan nilai tepat pada garis bilangan.\n\n";
-        } elseif ($interactionType === 'hotspot') {
-            $imgHint = ! empty($opsi['hotspot_image_url']) ? $opsi['hotspot_image_url'] : 'https://placehold.co/600x360?text=Gambar+Hotspot';
-            $prompt .= "MODE INTERAKTIF AKM: HOTSPOT (KLIK AREA PADA GAMBAR).\n"
-                ."Setiap objek JSON WAJIB menyertakan properti 'interaction_data' berisi: "
-                ."{\"image_url\":\"{$imgHint}\",\"regions\":[{\"id\":\"r1\",\"shape\":\"rect\",\"coords\":[30,30,140,110]},{\"id\":\"r2\",\"shape\":\"rect\",\"coords\":[180,30,290,110]},{\"id\":\"r3\",\"shape\":\"rect\",\"coords\":[330,30,440,110]}],\"correct_region\":\"r1\"}.\n"
-                ."Pertanyaan harus meminta siswa mengklik area/bagian tertentu pada gambar.\n\n";
-        }
-
-        $prompt .= "ATURAN OUTPUT:\n";
-        $prompt .= "1. Balas HANYA JSON array valid berisi {$jumlah} objek.\n";
-        $prompt .= "2. JANGAN sertakan teks pembuka, penjelasan, atau markdown triple backticks.\n";
-
-        return $prompt;
-    }
-
-    /**
-     * Instruksi format JSON per tipe soal.
-     */
-    private function aiTypeFormatInstruction(int $tipe, string $subtipePg2 = 'pgk'): string
-    {
-        return match (true) {
-            $tipe === 2 && $subtipePg2 === 'pgkk' => "TIPE SOAL: PG Kompleks Benar/Salah (setiap pernyataan dinilai terpisah).\n"
-                ."Setiap objek berisi 'stimulus' (teks/konteks HTML atau \"\"), 'soal' (pertanyaan inti HTML), dan 4-5 pernyataan pada 'opsi'.\n"
-                ."FORMAT JSON: [{\"stimulus\":\"<p>Teks stimulus...</p>\",\"soal\":\"<p>Pertanyaan inti...</p>\",\"opsi\":{\"a\":\"Pernyataan 1\",\"b\":\"Pernyataan 2\",\"c\":\"Pernyataan 3\",\"d\":\"Pernyataan 4\",\"e\":\"Pernyataan 5\"},\"jawaban\":{\"a\":\"B\",\"b\":\"S\",\"c\":\"B\",\"d\":\"S\",\"e\":\"B\"}}]\n"
-                ."PENTING: 'jawaban' WAJIB objek yang memetakan SETIAP huruf opsi ke \"B\" (benar) atau \"S\" (salah); tidak boleh ada huruf yang terlewat, dan jangan isi seluruhnya dengan \"B\".",
-            $tipe === 2 => "TIPE SOAL: PG Kompleks (pilih beberapa jawaban benar, minimal 2 kunci).\n"
-                ."Setiap objek berisi 'stimulus' (teks/konteks HTML atau \"\"), 'soal' (pertanyaan inti HTML), dan 4-5 pernyataan pada 'opsi'.\n"
-                ."FORMAT JSON: [{\"stimulus\":\"<p>Teks stimulus...</p>\",\"soal\":\"<p>Pertanyaan inti...</p>\",\"opsi\":{\"a\":\"Pernyataan 1\",\"b\":\"Pernyataan 2\",\"c\":\"Pernyataan 3\",\"d\":\"Pernyataan 4\",\"e\":\"Pernyataan 5\"},\"jawaban\":[\"a\",\"c\"]}]\n"
-                ."PENTING: 'jawaban' WAJIB array huruf opsi yang benar (2-4 huruf).",
-            $tipe === 3 => "TIPE SOAL: Menjodohkan.\n"
-                ."Sajikan 'stimulus' (jika ada), 'soal' (perintah inti), dan 4-5 pasangan yang saling berkaitan.\n"
-                .'FORMAT JSON: [{"stimulus":"<p>Teks stimulus...</p>","soal":"<p>Pasangkan istilah berikut...</p>","pairs":[{"kiri":"Istilah A","kanan":"Pasangan A"}]}]',
-            $tipe === 4 => "TIPE SOAL: Isian Singkat.\n"
-                ."KETENTUAN: Jawaban WAJIB terdiri dari TEPAT SATU KATA, singkat dan presisi.\n"
-                .'FORMAT JSON: [{"stimulus":"<p>Teks stimulus...</p>","soal":"<p>Pertanyaan inti...</p>","jawaban":"satu kata"}]',
-            $tipe === 5 => "TIPE SOAL: Uraian / Esai.\n"
-                ."KETENTUAN: 'jawaban' berisi uraian jawaban dalam HTML; JANGAN sertakan rubrik atau pedoman penskoran.\n"
-                .'FORMAT JSON: [{"stimulus":"<p>Teks stimulus...</p>","soal":"<p>Pertanyaan inti...</p>","jawaban":"<p>uraian jawaban</p>"}]',
-            default => "TIPE SOAL: Pilihan Ganda (A-E).\n"
-                ."ATURAN: Sebarkan kunci jawaban secara merata di antara a/b/c/d/e, jangan selalu 'c'.\n"
-                .'FORMAT JSON: [{"stimulus":"<p>Teks stimulus...</p>","soal":"<p>Pertanyaan inti...</p>","opsi_a":"...","opsi_b":"...","opsi_c":"...","opsi_d":"...","opsi_e":"...","jawaban":"b"}]',
-        };
-    }
-
-    /**
      * Panggil Gemini dan uraikan hasilnya menjadi array butir soal.
      * Retry mengikuti konfigurasi ai.gemini.*; melempar exception bila gagal.
      */
@@ -943,7 +747,7 @@ class QuestionBankAiController extends Controller
                             ->filter(fn ($item) => is_string($item) && $item !== '')
                             ->implode('')
                         : (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
-                    $items = $this->parseAiJson($text);
+                    $items = $this->normalizer->parseAiJson($text);
                     if (! empty($items)) {
                         return $items;
                     }
@@ -988,116 +792,6 @@ class QuestionBankAiController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Gagal mencatat ai_generation_logs: '.$e->getMessage());
         }
-    }
-
-    /**
-     * Uraikan teks JSON dari AI (toleran terhadap markdown fence & pembungkus objek).
-     */
-    private function parseAiJson(string $text): array
-    {
-        $text = trim($text);
-        if ($text === '') {
-            return [];
-        }
-
-        $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', $text) ?? $text;
-
-        $decoded = json_decode($text, true);
-        if (! is_array($decoded)) {
-            $start = strpos($text, '[');
-            $end = strrpos($text, ']');
-            if ($start !== false && $end !== false && $end > $start) {
-                $decoded = json_decode(substr($text, $start, $end - $start + 1), true);
-            }
-        }
-
-        if (! is_array($decoded)) {
-            return [];
-        }
-
-        if (isset($decoded['items']) && is_array($decoded['items'])) {
-            return $decoded['items'];
-        }
-        if (isset($decoded['preview']) && is_array($decoded['preview'])) {
-            return $decoded['preview'];
-        }
-        if (isset($decoded['soal'])) {
-            return [$decoded];
-        }
-
-        return array_values(array_filter($decoded, 'is_array'));
-    }
-
-    /**
-     * Normalisasi keluaran AI ke format baku per tipe (kontrak sama dengan view editor).
-     */
-    private function normalizeAiItems(
-        array $items,
-        int $tipe,
-        int $jumlah,
-        string $subtipePg2 = 'pgk',
-        string $interactionType = '',
-        string $hotspotImageUrl = ''
-    ): array {
-        $normalized = [];
-
-        foreach ($items as $item) {
-            if (! is_array($item)) {
-                continue;
-            }
-
-            $stimulus = $this->sanitizeAiHtml(trim((string) ($item['stimulus'] ?? $item['wacana'] ?? '')));
-            $soal = $this->sanitizeAiHtml(trim((string) ($item['soal'] ?? $item['question'] ?? '')));
-            if ($soal === '') {
-                continue;
-            }
-
-            // Fallback jika model membungkus stimulus di awal 'soal' dengan <div class="stimulus">...</div>
-            if ($stimulus === '' && preg_match('/^\s*<div[^>]*class=["\'][^"\']*stimulus[^"\']*["\'][^>]*>(.*?)<\/div>\s*(.*)$/is', $soal, $m)) {
-                $stimulus = trim($m[1]);
-                $remainingSoal = trim($m[2]);
-                if ($remainingSoal !== '') {
-                    $soal = $remainingSoal;
-                }
-            }
-
-            $entry = match (true) {
-                $tipe === 2 && $subtipePg2 === 'pgkk' => $this->normalizeAiPgkkItem($item, $soal),
-                $tipe === 2 => $this->normalizeAiPgkItem($item, $soal),
-                $tipe === 3 => $this->normalizeAiMatchingItem($item, $soal),
-                $tipe === 4 => ['soal' => $soal, 'jawaban' => $this->firstWord((string) ($item['jawaban'] ?? ''))],
-                $tipe === 5 => ['soal' => $soal, 'jawaban' => (string) ($item['jawaban'] ?? '')],
-                default => $this->normalizeAiPgItem($item, $soal),
-            };
-            // Butir yang kuncinya tidak cocok dengan opsi tidak dibawa ke pratinjau.
-            if ($entry === null) {
-                continue;
-            }
-            $entry['stimulus'] = $stimulus;
-
-            $imgPrompt = trim((string) ($item['image_prompt'] ?? ''));
-            if ($imgPrompt !== '') {
-                $entry['image_prompt'] = mb_substr($imgPrompt, 0, 500);
-                $entry['image_alt'] = mb_substr(trim(strip_tags((string) ($item['image_alt'] ?? 'Ilustrasi soal'))), 0, 160);
-            }
-
-            $effInteractionType = $interactionType !== ''
-                ? $interactionType
-                : strtolower(trim((string) ($item['interaction_type'] ?? '')));
-            if (in_array($effInteractionType, ['numberline', 'hotspot'], true)) {
-                $rawInteractionData = is_array($item['interaction_data'] ?? null) ? $item['interaction_data'] : [];
-                $entry['interaction_type'] = $effInteractionType;
-                $entry['interaction_data'] = $this->normalizeAiInteractionData($effInteractionType, $rawInteractionData, $hotspotImageUrl);
-            }
-
-            $normalized[] = $entry;
-
-            if (count($normalized) >= $jumlah) {
-                break;
-            }
-        }
-
-        return $normalized;
     }
 
     /**
@@ -1149,455 +843,6 @@ class QuestionBankAiController extends Controller
             Log::warning('AI image generation gagal: '.$e->getMessage());
 
             return null;
-        }
-    }
-
-    /**
-     * Bersihkan HTML/SVG hasil AI dari tag & atribut berbahaya sambil tetap
-     * mengizinkan elemen vektor inline SVG aman (<svg>, <rect>, <circle>, <path>, <text>, dsb.).
-     */
-    private function sanitizeAiHtml(string $html): string
-    {
-        if ($html === '') {
-            return '';
-        }
-
-        $clean = preg_replace('/<\s*(script|iframe|object|embed|foreignObject)\b[^>]*>.*?<\s*\/\s*\1\s*>/is', '', $html) ?? $html;
-        $clean = preg_replace('/<\s*(script|iframe|object|embed|foreignObject)\b[^>]*\/?>/is', '', $clean) ?? $clean;
-        // Hapus event handler inline seperti onclick=..., onload=...
-        $clean = preg_replace('/\s+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean) ?? $clean;
-        // Hapus skema javascript: atau vbscript: pada href/src/xlink:href
-        $clean = preg_replace('/\s+(href|src|xlink:href)\s*=\s*(["\']?)\s*(?:javascript|vbscript):[^"\'>\s]*\2/i', '', $clean) ?? $clean;
-
-        // Rapikan tampilan inline SVG (font konsisten, responsif, dan halo putih pada label agar tidak terpotong garis).
-        if (stripos($clean, '<svg') !== false) {
-            $clean = $this->polishAiSvg($clean);
-        }
-
-        return trim($clean);
-    }
-
-    /**
-     * Post-processing ringan pada SVG hasil AI agar lebih rapi dan teks tidak terpotong garis.
-     */
-    private function polishAiSvg(string $html): string
-    {
-        return preg_replace_callback('/<svg\b([^>]*)>(.*?)<\/svg>/is', function (array $m): string {
-            $attrs = $m[1];
-            $inner = $m[2];
-
-            // Pastikan font modern & lebar responsif tanpa menimpa style khusus yang sudah ada.
-            if (preg_match('/\bstyle\s*=\s*(["\'])(.*?)\1/i', $attrs, $sm)) {
-                $style = rtrim(trim($sm[2]), ';');
-                if (! str_contains(strtolower($style), 'font-family')) {
-                    $style .= ';font-family:system-ui,-apple-system,Segoe UI,sans-serif';
-                }
-                if (! str_contains(strtolower($style), 'max-width')) {
-                    $style .= ';max-width:100%';
-                }
-                if (! str_contains(strtolower($style), 'height:')) {
-                    $style .= ';height:auto';
-                }
-                $attrs = str_replace($sm[0], 'style="'.$style.'"', $attrs);
-            } else {
-                $attrs .= ' style="max-width:100%;height:auto;display:block;margin:10px auto;font-family:system-ui,-apple-system,Segoe UI,sans-serif;"';
-            }
-
-            // Beri halo putih halus pada <text> berwarna gelap yang belum memiliki stroke
-            // sehingga label tetap jelas walaupun berdekatan dengan garis atau kurva.
-            $inner = preg_replace_callback('/<text\b([^>]*)>/i', function (array $tm): string {
-                $tAttrs = $tm[1];
-                if (preg_match('/\bstroke\s*=/i', $tAttrs)) {
-                    return $tm[0];
-                }
-                if (preg_match('/\bfill\s*=\s*["\']\s*(#fff(?:fff)?|white|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\))\s*["\']/i', $tAttrs)) {
-                    return $tm[0];
-                }
-
-                return '<text'.$tAttrs.' paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">';
-            }, $inner) ?? $inner;
-
-            return '<svg'.$attrs.'>'.$inner.'</svg>';
-        }, $html) ?? $html;
-    }
-
-    private function normalizeAiInteractionData(string $type, array $raw, string $hotspotImageUrl = ''): array
-    {
-        if ($type === 'numberline') {
-            $min = (float) ($raw['min'] ?? 0);
-            $max = (float) ($raw['max'] ?? 100);
-            if ($max <= $min) {
-                $max = $min + 100;
-            }
-            $step = max(0.01, (float) ($raw['step'] ?? 1));
-            $correct = (float) ($raw['correct_value'] ?? (($min + $max) / 2));
-            $tolerance = max(0.0, (float) ($raw['tolerance'] ?? 0));
-
-            return [
-                'min' => $min,
-                'max' => $max,
-                'step' => $step,
-                'correct_value' => $correct,
-                'tolerance' => $tolerance,
-            ];
-        }
-
-        $imageUrl = trim((string) ($hotspotImageUrl !== '' ? $hotspotImageUrl : ($raw['image_url'] ?? '')));
-        $regions = [];
-        foreach ((array) ($raw['regions'] ?? []) as $idx => $r) {
-            if (! is_array($r)) {
-                continue;
-            }
-            $coords = is_array($r['coords'] ?? null) ? $r['coords'] : [20 + ($idx * 120), 20, 110 + ($idx * 120), 100];
-            $regions[] = [
-                'id' => trim((string) ($r['id'] ?? ('r'.($idx + 1)))) ?: ('r'.($idx + 1)),
-                'shape' => 'rect',
-                'coords' => [
-                    (int) ($coords[0] ?? 20),
-                    (int) ($coords[1] ?? 20),
-                    (int) ($coords[2] ?? 120),
-                    (int) ($coords[3] ?? 100),
-                ],
-            ];
-        }
-        if (empty($regions)) {
-            $regions = [
-                ['id' => 'r1', 'shape' => 'rect', 'coords' => [30, 30, 130, 110]],
-                ['id' => 'r2', 'shape' => 'rect', 'coords' => [170, 30, 270, 110]],
-                ['id' => 'r3', 'shape' => 'rect', 'coords' => [310, 30, 410, 110]],
-            ];
-        }
-        $correctRegion = trim((string) ($raw['correct_region'] ?? ($regions[0]['id'] ?? 'r1')));
-
-        return [
-            'image_url' => $imageUrl,
-            'regions' => $regions,
-            'correct_region' => $correctRegion,
-        ];
-    }
-
-    /**
-     * Opsi huruf A–E yang benar-benar terisi (teksnya tidak kosong).
-     *
-     * @return array<string, string> huruf besar => teks
-     */
-    private function opsiTerisi(array $opsi): array
-    {
-        $terisi = [];
-        foreach (['A', 'B', 'C', 'D', 'E'] as $L) {
-            $teks = trim(strip_tags((string) ($opsi[$L] ?? $opsi[strtolower($L)] ?? '')));
-            if ($teks !== '') {
-                $terisi[$L] = $teks;
-            }
-        }
-
-        return $terisi;
-    }
-
-    /**
-     * Kunci PG tunggal wajib menunjuk opsi yang terisi. Huruf kosong atau di luar
-     * A–E menghasilkan null supaya butir tidak tersimpan dengan kunci tanpa opsi.
-     */
-    private function kunciPgSah(array $opsi, mixed $kunci): ?string
-    {
-        $huruf = strtoupper(substr((string) preg_replace('/[^a-eA-E]/', '', (string) $kunci), 0, 1));
-
-        return isset($this->opsiTerisi($opsi)[$huruf]) ? $huruf : null;
-    }
-
-    /**
-     * Kunci PGK: hanya huruf yang opsinya terisi, tanpa duplikat. Null bila
-     * tersisa kurang dari dua kunci sah, karena PGK butuh minimal dua jawaban.
-     */
-    private function kunciPgkSah(array $opsi, mixed $keys): ?array
-    {
-        $terisi = $this->opsiTerisi($opsi);
-        $diminta = is_string($keys) ? (preg_split('/[^a-eA-E]+/', $keys) ?: []) : (array) $keys;
-
-        $sah = [];
-        foreach ($diminta as $k) {
-            $huruf = strtoupper(trim((string) $k));
-            if (isset($terisi[$huruf]) && ! in_array($huruf, $sah, true)) {
-                $sah[] = $huruf;
-            }
-        }
-
-        return count($sah) >= 2 ? $sah : null;
-    }
-
-    private function normalizeAiPgItem(array $item, string $soal): ?array
-    {
-        $source = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
-        $opsi = [];
-        foreach (['a', 'b', 'c', 'd', 'e'] as $k) {
-            $opsi[$k] = (string) ($item['opsi_'.$k] ?? $source[$k] ?? $source[strtoupper($k)] ?? '');
-        }
-
-        $kunci = $this->kunciPgSah($opsi, $item['jawaban'] ?? '');
-
-        return $kunci === null ? null : [
-            'soal' => $soal,
-            'opsi_a' => $opsi['a'],
-            'opsi_b' => $opsi['b'],
-            'opsi_c' => $opsi['c'],
-            'opsi_d' => $opsi['d'],
-            'opsi_e' => $opsi['e'],
-            'jawaban' => strtolower($kunci),
-        ];
-    }
-
-    /**
-     * Butir AI bentuk Benar/Salah: status B/S untuk setiap pernyataan yang terisi.
-     * Kunci dikembalikan sebagai peta huruf → B/S supaya pratinjau editor dan
-     * mapAiItemForStorage memakai bentuk yang sama dengan simpan manual.
-     */
-    private function normalizeAiPgkkItem(array $item, string $soal): array
-    {
-        $source = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
-        $opsi = [];
-        foreach (['a', 'b', 'c', 'd', 'e'] as $k) {
-            $opsi[$k] = (string) ($source[$k] ?? $source[strtoupper($k)] ?? '');
-        }
-
-        $raw = $item['jawaban'] ?? $item['kunci'] ?? [];
-        $raw = is_string($raw) ? (json_decode($raw, true) ?: []) : $raw;
-
-        $jawaban = [];
-        foreach (['a', 'b', 'c', 'd', 'e'] as $k) {
-            $nilai = is_array($raw) ? ($raw[$k] ?? $raw[strtoupper($k)] ?? null) : null;
-            $normal = KunciBenarSalah::normalisasi($nilai);
-            $jawaban[$k] = $normal ?? 'B';
-        }
-
-        return ['soal' => $soal, 'opsi' => $opsi, 'jawaban' => $jawaban];
-    }
-
-    private function normalizeAiPgkItem(array $item, string $soal): ?array
-    {
-        $source = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
-        $opsi = [];
-        foreach (['a', 'b', 'c', 'd', 'e'] as $k) {
-            $opsi[$k] = (string) ($source[$k] ?? $source[strtoupper($k)] ?? '');
-        }
-
-        $keys = $this->kunciPgkSah($opsi, $item['jawaban'] ?? $item['kunci'] ?? []);
-
-        return $keys === null ? null : ['soal' => $soal, 'opsi' => $opsi, 'jawaban' => array_map('strtolower', $keys)];
-    }
-
-    private function normalizeAiMatchingItem(array $item, string $soal): array
-    {
-        $pairs = [];
-        $raw = $item['pairs'] ?? $item['pasangan'] ?? [];
-
-        if (is_array($raw)) {
-            foreach ($raw as $pair) {
-                if (! is_array($pair)) {
-                    continue;
-                }
-                $kiri = trim((string) ($pair['kiri'] ?? $pair['left'] ?? ''));
-                $kanan = trim((string) ($pair['kanan'] ?? $pair['right'] ?? ''));
-                if ($kiri !== '' && $kanan !== '') {
-                    $pairs[] = ['kiri' => $kiri, 'kanan' => $kanan];
-                }
-            }
-        }
-
-        if (empty($pairs)) {
-            $pairs = [
-                ['kiri' => 'Istilah 1', 'kanan' => 'Pasangan 1'],
-                ['kiri' => 'Istilah 2', 'kanan' => 'Pasangan 2'],
-                ['kiri' => 'Istilah 3', 'kanan' => 'Pasangan 3'],
-                ['kiri' => 'Istilah 4', 'kanan' => 'Pasangan 4'],
-            ];
-        }
-
-        return ['soal' => $soal, 'pairs' => $pairs];
-    }
-
-    private function firstWord(string $value): string
-    {
-        $clean = trim(strip_tags($value));
-        if ($clean === '') {
-            return '';
-        }
-
-        $parts = preg_split('/\s+/', $clean) ?: [];
-
-        return (string) ($parts[0] ?? '');
-    }
-
-    /**
-     * Generator template cadangan: dipakai saat AI belum siap / gagal, agar
-     * editor tetap terisi dengan format yang sesuai tipe soal yang dipilih.
-     */
-    private function fallbackAiItems(
-        string $mapel,
-        string $topik,
-        int $tipe,
-        int $jumlah,
-        int $kesulitan,
-        string $subtipePg2 = 'pgk',
-        string $interactionType = '',
-        string $hotspotImageUrl = '',
-        string $stimulusType = ''
-    ): array {
-        $label = [1 => 'Mudah', 2 => 'Sedang', 3 => 'Sukar'][$kesulitan] ?? 'Sedang';
-        $materi = $topik !== '' ? $topik : ($mapel !== '' ? $mapel : 'Materi Pembelajaran');
-        $items = [];
-        $pakaiSvg = strtolower(trim($stimulusType)) === 'grafik_diagram_svg';
-
-        for ($i = 1; $i <= $jumlah; $i++) {
-            if ($pakaiSvg) {
-                $svgJudul = e(mb_substr($materi, 0, 48));
-                $stimulus = "<p><strong>Diagram {$label} &mdash; {$svgJudul} (butir {$i})</strong></p>"
-                    .'<svg viewBox="0 0 600 240" width="100%" style="max-width:600px;height:auto;display:block;margin:8px auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;" xmlns="http://www.w3.org/2000/svg">'
-                    .'<text x="300" y="28" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">Contoh Diagram Data (Ganti sesuai materi)</text>'
-                    .'<line x1="70" y1="190" x2="540" y2="190" stroke="#64748b" stroke-width="2"/>'
-                    .'<line x1="70" y1="50" x2="70" y2="190" stroke="#64748b" stroke-width="2"/>'
-                    .'<rect x="120" y="130" width="60" height="60" fill="#3b82f6" rx="4"/><text x="150" y="122" text-anchor="middle" font-size="12" fill="#0f172a">30</text><text x="150" y="210" text-anchor="middle" font-size="12" fill="#475569">A</text>'
-                    .'<rect x="230" y="90" width="60" height="100" fill="#10b981" rx="4"/><text x="260" y="82" text-anchor="middle" font-size="12" fill="#0f172a">50</text><text x="260" y="210" text-anchor="middle" font-size="12" fill="#475569">B</text>'
-                    .'<rect x="340" y="110" width="60" height="80" fill="#f59e0b" rx="4"/><text x="370" y="102" text-anchor="middle" font-size="12" fill="#0f172a">40</text><text x="370" y="210" text-anchor="middle" font-size="12" fill="#475569">C</text>'
-                    .'<rect x="450" y="70" width="60" height="120" fill="#6366f1" rx="4"/><text x="480" y="62" text-anchor="middle" font-size="12" fill="#0f172a">60</text><text x="480" y="210" text-anchor="middle" font-size="12" fill="#475569">D</text>'
-                    .'</svg>';
-            } else {
-                $stimulus = "<p><strong>Stimulus {$label} &mdash; ".e($materi)." (butir {$i})</strong></p>"
-                    .'<p>Gantikan paragraf ini dengan kasus, teks, atau data kontekstual yang relevan.</p>';
-            }
-            $soal = "<p>Pertanyaan {$i}: tuliskan pertanyaan {$label} terkait <em>".e($materi).'</em>.</p>';
-
-            $entry = match (true) {
-                $tipe === 2 && $subtipePg2 === 'pgkk' => [
-                    'stimulus' => $stimulus,
-                    'soal' => $soal,
-                    'opsi' => [
-                        'a' => 'Pernyataan benar 1',
-                        'b' => 'Pernyataan salah 1',
-                        'c' => 'Pernyataan benar 2',
-                        'd' => 'Pernyataan salah 2',
-                        'e' => 'Pernyataan benar 3',
-                    ],
-                    'jawaban' => ['a' => 'B', 'b' => 'S', 'c' => 'B', 'd' => 'S', 'e' => 'B'],
-                ],
-                $tipe === 2 => [
-                    'stimulus' => $stimulus,
-                    'soal' => $soal,
-                    'opsi' => [
-                        'a' => 'Pernyataan benar 1',
-                        'b' => 'Pernyataan salah 1',
-                        'c' => 'Pernyataan benar 2',
-                        'd' => 'Pernyataan salah 2',
-                        'e' => 'Pernyataan benar 3',
-                    ],
-                    'jawaban' => ['a', 'c', 'e'],
-                ],
-                $tipe === 3 => [
-                    'stimulus' => $stimulus,
-                    'soal' => $soal,
-                    'pairs' => [
-                        ['kiri' => 'Istilah 1', 'kanan' => 'Pasangan 1'],
-                        ['kiri' => 'Istilah 2', 'kanan' => 'Pasangan 2'],
-                        ['kiri' => 'Istilah 3', 'kanan' => 'Pasangan 3'],
-                        ['kiri' => 'Istilah 4', 'kanan' => 'Pasangan 4'],
-                    ],
-                ],
-                $tipe === 4 => ['stimulus' => $stimulus, 'soal' => $soal, 'jawaban' => 'jawaban'],
-                $tipe === 5 => ['stimulus' => $stimulus, 'soal' => $soal, 'jawaban' => '<p>Tuliskan uraian jawaban lengkap di sini.</p>'],
-                default => [
-                    'stimulus' => $stimulus,
-                    'soal' => $soal,
-                    'opsi_a' => 'Pilihan jawaban A',
-                    'opsi_b' => 'Pilihan jawaban B',
-                    'opsi_c' => 'Pilihan jawaban C',
-                    'opsi_d' => 'Pilihan jawaban D',
-                    'opsi_e' => 'Pilihan jawaban E',
-                    'jawaban' => 'a',
-                ],
-            };
-
-            if (in_array($interactionType, ['numberline', 'hotspot'], true)) {
-                $entry['interaction_type'] = $interactionType;
-                $entry['interaction_data'] = $this->normalizeAiInteractionData($interactionType, [], $hotspotImageUrl);
-            }
-
-            $items[] = $entry;
-        }
-
-        return $items;
-    }
-
-    /**
-     * Petakan satu butir AI ke struktur options & answer_key yang disimpan model.
-     * Null berarti kunci jawaban AI tidak cocok dengan opsi yang ada, jadi butir
-     * tidak layak disimpan.
-     *
-     * @return array{0: array, 1: array}|null
-     */
-    private function mapAiItemForStorage(int $tipe, array $item, string $subtipePg2 = 'pgk'): ?array
-    {
-        $letters = ['A', 'B', 'C', 'D', 'E'];
-
-        switch ($tipe) {
-            case 2: // PG Kompleks
-                $source = is_array($item['opsi'] ?? null) ? $item['opsi'] : [];
-                $options = [];
-                foreach ($letters as $L) {
-                    $options[$L] = (string) ($source[strtolower($L)] ?? $source[$L] ?? '');
-                }
-
-                if ($subtipePg2 === 'pgkk') {
-                    $rawBs = $item['jawaban'] ?? [];
-                    $rawBs = is_string($rawBs) ? (json_decode($rawBs, true) ?: []) : (array) $rawBs;
-
-                    $kunciBs = [];
-                    foreach ($letters as $L) {
-                        if (trim($options[$L]) === '') {
-                            continue;
-                        }
-                        $nilai = $rawBs[strtolower($L)] ?? $rawBs[$L] ?? null;
-                        $kunciBs[$L] = KunciBenarSalah::normalisasi($nilai) ?? 'B';
-                    }
-
-                    return count($kunciBs) >= 2 ? [$options, $kunciBs] : null;
-                }
-
-                $keys = $this->kunciPgkSah($options, $item['jawaban'] ?? []);
-
-                return $keys === null ? null : [$options, $keys];
-
-            case 3: // Menjodohkan
-                $left = [];
-                $right = [];
-                foreach ((array) ($item['pairs'] ?? []) as $pair) {
-                    if (! is_array($pair)) {
-                        continue;
-                    }
-                    $kiri = trim((string) ($pair['kiri'] ?? ''));
-                    $kanan = trim((string) ($pair['kanan'] ?? ''));
-                    if ($kiri === '' || $kanan === '') {
-                        continue;
-                    }
-                    $left[] = $kiri;
-                    $right[] = $kanan;
-                }
-
-                $pairs = ['left' => $left, 'right' => $right];
-
-                return [$pairs, KunciMenjodohkan::matriks($left, $right)];
-
-            case 4: // Isian Singkat
-            case 5: // Esai / Uraian
-                return [[], [(string) ($item['jawaban'] ?? '')]];
-
-            default: // Pilihan Ganda
-                $options = [];
-                foreach ($letters as $L) {
-                    $options[$L] = (string) ($item['opsi_'.strtolower($L)] ?? '');
-                }
-
-                $key = $this->kunciPgSah($options, $item['jawaban'] ?? '');
-
-                return $key === null ? null : [$options, [$key]];
         }
     }
 
@@ -1961,18 +1206,12 @@ class QuestionBankAiController extends Controller
         $mapelNama = $bank->subject?->name ?? 'Umum';
         $metaKartu = $this->ekstrakMetaKartuItem($item, $bank);
         $materi = $metaKartu['materi'] !== '' ? $metaKartu['materi'] : ($metaKartu['indikator_soal'] !== '' ? $metaKartu['indikator_soal'] : 'materi umum');
-        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan Kurikulum Merdeka.\n\n";
-        $prompt .= "TUGAS: Buat 1 butir soal pilihan ganda (A-E) berkualitas.\n";
-        $prompt .= "- Mata Pelajaran: {$mapelNama}\n";
-        $prompt .= "- Topik / Materi: {$materi}\n";
-        if ($metaKartu['tp_full'] !== '') {
-            $prompt .= "- Tujuan Pembelajaran (TP — acuan kompetensi utama): {$metaKartu['tp_full']}\n";
-        }
-        if ($metaKartu['indikator_soal'] !== '') {
-            $prompt .= "- Indikator Soal (WAJIB diukur secara spesifik oleh butir ini): {$metaKartu['indikator_soal']}\n";
-        }
-        $prompt .= "- Level kognitif: " . ($item->level_kognitif ?: 'C4') . "\n\n";
-        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON objek valid dengan properti: soal, opsi_a, opsi_b, opsi_c, opsi_d, opsi_e, jawaban (huruf). JANGAN sertakan teks pembuka.";
+        $prompt = $this->prompt->buildKartuItemPrompt(
+            $mapelNama,
+            $materi,
+            $metaKartu,
+            $item->level_kognitif ?: 'C4'
+        );
 
         $apiKey = $this->aiKeys->forUser($request->user());
         $generated = null;
@@ -2005,7 +1244,7 @@ class QuestionBankAiController extends Controller
         }
 
         // Kunci AI dari kisi-kisi harus menunjuk opsi yang terisi, sama seperti jalur generate bank.
-        $key = $generated === null ? 'A' : $this->kunciPgSah($options, $generated['jawaban'] ?? '');
+        $key = $generated === null ? 'A' : $this->normalizer->kunciPgSah($options, $generated['jawaban'] ?? '');
         $alasanKualitas = null;
         if ($generated !== null && $key !== null) {
             $detectorKartu = new DuplicateDetectorService;
@@ -2067,19 +1306,7 @@ class QuestionBankAiController extends Controller
         $question = Question::findOrFail((int) $validated['question_id']);
         $this->bankBerwenang((int) $question->question_bank_id);
 
-        $options = is_array($question->options) ? $question->options : [];
-        $optsText = '';
-        foreach ($options as $k => $v) {
-            $optsText .= "- {$k}: {$v}\n";
-        }
-        $key = is_array($question->answer_key) ? implode(', ', $question->answer_key) : (string) $question->answer_key;
-
-        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan.\n\n";
-        $prompt .= "TUGAS: Perbaiki pengecoh (distractor) soal berikut agar lebih efektif (homogen, mewakili miskonsepsi umum, panjang serupa dengan kunci).\n";
-        $prompt .= "- Soal: " . strip_tags($question->content) . "\n";
-        $prompt .= "- Opsi:\n{$optsText}";
-        $prompt .= "- Kunci: {$key}\n\n";
-        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON objek valid dengan properti: opsi (objek huruf=>teks perbaikan), alasan (string). JANGAN sertakan teks pembuka.";
+        $prompt = $this->prompt->buildDistractorPrompt($question);
 
         $apiKey = $this->aiKeys->forUser($request->user());
         $saran = null;
@@ -2133,24 +1360,7 @@ class QuestionBankAiController extends Controller
         $question = Question::with('tujuanPembelajaran', 'questionBank.subject')->findOrFail((int) $validated['question_id']);
         $this->bankBerwenang((int) $question->question_bank_id);
 
-        $tp = $question->tujuanPembelajaran?->tujuan ?? '-';
-        $mapel = $question->questionBank?->subject?->name ?? 'Umum';
-        $options = is_array($question->options) ? $question->options : [];
-        $optsText = '';
-        foreach ($options as $k => $v) {
-            $optsText .= "- {$k}: {$v}\n";
-        }
-
-        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan.\n\n";
-        $prompt .= "TUGAS: Validasi kualitas butir soal berikut.\n";
-        $prompt .= "- Mata Pelajaran: {$mapel}\n";
-        $prompt .= "- Tujuan Pembelajaran: {$tp}\n";
-        $prompt .= "- Level Bloom butir: " . ($question->bloom_level ?? '-') . "\n";
-        $prompt .= "- Soal: " . strip_tags($question->content) . "\n";
-        $prompt .= "- Opsi:\n{$optsText}";
-        $prompt .= "- Kunci: " . (is_array($question->answer_key) ? implode(', ', $question->answer_key) : (string) $question->answer_key) . "\n\n";
-        $prompt .= "Cek: (1) ambiguitas/kejelasan, (2) kesesuaian dengan TP, (3) kesesuaian level kognitif, (4) kualitas distraktor.\n";
-        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON objek valid dengan properti: skor (0-100), ambiguitas (string), kesesuaian_tp (string), level_kognitif (string), distraktor (string), rekomendasi (array string). JANGAN sertakan teks pembuka.";
+        $prompt = $this->prompt->buildValidationPrompt($question);
 
         $apiKey = $this->aiKeys->forUser($request->user());
         $hasil = null;
@@ -2228,13 +1438,7 @@ class QuestionBankAiController extends Controller
             $tujuanId = null;
         }
 
-        $content = strip_tags($source->content);
-        $prompt = "PERAN: Anda adalah Ahli Asesmen Pendidikan.\n\n";
-        $prompt .= "TUGAS: Buat 1 butir soal PARAFRASE dari soal berikut, dengan stimulus/konteks BERBEDA tetapi mengukur kompetensi yang sama.\n";
-        $prompt .= "- Soal asli: " . mb_substr($content, 0, 500) . "\n";
-        $prompt .= "- Tipe: " . $source->question_type->value . "\n";
-        $prompt .= "- Level Bloom: " . ($source->bloom_level ?? 'C4') . "\n\n";
-        $prompt .= "ATURAN OUTPUT: Balas HANYA JSON objek valid dengan properti: soal, opsi_a, opsi_b, opsi_c, opsi_d, opsi_e, jawaban (huruf). JANGAN sertakan teks pembuka.";
+        $prompt = $this->prompt->buildParaphrasePrompt($source);
 
         $apiKey = $this->aiKeys->forUser($request->user());
         $generated = null;

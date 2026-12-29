@@ -6,7 +6,12 @@
  * perlu berisi sintaks Blade dan tetap membaca data yang sama dengan server.
  */
 function bacaConfig() {
-    const el = document.getElementById('cbt-editor-config');
+    return bacaConfigElemen('cbt-editor-config');
+}
+
+/** Baca konfigurasi JSON dari elemen <script id="..." type="application/json">. */
+export function bacaConfigElemen(id) {
+    const el = document.getElementById(id);
     return el ? JSON.parse(el.textContent || '{}') : {};
 }
 

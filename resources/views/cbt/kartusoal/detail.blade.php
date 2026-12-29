@@ -188,6 +188,10 @@
                                     <span class="text-[0.68rem] text-ink-muted">{{ $pb['question_count'] }}</span>
                                 </a>
                             @endforeach
+                        @else
+                            <div class="my-1 border-t border-line"></div>
+                            <div class="px-3 py-1 text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">Paket Bank Soal</div>
+                            <div class="px-3 py-1.5 text-xs text-ink-muted">Belum ada paket soal</div>
                         @endif
                     </div>
                 </details>

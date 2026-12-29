@@ -53,12 +53,7 @@ test('QuestionBankController handles CRUD, clone, and schedule protection (FR-QB
         ->assertJson(['success' => true]);
     expect($copyRes->json('data.questions'))->toHaveCount(1);
 
-    // 4. Validate Bloom
-    $bloomRes = $this->getJson(route('cbt.question_banks.validate_bloom', ['id' => $bankId]));
-    $bloomRes->assertStatus(200)
-        ->assertJson(['success' => true]);
-
-    // 5. Schedule Lock Protection (FR-QB-08)
+    // 4. Schedule Lock Protection (FR-QB-08)
     ExamSchedule::create([
         'question_bank_id' => $bankId,
         'title' => 'Ujian Biologi Sedang Berjalan',

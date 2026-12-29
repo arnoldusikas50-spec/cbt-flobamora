@@ -618,7 +618,6 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/{id}', [QuestionBankController::class, 'show'])->name('show');
             Route::get('/{id}/detail', [QuestionBankController::class, 'detailView'])->name('detail');
             Route::get('/{id}/detail-json', [QuestionBankController::class, 'getDetailJson'])->name('detail_json');
-            Route::post('/get-detail', [QuestionBankController::class, 'getDetailPost'])->name('get_detail');
             Route::get('/api-check-sync/{id}', [QuestionBankController::class, 'checkSyncStatus'])->name('check_sync');
             Route::post('/api-sync-kartu', [QuestionBankController::class, 'syncKartu'])->name('sync_kartu');
             Route::post('/reorder-questions', [QuestionBankController::class, 'reorderQuestions'])->name('reorder_questions');
@@ -632,7 +631,6 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/{id}/edit', [QuestionBankController::class, 'editView'])->name('edit');
             Route::get('/{id}/editor', [QuestionBankController::class, 'editorView'])->name('editor');
             Route::get('/{id}/buatsoal', [QuestionBankController::class, 'editorView'])->name('buatsoal');
-            Route::get('/{id}/soal-by-number', [QuestionBankController::class, 'getSoalByNumber'])->name('soal_by_number');
             Route::get('/{id}/export-backup', [QuestionBankController::class, 'exportBackup'])->name('export_backup');
             Route::get('/{id}/cetak-naskah', [QuestionBankController::class, 'cetakNaskah'])->name('cetak_naskah');
             Route::get('/{id}/cetak-kisi-kisi', [QuestionBankController::class, 'cetakKisiKisi'])->name('cetak_kisi_kisi');
@@ -642,8 +640,6 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::post('/{id}/copy', [QuestionBankController::class, 'copyBank'])->name('copy');
             Route::post('/questions', [QuestionBankQuestionController::class, 'storeQuestion'])->name('questions.store');
             Route::delete('/questions/{id}', [QuestionBankQuestionController::class, 'deleteQuestion'])->name('questions.destroy');
-            Route::post('/check-duplicate', [QuestionBankQuestionController::class, 'checkDuplicate'])->name('check_duplicate');
-            Route::get('/{id}/validate-bloom', [QuestionBankQuestionController::class, 'validateBloom'])->name('validate_bloom');
 
             // Impor soal dari Word (.docx) — port Cbtbanksoal::import / uploadSoal (FR-QB-03)
             Route::get('/{bankId}/import', [QuestionBankImportController::class, 'importView'])

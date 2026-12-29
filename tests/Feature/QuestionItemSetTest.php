@@ -22,11 +22,13 @@ test('question can carry a shared stimulus and child items (item set)', function
         'tampilkan' => true,
     ]);
 
+    // Nomor aktif unik per bank lintas jenis: induk dan setiap anak item set
+    // memakai nomor sendiri, bukan berbagi nomor yang sama.
     $child1 = Question::create([
         'question_bank_id' => $bank->id,
         'parent_id' => $parent->id,
         'question_type' => 'pg',
-        'number' => 1,
+        'number' => 2,
         'display_order' => 1,
         'content' => 'Pertanyaan anak 1',
         'answer_key' => 'A',
@@ -37,7 +39,7 @@ test('question can carry a shared stimulus and child items (item set)', function
         'question_bank_id' => $bank->id,
         'parent_id' => $parent->id,
         'question_type' => 'isian',
-        'number' => 2,
+        'number' => 3,
         'display_order' => 2,
         'content' => 'Pertanyaan anak 2',
         'answer_key' => 'jawaban',

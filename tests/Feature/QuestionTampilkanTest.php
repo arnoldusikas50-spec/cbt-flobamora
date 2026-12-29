@@ -251,7 +251,7 @@ it('mengembalikan nilai tampilkan per butir pada data detail, bukan angka satu t
     $this->pgDua->update(['tampilkan' => false]);
 
     $payload = $this->actingAs($this->admin)
-        ->postJson(route('cbt.question_banks.get_detail'), ['id_bank' => $this->bank->id])
+        ->getJson(route('cbt.question_banks.detail_json', $this->bank->id))
         ->assertOk()
         ->json();
 

@@ -209,7 +209,7 @@ test('alias CI4 global tidak lagi melewati penjaga peran', function () {
     expect(ExamActivityLog::count())->toBe(1);
 
     $this->actingAs($this->siswa)->get('/cbt-quality/item-analysis/1')->assertStatus(403);
-    $this->actingAs($this->siswa)->post('/cbtbanksoal/get_detail', ['id' => 1])->assertStatus(403);
+    $this->actingAs($this->siswa)->post('/cbtbanksoal/generate_ai', ['bank_id' => 1])->assertStatus(403);
     $this->actingAs($this->siswa)->post('/cbtkartusoal/generate_bank/1')->assertStatus(403);
 
     // Klien remedial CI4 mengirim ke /cbt/*Remedial — hanya peserta yang berhak.

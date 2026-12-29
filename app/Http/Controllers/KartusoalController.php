@@ -1760,6 +1760,14 @@ class KartusoalController extends Controller
             $tpDilepas = 0;
 
             foreach ($kartu->items as $idx => $item) {
+                // Item yang masih menaut ke butir sumber yang sudah dihapus dilewati:
+                // ia bukan kisi-kisi murni, dan butir sumbernya sudah tidak ada.
+                if ($item->soal_id && ! $item->soal) {
+                    $skipped++;
+
+                    continue;
+                }
+
                 $source = $item->asQuestion();
                 $punyaIsi = $source && trim(strip_tags((string) $source->content)) !== '';
 

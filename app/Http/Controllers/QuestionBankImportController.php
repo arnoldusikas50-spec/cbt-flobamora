@@ -100,11 +100,12 @@ class QuestionBankImportController extends Controller
             $rencana = $this->rencanaKuotaBank($bank);
             $isiPerBucket = $rencana === null ? [] : $this->isiKuotaPerBucket($bank);
 
-            // Slot (nomor, bucket jenis) yang sudah terisi tidak dibuat ulang:
-            // tanpa replace, nomor kiriman klien dapat menabrak butir lama dan
-            // editor yang mengunci berdasarkan (nomor, jenis) akan ambigu.
-            $slotTerisi = $bank->questions()->get(['number', 'question_type'])
-                ->map(fn ($q) => (int) $q->number.'|'.Kartusoal::quotaKey(QuestionBank::tipeNilai($q->question_type)))
+            // Nomor aktif unik per bank lintas semua jenis. Nomor yang sudah dipakai
+            // butir lama sebelum impor dilewati agar butir lama tidak tertimpa; nomor
+            // yang baru terpakai butir impor sebelumnya (mis. dokumen memakai NO yang
+            // sama untuk jenis berbeda) digeser ke nomor bebas berikutnya.
+            $nomorTerisiAwal = $bank->questions()->pluck('number')
+                ->map(fn ($n) => (int) $n)
                 ->flip()
                 ->all();
 
@@ -148,9 +149,9 @@ class QuestionBankImportController extends Controller
                         default => null,
                     };
 
-                    $slot = (int) $nomor.'|'.Kartusoal::quotaKey($questionType->value);
+                    $nomorDiminta = (int) $nomor;
 
-                    if (isset($slotTerisi[$slot])) {
+                    if (isset($nomorTerisiAwal[$nomorDiminta])) {
                         continue;
                     }
 
@@ -243,9 +244,8 @@ class QuestionBankImportController extends Controller
                     }
 
                     $data['number'] = app(\App\Services\QuestionNumberingService::class)
-                        ->allocateAvailableNumber($bank->id, (int) $nomor);
+                        ->allocateAvailableNumber($bank->id, $nomorDiminta);
                     Question::create($data);
-                    $slotTerisi[$slot] = true;
                     $inserted++;
                 }
             }

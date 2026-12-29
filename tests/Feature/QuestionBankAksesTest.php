@@ -132,11 +132,8 @@ function jalurBankSoal(QuestionBank $bank, Question $soal): array
         'show' => ['getJson', route('cbt.question_banks.show', $bank->id), []],
         'detail html' => ['getJson', route('cbt.question_banks.detail', $bank->id), []],
         'detail json' => ['getJson', route('cbt.question_banks.detail_json', $bank->id), []],
-        'soal per nomor' => ['getJson', route('cbt.question_banks.soal_by_number', $bank->id), []],
         'ekspor backup' => ['getJson', route('cbt.question_banks.export_backup', $bank->id), []],
-        'validasi bloom' => ['getJson', route('cbt.question_banks.validate_bloom', $bank->id), []],
         'cek sinkron kartu' => ['getJson', route('cbt.question_banks.check_sync', $bank->id), []],
-        'get-detail POST' => ['postJson', route('cbt.question_banks.get_detail'), ['id_bank' => $bank->id]],
         'sinkron kartu' => ['postJson', route('cbt.question_banks.sync_kartu'), ['id_bank' => $bank->id]],
         'simpan butir ajax' => ['postJson', route('cbt.question_banks.save_soal_ajax'), [
             'bank_id' => $bank->id,
@@ -169,10 +166,6 @@ function jalurBankSoal(QuestionBank $bank, Question $soal): array
         ]],
         'hapus massal' => ['postJson', route('cbt.question_banks.bulk_delete'), [
             'ids' => [$bank->id],
-        ]],
-        'cek duplikasi' => ['postJson', route('cbt.question_banks.check_duplicate'), [
-            'bank_id' => $bank->id,
-            'content' => '<p>RAHASIA-GURU-LAIN</p>',
         ]],
         'ubah bank' => ['putJson', route('cbt.question_banks.update', $bank->id), [
             'code' => 'AKS-SUNTIK-'.$bank->id,
