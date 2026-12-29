@@ -1022,6 +1022,19 @@ class QuestionBankQuestionController extends Controller
         ];
 
         if ($question) {
+            if ((int) $question->number !== $number) {
+                $bentrok = Question::where('question_bank_id', $bankId)
+                    ->where('number', $number)
+                    ->where('id', '!=', $question->id)
+                    ->exists();
+                if ($bentrok) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => "Nomor urut {$number} sudah digunakan oleh pernyataan lain di bank ini.",
+                    ], 422);
+                }
+                $payload['number'] = $number;
+            }
             $question->update($payload);
         } else {
             $numbering = app(QuestionNumberingService::class);

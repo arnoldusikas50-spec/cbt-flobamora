@@ -25,6 +25,19 @@
         <img src="{{ asset('assets/img/logo-card.png') }}" alt="" class="absolute top-0 right-0 w-48 sm:w-80 h-auto opacity-[0.05] pointer-events-none z-0" onerror="this.style.display='none'">
 
         <div class="relative z-10">
+            @if(!empty($stageInfo))
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2 text-xs text-emerald-900">
+                    <span class="inline-flex items-center gap-1.5 font-bold">
+                        <i class="ri-stack-line text-emerald-600"></i>
+                        Bagian {{ $stageInfo['current_index'] }} dari {{ $stageInfo['total_stages'] }}: {{ $examSubjectName }}
+                    </span>
+                    @if(!empty($stageInfo['has_next_stage']))
+                        <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
+                            Berikutnya: {{ $stageInfo['next_stage_title'] }}
+                        </span>
+                    @endif
+                </div>
+            @endif
             <!-- Top Exam Header (di dalam outer card) -->
             <div class="mb-4 sm:mb-5 pb-3.5 border-b border-slate-200/90 space-y-2.5 sm:space-y-2">
                 <!-- Row 1: Mobile centered stack, Desktop left-right -->
@@ -567,7 +580,7 @@
                     :title="bisaSelesai() ? '' : 'Tombol aktif dalam ' + formatTungguMinimal()"
                     class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm shadow-sm transition-all min-h-[42px] disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-emerald-600">
                 <i class="ri" :class="bisaSelesai() ? 'ri-checkbox-circle-fill' : 'ri-time-line'"></i>
-                <span x-text="isRemedial ? 'Selesai Remedial' : 'Selesai Ujian'"></span>
+                <span x-text="isRemedial ? 'Selesai Remedial' : @json(!empty($stageInfo['has_next_stage']) ? 'Lanjut ke ' . $stageInfo['next_stage_title'] : 'Selesai Ujian')"></span>
                 <span x-show="!bisaSelesai()"
                       x-text="formatTungguMinimal()"
                       class="rounded-full bg-white/25 px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums leading-none"></span>
@@ -731,7 +744,7 @@
                 <h3 class="text-lg font-bold text-slate-900" x-text="isRemedial ? 'Konfirmasi Selesai Remedial' : 'Konfirmasi Selesai'"></h3>
                 <p class="text-xs text-slate-500" x-text="isRemedial
                     ? 'Nilai Anda akan dihitung ulang setelah remedial selesai. Pastikan seluruh soal remedial telah dijawab.'
-                    : 'Apakah Anda yakin ingin mengakhiri ujian ini? Pastikan seluruh soal telah dijawab.'"></p>
+                    : @json(!empty($stageInfo['has_next_stage']) ? 'Bagian ini akan ditutup dan Anda akan melanjutkan ke ' . $stageInfo['next_stage_title'] . ' dengan waktu terpisah.' : 'Apakah Anda yakin ingin mengakhiri ujian ini? Pastikan seluruh soal telah dijawab.')"></p>
             </div>
 
             <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 flex justify-around gap-2 text-center text-xs">
@@ -907,7 +920,7 @@
             remedialSummary: '',
             remainingSeconds: {{ (int) ($examRemainingSeconds ?? (($isRemedial ?? false) ? $attempt->getRemedialRemainingSeconds() : $attempt->getRemainingSeconds())) }},
             minAnswerSeconds: {{ ($isRemedial ?? false) ? 0 : (int) ($attempt->examSchedule?->min_answer_minutes ?? 0) * 60 }},
-            elapsedSeconds: {{ $attempt->started_at ? max(0, (int) $attempt->started_at->diffInSeconds(now(), false)) : 0 }},
+            elapsedSeconds: {{ (int) ($examElapsedSeconds ?? ($attempt->started_at ? max(0, (int) $attempt->started_at->diffInSeconds(now(), false)) : 0)) }},
             questions: @json($examQuestionIds ?? ($attempt->question_order_seed ?? [])),
             currentIndex: 0,
             currentQuestion: {},

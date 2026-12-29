@@ -33,6 +33,11 @@
 
         <div class="flex flex-wrap items-center gap-2">
             @if (!empty($laporan))
+                <a href="{{ route('cbt.admin.jadwal.laporan_survei', array_filter(['id' => $schedule->id, 'classroom_id' => $selectedClassroomId, 'export' => 'excel'])) }}"
+                   style="background-color: #0284c7;"
+                   class="inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold text-white shadow-xs transition hover:opacity-90 no-underline">
+                    <i class="ri-file-excel-2-line text-sm"></i> Export Excel
+                </a>
                 <a href="{{ route('cbt.admin.jadwal.laporan_survei', array_filter(['id' => $schedule->id, 'classroom_id' => $selectedClassroomId, 'export' => 'pdf'])) }}"
                    style="background-color: #059669;"
                    class="inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold text-white shadow-xs transition hover:opacity-90 no-underline">

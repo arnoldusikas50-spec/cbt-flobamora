@@ -438,6 +438,13 @@ class QuestionBankController extends Controller
             ], 422);
         }
 
+        if ($this->bankSurveiPunyaResponden($bank)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bank Survei sudah memiliki jawaban responden dan tidak dapat dihapus agar riwayat laporan tetap utuh.',
+            ], 422);
+        }
+
         // Butir ikut di-soft-delete bersama bank agar tidak tertinggal sebagai baris
         // aktif yang masih terhitung di analitik, pemindaian berkas, dan pencarian.
         DB::transaction(function () use ($bank) {
@@ -555,7 +562,7 @@ class QuestionBankController extends Controller
         $failed = 0;
 
         foreach ($banks as $b) {
-            if ($this->isBankLockedBySchedule($b)) {
+            if ($this->isBankLockedBySchedule($b) || $this->bankSurveiPunyaResponden($b)) {
                 $failed++;
 
                 continue;
@@ -569,8 +576,26 @@ class QuestionBankController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "{$deleted} bank soal berhasil dihapus.".($failed > 0 ? " ({$failed} dilewati karena sedang dipakai jadwal aktif)" : ''),
+            'message' => "{$deleted} bank soal berhasil dihapus.".($failed > 0 ? " ({$failed} dilewati karena sedang dipakai jadwal aktif atau sudah memiliki responden survei)" : ''),
         ]);
+    }
+
+    /**
+     * Cegah penghapusan bank survei yang sudah memiliki jawaban siswa agar
+     * laporan historis Survei Karakter / Sulingjar tidak kehilangan daftar butirnya.
+     */
+    private function bankSurveiPunyaResponden(QuestionBank $bank): bool
+    {
+        if (! $bank->isSurvey()) {
+            return false;
+        }
+
+        $qIds = $bank->questions()->pluck('id');
+        if ($qIds->isEmpty()) {
+            return false;
+        }
+
+        return \App\Models\ExamAnswer::query()->whereIn('question_id', $qIds)->exists();
     }
 
     /**

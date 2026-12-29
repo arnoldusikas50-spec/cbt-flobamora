@@ -451,6 +451,7 @@ class StudentExamController extends Controller
 
                 $allSections = $attempt->sections()->with('questionBank')->orderBy('urutan')->get();
                 $nextSection = $allSections->first(fn ($s) => $s->status === 'not_started');
+                $wajibSelesai = (bool) ($activeSection->scheduleSection?->wajib_selesai ?? true);
 
                 return response()
                     ->view('cbt.ujian_survei', [
@@ -461,6 +462,7 @@ class StudentExamController extends Controller
                         'surveyQuestions' => $surveyQuestions,
                         'savedSurveyAnswers' => $savedSurveyAnswers,
                         'remainingSeconds' => $activeSection->getRemainingSeconds(),
+                        'wajibSelesai' => $wajibSelesai,
                     ])
                     ->withHeaders([
                         'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
@@ -501,9 +503,25 @@ class StudentExamController extends Controller
         $examRemainingSeconds = $isRemedial
             ? $attempt->getRemedialRemainingSeconds()
             : ($activeSection ? $activeSection->getRemainingSeconds() : $attempt->getRemainingSeconds());
+        $examElapsedSeconds = $activeSection && $activeSection->started_at
+            ? max(0, (int) $activeSection->started_at->diffInSeconds(now(), false))
+            : ($attempt->started_at ? max(0, (int) $attempt->started_at->diffInSeconds(now(), false)) : 0);
+
+        $stageAllSections = $activeSection
+            ? $attempt->sections()->with('questionBank')->orderBy('urutan')->orderBy('id')->get()
+            : collect();
+        $stageNextSection = $stageAllSections->first(fn ($s) => $s->status === 'not_started');
+        $stageInfo = $activeSection ? [
+            'current_index' => max(1, (int) ($stageAllSections->search(fn ($s) => $s->id === $activeSection->id) + 1)),
+            'total_stages' => $stageAllSections->count(),
+            'has_next_stage' => $stageNextSection !== null,
+            'next_stage_title' => $stageNextSection
+                ? ($stageNextSection->questionBank?->kategori_bank === 'sulingjar' ? 'Sulingjar' : ($stageNextSection->questionBank?->kategori_bank === 'survei_karakter' ? 'Survei Karakter' : 'Ujian Utama'))
+                : null,
+        ] : null;
 
         return response()
-            ->view('cbt.ujian', compact('attempt', 'isRemedial', 'savedAnswersMap', 'examQuestionIds', 'examRemainingSeconds'))
+            ->view('cbt.ujian', compact('attempt', 'isRemedial', 'savedAnswersMap', 'examQuestionIds', 'examRemainingSeconds', 'examElapsedSeconds', 'stageInfo'))
             ->withHeaders([
                 'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
                 'Pragma' => 'no-cache',
@@ -1078,8 +1096,32 @@ class StudentExamController extends Controller
 
         $sectionId = (int) $request->input('section_id', 0);
         $targetSection = $sectionId > 0
-            ? $attempt->sections()->where('id', $sectionId)->first()
+            ? $attempt->sections()->with('scheduleSection', 'questionBank')->where('id', $sectionId)->first()
             : $attempt->activeSection();
+
+        // S1: Tegakkan flag wajib_selesai pada bagian survei bila waktu masih tersisa.
+        // Saat waktu bagian sudah habis, siswa tetap diizinkan lanjut otomatis.
+        if ($targetSection
+            && $targetSection->isSurvey()
+            && ! $targetSection->isExpired()
+            && (bool) ($targetSection->scheduleSection?->wajib_selesai ?? false)) {
+            $requiredIds = $targetSection->idButir();
+            $answeredIds = $attempt->answers()
+                ->whereIn('question_id', $requiredIds)
+                ->whereNotNull('answer')
+                ->pluck('question_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $missingCount = count(array_diff($requiredIds, $answeredIds));
+
+            if ($missingCount > 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Masih ada {$missingCount} pernyataan yang wajib diisi sebelum melanjutkan ke bagian berikutnya.",
+                    'data' => ['missing_count' => $missingCount],
+                ], 422);
+            }
+        }
 
         $transition = $action->execute($attempt, $targetSection);
 

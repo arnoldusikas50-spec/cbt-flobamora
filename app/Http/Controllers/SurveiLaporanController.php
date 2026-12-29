@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\SurveiLaporanExport;
 use App\Models\AppSetting;
 use App\Models\Classroom;
 use App\Models\ExamSchedule;
@@ -10,10 +11,12 @@ use App\Services\SurveiProfilService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SurveiLaporanController extends Controller
 {
-    public function show(Request $request, int $scheduleId, SurveiProfilService $service): View|Response
+    public function show(Request $request, int $scheduleId, SurveiProfilService $service): View|Response|BinaryFileResponse
     {
         $schedule = ExamSchedule::with(['questionBank.subject', 'sections.questionBank'])->findOrFail($scheduleId);
 
@@ -41,6 +44,16 @@ class SurveiLaporanController extends Controller
             ->get(['id', 'name', 'level']);
 
         $selectedClassroom = $classroomId ? $classrooms->firstWhere('id', $classroomId) : null;
+
+        if ($request->query('export') === 'excel') {
+            $namaFile = 'laporan-survei-'.\Illuminate\Support\Str::slug($schedule->title).'.xlsx';
+            $cakupan = $selectedClassroom ? $selectedClassroom->name : 'Semua Kelas / Sekolah';
+
+            return Excel::download(
+                new SurveiLaporanExport($laporan, (string) $schedule->title, $cakupan),
+                $namaFile
+            );
+        }
 
         if ($request->query('export') === 'pdf') {
             $namaFile = 'laporan-survei-'.\Illuminate\Support\Str::slug($schedule->title).'.pdf';
