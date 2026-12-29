@@ -235,6 +235,7 @@
     @endunless
 
     @include('partials._notifications')
+    @include('partials._profil_wajib_siswa')
 
     <script>
         function isExamActivePage() {

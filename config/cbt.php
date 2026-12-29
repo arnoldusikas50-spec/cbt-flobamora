@@ -2,7 +2,7 @@
 
 return [
     // Satu sumber versi untuk sidebar, footer, dan halaman login.
-    'version' => env('CBT_VERSION', '4.2.0'),
+    'version' => env('CBT_VERSION', '4.3.1'),
 
     /*
     |--------------------------------------------------------------------------

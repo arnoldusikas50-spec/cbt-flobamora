@@ -60,16 +60,16 @@ class AkunSiswaController extends Controller
 
         $input = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'birth_place' => ['nullable', 'string', 'max:255'],
-            'birth_date' => ['nullable', 'date'],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'gender' => ['nullable', 'in:L,P'],
-            'child_order' => ['nullable', 'integer', 'min:1', 'max:20'],
-            'total_siblings' => ['nullable', 'integer', 'min:0', 'max:20'],
-            'weight' => ['nullable', 'numeric', 'min:0', 'max:300'],
-            'height' => ['nullable', 'numeric', 'min:0', 'max:300'],
-            'distance_to_school' => ['nullable', 'integer', 'min:0', 'max:500'],
-            'travel_time' => ['nullable', 'integer', 'min:0', 'max:1440'],
+            'birth_place' => ['required', 'string', 'max:255'],
+            'birth_date' => ['required', 'date'],
+            'phone' => ['required', 'string', 'max:20'],
+            'gender' => ['required', 'in:L,P'],
+            'child_order' => ['required', 'integer', 'min:1', 'max:20'],
+            'total_siblings' => ['required', 'integer', 'min:0', 'max:20'],
+            'weight' => ['required', 'numeric', 'min:0', 'max:300'],
+            'height' => ['required', 'numeric', 'min:0', 'max:300'],
+            'distance_to_school' => ['required', 'integer', 'min:0', 'max:500'],
+            'travel_time' => ['required', 'integer', 'min:0', 'max:1440'],
         ]);
 
         $siswa->update($input);

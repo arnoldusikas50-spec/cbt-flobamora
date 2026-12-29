@@ -4,12 +4,14 @@ Aplikasi Computer Based Test (CBT) berbasis Laravel 13 untuk pelaksanaan ujian s
 
 [![PHP Version](https://img.shields.io/badge/PHP-8.4+-blue.svg)](https://www.php.net/)
 [![Laravel Version](https://img.shields.io/badge/Laravel-13.0+-red.svg)](https://laravel.com/)
+[![Version](https://img.shields.io/badge/Version-v4.3.1-indigo.svg)](config/cbt.php)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Active-brightgreen.svg)]()
 
 ## 📋 Daftar Isi
 
 - [Fitur Utama](#-fitur-utama)
+- [Catatan Perubahan](#-catatan-perubahan)
 - [Teknologi](#-teknologi)
 - [Struktur Proyek](#-struktur-proyek)
 - [Persyaratan Sistem](#-persyaratan-sistem)
@@ -56,6 +58,30 @@ Aplikasi Computer Based Test (CBT) berbasis Laravel 13 untuk pelaksanaan ujian s
 - Pengumuman
 - Tanda tangan pakta integritas
 - Laporan harian Telegram (opsional)
+
+## 📝 Catatan Perubahan
+
+### v4.3.1 — 2026-12-29
+
+#### Buku Nilai Guru — Penarikan Nilai CBT (STS & SAS)
+- **Wajib sudah dikoreksi**: Penarikan nilai CBT ke buku nilai STS (`/cbt/guru/nilai/sts`) dan SAS (`/cbt/guru/nilai/akhir`) hanya mengambil hasil ujian yang sudah selesai dikoreksi (`graded_at` terisi dan tidak ada butir esai/isian singkat salah yang belum dikoreksi manual). Hasil yang belum selesai dikoreksi dilewati dan dilaporkan pada pesan respons.
+- **Pilihan Nilai Asli vs Nilai Katrol**: Guru dapat memilih sumber skor yang akan ditarik melalui toggle 1 klik:
+  - **Nilai Katrol** (`final_score`, default)
+  - **Nilai Asli** (`raw_score`)
+- **Validasi jenis ujian ketat**:
+  - Halaman dan penarikan nilai **STS** hanya menampilkan serta menerima jadwal ujian berjenis **STS**.
+  - Halaman dan penarikan nilai **SAS** hanya menampilkan serta menerima jadwal ujian berjenis **SAS**.
+  - Endpoint `GET /cbt/guru/nilai/jadwal-cbt` kini mendukung filter query `?jenis=sts` / `?jenis=sas`.
+- **Penyempurnaan UI/UX**:
+  - Panel **Ambil Nilai Ujian CBT** di halaman STS dan SAS dirapikan dengan tombol aksi **Tarik Nilai CBT** sejajar kontrol, badge **Khusus Ujian STS / Khusus Ujian SAS**, dan badge status koreksi dinamis (`X/Y siap ditarik` atau `X/Y dikoreksi (Z menunggu)`).
+  - Pratinjau nilai CBT pada tabel STS langsung berubah saat toggle **Nilai Katrol / Nilai Asli** diganti, dengan badge ringkas `Belum dikoreksi` / `Katrol +X` dan ikon sinkronisasi yang rapi.
+  - Label antarmuka dan dialog konfirmasi dibersihkan dari istilah nama kolom database (`final_score` / `raw_score`).
+  - Menambahkan tampilan empty-state yang informatif bila belum ada jadwal ujian STS/SAS pada mapel & kelas terkait.
+- **Pengujian**: Menambahkan test cakupan di `tests/Feature/GuruNilaiLedgerTest.php` untuk filter wajib koreksi, pilihan `asli`/`katrol`, pembatasan jenis ujian STS & SAS, serta tampilan halaman.
+- **Versi Aplikasi**: Menaikkan versi default aplikasi di `config/cbt.php` dari `4.2.0` ke `4.3.1`.
+
+### v4.2.0
+- Rilis baseline sebelumnya sebelum pembaruan logika bisnis dan UI/UX penarikan nilai CBT STS & SAS.
 
 ## 🛠️ Teknologi
 
@@ -456,4 +482,4 @@ Terima kasih telah menggunakan CBTAps. Semoga aplikasi ini bermanfaat untuk pros
 
 **Dibuat dengan ❤️ untuk SMA Negeri 2 Amfoang Timur**
 
-*Last updated: December 2, 2026*
+*Last updated: December 29, 2026*

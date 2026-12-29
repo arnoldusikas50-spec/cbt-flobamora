@@ -564,10 +564,13 @@
             <button type="button"
                     @click="finishStep = 1; modalFinishOpen = true"
                     :disabled="!bisaSelesai()"
-                    :title="bisaSelesai() ? '' : 'Durasi minimal pengerjaan soal belum tercapai'"
-                    class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm shadow-sm transition-all min-h-[42px] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-emerald-600">
-                <i class="ri ri-checkbox-circle-fill"></i>
+                    :title="bisaSelesai() ? '' : 'Tombol aktif dalam ' + formatTungguMinimal()"
+                    class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm shadow-sm transition-all min-h-[42px] disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-emerald-600">
+                <i class="ri" :class="bisaSelesai() ? 'ri-checkbox-circle-fill' : 'ri-time-line'"></i>
                 <span x-text="isRemedial ? 'Selesai Remedial' : 'Selesai Ujian'"></span>
+                <span x-show="!bisaSelesai()"
+                      x-text="formatTungguMinimal()"
+                      class="rounded-full bg-white/25 px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums leading-none"></span>
             </button>
         </template>
     </div>
@@ -994,6 +997,19 @@
 
             menitTungguMinimal() {
                 return Math.max(0, Math.ceil((this.minAnswerSeconds - this.elapsedSeconds) / 60));
+            },
+
+            detikTungguMinimal() {
+                return Math.max(0, Math.ceil(this.minAnswerSeconds - this.elapsedSeconds));
+            },
+
+            formatTungguMinimal() {
+                const total = this.detikTungguMinimal();
+                const h = Math.floor(total / 3600);
+                const m = Math.floor((total % 3600) / 60);
+                const s = total % 60;
+                const pad = n => String(n).padStart(2, '0');
+                return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
             },
 
             renderMath() {

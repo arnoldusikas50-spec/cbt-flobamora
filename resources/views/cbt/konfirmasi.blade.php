@@ -80,7 +80,7 @@
 
         <div class="relative z-10">
             <!-- Top Header (konsisten dengan /cbt/ujian/ dan /cbt/hasil/) -->
-            <div class="mb-4 sm:mb-5 pb-4 border-b border-slate-200/90 space-y-4">
+            <div class="mb-4 sm:mb-5 pb-4 border-b border-slate-200/90">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="flex items-center justify-center sm:justify-start gap-2.5">
                         <div class="w-9 h-9 rounded-xl bg-primary-50 text-primary-600 border border-primary-200 flex items-center justify-center shrink-0">
@@ -100,36 +100,6 @@
                             <span>Daftar Ujian</span>
                         </a>
                     </div>
-                </div>
-
-                {{-- Step Indicator (bersih di atas background putih, selaras dengan palet ujian) --}}
-                <div class="flex items-center max-w-xl mx-auto pt-1" role="navigation" aria-label="Tahapan konfirmasi ujian">
-                    <template x-for="(label, idx) in steps" :key="idx">
-                        <div class="flex items-center" :style="idx < steps.length - 1 ? 'flex:1' : ''">
-                            <button type="button"
-                                    @click="goToStep(idx + 1)"
-                                    :disabled="idx + 1 >= step"
-                                    class="flex flex-col items-center gap-1.5 group focus:outline-none disabled:cursor-default"
-                                    :class="idx + 1 < step ? 'cursor-pointer' : ''">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold transition-all border-2"
-                                     :class="step > idx + 1
-                                         ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs group-hover:scale-105'
-                                         : (step === idx + 1
-                                             ? 'bg-primary-500 border-primary-500 text-white ring-4 ring-primary-100 shadow-xs'
-                                             : 'bg-white border-slate-300 text-slate-400')">
-                                    <template x-if="step > idx + 1"><i class="ri ri-check-line text-xs"></i></template>
-                                    <template x-if="step <= idx + 1"><span x-text="idx + 1"></span></template>
-                                </div>
-                                <span class="text-[10px] font-bold uppercase tracking-wider"
-                                      :class="step === idx + 1 ? 'text-primary-700' : (step > idx + 1 ? 'text-emerald-600' : 'text-slate-400')"
-                                      x-text="label"></span>
-                            </button>
-                            <template x-if="idx < steps.length - 1">
-                                <div class="flex-1 h-0.5 mx-2 sm:mx-4 -mt-5 rounded-full transition-all"
-                                     :class="step > idx + 1 ? 'bg-emerald-500' : 'bg-slate-200'"></div>
-                            </template>
-                        </div>
-                    </template>
                 </div>
             </div>
 
