@@ -44,6 +44,11 @@ export function questionCacheKey(type, no) {
     return String(type || 1) + '_' + String(no);
 }
 
+// Baca satu butir dari cache preload (dipakai komponen Alpine editor).
+export function getCachedQuestion(type, no) {
+    return CBT_QUESTIONS[questionCacheKey(type, no)] || null;
+}
+
 export function cacheQuestion(q) {
     if (!q || q.number === null || q.number === undefined) return;
     const data = getEditorData();

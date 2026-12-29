@@ -437,9 +437,11 @@ test('header editor (kesulitan, bloom, TP) otomatis terisi dari kartu soal saat 
         ->assertOk();
 
     $html = $response->getContent();
-    expect($html)->toContain("currentBloom: 'C5'")
-        ->and($html)->toContain('currentDifficulty: 3')
-        ->and($html)->toContain('currentTujuan: '.$this->tp->id);
+    // State awal komponen Alpine ditulis Blade lewat @js($editorState), jadi
+    // kutip JSON muncul sebagai \u0022 di atribut x-data.
+    expect($html)->toContain('\u0022currentBloom\u0022:\u0022C5\u0022')
+        ->and($html)->toContain('\u0022currentDifficulty\u0022:3')
+        ->and($html)->toContain('\u0022currentTujuan\u0022:'.$this->tp->id);
 });
 
 test('grid nomor soal mengikuti kuota kartu soal dan tidak dipaksa menjadi 5 tombol', function () {

@@ -20,6 +20,7 @@ import {
     generateAiQuestion,
     aiSaveSelected,
 } from './ai';
+import { buatKomponenEditorSoal } from './editor-component';
 
 // Handler di markup Blade & x-data memanggil fungsi ini lewat nama global.
 // Modul ES tidak membuat global dengan sendirinya, jadi daftarkan eksplisit.
@@ -41,6 +42,10 @@ const api = {
     generateAiQuestion,
     aiSaveSelected,
 };
+
+// Komponen Alpine x-data editor; dipanggil dari atribut x-data di Blade.
+window.buatKomponenEditorSoal = buatKomponenEditorSoal;
+api.buatKomponenEditorSoal = buatKomponenEditorSoal;
 
 Object.assign(window, api);
 window.CbtEditor = api;

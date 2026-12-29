@@ -59,7 +59,8 @@ test('halaman editor memuat kontrak UI baru: pasangan dinamis, flag hapus audio,
         ->assertStatus(200)
         ->assertSee('x-for="(item, i) in matchingPreviewLefts"', false)
         ->assertSee('x-for="(pItem, pi) in matchingPoolItems"', false)
-        ->assertSee('tambahPasangan()', false)
+        ->assertSee('buatKomponenEditorSoal(', false)
+        ->assertSee('uploadHotspotImage($event)', false)
         ->assertSee('name="hapus_audio"', false)
         ->assertSee('audioDihapus', false)
         ->assertSee('validasiSebelumSimpan', false)
@@ -278,23 +279,28 @@ test('objek x-data editor ter-render utuh tanpa tanda kutip ganda di dalamnya', 
     $mulai = $awal + strlen($penanda);
     $isi = substr($html, $mulai, strpos($html, '"', $mulai) - $mulai);
 
-    expect($isi)->toContain('matchingPairs')
-        ->and($isi)->toContain('pasanganSeparuh')
-        ->and($isi)->toContain('togglePreviewKey');
+    expect($isi)->toStartWith('buatKomponenEditorSoal(')
+        ->and($isi)->toContain('matchingPairs');
+
+    $komponen = (string) file_get_contents(base_path('resources/js/cbt/banksoal/editor-component.js'));
+    expect($komponen)->toContain('pasanganSeparuh')
+        ->and($komponen)->toContain('togglePreviewKey')
+        ->and($komponen)->toContain('tambahPasangan()')
+        ->and($komponen)->toContain('uploadHotspotImage(event');
 });
 
 test('baris menjodohkan hanya separuh bila salah satu sisinya kosong', function () {
     $bank = editorBank();
 
-    $html = $this->actingAs($this->admin)
+    $this->actingAs($this->admin)
         ->get(route('cbt.question_banks.editor', ['id' => $bank->id, 'no' => 1, 'tab' => 3]))
-        ->assertStatus(200)
-        ->getContent();
+        ->assertStatus(200);
 
     // Membandingkan isi kiri dengan isi kanan akan menandai setiap pasangan benar
     // sebagai belum lengkap, dan validasi itu memblokir simpan semua butir menjodohkan.
-    expect($html)->toContain("const adaKiri = (p.kiri || '').trim() !== ''")
-        ->and($html)->toContain("const adaKanan = (p.kanan || '').trim() !== ''");
+    $komponen = (string) file_get_contents(base_path('resources/js/cbt/banksoal/editor-component.js'));
+    expect($komponen)->toContain("const adaKiri = (p.kiri || '').trim() !== ''")
+        ->and($komponen)->toContain("const adaKanan = (p.kanan || '').trim() !== ''");
 });
 
 test('pg kompleks dapat menghapus atau menambah opsi dengan batas minimal 3 opsi', function () {

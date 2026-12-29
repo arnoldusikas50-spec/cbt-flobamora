@@ -119,11 +119,12 @@ kolom turunan baru. Item set (anak bernomor sendiri) juga harus ikut diputuskan.
 `generateSimilarAi`, `syncKartu`, `checkSyncStatus`. Rute kanonik AI memakai
 `throttle:15,1` / `30,1`.
 
-**T3. Ukuran controller dan sisa logika di Blade.** *(Sebagian sudah diperbaiki:
+**T3. Ukuran controller dan sisa logika di Blade.** *(Sudah diperbaiki:
 prompt/normalisasi/fallback AI pindah ke `App\Services\BankSoal`; JS inline
-`detail`, `add`, `import`, `cleanup`, dan toolbar cetak pindah ke modul Vite.
-Sisa: komponen Alpine di `soal.blade.php` sekitar 2.100 baris dan satu `fetch`
-unggah gambar hotspot masih inline.)*
+`detail`, `add`, `import`, `cleanup`, dan toolbar cetak pindah ke modul Vite;
+komponen Alpine editor pindah ke `resources/js/cbt/banksoal/editor-component.js`
+(factory `buatKomponenEditorSoal`) dan state awal dikirim Blade lewat `@js`;
+unggah gambar hotspot pindah ke `resources/js/cbt/banksoal/hotspot.js`.)*
 - `QuestionBankAiController` 2.296 baris, `QuestionBankController` 1.871 baris.
   Sebagian besar method privat (prompt, normalisasi, fallback) bisa menjadi
   layanan tersendiri.
