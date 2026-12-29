@@ -135,7 +135,7 @@ class ExamSchedule extends Model
 
         $plan = [];
 
-        foreach ($this->activeSections->where('urutan', '<=', 1) as $sec) {
+        foreach ($this->activeSections->where('urutan', '<=', 1)->sortBy([['urutan', 'asc'], ['id', 'asc']]) as $sec) {
             if (! $sec->questionBank) {
                 continue;
             }
@@ -145,7 +145,7 @@ class ExamSchedule extends Model
                 'question_bank_id' => (int) $sec->question_bank_id,
                 'title' => $sec->questionBank->labelTampil(),
                 'kategori' => (string) ($sec->questionBank->kategori_bank ?? 'survei_karakter'),
-                'urutan' => 0,
+                'urutan' => (int) $sec->urutan,
                 'duration_minutes' => (int) $sec->duration_minutes,
                 'randomize_questions' => (bool) $sec->randomize_questions,
                 'wajib_selesai' => (bool) $sec->wajib_selesai,
@@ -166,7 +166,7 @@ class ExamSchedule extends Model
             ];
         }
 
-        foreach ($this->activeSections->where('urutan', '>', 1) as $sec) {
+        foreach ($this->activeSections->where('urutan', '>', 1)->sortBy([['urutan', 'asc'], ['id', 'asc']]) as $sec) {
             if (! $sec->questionBank) {
                 continue;
             }

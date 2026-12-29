@@ -25,10 +25,15 @@ class RincianJawabanService
     {
         $attempt->loadMissing(['answers.question']);
 
-        // Hanya butir tugas attempt yang ditinjau — lingkup yang sama dengan
-        // agregasi nilai, supaya guru tidak menilai baris yang memang tidak ikut
-        // berjumlah.
+        // Hanya butir tugas kognitif attempt yang ditinjau — butir survei
+        // (Karakter / Sulingjar) bersifat reflektif dan tidak boleh muncul di layar
+        // koreksi manual guru.
         return $attempt->saringButirTugas($attempt->answers)
+            ->filter(function (ExamAnswer $answer) {
+                $tipe = $answer->question?->question_type;
+
+                return ! ($tipe instanceof QuestionType && $tipe->isSurvey());
+            })
             ->map(function (ExamAnswer $answer) {
                 $question = $answer->question;
                 $tipe = $question?->question_type;

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Exam\SelesaiBagianAction;
 use App\Actions\Exam\SelesaiUjianAction;
 use App\Models\ExamActivityLog;
 use App\Models\ExamAttempt;
@@ -57,7 +58,37 @@ class AutoCloseExpiredExams extends Command
             ->with(['examSchedule.questionBank', 'answers'])
             ->orderBy('id')
             ->chunkById(200, function ($attempts) use ($now, $dryRun, $selesaiAction, &$finalized, &$failed) {
+                $selesaiBagian = new SelesaiBagianAction;
                 foreach ($attempts as $attempt) {
+                    // Pada jadwal multi-bagian (mis. Sulingjar 20m -> Ekonomi 60m),
+                    // bagian yang habis waktunya dialihkan dulu ke bagian berikutnya
+                    // sebelum seluruh attempt ditutup paksa.
+                    if ($attempt->isMultiSection()) {
+                        $activeSection = $attempt->activeSection();
+                        if ($activeSection && $activeSection->isExpired()) {
+                            if ($dryRun) {
+                                $this->line("[dry-run] Bagian aktif attempt #{$attempt->id} akan dialihkan.");
+
+                                continue;
+                            }
+
+                            try {
+                                $transition = $selesaiBagian->execute($attempt, $activeSection);
+                                if ($transition['finished_exam']) {
+                                    $finalized++;
+                                    $this->line("Attempt multi-bagian selesai: #{$attempt->id}");
+                                } else {
+                                    $this->line("Attempt #{$attempt->id} beralih ke bagian berikutnya.");
+                                }
+                            } catch (Throwable $e) {
+                                $failed++;
+                                $this->error("Gagal transisi bagian attempt #{$attempt->id}: {$e->getMessage()}");
+                            }
+
+                            continue;
+                        }
+                    }
+
                     if (! $this->isExpired($attempt, $now)) {
                         continue;
                     }

@@ -905,10 +905,10 @@
             isRemedial: {{ ($isRemedial ?? false) ? 'true' : 'false' }},
             remedialItems: {}, // peta soal remedial: { questionId: {content, options, saved_answer, editable} }
             remedialSummary: '',
-            remainingSeconds: {{ ($isRemedial ?? false) ? $attempt->getRemedialRemainingSeconds() : $attempt->getRemainingSeconds() }},
+            remainingSeconds: {{ (int) ($examRemainingSeconds ?? (($isRemedial ?? false) ? $attempt->getRemedialRemainingSeconds() : $attempt->getRemainingSeconds())) }},
             minAnswerSeconds: {{ ($isRemedial ?? false) ? 0 : (int) ($attempt->examSchedule?->min_answer_minutes ?? 0) * 60 }},
             elapsedSeconds: {{ $attempt->started_at ? max(0, (int) $attempt->started_at->diffInSeconds(now(), false)) : 0 }},
-            questions: @json($attempt->question_order_seed ?? []),
+            questions: @json($examQuestionIds ?? ($attempt->question_order_seed ?? [])),
             currentIndex: 0,
             currentQuestion: {},
             selectedAnswer: null,

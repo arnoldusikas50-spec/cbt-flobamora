@@ -150,6 +150,7 @@
                     <option value="level">Per Tingkat Kelas</option>
                     <option value="subtes">Per Sub-tes</option>
                     <option value="jenis">Per Jenis Ujian</option>
+                    <option value="kategori">Per Kategori Bank</option>
                 </select>
 
                 {{-- Filter yang tersembunyi ikut disabled: tanpa ini nilainya masih ikut
@@ -213,6 +214,17 @@
                     </select>
                 </div>
 
+                <div x-show="filterType === 'kategori'" x-cloak>
+                    <label class="sr-only" for="filter_kategori">Filter kategori bank</label>
+                    <select name="kategori" id="filter_kategori" :disabled="filterType !== 'kategori'"
+                            onchange="this.form.submit()" class="rounded-lg border border-line bg-surface py-1.5 pl-2.5 pr-7 text-xs font-medium text-ink-strong shadow-xs transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 w-auto min-w-[12rem]">
+                        <option value="">— Pilih Kategori Bank —</option>
+                        @foreach (\App\Support\SurveiDimensi::kategoriOptions() as $kodeKat => $labelKat)
+                            <option value="{{ $kodeKat }}" {{ request('kategori') === $kodeKat ? 'selected' : '' }}>{{ $labelKat }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div class="relative">
                     <label class="sr-only" for="filter_search">Cari kode atau nama bank soal</label>
                     <i class="ri ri-search-line pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" aria-hidden="true"></i>
@@ -222,7 +234,7 @@
                 </div>
 
                 <x-admin::button variant="primary" size="sm" icon="ri ri-filter-3-line" type="submit">Terapkan</x-admin::button>
-                @if (request()->anyFilled(['search', 'level', 'guru', 'mapel', 'subtes', 'jenis']))
+                @if (request()->anyFilled(['search', 'level', 'guru', 'mapel', 'subtes', 'jenis', 'kategori']))
                     <x-admin::button variant="secondary" size="sm" icon="ri ri-close-circle-line" href="{{ route('cbt.admin.bank_soal') }}" title="Reset filter">Reset</x-admin::button>
                 @endif
             </div>

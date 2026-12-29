@@ -350,10 +350,21 @@ class StudentExamController extends Controller
                 : 'Jadwal ujian ini tidak sedang aktif.';
         }
 
-        $totalSoal = $schedule->questionBank?->questions()->ditampilkan()->count() ?? 0;
+        $schedule->loadMissing(['questionBank', 'activeSections.questionBank']);
+        $rencanaBagian = collect($schedule->orderedSectionsPlan())->map(function (array $bag) {
+            $count = \App\Models\Question::query()
+                ->where('question_bank_id', $bag['question_bank_id'])
+                ->ditampilkan()
+                ->count();
+            $bag['question_count'] = $count;
+
+            return $bag;
+        })->values()->all();
+
+        $totalSoal = array_sum(array_column($rencanaBagian, 'question_count'));
 
         return response()
-            ->view('cbt.konfirmasi', compact('schedule', 'student', 'allocation', 'sessionStatus', 'totalSoal'))
+            ->view('cbt.konfirmasi', compact('schedule', 'student', 'allocation', 'sessionStatus', 'totalSoal', 'rencanaBagian'))
             ->withHeaders([
                 'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
                 'Pragma' => 'no-cache',
@@ -483,8 +494,16 @@ class StudentExamController extends Controller
             ];
         })->all();
 
+        $activeSection = (! $isRemedial && $attempt->isMultiSection()) ? $attempt->activeSection() : null;
+        $examQuestionIds = $activeSection
+            ? $activeSection->idButir()
+            : ($attempt->question_order_seed ?? []);
+        $examRemainingSeconds = $isRemedial
+            ? $attempt->getRemedialRemainingSeconds()
+            : ($activeSection ? $activeSection->getRemainingSeconds() : $attempt->getRemainingSeconds());
+
         return response()
-            ->view('cbt.ujian', compact('attempt', 'isRemedial', 'savedAnswersMap'))
+            ->view('cbt.ujian', compact('attempt', 'isRemedial', 'savedAnswersMap', 'examQuestionIds', 'examRemainingSeconds'))
             ->withHeaders([
                 'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
                 'Pragma' => 'no-cache',
@@ -548,14 +567,17 @@ class StudentExamController extends Controller
                 $request->session()->put('cbt_active_attempt_id', $attempt->id);
             }
 
+            $activeSection = $attempt->isMultiSection() ? $attempt->activeSection() : null;
+
             return response()->json([
                 'success' => true,
                 'message' => 'Sesi ujian berhasil dimulai.',
                 'data' => [
                     'attempt_id' => $attempt->id,
                     'session_token' => $attempt->session_token,
-                    'remaining_seconds' => $attempt->getRemainingSeconds(),
-                    'question_order' => $attempt->question_order_seed,
+                    'active_section_id' => $activeSection?->id,
+                    'remaining_seconds' => $activeSection ? $activeSection->getRemainingSeconds() : $attempt->getRemainingSeconds(),
+                    'question_order' => $activeSection ? $activeSection->idButir() : $attempt->question_order_seed,
                     'status' => $attempt->status,
                     'redirect' => route('cbt.view_ujian_aktif'),
                 ],
@@ -601,6 +623,15 @@ class StudentExamController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Butir soal ini bukan bagian ujian Anda.',
+            ], 403);
+        }
+
+        // Pada jadwal multi-bagian, cegah siswa mengintip butir dari bagian lain
+        // (mis. soal Ekonomi saat masih berada di bagian Sulingjar).
+        if ($activeSection !== null && ! in_array((int) $question->id, $activeSection->idButir(), true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Butir soal ini bukan bagian yang sedang aktif Anda kerjakan.',
             ], 403);
         }
 
@@ -761,6 +792,9 @@ class StudentExamController extends Controller
                 // abaikan — polling /live-stats tetap menjadi fallback
             }
 
+            $activeSection = $attempt->isMultiSection() ? $attempt->activeSection() : null;
+            $remainingSeconds = $activeSection ? $activeSection->getRemainingSeconds() : $attempt->getRemainingSeconds();
+
             return response()->json([
                 'success' => true,
                 'message' => 'Jawaban berhasil disimpan.',
@@ -768,7 +802,7 @@ class StudentExamController extends Controller
                     'question_id' => $saved->question_id,
                     'revision_version' => $saved->revision_version,
                     'is_doubtful' => $saved->is_doubtful,
-                    'remaining_seconds' => $attempt->getRemainingSeconds(),
+                    'remaining_seconds' => $remainingSeconds,
                 ],
             ]);
         } catch (InvalidArgumentException $e) {
@@ -1091,15 +1125,17 @@ class StudentExamController extends Controller
         $this->authorizeAttemptToken($request, $attempt);
 
         $isRemedial = $attempt->isRemedialOpen();
+        $activeSection = (! $isRemedial && $attempt->isMultiSection()) ? $attempt->activeSection() : null;
 
         return response()->json([
             'success' => true,
             'data' => [
                 'status' => $attempt->status,
                 'is_remedial_open' => $isRemedial,
+                'active_section_id' => $activeSection?->id,
                 'remaining_seconds' => $isRemedial
                     ? $attempt->getRemedialRemainingSeconds()
-                    : $attempt->getRemainingSeconds(),
+                    : ($activeSection ? $activeSection->getRemainingSeconds() : $attempt->getRemainingSeconds()),
             ],
         ]);
     }

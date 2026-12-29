@@ -97,8 +97,11 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
             Route::get('/nilai/{id}/koreksi/{attempt}', [AdminCbtController::class, 'nilaiKoreksi'])
                 ->whereNumber('id')->whereNumber('attempt')->name('nilai.koreksi');
             // Laporan profil Survei Karakter & Sulingjar terintegrasi jadwal reguler.
+            // Dibatasi admin, panitia, dan guru (guru hanya jadwal milik banknya sendiri).
             Route::get('/jadwal/{id}/laporan-survei', [\App\Http\Controllers\SurveiLaporanController::class, 'show'])
-                ->whereNumber('id')->name('jadwal.laporan_survei');
+                ->whereNumber('id')
+                ->middleware('cbt.role:admin,panitia,guru')
+                ->name('jadwal.laporan_survei');
             Route::get('/cetak', [AdminCbtController::class, 'cetak'])->name('cetak');
 
             // Sub-modul Cetak Interaktif CBT (Port CI4 cbtcetak UI/UX)

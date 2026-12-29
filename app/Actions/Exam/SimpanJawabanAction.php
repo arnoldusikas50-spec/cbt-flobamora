@@ -35,6 +35,7 @@ class SimpanJawabanAction
             throw new InvalidArgumentException('Sesi ujian tidak aktif.');
         }
 
+        $activeSection = null;
         if ($attempt->isMultiSection()) {
             $activeSection = $attempt->activeSection();
             if ($activeSection && $activeSection->isExpired()) {
@@ -53,6 +54,12 @@ class SimpanJawabanAction
         //    POST ke butir cadangan (tampilkan = 0) atau butir bank lain ikut bernilai.
         if (! $attempt->adakahButir($questionId)) {
             throw new InvalidArgumentException('Butir soal ini bukan bagian ujian Anda.');
+        }
+
+        // Pada jadwal multi-bagian, siswa hanya boleh mengirim jawaban untuk butir
+        // milik bagian yang sedang aktif (mencegah loncatan/manipulasi lintas bagian).
+        if ($activeSection !== null && ! in_array($questionId, $activeSection->idButir(), true)) {
+            throw new InvalidArgumentException('Butir soal ini bukan bagian yang sedang aktif Anda kerjakan.');
         }
 
         // 3. Load question & evaluate score immediately

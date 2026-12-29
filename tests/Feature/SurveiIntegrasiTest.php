@@ -10,6 +10,9 @@ use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\User;
+use App\Services\RincianJawabanService;
+use App\Services\ScoringRecalculator;
 use App\Services\ScoringService;
 use App\Services\SurveiProfilService;
 use App\Support\SurveiDimensi;
@@ -123,6 +126,11 @@ test('integrated survey and regular schedule runs with independent timers and is
 
     // Siswa menjawab Sulingjar (s1=D/4 positif -> 4, s2=A/1 negatif -> reverse menjadi 4)
     $simpan = app(SimpanJawabanAction::class);
+
+    // M3: siswa tidak boleh mengirim jawaban soal Ekonomi saat masih di bagian Sulingjar
+    expect(fn () => $simpan->execute($attempt, $e1->id, 'A'))
+        ->toThrow(InvalidArgumentException::class);
+
     $simpan->execute($attempt, $s1->id, 'D');
     $simpan->execute($attempt, $s2->id, 'A');
 
@@ -148,10 +156,52 @@ test('integrated survey and regular schedule runs with independent timers and is
         ->and((float) $result->final_score)->toBe(100.0)
         ->and($result->is_passed)->toBeTrue();
 
+    // K2: ScoringRecalculator tidak boleh memasukkan butir survei saat hitung ulang jadwal
+    $recalculated = app(ScoringRecalculator::class)->recalculateAttempt($attempt->fresh(['answers.question', 'examSchedule.questionBank']));
+    expect($recalculated->total_questions)->toBe(1)
+        ->and($recalculated->total_answered)->toBe(1)
+        ->and($recalculated->total_correct)->toBe(1)
+        ->and((float) $recalculated->final_score)->toBe(100.0);
+
+    // K4: RincianJawabanService tidak boleh menampilkan butir survei di layar koreksi guru
+    $rincian = app(RincianJawabanService::class)->untukAttempt($attempt->fresh(['answers.question']));
+    expect($rincian)->toHaveCount(1)
+        ->and($rincian[0]['question_id'])->toBe($e1->id);
+
     // Profil Sulingjar menghitung reverse coding dengan benar (keduanya rata-rata 4.0)
     $profil = app(SurveiProfilService::class)->ringkasanJadwalBank($schedule, $surveyBank);
     expect($profil['total_responden'])->toBe(1);
     $byDim = collect($profil['dimensi'])->keyBy('kode');
     expect($byDim['kualitas_pembelajaran']['rata_rata'])->toBe(4.0)
         ->and($byDim['iklim_keamanan']['rata_rata'])->toBe(4.0);
+});
+
+test('survey report route restricts pengawas and allows admin', function () {
+    $subject = Subject::create(['code' => 'EKO', 'name' => 'Ekonomi']);
+    $bank = QuestionBank::create([
+        'code' => 'EKO-RBAC',
+        'name' => 'Ekonomi RBAC',
+        'subject_id' => $subject->id,
+        'kategori_bank' => SurveiDimensi::KATEGORI_REGULER,
+        'is_active' => true,
+    ]);
+    $schedule = ExamSchedule::create([
+        'question_bank_id' => $bank->id,
+        'title' => 'Ekonomi RBAC',
+        'start_time' => now()->subMinute(),
+        'end_time' => now()->addHour(),
+        'duration_minutes' => 60,
+        'status' => 'active',
+    ]);
+
+    $pengawas = User::factory()->create(['role' => 'pengawas', 'is_active' => true]);
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+
+    $this->actingAs($pengawas)
+        ->get(route('cbt.admin.jadwal.laporan_survei', $schedule->id))
+        ->assertForbidden();
+
+    $this->actingAs($admin)
+        ->get(route('cbt.admin.jadwal.laporan_survei', $schedule->id))
+        ->assertOk();
 });

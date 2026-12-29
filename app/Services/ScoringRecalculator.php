@@ -91,7 +91,8 @@ class ScoringRecalculator
 
             // Esai dan isian singkat yang sudah dikoreksi guru adalah sumber
             // kebenaran — tidak boleh ditimpa penyekoran otomatis (FR-SC-04/05).
-            if ($question && $question->question_type !== QuestionType::ESSAY && ! $answer->manually_graded) {
+            // Butir survei (Likert/Frekuensi/Kondisi/Ya-Tidak) juga tidak pernah dinilai.
+            if ($question && ! $question->isSurvey() && $question->question_type !== QuestionType::ESSAY && ! $answer->manually_graded) {
                 $eval = $this->scoring->skorSoal(
                     $question->question_type,
                     $answer->answer,
@@ -107,8 +108,11 @@ class ScoringRecalculator
             }
         }
 
-        $jumlahButir = $attempt->jumlahButir();
-        $dinilai = $attempt->jawabanDinilai();
+        $butirKognitif = $attempt->idButirKognitif();
+        $jumlahButir = count($butirKognitif);
+        $dinilai = $attempt->jawabanDinilai()
+            ->filter(fn ($ans) => in_array((int) $ans->question_id, $butirKognitif, true))
+            ->values();
 
         $nilaiDasar = $this->agregasi->hitung($attempt, $dinilai)['raw_score'];
 

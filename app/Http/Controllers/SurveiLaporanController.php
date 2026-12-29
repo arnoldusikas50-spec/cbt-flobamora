@@ -16,6 +16,15 @@ class SurveiLaporanController extends Controller
     public function show(Request $request, int $scheduleId, SurveiProfilService $service): View|Response
     {
         $schedule = ExamSchedule::with(['questionBank.subject', 'sections.questionBank'])->findOrFail($scheduleId);
+
+        // Guru hanya boleh melihat laporan survei untuk jadwal dari bank soal miliknya.
+        $user = $request->user();
+        if ($user && $user->hasRole('guru') && ! $user->hasRole(['admin', 'panitia'])) {
+            $ownerTeacherId = (int) ($schedule->questionBank?->teacher_id ?? 0);
+            $currentTeacherId = (int) ($user->teacher?->id ?? 0);
+            abort_if($currentTeacherId <= 0 || $ownerTeacherId !== $currentTeacherId, 403, 'Anda tidak memiliki akses ke laporan survei jadwal ini.');
+        }
+
         $classroomId = $request->filled('classroom_id') ? (int) $request->input('classroom_id') : null;
 
         $laporan = [];
@@ -26,7 +35,7 @@ class SurveiLaporanController extends Controller
         }
 
         $classrooms = Classroom::query()
-            ->whereHas('students.examAttempts', fn ($q) => $q->where('exam_schedule_id', $schedule->id))
+            ->whereHas('students.attempts', fn ($q) => $q->where('exam_schedule_id', $schedule->id))
             ->orderBy('level')
             ->orderBy('name')
             ->get(['id', 'name', 'level']);

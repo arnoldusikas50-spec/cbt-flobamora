@@ -32,6 +32,12 @@ class TambahWaktuPesertaAction
         $updated = DB::transaction(function () use ($attempt, $minutesToAdd, $reason, $proctorUserId, $ipAddress) {
             $attempt->increment('extra_time_minutes', $minutesToAdd);
 
+            // Pada jadwal multi-bagian (Survei + Ujian Utama), timer membaca bagian aktif.
+            $activeSection = $attempt->isMultiSection() ? $attempt->activeSection() : null;
+            if ($activeSection) {
+                $activeSection->increment('extra_time_minutes', $minutesToAdd);
+            }
+
             ExamProctorAction::create([
                 'exam_attempt_id' => $attempt->id,
                 'proctor_user_id' => $proctorUserId,
@@ -40,6 +46,7 @@ class TambahWaktuPesertaAction
                 'parameters' => [
                     'minutes_added' => $minutesToAdd,
                     'total_extra_minutes' => $attempt->extra_time_minutes,
+                    'active_section_id' => $activeSection?->id,
                 ],
                 'ip_address' => $ipAddress,
                 'created_at' => Carbon::now(),

@@ -50,8 +50,9 @@ class UlangUjianPesertaAction
                 'violations_count' => (int) $attempt->violations_count,
             ];
 
-            // 1. Hapus seluruh data jawaban siswa
+            // 1. Hapus seluruh data jawaban siswa & progres bagian multi-bagian
             ExamAnswer::where('exam_attempt_id', $attempt->id)->delete();
+            $attempt->sections()->delete();
 
             // 2. Hapus hasil ujian sebelumnya agar tidak bentrok atau menyisakan nilai lama
             ExamResult::where('exam_attempt_id', $attempt->id)->delete();
