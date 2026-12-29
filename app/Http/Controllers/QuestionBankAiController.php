@@ -500,6 +500,7 @@ class QuestionBankAiController extends Controller
                 }
 
                 $question->save();
+                $this->catatAuditButir($question, $question->wasRecentlyCreated ? 'CREATE' : 'UPDATE', 'Simpan hasil AI: butir #' . $question->number . ' bank ' . $bank->code);
                 if ($firstSavedNumber === null) {
                     $firstSavedNumber = (int) $question->number;
                 }
@@ -928,6 +929,7 @@ class QuestionBankAiController extends Controller
                 'tujuan_pembelajaran_id' => $tujuanId ?: null,
                 'stimulus' => $item->kartuSoal?->judul,
             ]);
+            $this->catatAuditButir($question, 'CREATE', 'Generate dari kartu soal: butir #' . $question->number . ' bank ' . $bank->code);
             $bank->segarkanStatus();
 
             if (! $item->soal_id) {
@@ -1176,6 +1178,7 @@ class QuestionBankAiController extends Controller
             'tujuan_pembelajaran_id' => $tujuanId,
             'stimulus' => $item->kartuSoal?->judul,
         ]);
+        $this->catatAuditButir($question, 'CREATE', 'Generate dari kartu soal: butir #' . $question->number . ' bank ' . $bank->code);
 
         if (! $item->soal_id) {
             $this->tautkanKartuItemKeSoal($item, $bank, $question);
@@ -1287,6 +1290,7 @@ class QuestionBankAiController extends Controller
             'tujuan_pembelajaran_id' => $tujuanId,
             'stimulus' => $item->materi,
         ]);
+        $this->catatAuditButir($question, 'CREATE', 'Generate AI dari kisi-kisi: butir #' . $question->number . ' bank ' . $bank->code);
 
         return ['question' => $question, 'error' => null, 'ai_used' => $generated !== null];
     }
@@ -1488,6 +1492,7 @@ class QuestionBankAiController extends Controller
             'tujuan_pembelajaran_id' => $tujuanId,
             'stimulus' => $source->stimulus,
         ]);
+        $this->catatAuditButir($question, 'CREATE', 'Parafrase butir: butir #' . $question->number . ' bank ' . $bank->code);
         $bank->segarkanStatus();
 
         return response()->json([

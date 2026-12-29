@@ -8,7 +8,9 @@ use App\Models\CapaianPembelajaran;
 use App\Models\Kartusoal;
 use App\Models\KartusoalItem;
 use App\Models\Question;
+use App\Models\QuestionAudit;
 use App\Models\QuestionBank;
+use App\Policies\QuestionBankPolicy;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 
@@ -23,9 +25,7 @@ trait MenjagaBankSoal
 {
     protected function isBankLockedBySchedule(QuestionBank $bank): bool
     {
-        return $bank->examSchedules()
-            ->where('status', 'active')
-            ->exists();
+        return app(QuestionBankPolicy::class)->terkunci($bank);
     }
 
     /**
@@ -36,11 +36,7 @@ trait MenjagaBankSoal
     {
         $bank = $this->temukanBank($id, $with);
 
-        abort_unless(
-            $this->canAccessBank($bank),
-            403,
-            'Anda tidak berhak mengakses bank soal ini.'
-        );
+        $this->pastikanBolehAkses($bank);
 
         return $bank;
     }
@@ -61,11 +57,7 @@ trait MenjagaBankSoal
             return null;
         }
 
-        abort_unless(
-            $this->canAccessBank($bank),
-            403,
-            'Anda tidak berhak mengakses bank soal ini.'
-        );
+        $this->pastikanBolehAkses($bank);
 
         return $bank;
     }
@@ -83,7 +75,39 @@ trait MenjagaBankSoal
      */
     protected function canAccessBank(QuestionBank $bank): bool
     {
-        return app(\App\Policies\QuestionBankPolicy::class)->view(auth()->user(), $bank);
+        return app(QuestionBankPolicy::class)->view(auth()->user(), $bank);
+    }
+
+    /**
+     * Gerbang 403 yang dipakai bersama oleh bankBerwenang dan bankBerwenangJikaAda.
+     */
+    private function pastikanBolehAkses(QuestionBank $bank): void
+    {
+        abort_unless(
+            $this->canAccessBank($bank),
+            403,
+            'Anda tidak berhak mengakses bank soal ini.'
+        );
+    }
+
+    /**
+     * Catat jejak audit perubahan butir soal. Kegagalan audit tidak boleh
+     * menggagalkan proses simpan.
+     */
+    protected function catatAuditButir(Question $question, string $aksi = 'CREATE', ?string $detail = null): void
+    {
+        try {
+            QuestionAudit::create([
+                'question_id' => $question->id,
+                'user_id' => auth()->id(),
+                'aksi' => $aksi,
+                'detail' => $detail ?? ('Butir #' . $question->number . ' bank ' . ($question->questionBank?->code ?? '-')),
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+        } catch (\Throwable $e) {
+            // Audit gagal tidak boleh menggagalkan simpan.
+        }
     }
 
     /**
@@ -353,8 +377,4 @@ trait MenjagaBankSoal
         return true;
     }
 
-    /* ------------------------------------------------------------------
-     | Impor soal dari Word (.docx) — port CI4 Cbtbanksoal::uploadSoal
-     | Format body: soal[<jenis>][<nomor>][...] (identik CI4)
-     ------------------------------------------------------------------ */
 }

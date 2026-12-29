@@ -245,7 +245,8 @@ class QuestionBankImportController extends Controller
 
                     $data['number'] = app(\App\Services\QuestionNumberingService::class)
                         ->allocateAvailableNumber($bank->id, $nomorDiminta);
-                    Question::create($data);
+                    $question = Question::create($data);
+                    $this->catatAuditButir($question, 'CREATE', 'Impor Word: butir #' . $question->number . ' bank ' . $bank->code);
                     $inserted++;
                 }
             }

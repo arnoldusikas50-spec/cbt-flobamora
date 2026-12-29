@@ -112,11 +112,18 @@ kolom turunan baru. Item set (anak bernomor sendiri) juga harus ikut diputuskan.
 ### Sedang
 
 **T2. Throttle bisa dilewati lewat alias `/cbtbanksoal/*`.**
+*(Sudah diperbaiki: alias `generate_ai`, `save_ai_generated`, dan
+`generate_similar_ai` di `routes/web.php` kini memakai `throttle:15,1` /
+`30,1`, sama dengan rute kanonik. Diuji di `QuestionBankHardeningTest`.)*
 `routes/web.php` (baris 98-105) menunjuk ke `generateAi`, `saveAiGenerated`,
-`generateSimilarAi`, `syncKartu`, `checkSyncStatus` tanpa middleware
-`throttle`. Rute kanonik memakai `throttle:15,1` / `30,1`.
+`generateSimilarAi`, `syncKartu`, `checkSyncStatus`. Rute kanonik AI memakai
+`throttle:15,1` / `30,1`.
 
-**T3. Ukuran controller dan sisa logika di Blade.**
+**T3. Ukuran controller dan sisa logika di Blade.** *(Sebagian sudah diperbaiki:
+prompt/normalisasi/fallback AI pindah ke `App\Services\BankSoal`; JS inline
+`detail`, `add`, `import`, `cleanup`, dan toolbar cetak pindah ke modul Vite.
+Sisa: komponen Alpine di `soal.blade.php` sekitar 2.100 baris dan satu `fetch`
+unggah gambar hotspot masih inline.)*
 - `QuestionBankAiController` 2.296 baris, `QuestionBankController` 1.871 baris.
   Sebagian besar method privat (prompt, normalisasi, fallback) bisa menjadi
   layanan tersendiri.
@@ -134,21 +141,26 @@ dipertahankan karena dipakai ekspor Word (`public/assets/app/js/cbt-word-export.
 
 ### Rendah
 
-**T5. Jejak audit tidak konsisten.** Hanya `saveSoalAjax` menulis
-`QuestionAudit`. Tambah butir via API, simpan hasil AI, impor, sinkron kartu,
-dan restore tidak mencatat audit.
+**T5. Jejak audit tidak konsisten.** *(Sudah diperbaiki: satu helper
+`catatAuditButir()` di trait `MenjagaBankSoal` dipakai `saveSoalAjax`, tambah
+butir API, simpan hasil AI, generate dari kartu, parafrase, impor, sinkron
+kartu, dan restore.)* Hanya `saveSoalAjax` menulis `QuestionAudit`.
 
-**T6. Duplikasi aturan kecil.**
-`QuestionBankPolicy::terkunci()` tidak dipakai; trait membuat
-`isBankLockedBySchedule()` dengan query yang sama. Docblock `generateAi`
-tertulis dua kali. Trait `MenjagaBankSoal` diakhiri komentar bagian "Impor
-soal dari Word" tanpa isi. `canAccessBank` dan `bankBerwenang` tetap terpisah
-seperti warisan CI4.
+**T6. Duplikasi aturan kecil.** *(Sudah diperbaiki: `isBankLockedBySchedule()`
+mendelegasikan ke `QuestionBankPolicy::terkunci()`; gerbang 403 disatukan di
+`pastikanBolehAkses()`; komentar kosong di akhir trait dan docblock ganda
+`generateAi` dihapus.)* Catatan: `canAccessBank` (cek boolean) dan
+`bankBerwenang` (cari bank + 403) tetap terpisah karena dipakai untuk dua
+kebutuhan berbeda; keduanya kini lewat gerbang yang sama.
 
-**T7. Filter kalibrasi di daftar bank.** Filter `min_facility`,
+**T7. Filter kalibrasi di daftar bank.** *(Sudah diperbaiki: migrasi
+`2026_12_29_000001_add_calibration_indexes_to_questions_table` menambah indeks
+komposit `(question_bank_id, bloom_level)`, `(question_bank_id,
+tujuan_pembelajaran_id)`, `(question_bank_id, facility_index)`, dan
+`(question_bank_id, discrimination_index)`.)* Filter `min_facility`,
 `max_facility`, `min_discrimination`, `calibrated`, `bloom_level`, `tujuan_id`
-memakai `whereHas` berulang pada `questions`; belum ada indeks yang jelas untuk
-kolom-kolom itu di `questions`.
+memakai `whereHas` berulang pada `questions`; sebelumnya belum ada indeks yang
+jelas untuk kolom-kolom itu di `questions`.
 
 ## 5. Verifikasi yang Dijalankan
 

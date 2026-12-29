@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Question;
+use App\Models\QuestionAudit;
 use App\Models\QuestionBank;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -112,4 +113,31 @@ test('per_page daftar bank dibatasi maksimal 100', function () {
         ->getJson(route('cbt.question_banks.index', ['per_page' => 99999]))
         ->assertOk()
         ->assertJsonPath('data.per_page', 100);
+});
+
+test('alias /cbtbanksoal/* AI memakai batas laju yang sama dengan rute kanonik', function () {
+    $status = [];
+    for ($i = 0; $i < 16; $i++) {
+        $status[] = $this->actingAs($this->admin)
+            ->postJson('/cbtbanksoal/generate_ai', ['bank_id' => $this->bank->id])
+            ->status();
+    }
+
+    expect($status[0])->not->toBe(429)
+        ->and($status)->toContain(429);
+});
+
+test('tambah butir lewat API tercatat di audit butir', function () {
+    $id = $this->actingAs($this->admin)
+        ->postJson(route('cbt.question_banks.questions.store'), [
+            'question_bank_id' => $this->bank->id,
+            'question_type' => 'pg',
+            'content' => '<p>Butir audit API</p>',
+            'options' => ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat', 'E' => 'Lima'],
+            'answer_key' => 'A',
+        ])
+        ->assertCreated()
+        ->json('data.id');
+
+    expect(QuestionAudit::where('question_id', $id)->where('aksi', 'CREATE')->exists())->toBeTrue();
 });

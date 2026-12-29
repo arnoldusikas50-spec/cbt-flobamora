@@ -12,6 +12,9 @@ class QuestionAudit extends Model
 
     protected $table = 'question_audits';
 
+    /** Tabel audit memakai kolom `waktu` (default CURRENT_TIMESTAMP), bukan created_at/updated_at. */
+    public $timestamps = false;
+
     protected $fillable = [
         'question_id',
         'user_id',

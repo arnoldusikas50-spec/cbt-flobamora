@@ -96,9 +96,13 @@ Route::middleware('auth')->group(function () {
     // Alias bank soal yang membaca/menulis materi (CI4 cbtbanksoal = auth:admin,guru,panitia).
     // Tanpa cbt.role di sini, siswa yang tahu URL-nya bisa melewati seluruh penjaga peran.
     Route::middleware('cbt.role:admin,guru,panitia')->group(function () {
-        Route::post('/cbtbanksoal/generate_ai', [QuestionBankAiController::class, 'generateAi']);
-        Route::post('/cbtbanksoal/save_ai_generated', [QuestionBankAiController::class, 'saveAiGenerated']);
-        Route::post('/cbtbanksoal/generate_similar_ai', [QuestionBankAiController::class, 'generateSimilarAi']);
+        // Batas laju disamakan dengan rute kanonik supaya alias lama tidak menjadi jalan pintas.
+        Route::post('/cbtbanksoal/generate_ai', [QuestionBankAiController::class, 'generateAi'])
+            ->middleware('throttle:15,1');
+        Route::post('/cbtbanksoal/save_ai_generated', [QuestionBankAiController::class, 'saveAiGenerated'])
+            ->middleware('throttle:30,1');
+        Route::post('/cbtbanksoal/generate_similar_ai', [QuestionBankAiController::class, 'generateSimilarAi'])
+            ->middleware('throttle:15,1');
         Route::get('/cbtbanksoal/api-check-sync/{id}', [QuestionBankController::class, 'checkSyncStatus']);
         Route::post('/cbtbanksoal/api-sync-kartu', [QuestionBankController::class, 'syncKartu']);
     });

@@ -794,6 +794,7 @@ class QuestionBankController extends Controller
                     'bloom_level' => $q['bloom_level'] ?? null,
                     'tujuan_pembelajaran_id' => $tujuanId,
                 ]);
+                $this->catatAuditButir($question, 'RESTORE', 'Restore backup: butir #' . $question->number . ' bank ' . $bank->code);
 
                 if (isset($q['id'])) {
                     $petaIdLamaBaru[(int) $q['id']] = (int) $question->id;
@@ -1321,6 +1322,7 @@ class QuestionBankController extends Controller
                     }
                     $question->fill($isi);
                     $question->save();
+                    $this->catatAuditButir($question, 'RESTORE', 'Sinkron kartu soal: butir #' . $question->number . ' bank ' . $bank->code);
                 } else {
                     // Pastikan nomor baru tidak menabrak nomor global butir tipe lain.
                     $nomorBaru = $numbering->allocateAvailableNumber($bank->id, $nomor);
@@ -1328,6 +1330,7 @@ class QuestionBankController extends Controller
                         'question_bank_id' => $bank->id,
                         'number' => $nomorBaru,
                     ]);
+                    $this->catatAuditButir($question, 'CREATE', 'Sinkron kartu soal: butir #' . $question->number . ' bank ' . $bank->code);
                 }
 
                 if (! $item->soal_id) {

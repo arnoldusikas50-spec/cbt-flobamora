@@ -423,18 +423,11 @@ class QuestionBankQuestionController extends Controller
         }
 
         // Audit trail perubahan butir soal.
-        try {
-            \App\Models\QuestionAudit::create([
-                'question_id' => $question->id,
-                'user_id' => auth()->id(),
-                'aksi' => $question->wasRecentlyCreated ? 'CREATE' : 'UPDATE',
-                'detail' => 'Butir #' . $question->number . ' bank ' . $bank->code,
-                'ip_address' => request()->ip(),
-                'user_agent' => request()->userAgent(),
-            ]);
-        } catch (\Throwable $e) {
-            // Audit gagal tidak boleh menggagalkan simpan.
-        }
+        $this->catatAuditButir(
+            $question,
+            $question->wasRecentlyCreated ? 'CREATE' : 'UPDATE',
+            'Butir #' . $question->number . ' bank ' . $bank->code
+        );
 
         // Sync bank status: counter & status selesai dihitung ulang dari isi
         // aktual + rencana tampil, bukan dinaikkan manual.
@@ -560,6 +553,7 @@ class QuestionBankQuestionController extends Controller
         }
 
         $question = Question::create($validated);
+        $this->catatAuditButir($question, 'CREATE', 'Tambah butir API: butir #' . $question->number . ' bank ' . $bank->code);
         $bank->segarkanStatus();
 
         return response()->json([
