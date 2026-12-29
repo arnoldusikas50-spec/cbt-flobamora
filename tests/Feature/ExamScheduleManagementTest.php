@@ -250,7 +250,7 @@ test('saklar pemantauan pelanggaran tersimpan dan kunci otomatis ikut mati', fun
     $this->actingAs($this->panitia)
         ->get(route('cbt.admin.jadwal.create'))
         ->assertOk()
-        ->assertSee('Catat pelanggaran (tingkat ringan/sedang/berat)', false);
+        ->assertSee('tingkat ringan, sedang, atau berat', false);
 });
 
 test('pemilih bank soal menandai bank yang sudah dijadwalkan', function () {

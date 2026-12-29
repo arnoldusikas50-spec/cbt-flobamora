@@ -2008,12 +2008,12 @@
 
         {{-- Loader overlay saat generate soal AI --}}
         <div x-show="isAiLoading" x-cloak
-             class="absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-surface/85 backdrop-blur-sm"
+             class="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-3 bg-slate-900/60 backdrop-blur-sm"
              aria-live="polite" aria-busy="true">
-            <div class="h-10 w-10 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600"></div>
-            <div class="text-center">
-                <p class="text-sm font-bold text-ink-strong">Menyusun soal dengan AI...</p>
-                <p class="mt-1 text-xs text-ink-muted">Mohon tunggu, proses ini bisa memakan waktu beberapa detik.</p>
+            <div class="h-12 w-12 animate-spin rounded-full border-4 border-white/30 border-t-white"></div>
+            <div class="text-center text-white">
+                <p class="text-sm font-bold">Menyusun soal dengan AI...</p>
+                <p class="mt-1 text-xs text-white/80">Mohon tunggu, proses ini bisa memakan waktu beberapa detik.</p>
             </div>
         </div>
     </div>
