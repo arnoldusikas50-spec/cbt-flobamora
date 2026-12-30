@@ -59,7 +59,9 @@ class SurveiLaporanExport implements FromCollection, ShouldAutoSize, WithHeading
                     ($b['arah'] ?? 'positif') === 'negatif' ? 'Negatif (Reverse)' : 'Positif',
                     trim(strip_tags((string) ($b['content'] ?? ''))),
                     (int) ($b['total_jawaban'] ?? 0),
-                    (int) ($b['total_jawaban'] ?? 0) > 0 ? number_format((float) ($b['rata_rata'] ?? 0), 2) : '-',
+                    (int) ($b['total_jawaban'] ?? 0) > 0
+                        ? (! empty($b['is_ya_tidak']) ? number_format((float) ($b['persen_ya'] ?? 0), 1).'% Ya' : number_format((float) ($b['rata_rata'] ?? 0), 2))
+                        : '-',
                     $distribusi,
                 ];
             }

@@ -55,10 +55,14 @@ class SurveiProfilService
 
         $dimensiAgg = [];
         $butirSummary = [];
+        $indikatorYaTidak = [];
         $globalSum = 0.0;
         $globalCount = 0;
 
         foreach ($questions as $q) {
+            $tipeValue = $q->question_type instanceof QuestionType ? $q->question_type->value : (string) $q->question_type;
+            $isYaTidak = $tipeValue === QuestionType::YA_TIDAK->value;
+
             $opsiList = $q->opsiSurveiNormal();
             $opsiMap = [];
             $indeksList = [];
@@ -92,6 +96,12 @@ class SurveiProfilService
                     $counts[$kode]++;
                 }
 
+                // Butir Ya/Tidak dilaporkan sebagai persentase kejadian tersendiri,
+                // sehingga tidak ikut dijumlahkan ke rata-rata indeks skala 1-4.
+                if ($isYaTidak) {
+                    continue;
+                }
+
                 $indeks = $opsiMap[$kode]['indeks'] ?? null;
                 if ($indeks !== null) {
                     // Reverse coding untuk pernyataan negatif agar profil tetap konsisten positif.
@@ -106,9 +116,52 @@ class SurveiProfilService
             }
 
             $totalJawabButir = array_sum($counts);
-            $rataButir = $countIndeks > 0 ? round($sumIndeks / $countIndeks, 2) : 0.0;
             $dimKode = (string) ($q->dimensi_survei ?: 'umum');
             $dimLabel = SurveiDimensi::labelDimensi($dimKode, $bank->kategori_bank);
+
+            $opsiStat = [];
+            $jumlahYa = 0;
+            foreach ($opsiList as $o) {
+                $jml = $counts[$o['kode']] ?? 0;
+                if ($isYaTidak && mb_strtolower(trim($o['label'])) === 'ya') {
+                    $jumlahYa += $jml;
+                }
+                $opsiStat[] = [
+                    'kode' => $o['kode'],
+                    'label' => $o['label'],
+                    'jumlah' => $jml,
+                    'persen' => $totalJawabButir > 0 ? round(($jml / $totalJawabButir) * 100, 1) : 0.0,
+                ];
+            }
+
+            if ($isYaTidak) {
+                $persenYa = $totalJawabButir > 0 ? round(($jumlahYa / $totalJawabButir) * 100, 1) : 0.0;
+                $persenTidak = $totalJawabButir > 0 ? round(100 - $persenYa, 1) : 0.0;
+
+                $indikator = [
+                    'id' => (int) $q->id,
+                    'number' => (int) $q->number,
+                    'dimensi' => $dimKode,
+                    'dimensi_label' => $dimLabel,
+                    'arah' => (string) ($q->arah_pernyataan ?: 'positif'),
+                    'content' => (string) $q->content,
+                    'tipe' => $tipeValue,
+                    'is_ya_tidak' => true,
+                    'total_jawaban' => $totalJawabButir,
+                    'rata_rata' => null,
+                    'jumlah_ya' => $jumlahYa,
+                    'persen_ya' => $persenYa,
+                    'persen_tidak' => $persenTidak,
+                    'opsi' => $opsiStat,
+                ];
+
+                $indikatorYaTidak[] = $indikator;
+                $butirSummary[] = $indikator;
+
+                continue;
+            }
+
+            $rataButir = $countIndeks > 0 ? round($sumIndeks / $countIndeks, 2) : 0.0;
 
             if (! isset($dimensiAgg[$dimKode])) {
                 $dimensiAgg[$dimKode] = [
@@ -124,16 +177,8 @@ class SurveiProfilService
             $dimensiAgg[$dimKode]['sum_indeks'] += $sumIndeks;
             $dimensiAgg[$dimKode]['count_indeks'] += $countIndeks;
 
-            $opsiStat = [];
-            foreach ($opsiList as $o) {
-                $jml = $counts[$o['kode']] ?? 0;
-                $dimensiAgg[$dimKode]['distribusi'][$o['label']] = ($dimensiAgg[$dimKode]['distribusi'][$o['label']] ?? 0) + $jml;
-                $opsiStat[] = [
-                    'kode' => $o['kode'],
-                    'label' => $o['label'],
-                    'jumlah' => $jml,
-                    'persen' => $totalJawabButir > 0 ? round(($jml / $totalJawabButir) * 100, 1) : 0.0,
-                ];
+            foreach ($opsiStat as $os) {
+                $dimensiAgg[$dimKode]['distribusi'][$os['label']] = ($dimensiAgg[$dimKode]['distribusi'][$os['label']] ?? 0) + $os['jumlah'];
             }
 
             $butirSummary[] = [
@@ -143,9 +188,11 @@ class SurveiProfilService
                 'dimensi_label' => $dimLabel,
                 'arah' => (string) ($q->arah_pernyataan ?: 'positif'),
                 'content' => (string) $q->content,
-                'tipe' => $q->question_type instanceof QuestionType ? $q->question_type->value : (string) $q->question_type,
+                'tipe' => $tipeValue,
+                'is_ya_tidak' => false,
                 'total_jawaban' => $totalJawabButir,
                 'rata_rata' => $rataButir,
+                'persen_ya' => null,
                 'opsi' => $opsiStat,
             ];
         }
@@ -180,6 +227,7 @@ class SurveiProfilService
             'rata_keseluruhan' => $rataKeseluruhan,
             'kategori_keseluruhan' => SurveiDimensi::kategoriProfil($rataKeseluruhan),
             'dimensi' => $dimensiList,
+            'indikator_ya_tidak' => $indikatorYaTidak,
             'butir' => $butirSummary,
         ];
     }

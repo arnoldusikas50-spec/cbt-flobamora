@@ -199,12 +199,13 @@
                     </div>
 
                     {{-- Tingkat Kelas --}}
-                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3" x-show="!isSurvey">
                         <label class="{{ $labelForm }}" for="select-level">
                             Tingkat Kelas <span class="{{ $wajib }}" aria-hidden="true">*</span>
                         </label>
-                        <select id="select-level" name="level" class="{{ $kendali }}" required
+                        <select id="select-level" name="level" class="{{ $kendali }}" :required="!isSurvey"
                                 x-model="currentLevel" @change="onLevelChange()">
+                            <option value="">Semua Tingkat (Lintas Kelas)</option>
                             @foreach ($levels ?? ['10','11','12'] as $l)
                                 <option value="{{ $l }}" {{ (string) $currentLevel === (string) $l ? 'selected' : '' }}>
                                     Tingkat / Kelas {{ $l }}
@@ -270,7 +271,7 @@
                     </div>
 
                     {{-- Agama --}}
-                    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+                    <div class="col-span-12 md:col-span-6 lg:col-span-3" x-show="!isSurvey">
                         <label class="{{ $labelForm }}" for="field-agama">Agama</label>
                         <select id="field-agama" name="soal_agama" class="{{ $kendali }}">
                             @php $agamaTerpilih = old('soal_agama', $bank->soal_agama); @endphp
@@ -284,8 +285,19 @@
                 </div>
             </section>
 
+            {{-- Info Cakupan Universal untuk Mode Survei --}}
+            <section class="p-4 sm:p-5" x-show="isSurvey" x-cloak>
+                <div class="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-900">
+                    <i class="ri-global-line mt-0.5 shrink-0 text-base text-emerald-600" aria-hidden="true"></i>
+                    <div>
+                        <strong class="block font-bold">Berlaku untuk Semua Siswa (Lintas Tingkat, Kelas &amp; Agama)</strong>
+                        <span class="text-emerald-800/90">Bank Survei Karakter dan Sulingjar tidak dibatasi oleh level/kelas tertentu maupun Kartu Soal kognitif, sehingga dapat langsung ditautkan ke jadwal ujian mana pun.</span>
+                    </div>
+                </div>
+            </section>
+
             {{-- Seksi 2: Cakupan Kelas Peserta --}}
-            <section class="p-4 sm:p-5">
+            <section class="p-4 sm:p-5" x-show="!isSurvey">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary-500/10 text-xs font-bold text-primary-600 dark:text-primary-400">2</span>
@@ -317,7 +329,7 @@
             </section>
 
             {{-- Seksi 3: Kisi-kisi (Kartu Soal) --}}
-            <section class="p-4 sm:p-5">
+            <section class="p-4 sm:p-5" x-show="!isSurvey">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary-500/10 text-xs font-bold text-primary-600 dark:text-primary-400">3</span>

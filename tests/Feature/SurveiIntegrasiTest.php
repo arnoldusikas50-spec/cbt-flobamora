@@ -71,6 +71,18 @@ test('integrated survey and regular schedule runs with independent timers and is
         'tampilkan' => true,
     ]);
 
+    $s3 = Question::create([
+        'question_bank_id' => $surveyBank->id,
+        'question_type' => QuestionType::YA_TIDAK,
+        'number' => 3,
+        'content' => 'Apakah sekolah memiliki pojok baca?',
+        'options' => SurveiDimensi::presetOpsi()['ya_tidak'],
+        'dimensi_survei' => 'lingkungan_fasilitas',
+        'arah_pernyataan' => 'positif',
+        'answer_key' => null,
+        'tampilkan' => true,
+    ]);
+
     $ekoBank = QuestionBank::create([
         'code' => 'EKO-X-2026',
         'name' => 'Ujian Ekonomi X',
@@ -133,6 +145,7 @@ test('integrated survey and regular schedule runs with independent timers and is
 
     $simpan->execute($attempt, $s1->id, 'D');
     $simpan->execute($attempt, $s2->id, 'A');
+    $simpan->execute($attempt, $s3->id, 'A'); // Tidak — tidak boleh menurunkan rata-rata indeks 1-4!
 
     // Simulasikan 12 menit berlalu, lalu siswa menyelesaikan Sulingjar
     Carbon::setTestNow(now()->addMinutes(12));
@@ -169,10 +182,15 @@ test('integrated survey and regular schedule runs with independent timers and is
         ->and($rincian[0]['question_id'])->toBe($e1->id);
 
     // Profil Sulingjar menghitung reverse coding dengan benar (keduanya rata-rata 4.0)
+    // dan butir Ya/Tidak dilaporkan terpisah tanpa memengaruhi rata-rata indeks Likert/Frekuensi.
     $profil = app(SurveiProfilService::class)->ringkasanJadwalBank($schedule, $surveyBank);
-    expect($profil['total_responden'])->toBe(1);
+    expect($profil['total_responden'])->toBe(1)
+        ->and($profil['rata_keseluruhan'])->toBe(4.0)
+        ->and($profil['indikator_ya_tidak'])->toHaveCount(1)
+        ->and($profil['indikator_ya_tidak'][0]['persen_ya'])->toBe(0.0);
     $byDim = collect($profil['dimensi'])->keyBy('kode');
-    expect($byDim['kualitas_pembelajaran']['rata_rata'])->toBe(4.0)
+    expect($byDim->has('lingkungan_fasilitas'))->toBeFalse()
+        ->and($byDim['kualitas_pembelajaran']['rata_rata'])->toBe(4.0)
         ->and($byDim['iklim_keamanan']['rata_rata'])->toBe(4.0);
 });
 

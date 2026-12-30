@@ -21,6 +21,18 @@
 @section('page-icon', 'ri-survey-line')
 @section('page-subtitle'){{ $bank->labelTampil() }} &bull; {{ $kategoriLabel }} &bull; Pernyataan reflektif tanpa kunci benar/salah@endsection
 
+@push('styles')
+<style>
+    .survei-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .survei-scroll::-webkit-scrollbar-track { background: transparent; }
+    .survei-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .survei-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .survei-no-spinner::-webkit-outer-spin-button,
+    .survei-no-spinner::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .survei-no-spinner { -moz-appearance: textfield; appearance: textfield; }
+</style>
+@endpush
+
 @section('content')
 <div class="fade-in-up space-y-4" x-data="surveiEditor()" x-init="init()">
 
@@ -69,6 +81,7 @@
     <div class="grid grid-cols-12 gap-4">
         {{-- Panel Kiri: Daftar & Filter Butir Survei --}}
         <div class="col-span-12 lg:col-span-4">
+            <div class="lg:sticky lg:top-4">
             <x-admin::card title="Daftar Pernyataan" icon="ri ri-list-ordered" padding="p-0">
                 <x-slot:actions>
                     <span class="rounded-full bg-surface-muted px-2 py-0.5 font-mono text-[10px] font-bold text-ink-muted"
@@ -100,7 +113,7 @@
                     </div>
                 </div>
 
-                <div class="max-h-[65vh] divide-y divide-line overflow-y-auto">
+                <div class="survei-scroll max-h-[65vh] divide-y divide-line overflow-y-auto">
                     <template x-if="filteredItems.length === 0">
                         <div class="p-6 text-center text-xs text-ink-muted">
                             <i class="ri-survey-line mb-2 block text-3xl text-ink-muted/40"></i>
@@ -114,28 +127,33 @@
                              role="button"
                              tabindex="0"
                              @keydown.enter="pilihItem(item)"
-                             class="group cursor-pointer px-4 py-3 text-left transition hover:bg-surface-muted"
-                             :class="form.id === item.id ? 'bg-primary/5 ring-1 ring-inset ring-primary/35' : ''">
+                             class="group relative cursor-pointer border-l-[3px] px-3.5 py-3 text-left transition hover:bg-slate-50/90"
+                             :style="form.id === item.id
+                                 ? 'border-left-color: #2563eb; background-color: #eff6ff;'
+                                 : 'border-left-color: transparent;'">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="font-mono text-xs font-bold text-ink-strong" x-text="'No. ' + item.number"></span>
-                                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
+                                <span class="font-mono text-xs font-extrabold"
+                                      :style="form.id === item.id ? 'color: #1d4ed8;' : ''"
+                                      :class="form.id === item.id ? '' : 'text-ink-strong'"
+                                      x-text="'No. ' + item.number"></span>
+                                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                                       :class="badgeKelas(item.tipe_survei)"
                                       x-text="labelTipe(item.tipe_survei)"></span>
                             </div>
-                            <p class="mt-1 line-clamp-2 text-xs leading-snug text-ink-muted" x-text="stripHtml(item.content)"></p>
-                            <div class="mt-1.5 flex items-center justify-between gap-1.5 text-[10px]">
+                            <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600" x-text="stripHtml(item.content)"></p>
+                            <div class="mt-2 flex items-center justify-between gap-1.5 text-[10px]">
                                 <div class="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
-                                    <span class="max-w-[175px] truncate rounded bg-surface-muted px-1.5 py-0.5 font-medium text-ink-strong"
+                                    <span class="max-w-[165px] truncate rounded bg-white/90 px-1.5 py-0.5 font-medium text-slate-700 ring-1 ring-slate-200/80"
                                           :title="labelDimensi(item.dimensi_survei)"
                                           x-text="labelDimensi(item.dimensi_survei)"></span>
                                     <span class="shrink-0 rounded px-1.5 py-0.5 font-semibold"
-                                          :class="item.arah_pernyataan === 'negatif' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'"
+                                          :class="item.arah_pernyataan === 'negatif' ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80'"
                                           x-text="item.arah_pernyataan === 'negatif' ? 'Reverse' : 'Positif'"></span>
                                 </div>
                                 <button type="button"
                                         x-show="!isLocked"
                                         @click.stop="hapusItem(item)"
-                                        class="opacity-0 transition group-hover:opacity-100 rounded p-1 text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                                        class="shrink-0 rounded p-1 text-rose-500 opacity-0 transition hover:bg-rose-50 hover:text-rose-700 group-hover:opacity-100"
                                         title="Hapus pernyataan">
                                     <i class="ri-delete-bin-line text-xs"></i>
                                 </button>
@@ -144,6 +162,7 @@
                     </template>
                 </div>
             </x-admin::card>
+            </div>
         </div>
 
         {{-- Panel Kanan: Form Editor & Pratinjau Siswa --}}
@@ -187,7 +206,7 @@
                     <div class="col-span-4 sm:col-span-2">
                         <label class="mb-1 block text-xs font-semibold text-ink-strong">Nomor</label>
                         <input type="number" min="1" x-model.number="form.number" :disabled="isLocked"
-                               class="h-9 w-full rounded-lg border border-line-strong bg-surface px-2 text-center text-xs font-bold font-mono tabular-nums text-ink-strong disabled:opacity-60">
+                               class="survei-no-spinner h-9 w-full rounded-lg border border-line-strong bg-surface px-2 text-center font-mono text-xs font-extrabold tabular-nums text-ink-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60">
                     </div>
 
                     <div class="col-span-8 sm:col-span-6">
@@ -222,10 +241,16 @@
                         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                             <template x-for="f in formatOptions" :key="f.kode">
                                 <button type="button" @click="pilihFormat(f.kode)" :disabled="isLocked"
-                                        class="flex flex-col items-start rounded-xl border p-2.5 text-left transition"
-                                        :class="form.tipe_survei === f.kode ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/30' : 'border-line bg-surface text-ink-strong hover:bg-surface-muted'">
-                                    <span class="text-xs font-bold" x-text="f.nama"></span>
-                                    <span class="text-[10px] text-ink-muted" x-text="f.ket"></span>
+                                        class="flex flex-col items-start rounded-xl border-2 px-3 py-2.5 text-left transition"
+                                        :style="form.tipe_survei === f.kode
+                                            ? 'border-color: #2563eb; background-color: #eff6ff;'
+                                            : ''"
+                                        :class="form.tipe_survei === f.kode ? 'shadow-xs' : 'border-line bg-surface hover:bg-surface-muted'">
+                                    <span class="text-xs font-bold"
+                                          :style="form.tipe_survei === f.kode ? 'color: #1d4ed8;' : ''"
+                                          :class="form.tipe_survei === f.kode ? '' : 'text-ink-strong'"
+                                          x-text="f.nama"></span>
+                                    <span class="mt-0.5 text-[10px] text-ink-muted" x-text="f.ket"></span>
                                 </button>
                             </template>
                         </div>
@@ -251,18 +276,25 @@
                             </div>
                         </div>
 
+                        <div class="mb-1.5 flex items-center gap-2 px-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                            <span class="w-8 shrink-0 text-center">Kode</span>
+                            <span class="flex-1">Teks Pilihan Jawaban</span>
+                            <span class="w-14 shrink-0 text-center">Idx</span>
+                            <span class="w-8 shrink-0 text-center" x-show="form.opsi_survei.length > 2 && !isLocked">Aksi</span>
+                        </div>
+
                         <div class="space-y-2">
                             <template x-for="(opt, idx) in form.opsi_survei" :key="idx">
                                 <div class="flex items-center gap-2">
-                                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-muted font-mono text-xs font-bold text-ink-strong"
+                                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-mono text-xs font-bold text-slate-700"
                                           x-text="String.fromCharCode(65 + idx)"></span>
                                     <input type="text" x-model="opt.label" :disabled="isLocked" placeholder="Teks pilihan jawaban"
-                                           class="h-8 flex-1 rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong disabled:opacity-60">
-                                    <input type="number" min="1" max="5" x-model.number="opt.indeks" :disabled="isLocked" placeholder="Idx"
+                                           class="h-8 flex-1 rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60">
+                                    <input type="number" min="1" max="5" x-model.number="opt.indeks" :disabled="isLocked" placeholder="1-4"
                                            title="Indeks pemetaan profil (1-4), bukan kunci benar/salah"
-                                           class="h-8 w-14 shrink-0 rounded-lg border border-line-strong bg-surface px-1.5 text-center font-mono tabular-nums text-xs font-semibold text-ink-strong disabled:opacity-60">
+                                           class="survei-no-spinner h-8 w-14 shrink-0 rounded-lg border border-line-strong bg-surface px-1.5 text-center font-mono text-xs font-bold tabular-nums text-ink-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60">
                                     <button type="button" @click="hapusOpsi(idx)" x-show="form.opsi_survei.length > 2 && !isLocked"
-                                            class="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50" title="Hapus opsi">
+                                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50" title="Hapus opsi">
                                         <i class="ri-delete-bin-line text-sm"></i>
                                     </button>
                                 </div>

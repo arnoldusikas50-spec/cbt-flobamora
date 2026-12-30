@@ -340,7 +340,9 @@
                             </td>
 
                             <td class="px-3 py-2.5">
-                                @if (!empty($kelasTerpilih))
+                                @if ($bank->isSurvey())
+                                    <x-admin::badge variant="success" size="xs">Semua Siswa</x-admin::badge>
+                                @elseif (!empty($kelasTerpilih))
                                     <div class="flex flex-wrap gap-1">
                                         @foreach ($classrooms->whereIn('id', $kelasTerpilih) as $cls)
                                             <x-admin::badge variant="primary" size="xs">{{ $cls->name }}</x-admin::badge>

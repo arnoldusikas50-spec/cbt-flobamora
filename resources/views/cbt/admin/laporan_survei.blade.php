@@ -151,6 +151,39 @@
                 </div>
             @endif
 
+            @if (!empty($rep['indikator_ya_tidak']))
+                <div class="mb-5 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-sky-900">
+                            <i class="ri-checkbox-multiple-line me-1"></i>Indikator Faktual (Persentase Ya / Tidak)
+                        </h4>
+                        <span class="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-200">
+                            Terpisah dari rata-rata indeks 1.00–4.00
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        @foreach ($rep['indikator_ya_tidak'] as $yt)
+                            <div class="rounded-lg border border-sky-100 bg-white p-3">
+                                <div class="mb-1 flex items-center justify-between gap-2 text-[10px]">
+                                    <span class="rounded bg-surface-muted px-1.5 py-0.5 font-semibold text-ink-strong">{{ $yt['dimensi_label'] }}</span>
+                                    <span class="font-mono font-bold text-emerald-700">
+                                        {{ $yt['total_jawaban'] > 0 ? number_format($yt['persen_ya'], 1) . '% Ya' : 'Belum ada data' }}
+                                    </span>
+                                </div>
+                                <p class="text-xs font-medium text-ink-strong">{{ strip_tags($yt['content']) }}</p>
+                                <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-rose-100">
+                                    <div class="h-full rounded-full" style="width: {{ $yt['persen_ya'] }}%; background-color: #059669;"></div>
+                                </div>
+                                <div class="mt-1 flex justify-between text-[10px] text-ink-muted">
+                                    <span>Ya: <strong>{{ number_format($yt['persen_ya'], 1) }}%</strong></span>
+                                    <span>Tidak: <strong>{{ number_format($yt['persen_tidak'], 1) }}%</strong></span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             {{-- Tabel Rincian Pernyataan + Bar Distribusi --}}
             <div class="overflow-x-auto rounded-xl border border-line">
                 <table class="w-full border-collapse text-xs">
@@ -175,7 +208,13 @@
                                 </td>
                                 <td class="px-3 py-3 leading-relaxed text-ink-strong">{{ strip_tags($b['content']) }}</td>
                                 <td class="px-3 py-3 text-center font-mono text-sm font-extrabold tabular-nums text-ink-strong">
-                                    {{ $b['total_jawaban'] > 0 ? number_format($b['rata_rata'], 2) : '-' }}
+                                    @if (!empty($b['is_ya_tidak']))
+                                        <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-700 ring-1 ring-sky-200">
+                                            {{ $b['total_jawaban'] > 0 ? number_format($b['persen_ya'], 1) . '% Ya' : '-' }}
+                                        </span>
+                                    @else
+                                        {{ $b['total_jawaban'] > 0 ? number_format($b['rata_rata'], 2) : '-' }}
+                                    @endif
                                 </td>
                                 <td class="px-3 py-3">
                                     <div class="space-y-1.5">

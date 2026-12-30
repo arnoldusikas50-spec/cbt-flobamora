@@ -86,7 +86,13 @@
                         <td class="center">{{ $b['number'] }}</td>
                         <td>{{ $b['dimensi_label'] }} {{ $b['arah'] === 'negatif' ? '(Reverse)' : '' }}</td>
                         <td>{{ strip_tags($b['content']) }}</td>
-                        <td class="center"><strong>{{ $b['total_jawaban'] > 0 ? number_format($b['rata_rata'], 2) : '-' }}</strong></td>
+                        <td class="center">
+                            @if (!empty($b['is_ya_tidak']))
+                                <strong>{{ $b['total_jawaban'] > 0 ? number_format($b['persen_ya'], 1) . '% Ya' : '-' }}</strong>
+                            @else
+                                <strong>{{ $b['total_jawaban'] > 0 ? number_format($b['rata_rata'], 2) : '-' }}</strong>
+                            @endif
+                        </td>
                         <td>
                             @foreach ($b['opsi'] as $op)
                                 <div>{{ $op['label'] }}: {{ $op['persen'] }}% ({{ $op['jumlah'] }})</div>

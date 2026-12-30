@@ -267,6 +267,17 @@ class QuestionBankController extends Controller
         // tertaut kartu diturunkan server-side dari kartu — bukan dari klien.
         unset($data['total_questions'], $data['status_soal']);
 
+        // Bank survei (Karakter / Sulingjar) berlaku untuk semua siswa lintas
+        // tingkat, kelas, dan agama serta tidak memakai KKM/bobot kognitif.
+        if (\App\Support\SurveiDimensi::isSurveyKategori($data['kategori_bank'] ?? null)) {
+            $data['level'] = null;
+            $data['classrooms_scope'] = null;
+            $data['soal_agama'] = null;
+            $data['kartu_soal_id'] = null;
+            $data['kkm'] = 0;
+            $data['weight_pg'] = 0;
+        }
+
         $kartu = ! empty($data['kartu_soal_id']) ? Kartusoal::find($data['kartu_soal_id']) : null;
 
         if ($kartu) {
@@ -388,6 +399,16 @@ class QuestionBankController extends Controller
 
         // Counter dan status selesai adalah hasil hitung dari isi butir, bukan input.
         unset($data['total_questions'], $data['status_soal']);
+
+        $kategoriEfektif = $data['kategori_bank'] ?? $bank->kategori_bank;
+        if (\App\Support\SurveiDimensi::isSurveyKategori($kategoriEfektif)) {
+            $data['level'] = null;
+            $data['classrooms_scope'] = null;
+            $data['soal_agama'] = null;
+            $data['kartu_soal_id'] = null;
+            $data['kkm'] = 0;
+            $data['weight_pg'] = 0;
+        }
 
         // Bank tertaut kartu selalu memakai rencana kartu sebagai quota_config —
         // termasuk saat kartu_soal_id tidak dikirim (tautan tersimpan tetap berlaku).
