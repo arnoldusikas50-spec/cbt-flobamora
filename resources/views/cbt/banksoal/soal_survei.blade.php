@@ -30,6 +30,14 @@
     .survei-no-spinner::-webkit-outer-spin-button,
     .survei-no-spinner::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     .survei-no-spinner { -moz-appearance: textfield; appearance: textfield; }
+    @keyframes surveiSpin { to { transform: rotate(360deg); } }
+    .survei-ai-spinner {
+        width: 52px; height: 52px;
+        border-radius: 9999px;
+        border: 4px solid #ede9fe;
+        border-top-color: #6d28d9;
+        animation: surveiSpin 0.85s linear infinite;
+    }
 </style>
 @endpush
 
@@ -323,48 +331,49 @@
                     </div>
                 </div>
             </x-admin::card>
-
-            {{-- Pratinjau Langsung Tampilan Siswa --}}
-            <x-admin::card title="Pratinjau Tampilan Siswa (Live)" icon="ri ri-smartphone-line">
-                <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/30 p-4">
-                    <div class="mb-2 flex items-center justify-between text-[11px]">
-                        <span class="font-bold text-slate-600" x-text="'Pernyataan ' + (form.number || 1)"></span>
-                        <span class="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 font-semibold text-sky-700"
-                              x-text="labelDimensi(form.dimensi_survei)"></span>
-                    </div>
-                    <p class="text-sm font-semibold text-slate-800" x-text="stripHtml(form.content) || 'Teks pernyataan akan tampil di sini...'"></p>
-                    <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <template x-for="(opt, idx) in form.opsi_survei" :key="'prev-' + idx">
-                            <div class="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
-                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-300 text-[10px] font-bold text-slate-500"
-                                      x-text="String.fromCharCode(65 + idx)"></span>
-                                <span class="font-medium" x-text="opt.label || '(Opsi kosong)'"></span>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-            </x-admin::card>
         </div>
     </div>
 
     {{-- ══ MODAL AI GENERATOR KHUSUS SURVEI ══ --}}
     <div x-show="aiModalOpen" x-cloak
          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-         @keydown.escape.window="aiModalOpen = false">
-        <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
-             @click.away="aiModalOpen = false">
-            <div class="flex items-center justify-between border-b border-line px-5 py-4 text-white"
-                 style="background: linear-gradient(90deg, #5b21b6 0%, #4338ca 100%);">
+         @keydown.escape.window="if (!aiLoading) aiModalOpen = false">
+        <div class="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+             @click.away="if (!aiLoading) aiModalOpen = false">
+
+            {{-- Overlay Loader saat AI sedang menghasilkan pernyataan --}}
+            <div x-show="aiLoading" x-cloak
+                 style="background-color: rgba(255, 255, 255, 0.92); backdrop-filter: blur(4px);"
+                 class="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 p-6 text-center"
+                 role="status" aria-live="polite">
+                <div class="relative flex items-center justify-center">
+                    <div class="survei-ai-spinner"></div>
+                    <i class="ri-sparkling-2-fill absolute text-lg" style="color: #6d28d9;"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-extrabold" style="color: #4c1d95;">Menyusun Pernyataan Survei...</p>
+                    <p class="mt-1 max-w-xs text-xs text-slate-500">
+                        AI sedang merancang <strong x-text="aiForm.jumlah"></strong> butir pernyataan reflektif sesuai dimensi yang dipilih. Mohon tunggu sebentar.
+                    </p>
+                </div>
+                <span class="rounded-full px-3 py-1 font-mono text-[11px] font-bold tabular-nums"
+                      style="background-color: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe;"
+                      x-text="aiElapsed + ' detik berjalan'"></span>
+            </div>
+
+            <div class="flex items-center justify-between border-b border-line px-5 py-4"
+                 style="background: linear-gradient(90deg, #5b21b6 0%, #4338ca 100%); color: #ffffff;">
                 <div class="flex items-center gap-3">
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15" style="color: #ffffff;">
                         <i class="ri-sparkling-2-fill text-lg"></i>
                     </span>
                     <div>
-                        <h3 class="text-sm font-bold leading-tight text-white">AI Generator — {{ $isSulingjar ? 'Sulingjar' : 'Survei Karakter' }}</h3>
-                        <p class="mt-0.5 text-[11px] text-white/85">Menghasilkan pernyataan reflektif AN 2026 tanpa kunci benar/salah</p>
+                        <h3 class="text-sm font-bold leading-tight" style="color: #ffffff;">AI Generator — {{ $isSulingjar ? 'Sulingjar' : 'Survei Karakter' }}</h3>
+                        <p class="mt-0.5 text-[11px]" style="color: rgba(255,255,255,0.88);">Menghasilkan pernyataan reflektif AN 2026 tanpa kunci benar/salah</p>
                     </div>
                 </div>
-                <button type="button" @click="aiModalOpen = false" class="rounded-lg p-1.5 text-white/85 transition hover:bg-white/15 hover:text-white" aria-label="Tutup modal">
+                <button type="button" @click="if (!aiLoading) aiModalOpen = false" :disabled="aiLoading"
+                        class="rounded-lg p-1.5 transition hover:bg-white/15 disabled:opacity-40" style="color: #ffffff;" aria-label="Tutup modal">
                     <i class="ri-close-line text-xl"></i>
                 </button>
             </div>
@@ -398,7 +407,7 @@
                     <div class="col-span-4 sm:col-span-2">
                         <label class="mb-1.5 block whitespace-nowrap text-[11px] font-semibold text-ink-strong">Jumlah Butir</label>
                         <input type="number" min="1" max="10" x-model.number="aiForm.jumlah"
-                               class="h-9 w-full rounded-lg border border-line-strong bg-surface px-2 text-center font-mono tabular-nums text-xs font-bold text-ink-strong">
+                               class="survei-no-spinner h-9 w-full rounded-lg border border-line-strong bg-surface px-2 text-center font-mono tabular-nums text-xs font-bold text-ink-strong">
                     </div>
 
                     <div class="col-span-12">
@@ -520,6 +529,8 @@ function surveiEditor() {
         // AI Generator State
         aiModalOpen: false,
         aiLoading: false,
+        aiElapsed: 0,
+        aiTimerId: null,
         aiSaving: false,
         aiNotice: '',
         aiResults: [],
@@ -731,6 +742,9 @@ function surveiEditor() {
         },
         async generateAi() {
             this.aiLoading = true;
+            this.aiElapsed = 0;
+            if (this.aiTimerId) clearInterval(this.aiTimerId);
+            this.aiTimerId = setInterval(() => { this.aiElapsed++; }, 1000);
             this.aiNotice = 'Sedang menyusun pernyataan reflektif...';
             try {
                 const res = await fetch(generateAiUrl, {
@@ -748,6 +762,10 @@ function surveiEditor() {
             } catch (e) {
                 this.aiNotice = 'Terjadi kesalahan jaringan saat menghubungi AI Generator.';
             } finally {
+                if (this.aiTimerId) {
+                    clearInterval(this.aiTimerId);
+                    this.aiTimerId = null;
+                }
                 this.aiLoading = false;
             }
         },
