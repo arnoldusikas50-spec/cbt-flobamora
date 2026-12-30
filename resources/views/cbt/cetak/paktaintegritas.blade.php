@@ -6,6 +6,7 @@
 @section('page-subtitle', 'Generate surat pernyataan dan pakta integritas pengawas dan panitia ujian CBT')
 
 @section('content')
+@include('cbt.cetak._font_bookman')
 <div class="space-y-4">
     {{-- Top Action Card --}}
     <div class="no-print rounded-xl border border-line bg-surface shadow-card">
@@ -51,7 +52,7 @@
                     $kotaTtd = $app->city ?? $app->district ?? 'Tempat';
                     $jabatan = ucfirst((string) ($user->role ?? 'Pengawas'));
                 @endphp
-                <div id="print-preview" class="bg-white shadow-md" style="width: 210mm; min-height: 297mm; padding: 15mm 18mm; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.5; color: #0f172a; display: flex; flex-direction: column;">
+                <div id="print-preview" class="bg-white shadow-md" style="width: 210mm; min-height: 297mm; padding: 15mm 18mm; box-sizing: border-box; font-family: 'Bookman Old Style', 'DejaVu Serif', serif; font-size: 10pt; line-height: 1.5; color: #0f172a; display: flex; flex-direction: column;">
                     <div style="text-align: center; margin-bottom: 18px;">
                         <h4 style="font-size: 13pt; font-weight: 700; margin: 0 0 4px; text-transform: uppercase; letter-spacing: .3px;">PAKTA INTEGRITAS</h4>
                         <h5 style="font-size: 11pt; font-weight: 700; margin: 2px 0 0; text-transform: uppercase;">PELAKSANAAN {{ strtoupper($namaUjian) }}</h5>

@@ -6,6 +6,7 @@
 @section('page-subtitle', 'Generate dan cetak lembar daftar hadir / presensi peserta ujian CBT fisik per ruang & sesi')
 
 @section('content')
+@include('cbt.cetak._font_bookman')
 <div id="absen-filter-root" x-data="{
     printBy: 'ruang',
     filterRuangVisible: true,

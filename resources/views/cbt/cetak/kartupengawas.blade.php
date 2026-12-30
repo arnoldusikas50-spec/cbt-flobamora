@@ -6,6 +6,7 @@
 @section('page-subtitle', 'Generate dan cetak tanda pengenal (ID card) pengawas ruang dan panitia ujian CBT')
 
 @section('content')
+@include('cbt.cetak._font_bookman')
 <div class="space-y-4">
     {{-- Filter & Action Card --}}
     <div class="no-print rounded-xl border border-line bg-surface shadow-card">
@@ -160,7 +161,7 @@
         background-position: right center;
         background-repeat: no-repeat;
         background-size: 62% 100%;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-family: 'Bookman Old Style', 'DejaVu Serif', serif;
         box-sizing: border-box;
         display: flex;
         flex-direction: row;

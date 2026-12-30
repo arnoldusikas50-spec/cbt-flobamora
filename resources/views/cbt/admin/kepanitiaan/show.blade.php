@@ -24,6 +24,7 @@
                 ['key' => 'anggota', 'label' => '2. Panitia (Lamp. I)', 'icon' => 'ri-group-line', 'count' => $sk->anggota->count()],
                 ['key' => 'susunan', 'label' => '3. Susunan & Uraian (Lamp. II)', 'icon' => 'ri-organization-chart', 'count' => $sk->susunan->count()],
                 ['key' => 'pengawas', 'label' => '4. Pengawas (Lamp. III)', 'icon' => 'ri-user-search-line', 'count' => $sk->pengawas->count()],
+                ['key' => 'preview', 'label' => '5. Live Preview', 'icon' => 'ri-eye-line'],
             ] as $t)
                 <button type="button" @click="tab = '{{ $t['key'] }}'"
                         class="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition"
@@ -503,12 +504,49 @@
             </x-admin::card>
         </div>
     </div>
+
+    {{-- ══ TAB 5: LIVE PREVIEW A4 & CETAK ══ --}}
+    <div x-show="tab === 'preview'" x-cloak>
+        <x-admin::card title="Pratinjau Cetak SK Kepanitiaan (A4 — Bookman Old Style)" icon="ri ri-printer-line" padding="p-0">
+            <x-slot:actions>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="$refs.skPreviewFrame.src = previewUrl + '?t=' + Date.now()"
+                            class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-ink-strong hover:bg-surface-muted">
+                        <i class="ri-refresh-line"></i> Refresh
+                    </button>
+                    <button type="button" @click="$refs.skPreviewFrame.contentWindow.focus(); $refs.skPreviewFrame.contentWindow.print()"
+                            style="background-color: #2563eb;"
+                            class="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-white hover:opacity-90">
+                        <i class="ri-printer-line"></i> Cetak
+                    </button>
+                    <a href="{{ route('cbt.admin.kepanitiaan.preview', $sk->id) }}" target="_blank" rel="noopener"
+                       class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-ink-strong hover:bg-surface-muted no-underline">
+                        <i class="ri-external-link-line"></i> Tab Baru
+                    </a>
+                    <a href="{{ route('cbt.admin.kepanitiaan.pdf', $sk->id) }}"
+                       style="background-color: #059669;"
+                       class="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-white hover:opacity-90 no-underline">
+                        <i class="ri-file-pdf-2-line"></i> Download PDF
+                    </a>
+                </div>
+            </x-slot:actions>
+
+            <div class="bg-slate-200/80 p-3 sm:p-4">
+                <iframe x-ref="skPreviewFrame"
+                        src="{{ route('cbt.admin.kepanitiaan.preview', $sk->id) }}"
+                        title="Live Preview SK Kepanitiaan"
+                        class="w-full rounded-lg border border-slate-300 bg-white shadow-sm"
+                        style="height: 82vh;"></iframe>
+            </div>
+        </x-admin::card>
+    </div>
 </div>
 
 <script>
 function kepanitiaanPage() {
     return {
         tab: @json($activeTab),
+        previewUrl: @json(route('cbt.admin.kepanitiaan.preview', $sk->id)),
         anggotaForm: { nama: '', nip_nuptk: '' },
         pengawasForm: { nama: '', nip_nuptk: '' },
         susunanForm: {
@@ -575,7 +613,8 @@ document.addEventListener('DOMContentLoaded', function () {
         license_key: 'gpl',
         plugins: 'lists link table autoresize',
         toolbar: 'undo redo | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | outdent indent | removeformat',
-        content_style: 'body { font-family: "Times New Roman", serif; font-size: 13px; line-height: 1.5; color: #1e293b; } ol, ul { padding-left: 1.4rem; margin: 0.25rem 0; } p { margin: 0.2rem 0; }',
+        content_css: '{{ asset('assets/app/css/google-fonts.css') }}',
+        content_style: "body { font-family: 'Manrope', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 13px; line-height: 1.5; color: #1e293b; } ol, ul { padding-left: 1.4rem; margin: 0.25rem 0; } p { margin: 0.2rem 0; }",
         setup: function (editor) {
             editor.on('change keyup blur', function () {
                 editor.save();

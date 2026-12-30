@@ -6,6 +6,7 @@
 @section('page-subtitle', 'Generate dan cetak kartu tanda peserta ujian CBT dengan QR code dan kredensial login')
 
 @section('content')
+@include('cbt.cetak._font_bookman')
 <div x-data="{
     printBy: 'kelas',
     filterKelasVisible: true,
@@ -177,7 +178,7 @@
         min-height: 6.8cm;
         border: 1px solid #475569;
         background: #ffffff;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-family: 'Bookman Old Style', 'DejaVu Serif', serif;
         position: relative;
         overflow: hidden;
         display: flex;
@@ -357,7 +358,7 @@
     }
 
     .kp-cred-val {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-family: 'Bookman Old Style', 'DejaVu Serif', serif;
         font-weight: 800;
         font-size: 10pt;
         color: #1d4ed8;

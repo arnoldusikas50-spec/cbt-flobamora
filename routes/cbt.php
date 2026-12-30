@@ -113,6 +113,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                     Route::get('/{id}', [\App\Http\Controllers\KepanitiaanController::class, 'show'])->whereNumber('id')->name('show');
                     Route::put('/{id}', [\App\Http\Controllers\KepanitiaanController::class, 'updateSk'])->whereNumber('id')->name('update');
                     Route::delete('/{id}', [\App\Http\Controllers\KepanitiaanController::class, 'destroy'])->whereNumber('id')->name('destroy');
+                    Route::get('/{id}/preview', [\App\Http\Controllers\KepanitiaanController::class, 'preview'])->whereNumber('id')->name('preview');
                     Route::get('/{id}/pdf', [\App\Http\Controllers\KepanitiaanController::class, 'downloadPdf'])->whereNumber('id')->name('pdf');
 
                     Route::post('/{id}/anggota', [\App\Http\Controllers\KepanitiaanController::class, 'storeAnggota'])->whereNumber('id')->name('anggota.store');

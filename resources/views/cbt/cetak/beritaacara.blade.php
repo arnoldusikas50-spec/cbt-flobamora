@@ -6,6 +6,7 @@
 @section('page-subtitle', 'Generate dan cetak dokumen resmi berita acara pelaksanaan sesi ujian CBT')
 
 @section('content')
+@include('cbt.cetak._font_bookman')
 <div id="berita-filter-root" x-data="{
     printBy: 'ruang',
     filterRuangVisible: true,
@@ -337,7 +338,7 @@
                 </table>`;
 
             const html = `
-                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.45; color: #0f172a; flex: 1; display: flex; flex-direction: column;">
+                <div style="font-family: 'Bookman Old Style', 'DejaVu Serif', serif; font-size: 10pt; line-height: 1.45; color: #0f172a; flex: 1; display: flex; flex-direction: column;">
                     ${headerHtml}
 
                     <div style="text-align: center; font-size: 12.5pt; font-weight: 700; text-transform: uppercase; text-decoration: underline; margin: 10px 0 12px;">BERITA ACARA</div>

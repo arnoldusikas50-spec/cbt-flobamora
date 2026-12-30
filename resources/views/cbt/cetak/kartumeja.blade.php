@@ -6,6 +6,7 @@
 @section('page-subtitle', 'Generate dan cetak label meja ujian peserta CBT per kelas atau per ruang & sesi')
 
 @section('content')
+@include('cbt.cetak._font_bookman')
 <div x-data="{
     printBy: 'kelas',
     filterKelasVisible: true,
@@ -165,7 +166,7 @@
         border: 1px solid #94a3b8;
         border-radius: 8px;
         background: #ffffff;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-family: 'Bookman Old Style', 'DejaVu Serif', serif;
         padding: 8px 10px;
         box-sizing: border-box;
         display: flex;

@@ -6,6 +6,7 @@
 @section('page-subtitle', 'Generate dan cetak jadwal penugasan pengawas ruang CBT dan pembagian ruang')
 
 @section('content')
+@include('cbt.cetak._font_bookman')
 <div class="space-y-4">
     {{-- Filter Card --}}
     <div class="no-print rounded-xl border border-line bg-surface shadow-card">

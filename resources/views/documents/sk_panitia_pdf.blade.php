@@ -4,16 +4,20 @@
     <meta charset="UTF-8">
     <title>SK Panitia — {{ $sk->judul_sk }}</title>
 @php
+    $isPdf = (bool) ($forPdf ?? true);
     $fontRegular = public_path('assets/fonts/bookman/BOOKOS.TTF');
     $fontBold = public_path('assets/fonts/bookman/BOOKOSB.TTF');
     $fontItalic = public_path('assets/fonts/bookman/BOOKOSI.TTF');
     $fontBoldItalic = public_path('assets/fonts/bookman/BOOKOSBI.TTF');
+    $fontUrl = fn (string $file, string $path) => $isPdf
+        ? 'file://'.str_replace('\\', '/', $path)
+        : asset('assets/fonts/bookman/'.$file);
 @endphp
     <style>
         @if(file_exists($fontRegular))
         @font-face {
             font-family: 'Bookman Old Style';
-            src: url('file://{{ str_replace('\\', '/', $fontRegular) }}') format('truetype');
+            src: url('{{ $fontUrl('BOOKOS.TTF', $fontRegular) }}') format('truetype');
             font-weight: normal;
             font-style: normal;
         }
@@ -21,7 +25,7 @@
         @if(file_exists($fontBold))
         @font-face {
             font-family: 'Bookman Old Style';
-            src: url('file://{{ str_replace('\\', '/', $fontBold) }}') format('truetype');
+            src: url('{{ $fontUrl('BOOKOSB.TTF', $fontBold) }}') format('truetype');
             font-weight: bold;
             font-style: normal;
         }
@@ -29,7 +33,7 @@
         @if(file_exists($fontItalic))
         @font-face {
             font-family: 'Bookman Old Style';
-            src: url('file://{{ str_replace('\\', '/', $fontItalic) }}') format('truetype');
+            src: url('{{ $fontUrl('BOOKOSI.TTF', $fontItalic) }}') format('truetype');
             font-weight: normal;
             font-style: italic;
         }
@@ -37,7 +41,7 @@
         @if(file_exists($fontBoldItalic))
         @font-face {
             font-family: 'Bookman Old Style';
-            src: url('file://{{ str_replace('\\', '/', $fontBoldItalic) }}') format('truetype');
+            src: url('{{ $fontUrl('BOOKOSBI.TTF', $fontBoldItalic) }}') format('truetype');
             font-weight: bold;
             font-style: italic;
         }
@@ -193,16 +197,47 @@
         .ttd-stamp { position: absolute; top: 20pt; left: -32pt; height: 74pt; opacity: 0.85; }
 
         .page-break { page-break-before: always; }
+
+        @if(! $isPdf)
+        @media screen {
+            html { background: #e2e8f0; padding: 18px 12px; }
+            body {
+                width: 210mm;
+                min-height: 297mm;
+                margin: 0 auto;
+                padding: 1.5cm 2cm 2cm 2.5cm;
+                background: #ffffff;
+                box-shadow: 0 4px 20px rgba(15, 23, 42, 0.14);
+                box-sizing: border-box;
+            }
+            .page-break {
+                margin: 28pt -2cm 24pt -2.5cm;
+                border-top: 12pt solid #e2e8f0;
+                border-bottom: 1pt dashed #94a3b8;
+                padding-top: 20pt;
+            }
+        }
+        @media print {
+            html, body { background: #ffffff; padding: 0; margin: 0; box-shadow: none; width: auto; }
+            .page-break { margin: 0; border: none; padding: 0; }
+        }
+        @endif
     </style>
 </head>
 <body>
 @php
-    $kopHeaderPath = $setting->school_header ? public_path(ltrim($setting->school_header, '/')) : null;
-    $hasKopImage = $kopHeaderPath && file_exists($kopHeaderPath);
-    $logoLeftPath = $setting->logo_left ? public_path(ltrim($setting->logo_left, '/')) : null;
-    $logoRightPath = $setting->logo_right ? public_path(ltrim($setting->logo_right, '/')) : null;
-    $stampPath = $setting->stamp ? public_path(ltrim($setting->stamp, '/')) : null;
-    $signPath = $setting->signature ? public_path(ltrim($setting->signature, '/')) : null;
+    $assetUrl = fn (?string $rel) => $rel ? ($isPdf ? public_path(ltrim($rel, '/')) : asset(ltrim($rel, '/'))) : null;
+    $kopHeaderExists = $setting->school_header && file_exists(public_path(ltrim($setting->school_header, '/')));
+    $kopHeaderPath = $kopHeaderExists ? $assetUrl($setting->school_header) : null;
+    $hasKopImage = (bool) $kopHeaderPath;
+    $logoLeftExists = $setting->logo_left && file_exists(public_path(ltrim($setting->logo_left, '/')));
+    $logoLeftPath = $logoLeftExists ? $assetUrl($setting->logo_left) : null;
+    $logoRightExists = $setting->logo_right && file_exists(public_path(ltrim($setting->logo_right, '/')));
+    $logoRightPath = $logoRightExists ? $assetUrl($setting->logo_right) : null;
+    $stampExists = $setting->stamp && file_exists(public_path(ltrim($setting->stamp, '/')));
+    $stampPath = $stampExists ? $assetUrl($setting->stamp) : null;
+    $signExists = $setting->signature && file_exists(public_path(ltrim($setting->signature, '/')));
+    $signPath = $signExists ? $assetUrl($setting->signature) : null;
     $tahunPelajaran = $sk->academicYear?->year ?? date('Y').'/'.(date('Y') + 1);
     $tanggalSk = $sk->tanggal_ditetapkan
         ? format_tanggal_id($sk->tanggal_ditetapkan, 'd F Y')
@@ -225,7 +260,7 @@
 <table class="kop">
     <tr>
         <td class="kop-logo">
-            @if ($logoLeftPath && file_exists($logoLeftPath))
+            @if ($logoLeftPath)
                 <img src="{{ $logoLeftPath }}" alt="Logo">
             @endif
         </td>
@@ -242,7 +277,7 @@
             </div>
         </td>
         <td class="kop-logo">
-            @if ($logoRightPath && file_exists($logoRightPath))
+            @if ($logoRightPath)
                 <img src="{{ $logoRightPath }}" alt="Logo">
             @endif
         </td>
@@ -337,10 +372,10 @@
             <tr><td>Pada tanggal</td><td>: {{ $tanggalSk }}</td></tr>
         </table>
         <div class="jabatan">{{ $jabatanTtd }}</div>
-        @if ($stampPath && file_exists($stampPath))
+        @if ($stampPath)
             <img src="{{ $stampPath }}" class="ttd-stamp" alt="">
         @endif
-        @if ($signPath && file_exists($signPath))
+        @if ($signPath)
             <img src="{{ $signPath }}" class="ttd-sign" alt="">
         @endif
         <div class="nama">{{ $sk->nama_penandatangan ?: $setting->headmaster_name }}</div>
@@ -401,10 +436,10 @@
             <tr><td>Pada tanggal</td><td>: {{ $tanggalSk }}</td></tr>
         </table>
         <div class="jabatan">{{ $jabatanTtd }}</div>
-        @if ($stampPath && file_exists($stampPath))
+        @if ($stampPath)
             <img src="{{ $stampPath }}" class="ttd-stamp" alt="">
         @endif
-        @if ($signPath && file_exists($signPath))
+        @if ($signPath)
             <img src="{{ $signPath }}" class="ttd-sign" alt="">
         @endif
         <div class="nama">{{ $sk->nama_penandatangan ?: $setting->headmaster_name }}</div>
@@ -534,10 +569,10 @@
             <tr><td>Pada tanggal</td><td>: {{ $tanggalSk }}</td></tr>
         </table>
         <div class="jabatan">{{ $jabatanTtd }}</div>
-        @if ($stampPath && file_exists($stampPath))
+        @if ($stampPath)
             <img src="{{ $stampPath }}" class="ttd-stamp" alt="">
         @endif
-        @if ($signPath && file_exists($signPath))
+        @if ($signPath)
             <img src="{{ $signPath }}" class="ttd-sign" alt="">
         @endif
         <div class="nama">{{ $sk->nama_penandatangan ?: $setting->headmaster_name }}</div>
@@ -594,10 +629,10 @@
             <tr><td>Pada tanggal</td><td>: {{ $tanggalSk }}</td></tr>
         </table>
         <div class="jabatan">{{ $jabatanTtd }}</div>
-        @if ($stampPath && file_exists($stampPath))
+        @if ($stampPath)
             <img src="{{ $stampPath }}" class="ttd-stamp" alt="">
         @endif
-        @if ($signPath && file_exists($signPath))
+        @if ($signPath)
             <img src="{{ $signPath }}" class="ttd-sign" alt="">
         @endif
         <div class="nama">{{ $sk->nama_penandatangan ?: $setting->headmaster_name }}</div>

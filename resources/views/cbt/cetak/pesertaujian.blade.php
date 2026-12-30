@@ -6,6 +6,7 @@
 @section('page-subtitle', 'Generate dan cetak daftar nominasi peserta ujian CBT per ruang/sesi atau per kelas')
 
 @section('content')
+@include('cbt.cetak._font_bookman')
 <div x-data="{
     mode: '{{ $mode ?? '1' }}',
     setMode(m) {

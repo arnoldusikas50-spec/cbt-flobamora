@@ -423,7 +423,28 @@ class KepanitiaanController extends Controller
             ->with('success', 'Pengawas berhasil dihapus.');
     }
 
-    // ── Download PDF SK Panitia (Batang Tubuh + Lampiran I–III) ──────────────
+    // ── Live Preview & Download PDF SK Panitia (Batang Tubuh + Lampiran I–III) ─
+
+    public function preview(int $id): View
+    {
+        $sk = Kepanitiaan::with([
+            'academicYear',
+            'academicSemester',
+            'examType',
+            'anggota',
+            'susunan',
+            'pengawas',
+        ])->findOrFail($id);
+
+        return view('documents.sk_panitia_pdf', [
+            'sk' => $sk,
+            'setting' => AppSetting::instance(),
+            'anggotaMap' => $sk->anggota->keyBy('id'),
+            'susunanInti' => $sk->susunan->where('kelompok', 'inti')->values(),
+            'susunanKoordinator' => $sk->susunan->where('kelompok', 'koordinator')->values(),
+            'forPdf' => false,
+        ]);
+    }
 
     public function downloadPdf(int $id): Response
     {
