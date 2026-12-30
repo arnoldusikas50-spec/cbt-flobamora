@@ -23,6 +23,7 @@ class OfficeExportService
     public function xlsx(array $headers, array $rows, string $filename, ?string $sheetTitle = null): StreamedResponse
     {
         $spreadsheet = new Spreadsheet();
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Bookman Old Style')->setSize(10);
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle($sheetTitle !== null && $sheetTitle !== '' ? mb_substr($sheetTitle, 0, 31) : 'Data');
 
@@ -66,7 +67,7 @@ class OfficeExportService
     public function docx(string $title, array $headers, array $rows, string $filename, ?string $subtitle = null): StreamedResponse
     {
         $phpWord = new PhpWord();
-        $phpWord->setDefaultFontName('Times New Roman');
+        $phpWord->setDefaultFontName('Bookman Old Style');
         $phpWord->setDefaultFontSize(10);
 
         $section = $phpWord->addSection([

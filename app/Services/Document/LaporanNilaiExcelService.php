@@ -86,7 +86,7 @@ class LaporanNilaiExcelService
         }
 
         $spreadsheet = new Spreadsheet();
-        $spreadsheet->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Bookman Old Style')->setSize(10);
 
         $sheet1 = $spreadsheet->getActiveSheet();
         $sheet1->setTitle('Laporan Hasil Ujian');

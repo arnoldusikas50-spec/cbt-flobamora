@@ -43,7 +43,7 @@ class LaporanRekapExcelService
             : 'Semua Kelas';
 
         $spreadsheet = new Spreadsheet();
-        $spreadsheet->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Bookman Old Style')->setSize(10);
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Rekap Mapel & Kelas');
 

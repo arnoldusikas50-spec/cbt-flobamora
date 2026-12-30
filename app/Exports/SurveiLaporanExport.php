@@ -5,11 +5,13 @@ namespace App\Exports;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithDefaultStyles;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
+use PhpOffice\PhpSpreadsheet\Style\Style;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class SurveiLaporanExport implements FromCollection, ShouldAutoSize, WithHeadings, WithStyles
+class SurveiLaporanExport implements FromCollection, ShouldAutoSize, WithDefaultStyles, WithHeadings, WithStyles
 {
     /**
      * @param  list<array<string, mixed>>  $laporan
@@ -68,6 +70,13 @@ class SurveiLaporanExport implements FromCollection, ShouldAutoSize, WithHeading
         }
 
         return collect($rows);
+    }
+
+    public function defaultStyles(Style $defaultStyle): array
+    {
+        return [
+            'font' => ['name' => 'Bookman Old Style', 'size' => 10],
+        ];
     }
 
     public function styles(Worksheet $sheet): array

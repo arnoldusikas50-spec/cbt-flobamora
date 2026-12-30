@@ -52,7 +52,7 @@ class ModulExporter
 
         Settings::setOutputEscapingEnabled(true);
         $word = new PhpWord();
-        $word->setDefaultFontName('Calibri');
+        $word->setDefaultFontName('Bookman Old Style');
         $word->setDefaultFontSize(10);
 
         $section = $word->addSection([

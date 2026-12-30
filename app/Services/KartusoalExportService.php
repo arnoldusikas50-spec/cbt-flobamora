@@ -83,7 +83,7 @@ class KartusoalExportService
     public function downloadWord(Kartusoal $kartu, AppSetting $setting, Collection $items): StreamedResponse
     {
         $phpWord = new PhpWord();
-        $phpWord->setDefaultFontName('Times New Roman');
+        $phpWord->setDefaultFontName('Bookman Old Style');
         $phpWord->setDefaultFontSize(11);
 
         $section = $phpWord->addSection([

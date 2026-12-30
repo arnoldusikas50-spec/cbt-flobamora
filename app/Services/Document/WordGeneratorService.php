@@ -83,18 +83,20 @@ class WordGeneratorService
     {
         try {
             $phpWord = new PhpWord();
+            $phpWord->setDefaultFontName('Bookman Old Style');
+            $phpWord->setDefaultFontSize(10);
             $section = $phpWord->addSection();
 
             // Title
-            $section->addText('Laporan '.$module, ['bold' => true, 'size' => 16, 'name' => 'Arial']);
-            $section->addText('Tanggal: '.date('d/m/Y H:i:s'), ['size' => 10, 'name' => 'Arial']);
+            $section->addText('Laporan '.$module, ['bold' => true, 'size' => 16, 'name' => 'Bookman Old Style']);
+            $section->addText('Tanggal: '.date('d/m/Y H:i:s'), ['size' => 10, 'name' => 'Bookman Old Style']);
             $section->addTextBreak(2);
 
             // Get data from the appropriate export class
             $data = $this->getExportData($module, $filters);
 
             if (empty($data)) {
-                $section->addText('Tidak ada data untuk diekspor.', ['size' => 10, 'name' => 'Arial']);
+                $section->addText('Tidak ada data untuk diekspor.', ['size' => 10, 'name' => 'Bookman Old Style']);
             } else {
                 // Create table
                 $headers = array_keys($data[0]);
@@ -103,14 +105,14 @@ class WordGeneratorService
                 // Header row
                 $headerRow = $table->addRow();
                 foreach ($headers as $header) {
-                    $headerRow->addCell()->addText($header, ['bold' => true, 'size' => 10, 'name' => 'Arial']);
+                    $headerRow->addCell()->addText($header, ['bold' => true, 'size' => 10, 'name' => 'Bookman Old Style']);
                 }
 
                 // Data rows
                 foreach ($data as $row) {
                     $tableRow = $table->addRow();
                     foreach ($headers as $header) {
-                        $tableRow->addCell()->addText((string) ($row[$header] ?? ''), ['size' => 10, 'name' => 'Arial']);
+                        $tableRow->addCell()->addText((string) ($row[$header] ?? ''), ['size' => 10, 'name' => 'Bookman Old Style']);
                     }
                 }
             }

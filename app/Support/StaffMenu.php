@@ -234,6 +234,7 @@ final class StaffMenu
                             ['label' => 'Nomor Peserta', 'link' => self::url('cbt.admin.exam.nomor_peserta.index'), 'icon' => 'ri-profile-fill'],
                             ['label' => 'Ruang/Sesi', 'link' => self::url('cbt.admin.exam.sesi_siswa.index'), 'icon' => 'ri-user-settings-fill'],
                             ['label' => 'Pengawas', 'link' => self::url('cbt.admin.exam.pengawas_ruang.index'), 'icon' => 'ri-id-card-fill'],
+                            ['label' => 'SK Kepanitiaan', 'link' => self::url('cbt.admin.kepanitiaan.index'), 'icon' => 'ri-team-fill'],
                             ['label' => 'Alur Kurikulum', 'link' => self::url('cbt.guru.kurikulum.index'), 'icon' => 'ri-flow-chart'],
                             ['label' => 'Tujuan Pembelajaran', 'link' => self::url('cbt.guru.tujuan.index'), 'icon' => 'ri-focus-2-fill'],
                             ['label' => 'Alur Tujuan (ATP)', 'link' => self::url('cbt.guru.atp.index'), 'icon' => 'ri-route-line'],
@@ -372,6 +373,7 @@ final class StaffMenu
                 'header' => 'PELAKSANAAN',
                 'items' => [
                     ['label' => 'Pengawas', 'link' => self::url('cbt.admin.exam.pengawas_ruang.index'), 'icon' => 'ri-id-card-fill'],
+                    ['label' => 'SK Kepanitiaan', 'link' => self::url('cbt.admin.kepanitiaan.index'), 'icon' => 'ri-team-fill'],
                     ['label' => 'Ruang/Sesi', 'link' => self::url('cbt.admin.exam.sesi_siswa.index'), 'icon' => 'ri-user-settings-fill'],
                     ['label' => 'Administrasi Ujian', 'link' => self::url('cbt.admin.cetak'), 'icon' => 'ri-file-text-fill'],
                     ['label' => 'Data Siswa (Reset Login)', 'link' => self::url('cbt.admin.users.siswa.index'), 'icon' => 'ri-group-fill'],

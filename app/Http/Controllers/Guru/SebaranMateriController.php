@@ -769,7 +769,7 @@ class SebaranMateriController extends Controller
 
         Settings::setOutputEscapingEnabled(true);
         $word = new PhpWord();
-        $word->setDefaultFontName('Calibri');
+        $word->setDefaultFontName('Bookman Old Style');
         $word->setDefaultFontSize(10);
         $section = $word->addSection(['marginTop' => 1020, 'marginBottom' => 1020, 'marginLeft' => 1134, 'marginRight' => 1134]);
 

@@ -3,11 +3,13 @@
 namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithDefaultStyles;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
+use PhpOffice\PhpSpreadsheet\Style\Style;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ItemAnalysisExport implements FromArray, WithHeadings, WithStyles
+class ItemAnalysisExport implements FromArray, WithDefaultStyles, WithHeadings, WithStyles
 {
     protected array $rows;
 
@@ -27,6 +29,11 @@ class ItemAnalysisExport implements FromArray, WithHeadings, WithStyles
     public function headings(): array
     {
         return $this->headings;
+    }
+
+    public function defaultStyles(Style $defaultStyle): array
+    {
+        return ['font' => ['name' => 'Bookman Old Style', 'size' => 10]];
     }
 
     public function styles(Worksheet $sheet)
