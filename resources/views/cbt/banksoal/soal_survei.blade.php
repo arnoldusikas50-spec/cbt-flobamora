@@ -141,13 +141,15 @@
                                       x-text="labelTipe(item.tipe_survei)"></span>
                             </div>
                             <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600" x-text="stripHtml(item.content)"></p>
-                            <div class="mt-2 flex items-center justify-between gap-1.5 text-[10px]">
-                                <div class="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
-                                    <span class="max-w-[165px] truncate rounded bg-white/90 px-1.5 py-0.5 font-medium text-slate-700 ring-1 ring-slate-200/80"
+                            <div class="mt-2 flex items-center justify-between gap-2 text-[10px]">
+                                <div class="flex min-w-0 flex-1 items-center gap-1.5">
+                                    <span class="max-w-[165px] truncate rounded-md border border-slate-200 bg-white px-2 py-0.5 font-medium text-slate-700"
                                           :title="labelDimensi(item.dimensi_survei)"
                                           x-text="labelDimensi(item.dimensi_survei)"></span>
-                                    <span class="shrink-0 rounded px-1.5 py-0.5 font-semibold"
-                                          :class="item.arah_pernyataan === 'negatif' ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80'"
+                                    <span class="shrink-0 rounded-md border px-2 py-0.5 font-semibold"
+                                          :class="item.arah_pernyataan === 'negatif'
+                                              ? 'border-amber-200 bg-amber-50 text-amber-700'
+                                              : 'border-emerald-200 bg-emerald-50 text-emerald-700'"
                                           x-text="item.arah_pernyataan === 'negatif' ? 'Reverse' : 'Positif'"></span>
                                 </div>
                                 <button type="button"
@@ -327,7 +329,7 @@
                 <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/30 p-4">
                     <div class="mb-2 flex items-center justify-between text-[11px]">
                         <span class="font-bold text-slate-600" x-text="'Pernyataan ' + (form.number || 1)"></span>
-                        <span class="rounded-full bg-sky-50 px-2.5 py-0.5 font-semibold text-sky-700 ring-1 ring-sky-200"
+                        <span class="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 font-semibold text-sky-700"
                               x-text="labelDimensi(form.dimensi_survei)"></span>
                     </div>
                     <p class="text-sm font-semibold text-slate-800" x-text="stripHtml(form.content) || 'Teks pernyataan akan tampil di sini...'"></p>
