@@ -16,6 +16,7 @@
 
 @section('content')
 <div class="fade-in-up space-y-4" x-data="kepanitiaanPage()">
+    <div x-show="aiError" x-cloak class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700" x-text="aiError"></div>
     {{-- Toolbar Atas --}}
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-xs">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -107,9 +108,21 @@
                         <input type="date" name="tanggal_ditetapkan" value="{{ $sk->tanggal_ditetapkan?->format('Y-m-d') }}"
                                class="h-9 w-full rounded-lg border border-line-strong bg-surface px-2.5 text-xs text-ink-strong">
                     </div>
+                    <div class="col-span-12 md:col-span-6">
+                        <label class="mb-1 block text-xs font-semibold text-ink-strong">Sumber Anggaran</label>
+                        <input type="text" name="sumber_anggaran" value="{{ old('sumber_anggaran', $sk->sumber_anggaran) }}"
+                               class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong">
+                    </div>
 
                     <div class="col-span-12">
-                        <label class="mb-1 block text-xs font-semibold text-ink-strong">Menimbang (1 poin per baris atau gunakan daftar huruf a, b, c)</label>
+                        <div class="mb-1 flex items-center justify-between gap-2">
+                            <label class="block text-xs font-semibold text-ink-strong">Menimbang (1 poin per baris atau gunakan daftar huruf a, b, c)</label>
+                            <button type="button" @click="aiGenerate('menimbang')" :disabled="aiBusy.menimbang"
+                                    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 text-[11px] font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                                <i :class="aiBusy.menimbang ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                                <span x-text="aiBusy.menimbang ? 'Menyusun...' : 'Generate AI'"></span>
+                            </button>
+                        </div>
                         @php
                             $menimbangInit = is_array($sk->menimbang) && count($sk->menimbang) > 1
                                 ? '<ol type="a">'.implode('', array_map(fn($x) => '<li>'.e($x).'</li>', $sk->menimbang)).'</ol>'
@@ -119,7 +132,14 @@
                     </div>
 
                     <div class="col-span-12">
-                        <label class="mb-1 block text-xs font-semibold text-ink-strong">Mengingat (1 dasar hukum per baris atau gunakan daftar angka 1, 2, 3...)</label>
+                        <div class="mb-1 flex items-center justify-between gap-2">
+                            <label class="block text-xs font-semibold text-ink-strong">Mengingat (1 dasar hukum per baris atau gunakan daftar angka 1, 2, 3...)</label>
+                            <button type="button" @click="aiGenerate('mengingat')" :disabled="aiBusy.mengingat"
+                                    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 text-[11px] font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                                <i :class="aiBusy.mengingat ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                                <span x-text="aiBusy.mengingat ? 'Menyusun...' : 'Generate AI'"></span>
+                            </button>
+                        </div>
                         @php
                             $mengingatInit = is_array($sk->mengingat) && count($sk->mengingat) > 1
                                 ? '<ol>'.implode('', array_map(fn($x) => '<li>'.e($x).'</li>', $sk->mengingat)).'</ol>'
@@ -129,26 +149,47 @@
                     </div>
 
                     <div class="col-span-12 md:col-span-6">
-                        <label class="mb-1 block text-xs font-semibold text-ink-strong">Memperhatikan</label>
+                        <div class="mb-1 flex items-center justify-between gap-2">
+                            <label class="block text-xs font-semibold text-ink-strong">Memperhatikan</label>
+                            <button type="button" @click="aiGenerate('memperhatikan')" :disabled="aiBusy.memperhatikan"
+                                    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 text-[11px] font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                                <i :class="aiBusy.memperhatikan ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                                <span x-text="aiBusy.memperhatikan ? 'Menyusun...' : 'Generate AI'"></span>
+                            </button>
+                        </div>
                         <textarea id="sk-memperhatikan-editor" name="memperhatikan" rows="3" class="js-tinymce-sk-sm w-full rounded-lg border border-line-strong bg-surface p-3 text-xs text-ink-strong">{{ $sk->memperhatikan }}</textarea>
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label class="mb-1 block text-xs font-semibold text-ink-strong">Menetapkan</label>
+                        <div class="mb-1 flex items-center justify-between gap-2">
+                            <label class="block text-xs font-semibold text-ink-strong">Menetapkan</label>
+                            <button type="button" @click="aiGenerate('menetapkan')" :disabled="aiBusy.menetapkan"
+                                    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 text-[11px] font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                                <i :class="aiBusy.menetapkan ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                                <span x-text="aiBusy.menetapkan ? 'Menyusun...' : 'Generate AI'"></span>
+                            </button>
+                        </div>
                         <textarea id="sk-menetapkan-editor" name="menetapkan" rows="3" class="js-tinymce-sk-sm w-full rounded-lg border border-line-strong bg-surface p-3 text-xs text-ink-strong">{{ $sk->menetapkan }}</textarea>
                     </div>
 
                     <div class="col-span-12">
-                        <label class="mb-1.5 block text-xs font-semibold text-ink-strong">Diktum Keputusan (Pertama s.d. Kelima)</label>
+                        <div class="mb-1.5 flex items-center justify-between gap-2">
+                            <label class="block text-xs font-semibold text-ink-strong">Diktum Keputusan (Pertama s.d. Kelima)</label>
+                            <button type="button" @click="aiGenerate('diktum')" :disabled="aiBusy.diktum"
+                                    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 text-[11px] font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                                <i :class="aiBusy.diktum ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                                <span x-text="aiBusy.diktum ? 'Menyusun...' : 'Generate AI'"></span>
+                            </button>
+                        </div>
                         <div class="space-y-2">
-                            @foreach ($diktumList as $dik)
+                            <template x-for="(dik, idx) in diktumList" :key="idx">
                                 <div class="flex items-start gap-2.5">
-                                    <input type="text" name="diktum_labels[]" value="{{ $dik['label'] ?? '' }}"
+                                    <input type="text" name="diktum_labels[]" x-model="dik.label"
                                            style="width: 140px;"
                                            class="h-9 shrink-0 rounded-lg border border-line-strong bg-surface px-3 text-xs font-bold text-ink-strong">
-                                    <textarea name="diktum_teks[]" rows="2"
-                                              class="flex-1 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs leading-relaxed text-ink-strong">{{ $dik['teks'] ?? '' }}</textarea>
+                                    <textarea name="diktum_teks[]" rows="2" x-model="dik.teks"
+                                              class="flex-1 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs leading-relaxed text-ink-strong"></textarea>
                                 </div>
-                            @endforeach
+                            </template>
                         </div>
                     </div>
 
@@ -299,6 +340,89 @@
 
     {{-- ══ TAB 3: LAMPIRAN II — SUSUNAN PANITIA & URAIAN TUGAS ══ --}}
     <div x-show="tab === 'susunan'" x-cloak class="grid grid-cols-12 gap-4">
+        <div class="col-span-12">
+            <x-admin::card title="Generate Susunan Panitia dengan AI" icon="ri ri-sparkling-line">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p class="m-0 text-xs text-ink-muted">AI menyusun jabatan Panitia Inti dan Koordinator beserta uraian tugasnya. Periksa hasilnya sebelum diterapkan.</p>
+                    <button type="button" @click="generateSusunanAi()" :disabled="susunanAiBusy"
+                            class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                        <i :class="susunanAiBusy ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                        <span x-text="susunanAiBusy ? 'Menyusun...' : 'Generate Susunan & Uraian (AI)'"></span>
+                    </button>
+                </div>
+                <div x-show="susunanAiError" x-cloak class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700" x-text="susunanAiError"></div>
+                <div x-show="susunanAiPreview.length > 0" x-cloak class="mt-3 space-y-3">
+                    <div class="max-h-72 space-y-2 overflow-y-auto rounded-lg border border-line p-2.5">
+                        <template x-for="(item, idx) in susunanAiPreview" :key="idx">
+                            <div class="rounded-lg border border-line bg-surface-muted/40 p-2.5 text-xs">
+                                <div>
+                                    <span class="font-mono font-bold text-primary-700" x-text="(item.kode || (idx + 1)) + '.'"></span>
+                                    <strong class="text-ink-strong" x-text="item.tugas_kepanitiaan"></strong>
+                                    <span class="ml-1 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold uppercase" x-text="item.kelompok"></span>
+                                </div>
+                                <ul class="mt-1 list-disc pl-5 text-[11px] text-ink-muted">
+                                    <template x-for="(u, ui) in (item.uraian_tugas || [])" :key="ui"><li x-text="u"></li></template>
+                                </ul>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <form method="POST" action="{{ route('cbt.admin.kepanitiaan.susunan.apply_ai', $sk->id) }}"
+                              onsubmit="return confirm('Ganti seluruh susunan panitia yang ada dengan hasil AI?');">
+                            @csrf
+                            <input type="hidden" name="mode" value="replace">
+                            <input type="hidden" name="items" :value="JSON.stringify(susunanAiPreview)">
+                            <button type="submit" class="h-9 rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:opacity-90">Ganti Semua Susunan</button>
+                        </form>
+                        <form method="POST" action="{{ route('cbt.admin.kepanitiaan.susunan.apply_ai', $sk->id) }}">
+                            @csrf
+                            <input type="hidden" name="mode" value="append">
+                            <input type="hidden" name="items" :value="JSON.stringify(susunanAiPreview)">
+                            <button type="submit" style="background-color:#2563eb;" class="h-9 rounded-lg px-3 text-xs font-bold text-white hover:opacity-90">Tambahkan yang Belum Ada</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="mt-4 border-t border-line pt-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <p class="m-0 text-xs text-ink-muted">Saran pembagian anggota panitia ke tiap jabatan berdasarkan daftar anggota (Lampiran I). Saran tidak disimpan sampai Anda menekan Terima.</p>
+                        <button type="button" @click="generatePembagianAnggota()" :disabled="pembagianBusy"
+                                class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                            <i :class="pembagianBusy ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                            <span x-text="pembagianBusy ? 'Menyusun...' : 'Saran Pembagian Anggota (AI)'"></span>
+                        </button>
+                    </div>
+                    <div x-show="pembagianError" x-cloak class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700" x-text="pembagianError"></div>
+                    <div x-show="pembagianPreview.length > 0" x-cloak class="mt-3 space-y-3">
+                        <div class="space-y-2 rounded-lg border border-line p-2.5">
+                            <template x-for="(item, idx) in pembagianPreview" :key="idx">
+                                <div class="flex items-start justify-between gap-2 rounded-lg border border-line bg-surface-muted/40 p-2.5 text-xs">
+                                    <div class="min-w-0">
+                                        <div>
+                                            <span class="font-mono font-bold text-primary-700" x-text="(susunanInfo[item.susunan_id]?.kode || (idx + 1)) + '.'"></span>
+                                            <strong class="text-ink-strong" x-text="susunanInfo[item.susunan_id]?.tugas || ('Jabatan #' + item.susunan_id)"></strong>
+                                        </div>
+                                        <div class="mt-1 text-[11px] font-semibold text-emerald-700" x-text="(item.anggota_ids || []).map(id => anggotaNames[id] || ('#' + id)).join(', ')"></div>
+                                        <div class="mt-1 text-[11px] italic text-ink-muted" x-show="item.alasan" x-text="item.alasan"></div>
+                                    </div>
+                                    <form method="POST" :action="applyAnggotaUrl" class="shrink-0">
+                                        @csrf
+                                        <input type="hidden" name="items" :value="JSON.stringify([item])">
+                                        <button type="submit" style="background-color:#059669;" class="h-8 rounded-lg px-2.5 text-[11px] font-bold text-white hover:opacity-90">Terima</button>
+                                    </form>
+                                </div>
+                            </template>
+                        </div>
+                        <form method="POST" :action="applyAnggotaUrl">
+                            @csrf
+                            <input type="hidden" name="items" :value="JSON.stringify(pembagianPreview)">
+                            <button type="submit" style="background-color:#2563eb;" class="h-9 rounded-lg px-3 text-xs font-bold text-white hover:opacity-90">Terima Semua Saran</button>
+                        </form>
+                    </div>
+                </div>
+            </x-admin::card>
+        </div>
+
         <div class="col-span-12 lg:col-span-5">
             <x-admin::card icon="ri ri-organization-chart">
                 <x-slot:title>
@@ -346,7 +470,14 @@
                         </div>
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-ink-strong">Uraian Tugas</label>
+                        <div class="mb-1 flex items-center justify-between gap-2">
+                            <label class="block text-xs font-semibold text-ink-strong">Uraian Tugas</label>
+                            <button type="button" @click="aiGenerate('uraian_tugas')" :disabled="aiBusy.uraian_tugas"
+                                    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 text-[11px] font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                                <i :class="aiBusy.uraian_tugas ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                                <span x-text="aiBusy.uraian_tugas ? 'Menyusun...' : 'Generate AI'"></span>
+                            </button>
+                        </div>
                         <textarea id="susunan-uraian-editor" name="uraian_text" x-model="susunanForm.uraian_text" rows="6"
                                   class="js-tinymce-sk-sm w-full rounded-lg border border-line-strong bg-surface p-2.5 text-xs leading-relaxed text-ink-strong"></textarea>
                     </div>
@@ -449,8 +580,15 @@
                         <input type="text" name="nip_nuptk" x-model="pengawasForm.nip_nuptk" placeholder="-" class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 font-mono text-xs text-ink-strong">
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-semibold text-ink-strong">Keterangan</label>
-                        <input type="text" name="keterangan" value="Pengawas Ruang Ujian" class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong">
+                        <div class="mb-1 flex items-center justify-between gap-2">
+                            <label class="block text-xs font-semibold text-ink-strong">Keterangan</label>
+                            <button type="button" @click="aiGenerate('keterangan_pengawas')" :disabled="aiBusy.keterangan_pengawas"
+                                    class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 text-[11px] font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                                <i :class="aiBusy.keterangan_pengawas ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                                <span x-text="aiBusy.keterangan_pengawas ? 'Menyusun...' : 'Generate AI'"></span>
+                            </button>
+                        </div>
+                        <input type="text" name="keterangan" x-model="pengawasForm.keterangan" class="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong">
                     </div>
                     <x-admin::button type="submit" variant="primary" size="sm" icon="ri ri-add-line" class="w-full justify-center">
                         Tambah Pengawas
@@ -464,9 +602,65 @@
                     Salin Semua dari Anggota Panitia
                 </x-admin::button>
             </form>
+
+            <form method="POST" action="{{ route('cbt.admin.kepanitiaan.pengawas.sync_akun', $sk->id) }}">
+                @csrf
+                <x-admin::button type="submit" variant="secondary" size="sm" icon="ri ri-shield-user-line" class="w-full justify-center">
+                    Sinkronkan Akun Pengawas
+                </x-admin::button>
+            </form>
+
+            <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-3 text-[11px] leading-relaxed text-sky-900">
+                <div class="font-semibold flex items-center gap-1.5 mb-1">
+                    <i class="ri-information-line"></i> Integrasi Akun Pengawas
+                </div>
+                <p class="m-0">
+                    Setiap pengawas otomatis dibuatkan akun login dengan peran <strong>pengawas</strong>
+                    (password default: <code class="font-mono font-bold">pengawas123</code>).
+                    Peran akun guru yang sudah ada tidak diubah.
+                </p>
+                <a href="{{ route('cbt.admin.users.panitia.index', ['role' => 'pengawas']) }}"
+                   class="mt-2 inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline">
+                    Kelola di User Panitia &amp; Pengawas <i class="ri-arrow-right-line"></i>
+                </a>
+            </div>
         </div>
 
-        <div class="col-span-12 lg:col-span-8">
+        <div class="col-span-12 space-y-4 lg:col-span-8">
+            <x-admin::card title="Saran Pembagian Ruang Pengawas (AI)" icon="ri ri-sparkling-line">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p class="m-0 text-xs text-ink-muted">AI menyarankan isian keterangan/pembagian ruang untuk daftar pengawas di Lampiran III. Saran tidak disimpan sampai Anda menekan Terima.</p>
+                    <button type="button" @click="generatePembagianPengawas()" :disabled="pengawasAiBusy"
+                            class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-bold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                        <i :class="pengawasAiBusy ? 'ri-loader-4-line animate-spin' : 'ri-sparkling-line'"></i>
+                        <span x-text="pengawasAiBusy ? 'Menyusun...' : 'Saran Pembagian Ruang (AI)'"></span>
+                    </button>
+                </div>
+                <div x-show="pengawasAiError" x-cloak class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700" x-text="pengawasAiError"></div>
+                <div x-show="pengawasAiPreview.length > 0" x-cloak class="mt-3 space-y-3">
+                    <div class="space-y-2 rounded-lg border border-line p-2.5">
+                        <template x-for="(item, idx) in pengawasAiPreview" :key="idx">
+                            <div class="flex items-start justify-between gap-2 rounded-lg border border-line bg-surface-muted/40 p-2.5 text-xs">
+                                <div class="min-w-0">
+                                    <strong class="text-ink-strong" x-text="pengawasNames[item.pengawas_id] || ('Pengawas #' + item.pengawas_id)"></strong>
+                                    <div class="mt-1 text-[11px] font-semibold text-emerald-700" x-text="item.keterangan"></div>
+                                </div>
+                                <form method="POST" :action="applyPengawasUrl" class="shrink-0">
+                                    @csrf
+                                    <input type="hidden" name="items" :value="JSON.stringify([item])">
+                                    <button type="submit" style="background-color:#059669;" class="h-8 rounded-lg px-2.5 text-[11px] font-bold text-white hover:opacity-90">Terima</button>
+                                </form>
+                            </div>
+                        </template>
+                    </div>
+                    <form method="POST" :action="applyPengawasUrl">
+                        @csrf
+                        <input type="hidden" name="items" :value="JSON.stringify(pengawasAiPreview)">
+                        <button type="submit" style="background-color:#2563eb;" class="h-9 rounded-lg px-3 text-xs font-bold text-white hover:opacity-90">Terima Semua Saran</button>
+                    </form>
+                </div>
+            </x-admin::card>
+
             <x-admin::card title="Daftar Pengawas Ujian (Lampiran III SK)" icon="ri ri-id-card-line" padding="p-0">
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-xs">
@@ -475,6 +669,7 @@
                                 <th class="w-12 px-3 py-2.5 text-center">No</th>
                                 <th class="px-3 py-2.5">Nama Pengawas</th>
                                 <th class="px-3 py-2.5">NIP/NIPPPK/NUPTK</th>
+                                <th class="px-3 py-2.5">Akun Login</th>
                                 <th class="px-3 py-2.5">Keterangan</th>
                                 <th class="w-16 px-3 py-2.5 text-center">Aksi</th>
                             </tr>
@@ -485,10 +680,24 @@
                                     <td class="px-3 py-2.5 text-center font-mono font-bold">{{ $idx + 1 }}</td>
                                     <td class="px-3 py-2.5 font-semibold text-ink-strong">{{ $p->nama }}</td>
                                     <td class="px-3 py-2.5 font-mono text-ink-muted">{{ $p->nip_nuptk ?: '-' }}</td>
+                                    <td class="px-3 py-2.5">
+                                        @if ($p->user && $p->user->role === 'pengawas')
+                                            <a href="{{ route('cbt.admin.users.panitia.index', ['role' => 'pengawas', 'search' => $p->user->username]) }}"
+                                               class="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-700 hover:bg-sky-100"
+                                               title="Lihat akun di manajemen Panitia & Pengawas">
+                                                <span class="size-1.5 rounded-full {{ $p->user->is_active ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
+                                                {{ $p->user->username }}
+                                            </a>
+                                        @else
+                                            <span class="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                                                <i class="ri-error-warning-line"></i> Belum ada akun
+                                            </span>
+                                        @endif
+                                    </td>
                                     <td class="px-3 py-2.5">{{ $p->keterangan }}</td>
                                     <td class="px-3 py-2.5 text-center">
                                         <form method="POST" action="{{ route('cbt.admin.kepanitiaan.pengawas.destroy', [$sk->id, $p->id]) }}"
-                                              onsubmit="return confirm('Hapus pengawas ini?');">
+                                              onsubmit="return confirm('Hapus pengawas ini dari daftar SK? (Akun login pengawas tetap dipertahankan)');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="rounded p-1 text-rose-600 hover:bg-rose-50"><i class="ri-delete-bin-line"></i></button>
@@ -496,7 +705,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="p-8 text-center text-ink-muted">Belum ada daftar pengawas.</td></tr>
+                                <tr><td colspan="6" class="p-8 text-center text-ink-muted">Belum ada daftar pengawas.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -547,8 +756,27 @@ function kepanitiaanPage() {
     return {
         tab: @json($activeTab),
         previewUrl: @json(route('cbt.admin.kepanitiaan.preview', $sk->id)),
+        aiUrl: @json(route('cbt.admin.kepanitiaan.ai.generate', $sk->id)),
+        aiToken: @json(csrf_token()),
+        aiBusy: { menimbang: false, mengingat: false, memperhatikan: false, menetapkan: false, diktum: false, uraian_tugas: false, keterangan_pengawas: false },
+        pengawasAiBusy: false,
+        pengawasAiError: '',
+        pengawasAiPreview: [],
+        applyPengawasUrl: @json(route('cbt.admin.kepanitiaan.pengawas.apply_ai', $sk->id)),
+        pengawasNames: @json($sk->pengawas->pluck('nama', 'id')),
+        susunanAiBusy: false,
+        susunanAiError: '',
+        susunanAiPreview: [],
+        pembagianBusy: false,
+        pembagianError: '',
+        pembagianPreview: [],
+        applyAnggotaUrl: @json(route('cbt.admin.kepanitiaan.susunan.apply_anggota_ai', $sk->id)),
+        anggotaNames: @json($sk->anggota->pluck('nama', 'id')),
+        susunanInfo: @json($sk->susunan->mapWithKeys(fn ($s) => [$s->id => ['kode' => (string) ($s->kode ?? ''), 'tugas' => (string) $s->tugas_kepanitiaan, 'kelompok' => (string) $s->kelompok]])),
+        aiError: '',
+        diktumList: @json($diktumList),
         anggotaForm: { nama: '', nip_nuptk: '' },
-        pengawasForm: { nama: '', nip_nuptk: '' },
+        pengawasForm: { nama: '', nip_nuptk: '', keterangan: 'Pengawas Ruang Ujian' },
         susunanForm: {
             susunan_id: 0,
             kelompok: 'inti',
@@ -563,7 +791,7 @@ function kepanitiaanPage() {
             if (!opt || !opt.value) return;
             const data = { nama: opt.dataset.name || '', nip_nuptk: opt.dataset.nip || '-' };
             if (target === 'anggota') this.anggotaForm = data;
-            else this.pengawasForm = data;
+            else this.pengawasForm = { ...this.pengawasForm, ...data };
         },
         editSusunan(data) {
             this.susunanForm = { ...data };
@@ -594,6 +822,208 @@ function kepanitiaanPage() {
             } else if (!checked) {
                 this.susunanForm.anggota_ids = this.susunanForm.anggota_ids.filter(v => v !== id);
             }
+        },
+        async aiGenerate(bagian) {
+            this.aiError = '';
+            if (bagian === 'uraian_tugas' && !this.susunanForm.tugas_kepanitiaan.trim()) {
+                this.aiError = 'Isi Tugas Kepanitiaan / Jabatan terlebih dahulu sebelum generate uraian tugas.';
+                return;
+            }
+            if (window.tinymce) tinymce.triggerSave();
+            this.aiBusy = { ...this.aiBusy, [bagian]: true };
+            try {
+                const konteks = {
+                    judul_sk: document.querySelector('[name=judul_sk]')?.value || '',
+                    singkatan: document.querySelector('[name=singkatan_kegiatan]')?.value || '',
+                    sumber_anggaran: document.querySelector('[name=sumber_anggaran]')?.value || '',
+                    tahun_pelajaran: (() => {
+                        const sel = document.querySelector('[name=academic_year_id]');
+                        return sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : '';
+                    })(),
+                    nama_pengawas: this.pengawasForm.nama || '',
+                    tugas_kepanitiaan: this.susunanForm.tugas_kepanitiaan || '',
+                    kelompok: this.susunanForm.kelompok || 'inti',
+                    kode: this.susunanForm.kode || '',
+                };
+                const res = await fetch(this.aiUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.aiToken,
+                    },
+                    body: JSON.stringify({ bagian, konteks }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || 'Gagal generate dengan AI.');
+                }
+                this.terapkanAi(bagian, json.data || {});
+            } catch (e) {
+                this.aiError = e.message || 'Gagal menghubungi layanan AI.';
+            } finally {
+                this.aiBusy = { ...this.aiBusy, [bagian]: false };
+            }
+        },
+        async generateSusunanAi() {
+            this.susunanAiError = '';
+            if (window.tinymce) tinymce.triggerSave();
+            this.susunanAiBusy = true;
+            try {
+                const konteks = {
+                    judul_sk: document.querySelector('[name=judul_sk]')?.value || '',
+                    singkatan: document.querySelector('[name=singkatan_kegiatan]')?.value || '',
+                    sumber_anggaran: document.querySelector('[name=sumber_anggaran]')?.value || '',
+                    tahun_pelajaran: (() => {
+                        const sel = document.querySelector('[name=academic_year_id]');
+                        return sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : '';
+                    })(),
+                };
+                const res = await fetch(this.aiUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.aiToken,
+                    },
+                    body: JSON.stringify({ bagian: 'susunan', konteks }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || 'Gagal generate susunan dengan AI.');
+                }
+                const items = Array.isArray(json.data?.items) ? json.data.items : [];
+                if (items.length === 0) {
+                    throw new Error('AI tidak mengembalikan susunan yang valid.');
+                }
+                this.susunanAiPreview = items;
+            } catch (e) {
+                this.susunanAiError = e.message || 'Gagal menghubungi layanan AI.';
+            } finally {
+                this.susunanAiBusy = false;
+            }
+        },
+        async generatePembagianAnggota() {
+            this.pembagianError = '';
+            if (window.tinymce) tinymce.triggerSave();
+            this.pembagianBusy = true;
+            try {
+                const konteks = {
+                    judul_sk: document.querySelector('[name=judul_sk]')?.value || '',
+                    singkatan: document.querySelector('[name=singkatan_kegiatan]')?.value || '',
+                    sumber_anggaran: document.querySelector('[name=sumber_anggaran]')?.value || '',
+                    tahun_pelajaran: (() => {
+                        const sel = document.querySelector('[name=academic_year_id]');
+                        return sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : '';
+                    })(),
+                };
+                const res = await fetch(this.aiUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.aiToken,
+                    },
+                    body: JSON.stringify({ bagian: 'pembagian_anggota', konteks }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || 'Gagal generate saran pembagian anggota.');
+                }
+                const items = (Array.isArray(json.data?.items) ? json.data.items : [])
+                    .filter(it => this.susunanInfo[it.susunan_id])
+                    .map(it => ({
+                        ...it,
+                        anggota_ids: (it.anggota_ids || []).filter(id => this.anggotaNames[id]),
+                    }))
+                    .filter(it => it.anggota_ids.length > 0);
+                if (items.length === 0) {
+                    throw new Error('AI tidak mengembalikan saran pembagian anggota yang valid. Pastikan daftar anggota dan susunan panitia sudah terisi.');
+                }
+                this.pembagianPreview = items;
+            } catch (e) {
+                this.pembagianError = e.message || 'Gagal menghubungi layanan AI.';
+            } finally {
+                this.pembagianBusy = false;
+            }
+        },
+        async generatePembagianPengawas() {
+            this.pengawasAiError = '';
+            this.pengawasAiBusy = true;
+            try {
+                const konteks = {
+                    judul_sk: document.querySelector('[name=judul_sk]')?.value || '',
+                    singkatan: document.querySelector('[name=singkatan_kegiatan]')?.value || '',
+                    sumber_anggaran: document.querySelector('[name=sumber_anggaran]')?.value || '',
+                    tahun_pelajaran: (() => {
+                        const sel = document.querySelector('[name=academic_year_id]');
+                        return sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : '';
+                    })(),
+                };
+                const res = await fetch(this.aiUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.aiToken,
+                    },
+                    body: JSON.stringify({ bagian: 'pembagian_pengawas', konteks }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || 'Gagal generate saran pembagian pengawas.');
+                }
+                const items = (Array.isArray(json.data?.items) ? json.data.items : [])
+                    .filter(it => this.pengawasNames[it.pengawas_id] && it.keterangan);
+                if (items.length === 0) {
+                    throw new Error('AI tidak mengembalikan saran pembagian pengawas yang valid. Pastikan daftar pengawas sudah terisi.');
+                }
+                this.pengawasAiPreview = items;
+            } catch (e) {
+                this.pengawasAiError = e.message || 'Gagal menghubungi layanan AI.';
+            } finally {
+                this.pengawasAiBusy = false;
+            }
+        },
+        terapkanAi(bagian, data) {
+            const esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));
+            const list = Array.isArray(data.items) ? data.items : [];
+            if (bagian === 'menimbang') {
+                this.setEditor('sk-menimbang-editor', '<ol type="a">' + list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>');
+            } else if (bagian === 'mengingat') {
+                this.setEditor('sk-mengingat-editor', '<ol>' + list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>');
+            } else if (bagian === 'memperhatikan') {
+                this.setEditor('sk-memperhatikan-editor', esc(data.teks || ''));
+            } else if (bagian === 'menetapkan') {
+                this.setEditor('sk-menetapkan-editor', esc(data.teks || ''));
+            } else if (bagian === 'keterangan_pengawas') {
+                this.pengawasForm.keterangan = data.teks || '';
+            } else if (bagian === 'diktum') {
+                this.diktumList = Array.isArray(data.diktum) ? data.diktum : [];
+            } else if (bagian === 'uraian_tugas') {
+                const html = '<ul>' + list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+                this.susunanForm.uraian_text = html;
+                this.setEditor('susunan-uraian-editor', html);
+            }
+        },
+        setEditor(id, html) {
+            const ed = window.tinymce ? tinymce.get(id) : null;
+            if (ed) {
+                ed.setContent(html || '');
+                ed.save();
+                const el = ed.getElement();
+                if (el) el.dispatchEvent(new Event('input', { bubbles: true }));
+            } else {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.value = html || '';
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }
         }
     };
 }
@@ -611,7 +1041,7 @@ document.addEventListener('DOMContentLoaded', function () {
         branding: false,
         promotion: false,
         license_key: 'gpl',
-        plugins: 'lists link table autoresize',
+        plugins: 'lists link table',
         toolbar: 'undo redo | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | outdent indent | removeformat',
         content_css: '{{ asset('assets/app/css/google-fonts.css') }}',
         content_style: "body { font-family: 'Manrope', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 13px; line-height: 1.5; color: #1e293b; } ol, ul { padding-left: 1.4rem; margin: 0.25rem 0; } p { margin: 0.2rem 0; }",

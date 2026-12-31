@@ -12,13 +12,18 @@ use App\Models\KepanitiaanPengawas;
 use App\Models\KepanitiaanSusunan;
 use App\Models\Teacher;
 use App\Services\DocumentPdfService;
+use App\Services\KepanitiaanAiService;
+use App\Services\KepanitiaanPengawasAccountService;
 use App\Support\SkPanitiaTemplate;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class KepanitiaanController extends Controller
 {
@@ -126,7 +131,7 @@ class KepanitiaanController extends Controller
             'examType',
             'anggota',
             'susunan',
-            'pengawas',
+            'pengawas.user',
         ])->findOrFail($id);
 
         $teachers = Teacher::orderBy('name')->get(['id', 'name', 'nip', 'nuptk']);
@@ -351,6 +356,117 @@ class KepanitiaanController extends Controller
             ->with('success', $msg);
     }
 
+    public function applySusunanAi(Request $request, int $id): RedirectResponse
+    {
+        $sk = Kepanitiaan::findOrFail($id);
+
+        $validated = $request->validate([
+            'mode' => ['required', 'in:replace,append'],
+            'items' => ['required', 'string'],
+        ]);
+
+        $items = json_decode($validated['items'], true);
+        if (! is_array($items) || $items === []) {
+            return redirect()
+                ->route('cbt.admin.kepanitiaan.show', ['id' => $sk->id, 'tab' => 'susunan'])
+                ->with('error', 'Data susunan AI tidak valid. Generate ulang terlebih dahulu.');
+        }
+
+        $existingNames = $sk->susunan()->pluck('tugas_kepanitiaan')
+            ->map(fn ($n) => mb_strtolower(trim((string) $n)))->all();
+        $added = 0;
+
+        DB::transaction(function () use ($sk, $items, $validated, &$existingNames, &$added) {
+            if ($validated['mode'] === 'replace') {
+                $sk->susunan()->delete();
+                $existingNames = [];
+            }
+
+            $urutan = (int) $sk->susunan()->max('urutan') + 1;
+            foreach ($items as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $tugas = mb_substr(trim((string) ($item['tugas_kepanitiaan'] ?? '')), 0, 180);
+                if ($tugas === '') {
+                    continue;
+                }
+                $kunci = mb_strtolower($tugas);
+                if (in_array($kunci, $existingNames, true)) {
+                    continue;
+                }
+                $kelompok = in_array(($item['kelompok'] ?? ''), ['inti', 'koordinator'], true) ? $item['kelompok'] : 'inti';
+                $uraian = array_values(array_filter(array_map(
+                    fn ($u) => trim((string) $u),
+                    is_array($item['uraian_tugas'] ?? null) ? $item['uraian_tugas'] : []
+                )));
+
+                $sk->susunan()->create([
+                    'kelompok' => $kelompok,
+                    'kode' => mb_substr(trim((string) ($item['kode'] ?? '')), 0, 10) ?: null,
+                    'tugas_kepanitiaan' => $tugas,
+                    'anggota_ids' => [],
+                    'uraian_tugas' => $uraian,
+                    'urutan' => $urutan++,
+                ]);
+                $existingNames[] = $kunci;
+                $added++;
+            }
+        });
+
+        $msg = $validated['mode'] === 'replace'
+            ? "Susunan panitia diganti dengan hasil AI ({$added} jabatan)."
+            : "{$added} jabatan baru dari hasil AI ditambahkan ke susunan panitia.";
+
+        return redirect()
+            ->route('cbt.admin.kepanitiaan.show', ['id' => $sk->id, 'tab' => 'susunan'])
+            ->with('success', $msg);
+    }
+
+    public function applyPembagianAnggotaAi(Request $request, int $id): RedirectResponse
+    {
+        $sk = Kepanitiaan::findOrFail($id);
+
+        $validated = $request->validate([
+            'items' => ['required', 'string'],
+        ]);
+
+        $items = json_decode($validated['items'], true);
+        if (! is_array($items) || $items === []) {
+            return redirect()
+                ->route('cbt.admin.kepanitiaan.show', ['id' => $sk->id, 'tab' => 'susunan'])
+                ->with('error', 'Saran pembagian anggota tidak valid. Generate ulang terlebih dahulu.');
+        }
+
+        $validAnggota = $sk->anggota()->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $susunanMap = $sk->susunan()->get()->keyBy('id');
+        $updated = 0;
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $susunanId = (int) ($item['susunan_id'] ?? 0);
+            $susunan = $susunanMap->get($susunanId);
+            if ($susunan === null) {
+                continue;
+            }
+            $ids = array_values(array_unique(array_filter(
+                array_map('intval', (array) ($item['anggota_ids'] ?? [])),
+                fn ($v) => in_array($v, $validAnggota, true)
+            )));
+
+            $susunan->update(['anggota_ids' => $ids]);
+            $updated++;
+        }
+
+        return redirect()
+            ->route('cbt.admin.kepanitiaan.show', ['id' => $sk->id, 'tab' => 'susunan'])
+            ->with('success', $updated > 0
+                ? "Saran pembagian anggota diterima: {$updated} jabatan diperbarui."
+                : 'Tidak ada saran yang bisa diterapkan (data anggota atau jabatan tidak cocok).');
+    }
+
     public function deleteSusunan(int $id, int $susunanId): RedirectResponse
     {
         $susunan = KepanitiaanSusunan::where('kepanitiaan_id', $id)->findOrFail($susunanId);
@@ -363,7 +479,7 @@ class KepanitiaanController extends Controller
 
     // ── Lampiran III: Pengawas Ruang Ujian ───────────────────────────────────
 
-    public function storePengawas(Request $request, int $id): RedirectResponse
+    public function storePengawas(Request $request, int $id, KepanitiaanPengawasAccountService $accountService): RedirectResponse
     {
         $sk = Kepanitiaan::findOrFail($id);
 
@@ -374,7 +490,7 @@ class KepanitiaanController extends Controller
             'keterangan' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $sk->pengawas()->create([
+        $pengawas = $sk->pengawas()->create([
             'teacher_id' => $validated['teacher_id'] ?? null,
             'nama' => trim($validated['nama']),
             'nip_nuptk' => $validated['nip_nuptk'] ?? '-',
@@ -382,15 +498,20 @@ class KepanitiaanController extends Controller
             'urutan' => (int) $sk->pengawas()->max('urutan') + 1,
         ]);
 
+        $akun = $accountService->ensureAccountForPengawas($pengawas);
+        $msg = $akun['created']
+            ? "Pengawas ruang ujian berhasil ditambahkan. Akun login otomatis dibuat (username: {$akun['user']->username}, password default: {$akun['password']})."
+            : "Pengawas ruang ujian berhasil ditambahkan dan terhubung ke akun pengawas ({$akun['user']->username}).";
+
         return redirect()
             ->route('cbt.admin.kepanitiaan.show', ['id' => $sk->id, 'tab' => 'pengawas'])
-            ->with('success', 'Pengawas ruang ujian berhasil ditambahkan.');
+            ->with('success', $msg);
     }
 
-    public function syncPengawasFromAnggota(int $id): RedirectResponse
+    public function syncPengawasFromAnggota(int $id, KepanitiaanPengawasAccountService $accountService): RedirectResponse
     {
-        $sk = Kepanitiaan::with('anggota')->findOrFail($id);
-        $existingNames = $sk->pengawas()->pluck('nama')->map(fn ($n) => mb_strtolower(trim((string) $n)))->all();
+        $sk = Kepanitiaan::with(['anggota', 'pengawas'])->findOrFail($id);
+        $existingNames = $sk->pengawas->pluck('nama')->map(fn ($n) => mb_strtolower(trim((string) $n)))->all();
         $nextUrutan = (int) $sk->pengawas()->max('urutan') + 1;
         $added = 0;
 
@@ -408,9 +529,81 @@ class KepanitiaanController extends Controller
             $added++;
         }
 
+        $sk->load('pengawas');
+        $sync = $accountService->syncAllForKepanitiaan($sk);
+
+        $parts = ["{$added} pengawas baru disalin dari daftar anggota panitia"];
+        if ($sync['created'] > 0) {
+            $parts[] = "{$sync['created']} akun pengawas dibuat otomatis (password default: ".KepanitiaanPengawasAccountService::DEFAULT_PASSWORD.')';
+        }
+        if ($sync['linked'] > 0) {
+            $parts[] = "{$sync['linked']} terhubung ke akun yang sudah ada";
+        }
+
         return redirect()
             ->route('cbt.admin.kepanitiaan.show', ['id' => $sk->id, 'tab' => 'pengawas'])
-            ->with('success', "{$added} pengawas berhasil disalin dari daftar anggota panitia.");
+            ->with('success', implode(', ', $parts).'.');
+    }
+
+    public function syncAkunPengawas(int $id, KepanitiaanPengawasAccountService $accountService): RedirectResponse
+    {
+        $sk = Kepanitiaan::with('pengawas')->findOrFail($id);
+        $sync = $accountService->syncAllForKepanitiaan($sk);
+
+        if ($sync['created'] === 0 && $sync['linked'] === 0) {
+            $msg = 'Seluruh pengawas pada SK ini sudah terhubung dengan akun pengawas.';
+        } else {
+            $parts = [];
+            if ($sync['created'] > 0) {
+                $parts[] = "{$sync['created']} akun pengawas baru dibuat (password default: ".KepanitiaanPengawasAccountService::DEFAULT_PASSWORD.')';
+            }
+            if ($sync['linked'] > 0) {
+                $parts[] = "{$sync['linked']} pengawas dihubungkan ke akun yang sudah ada";
+            }
+            $msg = 'Sinkronisasi selesai: '.implode(', ', $parts).'.';
+        }
+
+        return redirect()
+            ->route('cbt.admin.kepanitiaan.show', ['id' => $sk->id, 'tab' => 'pengawas'])
+            ->with('success', $msg);
+    }
+
+    public function applyPembagianPengawasAi(Request $request, int $id): RedirectResponse
+    {
+        $sk = Kepanitiaan::findOrFail($id);
+
+        $validated = $request->validate([
+            'items' => ['required', 'string'],
+        ]);
+
+        $items = json_decode($validated['items'], true);
+        if (! is_array($items) || $items === []) {
+            return redirect()
+                ->route('cbt.admin.kepanitiaan.show', ['id' => $sk->id, 'tab' => 'pengawas'])
+                ->with('error', 'Saran pembagian pengawas tidak valid. Generate ulang terlebih dahulu.');
+        }
+
+        $pengawasMap = $sk->pengawas()->get()->keyBy('id');
+        $updated = 0;
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $pengawas = $pengawasMap->get((int) ($item['pengawas_id'] ?? 0));
+            $keterangan = trim((string) ($item['keterangan'] ?? ''));
+            if ($pengawas === null || $keterangan === '') {
+                continue;
+            }
+            $pengawas->update(['keterangan' => mb_substr($keterangan, 0, 120)]);
+            $updated++;
+        }
+
+        return redirect()
+            ->route('cbt.admin.kepanitiaan.show', ['id' => $sk->id, 'tab' => 'pengawas'])
+            ->with('success', $updated > 0
+                ? "Saran pembagian pengawas diterima: {$updated} pengawas diperbarui."
+                : 'Tidak ada saran yang bisa diterapkan.');
     }
 
     public function deletePengawas(int $id, int $pengawasId): RedirectResponse
@@ -425,6 +618,39 @@ class KepanitiaanController extends Controller
 
     // ── Live Preview & Download PDF SK Panitia (Batang Tubuh + Lampiran I–III) ─
 
+    public function generateAi(Request $request, int $id, KepanitiaanAiService $ai): JsonResponse
+    {
+        $sk = Kepanitiaan::with(['academicYear', 'academicSemester', 'anggota', 'susunan'])->findOrFail($id);
+
+        $validated = $request->validate([
+            'bagian' => ['required', 'string', 'in:'.implode(',', KepanitiaanAiService::BAGIAN)],
+            'konteks' => ['nullable', 'array'],
+            'konteks.judul_sk' => ['nullable', 'string', 'max:255'],
+            'konteks.singkatan' => ['nullable', 'string', 'max:30'],
+            'konteks.sumber_anggaran' => ['nullable', 'string', 'max:255'],
+            'konteks.tahun_pelajaran' => ['nullable', 'string', 'max:30'],
+            'konteks.nama_pengawas' => ['nullable', 'string', 'max:255'],
+            'konteks.tugas_kepanitiaan' => ['nullable', 'string', 'max:180'],
+            'konteks.kelompok' => ['nullable', 'string', 'max:20'],
+            'konteks.kode' => ['nullable', 'string', 'max:10'],
+        ]);
+
+        try {
+            $data = $ai->generate($request->user(), $sk, $validated['bagian'], $validated['konteks'] ?? []);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            Log::warning('Kepanitiaan AI generate failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghubungi layanan Gemini AI. Silakan coba lagi.',
+            ], 422);
+        }
+
+        return response()->json(['success' => true, 'data' => $data]);
+    }
+
     public function preview(int $id): View
     {
         $sk = Kepanitiaan::with([
@@ -433,7 +659,7 @@ class KepanitiaanController extends Controller
             'examType',
             'anggota',
             'susunan',
-            'pengawas',
+            'pengawas.user',
         ])->findOrFail($id);
 
         return view('documents.sk_panitia_pdf', [
@@ -454,7 +680,7 @@ class KepanitiaanController extends Controller
             'examType',
             'anggota',
             'susunan',
-            'pengawas',
+            'pengawas.user',
         ])->findOrFail($id);
 
         $setting = AppSetting::instance();

@@ -96,16 +96,9 @@
 
             {{-- Seksi 1: Informasi Utama & Bank Soal --}}
             <section class="p-3">
-                <div class="mb-2 flex items-center gap-2">
-                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">1</span>
-                    <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Informasi Utama &amp; Bank Soal</h3>
-                        <p class="text-[0.7rem] text-ink-muted">Pilih mata pelajaran, bank soal, jenis ujian, dan status publikasi jadwal.</p>
-                    </div>
-                </div>
 
                 <div class="grid grid-cols-12 gap-3">
-                    <div class="col-span-12 sm:col-span-6">
+                    <div class="col-span-12 sm:col-span-4">
                         <label for="jadwal_mapel" class="mb-1 block text-xs font-semibold text-ink-strong">
                             Nama Mapel <span class="text-rose-600">*</span>
                         </label>
@@ -119,7 +112,7 @@
                         <input type="hidden" name="title" :value="form.title">
                     </div>
 
-                    <div class="col-span-12 sm:col-span-6">
+                    <div class="col-span-12 sm:col-span-4">
                         <label for="jadwal_bank" class="mb-1 block text-xs font-semibold text-ink-strong">
                             Pilih Bank Soal <span class="text-rose-600">*</span>
                         </label>
@@ -220,7 +213,7 @@
                         </p>
                     </div>
 
-                    <div class="col-span-12 sm:col-span-6">
+                    <div class="col-span-12 sm:col-span-4">
                         <label for="jadwal_jenis" class="mb-1 block text-xs font-semibold text-ink-strong">Jenis Ujian</label>
                         <select id="jadwal_jenis" name="exam_type_id" x-model="form.exam_type_id"
                                 class="h-8 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
@@ -233,7 +226,14 @@
                         <input type="hidden" name="academic_semester_id" x-model="form.academic_semester_id">
                     </div>
 
-                    <div class="col-span-12 sm:col-span-6">
+                    <div class="col-span-12 sm:col-span-4">
+                        <label for="jadwal_kkm" class="mb-1 block text-xs font-semibold text-ink-strong">KKM / SKB</label>
+                        <input type="number" id="jadwal_kkm" name="kkm" x-model="form.kkm" min="0" max="100" step="0.01"
+                               placeholder="Contoh: 75"
+                               class="h-8 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-4">
                         <div class="mb-1.5 flex items-center justify-between gap-2">
                             <label for="jadwal_status" class="block text-xs font-semibold text-ink-strong">Status</label>
                             <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold"
@@ -258,24 +258,17 @@
                             <option value="closed">Ditutup</option>
                         </select>
                     </div>
+
+
                 </div>
             </section>
 
             {{-- Seksi 2: Jadwal & Durasi --}}
             <section class="p-3">
-                <div class="mb-2 flex items-center gap-2">
-                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">2</span>
-                    <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Jadwal &amp; Durasi</h3>
-                        <p class="text-[0.7rem] text-ink-muted">
-                            Rentang tanggal pelaksanaan mengikuti Pengaturan Sesi:
-                            <span class="font-semibold text-ink-strong">{{ substr($rentangSesi['mulai'], 0, 5) }} – {{ substr($rentangSesi['selesai'], 0, 5) }}</span>
-                        </p>
-                    </div>
-                </div>
+
 
                 <div class="grid grid-cols-12 gap-3">
-                    <div class="col-span-12 sm:col-span-6">
+                    <div class="col-span-12 sm:col-span-4">
                         <label for="jadwal_start" class="mb-1 block text-xs font-semibold text-ink-strong">
                             Tanggal Mulai <span class="text-rose-600">*</span>
                         </label>
@@ -283,7 +276,7 @@
                                class="h-8 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                     </div>
 
-                    <div class="col-span-12 sm:col-span-6">
+                    <div class="col-span-12 sm:col-span-4">
                         <label for="jadwal_end" class="mb-1 block text-xs font-semibold text-ink-strong">
                             Tanggal Selesai <span class="text-rose-600">*</span>
                         </label>
@@ -303,7 +296,6 @@
                         <label for="jadwal_min_duration" class="mb-1 block text-xs font-semibold text-ink-strong">Durasi Minimal (Menit)</label>
                         <input type="number" id="jadwal_min_duration" name="min_answer_minutes" x-model="form.min_answer_minutes" min="0" max="360"
                                class="h-8 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        <p class="mt-1 text-[0.68rem] text-ink-muted">Batas minimal sebelum siswa boleh selesai.</p>
                     </div>
 
                     <div class="col-span-12 sm:col-span-4">
@@ -311,28 +303,8 @@
                         <input type="number" id="jadwal_jamke" name="jam_ke" x-model="form.jam_ke" min="1" max="24"
                                class="h-8 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                     </div>
-                </div>
-            </section>
 
-            {{-- Seksi 3: KKM & Token Ujian --}}
-            <section class="p-3">
-                <div class="mb-2 flex items-center gap-2">
-                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">3</span>
-                    <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">KKM &amp; Token Ujian</h3>
-                        <p class="text-[0.7rem] text-ink-muted">Tentukan standar ketuntasan dan kode token akses ujian.</p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-12 gap-3">
-                    <div class="col-span-12 sm:col-span-6">
-                        <label for="jadwal_kkm" class="mb-1 block text-xs font-semibold text-ink-strong">KKM / SKB</label>
-                        <input type="number" id="jadwal_kkm" name="kkm" x-model="form.kkm" min="0" max="100" step="0.01"
-                               placeholder="Contoh: 75"
-                               class="h-8 w-full rounded-lg border border-line-strong bg-surface px-3 text-xs text-ink-strong shadow-xs transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                    </div>
-
-                    <div class="col-span-12 sm:col-span-6">
+                    <div class="col-span-12 sm:col-span-4">
                         <label for="jadwal_token" class="mb-1 block text-xs font-semibold text-ink-strong">Token Ujian</label>
                         <div class="flex items-stretch">
                             <input type="text" id="jadwal_token" name="token" x-model="form.token" maxlength="10"
@@ -350,15 +322,10 @@
                 </div>
             </section>
 
-            {{-- Seksi 4: Pengaturan Ujian --}}
+
+
+            {{-- Seksi 3: Pengaturan Ujian --}}
             <section class="p-3">
-                <div class="mb-2 flex items-center gap-2">
-                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">4</span>
-                    <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Pengaturan Ujian</h3>
-                        <p class="text-[0.7rem] text-ink-muted">Konfigurasi keamanan, pengacakan soal, dan tampilan hasil siswa.</p>
-                    </div>
-                </div>
 
                 <fieldset>
                     <legend class="sr-only">Pengaturan Ujian</legend>
@@ -368,8 +335,7 @@
                                :class="form.require_token ? 'border-primary/40 bg-primary/5' : 'border-line bg-surface hover:border-line-strong'">
                             <input type="checkbox" id="req_token" x-model="form.require_token" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
                             <span class="min-w-0">
-                                <span class="block text-xs font-semibold text-ink-strong">Wajibkan token masuk ujian</span>
-                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Siswa harus memasukkan token aktif untuk mulai mengerjakan.</span>
+                                <span class="block text-xs font-semibold text-ink-strong">Token</span>
                             </span>
                         </label>
 
@@ -378,8 +344,7 @@
                                :class="form.randomize_questions ? 'border-primary/40 bg-primary/5' : 'border-line bg-surface hover:border-line-strong'">
                             <input type="checkbox" id="rand_q" x-model="form.randomize_questions" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
                             <span class="min-w-0">
-                                <span class="block text-xs font-semibold text-ink-strong">Acak urutan butir soal</span>
-                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Setiap siswa mendapatkan urutan nomor soal yang berbeda.</span>
+                                <span class="block text-xs font-semibold text-ink-strong">Acak soal</span>
                             </span>
                         </label>
 
@@ -388,8 +353,7 @@
                                :class="form.randomize_options ? 'border-primary/40 bg-primary/5' : 'border-line bg-surface hover:border-line-strong'">
                             <input type="checkbox" id="rand_o" x-model="form.randomize_options" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
                             <span class="min-w-0">
-                                <span class="block text-xs font-semibold text-ink-strong">Acak urutan opsi jawaban (A–E)</span>
-                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Pilihan ganda diacak untuk mengurangi potensi menyontek.</span>
+                                <span class="block text-xs font-semibold text-ink-strong">Acak urutan opsi jawaban</span>
                             </span>
                         </label>
 
@@ -399,7 +363,6 @@
                             <input type="checkbox" id="show_r" x-model="form.show_results" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
                             <span class="min-w-0">
                                 <span class="block text-xs font-semibold text-ink-strong">Tampilkan hasil setelah selesai</span>
-                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Nilai langsung ditampilkan begitu siswa menyelesaikan ujian.</span>
                             </span>
                         </label>
 
@@ -409,7 +372,6 @@
                             <input type="checkbox" id="mon_p" x-model="form.monitor_pelanggaran" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-primary">
                             <span class="min-w-0">
                                 <span class="block text-xs font-semibold text-ink-strong">Pantau &amp; catat pelanggaran secara realtime</span>
-                                <span class="mt-0.5 block text-[0.68rem] text-ink-muted">Mencatat aktivitas mencurigakan siswa (tingkat ringan, sedang, atau berat) ke log pengawas.</span>
                             </span>
                         </label>
                     </div>
@@ -420,10 +382,8 @@
             <section class="p-3">
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/10 text-xs font-bold text-emerald-600">4</span>
                         <div>
                             <h3 class="text-xs font-bold uppercase tracking-wide text-ink-strong">Integrasi Survei Karakter / Sulingjar (Opsional)</h3>
-                            <p class="text-[0.7rem] text-ink-muted">Gabungkan instrumen survei ke jadwal ini dengan <strong>durasi/timer terpisah</strong>. Skor survei tidak memengaruhi nilai ujian utama.</p>
                         </div>
                     </div>
                     <button type="button" @click="tambahSurvei()"

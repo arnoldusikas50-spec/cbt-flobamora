@@ -113,6 +113,7 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                     Route::get('/{id}', [\App\Http\Controllers\KepanitiaanController::class, 'show'])->whereNumber('id')->name('show');
                     Route::put('/{id}', [\App\Http\Controllers\KepanitiaanController::class, 'updateSk'])->whereNumber('id')->name('update');
                     Route::delete('/{id}', [\App\Http\Controllers\KepanitiaanController::class, 'destroy'])->whereNumber('id')->name('destroy');
+                    Route::post('/{id}/ai-generate', [\App\Http\Controllers\KepanitiaanController::class, 'generateAi'])->whereNumber('id')->name('ai.generate');
                     Route::get('/{id}/preview', [\App\Http\Controllers\KepanitiaanController::class, 'preview'])->whereNumber('id')->name('preview');
                     Route::get('/{id}/pdf', [\App\Http\Controllers\KepanitiaanController::class, 'downloadPdf'])->whereNumber('id')->name('pdf');
 
@@ -121,10 +122,14 @@ Route::prefix('cbt')->name('cbt.')->group(function () {
                     Route::delete('/{id}/anggota/{anggotaId}', [\App\Http\Controllers\KepanitiaanController::class, 'deleteAnggota'])->whereNumber(['id', 'anggotaId'])->name('anggota.destroy');
 
                     Route::post('/{id}/susunan', [\App\Http\Controllers\KepanitiaanController::class, 'saveSusunan'])->whereNumber('id')->name('susunan.save');
+                    Route::post('/{id}/susunan/apply-ai', [\App\Http\Controllers\KepanitiaanController::class, 'applySusunanAi'])->whereNumber('id')->name('susunan.apply_ai');
+                    Route::post('/{id}/susunan/apply-anggota-ai', [\App\Http\Controllers\KepanitiaanController::class, 'applyPembagianAnggotaAi'])->whereNumber('id')->name('susunan.apply_anggota_ai');
                     Route::delete('/{id}/susunan/{susunanId}', [\App\Http\Controllers\KepanitiaanController::class, 'deleteSusunan'])->whereNumber(['id', 'susunanId'])->name('susunan.destroy');
 
                     Route::post('/{id}/pengawas', [\App\Http\Controllers\KepanitiaanController::class, 'storePengawas'])->whereNumber('id')->name('pengawas.store');
                     Route::post('/{id}/pengawas/sync-anggota', [\App\Http\Controllers\KepanitiaanController::class, 'syncPengawasFromAnggota'])->whereNumber('id')->name('pengawas.sync');
+                    Route::post('/{id}/pengawas/sync-akun', [\App\Http\Controllers\KepanitiaanController::class, 'syncAkunPengawas'])->whereNumber('id')->name('pengawas.sync_akun');
+                    Route::post('/{id}/pengawas/apply-ai', [\App\Http\Controllers\KepanitiaanController::class, 'applyPembagianPengawasAi'])->whereNumber('id')->name('pengawas.apply_ai');
                     Route::delete('/{id}/pengawas/{pengawasId}', [\App\Http\Controllers\KepanitiaanController::class, 'deletePengawas'])->whereNumber(['id', 'pengawasId'])->name('pengawas.destroy');
                 });
             Route::get('/cetak', [AdminCbtController::class, 'cetak'])->name('cetak');

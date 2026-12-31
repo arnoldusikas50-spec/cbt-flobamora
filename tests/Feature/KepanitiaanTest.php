@@ -34,12 +34,55 @@ test('admin can create SK panitia with default template, manage anggota/susunan/
 
     expect($sk->anggota()->count())->toBe(1);
 
-    // Salin anggota ke daftar pengawas (Lampiran III)
+    // Salin anggota ke daftar pengawas (Lampiran III) — otomatis buat akun pengawas
     $this->actingAs($admin)
         ->post(route('cbt.admin.kepanitiaan.pengawas.sync', $sk->id))
         ->assertRedirect();
 
     expect($sk->pengawas()->count())->toBe(1);
+    $pengawas = $sk->pengawas()->firstOrFail();
+    expect($pengawas->user_id)->not->toBeNull();
+    expect($pengawas->user)->not->toBeNull()
+        ->and($pengawas->user->role)->toBe('pengawas')
+        ->and($pengawas->user->is_active)->toBeTrue();
+
+    // Tambah pengawas manual — otomatis dibuatkan akun pengawas & tampil di /cbt/admin/users/panitia
+    $this->actingAs($admin)
+        ->post(route('cbt.admin.kepanitiaan.pengawas.store', $sk->id), [
+            'nama' => 'Budi Santoso, S.Kom.',
+            'nip_nuptk' => '198501012010011001',
+            'keterangan' => 'Pengawas Ruang 1',
+        ])
+        ->assertRedirect();
+
+    $pengawasManual = $sk->pengawas()->where('nama', 'Budi Santoso, S.Kom.')->firstOrFail();
+    expect($pengawasManual->user)->not->toBeNull()
+        ->and($pengawasManual->user->role)->toBe('pengawas')
+        ->and($pengawasManual->user->username)->toStartWith('pengawas.');
+
+    $this->actingAs($admin)
+        ->get(route('cbt.admin.users.panitia.index', ['role' => 'pengawas']))
+        ->assertOk()
+        ->assertSee($pengawasManual->user->username)
+        ->assertSee('Budi Santoso, S.Kom.');
+
+    // Menambahkan nama pengawas yang sama di SK lain menggunakan ulang akun yang sudah ada
+    $this->actingAs($admin)
+        ->post(route('cbt.admin.kepanitiaan.pengawas.store', $sk->id), [
+            'nama' => 'Budi Santoso, S.Kom.',
+            'keterangan' => 'Pengawas Cadangan',
+        ])
+        ->assertRedirect();
+
+    expect(User::where('role', 'pengawas')->where('name', 'Budi Santoso, S.Kom.')->count())->toBe(1);
+
+    // Menghapus baris pengawas dari SK tidak menghapus akun user pengawas
+    $userIdBudi = $pengawasManual->user_id;
+    $this->actingAs($admin)
+        ->delete(route('cbt.admin.kepanitiaan.pengawas.destroy', [$sk->id, $pengawasManual->id]))
+        ->assertRedirect();
+
+    expect(User::find($userIdBudi))->not->toBeNull();
 
     // Download PDF SK lengkap (Batang Tubuh + Lampiran I–III)
     $pdfRes = $this->actingAs($admin)

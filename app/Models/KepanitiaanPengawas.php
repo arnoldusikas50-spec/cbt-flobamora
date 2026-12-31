@@ -15,6 +15,7 @@ class KepanitiaanPengawas extends Model
     protected $fillable = [
         'kepanitiaan_id',
         'teacher_id',
+        'user_id',
         'nama',
         'nip_nuptk',
         'keterangan',
@@ -33,5 +34,10 @@ class KepanitiaanPengawas extends Model
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(Teacher::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }
